@@ -245,6 +245,13 @@ try {
   check("...and /profile reads them back, with whom he follows not shown",
     me.body.mail?.photos === true && me.body.mail?.kinds === true && me.body.follows?.shows_follows === false);
 
+  // Ada hears of follows from here on, as Settings' box ticks it
+  // (supabase/responses_reach.sql: an account told of follows once asked at
+  // its first listing or once it chose them; before that, none is made).
+  const herBox = await api("/api/people?op=notification_prefs", { method: "POST", token: ada.access_token,
+    body: { kind: "follow", channel: "here", on: true } });
+  check(`Ada ticks People who start following you, here: ${herBox.status} ${herBox.body.on}`, herBox.status === 200 && herBox.body.on === true);
+
   // --- 2. Bob follows Ada from her profile --------------------------------
   console.log("Bob follows Ada from her profile");
   const bobSite = await context({ as: bob });
@@ -277,6 +284,19 @@ try {
     herList.status === 200 && herList.body.following.length === 0);
   const self = await api("/api/people?op=follow", { method: "POST", token: bob.access_token, body: { handle: BOB, on: true } });
   check(`Bob following himself: ${self.status} "${self.body.error}"`, self.status === 409);
+  // The person followed is told, and only they (commfixA, uxaudit16 #2):
+  // "Bob Follows started following you" in her notifications, a group of the
+  // day, linking his page; her count has it. Before supabase/responses_reach.sql
+  // a follow told nobody.
+  // Counted before her list is opened, which marks what it shows seen.
+  const herCount = await api("/api/people?op=feed_count", { token: ada.access_token });
+  const toldHer = await api("/api/people?op=notifications", { token: ada.access_token });
+  const herDay = (toldHer.body.groups || []).find((one) => one.follows);
+  const herRow = herDay?.rows?.find((one) => one.kind === "follow");
+  check(`Ada is told: "${herRow ? herRow.line.replace("{who}", herRow.who) : "nothing"}" in "${herDay?.name}" → ${herRow?.link}`,
+    herRow?.who === "Bob Follows" && herRow.line === "{who} started following you" && herRow.link === `/u/${BOB}`
+    && herDay.name === "New followers today");
+  check(`...and her count had it: ${herCount.body.notifications}`, Number(herCount.body.notifications) >= 1);
 
   // --- 3. Ada's castle, and its version 2, in Bob's feed -------------------
   console.log("Ada shares a castle, then its version 2");
@@ -500,17 +520,31 @@ try {
   // server could have it, however fast it is today: before web295 the page
   // left dropped it, and the feed was drawn without her.
   let follows = 0;
+  // What the pages asked and when, from the press: said with the check, so
+  // a feed drawn without her says whether the next page sent the follow
+  // again and waited for it (follow.js followsSent).
+  const heard = [];
+  let pressedAt = 0;
+  const mark = (what) => heard.push(`${pressedAt ? Date.now() - pressedAt : 0} ms ${what}`);
+  const askedOf = (request) => /op=(?:follow|feed)\b/.test(request.url())
+    ? `${request.method()} ${new URL(request.url()).search} from ${new URL(request.frame()?.url() || "about:blank").pathname}` : "";
+  bobPage.on("request", (request) => { if (askedOf(request)) mark(`asked ${askedOf(request)}`); });
+  bobPage.on("requestfinished", (request) => { if (askedOf(request)) mark(`done ${askedOf(request)}`); });
+  bobPage.on("requestfailed", (request) => { if (askedOf(request)) mark(`failed ${askedOf(request)}: ${request.failure()?.errorText}`); });
   await bobPage.route("**/api/people?op=follow", async (route) => {
     follows += 1;
+    mark(`route ${follows}${follows === 1 ? ", held 1.5 s" : ""}`);
     if (follows === 1) await new Promise((done) => setTimeout(done, 1500));
-    await route.continue().catch(() => {});
+    await route.continue().catch((trouble) => mark(`route ${follows} not continued: ${String(trouble).split("\n")[0]}`));
   });
   await bobPage.goto(`${site}/u/${ADA}?tests=1`, { waitUntil: "load" });
   await until(bobPage, () => document.querySelector("button[data-follow]")?.textContent === "Follow"
     && !document.querySelector("button[data-follow]").hidden && document.querySelector(".site-head .account-menu summary"),
   "Follow on her profile again");
   const pressed = Date.now();
+  pressedAt = pressed;
   await bobPage.click("button[data-follow]");
+  mark(`left with the follow kept as ${await bobPage.evaluate(() => sessionStorage.getItem("brickworks.follows-sent")).catch(() => "unread")}`);
   // Left for his feed at once, the follow still on its way (the bell shows
   // Your feed only once something is new in it; the account menu, since
   // uxfixJ, not at all).
@@ -519,6 +553,8 @@ try {
   await bobPage.waitForURL("**/feed", { timeout: 20000 });
   await until(bobPage, () => document.documentElement.dataset.feed === "ready", "Bob's feed, at once");
   rows = await feedDrawn(bobPage);
+  mark("the feed drawn");
+  for (const line of heard) console.log(`  --    ${line}`);
   check(`the feed opened ${opened} ms after Follow, the follow held: ${rows.map((one) => one.kind).join(", ") || "nothing"}`,
     rows.some((one) => one.href === `/m/${castleId}/v/2`) && rows.some((one) => one.href === `/m/${castleId}`));
   const server = await api(`/api/people?op=follows&handle=${ADA}`, { token: bob.access_token });

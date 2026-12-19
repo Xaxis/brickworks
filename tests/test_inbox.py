@@ -34,7 +34,9 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 ADA = {"sub": "7d6c1a2e-0000-4000-8000-00000000ada0", "email": "ada@example.com",
        "session_id": "5e55e55e-0000-4000-8000-00000000ada0"}
-KINDS = ["comment", "reply", "mention", "photo", "remix", "likes", "talk", "challenge", "result", "achievement", "news"]
+# Twelve since supabase/responses_reach.sql: a follow, after likes as Settings shows it.
+KINDS = ["comment", "reply", "mention", "photo", "remix", "likes", "follow", "talk", "challenge", "result", "achievement",
+         "news"]
 
 
 def run(body: str, *, sql: bool = True) -> object:
@@ -78,7 +80,7 @@ def test_a_kind_off_here_leaves_the_list_and_only_it(off: str) -> None:
         "return { before, after, set: set.json, count: count.notifications,"
         "  as: after.map((k) => n.kindOf(k)), was: before.map((k) => n.kindOf(k)) };")
     assert out["set"]["on"] is False and off not in out["set"]["here"]
-    assert len(out["before"]) == 14
+    assert len(out["before"]) == 15
     assert off not in out["as"]
     assert sorted(k for k in out["was"] if k != off) == sorted(out["as"])
     # The avatar's count is the list's.
@@ -97,8 +99,8 @@ def test_a_muted_models_every_row_goes_and_comes_back_unmuted() -> None:
         "return { muted, during: during.groups.map((g) => g.key), count, back, after: after.groups.map((g) => g.key),"
         "  bad: bad.status };")
     assert out["muted"] == {"model": "CommentM01", "muted": True, "count": 1}
-    assert "CommentM01" not in out["during"] and len(out["during"]) == 13
-    assert out["count"] == 13
+    assert "CommentM01" not in out["during"] and len(out["during"]) == 14
+    assert out["count"] == 14
     assert out["back"]["muted"] is False and "CommentM01" in out["after"]
     assert out["bad"] == 400
 
@@ -130,14 +132,14 @@ def test_done_moves_a_group_to_done_and_what_comes_after_is_back() -> None:
         "  none: none.groups.length, allDone: allDone.groups.length, marks: w.listMarks,"
         "  refused: refused.status, noAt: noAt.status };")
     assert out["done"]["group"] == "CommentM01" and out["done"]["before"] is None
-    # Fourteen rows, fourteen groups (each its own), the tower's gone to Done.
-    assert "CommentM01" not in out["inbox"] and len(out["inbox"]) == 13
+    # Fifteen rows, fifteen groups (each its own), the tower's gone to Done.
+    assert "CommentM01" not in out["inbox"] and len(out["inbox"]) == 14
     assert out["doneView"] == ["CommentM01"]
-    assert out["count"] == 13
+    assert out["count"] == 14
     assert out["older"] is True
     assert out["again"] == 1
     assert out["undo"]["at"] is None and out["undone"] == 2
-    assert out["none"] == 0 and out["allDone"] == 14
+    assert out["none"] == 0 and out["allDone"] == 15
     # Only the inbox's own opening marks what was counted seen; the Done view never.
     # (the lists asked, in order: inbox, inbox, Done, inbox, inbox, inbox, Done)
     assert out["marks"] == [True, True, False, True, True, True, False]
@@ -183,7 +185,7 @@ def test_before_the_file_everything_is_listed_and_the_choices_say_so() -> None:
         "const done = await w.people('POST', { op: 'notifications_done' }, { all: true, at: new Date().toISOString() }, ada);"
         "return { n: kinds(page).length, chosen: page.chosen, ready: prefs.ready, here: prefs.here, push: prefs.push,"
         "  choose: choose.status, done: done.status };", sql=False)
-    assert out["n"] == 14 and out["chosen"] is False
+    assert out["n"] == 15 and out["chosen"] is False
     assert out["ready"] is False and out["here"] == KINDS and out["push"] == ["reply", "mention"]
     assert out["choose"] == 503 and out["done"] == 503
 
@@ -201,7 +203,7 @@ def test_settings_has_a_box_a_kind_a_place_each_named_by_its_row_and_column() ->
     rows = re.findall(r'<tr data-notice="([a-z]+)"><th scope="row" id="kind-\1">', html)
     assert rows == KINDS
     boxes = re.findall(r'<input type="checkbox" data-channel="(here|push|email)"[^>]*aria-labelledby="kind-([a-z]+) col-\1"', html)
-    assert len(boxes) == 33 and {(k, c) for c, k in boxes} == {(k, c) for k in KINDS for c in ("here", "push", "email")}
+    assert len(boxes) == 36 and {(k, c) for c, k in boxes} == {(k, c) for k in KINDS for c in ("here", "push", "email")}
     for col in ("here", "push", "email"):
         assert f'id="col-{col}"' in html
     # The email of comments, photos, remixes and news keeps its own box, as the flows know it.

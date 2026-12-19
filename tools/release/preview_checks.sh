@@ -297,6 +297,14 @@ declare -A CMD=(
   # Achievements tab, read once opened. Throwaway accounts, deleted after;
   # before and after each file (it reads which from the answers).
   [notifications]="tools/web/notifications_flow.mjs --url=$P --out=$S/${TAG}_notifications"
+  # A response reaches the member (commfixA, uxaudit16 #1-#3): a throwaway's
+  # first listed model tells its founding number and keeps its yes to "Email
+  # me once a day when someone comments, makes their own version or follows
+  # me"; a follow and a comment on it are told in /notifications (a group of
+  # the day's followers) and in the day's email, a dry run, with its one-press
+  # stop where the deployment signs one; Settings has the follow's row.
+  # Throwaway accounts, deleted after (supabase/responses_reach.sql).
+  [responses]="tools/web/responses_flow.mjs --url=$P --out=$S/${TAG}_responses"
   # A name before the first public act, and Reply where you read
   # (socialloop): a fan with no profile at 1280 and 390 asked for one over
   # the page before a first comment, its words kept in the box; Skip posts

@@ -5080,6 +5080,14 @@
       "tests": []
     },
     {
+      "id": "cli:responses browser flow",
+      "kind": "cli",
+      "entry": "tools/web/responses_flow.mjs",
+      "reach": "node --env-file=.env tools/web/relay_server.mjs 9260 --static=build/web --live-db & then tools/release/live_db.sh --alone WHO node --env-file=.env tools/web/responses_flow.mjs --url=http://127.0.0.1:9260 --out=DIR   (NEWS_UNSUB_SECRET in the relay's env for the stop's steps; or BW_BYPASS=$VERCEL_BYPASS ... --url=<preview>)",
+      "area": "web",
+      "tests": []
+    },
+    {
       "id": "cli:returnvisit browser flow",
       "kind": "cli",
       "entry": "tools/web/returnvisit_flow.mjs",
@@ -7232,6 +7240,14 @@
       "tests": [
         "tests/test_page_fetch.py"
       ]
+    },
+    {
+      "id": "lib:a response reaches the member",
+      "kind": "lib",
+      "entry": "supabase/responses_reach.sql",
+      "reach": "PG_MODULE=<pg>/lib/index.js node --env-file=.env tools/apply_sql.mjs supabase/responses_reach.sql --dry --try=tools/responses_reach_try.sql --table=notification_prefs   (a follow told as the twelfth kind, follows-<day> groups; responses_mail, the ask's answer; digest_stop, the day's email's one-press stop; then the responses, follows and share browser flows)",
+      "area": "web",
+      "tests": []
     },
     {
       "id": "lib:a session keeps a view over mcp",
@@ -13037,6 +13053,7 @@
       "reach": "https://brickworks.diy/u/<handle> and /m/<id> (Follow); every page's header (signed in, your avatar and what is new for you, on Menu at a phone's width)",
       "area": "web",
       "tests": [
+        "tests/test_inbox.py",
         "src/dev/booklet_later_probe.gd",
         "src/dev/corners_probe.gd",
         "src/dev/grab_probe.gd",
@@ -13050,7 +13067,6 @@
         "tests/test_alike.py",
         "tests/test_announce.py",
         "tests/test_blocks.py",
-        "tests/test_inbox.py",
         "tests/test_loop.py",
         "tests/test_site_lang.py"
       ]
@@ -13685,6 +13701,7 @@
       "reach": "https://brickworks.diy/u/<handle>   (More like <name>, under their work: up to six designers with Follow in place, hidden when nobody is close; api/people.js profilePage section#alike, follow.js showAlike)",
       "area": "web",
       "tests": [
+        "tests/test_inbox.py",
         "src/dev/booklet_later_probe.gd",
         "src/dev/corners_probe.gd",
         "src/dev/grab_probe.gd",
@@ -13698,7 +13715,6 @@
         "tests/test_alike.py",
         "tests/test_announce.py",
         "tests/test_blocks.py",
-        "tests/test_inbox.py",
         "tests/test_loop.py",
         "tests/test_site_lang.py"
       ]
@@ -15484,6 +15500,7 @@
       "reach": "https://brickworks.diy/gallery signed in: the avatar in the header opens who you are, Your profile, Notifications and Your feed with their counts, Saved, Settings, Send feedback (and Beta hub for a beta tester, web/early.js; Report a bug for everyone while the beta is open), the theme, Admin to /admin for the site's owner alone (op=feed_count's admin: true), and Sign out (at 390 px, Menu is the avatar and holds the same)",
       "area": "web",
       "tests": [
+        "tests/test_inbox.py",
         "src/dev/booklet_later_probe.gd",
         "src/dev/corners_probe.gd",
         "src/dev/grab_probe.gd",
@@ -15497,7 +15514,6 @@
         "tests/test_alike.py",
         "tests/test_announce.py",
         "tests/test_blocks.py",
-        "tests/test_inbox.py",
         "tests/test_loop.py",
         "tests/test_site_lang.py"
       ]
@@ -15509,6 +15525,7 @@
       "reach": "https://brickworks.diy/gallery signed in: the avatar's menu, as it opens, shows /notifications' first five (op=notifications&most=5, marks nothing seen) with their pictures, each opening its place; at 390 px under Menu",
       "area": "web",
       "tests": [
+        "tests/test_inbox.py",
         "src/dev/booklet_later_probe.gd",
         "src/dev/corners_probe.gd",
         "src/dev/grab_probe.gd",
@@ -15522,7 +15539,6 @@
         "tests/test_alike.py",
         "tests/test_announce.py",
         "tests/test_blocks.py",
-        "tests/test_inbox.py",
         "tests/test_loop.py",
         "tests/test_site_lang.py"
       ]
@@ -15577,6 +15593,18 @@
         "tests/test_bench.py",
         "tests/test_relay_signed_out.py",
         "tests/test_together_poll.py"
+      ]
+    },
+    {
+      "id": "ui:the ask at the first public act",
+      "kind": "ui",
+      "entry": "src/ui/share_panel.gd",
+      "reach": "the app signed in as an account never asked: Share, tick List it in the gallery: under it share_mail_ask, ticked, \"Email me once a day when someone comments, makes their own version or follows me\"; Publish sends responses_mail, the line under the link (share_mail_said) says On: ..., with Turn off (share_mail_off); the status adds You are founding builder no. N. with See the founders' wall (share_founder). brickworksShare.panel.mail and .founder; share_flow",
+      "area": "web",
+      "tests": [
+        "tests/test_feed_self.py",
+        "tests/test_made_with.py",
+        "tests/test_wip.py"
       ]
     },
     {

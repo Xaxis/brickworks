@@ -163,6 +163,11 @@
 //   POST ?op=notification_mute    (session) {model, on}: that model's notifications stop, or start again
 //   GET  ?op=notification_prefs   (session) each kind here, by push and by email, and the models muted
 //   POST ?op=notification_prefs   (session) {kind, channel, on}: one of those choices
+//   GET  ?op=responses_mail       (session) {ready, asked, on, email}: Share's ask at a first public act,
+//                                 the day's email of comments, own versions and follows (responses_reach.sql)
+//   POST ?op=responses_mail       (session) {on}: its answer, or Turn off
+//   POST ?op=digest_stop&a&t      the day's email's one-press stop, no sign-in (RFC 8058); GET of it goes
+//                                 to Settings, which asks (api/_comments.js)
 //   GET  ?op=push[&endpoint=]     whether this deployment pushes, its key, and (session) whether
 //                                 this device is on for the caller (api/_push.js)
 //   POST ?op=push                 (session) {on, endpoint, p256dh, auth, lang}: this device's
@@ -302,7 +307,7 @@ import {
   startPhoto,
 } from "./_builds.js";
 import {
-  addComment, addPin, addReply, changeComment, chooseMail, commentModel, listComments, mailChoice, resolvePin,
+  addComment, addPin, addReply, changeComment, chooseMail, commentModel, digestStop, listComments, mailChoice, resolvePin,
   sendCommentDigests,
   setCommentsOpen,
 } from "./_comments.js";
@@ -313,7 +318,7 @@ import {
   feed, follow, followChoice, followChoiceOf, followingOf, followsOf, getFollowing, getFollows, latest,
 } from "./_follows.js";
 import { chooseNotification, feedCount, notificationMute, notificationPrefs, notifications, notificationsDone, notificationsRead,
-  studioStart } from "./_notifications.js";
+  responsesMail, studioStart } from "./_notifications.js";
 import { DIRECTORY_PAGE, coversOf, directoryOf, getListFollows, listCardHtml, listFollow, listFollowsOf } from "./_lists.js";
 import {
   ITEMS_PAGE, KEY, LINK as LIST_LINK, MOST_MODELS_IN_A_LIST, OWNED_SIZES, OWNED_SORTS, importPreview, itemsOf, keep, keeps, listCsv,
@@ -2257,6 +2262,8 @@ async function handler(request, response) {
       if (op === "feed_count") return await feedCount(request, response);
       if (op === "notifications") return await notifications(request, response, { origin: "" });
       if (op === "notification_prefs") return await notificationPrefs(request, response);
+      if (op === "responses_mail") return await responsesMail(request, response);
+      if (op === "digest_stop") return await digestStop(request, response);
       if (op === "studio_start") return await studioStart(request, response, { origin: "" });
       if (op === "designs") return await designs(request, response, { origin: originOf(request) });
       if (op === "challenge") return await challenge(request, response, { origin: originOf(request) });
@@ -2324,6 +2331,8 @@ async function handler(request, response) {
       if (op === "notifications_done") return await notificationsDone(request, response);
       if (op === "notification_mute") return await notificationMute(request, response);
       if (op === "notification_prefs") return await chooseNotification(request, response);
+      if (op === "responses_mail") return await responsesMail(request, response);
+      if (op === "digest_stop") return await digestStop(request, response);
       if (op === "enter") return await enter(request, response);
       if (op === "withdraw") return await withdraw(request, response);
       if (op === "vote") return await vote(request, response);

@@ -24237,3 +24237,24 @@ msgstr "« %s » est gardé avec votre compte : ouvrez-le sur tout appareil sur 
 
 msgid "Tap to keep it with a free account"
 msgstr "Touchez : compte gratuit pour le garder"
+
+msgid "Email me once a day when someone comments, makes their own version or follows me"
+msgstr "M’écrire une fois par jour quand quelqu’un commente, fait sa propre version ou me suit"
+
+msgid "At most one email a day, and only when something came back. Every email has a link to stop them, and Settings on brickworks.diy changes what they tell of."
+msgstr "Un e-mail par jour au plus, et seulement s’il y a du nouveau. Chaque e-mail a un lien pour les arrêter, et les Réglages sur brickworks.diy choisissent ce qu’ils racontent."
+
+msgid "On: once a day we email you at %s when someone comments, makes their own version or follows you."
+msgstr "Activé : une fois par jour, nous vous écrivons à %s quand quelqu’un commente, fait sa propre version ou vous suit."
+
+msgid "Off: no emails about what comes back. Settings on brickworks.diy turns them on."
+msgstr "Désactivé : aucun e-mail sur ce qui arrive. Les Réglages sur brickworks.diy les activent."
+
+msgid "No more emails about comments, own versions and follows"
+msgstr "Plus d’e-mails sur les commentaires, les versions et les abonnés"
+
+msgid "See the founders' wall"
+msgstr "Voir le mur des fondateurs"
+
+msgid "The first 100 builders who make something public, on brickworks.diy/village"
+msgstr "Les 100 premiers constructeurs à rendre quelque chose public, sur brickworks.diy/village"

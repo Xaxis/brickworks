@@ -658,6 +658,23 @@ try {
   // What the app shows is published a few frames later, not at the click.
   check("ticked", Boolean(await until(ownerPage, () => ((window.brickworksShare || {}).panel || {}).listed === true,
     "the box ticked", 15).catch(() => false)));
+  // The ask at the first public act (commfixA, uxaudit16 #1): this owner is
+  // new and never asked, so under List it in the gallery, ticked for them,
+  // "Email me once a day when someone comments, makes their own version or
+  // follows me", sent with Publish. Before supabase/responses_reach.sql the
+  // deployment has none (closed) and nothing is offered.
+  const ask = await until(ownerPage, () => {
+    const m = (((window.brickworksShare || {}).panel || {}).mail) || {};
+    return m.state ? m : null;
+  }, "the ask looked up", 30).catch(() => ({}));
+  const askHere = ask.state !== "closed";
+  if (askHere) {
+    // A control is told to the page once its place holds still (Main._page_places): asked for, not read once.
+    const askBox = await until(ownerPage, () => (window.brickworksControls || {}).share_mail_ask, "the ask's box told", 15)
+      .catch(() => null);
+    check(`the ask under it, ticked: ${JSON.stringify(ask)}, told at ${JSON.stringify(askBox)}`, ask.state === "ask"
+      && ask.offered === true && ask.ticked === true && Boolean(askBox));
+  } else console.log("  --    supabase/responses_reach.sql not applied here: no ask offered");
   const listing = Date.now();
   await press(ownerPage, "share_publish");
   const panel = await until(ownerPage, () => {
@@ -666,6 +683,20 @@ try {
   }, "publishing", 180);
   check(`published: ${panel.status}`, panel.state === "published");
   check("...and listed in the gallery, it says", panel.listed === true && /listed in the gallery/.test(panel.status));
+  // Its first listing is a public act: the founding builder's number it
+  // claimed is said, with the way to the wall (uxaudit16 #3: it was thrown
+  // away). A check's account is numbered among the checks' own.
+  const wall = await until(ownerPage, () => (window.brickworksControls || {}).share_founder, "See the founders' wall told", 15)
+    .catch(() => null);
+  check(`...and its founding builder number: ${panel.founder}, "${/You are founding builder no\. \d+\./.exec(panel.status)?.[0] || "not said"}", `
+    + `See the founders' wall at ${JSON.stringify(wall)}`,
+    panel.founder >= 1 && panel.status.includes(`You are founding builder no. ${panel.founder}.`) && Boolean(wall));
+  if (askHere) {
+    check(`...and the ask's yes kept, said under the link: "${panel.mail?.said}", the one line about mail there `
+      + `(the link's own offer "${panel.watch?.state}")`, panel.mail?.state === "on"
+      && /^On: once a day we email you at .+ when someone comments, makes their own version or follows you\.$/.test(panel.mail.said || "")
+      && panel.watch?.state !== "offer");
+  }
   // Signed in, the link said once too (uxaudit14 #7, polishC): the intro ("A link anyone can open, with no
   // account.") gives way to the status line that says it; listed in the gallery, the guidelines' line stays.
   check(`signed in, the panel names the link once: the status "${panel.status}" and no intro over it ("${panel.intro}")`,
@@ -1010,13 +1041,23 @@ try {
   await until(ownerPage, () => (window.brickworksShare.panel || {}).open, "the Share panel again");
   // Opened again, the box says what the link is: listed.
   await until(ownerPage, () => (window.brickworksShare.panel || {}).listed === true, "the box ticked, as the link is", 30);
+  // Pressed as soon as it shows, as a person may: the account's list read
+  // back for the link (SharePanel._check_link) can answer after the press,
+  // and it ticked the box again (share3, 12-19). Said, with whether it did.
+  const checksBefore = Number((await state(ownerPage)).panel.link_checks) || 0;
   await press(ownerPage, "share_list");
   // Unticked before Publish is pressed: pressed where Publish stood, the
   // box never changed and the link was published listed again.
   const unticked = await until(ownerPage, () => (window.brickworksShare.panel || {}).listed === false, "the box unticked", 10)
     .then(() => true, () => false);
+  // A moment more for a late read-back to come in: the box must stay as pressed.
+  await ownerPage.waitForTimeout(3000);
+  const checksAfter = Number((await state(ownerPage)).panel.link_checks) || 0;
+  console.log(`  --    the link read back ${checksAfter - checksBefore} time(s) after the press`);
+  const stayed = unticked && (await state(ownerPage)).panel.listed === false;
   await ownerPage.screenshot({ path: `${out}/9b2_unticked.png` }).catch(() => {});
-  check(`List it in the gallery unticked (${JSON.stringify(await ownerPage.evaluate(() => (window.brickworksControls || {}).share_list || null))})`, unticked);
+  check(`List it in the gallery unticked, and still so 3 s on (${JSON.stringify(await ownerPage.evaluate(() => (window.brickworksControls || {}).share_list || null))})`,
+    stayed);
   await press(ownerPage, "share_publish");
   const unlisted = await until(ownerPage, () => {
     const p = (window.brickworksShare || {}).panel || {};

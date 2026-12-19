@@ -13,13 +13,14 @@
 import { pushWorld } from "./push_world.mjs";
 import { SUPABASE_URL } from "./billing/world.mjs";
 
-export const KINDS = ["comment", "reply", "mention", "photo", "remix", "likes", "talk", "challenge", "result", "achievement",
-  "news"];
+export const KINDS = ["comment", "reply", "mention", "photo", "remix", "likes", "follow", "talk", "challenge", "result",
+  "achievement", "news"];
 const AS_KIND = { talk_mention: "mention", talk_reply: "talk", challenge_open: "challenge", challenge_closing: "challenge",
   challenge_won: "result", announcement: "news" };
 
-/// One row of every kind notification_rows has (fourteen), a minute apart,
-/// newest first, each about its own group.
+/// One row of every kind notification_rows has (fifteen, a follow since
+/// supabase/responses_reach.sql), a minute apart, newest first, each about
+/// its own group.
 export function everyKind(now = Date.now()) {
   const at = (n) => new Date(now - n * 60000).toISOString();
   const by = { handle: "bob-try", name: "Bob" };
@@ -31,6 +32,7 @@ export function everyKind(now = Date.now()) {
     { kind: "photo", on: "PhotoMod01", model: "PhotoMod01", name: "Photo shed", photo: "PhOtO1", words: "Built", yours: true, by },
     { kind: "remix", on: "RemixMod01", model: "RemixOf001", of: "RemixMod01", name: "Remix boat", of_name: "Remix ship", by },
     { kind: "likes", on: "LikesMod01", model: "LikesMod01", name: "Likes castle", likes: 3, day: at(7).slice(0, 10) },
+    { kind: "follow", on: null, day: at(8).slice(0, 10), by },
     { kind: "talk_reply", thread: 8, post: 81, title: "Followed thread", said: "And then", by },
     { kind: "challenge_open", challenge: 5, title: "Open one", ends_on: "2026-12-01" },
     { kind: "challenge_closing", challenge: 6, title: "Closing one", ends_on: "2026-12-02" },
@@ -114,5 +116,6 @@ export function groupOf(r) {
   if (["challenge_open", "challenge_closing", "challenge_won"].includes(r.kind)) return `challenge-${r.challenge}`;
   if (r.kind === "announcement") return `announcement-${r.announcement}`;
   if (r.kind === "talk_reply" || r.kind === "talk_mention") return `talk-${r.thread}`;
+  if (r.kind === "follow") return `follows-${r.day}`;
   return r.on || "";
 }
