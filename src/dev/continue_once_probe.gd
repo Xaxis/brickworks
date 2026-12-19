@@ -8,7 +8,8 @@
 ## --pictures=DIR: Welcome back over (d)'s tabs, DIR/continue_left.png.
 ##
 ## (a) The newest brought under Welcome back (Main._open_theirs), its file's
-##     title another name ("A small modular corner shop" in Corner shop.ldr):
+##     title another name ("A small modular corner shop" in Corner shop.ldr),
+##     called "Corner shop" by its file as the account names it:
 ##     Continue on it while it opens, and again once open (the return), leave
 ##     one tab. Before, each press opened it again: "… 2", "… 3".
 ## (b) Continue on another model while the brought one is shown as it came:
@@ -146,7 +147,9 @@ func _run() -> void:
 	open_saved.call(CORNER)
 	_check(opening == CORNER, "Continue pressed while the newest opened (%s)" % opening)
 	await _until(func() -> bool: return _shown() == CORNER)
-	_check(_docs.views.size() == 1 and _shown() == CORNER and _store().title == "A small modular corner shop",
+	# Called by its file's name, the account's, since deskcloud: the start's open
+	# no longer takes the file's first line for it (deskwalk026's "Boat").
+	_check(_docs.views.size() == 1 and _shown() == CORNER and _store().title == "Corner shop",
 		"Continue pressed while it opened: one tab, the corner shop (%d tabs, \"%s\")" % [_docs.views.size(), _store().title])
 	open_saved.call(CORNER)
 	await _frames(30)

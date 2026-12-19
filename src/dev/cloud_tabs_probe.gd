@@ -273,6 +273,7 @@ func _tab() -> Tab:
 	tab.server = _server
 	tab.said.connect(func(words: String) -> void: _said.append(words))
 	tab.kept_as.connect(func(from: String, to: String) -> void: _renamed.append([from, to]))
+	tab.renamed_elsewhere.connect(func(from: String, to: String, _sha: String) -> void: _renamed.append([from, to]))
 	tab.deleted_elsewhere.connect(func(name: String) -> void: _deleted_told.append(name))
 	return tab
 

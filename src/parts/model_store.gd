@@ -1516,6 +1516,8 @@ var first_save: bool = false
 ## [param first]: the model had no file of its own before ([member first_save]).
 func _say_saved(name: String, first: bool) -> void:
 	first_save = first
+	made_again = lost_elsewhere
+	lost_elsewhere = false
 	if OS.has_feature("web") and keeping_by_name:
 		JavaScriptBridge.eval(KEPT_JS, true)
 	elif OS.has_feature("web"):
@@ -2394,6 +2396,7 @@ func _unsaved_as(named: String) -> void:
 	emptied = true
 	example = false
 	named_unsaved = false
+	lost_elsewhere = false
 	# A new model is no saved model, whatever it comes to be called.
 	_forget_known()
 	_views_kept = []
@@ -3377,15 +3380,27 @@ static func names_file(name: String, stem: String) -> bool:
 
 
 ## This model's own file was deleted by this window ([method delete_saved],
-## in any tab's File › Open): it is not saved anywhere now, so its tab says
-## so (the unsaved dot) and closing it asks, whatever was done to it since
-## it was opened. Its Save writes it again under its name. Whether it was its
-## own.
-func lost_file(path: String) -> bool:
+## in any tab's File › Open), or, [param elsewhere], by the account's word
+## (CloudModels.deleted_elsewhere): it is not saved anywhere now, so its tab
+## says so (the unsaved dot) and closing it asks, whatever was done to it
+## since it was opened. Its Save writes it again under its name, said as
+## making it again when it went elsewhere ([member made_again]). Whether it
+## was its own.
+func lost_file(path: String, elsewhere: bool = false) -> bool:
 	if example or path.is_empty() or not is_own_file(path) or FileAccess.file_exists(path):
 		return false
 	named_unsaved = true
+	lost_elsewhere = lost_elsewhere or elsewhere
 	return true
+
+
+## Its own file was deleted elsewhere ([method lost_file]) and nothing has
+## been saved or opened in it since.
+var lost_elsewhere: bool = false
+## The last save made the model again after it was deleted elsewhere: what
+## the bar says of it (ModelBar._saved_words), so a Save the person pressed
+## out of habit is never a silent undoing of the delete (deskwalk026 F1).
+var made_again: bool = false
 
 
 ## [param text] with its model called [param name]: the first line that
@@ -3474,6 +3489,7 @@ func _opened_from(path: String, result: Dictionary, bytes: PackedByteArray, text
 	if str(result["error"]).is_empty():
 		example = path.begins_with(EXAMPLE_DIR)
 		named_unsaved = false
+		lost_elsewhere = false
 		_example_file = path if example else ""
 		# An open says the name the model has as its file: the one it opened
 		# under.
@@ -3494,8 +3510,11 @@ func _opened_from(path: String, result: Dictionary, bytes: PackedByteArray, text
 ## /profile's Your models opened "Harbour boat" as "Boat", its file's first
 ## line, so a later Save wrote a copy beside it (toolsB, 2026-12-18). Its
 ## tab, Save and the account then name it alike. [param placed] its parts.
+##
+## A title that names the file by a rule of now or before is its name already
+## ([method names_file]): "Robin's tower" in Robins tower.ldr stays so.
 func named_as_saved(path: String, name: String, placed: int) -> void:
-	if name.is_empty() or title == name or _known_path != path:
+	if name.is_empty() or names_file(title, name) or _known_path != path:
 		return
 	title = name
 	_kept_name = name

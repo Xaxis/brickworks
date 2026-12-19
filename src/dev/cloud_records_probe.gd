@@ -255,6 +255,7 @@ func _tab() -> Tab:
 	tab.account = _account
 	tab.server = _server
 	tab.kept_as.connect(func(from: String, to: String) -> void: _renamed.append([from, to]))
+	tab.renamed_elsewhere.connect(func(from: String, to: String, _sha: String) -> void: _renamed.append([from, to]))
 	tab.said.connect(func(words: String) -> void: _said.append(words))
 	return tab
 
