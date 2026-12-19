@@ -3187,7 +3187,8 @@ func _ready() -> void:
 			await _lift_if_late()
 		if not OS.get_cmdline_args().has("--script"):
 			WindowLog.step("the work left here")
-			placed = await _store.restore_fetched(_home_file_left() if _copying.is_empty() else "")
+			var left: Dictionary = _home_file_left() if _copying.is_empty() else {}
+			placed = await _store.restore_fetched(str(left.get("path", "")), bool(left.get("dirty", false)))
 		# Open in Brickworks (/app?copy=<id>): the model asked for, from the
 		# first frame, never the example car or the model saved last; behind
 		# the sign-in screen for somebody signed out, and made theirs the
@@ -9877,15 +9878,16 @@ func _keep_tabs() -> void:
 ## its next write is the file again with what changed. Read as the start's own
 ## restore begins, before restore_tabs binds it. Kept by a file headed
 ## "Author: Brickworks" (Lighthouse.ldr), it was written whole from then.
-func _home_file_left() -> String:
+## {"path", "dirty"}: and whether the tab was left with its dot.
+func _home_file_left() -> Dictionary:
 	if not DocumentManager.tabs_on() or OS.has_feature("web"):
-		return ""
+		return {}
 	for entry: Variant in _read_tabs().get("tabs", []):
 		var said: Dictionary = _as_dict(entry)
 		if bool(said.get("home", false)):
 			var bound: FileBinding = FileBinding.of_said(said.get("disk"))
-			return bound.path if bound != null else ""
-	return ""
+			return {"path": bound.path, "dirty": bool(said.get("dirty", false))} if bound != null else {}
+	return {}
 
 
 ## What tabs.json says, or {}.
@@ -9956,8 +9958,10 @@ func restore_tabs() -> void:
 					if not title.is_empty() and _store.title != title:
 						_store.called_as_bound(title)
 					# Its autosave that file byte for byte: as opened from it
-					# again, no dot (ModelStore.opened_again_from).
-					if _store.opened_again_from(bound.path, ModelStore.read_kept(_store.own_autosave()).model):
+					# again, no dot (ModelStore.opened_again_from); a tab left
+					# with its dot never by an older build's floor line alone.
+					if _store.opened_again_from(bound.path, ModelStore.read_kept(_store.own_autosave()).model,
+							bool(said.get("dirty", false))):
 						_bar.show_unsaved()
 						_bar._name.text = title
 						_bar.model_named.emit(title)
@@ -10077,7 +10081,8 @@ func _load_journal(view: DocView, entry: Dictionary) -> int:
 		# planned there was refused as a write into the wrong document.
 		var by := Builder.Intent.new("", doc.ticket())
 		var landed: Variant = await Builder.on_wait(by, doc.store.restore_journal.bind(text,
-			_as_dict(entry.get("said")), view.disk.path if view.disk != null else ""))
+			_as_dict(entry.get("said")), view.disk.path if view.disk != null else "",
+			bool(entry.get("dirty", false))))
 		placed = landed if landed is int else 0
 	# A file of the person's keeps the name its tab had (the file's, ModelBar
 	# .file_title, or one typed since), never its first line's nor the
@@ -10114,7 +10119,8 @@ func _load_journal(view: DocView, entry: Dictionary) -> int:
 	# that file as it opened, again, with no dot; unsaved changes keep theirs
 	# (ModelStore.opened_again_from). Once its floor is down, which is the
 	# open's own.
-	if view.disk != null and placed > 0 and doc.store.opened_again_from(view.disk.path, restored):
+	if view.disk != null and placed > 0 and doc.store.opened_again_from(view.disk.path, restored,
+			bool(entry.get("dirty", false))):
 		view.dirty = false
 		if view == _docs.active() and _bar != null:
 			_bar.show_unsaved()
