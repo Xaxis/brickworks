@@ -104,7 +104,12 @@ function offers(href, text, on = "") {
   if (href && href.startsWith("#")) return "";
   const words = text.replace(/\s+/g, " ").trim();
   let path = "";
-  try { path = new URL(href, "https://brickworks.diy").pathname; } catch { /* not a link */ }
+  let hash = "";
+  try { ({ pathname: path, hash } = new URL(href, "https://brickworks.diy")); } catch { /* not a link */ }
+  // The same link as drawn: a browser gives it whole (http://…/docs/troubleshooting#desktop),
+  // so the line above never saw it there, and the as-drawn pass failed the docs' honest
+  // heading and its "Link to" anchor in four languages (dlpage, 12-19).
+  if (hash && on && path.replace(/\/$/, "") === on.replace(/\/$/, "")) return "";
   const downloadPage = OUR_DOWNLOAD.test(on);
   const ownFile = downloadPage && offeredFile(path || href) && (!/github\.com/.test(href) || RELEASE_PAGE.test(href));
   if (href && INSTALLER.test(path || href) && !ownFile) return `an installer, ${href}`;
