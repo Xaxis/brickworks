@@ -188,10 +188,24 @@ async function open(where, { width = 1280, height = 800, session = null, theme =
       const id = document.documentElement?.dataset.feedTurn;
       if (id && window.__turned.at(-1) !== id) window.__turned.push(id);
     }).observe(document, { attributes: true, attributeFilter: ["data-feed-turn"], subtree: true });
+    // And what moved, the largest first: each shift's time, size and what
+    // it moved, from where to where (its first source), said when the page
+    // moved more than the bar (homefix, 12-19).
     window.__shifts = 0;
+    window.__moves = [];
     try {
       new PerformanceObserver((list) => {
-        for (const entry of list.getEntries()) if (!entry.hadRecentInput) window.__shifts += entry.value;
+        for (const entry of list.getEntries()) {
+          if (entry.hadRecentInput) continue;
+          window.__shifts += entry.value;
+          const one = entry.sources?.[0];
+          const node = one?.node;
+          const named = node ? `${node.localName || "#text"}${node.id ? `#${node.id}` : ""}${typeof node.className === "string" && node.className
+            ? `.${node.className.trim().split(/\s+/).slice(0, 2).join(".")}` : ""}${node.closest?.(".post")?.dataset.kind ? ` in a ${node.closest(".post").dataset.kind}` : ""}` : "?";
+          const rect = (r) => (r ? `${Math.round(r.y)}+${Math.round(r.height)}` : "");
+          window.__moves.push({ value: entry.value, said: `${entry.value.toFixed(3)} at ${Math.round(entry.startTime)} ms: ${named} `
+            + `${rect(one?.previousRect)} to ${rect(one?.currentRect)}, scrolled ${Math.round(scrollY)}` });
+        }
       }).observe({ type: "layout-shift", buffered: true });
     } catch { /* none */ }
   });
@@ -546,7 +560,8 @@ try {
       }
     }
     const moved = await page.evaluate(() => window.__shifts);
-    check(`   ${label}: the page moved ${moved.toFixed(3)} with no press`, moved <= 0.01);
+    const moves = moved > 0.01 ? await page.evaluate(() => [...window.__moves].sort((a, b) => b.value - a.value).slice(0, 4).map((one) => one.said)) : [];
+    check(`   ${label}: the page moved ${moved.toFixed(3)} with no press${moves.length ? ` (${moves.join("; ")})` : ""}`, moved <= 0.01);
     await context.close();
   }
 
