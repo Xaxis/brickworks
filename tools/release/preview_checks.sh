@@ -590,9 +590,12 @@ declare -A CMD=(
   # throwaway account with three of its lots, and its wanted list; Open its
   # parts in Brickworks landing in the app's bin; and the sets' sitemaps.
   [sets_flow]="tools/web/sets_flow.mjs --url=$P --out=$S/${TAG}_sets_flow"
-  # The download page: the desktop app is coming soon (the owner,
-  # 2026-11-07), to Linux, macOS, Windows and a phone alike: Open Brickworks
-  # its one button, no installer, no file, every link answering.
+  # The download page (dlpage, 2026-12-19), read by ten browsers (Windows,
+  # Macs with Apple silicon and Intel, Safari, Linux, Linux on Arm, a
+  # Chromebook, an iPhone, an iPad, Android) against the deployment's own
+  # /releases.json: each offered system's one button its own file, any other
+  # the studio and why, every system's card, no file of a system not
+  # offered, every link answering.
   [download]="tools/web/download_check.mjs --url=$P/download"
   # Every page of the site, in its four languages, and every script each
   # loads: no link, button or script offering an installer, the releases

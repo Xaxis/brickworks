@@ -5,8 +5,8 @@
 <meta charset="utf-8">
 <script defer src="/ov/s.js" data-api="https://overlook.technology/e" data-site="ws_3frcuzvdsh" data-exclude="/m/**,/u/**,/c/**,/oauth/**,/admin"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Brickworks für den Desktop: zuerst Linux, dann macOS und Windows</title>
-<meta name="description" content="Brickworks für den Desktop, kostenlos, mit allen Teilen auf der Festplatte, sodass es offline baut: zuerst Linux, dann macOS und Windows, sobald sie signiert sind. Bis dahin läuft derselbe Editor in jedem Browser.">
+<title>Brickworks für den Desktop: Windows, macOS und Linux</title>
+<meta name="description" content="Brickworks für den Desktop, kostenlos, mit allen Teilen auf der Festplatte, sodass es offline baut. Diese Seite bietet deinem Computer seinen eigenen Download, und derselbe Editor läuft in jedem Browser.">
 <link rel="canonical" href="https://brickworks.diy/de/download">
 <link rel="alternate" hreflang="en" href="https://brickworks.diy/download">
 <link rel="alternate" hreflang="de" href="https://brickworks.diy/de/download">
@@ -17,16 +17,16 @@
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Brickworks">
-<meta property="og:title" content="Brickworks für den Desktop: zuerst Linux, dann macOS und Windows">
-<meta property="og:description" content="Brickworks für den Desktop, kostenlos, mit allen Teilen auf der Festplatte, sodass es offline baut: zuerst Linux, dann macOS und Windows, sobald sie signiert sind. Bis dahin läuft derselbe Editor in jedem Browser.">
+<meta property="og:title" content="Brickworks für den Desktop: Windows, macOS und Linux">
+<meta property="og:description" content="Brickworks für den Desktop, kostenlos, mit allen Teilen auf der Festplatte, sodass es offline baut. Diese Seite bietet deinem Computer seinen eigenen Download, und derselbe Editor läuft in jedem Browser.">
 <meta property="og:url" content="https://brickworks.diy/de/download">
 <meta property="og:image" content="https://brickworks.diy/share.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Das Brickworks-Zeichen, ein Würfel mit abgeschnittener Ecke, und die Worte: ein vollständiges CAD für LEGO® Modelle, neben einem Rendering einer grauen Steinburg aus Steinen.">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Brickworks für den Desktop: zuerst Linux, dann macOS und Windows">
-<meta name="twitter:description" content="Brickworks für den Desktop, kostenlos, mit allen Teilen auf der Festplatte, sodass es offline baut: zuerst Linux, dann macOS und Windows, sobald sie signiert sind. Bis dahin läuft derselbe Editor in jedem Browser.">
+<meta name="twitter:title" content="Brickworks für den Desktop: Windows, macOS und Linux">
+<meta name="twitter:description" content="Brickworks für den Desktop, kostenlos, mit allen Teilen auf der Festplatte, sodass es offline baut. Diese Seite bietet deinem Computer seinen eigenen Download, und derselbe Editor läuft in jedem Browser.">
 <meta name="twitter:image" content="https://brickworks.diy/share.png">
 <meta name="theme-color" content="#0b0c0e" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#fbfbfa" media="(prefers-color-scheme: light)">
@@ -36,30 +36,46 @@
 <meta name="apple-mobile-web-app-title" content="Brickworks">
 <link rel="stylesheet" href="/site.css">
 <style>
-/* The download, or where the studio is, and how to start it, then a picture
-   of what it is: side by side on a laptop, one under the other on a phone.
-   Only layout here; every control is site.css's. */
-.get > .wrap { display: grid; gap: var(--s-6); align-items: start; padding: var(--page-top) 0 var(--section); }
-@media (width >= 900px) { .get > .wrap { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: var(--s-7); } }
-.get .shot { border-radius: var(--r-4); }
-.get .eyebrow { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); }
-.offer .note { margin: var(--s-3) 0 0; }
-.offer .note a { color: var(--ink-soft); }
+/* Three bands, only laid out here (every control is site.css's): the
+   offer beside the desktop app (one under the other on a phone), every
+   system side by side (stacked under 900 px) with the folds under them,
+   then what is new. */
+.get > .wrap { display: grid; gap: var(--s-6); align-items: center; padding: var(--page-top) 0 var(--s-8); }
+@media (width >= 900px) { .get > .wrap { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--s-7); } }
+.offer .lede { margin-bottom: 0; }
+.offer .callout { margin: var(--s-5) 0 0; max-width: 60ch; }
 .offer .actions { margin-top: var(--s-5); }
-.more { margin-top: var(--s-5); }
-.more b { color: var(--ink); font-weight: 620; }
-.more .note { margin: 0; }
-.more .file { overflow-wrap: anywhere; }
+.offer .note { margin: var(--s-3) 0 0; font-variant-numeric: tabular-nums; }
+.offer .note a { color: var(--ink-soft); }
+#others a + a::before { content: "·"; display: inline-block; margin: 0 0.6em; color: var(--ink-faint); text-decoration: none; }
+.get .shot { border-radius: var(--r-4); }
+.systems { padding: 0 0 var(--s-8); scroll-margin-top: var(--s-5); }
+.systems h2 { margin: 0 0 var(--s-5); }
+.platforms { grid-template-columns: minmax(0, 1fr); }
+@media (width >= 900px) { .platforms { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.platform { display: flex; flex-direction: column; gap: var(--s-3); scroll-margin-top: var(--s-5); }
+.platform-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); }
+.platform h3, .feature.platform p { margin: 0; }
+.platform .soon { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); margin-top: auto; }
+.platform .files { display: grid; gap: var(--s-2); margin-top: auto; }
+.platform .files .cta { justify-content: flex-start; }
+.platform .files small { margin-left: auto; color: var(--ink-faint); font-size: var(--t-tiny); font-variant-numeric: tabular-nums; }
+.folds { max-width: 760px; margin-top: var(--s-5); }
+.folds b { color: var(--ink); font-weight: 620; }
+.folds .note { margin: 0; }
+.folds .file { overflow-wrap: anywhere; }
 .copy-row { display: flex; gap: var(--s-2); align-items: flex-start; margin: 6px 0 10px; }
 .copy-row .cmd { flex: 1; min-width: 0; margin: 0; }
 .copy-row button { flex: none; }
-.news { padding: 0 0 var(--section); }
-.news .card { max-width: 720px; }
+.news { padding: 0 0 var(--section); scroll-margin-top: var(--s-5); }
+.news .card { max-width: 760px; }
+.news h2 { margin: 0 0 var(--s-3); }
 .news ul { margin: 0 0 var(--s-3); padding-left: 20px; color: var(--ink-soft); }
 .news li { margin: 0 0 6px; }
+.news .note { margin: var(--s-2) 0 0; }
 .news .note a { color: var(--ink-soft); }
 </style>
-<script defer src="/de/words.js?v=15f0e6a3e3"></script>
+<script defer src="/de/words.js?v=c76ee9cae8"></script>
 <script src="/follow.js" type="module"></script>
 </head>
 <body>
@@ -116,27 +132,68 @@
 	<section class="get halo" aria-labelledby="get-h">
 		<div class="wrap">
 		<div class="offer">
-			<p class="eyebrow"><span data-desktop="none">Windows, macOS und Linux <span class="pill new">Demnächst</span></span><span data-desktop="linux" hidden>Linux jetzt <span class="pill">macOS und Windows bald</span></span></p>
+			<p class="eyebrow" id="state">Kostenlos</p>
 			<h1 id="get-h">Brickworks für den Desktop</h1>
-			<p class="lede" data-pitch="offered" hidden>Derselbe Editor wie das Studio in deinem Browser, auf deinem Computer.</p>
-			<p class="lede" data-pitch="signing">Für macOS und Windows kommt es bald, signiert, damit dein Computer es ohne Warnung öffnet. Bis dahin läuft derselbe Editor in deinem Browser, ohne etwas zu installieren.</p>
-			<p class="lede" data-pitch="soon" hidden>Die Desktop-App ist unterwegs. Bis dahin läuft derselbe Editor in deinem Browser, ohne etwas zu installieren.</p>
-			<p class="lede" data-pitch="mobile" hidden>Die Desktop-App ist für einen Computer. Öffne hier das Studio: Es ist derselbe Editor, ohne etwas zu installieren.</p>
-			<p class="lede" data-pitch="other" hidden>Für diesen Computer gibt es noch keine Desktop-Version. Das Studio in deinem Browser ist derselbe Editor, ohne etwas zu installieren.</p>
+			<p class="lede">Alle Teile sind dabei, so baut sie auch offline. Sie öffnet dieselben Modelle wie das Studio in deinem Browser.</p>
+			<div class="callout accent" id="why" hidden><p></p></div>
 			<div class="actions">
+				<a class="cta big" id="offer-button" href="/app?lang=de" hidden><svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#download"></use></svg><span>Download</span></a>
 				<a class="cta big" id="web-app" href="/app?lang=de">Studio öffnen <span class="arrow" aria-hidden="true">→</span></a>
-				<a class="cta big" id="offer-button" href="/app?lang=de" hidden>Download</a>
 			</div>
 			<p class="note" id="offer-meta" hidden></p>
 			<p class="note" id="others" hidden></p>
-			<p class="note">Wechselst du zu Linux? <a href="/de/linux">Brickworks unter Linux</a> sagt, was dort läuft und wie sich deine Dateien aus Studio und LDD öffnen.</p>
-			<p class="note">Kostenlos. Deine Modelle liegen in deinem Konto, sodass das Studio und die Desktop-App dieselben öffnen.</p>
-			<p class="note" data-fed="yes">Hast du die Desktop-App schon? Sie hält sich selbst auf dem neuesten Stand: <b>Hilfe › Nach Updates suchen…</b></p>
+			<noscript><p class="note">Diese Seite wählt deinen Download mit etwas JavaScript aus. Ohne JavaScript <a href="/app?lang=de">öffne das Studio</a>.</p></noscript>
+		</div>
 
-			<div class="more" id="more" hidden>
-				<details class="qa" id="steps">
-					<summary id="steps-line">Erster Start</summary>
-					<div data-steps="linux">
+		<figure class="shot">
+			<img src="/img/hero-1200.webp"
+				srcset="/img/hero-1200.webp 1200w, /img/hero-2400.webp 2400w"
+				sizes="(width >= 1600px) 860px, (width >= 900px) 54vw, calc(100vw - 32px)"
+				width="2400" height="1350" fetchpriority="high" decoding="async"
+				alt="Das Brickworks-Studio mit einem geöffneten kleinen modularen Eckladen aus 797 Teilen, eines seiner Fenster ausgewählt: oben die Menüs, der Tab des Modells und die Suche; darunter die Werkzeugleiste; links der Bereich Teile mit seiner Suche, Teilekacheln und Farben; rechts der Inspektor mit Farbe, Position und Drehung des Fensters; und in der Mitte der Laden, das Fenster gelb umrandet.">
+		</figure>
+		</div>
+	</section>
+
+	<section class="wrap systems" id="systems" aria-labelledby="systems-h">
+		<h2 id="systems-h">Jedes System</h2>
+		<ul class="features platforms">
+			<li class="feature platform" id="windows" data-os="windows">
+				<div class="platform-head"><h3>Windows</h3><span class="badge accent" data-here hidden>Dieser Computer</span></div>
+				<p data-needs>Windows 10 oder 11, 64-Bit</p>
+				<p class="soon" data-soon hidden><span class="pill new">Demnächst</span><span>Signiert, damit sie ohne Warnung startet</span></p>
+				<div class="files" data-files hidden></div>
+			</li>
+			<li class="feature platform" id="macos" data-os="macos">
+				<div class="platform-head"><h3>macOS</h3><span class="badge accent" data-here hidden>Dieser Computer</span></div>
+				<p data-needs>macOS 10.13 oder neuer, Apple Silicon oder Intel</p>
+				<p class="soon" data-soon hidden><span class="pill new">Demnächst</span><span>Signiert, damit sie ohne Warnung startet</span></p>
+				<div class="files" data-files hidden></div>
+			</li>
+			<li class="feature platform" id="linux" data-os="linux">
+				<div class="platform-head"><h3>Linux</h3><span class="badge accent" data-here hidden>Dieser Computer</span></div>
+				<p><span data-needs>64-Bit, Intel oder AMD</span> · <a href="/de/linux">Brickworks unter Linux</a></p>
+				<p class="soon" data-soon hidden><span class="pill new">Demnächst</span></p>
+				<div class="files" data-files hidden></div>
+			</li>
+		</ul>
+
+		<div class="folds" id="more" hidden>
+			<details class="qa" id="steps">
+				<summary>Erster Start</summary>
+				<div>
+					<div data-steps="windows" hidden>
+						<p data-of><b>Windows</b></p>
+						<p>Starte das Installationsprogramm. Es installiert Brickworks nur für dich, ohne Administrator, und legt es in dein Startmenü. Deine Modelle öffnen sich darin per Doppelklick.</p>
+						<p>Zum Deinstallieren nutze <b>Einstellungen › Apps</b>. Deine Modelle und Einstellungen bleiben.</p>
+					</div>
+					<div data-steps="macos" hidden>
+						<p data-of><b>macOS</b></p>
+						<p>Öffne das Disk-Image und zieh Brickworks in <b>Programme</b>, dann öffne es von dort. Deine Modelle öffnen sich darin per Doppelklick.</p>
+						<p>Zum Deinstallieren zieh es aus Programme in den Papierkorb. Deine Modelle und Einstellungen bleiben.</p>
+					</div>
+					<div data-steps="linux" hidden>
+						<p data-of><b>Linux</b></p>
 						<p>Öffne in deinem Dateimanager die <b>Eigenschaften</b> des AppImage und erlaube, es als Programm auszuführen. Dann doppelklicke darauf. Oder in einem Terminal:</p>
 						<div class="copy-row"><code class="cmd" data-cmd="linux-appimage">chmod +x Brickworks-*.AppImage &amp;&amp; ./Brickworks-*.AppImage</code><button type="button" class="cta ghost small" data-copy>Kopieren</button></div>
 						<p>Beim ersten Start bietet es in der Glocke an, sich zu deinem App-Menü hinzuzufügen, damit sich deine Modelle und brickworks-Links darin öffnen.</p>
@@ -148,33 +205,23 @@
 						<p>Zum Deinstallieren lösche das AppImage oder den Ordner. Deine Modelle und Einstellungen bleiben.</p>
 						<p class="note" data-need="linux"></p>
 					</div>
-				</details>
-				<details class="qa" id="had" data-fed="no" hidden>
-					<summary>Hast du die Desktop-App schon?</summary>
-					<div>
-						<p>Ab Version 0.20.0 hält sie sich selbst auf dem neuesten Stand: <b>Hilfe › Nach Updates suchen…</b></p>
-						<p>Eine Version vor 0.20.0 erfährt nichts von dieser: Lade diese über sie, indem du das AppImage ersetzt oder das .deb darüber installierst.</p>
-					</div>
-				</details>
-				<details class="qa" id="verify">
-					<summary>Alle Dateien und Prüfsummen</summary>
-					<div>
-						<p id="verify-how"></p>
-						<div id="sums"></div>
-						<p class="note">Die SHA-256-Prüfsumme jeder Datei steht in SHA256SUMS in <a id="release-link" href="#">der Version auf GitHub</a>.</p>
-					</div>
-				</details>
-			</div>
-			<noscript><p class="state">Diese Seite wählt deinen Download mit etwas JavaScript aus. Ohne JavaScript <a href="/app?lang=de">öffne das Studio</a>.</p></noscript>
-		</div>
-
-		<figure class="shot">
-			<img src="/img/hero-1200.webp"
-				srcset="/img/hero-1200.webp 1200w, /img/hero-2400.webp 2400w"
-				sizes="(min-width: 1180px) 620px, (min-width: 900px) 54vw, calc(100vw - 32px)"
-				width="2400" height="1350" fetchpriority="high" decoding="async"
-				alt="Das Brickworks-Studio mit einem geöffneten kleinen modularen Eckladen aus 797 Teilen, eines seiner Fenster ausgewählt: oben die Menüs, der Tab des Modells und die Suche; darunter die Werkzeugleiste; links der Bereich Teile mit seiner Suche, Teilekacheln und Farben; rechts der Inspektor mit Farbe, Position und Drehung des Fensters; und in der Mitte der Laden, das Fenster gelb umrandet.">
-		</figure>
+				</div>
+			</details>
+			<details class="qa" id="had" data-fed="no" hidden>
+				<summary>Hast du die Desktop-App schon?</summary>
+				<div>
+					<p>Ab Version 0.20.0 hält sie sich selbst auf dem neuesten Stand: <b>Hilfe › Nach Updates suchen…</b></p>
+					<p>Eine Version vor 0.20.0 erfährt nichts von dieser: Lade diese über sie, indem du das AppImage ersetzt oder das .deb darüber installierst.</p>
+				</div>
+			</details>
+			<details class="qa" id="verify">
+				<summary>Alle Dateien und Prüfsummen</summary>
+				<div>
+					<p id="verify-how"></p>
+					<div id="sums"></div>
+					<p class="note">Die SHA-256-Prüfsumme jeder Datei steht in SHA256SUMS in <a id="release-link" href="#">der Version auf GitHub</a>.</p>
+				</div>
+			</details>
 		</div>
 	</section>
 
@@ -204,6 +251,7 @@
 		</ul>
 		<ul id="notes-list" hidden></ul>
 		<p class="note"><span id="notes-date"></span><a id="notes-link" href="/de/changelog">Alle Änderungen</a></p>
+		<p class="note" data-fed="yes" hidden>Hast du die Desktop-App schon? Sie hält sich selbst auf dem neuesten Stand: <b>Hilfe › Nach Updates suchen…</b></p>
 		</div>
 	</section>
 </main>
