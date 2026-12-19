@@ -218,6 +218,21 @@ def tabs_of(home: Home, folder: Path | None) -> list[dict]:
     return out
 
 
+GAP_FLOOR = "BASEPLATE 48 48 2"
+
+
+def new_floor(home: Home, floor: str) -> None:
+    """The floor new models start on, as Settings keeps it (shell.cfg's new_floor; floorrev's gap_starts.py)."""
+    home.data.mkdir(parents=True, exist_ok=True)
+    path = home.data / "shell.cfg"
+    lines = path.read_text().splitlines() if path.is_file() else ["[meta]", "", "version=2", ""]
+    lines = [line for line in lines if not line.startswith("new_floor=")]
+    if "[shell]" not in lines:
+        lines += ["", "[shell]", ""]
+    lines.insert(lines.index("[shell]") + 1, 'new_floor="%s"' % floor)
+    path.write_text("\n".join(lines) + "\n")
+
+
 def kept_in_order(lines: list[str], work: list[str]) -> bool:
     """Whether every one of LINES is in WORK, in their order: the file patched,
     not written whole (a whole write puts the parts bottom to top)."""
@@ -369,6 +384,39 @@ def main(argv: list[str]) -> int:
           parts_in(kept) == parts + 1 and kept_in_order(original.decode(errors="replace").split("\n"), work))
     beacon.stop(app, relay)
     check("the file itself is not written", light.read_bytes() == original)
+
+    print("== 9. homes of their own: the update over a Lighthouse tab 0.20.5 kept whole, on a 48 x 48 floor that "
+          "new models also start on, left with its dot and without")
+    whole = (ROOT / "src" / "dev" / "fixtures" / "lighthouse_kept_whole.ldr").read_text().replace(
+        "0 !BRICKWORKS FLOOR BASEPLATE 32 32 288", "0 !BRICKWORKS FLOOR " + GAP_FLOOR)
+    for dirty in (True, False):
+        gap = Home(out, command, home.port, "home5" if dirty else "home6")
+        light = gap.model("lighthouse.ldr", "Lighthouse.ldr")
+        app, relay = gap.start(light)
+        gap.settle(app)
+        session = gap.session(app)
+        gap.stop(app, relay)
+        if session is None:
+            check("a session for the given Lighthouse", False)
+            continue
+        # As 0.20.5 left it: its work written whole, its floor the one new
+        # models start on, its dot as the strip showed it.
+        (session / "autosave.ldr").write_text(whole)
+        said = json.loads((session / "tabs.json").read_text())
+        for entry in said.get("tabs", []):
+            if entry.get("home"):
+                entry["dirty"] = dirty
+        (session / "tabs.json").write_text(json.dumps(said))
+        new_floor(gap, GAP_FLOOR)
+        app, relay = gap.start(None)
+        gap.settle(app)
+        tabs = tabs_of(gap, gap.session(app))
+        print("    left %s: its tabs %s" % ("dotted" if dirty else "with no dot", tabs))
+        check("left %s: Lighthouse is back, 84 parts, %s" % ("dotted" if dirty else "with no dot",
+                                                            "with the dot" if dirty else "with no dot"),
+              any(t["title"] == "Lighthouse" and t["parts"] == 84 and t["dirty"] == dirty for t in tabs))
+        gap.stop(app, relay)
+        check("...the file itself is not written", light.read_bytes() == (ROOT / "models" / "lighthouse.ldr").read_bytes())
     print("\nreopen_check: %s" % ("all passed" if failures == 0 else "%d FAILED" % failures))
     return 1 if failures else 0
 
