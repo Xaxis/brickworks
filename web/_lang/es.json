@@ -5124,7 +5124,7 @@
   "Build yours": "Construye la tuya",
   "shared a model from the LDraw library": "compartió un modelo de la biblioteca LDraw",
   "{count} builders have a house in the Brickworks village: plot no. {n} is waiting for yours.": "{count} constructores tienen una casa en el pueblo de Brickworks: la parcela n.º {n} espera la tuya.",
-  "Build a house in two minutes and it takes the next plot in the village: plot no. {n} is waiting.": "Construye una casa en dos minutos y ocupa la siguiente parcela del pueblo: la parcela n.º {n} espera.",
+  "Your first house takes plot no. {n} in the village.": "Tu primera casa ocupa la parcela n.º {n} del pueblo.",
   "Founding builder no. {n} is still open.": "El puesto de constructor fundador n.º {n} sigue libre.",
   "{name} shared {model}": "{name} compartió {model}",
   "Founding builder no. {n} is still open: the first 100 builders to make something public carry the mark on their page for good.": "El puesto de constructor fundador n.º {n} sigue libre: los primeros 100 constructores que hagan algo público llevan la marca en su página para siempre.",
