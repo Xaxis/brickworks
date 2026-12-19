@@ -1071,11 +1071,13 @@ work() {
   if [ -s "$RO/${TAG}_accepted" ]; then
     say "shipped past what fails on brickworks.diy too, or is no worse there by turns:"; sed 's/^/  /' "$RO/${TAG}_accepted"
   fi
+  # Old releases' output to the archive (moved, never deleted): release-out
+  # held 61 GB in 25,000 entries at 93% of the disk (2026-11-11). Before the
+  # retire: a reship run from the release's own worktree has HERE in it, and
+  # rel-m505's archive was "No such file" once retire had removed it.
+  say "$(bash "$HERE/archive_out.sh" 2>&1 | tail -1)"
   step "live; retiring"
   retire
-  # Old releases' output to the archive (moved, never deleted): release-out
-  # held 61 GB in 25,000 entries at 93% of the disk (2026-11-11).
-  say "$(bash "$HERE/archive_out.sh" 2>&1 | tail -1)"
   # Live, whatever the live checks after said: main has it and brickworks.diy serves it.
   [ "$code" = 0 ] || say "live, but ship.sh ended exit $code: its live checks ($RO/${TAG}_live.out)"
   finish live
