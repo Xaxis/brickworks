@@ -9792,8 +9792,7 @@ func restore_tabs() -> void:
 				if _bar.disk == null and came_back and bound != null:
 					_bar.disk = bound
 					if not title.is_empty() and _store.title != title:
-						_store.title = title
-						_store.heading_kept = true
+						_store.called_as_bound(title)
 					# Its autosave that file byte for byte: as opened from it
 					# again, no dot (ModelStore.opened_again_from).
 					if _store.opened_again_from(bound.path, ModelStore.read_kept(_store.own_autosave()).model):
@@ -9912,8 +9911,7 @@ func _load_journal(view: DocView, entry: Dictionary) -> int:
 	var title: String = str(entry.get("title", ""))
 	if view.disk != null and not text.is_empty() and not title.is_empty() and title != ModelStore.UNTITLED:
 		if doc.store.title != title:
-			doc.store.title = title
-			doc.store.heading_kept = true
+			doc.store.called_as_bound(title)
 	doc.restoring = false
 	doc.store.listen()
 	# Read from another file than its own (a closed tab reopened into a new
