@@ -40,6 +40,7 @@
    offer beside the desktop app (one under the other on a phone), every
    system side by side (stacked under 900 px) with the folds under them,
    then what is new. */
+.get { padding: 0; }
 .get > .wrap { display: grid; gap: var(--s-6); align-items: center; padding: var(--page-top) 0 var(--s-8); }
 @media (width >= 900px) { .get > .wrap { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--s-7); } }
 .offer .lede { margin-bottom: 0; }
@@ -49,7 +50,7 @@
 .offer .note a { color: var(--ink-soft); }
 #others a + a::before { content: "·"; display: inline-block; margin: 0 0.6em; color: var(--ink-faint); text-decoration: none; }
 .get .shot { border-radius: var(--r-4); }
-.systems { padding: 0 0 var(--s-8); scroll-margin-top: var(--s-5); }
+.systems { padding: var(--s-7) 0 var(--s-8); scroll-margin-top: var(--s-5); }
 .systems h2 { margin: 0 0 var(--s-5); }
 .platforms { grid-template-columns: minmax(0, 1fr); }
 @media (width >= 900px) { .platforms { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
@@ -67,7 +68,7 @@
 .copy-row { display: flex; gap: var(--s-2); align-items: flex-start; margin: 6px 0 10px; }
 .copy-row .cmd { flex: 1; min-width: 0; margin: 0; }
 .copy-row button { flex: none; }
-.news { padding: 0 0 var(--section); scroll-margin-top: var(--s-5); }
+.news { padding: 0 0 var(--section); border-top: 0; scroll-margin-top: var(--s-5); }
 .news .card { max-width: 760px; }
 .news h2 { margin: 0 0 var(--s-3); }
 .news ul { margin: 0 0 var(--s-3); padding-left: 20px; color: var(--ink-soft); }
@@ -75,7 +76,7 @@
 .news .note { margin: var(--s-2) 0 0; }
 .news .note a { color: var(--ink-soft); }
 </style>
-<script defer src="/fr/words.js?v=520e0b546a"></script>
+<script defer src="/fr/words.js?v=fa98c06d55"></script>
 <script src="/follow.js" type="module"></script>
 </head>
 <body>
@@ -134,7 +135,7 @@
 		<div class="offer">
 			<p class="eyebrow" id="state">Gratuit</p>
 			<h1 id="get-h">Brickworks pour le bureau</h1>
-			<p class="lede">Toutes les pièces sont dedans, elle construit donc hors ligne. Elle ouvre les mêmes modèles que le studio dans votre navigateur.</p>
+			<p class="lede">Toutes les pièces sont dedans, elle construit donc hors ligne.</p>
 			<div class="callout accent" id="why" hidden><p></p></div>
 			<div class="actions">
 				<a class="cta big" id="offer-button" href="/app?lang=fr" hidden><svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#download"></use></svg><span>Télécharger</span></a>
@@ -161,13 +162,13 @@
 			<li class="feature platform" id="windows" data-os="windows">
 				<div class="platform-head"><h3>Windows</h3><span class="badge accent" data-here hidden>Cet ordinateur</span></div>
 				<p data-needs>Windows 10 ou 11, 64 bits</p>
-				<p class="soon" data-soon hidden><span class="pill new">Bientôt</span><span>Signée, pour s’ouvrir sans avertissement</span></p>
+				<p class="soon" data-soon hidden><span class="pill new">Bientôt</span></p>
 				<div class="files" data-files hidden></div>
 			</li>
 			<li class="feature platform" id="macos" data-os="macos">
 				<div class="platform-head"><h3>macOS</h3><span class="badge accent" data-here hidden>Cet ordinateur</span></div>
 				<p data-needs>macOS 10.13 ou plus récent, puce Apple ou Intel</p>
-				<p class="soon" data-soon hidden><span class="pill new">Bientôt</span><span>Signée, pour s’ouvrir sans avertissement</span></p>
+				<p class="soon" data-soon hidden><span class="pill new">Bientôt</span></p>
 				<div class="files" data-files hidden></div>
 			</li>
 			<li class="feature platform" id="linux" data-os="linux">

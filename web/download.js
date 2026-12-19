@@ -158,10 +158,10 @@
   function why(device, out, known) {
     const studio = say("Until then, the studio runs in your browser, with nothing to install.");
     switch (device.os) {
-      case "phone": return say("The desktop app is for computers. On this phone, the studio runs in your browser, with nothing to install.");
-      case "tablet": return say("The desktop app is for computers. On this tablet, the studio runs in your browser, with nothing to install.");
-      case "chromeos": return say("There is no desktop app for ChromeOS. On this Chromebook, the studio runs in your browser, with nothing to install.");
-      case "linux-arm": return say("The Linux app is for Intel and AMD computers, not Arm, for now. Here, the studio runs in your browser, with nothing to install.");
+      case "phone": return say("The desktop app is for computers. On this phone, the studio runs in your browser.");
+      case "tablet": return say("The desktop app is for computers. On this tablet, the studio runs in your browser.");
+      case "chromeos": return say("There is no desktop app for ChromeOS. On this Chromebook, the studio runs in your browser.");
+      case "linux-arm": return say("The Linux app is for Intel and AMD, not Arm, for now. Here, the studio runs in your browser.");
       default: break;
     }
     if (!known) return "";
@@ -170,10 +170,10 @@
         : say("The desktop app is on its way.") + " " + studio;
     }
     if (device.os === "linux") return say("For Linux, it is on its way.") + " " + studio;
-    const soon = device.chip === "apple" ? say("For your Mac with Apple silicon, it is coming soon, signed so it opens without a warning.")
+    // The button under it says the rest: Open the studio.
+    return device.chip === "apple" ? say("For your Mac with Apple silicon, it is coming soon, signed so it opens without a warning.")
       : device.chip === "intel" ? say("For your Mac with Intel, it is coming soon, signed so it opens without a warning.")
         : say("For {system}, it is coming soon, signed so it opens without a warning.", { system: NAMES[device.os] });
-    return soon + " " + studio;
   }
 
   // The page with what /releases.json says ([manifest], or null before it or
@@ -315,9 +315,13 @@
     // the feed (src/net/updates.gd for_system); one from before reads only
     // the top and is replaced by downloading over it. Said folded, to those
     // who have a copy of a system it is for (uxaudit14 #8); a copy of
-    // another system is told nothing new, and keeps itself up to date.
+    // another system is told nothing new, and keeps itself up to date. A
+    // device no build runs on (a phone, a Chromebook) has no copy to tell.
     const fed = release.in_feed !== false || !out.includes(shown || device.os);
-    for (const note of document.querySelectorAll("[data-fed]")) note.hidden = note.dataset.fed !== (fed ? "yes" : "no");
+    const copy = !!NAMES[shown || device.os];
+    for (const note of document.querySelectorAll("[data-fed]")) {
+      note.hidden = !copy || note.dataset.fed !== (fed ? "yes" : "no");
+    }
 
     // What is new: the lines written for this release, or else the first
     // sentences of its summary. Never another release's lines, and never

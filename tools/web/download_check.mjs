@@ -457,8 +457,13 @@ for (const [scenario, given] of scenarios) {
       if (out.length && !out.every((os) => os === system.system || seen.others.includes(`#${os}`))) {
         fail(`${out.join(", ")} not one press away: ${JSON.stringify(seen.others)}`);
       }
-      if (out.length && (!/keeps itself up to date/.test(seen.text) || /download this one over it/.test(seen.text))) {
-        fail("an installed copy here, offered nothing new, is not told it keeps itself up to date");
+      // A Mac or Windows PC may hold a copy from before (0.19.0 and earlier
+      // were for every system); a phone or a Chromebook holds none, and is
+      // told nothing of one.
+      const copy = !!system.system;
+      if (out.length && copy !== /keeps itself up to date/.test(seen.text)) {
+        fail(copy ? "an installed copy here, offered nothing new, is not told it keeps itself up to date"
+          : "a device no build runs on is told of an installed copy");
       }
     }
     // ...but only to those who have a copy, folded under "Have the desktop app already?": a newcomer read "It is
