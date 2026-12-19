@@ -475,7 +475,7 @@ export function villageSaid(got) {
   const count = Number(got.count) || 0;
   const said = [count >= 2
     ? say("{count} builders have a house in the Brickworks village: plot no. {n} is waiting for yours.", { count: number(count), n: number(plot) })
-    : say("Build a house in two minutes and it takes the next plot in the village: plot no. {n} is waiting.", { n: number(plot) })];
+    : say("Your first house takes plot no. {n} in the village.", { n: number(plot) })];
   const founder = Number(got.founder_next) || 0;
   if (Number.isInteger(founder) && founder >= 1) said.push(say("Founding builder no. {n} is still open.", { n: number(founder) }));
   return said.join(" ");
