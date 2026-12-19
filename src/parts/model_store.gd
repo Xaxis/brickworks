@@ -837,10 +837,11 @@ func _changed_since(got: Dictionary) -> bool:
 ## "part", that file, and its "size", with the "ticket" and "edits" of the
 ## moment, for [method _land] to move over it; or "refused" saying why (a
 ## model of no parts over one with some), or neither for a write of the same
-## file or a Save made since the moment.
+## file or a Save made since the moment. [param kept_apart]: a text for the
+## app's own models ([method _metas_asked]).
 func _snapshot_text(title_now: String, with_steps: bool, worked_at: Callable,
 		pace: FramePace, still: Callable, write_to: String = "", form: int = MADE_TEXT,
-		patch_or_stop: bool = false) -> Dictionary:
+		patch_or_stop: bool = false, kept_apart: bool = false) -> Dictionary:
 	# The file's ticket as it begins, with the title it is begun under: a
 	# write of the file or a Save under another name while the snapshot is
 	# taken is newer than all of it. Taken at the moment, a Save As made in
@@ -864,7 +865,7 @@ func _snapshot_text(title_now: String, with_steps: bool, worked_at: Callable,
 	# The moment: this frame, the snapshot's last.
 	var began: int = Time.get_ticks_usec()
 	var worked: Dictionary = worked_at.call() if worked_at.is_valid() else {}
-	var twin: ModelStore = _snapshot_store(copies[0], copies[1])
+	var twin: ModelStore = _snapshot_store(copies[0], copies[1], kept_apart)
 	# A version of the library at the moment (PartLibrary.begin_reading), all
 	# the writer reads of it: a part made while it writes waits for nothing,
 	# where it waited for the autosave (twofix2 N1).
@@ -933,8 +934,9 @@ func _snapshot_text(title_now: String, with_steps: bool, worked_at: Callable,
 ## out now, on this thread, as the writer worked them out from the live model
 ## ([method _metas_asked]: a motion's joint found again, the pins). It hooks
 ## nothing into the builder, and reads of it only the covers its worker's
-## cache keeps (Builder.boxes_for).
-func _snapshot_store(stand: BrickWorld, home: BrickWorld) -> ModelStore:
+## cache keeps (Builder.boxes_for). [param kept_apart]: for the app's own
+## models.
+func _snapshot_store(stand: BrickWorld, home: BrickWorld, kept_apart: bool = false) -> ModelStore:
 	var twin := ModelStore.new()
 	twin._is_snapshot = true
 	twin._source_lock = _source_lock
@@ -978,7 +980,7 @@ func _snapshot_store(stand: BrickWorld, home: BrickWorld) -> ModelStore:
 	twin.remixed_from = remixed_from
 	twin.remixed_from_version = remixed_from_version
 	twin.share_id = share_id
-	twin._metas_then = _metas_asked(source)
+	twin._metas_then = _metas_asked(source, kept_apart)
 	# A lock's part numbered again since (an undo put it back under a new
 	# number, Builder._live) is found now, on this thread, in the snapshot's
 	# own copy of the locks: on the worker the twin asks the live builder
@@ -1485,8 +1487,10 @@ func save_as(name: String, over: bool = false, to: String = "") -> bool:
 	# worked out. Otherwise pre261's save, as it was.
 	var moment: Array = _moment()
 	var as_kept: bool = _kept_now(path, name)
+	# Into the app's own models, which open by the title line: the name said
+	# there (_metas_asked).
 	if (_store_bytes(path, _kept_bytes, true, "", true, over) if as_kept
-			else _write(path, name, true, "", true, true, over)):
+			else _write(path, name, true, "", true, true, over, path.begins_with(SAVE_DIR))):
 		title = name
 		# The name it is bound under now (save_target).
 		binding.name = name
@@ -1609,6 +1613,20 @@ func heading_for(name: String) -> String:
 ## [member file_opened], which says an unedited Save writes nothing, and the
 ## work brought back may hold changes the file has not (deskreopen).
 var heading_kept: bool = false
+
+
+## Called [param name], its tab's name (the file's, or one typed since), by a
+## start that brought it back bound to a file of the person's ([member
+## heading_kept]): the name no write of it says, as the open of that file made
+## it ([method _metas_asked]). Left the name its work's first line gave, the
+## next write of a Red car brought back so said "Red car", and the start after
+## put the dot on it.
+func called_as_bound(name: String) -> void:
+	title = name
+	heading_kept = true
+	var source: SourceFile = _live_source()
+	if source != null:
+		source.own_title = name
 
 
 ## What the file the last open read calls its model on its first line, "" for
@@ -5544,8 +5562,9 @@ func _source_text(title_now: String) -> Variant:
 ## What someone else's file is written back from: its source, and the
 ## model's parts and what else is written into it as they stand now, copied,
 ## so it is written on a worker while the model goes on changing
-## ([method _source_written]). {} when there is no source.
-func _source_asked(title_now: String) -> Dictionary:
+## ([method _source_written]). {} when there is no source. [param kept_apart]:
+## for the app's own models ([method _metas_asked]).
+func _source_asked(title_now: String, kept_apart: bool = false) -> Dictionary:
 	var source: SourceFile = _live_source()
 	if source == null:
 		return {}
@@ -5617,7 +5636,7 @@ func _source_asked(title_now: String) -> Dictionary:
 		# ([method _text_into]). Read here: the library is this thread's.
 		# Never a flexible part's skin: the file's own lines are the part
 		# (a rope's sub-model), and the skin only how the app draws them.
-		"carry": _files_carried(false)}.merged(_metas_asked(source))
+		"carry": _files_carried(false)}.merged(_metas_asked(source, kept_apart))
 	# A model put into it whole (held_from) is grafted into the patch of the
 	# file's own parts: its sections as the model written whole has them
 	# (SourceFile.grafted). Written whole here, on this thread.
@@ -5697,12 +5716,27 @@ static func _graft_may(may: Dictionary, path: String, origin: String, file_defs:
 
 ## What the app's own lines in the model are written from (_meta_families),
 ## copied as the model stands now: someone else's file's [param source], or
-## null for the app's own file.
-func _metas_asked(source: SourceFile) -> Dictionary:
+## null for the app's own file. [param kept_apart]: written into the app's
+## own models (save_as), which open again by the title line.
+##
+## The name the open made of the person's file's name ("Red car" of Red
+## car.ldr, SourceFile.own_title) is said by no write while the model is
+## bound to that file (desktop, [member file_opened] or [member
+## heading_kept]): the file and the tab's own work, which a start brings back
+## bound and called as the file is (Main.restore_tabs), are opened again by
+## that name. Said, an unedited Red car's autosave was no longer the file, and
+## every restart put the unsaved dot on it (0.20.6's reopen_check 5 and 6).
+## Written anywhere else, or by a model bound to no file (a page's file on the
+## web, called by its file's name), it is opened again by its title line, so
+## the name is said (keepA: a dropped corner_shop.ldr headed "0 Corner Shop",
+## kept as "corner_shop", came back "Corner Shop").
+func _metas_asked(source: SourceFile, kept_apart: bool = false) -> Dictionary:
 	if _is_snapshot:
 		return _metas_then.duplicate()
+	var by_file: bool = source != null and not kept_apart \
+		and (not file_opened.is_empty() or heading_kept)
 	return {"metas": _metas_now(), "elsewhere": source != null,
-		"own_title": source.own_title if source != null else "",
+		"own_title": source.own_title if by_file else "",
 		"said_title": source.said_title if source != null else "",
 		"floor": model_floor, "floor_unsaid": _floor_unsaid,
 		"hidden": hidden_scheme.duplicate(true),
@@ -5831,18 +5865,15 @@ static func _meta_families(asked: Dictionary, here: MetaIndex, text: String) -> 
 		else PackedStringArray(), MetaIndex.TITLE, HiddenColours.said_in))
 	if elsewhere:
 		# Said when the name is not one the file has as its own (its title
-		# line, or the name the open made of it), or when the file says it on
-		# a line of the app's already, which an unedited save keeps.
+		# line, or while it is bound to the person's file the name the open
+		# made of that file's, "" otherwise: _metas_asked), or when the file
+		# says it on a line of the app's already, which an unedited save keeps.
 		var title_now: String = asked["title"]
 		var said_now: bool = metas != null and metas.own(["TITLE"]).any(
 			func(line: MetaIndex.Line) -> bool: return line.said == title_now)
-		# The name the open made of the file's name is not the file's own once
-		# the model is written elsewhere: opened again from there it is called
-		# by its title line (_title_of), and a dropped corner_shop.ldr headed
-		# "0 Corner Shop", kept as "corner_shop", came back "Corner Shop"
-		# (keepA, the lead's note).
 		out.append(_family(metas, ["TITLE"], PackedStringArray([TITLE_META + title_now])
-			if not title_now.is_empty() and (said_now or title_now != str(asked.get("said_title", "")))
+			if not title_now.is_empty() and (said_now or not title_now in [
+				str(asked["own_title"]), str(asked.get("said_title", ""))])
 			else PackedStringArray(), MetaIndex.TITLE, _title_read))
 		# The steps a shared link carries (SharedPages) go: a save is no share.
 		# Its PAGE lines alone, each "PAGE {...}": a step's "PAGE NEW" or
@@ -6363,22 +6394,25 @@ func lowest_of(pairs: Array) -> float:
 ## A model with the author's steps (AuthorSteps) always writes them, the
 ## autosave too, since they are the model's and cost nothing to write;
 ## and says so in the file, so they are kept when it is opened again.
+## [param kept_apart]: for the app's own models ([method _metas_asked]).
 func to_text(title: String = "Model", with_steps: bool = false,
-		worked: Dictionary = {}) -> String:
+		worked: Dictionary = {}, kept_apart: bool = false) -> String:
 	var made: Array = []
-	_text_into(made, title, with_steps, worked)
+	_text_into(made, title, with_steps, worked, kept_apart)
 	return str(made[0])
 
 
 ## [method to_text] into [param made], in one go: a big model's on a worker,
 ## from a snapshot store ([method _snapshot_text]).
-func _text_into(made: Array, title: String, with_steps: bool, worked: Dictionary) -> void:
+func _text_into(made: Array, title: String, with_steps: bool, worked: Dictionary,
+		kept_apart: bool = false) -> void:
 	## brick id -> which step it belongs to, and each sub-assembly copy's
 	## path -> the step it goes on in.
 	var step_of: Dictionary = {}
 	var unit_steps: Dictionary = {}
 	# Someone else's file: written back as it was, with what changed.
-	var asked: Dictionary = {} if _writing_whole or not write_over_files else _source_asked(title)
+	var asked: Dictionary = {} if _writing_whole or not write_over_files \
+		else _source_asked(title, kept_apart)
 	if not write_over_files and not _writing_whole and _live_source() != null:
 		last_whole = "every save written whole (write_over_files)"
 	if not asked.is_empty():
@@ -7557,26 +7591,28 @@ func to_text_paced(title: String, job: Working.Job, model: int = -1) -> String:
 	return await _text_paced(title, job, model, MADE_TEXT)
 
 
-## [method to_text_paced]'s text in [param form] ([method _snapshot_text]).
-func _text_paced(title: String, job: Working.Job, model: int, form: int) -> String:
+## [method to_text_paced]'s text in [param form] ([method _snapshot_text]);
+## [param kept_apart]: for the app's own models ([method _metas_asked]).
+func _text_paced(title: String, job: Working.Job, model: int, form: int,
+		kept_apart: bool = false) -> String:
 	var mine: int = model_now() if model < 0 else model
 	if _another_opened(mine):
 		return ""
 	var still: Callable = func() -> bool: return not job.cancelled and model_now() == mine
 	if not _snapshots():
 		if not paces():
-			return _made_now(title, form, {})
+			return _made_now(title, form, {}, kept_apart)
 	elif AuthorSteps.any(world, scenery) or world.library == null:
 		# Its own steps, or none worked out: made whole on a worker.
 		var got: Dictionary = await _snapshot_text(title, true, Callable(), FramePace.light(),
-			still, "", form)
+			still, "", form, false, kept_apart)
 		return "" if got.is_empty() or _another_opened(mine) or job.cancelled else str(got["text"])
 	elif _live_source() != null:
 		# Someone else's file, written back as it was with what changed
 		# where it can be (paces' own test, made on the worker, not here): only
 		# a model it cannot be written into has its order worked out.
 		var got: Dictionary = await _snapshot_text(title, true, Callable(), FramePace.light(),
-			still, "", form, true)
+			still, "", form, true, kept_apart)
 		if got.is_empty() or _another_opened(mine) or job.cancelled:
 			return ""
 		if got.has("text"):
@@ -7603,14 +7639,15 @@ func _text_paced(title: String, job: Working.Job, model: int, form: int) -> Stri
 	var numbers: Callable = func() -> Dictionary:
 		return AuthorSteps.numbers_of(world, steps, scenery, AuthorSteps.in_place_plan(world, steps))
 	if not _snapshots():
-		return _made_now(title, form, numbers.call())
-	var got: Dictionary = await _snapshot_text(title, true, numbers, FramePace.light(), still, "", form)
+		return _made_now(title, form, numbers.call(), kept_apart)
+	var got: Dictionary = await _snapshot_text(title, true, numbers, FramePace.light(), still, "", form,
+		false, kept_apart)
 	return "" if got.is_empty() or _another_opened(mine) or job.cancelled else str(got["text"])
 
 
 ## [method _text_paced]'s text made now, in one go.
-func _made_now(title_now: String, form: int, worked: Dictionary) -> String:
-	var text: String = to_text(title_now, true, worked)
+func _made_now(title_now: String, form: int, worked: Dictionary, kept_apart: bool = false) -> String:
+	var text: String = to_text(title_now, true, worked, kept_apart)
 	if form == MADE_IDENTITY:
 		return _with_identity(text)
 	if form == MADE_SAVED:
@@ -7766,7 +7803,7 @@ func _save_as_paced(name: String, job: Working.Job, over: bool, model: int, to: 
 		# frame that wrote it whole held Orthanc's first Save 1.5 s. Another
 		# window's save landing meanwhile is found by the write's gate, in the
 		# frame it writes (_gate_write), not by the look before.
-		var text: String = await _text_paced(name, job, mine, MADE_SAVED)
+		var text: String = await _text_paced(name, job, mine, MADE_SAVED, path.begins_with(SAVE_DIR))
 		if _another_opened(mine) or text.is_empty() or job.cancelled:
 			return false
 		replaced = _replacing(path)
@@ -7963,7 +8000,8 @@ func _export_text(path: String, text: String, known: FileBinding = null) -> bool
 
 
 func _write(path: String, title: String, with_steps: bool = false,
-		written: String = "", keep: bool = false, binds: bool = true, over: bool = false) -> bool:
+		written: String = "", keep: bool = false, binds: bool = true, over: bool = false,
+		kept_apart: bool = false) -> bool:
 	if read_only:
 		return false
 	# A newer build is live: this tab stores nothing outside its own session
@@ -7971,7 +8009,7 @@ func _write(path: String, title: String, with_steps: bool = false,
 	if not NewerBuild.may_write(path):
 		refused = NewerBuild.REFUSAL
 		return false
-	return _write_made(path, title, _saving(title, with_steps, written), keep, binds, over)
+	return _write_made(path, title, _saving(title, with_steps, written, kept_apart), keep, binds, over)
 
 
 ## [method _write] of [param text], what Save writes of the model
@@ -8754,9 +8792,11 @@ static func _came_from(text: String) -> PackedStringArray:
 ## What a save of the model on the baseplate called [param title] writes,
 ## but its BOM ([method _with_bom]): [param written], else its text with its
 ## steps when [param with_steps], with what it is beyond its parts.
-func _saving(title: String, with_steps: bool = true, written: String = "") -> String:
+## [param kept_apart]: for the app's own models ([method _metas_asked]).
+func _saving(title: String, with_steps: bool = true, written: String = "",
+		kept_apart: bool = false) -> String:
 	var text: String = _with_identity(written if not written.is_empty()
-		else to_text(title, with_steps))
+		else to_text(title, with_steps, {}, kept_apart))
 	# A patch of someone else's file: the lines just put in end as its
 	# lines do, above any line that says what the next part is, as the
 	# patch's own (SourceFile.app_lines_placed); each came with "\n" alone

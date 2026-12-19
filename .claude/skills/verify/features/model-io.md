@@ -2358,7 +2358,15 @@ Whether what you built is still there tomorrow, and still means the same thing.
   is that file as opened again, with no unsaved dot
   (`ModelStore.opened_again_from`); unsaved changes keep the dot:
   `tools/probe.sh restore_dot_probe` (headless, a minute: unchanged, changed;
-  on 955a764 the unchanged case fails).
+  on 955a764 the unchanged case fails). The name the open made of the file's
+  name ("Red car") is said by no write while the model is bound to that file
+  (`ModelStore._metas_asked`: its Save and its tab's autosave and journal, so
+  an unedited one is the file byte for byte), and is said on a TITLE line in
+  the app's own copy (`save_as` into `user://models/`, `kept_apart`) and by a
+  model bound to no file (keepA). A bound tab brought back takes its tab's name
+  as that name (`ModelStore.called_as_bound`). **Check:** `tools/probe.sh
+  desk_reopen_probe` (headless, about a minute: home, beside, saves; `--bytes=DIR`
+  keeps each Save's bytes; on 0d8736275 home and beside fail, deskname).
 - `save dialog on the desktop` (`src/ui/save_to.gd` `SaveTo.ask`; 2026-10-23,
   walk180 found .io and Instructions written straight into ~/Downloads with no
   dialog): on the desktop every File, Export (LDraw, Studio .io, 3D, picture,
