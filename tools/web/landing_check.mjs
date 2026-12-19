@@ -284,6 +284,10 @@ async function whoIsHere(label, width, height) {
     return { model: line?.dataset.model || "", who: line?.querySelector("a.who")?.getAttribute("href") || "",
       top: r ? Math.round(r.top) : -1, bottom: r ? Math.round(r.bottom) : -1,
       village: document.querySelector("#village-row [data-village-said]")?.textContent.trim() || "",
+      // Written with the numbers at the deploy, or a page nobody wrote (a checkout's): said as the server says them.
+      // A page the deploy wrote without them (from a deployment that did not say them) keeps its own words.
+      numbered: document.querySelector("#village-row [data-village-said]")?.dataset.villageSaid === "numbered"
+        || document.getElementById("stream")?.dataset.stream !== "served",
       follow: [...document.querySelectorAll("#stream .post.people a.who")].map((a) => a.getAttribute("href")) };
   });
   if (person) {
@@ -294,7 +298,7 @@ async function whoIsHere(label, width, height) {
     problems.push(`${where}: a builder (${seen.model}) on the first screen though no builder's model is in the gallery's newest`);
   }
   if (/Every first build becomes a house/.test(seen.village)) problems.push(`${where}: the village row still says "${seen.village}"`);
-  if (words && seen.village !== words) problems.push(`${where}: the village row says "${seen.village}", not "${words}" (op=village next ${village?.next}, founder_next ${village?.founder_next})`);
+  if (words && seen.numbered && seen.village !== words) problems.push(`${where}: the village row says "${seen.village}", not "${words}" (op=village next ${village?.next}, founder_next ${village?.founder_next})`);
   const house = [...(latest?.designers || []).map((one) => `/u/${one.handle}`), ...seen.follow].filter((href) => href === "/u/brickworks");
   if (house.length) problems.push(`${where}: the house account is a builder to follow (${house.length} times)`);
   console.log(`  ${where.padEnd(13)} builder ${seen.model ? `${seen.who} (${seen.model}) at ${seen.top}-${seen.bottom} px` : "none"}; `

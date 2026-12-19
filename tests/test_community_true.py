@@ -99,7 +99,8 @@ def test_a_copy_of_an_ldraw_set_is_said_as_one():
 def test_the_deploy_writes_the_person_and_the_numbers_into_each_home():
     out = run()
     assert '<!--person--><p class="home-person" id="home-person" data-model="Bill000001">' in out["en"]
-    assert ("<span data-village-said>Build a house in two minutes and it takes the next plot in the village: plot no. 2 is waiting. "
+    # Marked numbered: web/landing.js says the numbers again as they are now only on such a row.
+    assert ('<span data-village-said="numbered">Build a house in two minutes and it takes the next plot in the village: plot no. 2 is waiting. '
             "Founding builder no. 1 is still open.</span>") in out["en"]
     assert '<a class="who" href="/de/u/bill">Name bill</a> hat <a href="/de/m/Bill000001">Model Bill000001</a> geteilt' in out["de"]
     assert "Grundstück Nr. 2 wartet. Gründungsmitglied Nr. 1 ist noch frei.</span>" in out["de"]

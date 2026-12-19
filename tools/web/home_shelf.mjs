@@ -159,7 +159,9 @@ function inLanguage(code, words, draw) {
 const MARKERS = /<!--feed-->[\s\S]*?<!--\/feed-->/;
 const WEEK = /<!--week-->[\s\S]*?<!--\/week-->/;
 const PERSON = /<!--person-->[\s\S]*?<!--\/person-->/;
-const VILLAGE_SAID = /<span data-village-said>[^<]*<\/span>/;
+// Marked "numbered" once written with the numbers: web/landing.js villageRow says them again as they are now only
+// on such a row, so a page written from an answer without them never grows under a visitor's eyes.
+const VILLAGE_SAID = /<span data-village-said(?:="numbered")?>[^<]*<\/span>/;
 /// The village's answer, for the first screen's row (web/landing.js asks it
 /// too): asked of --from alone, never kept in web/_home.json, so a row with
 /// no answer keeps the page's own words, which name no number.
@@ -188,7 +190,7 @@ export function filled(page, code, items, copied, week = null, { person = null, 
   const villageWords = inLanguage(code, words, () => villageSaid(village));
   let withWeek = row && WEEK.test(page) ? page.replace(WEEK, () => `<!--week-->${row}<!--/week-->`) : page;
   if (line) withWeek = withWeek.replace(PERSON, () => `<!--person-->${line}<!--/person-->`);
-  if (villageWords) withWeek = withWeek.replace(VILLAGE_SAID, () => `<span data-village-said>${escapeHtml(villageWords)}</span>`);
+  if (villageWords) withWeek = withWeek.replace(VILLAGE_SAID, () => `<span data-village-said="numbered">${escapeHtml(villageWords)}</span>`);
   if (!items.length) return withWeek;
   const posts = copies(inLanguage(code, words, () => items.map((item, i) => postHtml(item, { eager: i < EAGER })).join("\n")));
   return withWeek.replace(MARKERS, () => `<!--feed-->${posts}<!--/feed-->`)

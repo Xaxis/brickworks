@@ -106,7 +106,11 @@ function villageRow(got) {
   if (!row || !got) return;
   const words = villageSaid(got);
   const said = row.querySelector("[data-village-said]");
-  if (said && words && said.textContent !== words) {
+  // A page the deploy wrote without the numbers (the deployment it read from did not say them yet) keeps its own
+  // words, which are true: two sentences in their place would move the feed under the row (CLS, landing_check's
+  // served page). A checkout's page, written by nobody, says them.
+  const sayable = said?.dataset.villageSaid === "numbered" || !served;
+  if (said && words && sayable && said.textContent !== words) {
     // The words keep the height they were drawn at: the count's line is
     // shorter in every language, and the line it lost moved everything under
     // the row up 23 px on a phone, 24 on a laptop (speed6's home pairs). A
