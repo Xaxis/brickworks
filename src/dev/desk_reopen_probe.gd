@@ -33,6 +33,9 @@
 ##   lhsaves Save of Lighthouse.ldr given, with no edit, then with a part
 ##           taken off: the file left byte for byte, then the file with that
 ##           part's line gone and every other byte as it was.
+##   bundled every model the app ships headed "Author: Brickworks" but
+##           Orthanc, given: its work unedited is the file byte for byte, and
+##           with a part taken off holds every other part, in place and colour.
 ## --bytes=DIR writes each Save's bytes there, for a diff between builds, and
 ## the floor case's kept work.
 ##
@@ -40,8 +43,8 @@
 ##   godot --headless --path . --script src/dev/desk_reopen_probe.gd
 extends SceneTree
 
-const WATCHDOG := 600.0
-const CASES := ["home", "beside", "floor", "update", "saves", "lhsaves", "page"]
+const WATCHDOG := 1200.0
+const CASES := ["home", "beside", "floor", "update", "saves", "lhsaves", "page", "bundled"]
 const FOLDER := "user://desk reopen probe"
 ## Lighthouse.ldr's journal as 1cfc4e189 kept it, never edited (0.20.5's
 ## whole write: the floor case's --bytes on that tree).
@@ -352,6 +355,67 @@ func _case_update() -> void:
 		ModelStore.same_model("\n".join(old), "\n".join(file))
 		and not [painted, moved, gone, doubled, stepped, floored, named].any(func(lines: PackedStringArray) -> bool:
 			return ModelStore.same_model("\n".join(lines), "\n".join(file))))
+
+
+## Every model the app ships headed "Author: Brickworks" (not Orthanc, for
+## time; not car.ldr, James Jessiman's), each given as the person's file: its
+## tab's work, never edited, is the file byte for byte; a part taken off, the
+## work holds every other part of the file, in place and in colour, and that
+## one fewer (sub-models and steps of the app's own written into, not whole).
+func _case_bundled() -> void:
+	for file: String in DirAccess.get_files_at("res://models"):
+		if not file.ends_with(".ldr") or file == "orthanc.ldr" \
+				or not FileAccess.get_file_as_string("res://models/" + file).contains("0 Author: Brickworks"):
+			continue
+		var path: String = _copy("res://models/" + file, "Bundled " + file)
+		var placed: int = await _given(path)
+		var store: ModelStore = _store()
+		var kept: PackedByteArray = await _work_of(store)
+		var differs: String = _differs(kept, path)
+		_check("%s given (%d parts), never edited: its tab's work is the file byte for byte%s"
+			% [file, placed, "" if differs.is_empty() else ": " + differs], placed > 0 and differs.is_empty())
+		var world: BrickWorld = (_docs().active().doc as ModelDocument).world
+		var off: BrickWorld.Brick = null
+		for brick: BrickWorld.Brick in world.bricks():
+			if store.scenery.has(brick.id):
+				continue
+			if off == null or (off.unit != "" and brick.unit == ""):
+				off = brick
+		if off == null:
+			_check("%s: a part to take off" % file, false)
+			continue
+		var before: Dictionary = _placed_in(FileAccess.get_file_as_string(path), store.library)
+		var key: String = "%s|%d" % [off.part_id, off.color_code]
+		_check("%s: %s taken off" % [file, key], (_docs().active().doc as ModelDocument).builder.remove_brick_id(off.id))
+		var edited: PackedByteArray = await _work_of(store)
+		var after: Dictionary = _placed_in(edited.get_string_from_utf8(), store.library)
+		var lost: Array = []
+		var gained: Array = []
+		for placed_at: String in before:
+			var fewer: int = int(before[placed_at]) - int(after.get(placed_at, 0))
+			if fewer > 0:
+				lost.append("%s x%d" % [placed_at, fewer])
+		for placed_at: String in after:
+			if int(after[placed_at]) > int(before.get(placed_at, 0)):
+				gained.append(placed_at)
+		_check("...its work holds every other part of the file in place and in colour, that one fewer (lost %s, gained %s)"
+			% [lost, gained], lost.size() == 1 and str(lost[0]).begins_with(key + "|") and str(lost[0]).ends_with(" x1")
+			and gained.is_empty())
+
+
+## Each part [param text] places, flattened, by "part|colour|where" -> how many.
+static func _placed_in(text: String, library: PartLibrary) -> Dictionary:
+	var out: Dictionary = {}
+	var model: LdrModel = LdrModel.parse(text, "model")
+	if model == null:
+		return out
+	for placement: LdrModel.Placement in model.flatten(library.parts):
+		var at: Transform3D = placement.transform
+		var where: String = "%.1f %.1f %.1f %.2f %.2f %.2f %.2f %.2f %.2f" % [at.origin.x, at.origin.y, at.origin.z,
+			at.basis.x.x, at.basis.x.y, at.basis.x.z, at.basis.y.x, at.basis.y.y, at.basis.y.z]
+		var named: String = "%s|%d|%s" % [placement.part_id, placement.color_code, where]
+		out[named] = int(out.get(named, 0)) + 1
+	return out
 
 
 ## [param bytes] kept in --bytes=DIR as [param named], for a diff between builds.
