@@ -38,7 +38,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { cardHtml, challengeLineHtml, escapeHtml, pickParts, pictureOf, say } from "../../web/card.js";
-import { EAGER, FIRST, compose, postHtml, weekRowHtml } from "../../web/home-feed.js";
+import { EAGER, FIRST, compose, newestByPerson, personLineHtml, postHtml, villageSaid, weekRowHtml } from "../../web/home-feed.js";
 import { gateOfModel } from "../../api/_showcase.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
@@ -158,6 +158,12 @@ function inLanguage(code, words, draw) {
 
 const MARKERS = /<!--feed-->[\s\S]*?<!--\/feed-->/;
 const WEEK = /<!--week-->[\s\S]*?<!--\/week-->/;
+const PERSON = /<!--person-->[\s\S]*?<!--\/person-->/;
+const VILLAGE_SAID = /<span data-village-said>[^<]*<\/span>/;
+/// The village's answer, for the first screen's row (web/landing.js asks it
+/// too): asked of --from alone, never kept in web/_home.json, so a row with
+/// no answer keeps the page's own words, which name no number.
+export const VILLAGE = "/api/share?op=village";
 
 /// This week's quick build as the shelves (else the challenge's answer)
 /// name it, for the home's front (web/home-feed.js weekRowHtml), or null.
@@ -165,8 +171,11 @@ export const weekOf = (given) => given.shelves?.prompt_now || given.challenge?.p
 
 /// [page] with [items] written in as posts, and [week] (weekOf) as the
 /// front's quick build where the page has its markers, in [code]'s
-/// language; [copied] the pictures' copies.
-export function filled(page, code, items, copied, week = null) {
+/// language; [copied] the pictures' copies. And on the first screen
+/// (uxaudit16 #6, #7): [person] (home-feed.js newestByPerson's model) as
+/// its line, and the village row's words from [village] (the village's
+/// answer, home-feed.js villageSaid), where the page has their places.
+export function filled(page, code, items, copied, week = null, { person = null, village = null } = {}) {
   if (!MARKERS.test(page)) throw new Error("the feed has no <!--feed--> markers");
   const words = code ? wordsOf(code) : null;
   const copies = (html) => {
@@ -175,7 +184,11 @@ export function filled(page, code, items, copied, week = null) {
     return made;
   };
   const row = copies(inLanguage(code, words, () => weekRowHtml(week)));
-  const withWeek = row && WEEK.test(page) ? page.replace(WEEK, () => `<!--week-->${row}<!--/week-->`) : page;
+  const line = copies(inLanguage(code, words, () => personLineHtml(person)));
+  const villageWords = inLanguage(code, words, () => villageSaid(village));
+  let withWeek = row && WEEK.test(page) ? page.replace(WEEK, () => `<!--week-->${row}<!--/week-->`) : page;
+  if (line) withWeek = withWeek.replace(PERSON, () => `<!--person-->${line}<!--/person-->`);
+  if (villageWords) withWeek = withWeek.replace(VILLAGE_SAID, () => `<span data-village-said>${escapeHtml(villageWords)}</span>`);
   if (!items.length) return withWeek;
   const posts = copies(inLanguage(code, words, () => items.map((item, i) => postHtml(item, { eager: i < EAGER })).join("\n")));
   return withWeek.replace(MARKERS, () => `<!--feed-->${posts}<!--/feed-->`)
@@ -270,14 +283,16 @@ async function main() {
   const front = galleryPick(given);
   const week = weekOf(given);
   const weekShots = (Array.isArray(week?.shown) ? week.shown : []).map((one) => String(one?.picture || "")).slice(0, 1);
-  const wanted = [...new Set([...picturesOf(items), ...(front?.pick ? [pictureOf(front.model)] : []), ...weekShots])]
-    .filter((src) => src.startsWith("/"));
+  const person = newestByPerson(gated(given).newest);
+  const village = args.offline ? null : await ask(VILLAGE);
+  const wanted = [...new Set([...picturesOf(items), ...(front?.pick ? [pictureOf(front.model)] : []), ...weekShots,
+    ...(person ? [pictureOf(person)] : [])])].filter((src) => src.startsWith("/"));
   const copied = args.offline ? new Map() : await copyPictures(wanted, join(out, "img/home"));
   let pages = 0;
   for (const code of LANGS) {
     const where = join(out, code, "index.html");
     if (!existsSync(where)) continue;
-    writeFileSync(where, filled(readFileSync(where, "utf8"), code, items, copied, week));
+    writeFileSync(where, filled(readFileSync(where, "utf8"), code, items, copied, week, { person, village }));
     pages += 1;
   }
   let galleries = 0;
@@ -295,6 +310,8 @@ async function main() {
   console.log(`home_shelf: ${items.length ? `${items.length} posts (${kinds})` : "NOTHING to show: the skeletons stay, and web/landing.js asks"}; `
     + `${front?.pick ? `the gallery's pick ${front.pick.model.id}` : "NO pick for the gallery"}${front?.challenge ? " and its challenge line" : ""}`
     + ` on ${galleries} pages; `
+    + `${person ? `the first screen's builder ${person.by?.handle} (${person.id})` : "NO builder for the first screen"}; `
+    + `the village row ${villageSaid(village) ? "numbered" : "in the page's own words"}; `
     + `${copied.size} pictures copied; ${pages} pages; ${said.join(", ")}`);
 }
 

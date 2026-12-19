@@ -57,6 +57,14 @@
 	.account .menu-list .share-item { display: flex; }
 }
 .account .work { margin-top: var(--s-5); }
+/* Your first public act (#first-act), a .card under your head, and its two
+   ways in, under the empty Models tab's line too. */
+.first-act { margin: var(--s-5) 0 0; max-width: 720px; }
+.first-act h2 { margin: 0 0 var(--s-2); font-size: var(--t-h3); }
+.first-act p#first-act-said { max-width: 60ch; }
+.account .first-act-go { display: flex; flex-wrap: wrap; gap: var(--s-3); margin: var(--s-4) 0 0; }
+#no-models .first-act-go { justify-content: center; }
+#no-models > p:first-child { margin: 0; }
 .edit-dialog { width: min(560px, calc(100vw - 32px)); }
 .edit-dialog .profile-form { gap: 0; max-width: none; margin: 0; }
 .edit-dialog .avatar-row { display: flex; align-items: center; gap: var(--s-4); margin: 0 0 var(--s-4); }
@@ -74,7 +82,7 @@
 	.edit-dialog .pins { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 </style>
-<script defer src="/es/words.js?v=67e6ae458d"></script>
+<script defer src="/es/words.js?v=8536b6c65b"></script>
 <script src="/follow.js" type="module"></script>
 </head>
 <body>
@@ -211,6 +219,19 @@
 				</section>
 			</div>
 
+			<!-- Your first public act (uxaudit16 #8: 5 people made a profile and
+			     none listed a model): with a profile and nothing in the gallery
+			     yet, the next card after Make my profile. Share a model or build
+			     a house in the village, and the founding number still open, as
+			     op=me says it (web/profile.js drawFirstAct). Gone once a model
+			     of yours is in the gallery. -->
+			<section class="card first-act" id="first-act" aria-labelledby="first-act-h" hidden>
+				<h2 id="first-act-h">Pon tu primer modelo donde los constructores lo vean</h2>
+				<p id="first-act-said">En la galería tu modelo está en tu página, en el feed y en la búsqueda, donde los constructores lo encuentran y te siguen.</p>
+				<p class="first-act-go"><a class="cta" href="/app?lang=es&amp;share" id="first-act-share">Compartir un modelo</a>
+					<a class="cta ghost" href="/app?lang=es&amp;tour" id="first-act-house">Construir tu casa en el pueblo</a></p>
+			</section>
+
 			<!-- In your studio (toolsB, 2026-12-18, uxaudit15 #7: a member back
 			     on the site found their own models nowhere): what your account keeps
 			     from the studio (GET /api/models), newest first, each card its name
@@ -251,7 +272,9 @@
 				<div class="tab-panel" data-panel="models" hidden>
 					<div class="models" id="my-models"></div>
 					<p class="paging" id="models-paging" hidden><button class="cta ghost" type="button" id="models-more">Mostrar más</button></p>
-					<p class="state" id="no-models" hidden>Aún no hay nada en la galería. Comparte un modelo desde la aplicación (Compartir, en su barra), ponlo en la galería con tu nombre y aparecerá aquí y en tu página.</p>
+					<div class="state" id="no-models" hidden><p>Aún no hay nada en la galería. Comparte un modelo desde la aplicación (Compartir, en su barra), ponlo en la galería con tu nombre y aparecerá aquí y en tu página.</p>
+						<p class="first-act-go"><a class="cta small" href="/app?lang=es&amp;share">Compartir un modelo</a>
+							<a class="cta ghost small" href="/app?lang=es&amp;tour">Construir tu casa en el pueblo</a></p></div>
 				</div>
 
 				<div class="tab-panel" data-panel="builds" hidden>

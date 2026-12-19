@@ -284,7 +284,7 @@
 
 import { noted } from "./_noted.js";
 import { randomBytes } from "node:crypto";
-import { AuthError, bearer, verify } from "./_auth.js";
+import { AuthError, bearer, isTestAccount, verify } from "./_auth.js";
 import { billingMode } from "./_billing.js";
 import { STALE_IF_ERROR, db, dbConfigured, dbCount, orUnknown } from "./_db.js";
 import { betaSaid, sayBeta } from "./_settings.js";
@@ -341,7 +341,7 @@ import { minifigJpeg } from "./_minifig.js";
 import { pagerHtml, pagerLinks } from "./_pager.js";
 import { PAGE_CACHE, challenge, challengeEntry, challengePageHtml, challengeRules, enter, vote, winsBy, withWins, withdraw, wonSaid } from "./_challenges.js";
 import { promptOfAnswer } from "./_prompts.js";
-import { FOUNDERS, founderOf } from "./_village.js";
+import { FOUNDERS, founderNextOf, founderOf } from "./_village.js";
 import {
   reportPost, talkAnswer, talkAsk, talkAsks, talkChange, talkFollow, talkLatest, talkList, talkModel, talkPage, talkPhoto, talkPhotoStart,
   talkRead, talkReply, talkRss, talkSetAsk, talkSetAsks, talkSitemap, talkStart, talkThread, talkView,
@@ -581,8 +581,9 @@ async function saveShowcase(request, response) {
 
 async function me(request, response) {
   response.setHeader("Cache-Control", "private, no-store");
-  const account = await signedIn(request);
-  const [people, lists, mail, follows, shows, theirs, avatar, likes, news] = await Promise.all([
+  const claims = await verify(bearer(request), request);
+  const account = claims.sub;
+  const [people, lists, mail, follows, shows, theirs, avatar, likes, news, founderNo, founderNext] = await Promise.all([
     db(`people?account=eq.${account}&select=handle,name,bio,created_at`),
     db(`model_collections?owner=eq.${account}&select=id,name,description,public,kind,updated_at&order=updated_at.desc`),
     mailChoice(account),
@@ -595,6 +596,9 @@ async function me(request, response) {
     avatarOf(account),
     likesChoiceOf(account),
     newsOf(account),
+    founderOf(account),
+    // In their own numbering: a check's account among the checks' (supabase/founders.sql).
+    founderNextOf(isTestAccount(claims)),
   ]);
   const counts = await Promise.all(lists.map((list) =>
     db("rpc/collection_count", { method: "POST", body: { list: list.id, private: true } })));
@@ -620,6 +624,10 @@ async function me(request, response) {
     // and the models they may choose from for it.
     showcase: { ...shows, models: theirs.filter((one) => ID.test(String(one.id)))
       .map((one) => ({ id: one.id, name: one.name, picture: one.has_image === true })) },
+    // Their founding number, or null, and the number the next founding
+    // builder gets (null once the hundred are): a new profile's first card
+    // says it (web/profile.js firstAct; uxaudit16 #8).
+    founder: { no: founderNo, next: founderNext },
   });
 }
 

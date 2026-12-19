@@ -51,7 +51,7 @@ import { bearer, verify } from "./_auth.js";
 import { db } from "./_db.js";
 import { withFaces } from "./_faces.js";
 import { SCORE, TESTS_CACHE, Unacceptable, cardOf, inLanguage, siteWords, testsAsked } from "./_directory.js";
-import { photoUrls, say } from "./_card.js";
+import { HOUSE_HANDLE, photoUrls, say } from "./_card.js";
 import { photosWhere } from "./_builds.js";
 import { shownPublicly } from "./_trust.js";
 import { WORDS as BLOCK_WORDS, blockedHandles, blockedModels, refuseFor, rowsWithout, standingWith, withoutBlocked }
@@ -460,12 +460,14 @@ const TOP_READ = 49;
 /// a one has: D1), most first by what their models earned as Top builds
 /// weighs it (a build finished, a remix, the Tested mark), then by builds,
 /// then the newest listed. Each: {handle, name, score, builds, models:
-/// [{id, name}], their best first}. Pure.
+/// [{id, name}], their best first}. Never the house's own account
+/// (HOUSE_HANDLE): its models are LDraw's sets and the site's seeds, and
+/// listed as a builder it was half of every list (uxaudit16 #4). Pure.
 export function designersFrom(cards, most = LATEST.designers) {
   const by = new Map();
   for (const card of cards) {
     const handle = String(card?.by?.handle || "");
-    if (!HANDLE.test(handle)) continue;
+    if (!HANDLE.test(handle) || handle === HOUSE_HANDLE) continue;
     const one = by.get(handle) || { handle, name: quoted(card.by.name || handle, 40), score: 0, builds: 0, newest: 0, models: [] };
     const builds = Number(card.builds) || 0;
     one.score += builds * SCORE.builds + (Number(card.remixes) || 0) * SCORE.remixes + (card.tested === true ? SCORE.tested : 0);

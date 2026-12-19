@@ -41,6 +41,7 @@ import { launch } from "./browser.mjs";
 import { mkdirSync } from "node:fs";
 import { basename, dirname, resolve } from "node:path";
 import { serveDir } from "./static_server.mjs";
+import { newestByPerson, villageSaid } from "../../web/home-feed.js";
 
 const args = Object.fromEntries(process.argv.slice(2).map((a) => {
   const [k, ...rest] = a.replace(/^--/, "").split("=");
@@ -142,6 +143,7 @@ for (const [label, width, height] of [["phone", 390, 844], ["laptop", 1280, 800]
     + `${seen.intoTheApp} way${seen.intoTheApp === 1 ? "" : "s"} into the app`);
   await page.close();
   for (const theme of ["light", "dark"]) await firstScreen(label, width, height, theme);
+  if (live) await whoIsHere(label, width, height);
   await stream(label, width, height);
   await search(label, width, height);
   await challengePost(label, width, height);
@@ -257,6 +259,46 @@ async function firstScreen(label, width, height, theme) {
     + `actions ${seen.acts.join(" ")} (Start building ${seen.start ? "in view" : "OUT"}, See ${seen.see ? "in view" : "OUT"}), search ${seen.search ? "SHOWN" : "hidden"}; `
     + `loop ${seen.loop ? `${seen.loop.top}-${seen.loop.bottom} px${seen.loop.whole ? " whole" : ""}` : "NONE"}; `
     + `room ${seen.room ? `${seen.room.under}/${seen.room.over} px` : "?"}; moved ${moved.toFixed(3)}`);
+  await page.close();
+}
+
+/// Who the home says is here, and what it says of them (uxaudit16 #4, #6,
+/// #7), as the server's own answers say it: the first screen's person the
+/// newest model a builder shared (home-feed.js newestByPerson, never the
+/// house's), its line in the window; the village row the plot the next
+/// house takes and the founding number open (villageSaid), never "every
+/// first build becomes a house"; and no builder to follow that is the house.
+async function whoIsHere(label, width, height) {
+  const { page } = await open(width, height);
+  const where = `${label} people`;
+  await page.waitForFunction(() => document.documentElement.dataset.feedLive, null, { timeout: 30000 }).catch(() => null);
+  const [newest, village, latest] = await Promise.all([asked(page, "/api/share?op=list&page=1&sort=newest"),
+    asked(page, "/api/share?op=village"), asked(page, "/api/people?op=latest")]);
+  const person = newestByPerson(newest);
+  const words = villageSaid(village);
+  await page.waitForFunction((id) => (document.getElementById("home-person")?.dataset.model || "") === id,
+    person ? String(person.id) : "", { timeout: 15000 }).catch(() => null);
+  const seen = await page.evaluate(() => {
+    const line = document.getElementById("home-person");
+    const r = line?.getBoundingClientRect();
+    return { model: line?.dataset.model || "", who: line?.querySelector("a.who")?.getAttribute("href") || "",
+      top: r ? Math.round(r.top) : -1, bottom: r ? Math.round(r.bottom) : -1,
+      village: document.querySelector("#village-row [data-village-said]")?.textContent.trim() || "",
+      follow: [...document.querySelectorAll("#stream .post.people a.who")].map((a) => a.getAttribute("href")) };
+  });
+  if (person) {
+    if (seen.model !== String(person.id)) problems.push(`${where}: the first screen's builder is "${seen.model}", not the newest builder's model ${person.id} (${person.by?.handle})`);
+    else if (!(seen.top >= 0 && seen.bottom <= height)) problems.push(`${where}: the first screen's builder is at ${seen.top}-${seen.bottom} px, out of the ${height} px window`);
+    if (seen.who !== `/u/${person.by?.handle}`) problems.push(`${where}: the builder's line links ${seen.who || "nobody"}, not /u/${person.by?.handle}`);
+  } else if (seen.model) {
+    problems.push(`${where}: a builder (${seen.model}) on the first screen though no builder's model is in the gallery's newest`);
+  }
+  if (/Every first build becomes a house/.test(seen.village)) problems.push(`${where}: the village row still says "${seen.village}"`);
+  if (words && seen.village !== words) problems.push(`${where}: the village row says "${seen.village}", not "${words}" (op=village next ${village?.next}, founder_next ${village?.founder_next})`);
+  const house = [...(latest?.designers || []).map((one) => `/u/${one.handle}`), ...seen.follow].filter((href) => href === "/u/brickworks");
+  if (house.length) problems.push(`${where}: the house account is a builder to follow (${house.length} times)`);
+  console.log(`  ${where.padEnd(13)} builder ${seen.model ? `${seen.who} (${seen.model}) at ${seen.top}-${seen.bottom} px` : "none"}; `
+    + `village "${seen.village}"; to follow ${(latest?.designers || []).map((one) => one.handle).join(", ") || "nobody"}`);
   await page.close();
 }
 

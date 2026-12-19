@@ -859,6 +859,23 @@ async function refresh() {
   await choose(new URLSearchParams(location.search).get("tab") || "");
 }
 
+/// Your first public act, the card after Make my profile (profile.html
+/// #first-act; uxaudit16 #8): shown while you have a profile and nothing in
+/// the gallery, never under 13. Its line says the founding number still
+/// open while you have none (op=me's founder: supabase/founders.sql), else
+/// what the gallery gives a model.
+function drawFirstAct() {
+  const card = $("first-act");
+  const listed = Number(shown?.designer?.models) > 0 || (Array.isArray(shown?.models) && shown.models.length > 0);
+  card.hidden = !handleOf() || young || !shown || listed;
+  const next = Number(mine?.founder?.next) || 0;
+  if (!card.hidden && !mine?.founder?.no && Number.isInteger(next) && next >= 1) {
+    $("first-act-said").textContent = say("Founding builder no. {n} is still open: the first 100 builders to make something public carry the mark on their page for good.",
+      { n: number(next) });
+  }
+  document.documentElement.dataset.firstAct = card.hidden ? "none" : next >= 1 && !mine?.founder?.no ? `founder-${next}` : "shown";
+}
+
 /// The page for what is known: the start or your profile's head.
 function draw() {
   const handle = handleOf();
@@ -871,6 +888,7 @@ function draw() {
     fillForm();
     placeForm(true);
   }
+  drawFirstAct();
 }
 
 // Sent here by the app's sign-in screen to sign in with orangecheck

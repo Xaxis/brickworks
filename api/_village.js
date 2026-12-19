@@ -280,18 +280,27 @@ async function shownHouses(rows) {
   });
 }
 
+/// The number the next founding builder gets, as founder_claim gives it (one
+/// past the highest given, supabase/founders.sql), from [rows] ({no}); null
+/// once the hundred are given. Pure.
+export const founderNext = (rows) => {
+  const next = (Array.isArray(rows) ? rows : []).reduce((most, row) => Math.max(most, n(row?.no)), 0) + 1;
+  return next <= FOUNDERS ? next : null;
+};
+
 /// The founding builders of [tests]'s numbering shown on the wall: {no,
-/// name, handle} for each who has a profile, by number; and how many there
-/// are in all.
+/// name, handle} for each who has a profile, by number; how many there
+/// are in all; and [next], the number the next one gets (founderNext), null
+/// once they are all given. Before founders.sql, none, and nothing next.
 export async function foundersShown(tests) {
   let rows;
   try {
     rows = await db(`founders?test=is.${tests === true}&select=account,no&order=no.asc&limit=${FOUNDERS}`);
   } catch (trouble) {
-    if (missing(trouble) || /: 400$/.test(String(trouble?.message || ""))) return { count: 0, wall: [] };
+    if (missing(trouble) || /: 400$/.test(String(trouble?.message || ""))) return { count: 0, wall: [], next: null };
     throw trouble;
   }
-  if (!rows.length) return { count: 0, wall: [] };
+  if (!rows.length) return { count: 0, wall: [], next: founderNext(rows) };
   const list = rows.map((row) => `"${row.account}"`).join(",");
   const [people, barred] = await Promise.all([
     db(`people?account=in.(${list})&select=account,handle,name`).catch(() => []),
@@ -299,7 +308,7 @@ export async function foundersShown(tests) {
   ]);
   const person = new Map(people.map((row) => [row.account, row]));
   const out = new Set(barred.map((row) => row.account));
-  return { count: rows.length, wall: rows.filter((row) => person.has(row.account) && !out.has(row.account))
+  return { count: rows.length, next: founderNext(rows), wall: rows.filter((row) => person.has(row.account) && !out.has(row.account))
     .map((row) => ({ no: n(row.no), name: person.get(row.account).name, handle: person.get(row.account).handle })) };
 }
 
@@ -316,6 +325,16 @@ export async function claimFounder(account, act, test = false) {
     return Number.isInteger(no) ? no : null;
   } catch (trouble) {
     if (!missing(trouble)) console.error(`village: founder ${act}: ${String(trouble?.message || trouble).slice(0, 160)}`);
+    return null;
+  }
+}
+
+/// The number the next founding builder of [tests]'s numbering gets
+/// (founderNext), or null: all hundred given, or before founders.sql.
+export async function founderNextOf(tests) {
+  try {
+    return founderNext(await db(`founders?test=is.${tests === true}&select=no&order=no.desc&limit=1`));
+  } catch {
     return null;
   }
 }
@@ -392,14 +411,18 @@ export const houseSaid = (one) => ({ plot: one.plot, model: one.model, name: one
   by: one.by && one.handle ? { name: one.by, handle: one.handle } : null, founder: one.founder, thumb: one.thumb });
 
 /// GET ?op=village: {count (the builders who have a house: the house's own
-/// not counted), houses (newest first, NEWEST of them), founders}.
+/// not counted), houses (newest first, NEWEST of them), next (the plot the
+/// next house gets), founders (how many founding builders there are),
+/// founder_next (the number the next one gets, null once the hundred are)}.
+/// The home's village row and a new profile's first card say the two
+/// numbers as they are (uxaudit16 #7, #8).
 export async function villageList(request, response) {
   const tests = testsAsked(request.query || {});
-  const [{ houses }, founders] = await Promise.all([villageHouses(tests), foundersShown(tests)]);
+  const [{ houses, next }, founders] = await Promise.all([villageHouses(tests), foundersShown(tests)]);
   const newest = [...houses].sort((a, b) => (Date.parse(b.at) || 0) - (Date.parse(a.at) || 0)).slice(0, NEWEST);
   response.setHeader("Cache-Control", tests ? TESTS_CACHE : KEPT);
   return response.status(200).json({ count: houses.filter((one) => !isHouses(one)).length, houses: newest.map(houseSaid),
-    founders: founders.count });
+    next: n(next) || null, founders: founders.count, founder_next: founders.next ?? null });
 }
 
 /// Each house of [houses] with its file's text and box, read from the
