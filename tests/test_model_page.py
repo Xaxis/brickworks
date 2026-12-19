@@ -118,7 +118,9 @@ def test_the_action_bar_says_each_name_and_count_and_never_a_count_of_none() -> 
         assert not re.search(r">0 (views|likes|remixes|built)<", html)
         # What the buttons do is in their names and the FAQ, not a paragraph.
         assert "View in 3D turns it" not in html
-        assert '>Build it</a>' in html and ">Open in the studio</a>" in html
+        # The page's own two ways into the studio (its cards' one is Build
+        # it where it has steps, card.js goLink; homefix).
+        assert '>Build it</a>' in html and ">Make your own version</a>" in html
         more = re.search(r'<div class="menu-list">([\s\S]*?)</div>', html[html.index('id="marks"'):]).group(1)
         assert re.match(r'<a href="/m/[A-Za-z0-9]{10}\.mpd" download[^>]*>Download</a>', more), more[:200]
         # The Claude way is More's, drawn hidden (shown only with the assistant
@@ -356,7 +358,7 @@ def test_a_model_s_page_in_each_language_of_the_site() -> None:
         assert f"<title>{name}</title>" in html
         assert f'<a href="/{code}/gallery">{words["Gallery"]}</a>' in html
         # (The Remixes tab draws its tree, the page's own "This model" in it: remixdiff.)
-        for key in ("About it", "Build it", "Open in the studio", "Remixes", "Log", "This model"):
+        for key in ("About it", "Build it", "Make your own version", "Remixes", "Log", "This model"):
             # (French writes some as English does.)
             assert f">{words[key]}<" in html and (words[key] == key or f">{key}<" not in html), key
         assert "A three-storey watchtower on a riverbank" in html

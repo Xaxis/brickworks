@@ -12,11 +12,12 @@
 //   build      a model shared to the gallery, as quiet as Printables' and
 //              MakerWorld's cards (feedcards, APP_UX13): who made it, its
 //              picture (a 3D turn on hover or tap, web/landing.js), its name,
-//              one line of how it was made and its size, the ways into the
-//              studio every model's card has (card.js goHtml: Build it where
-//              it has steps, Open in the studio), then like and comments,
-//              each with its count once there is one, and More (Remix,
-//              Parts, Share, Follow its builder). What was said of it shows only
+//              one line of how it was made and its size, then four controls
+//              in one row: like and comments, each with its count once
+//              there is one, the way into the studio every model's card has
+//              (card.js goLink: Build it where it has steps, else Open in
+//              the studio) and More (Remix, Parts, Share, Follow its
+//              builder). What was said of it shows only
 //              once something has been, the newest two lines, with a comment
 //              made in the card (web/composer.js)
 //   talk       a thread of Talk: who started it, on which board, its first
@@ -28,7 +29,7 @@
 //   moved      somebody's house moved into the village (api/_village.js)
 // No card says a count of 0: a row of zeros reads as a dead site.
 import {
-  appAt, avatarHtml, challengeSaid, counted, escapeHtml, goHtml, HOUSE_HANDLE, iconButtonHtml, iconHtml, langAt, likeName, madeOf, madePublic,
+  appAt, avatarHtml, challengeSaid, counted, escapeHtml, goLink, HOUSE_HANDLE, iconButtonHtml, iconHtml, langAt, likeName, madeOf, madePublic,
   modellerOf, motionsHtml, number, ownedHtml, personOf, photoSrc, pickNoteHtml, pictureOf, saidLineHtml, saidUnderTitle, say,
 } from "./card.js";
 
@@ -188,11 +189,13 @@ export function buildPostHtml(model, { eager = false, said = null, line = "", pi
     : `<span class="none">${escapeHtml(say("No picture"))}</span>`;
   const by = personOf(model.by);
   const credit = by ? by.name : String(model.author || "");
-  // At rest, the ways into the studio every model's card has (card.js
-  // goHtml, sitewalk 12-10 #7), secondary, so the screen's one yellow stays
-  // the page's own (onecta); under them like and comments, each with its
-  // count once there is one, and More (feedcards, APP_UX13: the card
-  // carried seven controls and an empty comment box).
+  // At rest, four controls in one row (feedcards, APP_UX13: the card
+  // carried seven and an empty comment box): like and comments, each with
+  // its count once there is one, then the way into the studio every
+  // model's card has (card.js goLink, sitewalk 12-10 #7), secondary, so the
+  // screen's one yellow stays the page's own (onecta), and More. Its pair
+  // in a row of their own over these was five, the card two rows of
+  // buttons (homefix, 12-19).
   const acts = [
     iconButtonHtml({ icon: "like", name: likeName(name), count: model.likes, one: "like", pressed: model.liked === true, small: true,
       attrs: `data-like="${id}"` }),
@@ -231,8 +234,8 @@ export function buildPostHtml(model, { eager = false, said = null, line = "", pi
     // The pick's note, the owner's two sentences why (card.js pickNoteHtml).
     + (pick ? pickNoteHtml(note, { className: "pick-note post-note" }) : "")
     + madeHtml(model, { size })
-    + postOwnedHtml(model.owned) + goHtml(model)
-    + `<div class="post-acts">${acts}<span class="post-go">${more}</span></div>${saidHtml(id, said, model.comments)}</div></article>`;
+    + postOwnedHtml(model.owned)
+    + `<div class="post-acts">${acts}<span class="post-go">${goLink(model)}${more}</span></div>${saidHtml(id, said, model.comments)}</div></article>`;
 }
 
 /// A thread of Talk as a post (talk_latest's, with &reply=1): who started

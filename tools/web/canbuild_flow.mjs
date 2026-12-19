@@ -314,7 +314,7 @@ try {
       await page.waitForTimeout(800);
       const drawn = await page.evaluate(() => [...document.querySelectorAll("article.post.build[data-id]")].map((post) => ({
         id: post.dataset.id, owned: post.dataset.owned ?? null, line: post.querySelector(".post-owned > span")?.textContent || "",
-        build: post.querySelector(".go [data-verb=\"build\"]")?.getAttribute("href") || "" })));
+        build: post.querySelector(".post-go [data-verb=\"build\"]")?.getAttribute("href") || "" })));
       const marks = await page.evaluate(() => globalThis.__canbuild);
       const wrong = drawn.filter((post) => lineOf.has(post.id) && post.line !== lineOf.get(post.id));
       const lined = drawn.filter((post) => post.line);

@@ -12,10 +12,11 @@
 //      within 1.3 windows (the studio's loop over it, herostudio; 600 px
 //      before); no tabs.
 //   3. Each build's post: its picture, who made it with Follow, how it was
-//      made as pills to the docs, like, comments and share, and Open in the
-//      studio, Remix, Build it and Parts to the studio's own addresses. The
-//      stream an equal grid (foryougrid): the builds of each row the same
-//      height, their controls level and on one line.
+//      made as pills to the docs, like, comments and share, and its way
+//      into the studio (Build it where it has steps, else Open in the
+//      studio), Remix and Parts to the studio's own addresses; four
+//      controls at rest. The stream an equal grid (foryougrid): the builds
+//      of each row the same height, their controls level and on one line.
 //   4. Like, Add a comment and Follow, signed out: each asks to sign in on
 //      the spot, over the page, which stays where it was. Add a comment
 //      opens the composer in the post (web/composer.js), its foot the
@@ -25,7 +26,9 @@
 //   5. 3D: the 3D button turns the model in its picture's place (its scene
 //      asked for only then, and three.js too unless the hero's mark asked
 //      for it first), Escape puts the picture back; on a laptop a
-//      pointer resting on a picture turns it, and leaving puts it back.
+//      pointer brought to a picture and resting there turns it, and
+//      leaving puts it back; a picture scrolled under a still pointer is
+//      not turned (homefix, 12-19).
 //   6. Try it here: nothing of the studio asked for before the tap; the tap
 //      puts the studio in the post (/app?view=<id>). The page's own
 //      prefetch of the engine for Start building (studio-ahead.js studioAhead)
@@ -110,8 +113,27 @@ async function centre(page, selector) {
 /// [selector] pressed where it is drawn, by a finger on a phone and the
 /// pointer on a computer, never scrolled to first: what was under the
 /// press, "" for nothing drawn there. Playwright's click scrolls a target
-/// it finds moving, and that read as the page jumping (rel-m380).
+/// it finds moving, and that read as the page jumping (rel-m380). Pressed
+/// once it has held still for three frames, as a person's press follows a
+/// button that moved; how far it went first is said after the hit ("use
+/// moved 0,48"). More "pressed use" opened no menu in 1 of 3 runs on 12-19
+/// (homefix), its place read once and pressed at once.
 async function pressAt(page, selector, touch) {
+  const went = await page.evaluate(async (wanted) => {
+    const at = () => {
+      const box = document.querySelector(wanted)?.getBoundingClientRect();
+      return box ? [Math.round(box.x), Math.round(box.y)] : null;
+    };
+    const first = at();
+    let was = first;
+    for (let frames = 0, still = 0; frames < 120 && still < 3; frames += 1) {
+      await new Promise((done) => requestAnimationFrame(done));
+      const now = at();
+      still = now && was && now[0] === was[0] && now[1] === was[1] ? still + 1 : 0;
+      was = now;
+    }
+    return first && was && (first[0] !== was[0] || first[1] !== was[1]) ? ` moved ${was[0] - first[0]},${was[1] - first[1]}` : "";
+  }, selector).catch(() => "");
   const box = await page.locator(selector).first().boundingBox().catch(() => null);
   if (!box || !box.width || !box.height) return "";
   const x = box.x + box.width / 2;
@@ -122,7 +144,7 @@ async function pressAt(page, selector, touch) {
   }, [x, y]);
   if (touch) await page.touchscreen.tap(x, y);
   else await page.mouse.click(x, y);
-  return hit;
+  return `${hit}${went}`;
 }
 
 async function open(where, { width = 1280, height = 800, session = null, theme = "light", route = null } = {}) {
@@ -158,6 +180,13 @@ async function open(where, { width = 1280, height = 800, session = null, theme =
   });
   page.on("pageerror", (error) => errors.push(`${where}: ${error.message}`));
   await page.addInitScript(() => {
+    // Each post the page turned in 3D (web/landing.js html.dataset.feedTurn),
+    // so a 3D asked for before its press names what turned it.
+    window.__turned = [];
+    new MutationObserver(() => {
+      const id = document.documentElement.dataset.feedTurn;
+      if (id && window.__turned.at(-1) !== id) window.__turned.push(id);
+    }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-feed-turn"] });
     window.__shifts = 0;
     try {
       new PerformanceObserver((list) => {
@@ -213,11 +242,12 @@ const buildPost = (page, id = "") => page.evaluate((wanted) => {
   };
 }, id);
 
-// The ways into the studio every model's card has (web/card.js goHtml,
-// sitefixC): Open in the studio a copy of your own, as a model's page's;
-// Build it the guided build where it has steps; Remix and Parts in More.
-const verbsRight = (one) => one && one.verbs[0] === `/app?copy=${one.id}` && one.verbs[1] === `/app?copy=${one.id}`
-  && ["", `/app?view=${one.id}&build`].includes(one.verbs[2]) && /\/m\/[A-Za-z0-9]{10}#parts$/.test(one.verbs[3]);
+// The way into the studio every model's card has (web/card.js goLink,
+// homefix): Build it, the guided build, where it has steps, else Open in
+// the studio, a copy of your own, as a model's page's; Remix (that copy)
+// and Parts in More.
+const verbsRight = (one) => one && one.verbs[1] === `/app?copy=${one.id}` && /\/m\/[A-Za-z0-9]{10}#parts$/.test(one.verbs[3])
+  && (one.verbs[2] ? one.verbs[2] === `/app?view=${one.id}&build` && !one.verbs[0] : one.verbs[0] === `/app?copy=${one.id}`);
 
 const people = {};
 let modelId = "";
@@ -232,7 +262,7 @@ try {
   const builds = [...feed.matchAll(/<article class="post build" data-kind="build" data-id="([A-Za-z0-9]{10})"/g)].map((one) => one[1]);
   check(`1. served: ${posts.length} posts in the page (${posts.join(", ")}), each build linked for a crawler`,
     posts.length >= 4 && builds.length >= 2 && builds.every((id) => feed.includes(`<a href="/m/${id}">`)
-      && feed.includes(`href="/app?copy=${id}"`) && feed.includes(`data-verb="open"`)));
+      && feed.includes(`href="/app?copy=${id}"`) && /data-verb="(?:build|open)"/.test(feed)));
   check(`   one picture asked for at once, the rest lazy: ${(feed.match(/loading="eager"/g) || []).length} eager, `
     + `${(feed.match(/loading="lazy"/g) || []).length} lazy`, (feed.match(/loading="eager"/g) || []).length === 1);
 
@@ -306,8 +336,9 @@ try {
       + `like/comments/share, verbs ${one?.verbs.join(" ")}`, Boolean(one) && one.picture && one.follow && one.made.length >= 1
       && one.made.every((href) => /^\/docs\/[a-z-]+$/.test(href)) && one.say && one.share && verbsRight(one));
     // A card at rest (feedcards, APP_UX13): four controls in its words
-    // (like, comments, Open in the studio, More), Remix, Build it, Parts,
-    // Share and Follow in More; no count says 0; nothing said yet, no
+    // (like, comments, its way into the studio, More), Remix, Parts, Share
+    // and Follow in More (homefix, 12-19: its Build it and Open in the
+    // studio both made five); no count says 0; nothing said yet, no
     // comment box; the month's challenge as tall as what it says; and on a
     // phone two builds' pictures in the first two screens.
     const rest = await page.evaluate(() => {
@@ -422,13 +453,37 @@ try {
       Boolean(risen) && Boolean(followAsks) && Math.abs(still - followAt) <= 2);
 
     // --- 5. 3D ----------------------------------------------------------------
+    // A picture that comes under a still pointer, the page scrolled under it
+    // by the wheel, is not a pointer resting on it (homefix, 12-19: a
+    // laptop's 3D was asked for before its press, the pointer left on the
+    // page by the steps before as the page was scrolled): the pointer put
+    // in the second post's head, just over its picture, and the page
+    // scrolled 60 px under it.
+    const second = await page.evaluate(() => [...document.querySelectorAll("#stream > .post.build")][1]?.dataset.id || "");
+    if (width >= 600 && second) {
+      const spot = await page.evaluate((wanted) => {
+        const pic = document.querySelector(`#stream > .post.build[data-id="${wanted}"] .post-pic`);
+        pic.scrollIntoView({ block: "center", behavior: "instant" });
+        const box = pic.getBoundingClientRect();
+        return { x: Math.round(box.left + box.width / 2), y: Math.round(box.top - 12) };
+      }, second);
+      await page.mouse.move(spot.x, spot.y);
+      await page.waitForTimeout(300);
+      await page.evaluate(() => window.scrollBy({ top: 60, behavior: "instant" }));
+      await page.waitForTimeout(1500);
+      const under = await page.evaluate(([x, y]) => Boolean(document.elementFromPoint(x, y)?.closest(".post-pic")), [spot.x, spot.y]);
+      const turnedStill = await page.evaluate(() => document.documentElement.dataset.feedTurn || "");
+      check(`5. ${label}: a picture scrolled under a still pointer (under it: ${under}) is not turned (${turnedStill || "none"})`,
+        under && !turnedStill);
+    }
     // Nothing of a post's 3D before its tap: no model's scene, not the 3D
     // view's stylesheet and not three.js (web/viewer3d.js), which nothing
     // on the home's first screen asks for since the hero became the
     // studio's loop (herostudio, 2026-11-26).
     const early = asked.filter((url) => /\/viewer3d\.js|\/scene\.json|\/view3d\.css/.test(new URL(url).pathname));
     const before3d = early.length;
-    const said3d = early.map((url) => new URL(url).pathname).join(" ") || "nothing";
+    const turnedBefore = await page.evaluate(() => window.__turned.join(" "));
+    const said3d = early.length ? `${early.map((url) => new URL(url).pathname).join(" ")}; turned: ${turnedBefore || "none"}` : "nothing";
     // The picture's 3D button, at its foot (web/home-feed.js, the card's
     // .turn): brought to the middle first, where neither the sticky header
     // nor the beta bar at the window's foot is over it.
@@ -443,7 +498,6 @@ try {
     check(`5. ${label}: nothing of a post's 3D asked before (${said3d}); 3D turns it in place (${turned}, canvas ${canvas}); Escape puts the picture back (${Boolean(back)})`,
       before3d === 0 && turned === id && canvas && Boolean(back));
     if (width >= 600) {
-      const second = await page.evaluate(() => [...document.querySelectorAll("#stream > .post.build")][1]?.dataset.id || "");
       await page.locator(`#stream > .post.build[data-id="${second}"] .post-pic img`).scrollIntoViewIfNeeded();
       await page.hover(`#stream > .post.build[data-id="${second}"] .post-pic img`);
       const hovered = await until(page, () => document.documentElement.dataset.feedTurn || null, null, 5);
@@ -680,17 +734,13 @@ try {
       await vp.fill("dialog.sign-in .code-boxes input:first-child", code);
       await until(vp, () => (!document.querySelector("dialog.sign-in") ? true : null), "the sign-in done", 30);
       await watchOffer(vp);
-      if (await until(vp, () => (document.querySelector("dialog.age[open]") ? true : null), null, 8)) {
-        await vp.selectOption("#age-month", { index: 1 });
-        await vp.selectOption("#age-year", "1990");
-        await vp.click("#age-go");
-      }
+      const aged = await answerAge(vp, "comment");
       // A new account is asked for a name before its first comment goes
       // (web/account.js nameFirst), the words still in the box under it;
       // made there, the comment goes under it.
       const named = await until(vp, () => (document.querySelector("dialog.first-steps[open][data-step=profile]") ? true : null), null, 20);
       const kept = await vp.inputValue(`#say-${modelId}`).catch(() => "");
-      check(`9. ...asked for a name first, the words still in the box ("${kept}")`, Boolean(named) && kept === `Signed in from here ${rand}`);
+      check(`9. ...${aged}, asked for a name first, the words still in the box ("${kept}")`, Boolean(named) && kept === `Signed in from here ${rand}`);
       if (named) {
         await vp.fill("#first-name", "Cy Feed");
         await vp.fill("#first-handle", `bwf-cy-${rand}`);
@@ -732,15 +782,13 @@ try {
       await lp.fill("dialog.sign-in .code-boxes input:first-child", await mintCode(dee, { welcome: false }));
       await until(lp, () => (!document.querySelector("dialog.sign-in") ? true : null), "the sign-in done", 30);
       await watchOffer(lp);
-      if (await until(lp, () => (document.querySelector("dialog.age[open]") ? true : null), null, 8)) {
-        await lp.selectOption("#age-month", { index: 1 });
-        await lp.selectOption("#age-year", "1990");
-        await lp.click("#age-go");
-      }
+      const aged = await answerAge(lp, "like");
       const done = await until(lp, (s) => (document.querySelector(`${s} [data-like]`)?.getAttribute("aria-pressed") === "true"
-        ? !document.querySelector("dialog[open]") : null), null, 30, sel);
+        && !document.querySelector("dialog[open]") ? true : null), null, 30, sel)
+        ?? await lp.evaluate((s) => `liked ${document.querySelector(`${s} [data-like]`)?.getAttribute("aria-pressed")}, over it `
+          + `${[...document.querySelectorAll("dialog[open]")].map((d) => d.className).join(",") || "nothing"}`, sel);
       const nowTop = await topOf(lp);
-      check(`10. a visitor's Like: signed in in the dialog, the like made with no dialog over it (${done}), the post still at ${nowTop} px on the screen (was ${atTop})`,
+      check(`10. a visitor's Like: signed in in the dialog, ${aged}, the like made with no dialog over it (${done}), the post still at ${nowTop} px on the screen (was ${atTop})`,
         done === true && Math.abs(nowTop - atTop) <= 40);
       await offeredAfter(lp, "the like", "first-steps-after-like.png");
       await shot(lp, "signed-in-from-like.png");
@@ -750,6 +798,29 @@ try {
     await liker.context.close();
     await deleteAccount(dee).catch(() => {});
 
+    // The age question a new account is asked once the sign-in is done
+    // (web/sign-in.js askAgeIfAsked, after /api/account answers), answered
+    // as a person answers it: waited for until it comes or what was
+    // pressed ([act]: "like", "comment") goes on without it, 30 s. 8 s was
+    // too short on a release's loaded preview: it came later, stood over
+    // the page unanswered, and the like and First steps waited behind it
+    // ("the like made with no dialog over it (null)", red since 12-11;
+    // homefix). How long it took, said.
+    async function answerAge(one, act) {
+      const began = Date.now();
+      const came = await until(one, ([s, what]) => {
+        if (document.querySelector("dialog.age[open]")) return "age";
+        if (what === "like") return document.querySelector(`${s} [data-like]`)?.getAttribute("aria-pressed") === "true" ? "none" : null;
+        return document.querySelector("dialog.first-steps[open]") || /Posted/.test(document.querySelector(`${s} .said-heard`)?.textContent || "")
+          ? "none" : null;
+      }, null, 30, [sel, act]);
+      const seconds = ((Date.now() - began) / 1000).toFixed(1);
+      if (came !== "age") return came ? "no age asked" : `no age asked within ${seconds} s`;
+      await one.selectOption("#age-month", { index: 1 });
+      await one.selectOption("#age-year", "1990");
+      await one.click("#age-go");
+      return `the age asked ${seconds} s after`;
+    }
     // Ann's post's top on the screen.
     async function topOf(one) {
       return one.evaluate((s) => Math.round(document.querySelector(s)?.getBoundingClientRect().top ?? NaN), sel);

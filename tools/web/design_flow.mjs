@@ -380,7 +380,7 @@ function studioActs() {
   const acts = {};
   for (const card of document.querySelectorAll("article.model[data-id], article.post.build[data-id]")) {
     if (!/^[A-Za-z0-9]{10}$/.test(card.dataset.id || "") || !card.getClientRects().length) continue;
-    acts[card.dataset.id] = [...card.querySelectorAll(":is(.go, .pick-go) > [data-verb]")]
+    acts[card.dataset.id] = [...card.querySelectorAll(":is(.go, .pick-go, .post-go) > [data-verb]")]
       .map((one) => `${one.dataset.verb}: ${one.textContent.trim()}`);
     // A short word for the studio ("Studio", foryougrid) is never its name.
     if ([...card.querySelectorAll("a, button")].some((one) => one.textContent.trim() === "Studio")) acts[card.dataset.id].push("Studio");
