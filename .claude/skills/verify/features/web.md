@@ -3912,31 +3912,49 @@ plan with Claude as the client.
   queries of `tests/headsearch_queries.tsv` right in the first group on 18,
   rows within 150 ms of a key at p95 from the CDN, the results' tabs, recent,
   axe); `tests/test_suggest.py`.
-- `home hero` (herostudio, 2026-11-26; docs/HOME.md "The hero", docs/HERO.md
-  the competitors): signed out, `#home` is the h1 "Design LEGO® models in
-  your browser", one `.lede`, `.home-acts` with `a.start` (Start building,
-  free, `/app`) and `a.see` (See what people build, `/gallery`) and no
-  search (`.find` is signed-in only); under them `#home-person` (uxaudit16
-  #6: the first builder's name was under the fold), one line "{name} shared
-  {model} · day" with its picture: the newest model of the gallery's newest
-  list by a builder with a page, never the house's (`home-feed.js`
-  newestByPerson, personLineHtml), written in at the deploy between
-  `<!--person-->` markers and again by `landing.js` drawPerson; nobody's,
-  nothing; hidden signed in (`landing_check.mjs` "people" asserts it is
-  the server's newest builder's and in the window); and `#hero-loop`, the studio at work:
-  from 900 px beside the words in a window frame (5fr/7fr), under 600 px a
-  9:16 phone frame beside the `.lede` (`clamp(128px, 39vw, 180px)` wide,
-  the h1 over both, the two actions under them; `.home-words` is
-  `display: contents` there, sitereds390), its caption across its foot and
-  Pause in its top corner, so this week's pick's picture, the feed's first
-  post, begins on a 390 x 844 first screen (`challengehome_check.mjs`; it
-  was at 1078 px with the loop under the words). Its poster `.loop-poster` is in the HTML
-  (`<picture>`: `web/img/hero/studio-phone-{360,720}.webp` under 600 px,
-  else `studio-desktop-{720,1440}.webp`); `web/landing.js` `hero()` adds a
-  muted, looping, inline `<video>` after the load, at idle, in view, from
-  `/img/hero/studio-{desktop|phone}.{av1|h264}.mp4` (AV1 where
-  `canPlayType` says so), faded in on `playing` (`.hero-loop.live`); none
-  under prefers-reduced-motion or `navigator.connection.saveData`.
+- `home hero` (herostudio, 2026-11-26; hero, 2026-12-19, the owner's #424:
+  "too text heavy ... less text, more show", bench/results/hero-2026-12-19/
+  RESEARCH.md section 5; docs/HOME.md "The hero", docs/HERO.md the
+  competitors): signed out, `#home` is the h1 "Design LEGO® models in your
+  browser", one `.lede` ("A complete CAD with every LDraw part. Free, with
+  nothing to install."), `.home-acts` with `a.start` (Open the studio,
+  `/app`) and `a.see` (See the gallery, `/gallery`) and no search (`.find`
+  is signed-in only), and `.home-counts` ("29,740 parts · 28,441 sets ·
+  17,405 minifigures", `tests/test_home_counts.py` holds them to
+  docs-site/ldraw-library.md and vendor/rebrickable): under 45 words in
+  every language. Beside them from 900 px (a 12-column grid, words 7, loop
+  5) `#hero-loop`, no window bar; under 600 px a square of the phone's cut,
+  the content's width, under the actions. Under both `ul.home-cards`, five
+  `a.pic-card`s (Renders like a photo `/docs/render`, Instructions like the
+  box's `/instructions-maker`, Every real set, in 3D `/library`, What can I
+  build? `/docs/collection`, Build together, live `/docs/build-together`),
+  each a picture cut from a docs picture by `tools/site/home_cards.py`
+  (`web/img/home/`, a light take where the docs have one, the page's theme
+  choosing it as the poster's) with its words in a pill over its foot: five
+  in a row from 900 px, a scroller row to swipe under it; hidden signed in.
+  Under the cards one row (three cells from 900 px, stacked under it):
+  `#home-person` (uxaudit16 #6), one line "{name} shared {model} · day" with
+  its picture: the newest model of the gallery's newest list by a builder
+  with a page, never the house's (`home-feed.js` newestByPerson,
+  personLineHtml), written in at the deploy between `<!--person-->` markers
+  and again by `landing.js` drawPerson; nobody's, nothing; hidden signed in
+  (`landing_check.mjs` "people" asserts it is the server's newest builder's,
+  in the window on a laptop and within 1.3 windows on a phone); the village
+  row (`#village-row`, three plots there); and this week's quick build
+  (`#home-now`, a picture, its name and Start, no card round it). Signed in
+  the band is the search, the village row and the quick build's card as
+  before. `landing_check.mjs` asserts the five cards begun in the first
+  screen (all five in its width from 900 px). The loop's poster
+  `.loop-poster` is in the HTML (`<picture>`: `web/img/hero/studio-phone-
+  {360,720}.webp` under 600 px, else `studio-desktop-{720,1440}.webp`), the
+  loop's own frame where its render has faded in (a red car on a wooden
+  table; `tools/site/hero_capture.json` poster `{"segment": "render"}`);
+  `web/landing.js` `hero()` adds a muted, looping, inline `<video>` after
+  the load, at idle, in view, from `/img/hero/studio-{desktop|phone}.{av1|h264}.mp4`
+  (AV1 where `canPlayType` says so), begun at that frame (the render cue
+  plus its 19 frames' fade) so it takes the poster's place on the same
+  picture, faded in on `playing` (`.hero-loop.live`); none under
+  prefers-reduced-motion or `navigator.connection.saveData`.
   `<html data-hero>`: poster, still, loading, playing, paused,
   kept-failed. The studio fetched ahead (webstart14, `web/studio-ahead.js`
   `studioAhead`, which `web/landing.js` calls with `{ member: true, band:

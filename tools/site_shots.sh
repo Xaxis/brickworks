@@ -33,6 +33,7 @@ if [ "${1:-}" = --check ]; then
   python3 tools/site/site_shots.py --check || bad=1
   python3 tools/site/hero_capture.py --check || bad=1
   python3 tools/docs_shots.py --check || bad=1
+  python3 tools/site/home_cards.py --check || bad=1
   exit $bad
 fi
 run="${SITE_SHOTS_OUT:-$(mktemp -d "${TMPDIR:-/tmp}/site_shots.XXXXXX")}"
@@ -79,6 +80,8 @@ for ids in $(python3 tools/site/site_shots.py --docs-chunks); do
   n=$((n + 1))
   step "docs-$n" python3 tools/docs_shots.py --app --only="$ids" --snapshot="$snap" --out="$run/docs/$n"
 done
+# The home's picture cards, cut from the docs' pictures just taken.
+step home-cards python3 tools/site/home_cards.py
 step docs-home python3 tools/docs_shots.py --site --only=home-first-screen,home-phone --out="$run/docs/home"
 step lang python3 tools/site_lang.py
 step docs python3 tools/docs_site.py --write

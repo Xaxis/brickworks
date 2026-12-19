@@ -407,7 +407,8 @@ function drawPerson(newest) {
     if (before && after && before.dataset.from === after.getAttribute("src")) after.replaceWith(before);
     place.replaceWith(fresh);
   } else {
-    document.querySelector("#home .home-acts")?.after(fresh);
+    // In its cell of the row under the cards, ahead of the village (index.html).
+    document.getElementById("village-row")?.before(fresh);
   }
 }
 
@@ -1114,10 +1115,11 @@ const LIGHT_SCHEME = matchMedia("(prefers-color-scheme: light)");
 /// "light" or "dark", as the page is drawn: the choice made here, else the computer's.
 const takeNow = () => (html.dataset.theme === "light" || html.dataset.theme === "dark" ? html.dataset.theme
   : LIGHT_SCHEME.matches ? "light" : "dark");
-/// The poster's light sources, as the page's theme says: their own media
-/// (the computer's scheme) under System, always or never under a choice.
+/// The first screen's light sources (the loop's poster's, the picture
+/// cards'), as the page's theme says: their own media (the computer's
+/// scheme) under System, always or never under a choice.
 function posterTake() {
-  for (const source of heroLoop?.querySelectorAll("source[data-take='light']") || []) {
+  for (const source of document.querySelectorAll("#home source[data-take='light']")) {
     source.dataset.scheme ??= source.media;
     const chosen = html.dataset.theme;
     const media = !chosen ? source.dataset.scheme : chosen === "light" ? source.dataset.cutMedia || "all" : "not all";
@@ -1171,6 +1173,21 @@ function heroVideo() {
   const loop = heroLoop.dataset.loop || "/img/hero/studio";
   // The cut's file, in its take: studio-desktop, studio-desktop-light.
   const file = (codec) => `${loop}-${cut}${take === "light" ? "-light" : ""}.${codec}.mp4`;
+  // Begun at the poster's frame (hero, 2026-12-19): the render, once it has
+  // faded in over the studio (tools/site/hero_capture.json's render segment:
+  // its 18 frames' fade at 30 a second, and one), so the loop takes the
+  // poster's place on the same picture and plays round from there.
+  const from = () => {
+    const render = cues[1].find(([, w]) => w === "render");
+    return render ? render[0] + 19 / 30 : 0;
+  };
+  const begin = () => {
+    const at = from();
+    if (!at) return;
+    video.addEventListener("loadedmetadata", () => {
+      if (at < video.duration) video.currentTime = at;
+    }, { once: true });
+  };
   const pick = () => {
     const now = PHONE_CUT.matches ? "phone" : "desktop";
     if (now === cut && takeNow() === take) return;
@@ -1178,6 +1195,7 @@ function heroVideo() {
     take = takeNow();
     cues = cuesOf(heroLoop.dataset[now === "phone" ? "cuesPhone" : "cuesDesktop"]);
     const av1 = video.canPlayType('video/mp4; codecs="av01.0.08M.08"');
+    begin();
     video.src = file(av1 ? "av1" : "h264");
     video.dataset.cut = cut;
     video.dataset.take = take;
@@ -1209,6 +1227,7 @@ function heroVideo() {
   // is given the H.264 cut; one that plays neither keeps the poster.
   video.addEventListener("error", () => {
     if (video.src.endsWith(".av1.mp4")) {
+      begin();
       video.src = file("h264");
       video.play().catch(() => {});
       return;
