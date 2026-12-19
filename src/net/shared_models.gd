@@ -204,6 +204,17 @@ func watch(token: String, id: String, on: bool) -> Dictionary:
 	return await _fetch("/api/share?op=watch", HTTPClient.METHOD_POST, token, JSON.stringify(body))
 
 
+## The ask at a member's first public act (uxaudit16 #1): whether the
+## account was asked "Email me once a day when someone comments, makes their
+## own version or follows me", and what is on: {code, body: {ready, asked,
+## on, email}} (api/people.js ?op=responses_mail). [param on] given, that
+## answer kept: a Turn off. Ready false where the deployment has none yet.
+func responses_mail(token: String, on: Variant = null) -> Dictionary:
+	if on is bool:
+		return await _fetch("/api/people?op=responses_mail", HTTPClient.METHOD_POST, token, JSON.stringify({"on": on}))
+	return await _fetch("/api/people?op=responses_mail", HTTPClient.METHOD_GET, token, "")
+
+
 ## The account's own links: {code, body: {shared: [...]}}.
 func mine(token: String) -> Dictionary:
 	return await _fetch("/api/share?op=mine", HTTPClient.METHOD_GET, token, "")

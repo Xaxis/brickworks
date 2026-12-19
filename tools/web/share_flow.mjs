@@ -658,6 +658,20 @@ try {
   // What the app shows is published a few frames later, not at the click.
   check("ticked", Boolean(await until(ownerPage, () => ((window.brickworksShare || {}).panel || {}).listed === true,
     "the box ticked", 15).catch(() => false)));
+  // The ask at the first public act (commfixA, uxaudit16 #1): this owner is
+  // new and never asked, so under List it in the gallery, ticked for them,
+  // "Email me once a day when someone comments, makes their own version or
+  // follows me", sent with Publish. Before supabase/responses_reach.sql the
+  // deployment has none (closed) and nothing is offered.
+  const ask = await until(ownerPage, () => {
+    const m = (((window.brickworksShare || {}).panel || {}).mail) || {};
+    return m.state ? m : null;
+  }, "the ask looked up", 30).catch(() => ({}));
+  const askHere = ask.state !== "closed";
+  if (askHere) {
+    check(`the ask under it, ticked: ${JSON.stringify(ask)}`, ask.state === "ask" && ask.offered === true && ask.ticked === true
+      && Boolean((await controls(ownerPage)).share_mail_ask));
+  } else console.log("  --    supabase/responses_reach.sql not applied here: no ask offered");
   const listing = Date.now();
   await press(ownerPage, "share_publish");
   const panel = await until(ownerPage, () => {
@@ -666,6 +680,16 @@ try {
   }, "publishing", 180);
   check(`published: ${panel.status}`, panel.state === "published");
   check("...and listed in the gallery, it says", panel.listed === true && /listed in the gallery/.test(panel.status));
+  // Its first listing is a public act: the founding builder's number it
+  // claimed is said, with the way to the wall (uxaudit16 #3: it was thrown
+  // away). A check's account is numbered among the checks' own.
+  check(`...and its founding builder number: ${panel.founder}, "${/You are founding builder no\. \d+\./.exec(panel.status)?.[0] || "not said"}"`,
+    panel.founder >= 1 && panel.status.includes(`You are founding builder no. ${panel.founder}.`)
+    && Boolean((await controls(ownerPage)).share_founder));
+  if (askHere) {
+    check(`...and the ask's yes kept, said under the link: "${panel.mail?.said}"`, panel.mail?.state === "on"
+      && /^On: once a day we email you at .+ when someone comments, makes their own version or follows you\.$/.test(panel.mail.said || ""));
+  }
   // Signed in, the link said once too (uxaudit14 #7, polishC): the intro ("A link anyone can open, with no
   // account.") gives way to the status line that says it; listed in the gallery, the guidelines' line stays.
   check(`signed in, the panel names the link once: the status "${panel.status}" and no intro over it ("${panel.intro}")`,
