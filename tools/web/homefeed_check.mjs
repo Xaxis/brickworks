@@ -181,12 +181,13 @@ async function open(where, { width = 1280, height = 800, session = null, theme =
   page.on("pageerror", (error) => errors.push(`${where}: ${error.message}`));
   await page.addInitScript(() => {
     // Each post the page turned in 3D (web/landing.js html.dataset.feedTurn),
-    // so a 3D asked for before its press names what turned it.
+    // so a 3D asked for before its press names what turned it. The
+    // document itself is watched: its <html> is not there yet here.
     window.__turned = [];
     new MutationObserver(() => {
-      const id = document.documentElement.dataset.feedTurn;
+      const id = document.documentElement?.dataset.feedTurn;
       if (id && window.__turned.at(-1) !== id) window.__turned.push(id);
-    }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-feed-turn"] });
+    }).observe(document, { attributes: true, attributeFilter: ["data-feed-turn"], subtree: true });
     window.__shifts = 0;
     try {
       new PerformanceObserver((list) => {
