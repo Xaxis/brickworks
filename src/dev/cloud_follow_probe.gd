@@ -129,7 +129,15 @@ func _row(name: String, text: String, version: int) -> void:
 func _waiting(path: String) -> DocView:
 	var doc: ModelDocument = await _open(path)
 	var view: DocView = _docs.view_of(doc)
-	await _frames(30)
+	# Its journal written first, as a stop leaves it: a start brings back only
+	# a tab whose journal is kept (Main._journal_ours) and binds it from there
+	# (cloudrev's harness note: taken 30 frames after the open, it had none).
+	doc.store.write_now()
+	for _n: int in 300:
+		if FileAccess.file_exists(doc.store.journal):
+			break
+		await process_frame
+	await _frames(10)
 	var entry: Dictionary = (_main.call("_tabs_now")["tabs"] as Array)[_docs.views.find(view)]
 	print("    %s waits to be shown: journal %s (%s), said %s" % [path.get_file(), str(entry.get("journal", "")),
 		"kept" if FileAccess.file_exists(str(entry.get("journal", "-"))) else "none", str(entry.get("said", {}))])

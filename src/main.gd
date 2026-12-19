@@ -9181,8 +9181,8 @@ func _deleted_now(stem: String, elsewhere: bool = false) -> bool:
 		# Left as it was, a second computer's tab of a model deleted while it
 		# was off came up clean and its Save made the model again unasked.
 		if not view.pending.is_empty():
-			if str(_as_dict(view.pending.get("said")).get("file", "")) == stem + ".ldr":
-				view.pending["lost"] = elsewhere
+			if _waiting_file(view) == path:
+				view.pending["lost"] = elsewhere or bool(view.pending.get("lost", false))
 				view.dirty = true
 				bound = true
 			continue
@@ -9236,10 +9236,8 @@ func _renamed_elsewhere(from: String, to: String, sha: String) -> void:
 		# Brought back at the start and not shown yet: called so on the strip
 		# now, and its store follows once its work is read (_load_journal).
 		if not view.pending.is_empty():
-			if str(_as_dict(view.pending.get("said")).get("file", "")) == from + ".ldr":
-				view.pending["renamed"] = moved.merged({"names": [from, to]})
-				if str(view.pending.get("title", "")) == from:
-					view.pending["title"] = to
+			if _waiting_file(view) == moved["from"]:
+				_rename_waiting(view, moved, from, to)
 			continue
 		if view.doc.store != null and _follow_elsewhere(view, moved, from, to):
 			behind = true
@@ -9247,6 +9245,37 @@ func _renamed_elsewhere(from: String, to: String, sha: String) -> void:
 	_show_tabs()
 	if behind:
 		_tell_behind(from, to)
+
+
+## The saved model's file a tab brought back at a start and not shown yet
+## will be bound to once its work is read: its file at the stop, or the one
+## the renames heard since name ([method _rename_waiting]); "" for none.
+func _waiting_file(view: DocView) -> String:
+	var renamed: Dictionary = _as_dict(view.pending.get("renamed"))
+	if not renamed.is_empty():
+		return str(renamed.get("to", ""))
+	var file: String = str(_as_dict(view.pending.get("said")).get("file", ""))
+	return "" if file.is_empty() else ModelStore.SAVE_DIR + file
+
+
+## A rename elsewhere ([param moved]: [param from] to [param to]) heard by a
+## tab not shown yet, kept with any heard before it, as one rename from the
+## file it had at the stop to the newest name: read when it is shown
+## (_load_journal). Its sha stays the first rename's, the bytes its file held.
+## Each word after the first was missed: A renamed B then back to A came back
+## as B, and B then deleted came back with no word (cloudrev F1).
+func _rename_waiting(view: DocView, moved: Dictionary, from: String, to: String) -> void:
+	var had: Dictionary = _as_dict(view.pending.get("renamed"))
+	var first: String = str(had.get("from", moved["from"]))
+	var names: Array = had.get("names", [from, to]) if had.get("names") is Array else [from, to]
+	if first == moved["to"]:
+		# Back to the name it had at the stop: nothing to follow.
+		view.pending.erase("renamed")
+	else:
+		view.pending["renamed"] = {"from": first, "to": moved["to"],
+			"sha": str(had.get("sha", moved["sha"])), "names": [str(names[0]), to]}
+	if str(view.pending.get("title", "")) == from:
+		view.pending["title"] = to
 
 
 ## [param view]'s model follows a rename made elsewhere ([param moved], the
@@ -9257,7 +9286,15 @@ func _follow_elsewhere(view: DocView, moved: Dictionary, from: String, to: Strin
 	var was: String = s.title
 	if not s.follow_rename(moved, from, to):
 		return false
-	var behind: bool = not s.binding.holds_known()
+	# Its new file gone too (deleted after the rename, heard by a tab shown
+	# only since): not saved anywhere, as a delete's tabs are. A missing file
+	# holds what is known of it (FileBinding.holds_known), so it read as
+	# followed whole and its Save made the dead name again (cloudrev F1).
+	var target: String = str(moved.get("to", ""))
+	if not FileAccess.file_exists(target) and s.lost_file(target, true):
+		if view != _docs.active():
+			view.dirty = true
+	var behind: bool = not s.lost_elsewhere and not s.binding.holds_known()
 	if behind:
 		s.named_unsaved = true
 		if view != _docs.active():
@@ -9760,6 +9797,11 @@ func _tabs_now() -> Dictionary:
 		else:
 			entry["journal"] = store.journal
 			entry["said"] = store.journal_said(store.title)
+		# Deleted elsewhere and not saved since: so again after a restart, its
+		# Save still saying it makes the model again (cloudrev F3: in memory
+		# alone, the next start's Save said a plain "Saved").
+		if store.lost_elsewhere:
+			entry["lost"] = true
 		out.append(entry)
 	return {"version": 1, "active": _docs.views.find(shown), "tabs": out, "closed": _closed}
 
@@ -9892,6 +9934,18 @@ func restore_tabs() -> void:
 						_bar.show_unsaved()
 						_bar._name.text = title
 						_bar.model_named.emit(title)
+				# Its saved model deleted elsewhere before the stop, not saved
+				# since (_tabs_now): still so, its Save saying it makes it again.
+				if bool(said.get("lost", false)) and not _store.example:
+					var own: String = _store.own_file()
+					var lost: bool = not own.is_empty() and not FileAccess.file_exists(own) \
+						and _store.lost_file(own, true)
+					# Brought back bound to no file, the deleted one's name: so.
+					if not lost and own.is_empty() and _store.title != ModelStore.UNTITLED \
+							and not FileAccess.file_exists(ModelStore.saved_path(_store.title)):
+						_store.named_unsaved = true
+						_store.lost_elsewhere = true
+					_bar.show_unsaved()
 				order.append(home)
 			continue
 		var journal: String = str(said.get("journal", ""))
@@ -10041,17 +10095,23 @@ func _load_journal(view: DocView, entry: Dictionary) -> int:
 	# (_renamed_elsewhere): it follows now, or, bound to no file the restore
 	# could find, is taken as one deleted (below).
 	var renamed: Dictionary = _as_dict(entry.get("renamed"))
+	# The file it is bound to after the words it heard: deleted (below) is
+	# that file's delete, the last rename's when there was one.
+	var lost: String = ModelStore.SAVE_DIR + str(_as_dict(entry.get("said")).get("file", ""))
 	if not renamed.is_empty():
 		var names: Array = renamed.get("names", ["", ""])
 		if _follow_elsewhere(view, renamed, str(names[0]), str(names[1])):
 			_tell_behind(str(names[0]), str(names[1]))
-		elif not doc.store.is_own_file(str(renamed.get("to", ""))):
+		if doc.store.is_own_file(str(renamed.get("to", ""))):
+			lost = str(renamed["to"])
+		else:
 			entry["lost"] = true
 		if view == _docs.active() and _bar != null:
 			_bar.show_unsaved()
-	# Its saved model deleted while it waited to be shown (_deleted_now): not
-	# saved anywhere now, whatever the restore bound it to.
-	var lost: String = ModelStore.SAVE_DIR + str(_as_dict(entry.get("said")).get("file", ""))
+	# Its saved model deleted while it waited to be shown (_deleted_now), or
+	# while it was open before a restart (_tabs_now's "lost"): not saved
+	# anywhere now, whatever the restore bound it to, and its Save says it
+	# makes it again.
 	if entry.has("lost") and not doc.store.example and not FileAccess.file_exists(lost):
 		if not doc.store.lost_file(lost, bool(entry["lost"])):
 			doc.store.named_unsaved = true

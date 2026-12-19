@@ -19310,6 +19310,9 @@ msgstr "„%s“ wurde anderswo in „%s“ umbenannt. Sein Tab hier hat eine ä
 msgid "Made “%s” again: it was deleted or renamed elsewhere"
 msgstr "„%s“ wieder angelegt: es wurde anderswo gelöscht oder umbenannt"
 
+msgid "%s is left as it was: the model is called “%s” now"
+msgstr "%s bleibt, wie es war: das Modell heißt jetzt „%s“"
+
 msgid "could not save the booklet"
 msgstr "die Anleitung konnte nicht gespeichert werden"
 

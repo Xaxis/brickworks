@@ -120,7 +120,17 @@ func look(now_: bool = false) -> void:
 
 ## Whether [param store]'s model is the one it keeps, under the name it gave.
 func _keeps(store: ModelStore) -> bool:
-	return kept_model >= 0 and store.model_now() == kept_model and store.has_own_file() and store.title == kept_name
+	return kept_model >= 0 and store.model_now() == kept_model and store.has_own_file() and store.title == kept_name \
+		and not file_gone(store)
+
+
+## Whether [param store]'s own file was deleted, here or elsewhere, and it
+## has not been saved since (ModelStore.lost_file): only the person's Save
+## makes it again. The guide's house deleted on another computer was kept
+## again at the next pause, its unsaved dot taken for work to keep (cloudrev
+## F2).
+static func file_gone(store: ModelStore) -> bool:
+	return store.lost_elsewhere or (store.has_own_file() and not FileAccess.file_exists(store.own_file()))
 
 
 ## A guest's one ask to keep the model with an account, at this pause, once
@@ -146,6 +156,8 @@ func _ask_now() -> void:
 ## keep_wanted holds it while the guide builds it.
 static func keepable(store: ModelStore) -> bool:
 	var own: int = store.world.brick_count() - store.scenery.size()
+	if file_gone(store):
+		return false
 	if store.has_own_file():
 		return own > 0 and is_guide_house(store.title) and is_guide_file(store.own_file())
 	if store.title == ModelStore.UNTITLED:

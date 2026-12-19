@@ -2347,6 +2347,14 @@ func _on_save(press: int = -1, replace: bool = false) -> bool:
 			var why: String = s.refused if not s.refused.is_empty() else "could not write %s" % known.path
 			_say(("Not saved: %s" % why) if apart else "Saved “%s” here, but %s" % [name, why])
 			return false
+	elif saved and known != null and not s.keeping_by_name:
+		# Bound to the person's file under another name now (a name typed in
+		# the field: a save as; or the model renamed on another computer):
+		# saved under the name, and their file left as it was, said so. After a
+		# rename elsewhere their Saves stopped reaching castle.ldr with no word
+		# (cloudrev case_person).
+		_say("%s — %s" % [_saved_words(name, s), tr("%s is left as it was: the model is called “%s” now")
+			% [SaveTo.said(known.path), name]])
 	# Kept: a quiet chime (FeelEvents), the person's own Save, never the
 	# autosave, nor the studio's own keeping (keep_by_name).
 	if saved and not s.keeping_by_name:

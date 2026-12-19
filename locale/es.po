@@ -19310,6 +19310,9 @@ msgstr "«%s» se renombró como «%s» en otro lugar. Su pestaña de aquí tien
 msgid "Made “%s” again: it was deleted or renamed elsewhere"
 msgstr "«%s» creado de nuevo: se había eliminado o renombrado en otro lugar"
 
+msgid "%s is left as it was: the model is called “%s” now"
+msgstr "%s queda como estaba: el modelo se llama ahora «%s»"
+
 msgid "could not save the booklet"
 msgstr "no se pudo guardar el folleto"
 
