@@ -1371,7 +1371,17 @@ plan with Claude as the client.
   `tools/web/your_models_flow.mjs` on a local export (serve.py `--site`, the
   stand-in's Sam keeping Red kart and Harbour boat as their files are;
   `design_stand_in.mjs` answers `/api/models`; case 5 a fresh browser), and
-  `profile_flow.mjs`'s "your page" row case. Then `#tabs`, each a `?tab=` of the address, drawn when
+  `profile_flow.mjs`'s "your page" row case. Over it, with a profile and
+  nothing in the gallery (never under 13), `#first-act` (uxaudit16 #8: 5
+  people made a profile and none listed a model), a `.card`: "Put your first
+  model where builders see it", the founding number still open while you
+  have none (`op=me`'s `founder: {no, next}`, in your own numbering: a
+  check's account among the checks'), Share a model (`/app?share`) and
+  Build your house in the village (`/app?tour`); the empty Models tab
+  (`#no-models`) has the same two. `<html data-first-act>`: none, shown,
+  founder-N. Check: `profile_flow.mjs` case 6 (a fresh person makes the
+  profile at both widths and themes, and in German; Sam's own page has none).
+  Then `#tabs`, each a `?tab=` of the address, drawn when
   first opened: Models (8 cards at a time, `#models-more`), Builds (yours
   and others' of your models), and, only yours, Saved (`#favourites` with
   Let it go, `#lists` the collections with Public, Save, Delete, Its page
@@ -2892,7 +2902,10 @@ plan with Claude as the client.
   gallery's cards (`gallery_models` sort newest), the 6 newest photos of
   builds of listed models by builders shown in public (`photosWhere`), and
   8 designers read from Top builds' first 49 cards, each credited one
-  with a public profile (a card's `by`, D1), most first by the sum of
+  with a public profile (a card's `by`, D1), never the house's account
+  (`HOUSE_HANDLE`: LDraw's sets and the site's seeds; uxaudit16 #4: it was
+  half of the home's Builders to follow and /feed's Designers to follow;
+  `tests/test_community_true.py`), most first by the sum of
   their models' score (a build 3, a remix 2, Tested 5), then builds, then
   the newest: `{handle, name, score, builds, models: [{id, name}]}`.
   `s-maxage=30` for everybody; `&tests=1` test models too, `no-store`. No
@@ -3903,7 +3916,14 @@ plan with Claude as the client.
   the competitors): signed out, `#home` is the h1 "Design LEGO® models in
   your browser", one `.lede`, `.home-acts` with `a.start` (Start building,
   free, `/app`) and `a.see` (See what people build, `/gallery`) and no
-  search (`.find` is signed-in only), and `#hero-loop`, the studio at work:
+  search (`.find` is signed-in only); under them `#home-person` (uxaudit16
+  #6: the first builder's name was under the fold), one line "{name} shared
+  {model} · day" with its picture: the newest model of the gallery's newest
+  list by a builder with a page, never the house's (`home-feed.js`
+  newestByPerson, personLineHtml), written in at the deploy between
+  `<!--person-->` markers and again by `landing.js` drawPerson; nobody's,
+  nothing; hidden signed in (`landing_check.mjs` "people" asserts it is
+  the server's newest builder's and in the window); and `#hero-loop`, the studio at work:
   from 900 px beside the words in a window frame (5fr/7fr), under 600 px a
   9:16 phone frame beside the `.lede` (`clamp(128px, 39vw, 180px)` wide,
   the h1 over both, the two actions under them; `.home-words` is
@@ -11089,10 +11109,18 @@ frame's lightness in both schemes); a chat's card (`og:image`) stays opaque.
 Signed in as house no. 1's owner, the lede is "Your house is no. 1: share it"
 (`#village-lede-share` opens the share sheet), and Build your house, its note
 and the waiting plot's "your house" are gone (`web/village-page.js` shareMine).
-When the village answers, the row's words say how many builders have a house
-there: the words keep the height they were served at (`web/landing.js`
-villageRow), so the shorter line moves nothing under the row (speed6: it moved
-the feed up 23-24 px, CLS 0.0055 on a phone).
+When the village answers, the row's words say the plot the next house takes and
+the founding number still open (`op=village`'s `next` and `founder_next`, null
+once the hundred are; `web/home-feed.js` villageSaid: "Build a house in two
+minutes and it takes the next plot in the village: plot no. 2 is waiting.
+Founding builder no. 1 is still open.", and how many have a house once two do;
+uxaudit16 #7: "Every first build becomes a house" stood beside a street with
+nobody's house in it), written in at the deploy (`tools/web/home_shelf.mjs`
+`filled`'s `village`) and again by the page: the words keep the height they
+were served at (`web/landing.js` villageRow), so the line moves nothing under
+the row (speed6: it moved the feed up 23-24 px, CLS 0.0055 on a phone). Check:
+`tests/test_community_true.py`, and `landing_check.mjs` against a relay or a
+deployment ("people": the row is villageSaid of the server's answer).
 The guide's end card, against a fake server:
 
 ```sh

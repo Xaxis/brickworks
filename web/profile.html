@@ -81,6 +81,14 @@
 	.account .menu-list .share-item { display: flex; }
 }
 .account .work { margin-top: var(--s-5); }
+/* Your first public act (#first-act), a .card under your head, and its two
+   ways in, under the empty Models tab's line too. */
+.first-act { margin: var(--s-5) 0 0; max-width: 720px; }
+.first-act h2 { margin: 0 0 var(--s-2); font-size: var(--t-h3); }
+.first-act p#first-act-said { max-width: 60ch; }
+.account .first-act-go { display: flex; flex-wrap: wrap; gap: var(--s-3); margin: var(--s-4) 0 0; }
+#no-models .first-act-go { justify-content: center; }
+#no-models > p:first-child { margin: 0; }
 .edit-dialog { width: min(560px, calc(100vw - 32px)); }
 .edit-dialog .profile-form { gap: 0; max-width: none; margin: 0; }
 .edit-dialog .avatar-row { display: flex; align-items: center; gap: var(--s-4); margin: 0 0 var(--s-4); }
@@ -237,6 +245,19 @@
 				</section>
 			</div>
 
+			<!-- Your first public act (uxaudit16 #8: 5 people made a profile and
+			     none listed a model): with a profile and nothing in the gallery
+			     yet, the next card after Make my profile. Share a model or build
+			     a house in the village, and the founding number still open, as
+			     op=me says it (web/profile.js drawFirstAct). Gone once a model
+			     of yours is in the gallery. -->
+			<section class="card first-act" id="first-act" aria-labelledby="first-act-h" hidden>
+				<h2 id="first-act-h">Put your first model where builders see it</h2>
+				<p id="first-act-said">In the gallery your model is on your page, in the feed and in search, where builders find it and follow you.</p>
+				<p class="first-act-go"><a class="cta" href="/app?share" id="first-act-share">Share a model</a>
+					<a class="cta ghost" href="/app?tour" id="first-act-house">Build your house in the village</a></p>
+			</section>
+
 			<!-- In your studio (toolsB, 2026-12-18, uxaudit15 #7: a member back
 			     on the site found their own models nowhere): what your account keeps
 			     from the studio (GET /api/models), newest first, each card its name
@@ -277,8 +298,10 @@
 				<div class="tab-panel" data-panel="models" hidden>
 					<div class="models" id="my-models"></div>
 					<p class="paging" id="models-paging" hidden><button class="cta ghost" type="button" id="models-more">Show more</button></p>
-					<p class="state" id="no-models" hidden>Nothing in the gallery yet. Share a model from the app (Share, on its bar),
+					<div class="state" id="no-models" hidden><p>Nothing in the gallery yet. Share a model from the app (Share, on its bar),
 						list it with your name, and it is here and on your page.</p>
+						<p class="first-act-go"><a class="cta small" href="/app?share">Share a model</a>
+							<a class="cta ghost small" href="/app?tour">Build your house in the village</a></p></div>
 				</div>
 
 				<div class="tab-panel" data-panel="builds" hidden>

@@ -29,7 +29,7 @@
 // No card says a count of 0: a row of zeros reads as a dead site.
 import {
   appAt, avatarHtml, challengeSaid, counted, escapeHtml, goHtml, HOUSE_HANDLE, iconButtonHtml, iconHtml, langAt, likeName, madeOf, madePublic,
-  motionsHtml, number, ownedHtml, personOf, photoSrc, pickNoteHtml, pictureOf, saidLineHtml, saidUnderTitle, say,
+  modellerOf, motionsHtml, number, ownedHtml, personOf, photoSrc, pickNoteHtml, pictureOf, saidLineHtml, saidUnderTitle, say,
 } from "./card.js";
 
 /// A build post's line of how much of it the person signed in owns
@@ -176,8 +176,12 @@ export function buildPostHtml(model, { eager = false, said = null, line = "", pi
   // The pick says so on its picture; its head says what its builder did
   // and when, as every post's does. "this week’s pick · 24 Oct" read as
   // picked on 24 Oct, a month before its week (weekpick, 2026-11-28).
+  // A model of LDraw's library shared as it is (the house's copies of LEGO®
+  // sets: card.js modellerOf) is said as what it is, never a build of the
+  // sharer's (uxaudit16 #4).
   const what = line === "version" ? say("shared a new version")
-    : line === "entry" ? say("entered the challenge") : say("shared a build");
+    : line === "entry" ? say("entered the challenge")
+    : modellerOf(model) ? say("shared a model from the LDraw library") : say("shared a build");
   const image = picture
     ? `<img src="${escapeHtml(picture)}" alt="${escapeHtml(name)}" width="480" height="360" ${eager
       ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"'} decoding="async">`
@@ -456,6 +460,50 @@ export function movedPostHtml(house) {
     + (founder ? `<p class="post-made"><span class="pill new founder-chip">${escapeHtml(say("Founding builder · no. {n}", { n: founder }))}</span></p>` : "")
     + `<p class="post-verbs"><a class="cta ghost small" href="${page}">${escapeHtml(say("See it in the village"))}</a>`
     + `<a class="cta ghost small" href="${escapeHtml(appAt("tour"))}">${escapeHtml(say("Build yours"))}</a></p></div></article>`;
+}
+
+/// What the home's village row says (index.html #village-row) from the
+/// village's answer [got] (/api/share?op=village): the plot the next house
+/// takes, by its number, and how many builders have one once two have; then
+/// the founding number still open, while one is (uxaudit16 #7: "Every first
+/// build becomes a house" stood beside a street with nobody's house in it).
+/// "" when the answer names no next plot (before it did): the page's own
+/// words stay, which say nothing that is not so.
+export function villageSaid(got) {
+  const plot = Number(got?.next) || 0;
+  if (!Number.isInteger(plot) || plot < 1) return "";
+  const count = Number(got.count) || 0;
+  const said = [count >= 2
+    ? say("{count} builders have a house in the Brickworks village: plot no. {n} is waiting for yours.", { count: number(count), n: number(plot) })
+    : say("Build a house in two minutes and it takes the next plot in the village: plot no. {n} is waiting.", { n: number(plot) })];
+  const founder = Number(got.founder_next) || 0;
+  if (Number.isInteger(founder) && founder >= 1) said.push(say("Founding builder no. {n} is still open.", { n: number(founder) }));
+  return said.join(" ");
+}
+
+/// The newest model of the gallery's newest list ([answer]) by a builder:
+/// a member's with a page (personOf), never the house's (realBuild), with
+/// its picture; or null.
+export const newestByPerson = (answer) => showable(answer).find((m) => realBuild(m) && personOf(m.by)) || null;
+
+/// The person on the home's first screen (index.html #home-person; uxaudit16
+/// #6: the first builder's name was under the fold): one line, the newest
+/// model a builder shared (newestByPerson) with its picture, their name to
+/// their page and its day. Nobody's, nothing: "".
+export function personLineHtml(model) {
+  const who = model ? personOf(model.by) : null;
+  if (!who || !MODEL.test(String(model.id)) || !pictureOf(model)) return "";
+  const at = langAt();
+  const page = `${at}/m/${model.id}`;
+  const links = {
+    name: `<a class="who" href="${at}/u/${escapeHtml(who.handle)}">${escapeHtml(who.name)}</a>`,
+    model: `<a href="${page}">${escapeHtml(String(model.name || say("A model")))}</a>`,
+  };
+  const said = escapeHtml(say("{name} shared {model}")).replace(/\{(name|model)\}/g, (all, key) => links[key]);
+  const when = timeHtml(model.listed_at);
+  return `<p class="home-person" id="home-person" data-model="${model.id}"><a class="pic" href="${page}" tabindex="-1" aria-hidden="true">`
+    + `<img src="${escapeHtml(pictureOf(model))}" alt="" width="64" height="48" decoding="async"></a>`
+    + `<span>${said}${when ? ` · ${when}` : ""}</span></p>`;
 }
 
 /// A post's skeleton, a build's post in bones at its size (site.css

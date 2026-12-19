@@ -7960,7 +7960,8 @@
       "reach": "PG_MODULE=<pg>/lib/index.js node --env-file=.env tools/apply_sql.mjs supabase/designers.sql --dry --try=tools/designers_try.sql --table=model_opens   (after the live files; the promises around it in tests/test_designers.py; then the designers browser flow)",
       "area": "web",
       "tests": [
-        "tests/test_designers.py"
+        "tests/test_designers.py",
+        "tests/test_community_true.py"
       ]
     },
     {
@@ -13302,6 +13303,7 @@
       "area": "web",
       "tests": [
         "tests/test_beta.py",
+        "tests/test_community_true.py",
         "tests/test_home_shelf.py",
         "tests/test_site_shots.py"
       ]
@@ -17044,6 +17046,7 @@
       "tests": [
         "tests/test_achievements.py",
         "src/dev/shapes_probe.gd",
+        "tests/test_community_true.py",
         "tests/test_console3.py",
         "tests/test_gallery_builds.py",
         "tests/test_insights.py",
@@ -17062,6 +17065,7 @@
       "tests": [
         "tests/test_achievements.py",
         "src/dev/shapes_probe.gd",
+        "tests/test_community_true.py",
         "tests/test_console3.py",
         "tests/test_gallery_builds.py",
         "tests/test_insights.py",
@@ -17081,6 +17085,7 @@
         "src/dev/uxfixc_probe.gd",
         "tests/test_account_erase.py",
         "tests/test_card_widths.py",
+        "tests/test_community_true.py",
         "tests/test_flows_for.py",
         "tests/test_gallery_builds.py",
         "tests/test_gallery_shelf.py",
@@ -17307,6 +17312,7 @@
       "tests": [
         "src/dev/shapes_probe.gd",
         "tests/test_achievements.py",
+        "tests/test_community_true.py",
         "tests/test_console3.py",
         "tests/test_insights.py",
         "tests/test_share_unknowns.py",

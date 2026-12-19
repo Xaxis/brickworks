@@ -37,7 +37,8 @@
 import { askToSignIn, call, signedIn } from "/account.js";
 import { appAt, challengeInto, counted, escapeHtml, iconButtonHtml, langAt, likeName, number, pictureOf, say, told } from "/card.js";
 import { commentsInCard, replyInCard } from "/composer.js";
-import { FIRST, compose, feedItem, keyOf, postHtml, postOwnedHtml, postSkeletonHtml, weekRowHtml } from "/home-feed.js";
+import { FIRST, compose, feedItem, keyOf, newestByPerson, personLineHtml, postHtml, postOwnedHtml, postSkeletonHtml, villageSaid, weekRowHtml }
+  from "/home-feed.js";
 // Signed in with a collection: how much of each post's model they own, on
 // a post drawn without it (Following, this week's pick, the served page's).
 import "/owned.js";
@@ -93,33 +94,40 @@ const shelves = ask(`/api/share?op=shelves${TESTS}`);
 const village = ask(`/api/share?op=village${TESTS}`);
 village.then(villageRow);
 
-/// The first screen's village row (web/index.html #village-row): how many
-/// builders have a house there once two have (never a count of 0 or 1), and
-/// the newest houses' pictures, each a way to its plot. The row's words and
-/// link are in the page from the start, so nothing moves when it fills.
+/// The first screen's village row (web/index.html #village-row): the plot
+/// the next house takes and the founding number still open, as the answer
+/// says them (home-feed.js villageSaid; how many builders have a house once
+/// two have, never a count of 0 or 1), and the newest houses' pictures, each
+/// a way to its plot. The row's words and link are in the page from the
+/// start (written with the numbers at the deploy, tools/web/home_shelf.mjs),
+/// so nothing moves when it fills.
 function villageRow(got) {
   const row = document.getElementById("village-row");
   if (!row || !got) return;
-  const count = Number(got.count) || 0;
+  const words = villageSaid(got);
   const said = row.querySelector("[data-village-said]");
-  if (said && count >= 2) {
+  // A page the deploy wrote without the numbers (the deployment it read from did not say them yet) keeps its own
+  // words, which are true: two sentences in their place would move the feed under the row (CLS, landing_check's
+  // served page). A checkout's page, written by nobody, says them.
+  const sayable = said?.dataset.villageSaid === "numbered" || !served;
+  if (said && words && sayable && said.textContent !== words) {
     // The words keep the height they were drawn at: the count's line is
     // shorter in every language, and the line it lost moved everything under
     // the row up 23 px on a phone, 24 on a laptop (speed6's home pairs). A
     // window made wider or narrower lets the row fit its words again (not a
     // phone's bar showing or hiding as it scrolls: only the height moves).
-    const words = said.closest("p");
-    if (words) {
+    const line = said.closest("p");
+    if (line) {
       const wide = innerWidth;
-      words.style.minHeight = `${words.getBoundingClientRect().height}px`;
+      line.style.minHeight = `${line.getBoundingClientRect().height}px`;
       const fit = () => {
         if (innerWidth === wide) return;
-        words.style.minHeight = "";
+        line.style.minHeight = "";
         removeEventListener("resize", fit);
       };
       addEventListener("resize", fit);
     }
-    said.textContent = say("{n} builders have a house in the Brickworks village.", { n: number(count) });
+    said.textContent = words;
   }
   const strip = row.querySelector("[data-village-strip]");
   const houses = (Array.isArray(got.houses) ? got.houses : [])
@@ -319,6 +327,7 @@ async function draw({ first = false, kept = false } = {}) {
   } else {
     const got = await answers(feeds(tab, 1));
     if (mine !== run) return;
+    drawPerson(got.newest);
     items = compose(got, { tab });
     // How much of each they own (canbuild), as the lists asked as them say
     // it, on a post made from an answer that does not (the week's pick, from
@@ -378,6 +387,28 @@ async function draw({ first = false, kept = false } = {}) {
   stream.setAttribute("aria-busy", "false");
   html.dataset.feedTab = tab;
   challenge();
+}
+
+/// The person on the first screen (index.html #home-person, home-feed.js
+/// personLineHtml): the line the page was served with (tools/web/
+/// home_shelf.mjs) drawn again from the gallery's newest list as it is now,
+/// in its place, its picture the served copy while it is the same model;
+/// put in under the actions where the page had none; taken away when no
+/// builder has a model there. A list that did not come changes nothing.
+function drawPerson(newest) {
+  if (!newest) return;
+  const place = document.getElementById("home-person");
+  const made = personLineHtml(newestByPerson(newest));
+  if (!made) return place?.remove();
+  const fresh = document.createRange().createContextualFragment(made).firstElementChild;
+  if (place) {
+    const before = place.querySelector("img");
+    const after = fresh.querySelector("img");
+    if (before && after && before.dataset.from === after.getAttribute("src")) after.replaceWith(before);
+    place.replaceWith(fresh);
+  } else {
+    document.querySelector("#home .home-acts")?.after(fresh);
+  }
 }
 
 /// The Following tab's posts: what the people the person follows made,

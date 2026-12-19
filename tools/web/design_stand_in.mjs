@@ -1048,8 +1048,18 @@ function villageSaid() {
     return { plot: row.plot, model: row.model, name: modelOf(row.model).name, at: row.placed_at,
       by: who ? { name: who.name, handle: who.handle } : null, founder: no, thumb: `/m/${row.model}.webp?v=1` };
   }).sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
-  // The builders who have a house: the house's own not counted (villageseed).
-  return { count: houses.filter((one) => one.by?.handle !== "brickworks").length, houses: houses.slice(0, 8), founders: FOUNDERS_ROWS.length };
+  // The builders who have a house: the house's own not counted (villageseed);
+  // the plot the next house takes and the founding number next (uxaudit16 #7).
+  return { count: houses.filter((one) => one.by?.handle !== "brickworks").length, houses: houses.slice(0, 8),
+    next: VILLAGE.reduce((top, row) => Math.max(top, Number(row.plot) || 0), 0) + 1,
+    founders: FOUNDERS_ROWS.length, founder_next: founderNextHere() };
+}
+
+/// The number the next founding builder gets, as api/_village.js founderNext
+/// reads it: one past the highest given, null past 100.
+function founderNextHere() {
+  const most = FOUNDERS_ROWS.filter((one) => !one.test).reduce((top, one) => Math.max(top, Number(one.no) || 0), 0);
+  return most < 100 ? most + 1 : null;
 }
 
 // What the watchtower is based on (supabase/model_bases.sql): a set built
@@ -1919,7 +1929,9 @@ function people(method, params, body, who, state) {
           models: listModels({ owner: ME, size: 200 }).map((one) => ({ id: one.id, name: one.name, picture: one.has_image })) },
         // Their own picture (none yet: the avatar made from the handle), and
         // whether they show the models they liked (supabase/avatars.sql).
-        avatar: avatarSaid(ME), likes: { ready: true, shows_likes: CHOICES.some((one) => one.account === ME && one.shows_likes) } });
+        avatar: avatarSaid(ME), likes: { ready: true, shows_likes: CHOICES.some((one) => one.account === ME && one.shows_likes) },
+        // Their founding number and the next one given (api/people.js me).
+        founder: { no: FOUNDERS_ROWS.find((one) => one.account === ME)?.no ?? null, next: founderNextHere() } });
     }
     if (op === "profile") return profile(params.get("handle"), page, asked(params.get("tests")), params.get("lang") || "en");
     if (op === "likes") {
@@ -2182,7 +2194,14 @@ function freshPeople(method, op, params, body, fresh) {
   if (method === "GET" && op === "me") {
     return answer(200, { profile: fresh.profile, collections: [], mail: { ...MAIL, ready: true, kinds: true },
       follows: { ready: true, shows_follows: false }, showcase: { ready: true, links: [], banner: null, pins: [], models: [] },
-      avatar: { ready: true, picture: null, removed: false }, likes: { ready: true, shows_likes: false } });
+      avatar: { ready: true, picture: null, removed: false }, likes: { ready: true, shows_likes: false },
+      founder: { no: null, next: founderNextHere() } });
+  }
+  // The profile it made, as everybody sees it: a page with nothing on it yet,
+  // as Alex's (new-here) is, under its own name and handle.
+  if (method === "GET" && op === "profile" && fresh.profile && params.get("handle") === fresh.profile.handle) {
+    const blank = profile("new-here", 1, asked(params.get("tests")), params.get("lang") || "en");
+    return answer(blank.status, { ...blank.json, handle: fresh.profile.handle, name: fresh.profile.name });
   }
   if (method === "GET" && op === "feed_count") {
     return answer(200, { count: 0, notifications: 0, feed: 0, signed_in: true, ready: true, me: mine() });
