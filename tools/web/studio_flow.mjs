@@ -167,7 +167,8 @@ function tools(page) {
 const page = await page_for("first");
 const $ = tools(page);
 await page.goto(first, { waitUntil: "domcontentloaded", timeout: 120000 });
-ok(await $.until(async () => Boolean((await $.controls()).open), 400, "app"), "the app came up");
+// The mark at the bar's left: the studio's frame has no Open on a toolbar (rel-m385).
+ok(await $.until(async () => Boolean((await $.controls()).app_home), 400, "app"), "the app came up");
 await page.waitForTimeout(Number(args.load || 15000));
 
 await $.open(scene);
@@ -301,7 +302,7 @@ await page.close();
 const fresh = await page_for("second");
 const $$ = tools(fresh);
 await fresh.goto(first, { waitUntil: "domcontentloaded", timeout: 120000 });
-ok(await $$.until(async () => Boolean((await $$.controls()).open), 400, "app again"),
+ok(await $$.until(async () => Boolean((await $$.controls()).app_home), 400, "app again"),
   "a second browser, with nothing kept, came up");
 await fresh.waitForTimeout(Number(args.load || 15000));
 ok((await $$.custom()).length === 0, "it has no parts made here");
