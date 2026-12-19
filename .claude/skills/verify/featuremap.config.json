@@ -7174,6 +7174,13 @@
     },
     {
       "kind": "cli",
+      "label": "loading counter browser flow",
+      "entry": "tools/web/loadbar_flow.mjs",
+      "reach": "heavy node tools/web/loadbar_flow.mjs --url=http://127.0.0.1:PORT [--profiles=starlink,slow,cable] [--cases=cold,warm,sw,starved] [--windows=desk,phone] [--frames] [--label=L] [--out=DIR]   (against serve.py DIR PORT --compressed --cached --site web --app /b/<sha>/index.html of a place_build.py folder; each load on a held line reads #laid against time, window.brickworksBar's onProgress calls and where the total came from, the engine's files and the mark's video by CDP; FAIL when the count showed no part before the screen lifted, went back, or read every part before it lifted; starved holds the video until the end; --frames pictures 25/50/75% on the slow phone's cold load)",
+      "area": "web"
+    },
+    {
+      "kind": "cli",
       "label": "loading page browser flow",
       "entry": "tools/web/bootlook_flow.mjs",
       "reach": "heavy node tools/web/bootlook_flow.mjs --dir=<build> --out=DIR [--base=<build>] [--port=11651] [--only=pictures|checks]   (pictures at 1280x800 and 390x844 touch, dark and light, early/mid/late in a 2.5 Mbps load, the mark caught being built; layout shifts 0; every tip in en/de/fr/es on a computer and a phone on page.clock: fits, new, in the language, heard once; hover waits; the next visit's first; reduced motion: the mark finished, nothing moving; the theme kept; the app up behind it, the mark complete; no new address against --base). A build to flow: python3 tools/web/shell_arm.py BASE OUT, an export's engine and packs behind this checkout's page",

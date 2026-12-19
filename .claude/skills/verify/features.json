@@ -3604,6 +3604,14 @@
       "tests": []
     },
     {
+      "id": "cli:loading counter browser flow",
+      "kind": "cli",
+      "entry": "tools/web/loadbar_flow.mjs",
+      "reach": "heavy node tools/web/loadbar_flow.mjs --url=http://127.0.0.1:PORT [--profiles=starlink,slow,cable] [--cases=cold,warm,sw,starved] [--windows=desk,phone] [--frames] [--label=L] [--out=DIR]   (against serve.py DIR PORT --compressed --cached --site web --app /b/<sha>/index.html of a place_build.py folder; each load on a held line reads #laid against time, window.brickworksBar's onProgress calls and where the total came from, the engine's files and the mark's video by CDP; FAIL when the count showed no part before the screen lifted, went back, or read every part before it lifted; starved holds the video until the end; --frames pictures 25/50/75% on the slow phone's cold load)",
+      "area": "web",
+      "tests": []
+    },
+    {
       "id": "cli:loading page browser flow",
       "kind": "cli",
       "entry": "tools/web/bootlook_flow.mjs",

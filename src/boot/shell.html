@@ -1504,6 +1504,7 @@ const bootWall = (function () {
 		: video.canPlayType('video/mp4; codecs="avc1.4D401E"') ? "h264" : "";
 
 	let allowed = 0;      // steps it may build to the end of; past STEPS, the turn
+	let reached = 0;      // the share of the build the start has reached
 	let up = false;       // the app up: the build whole at once
 	let still = false;    // the picture shown in its place
 	let stopped = false;  // the page gone or held: nothing more moves
@@ -1545,11 +1546,27 @@ const bootWall = (function () {
 		while (k < STEPS && frame >= (k + 1 < STEPS ? MARK.starts[k + 1] : MARK.turn[0])) k++;
 		return k;
 	}
-	// The parts down at the frame shown, or with the picture, at the share.
+	// The parts down at [share] of the build, step by step as the video lays
+	// them, part by part within a step.
+	function partsAt(share) {
+		if (share >= 1) return MARK.parts;
+		const at = Math.max(0, share) * STEPS;
+		const k = Math.floor(at);
+		const from = k > 0 ? MARK.down[k - 1] : 0;
+		return Math.round(from + (MARK.down[k] - from) * (at - k));
+	}
+	// The parts down at the frame shown while the video can play; else, with
+	// the picture or a video still waiting for its bytes, at the share.
+	// The count followed only the video once: a video that had not come
+	// (behind the engine's files on a far line, or come while the engine
+	// held the page) left it at 0 until the studio was up (loadbar, the
+	// owner's #425 on Starlink). Never more than the steps the share
+	// allows, so a video that played on while the engine held the page
+	// counts no part the start has not reached, and never back.
 	function count() {
 		let n;
-		if (still) {
-			n = allowed > STEPS ? MARK.parts : allowed > 0 ? MARK.down[allowed - 1] : 0;
+		if (still || video.readyState < 3) {
+			n = partsAt(reached);
 		} else {
 			const frame = video.currentTime * MARK.fps;
 			const k = stepOf(frame);
@@ -1561,6 +1578,7 @@ const bootWall = (function () {
 				n = Math.round(from + (MARK.down[k] - from) * t);
 			}
 		}
+		n = Math.max(shown, Math.min(n, allowed > STEPS ? MARK.parts : allowed > 0 ? MARK.down[allowed - 1] : 0));
 		// Only when it changes: a write each frame made the page lay out and
 		// paint every frame of the download.
 		if (n !== shown) label.textContent = String(shown = n);
@@ -1570,7 +1588,10 @@ const bootWall = (function () {
 		// can, between the wasm and the pack) should not take parts off.
 		const share = Math.max(0, Math.min(1, fraction));
 		up = up || Boolean(all);
-		allowed = Math.max(allowed, up || share >= 1 ? STEPS + 1 : Math.ceil(share * STEPS));
+		reached = up ? 1 : Math.max(reached, share);
+		// The last step's parts only once the app is up: until then the
+		// start is not done, however far its share.
+		allowed = Math.max(allowed, up ? STEPS + 1 : Math.min(STEPS - 1, Math.ceil(share * STEPS)));
 		if (!still && !stopped && video.readyState >= 1) {
 			// The app up while it still builds: the build whole at once, as
 			// the page fades, as the turn begins.
@@ -2040,9 +2061,37 @@ brickworksEngine.ready.then(function (chosen) {
 	let downloaded = 0;
 	let running = true;
 
+	// How far the start has come, as the mark and its count show it: the
+	// engine's own files the first FILES_SHARE of it, as their bytes come,
+	// then the start's own steps as the app tells each (Main._boot_mark),
+	// so every part is down only once the studio is up (onceUp). The files
+	// were the whole of it once: on a fast line the count stood at 189 of
+	// 189 through the seconds of the engine's start (loadbar).
+	const FILES_SHARE = 0.7;
+	const START_STEPS = [["compiled", 0.8], ["ready", 0.85], ["data", 0.9], ["catalogue", 0.94], ["ui", 0.97]];
+	function startShare() {
+		let share = FILES_SHARE * downloaded;
+		const marks = window.brickworksBoot || {};
+		for (let k = 0; k < START_STEPS.length; k++) {
+			if (marks[START_STEPS[k][0]]) share = Math.max(share, START_STEPS[k][1]);
+		}
+		return share;
+	}
+	// What the engine's loader told the page, for a check to read
+	// (tools/web/loadbar_flow.mjs): where the total came from (the loader's,
+	// which is the build's sizes it was given, or the build's own sizes
+	// here when it had none), and its last word every quarter second.
+	const bar = window.brickworksBar = { from: "", total: 0, heard: [] };
+	function heard(current, total) {
+		const now = Math.round(performance.now());
+		const last = bar.heard[bar.heard.length - 1];
+		if (last && now - last[0] < 250 && current < total) last.splice(0, 3, now, current, total);
+		else if (bar.heard.length < 400) bar.heard.push([now, current, total]);
+	}
+
 	(function tick() {
 		if (!running) return;
-		render(downloaded);
+		render(startShare());
 		requestAnimationFrame(tick);
 	})();
 
@@ -3768,6 +3817,14 @@ brickworksEngine.ready.then(function (chosen) {
 	}
 
 	const engine = new Engine(GODOT_CONFIG);
+	// The engine's files' sizes as the build wrote them (its wasm and its
+	// pack, the only names GODOT_CONFIG.fileSizes holds).
+	function buildTotal() {
+		const sizes = (engine.config && engine.config.fileSizes) || {};
+		let total = 0;
+		for (const at in sizes) total += Number(sizes[at]) || 0;
+		return total;
+	}
 	claimTab().catch(function (trouble) {
 		console.error("could not choose this tab's session", trouble);
 		return { id: freshId(), legacy: false };
@@ -3797,13 +3854,20 @@ brickworksEngine.ready.then(function (chosen) {
 		hereWhenAsked(tab.id);
 		return startEngine({
 			onProgress: function (current, total) {
-				eta.progress(current, total);
-				if (total > 0) {
-					downloaded = Math.min(1, current / total);
-					if (downloaded >= 1) {
-						say("Sorting the bin…");
-						fetchStart();
-					}
+				// The loader's total is the build's sizes it was given
+				// (GODOT_CONFIG.fileSizes, never the network's Content-Length:
+				// a brotli answer's is its compressed bytes), 0 when a file it
+				// fetches is not among them. Then the build's sizes, summed
+				// here, so the count still moves with the bytes.
+				const whole = total > 0 ? total : buildTotal();
+				bar.from = total > 0 ? "loader" : whole > 0 ? "build" : "none";
+				bar.total = whole;
+				heard(current, whole);
+				eta.progress(current, whole);
+				if (whole > 0) downloaded = Math.max(downloaded, Math.min(total > 0 ? 1 : 0.99, current / whole));
+				if (total > 0 && current >= total) {
+					say("Sorting the bin…");
+					fetchStart();
 				}
 			},
 		});
