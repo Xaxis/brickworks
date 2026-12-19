@@ -54,8 +54,10 @@
 // Announcements, api/_announce.js), each in a group of its own, until it is
 // withdrawn. Since talk.sql, a post in a thread of Talk you follow (yours,
 // or one you posted in) and a post there that names you, in a group a
-// thread, read as the thread is opened. Nothing says
-// who followed you: a follow tells nobody anything (supabase/follows.sql).
+// thread, read as the thread is opened. Since responses_reach.sql
+// (commfixA, uxaudit16 #2), "{who} started following you", in a group a
+// day: only the person followed is told, of a follower who may be seen in
+// public, and the list of followers is still nobody's (supabase/follows.sql).
 // Nothing by somebody you blocked (supabase/block.sql): their rows leave
 // the list and the count on your avatar (api/_blocks.js).
 //
@@ -115,8 +117,9 @@ const quoted = (text, most) => {
 // ---------------------------------------------------------------------------
 // Pure: the kinds a person chooses (supabase/notification_prefs.sql).
 
-/// The eleven kinds, in the order Settings shows them.
-export const KINDS = ["comment", "reply", "mention", "photo", "remix", "likes", "talk", "challenge", "result",
+/// The twelve kinds, in the order Settings shows them (a follow since
+/// responses_reach.sql, whose notification_kinds lists it last).
+export const KINDS = ["comment", "reply", "mention", "photo", "remix", "likes", "follow", "talk", "challenge", "result",
   "achievement", "news"];
 /// The kinds whose email is chosen where it was before: the day's email's
 /// own choice (api/_comments.js MAIL_KINDS), and the news choice.
@@ -139,9 +142,11 @@ export function groupKey(row) {
   if (CHALLENGE.has(row?.kind)) return `challenge-${Number(row.challenge) || 0}`;
   if (row?.kind === "announcement") return `announcement-${Number(row.announcement) || 0}`;
   if (row?.kind === "talk_reply" || row?.kind === "talk_mention") return `talk-${Number(row.thread) || 0}`;
+  if (row?.kind === "follow") return DAY_KEY.test(String(row.day || "")) ? `follows-${row.day}` : "";
   return String(row?.on || "");
 }
-const GROUP = /^(?:[A-Za-z0-9]{10}|achievements|(?:challenge|announcement|talk)-[0-9]{1,12})$/;
+const DAY_KEY = /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/;
+const GROUP = /^(?:[A-Za-z0-9]{10}|achievements|(?:challenge|announcement|talk)-[0-9]{1,12}|follows-[0-9]{4}-[0-9]{2}-[0-9]{2})$/;
 
 /// [rows] as [prefs] (notification_prefs_of's) leave them for [view]: the
 /// list ("inbox") keeps what is shown here, of no model muted, not done;
@@ -283,6 +288,11 @@ export function noticeSaid(row, origin = "", now = Date.now()) {
     return { ...base, link: `${origin}/m/${model}`,
       line: `${counted(Number(row.likes) || 0, "new like", "new likes")} ${dayWords(row.day, now)}`.trim() };
   }
+  if (row.kind === "follow") {
+    // Somebody started following you (supabase/responses_reach.sql): their page.
+    return { ...base, who: base.who || say("A builder"), link: by ? `${origin}/u/${by.handle}` : `${origin}/profile`,
+      line: say("{who} started following you") };
+  }
   if (row.kind === "achievement") {
     const level = Number(row.level) || 0;
     return { ...base, who: say("You"), link: `${origin}/profile?tab=achievements`,
@@ -340,10 +350,13 @@ export function noticeGroups(page, origin = "", now = Date.now()) {
     const told = row.kind === "announcement";
     const talk = row.kind === "talk_reply" || row.kind === "talk_mention" ? Number(row.thread) || 0 : 0;
     const on = challenge || !CHALLENGE.has(row.kind) ? groupKey(row) : String(row.on || "");
-    if (!levelled && !challenge && !told && !talk && !ID.test(on)) continue;
+    // A day's follows: one group, read once the list was seen after them.
+    const follows = row.kind === "follow" && on ? String(row.day) : "";
+    if (!levelled && !challenge && !told && !talk && !follows && !ID.test(on)) continue;
     const at = Date.parse(row.at);
-    const readTo = levelled || challenge || told || talk ? (row.read === true ? Infinity : allRead)
-      : Math.max(allRead, reads[on] ? Date.parse(reads[on]) : -Infinity);
+    const readTo = follows ? Math.max(allRead, seen ?? -Infinity)
+      : levelled || challenge || told || talk ? (row.read === true ? Infinity : allRead)
+        : Math.max(allRead, reads[on] ? Date.parse(reads[on]) : -Infinity);
     const said = { ...noticeSaid(row, origin, now), new: seen === null || at > seen, unread: at > readTo };
     if (said.unread) unread += 1;
     if (said.new) fresh += 1;
@@ -362,6 +375,11 @@ export function noticeGroups(page, origin = "", now = Date.now()) {
     if (talk && !groups.has(on)) {
       groups.set(on, { model: "", talk, name: say("Talk: {title}", { title: quoted(row.title || say("a thread"), 100) }), picture: null,
         link: talkLink(row, origin).replace(/#.*$/, ""), at: row.at, new: false, unread: false, rows: [] });
+    }
+    if (follows && !groups.has(on)) {
+      // Your profile, where the count of who follows you is.
+      groups.set(on, { model: "", follows, name: say("New followers {day}", { day: dayWords(follows, now) }), picture: null,
+        link: `${origin}/profile`, at: row.at, new: false, unread: false, rows: [] });
     }
     if (told && !groups.has(on)) {
       groups.set(on, { model: "", announcement: Number(row.announcement) || 0, name: quoted(row.title || say("News"), 120),
@@ -423,6 +441,35 @@ export async function listBefore(viewer, mark) {
 
 /// What [viewer] chose (notification_prefs_of), or null before the file.
 export const prefsOf = (viewer) => call("notification_prefs_of", { viewer }, () => null);
+
+/// The ask at a member's first public act (uxaudit16 #1, commfixA): "Email me
+/// once a day when someone comments, makes their own version or follows me".
+/// [on] true or false is their answer, kept (supabase/responses_reach.sql
+/// responses_mail); null only reads it. {ready, asked, on, email}: [asked]
+/// once they answered or have any of the three by email already, [on] when
+/// any of the three is on. Before the file: {ready: false}, and nobody is
+/// asked. Never in the way of the act it is asked at.
+export async function responsesMailOf(account, on = null) {
+  const said = await call("responses_mail", { p_account: account, p_on: on }, () => ({ missing: true }));
+  if (!said || said.missing) return { ready: false, asked: false, on: false, email: "" };
+  if (said.refused) throw new Unacceptable("That was a lot at once. Try again in a minute.", 429);
+  return { ready: true, asked: said.asked === true, on: said.comments === true || said.remixes === true || said.follow === true,
+    email: String(said.email || "") };
+}
+
+/// GET ?op=responses_mail (session): {ready, asked, on, email}, for Share's
+/// ask (src/ui/share_panel.gd). POST {on}: the answer, or Turn off.
+export async function responsesMail(request, response) {
+  response.setHeader("Cache-Control", "private, no-store");
+  const asker = await who(request);
+  if (!asker) throw new Unacceptable("Sign in first: we email you a code, no password.", 401);
+  if (request.method !== "POST") return response.status(200).json(await responsesMailOf(asker));
+  const body = request.body && typeof request.body === "object" ? request.body : {};
+  if (typeof body.on !== "boolean") throw new Unacceptable("say on: true or on: false");
+  const said = await responsesMailOf(asker, body.on);
+  if (!said.ready) throw new Unacceptable("Email about what comes back is not open on Brickworks yet.", 503);
+  return response.status(200).json(said);
+}
 
 export async function notifications(request, response, { origin }) {
   response.setHeader("Cache-Control", "private, no-store");

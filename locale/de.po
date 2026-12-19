@@ -19301,8 +19301,17 @@ msgstr "behalten — die Proportionen werden daran gemessen"
 msgid "could not read that picture"
 msgstr "dieses Bild konnte nicht gelesen werden"
 
-msgid "“%s” was deleted elsewhere. Save keeps the one here."
-msgstr "„%s“ wurde anderswo gelöscht. Speichern behält das Modell hier."
+msgid "“%s” was deleted or renamed elsewhere. Its tab here still has it, not saved: Save makes it again"
+msgstr "„%s“ wurde anderswo gelöscht oder umbenannt. Sein Tab hier hat es noch, nicht gespeichert: Speichern legt es wieder an"
+
+msgid "“%s” was renamed “%s” elsewhere. Its tab here has an older version: Save asks before it goes over the renamed one"
+msgstr "„%s“ wurde anderswo in „%s“ umbenannt. Sein Tab hier hat eine ältere Fassung: Speichern fragt, bevor es das umbenannte Modell überschreibt"
+
+msgid "Made “%s” again: it was deleted or renamed elsewhere"
+msgstr "„%s“ wieder angelegt: es wurde anderswo gelöscht oder umbenannt"
+
+msgid "%s is left as it was: the model is called “%s” now"
+msgstr "%s bleibt, wie es war: das Modell heißt jetzt „%s“"
 
 msgid "could not save the booklet"
 msgstr "die Anleitung konnte nicht gespeichert werden"
@@ -24230,3 +24239,24 @@ msgstr "„%s“ ist in deinem Konto: öffne es auf jedem Gerät unter brickwork
 
 msgid "Tap to keep it with a free account"
 msgstr "Tippe: mit Gratis-Konto behalten"
+
+msgid "Email me once a day when someone comments, makes their own version or follows me"
+msgstr "Schick mir einmal am Tag eine E-Mail, wenn jemand kommentiert, eine eigene Version baut oder mir folgt"
+
+msgid "At most one email a day, and only when something came back. Every email has a link to stop them, and Settings on brickworks.diy changes what they tell of."
+msgstr "Höchstens eine E-Mail am Tag, und nur wenn etwas zurückkam. Jede E-Mail hat einen Link, mit dem du sie stoppst, und in den Einstellungen auf brickworks.diy wählst du, wovon sie erzählen."
+
+msgid "On: once a day we email you at %s when someone comments, makes their own version or follows you."
+msgstr "An: Einmal am Tag schreiben wir dir an %s, wenn jemand kommentiert, eine eigene Version baut oder dir folgt."
+
+msgid "Off: no emails about what comes back. Settings on brickworks.diy turns them on."
+msgstr "Aus: keine E-Mails darüber, was zurückkommt. In den Einstellungen auf brickworks.diy schaltest du sie ein."
+
+msgid "No more emails about comments, own versions and follows"
+msgstr "Keine E-Mails mehr über Kommentare, eigene Versionen und neue Follower"
+
+msgid "See the founders' wall"
+msgstr "Zur Wand der Gründer"
+
+msgid "The first 100 builders who make something public, on brickworks.diy/village"
+msgstr "Die ersten 100, die etwas öffentlich machen, auf brickworks.diy/village"

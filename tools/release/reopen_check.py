@@ -26,6 +26,11 @@ or an empty Untitled. In homes of their own: 6. Red car.ldr given alone, not
 edited, then a plain start: Red car is back. 7. A Studio
 .io given and changed (the window's first tab, its work in the autosave),
 then Red car.ldr given: the .io's work is still a tab beside Red car.
+8. Lighthouse.ldr, headed "Author: Brickworks", given alone, not edited: its
+autosave is the file byte for byte; a plain start brings it back with no dot,
+and a brick added there is the file with that line put in, every line of the
+file kept in its order (deskfloor: such a file was written whole, its floor
+said and its parts bottom to top, and came back with the dot).
 A tab brought back unchanged (Red car in 5, a tab of its own, and in 6, the
 window's first) has no unsaved dot; one brought back with unsaved changes
 (My first house in 3, the .io in 7) keeps it.
@@ -213,6 +218,31 @@ def tabs_of(home: Home, folder: Path | None) -> list[dict]:
     return out
 
 
+GAP_FLOOR = "BASEPLATE 48 48 2"
+
+
+def new_floor(home: Home, floor: str) -> None:
+    """The floor new models start on, as Settings keeps it (shell.cfg's new_floor; floorrev's gap_starts.py)."""
+    home.data.mkdir(parents=True, exist_ok=True)
+    path = home.data / "shell.cfg"
+    lines = path.read_text().splitlines() if path.is_file() else ["[meta]", "", "version=2", ""]
+    lines = [line for line in lines if not line.startswith("new_floor=")]
+    if "[shell]" not in lines:
+        lines += ["", "[shell]", ""]
+    lines.insert(lines.index("[shell]") + 1, 'new_floor="%s"' % floor)
+    path.write_text("\n".join(lines) + "\n")
+
+
+def kept_in_order(lines: list[str], work: list[str]) -> bool:
+    """Whether every one of LINES is in WORK, in their order: the file patched,
+    not written whole (a whole write puts the parts bottom to top)."""
+    at = 0
+    for line in work:
+        if at < len(lines) and line == lines[at]:
+            at += 1
+    return at == len(lines)
+
+
 def wrong_titles(tabs: list[dict]) -> list[str]:
     return [t["title"] for t in tabs if re.fullmatch(r"[0-9a-fA-F ]{20,}", t["title"])
             or re.search(r" \d+$", t["title"]) or (t["title"] == "Untitled" and t["parts"] <= 0)]
@@ -322,6 +352,71 @@ def main(argv: list[str]) -> int:
                                        and t["parts"] == edited and t["dirty"] for t in tabs))
     check("...with Red car beside it", any(t["title"] == "Red car" and t["parts"] == 61 for t in tabs))
     studio.stop(app, relay)
+
+    print("== 8. a home of its own: Lighthouse.ldr, which Brickworks wrote, given alone, not edited; "
+          "a plain start; a brick added there")
+    beacon = Home(out, command, home.port, "home4")
+    light = beacon.model("lighthouse.ldr", "Lighthouse.ldr")
+    original = light.read_bytes()
+    parts = parts_in(light)
+    app, relay = beacon.start(light)
+    beacon.settle(app)
+    session = beacon.session(app)
+    kept = session / "autosave.ldr" if session is not None else Path("/nonexistent")
+    check("its autosave, never edited, is the file byte for byte (%d bytes, the file %d)"
+          % (kept.stat().st_size if kept.is_file() else -1, len(original)),
+          kept.is_file() and kept.read_bytes() == original)
+    beacon.stop(app, relay)
+    app, relay = beacon.start(None)
+    session = beacon.session(app)
+    tabs = tabs_of(beacon, session)
+    print("    its tabs: %s" % tabs)
+    check("Lighthouse is back, called Lighthouse, with its %d parts, bound to its file, with no unsaved dot" % parts,
+          any(t["title"] == "Lighthouse" and t["file"] == "Lighthouse.ldr" and t["parts"] == parts
+              and not t["dirty"] for t in tabs))
+    said = call(relay, "edit_model", {"add": [{"part": "3001", "color": 4, "x": 2000, "y": 0, "z": 2000}]})
+    print("    edit_model: %s" % said[:120])
+    beacon.settle(app)
+    kept = session / "autosave.ldr" if session is not None else Path("/nonexistent")
+    work = kept.read_text(errors="replace").split("\n") if kept.is_file() else []
+    check("...a brick added there: its work is the file with the brick's line put in, every line of the file "
+          "kept as it was, in its order (%d parts)" % parts_in(kept),
+          parts_in(kept) == parts + 1 and kept_in_order(original.decode(errors="replace").split("\n"), work))
+    beacon.stop(app, relay)
+    check("the file itself is not written", light.read_bytes() == original)
+
+    print("== 9. homes of their own: the update over a Lighthouse tab 0.20.5 kept whole, on a 48 x 48 floor that "
+          "new models also start on, left with its dot and without")
+    whole = (ROOT / "src" / "dev" / "fixtures" / "lighthouse_kept_whole.ldr").read_text().replace(
+        "0 !BRICKWORKS FLOOR BASEPLATE 32 32 288", "0 !BRICKWORKS FLOOR " + GAP_FLOOR)
+    for dirty in (True, False):
+        gap = Home(out, command, home.port, "home5" if dirty else "home6")
+        light = gap.model("lighthouse.ldr", "Lighthouse.ldr")
+        app, relay = gap.start(light)
+        gap.settle(app)
+        session = gap.session(app)
+        gap.stop(app, relay)
+        if session is None:
+            check("a session for the given Lighthouse", False)
+            continue
+        # As 0.20.5 left it: its work written whole, its floor the one new
+        # models start on, its dot as the strip showed it.
+        (session / "autosave.ldr").write_text(whole)
+        said = json.loads((session / "tabs.json").read_text())
+        for entry in said.get("tabs", []):
+            if entry.get("home"):
+                entry["dirty"] = dirty
+        (session / "tabs.json").write_text(json.dumps(said))
+        new_floor(gap, GAP_FLOOR)
+        app, relay = gap.start(None)
+        gap.settle(app)
+        tabs = tabs_of(gap, gap.session(app))
+        print("    left %s: its tabs %s" % ("dotted" if dirty else "with no dot", tabs))
+        check("left %s: Lighthouse is back, 84 parts, %s" % ("dotted" if dirty else "with no dot",
+                                                            "with the dot" if dirty else "with no dot"),
+              any(t["title"] == "Lighthouse" and t["parts"] == 84 and t["dirty"] == dirty for t in tabs))
+        gap.stop(app, relay)
+        check("...the file itself is not written", light.read_bytes() == (ROOT / "models" / "lighthouse.ldr").read_bytes())
     print("\nreopen_check: %s" % ("all passed" if failures == 0 else "%d FAILED" % failures))
     return 1 if failures else 0
 

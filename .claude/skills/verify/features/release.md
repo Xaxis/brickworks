@@ -661,7 +661,11 @@ that offers each system its own build. The cycle and its cadence are
   (L1), My first house comes back called so, bound, 72 parts, unsaved, Red
   car called Red car with its 61 parts, no tab is a hash, a "2" or an empty
   Untitled, and it ends `reopen_check: all passed`. On 0.20.0 (955a764) the
-  L1 check and the Red car checks fail.
+  L1 check and the Red car checks fail. Case 8 (deskfloor): `Lighthouse.ldr`,
+  headed "Author: Brickworks", given alone and not edited is its autosave byte
+  for byte, comes back with no dot, and a brick added after that start is the
+  file with that line put in, every file line kept in order; on 1cfc4e189 its
+  autosave and its dot fail.
 - `a start that stopped is passed over` (desktop): a window marks its
   session `starting` as it takes it (`TabSession._hold`), and the mark goes
   once its start is on the screen (`TabSession.started` from

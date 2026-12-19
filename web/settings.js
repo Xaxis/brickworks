@@ -1206,43 +1206,61 @@ $("delete-form").addEventListener("submit", async (event) => {
 /// Never on opening: a mail's link scanner opens every link in it, and
 /// would unsubscribe the person (anreview L4). A mail client's own one
 /// click is the POST its List-Unsubscribe-Post header names (RFC 8058).
+/// The day's email's Stop these emails (/settings?stop=<account>.<token>,
+/// api/_comments.js digestStop) asks the same way (commfixA).
+const STOPS = {
+  unsubscribe: { url: "/api/people?op=news_unsubscribe", go: () => say("Unsubscribe"),
+    short: () => say("That unsubscribe link was cut short. Turn off Brickworks news under Email below, once signed in."),
+    ask: () => say("Stop Brickworks news by email to this address?"),
+    done: () => say("Unsubscribed: Brickworks will email you no more news. You can turn it on again under Email."),
+    again: () => say("That did not work just now. Press Unsubscribe again in a minute.") },
+  stop: { url: "/api/people?op=digest_stop", go: () => say("Stop these emails"),
+    short: () => say("That link to stop the emails was cut short. Turn them off under What you hear of, and where, once signed in."),
+    ask: () => say("Stop the day’s email from Brickworks to this address?"),
+    done: () => say("Stopped: Brickworks will not email you what came back. You can turn it on again under What you hear of, and where."),
+    again: () => say("That did not work just now. Press Stop these emails again in a minute.") },
+};
+
 async function unsubscribed() {
-  const asked = new URLSearchParams(location.search).get("unsubscribe") || "";
+  const params = new URLSearchParams(location.search);
+  const which = params.has("unsubscribe") ? "unsubscribe" : params.has("stop") ? "stop" : "";
+  if (!which) return;
+  const words = STOPS[which];
+  const asked = params.get(which) || "";
   const found = /^([0-9a-f-]{36})\.([A-Za-z0-9_-]{20,64})$/.exec(asked);
-  if (!asked) return;
   const left = new URL(location.href);
-  left.searchParams.delete("unsubscribe");
+  left.searchParams.delete(which);
   history.replaceState(null, "", left.pathname + left.search + left.hash);
   const note = $("unsubscribed");
   note.hidden = false;
   if (!found) {
-    note.textContent = say("That unsubscribe link was cut short. Turn off Brickworks news under Email below, once signed in.");
+    note.textContent = words.short();
     return;
   }
-  note.textContent = say("Stop Brickworks news by email to this address?");
+  note.textContent = words.ask();
   const actions = document.createElement("div");
   actions.className = "actions unsubscribe-actions";
   const go = document.createElement("button");
   go.type = "button";
   go.className = "cta";
   go.id = "unsubscribe-go";
-  go.textContent = say("Unsubscribe");
+  go.textContent = words.go();
   actions.append(go);
   note.after(actions);
   go.addEventListener("click", async () => {
     go.disabled = true;
-    const answer = await fetch("/api/people?op=news_unsubscribe", { method: "POST", headers: { "content-type": "application/json" },
+    const answer = await fetch(words.url, { method: "POST", headers: { "content-type": "application/json" },
       body: JSON.stringify({ a: found[1], t: found[2] }) }).then(async (reply) => ({ status: reply.status,
       body: await reply.json().catch(() => ({})) }), () => null);
     go.disabled = false;
     if (answer && answer.status === 200) {
       actions.remove();
-      note.textContent = say("Unsubscribed: Brickworks will email you no more news. You can turn it on again under Email.");
+      note.textContent = words.done();
       // Signed in as them, the Email choice below says so too.
       if (signedIn()) load();
       return;
     }
-    note.textContent = told(answer?.body?.error, say("That did not work just now. Press Unsubscribe again in a minute."));
+    note.textContent = told(answer?.body?.error, words.again());
   });
 }
 

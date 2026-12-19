@@ -42,8 +42,11 @@ def relay(*args: str) -> tuple[subprocess.Popen, int, Path]:
     env = {k: v for k, v in os.environ.items() if not k.startswith(("SUPABASE", "UNLISTED", "VERCEL", "RESEND"))}
     started = subprocess.Popen(["node", str(RELAY), str(port), *args], cwd=ROOT, env=env,
                                stdout=log.open("w"), stderr=subprocess.STDOUT, start_new_session=True)
+    # Up once its start says what it writes to: the line after "functions on", a write of its own, which a box
+    # at load 150 left unwritten when the log was read at the first (n130's merge suite, 12-19).
     for _ in range(100):
-        if "functions on" in log.read_text(errors="replace"):
+        said = log.read_text(errors="replace")
+        if "writing to the live database" in said or "reading only:" in said:
             break
         time.sleep(0.1)
     return started, port, log

@@ -489,6 +489,36 @@ var _watch_asking: String = ""
 var _watch_busy: bool = false
 var _watch_trouble: String = ""
 
+## The ask at a member's first public act (commfixA, uxaudit16 #1): under
+## List it in the gallery while it is ticked, for an account never asked, a
+## box ticked for them. Its answer goes with Publish (api/share.js
+## responses_mail); the line under the link then says what is on, with Turn
+## off. Nobody is mailed who was not asked: an account asked before, or with
+## any of the three on already, is not asked again.
+const MAIL_ASK := "Email me once a day when someone comments, makes their own version or follows me"
+const MAIL_TIP := "At most one email a day, and only when something came back. Every email has a link to stop " \
+	+ "them, and Settings on brickworks.diy changes what they tell of."
+const MAIL_ON := "On: once a day we email you at %s when someone comments, makes their own version or follows you."
+const MAIL_OFF := "Off: no emails about what comes back. Settings on brickworks.diy turns them on."
+var _mail_ask: CheckBox
+var _mail_box: VBoxContainer
+var _mail_said: Label
+var _mail_off: LinkButton
+## The ask as the server said it for the account: "" (not asked yet), "ask"
+## (never answered: the box is offered), "on", "off", or "closed" (this
+## deployment has none). [_mail_for] the account it is for.
+var mail_state: String = ""
+var _mail_for: String = ""
+var _mail_address: String = ""
+var _mail_asking: String = ""
+var _mail_busy: bool = false
+## Answered in this panel: the line under the link says what is on.
+var _mail_told: bool = false
+## The founding builder's number this panel's publish was told (api/share.js
+## founder), said in the status with the way to the founders' wall.
+var founder: int = 0
+var _founder_link: LinkButton
+
 ## Signed out: Share it, the one primary, makes an unlisted link from this
 ## browser with no account (uxfixW, uxaudit10's eleventh line; api/share.js
 ## ?op=unlisted). The gallery and a name on the link still need the account
@@ -524,6 +554,15 @@ var _published_form: Array = []
 ## _check_link]), which has the link unlisted until Update the link lists it.
 ## "" once that publish is done or the person ticks or unticks it themselves.
 var _listing_asked: String = ""
+## The link whose List it in the gallery the person ticked or unticked since
+## the panel opened: the account's list read back after it ([method
+## _check_link], slow on a loaded network) leaves their choice. Unticked a
+## moment after opening, the box was ticked again by that answer and Update
+## the link listed it again (commfixA, share_flow on a relay, 12-19).
+var _list_chosen_for: String = ""
+## How many times the account's list was read back for the link shown
+## (page_state's link_checks): a check tells whether it answered after a press.
+var link_checks: int = 0
 ## What [method _follow_send] last laid the foot out for ([method _link_now]).
 var _send_for: String = "-"
 ## Whether the browser has a share sheet (navigator.share): -1 not asked yet.
@@ -678,6 +717,7 @@ func setup() -> void:
 	# it can be unticked after.
 	_list.pressed.connect(func() -> void:
 		_listing_asked = ""
+		_list_chosen_for = store.share_id if store != null else ""
 		_credit_listed())
 	form.add_child(_list)
 	# Listed with Show who made it unticked, it is in the gallery with no
@@ -686,6 +726,16 @@ func setup() -> void:
 	_unnamed = _line("Listed without your name, it will not be on your profile or in your followers' feeds.", 11, 0.7)
 	_unnamed.visible = false
 	form.add_child(_unnamed)
+	# The ask at the first public act (commfixA): ticked, sent with Publish.
+	_mail_ask = CheckBox.new()
+	_mail_ask.name = "share_mail_ask"
+	_mail_ask.text = MAIL_ASK
+	_mail_ask.tooltip_text = MAIL_TIP
+	_mail_ask.button_pressed = true
+	_mail_ask.focus_mode = Control.FOCUS_NONE
+	_mail_ask.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	form.add_child(_mail_ask)
+	_show(_mail_ask, false)
 	# Under it: an entry is a gallery model, so it is ticked only with it.
 	_prompt_box = CheckBox.new()
 	_prompt_box.tooltip_text = "Shown in the gallery, it enters this week's quick build"
@@ -1010,6 +1060,21 @@ func setup() -> void:
 	# The ask, the first line under the link and its Copy link (growthA).
 	_make_watch()
 	_link_box.move_child(_watch_box, _copy_simple.get_index() + 1)
+	# What the ask's answer turned on, under the link's own mail (commfixA).
+	_make_mail()
+	_link_box.move_child(_mail_box, _watch_box.get_index() + 1)
+	# A founding builder's number, said in the status, and the wall it is on.
+	_founder_link = LinkButton.new()
+	_founder_link.name = "share_founder"
+	_founder_link.text = "See the founders' wall"
+	_founder_link.tooltip_text = "The first 100 builders who make something public, on brickworks.diy/village"
+	_founder_link.focus_mode = Control.FOCUS_NONE
+	_founder_link.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_founder_link.visible = false
+	_founder_link.pressed.connect(func() -> void:
+		Outside.open_link(Deployment.api_base() + "/village#founders-h"))
+	_status.get_parent().add_child(_founder_link)
+	_status.get_parent().move_child(_founder_link, _status.get_index() + 1)
 	# Signed out, under the link: the gallery and a name on it ask for the
 	# account and the age question, as ever, in one line that is its door.
 	_list_sign_in = LinkButton.new()
@@ -1111,6 +1176,8 @@ func _follow_unnamed() -> void:
 	if _unnamed == null or _list == null or _credit == null:
 		return
 	_unnamed.visible = _list.button_pressed and not _list.disabled and not _credit.button_pressed
+	# The ask goes with the listing (commfixA).
+	_follow_mail()
 
 
 ## The quick build's box as the gallery's stands: shown for a copy of an
@@ -1751,6 +1818,11 @@ func _show_model(said: String = "") -> void:
 	if another:
 		_more = false
 		_thanks.text = ""
+		# A founding number and the ask's answer are said with the publish that told them.
+		founder = 0
+		if _founder_link != null:
+			_founder_link.visible = false
+		_mail_told = false
 	# A thanks line is a remix's: copied from another model's link.
 	_follow_thanks()
 	var title: String = str(named.call())
@@ -1789,6 +1861,8 @@ func _show_model(said: String = "") -> void:
 	else:
 		_status.text = (GUEST_LINK if guest() else "This model has a link. Publish again to update what it shows.") \
 			if said.is_empty() else said
+		# Each open starts from the link as the account's list says it.
+		_list_chosen_for = ""
 		_check_link(store.share_id, fresh, said.is_empty())
 		_signed_out(_wants_sign_in())
 		if not account.changed.is_connected(_on_account):
@@ -1987,11 +2061,14 @@ func _check_link(id: String, words: bool = true, say: bool = true) -> void:
 			# Work in progress: Publish then finishes it.
 			wip = up and bool((one as Dictionary).get("wip", false))
 			_checked_for = id
+			link_checks += 1
 			if words:
 				_words_from(one as Dictionary)
 			var listed: bool = up and bool((one as Dictionary).get("listed", false)) and not barred
-			# A listing the person signed in to make is theirs until it is sent.
-			_list.button_pressed = (listed or _listing_asked == id) and not barred
+			# A listing the person signed in to make is theirs until it is sent,
+			# and so is a tick or untick of theirs since the panel opened.
+			if _list_chosen_for != id or barred:
+				_list.button_pressed = (listed or _listing_asked == id) and not barred
 			_list.disabled = barred
 			# As its link says it: shown only where its owner chose.
 			_say_made.button_pressed = bool((one as Dictionary).get("made_with_shown", false))
@@ -2181,6 +2258,7 @@ func _follow_watch() -> void:
 	if _watch_box == null or store == null or account == null:
 		return
 	_say_watch()
+	_follow_mail()
 	var id: String = store.share_id
 	if watch_state == "" and _watch_up(id) and not guest() and account.signed_in() and not _watch_busy \
 			and _watch_for != _watch_key(id) and _watch_asking != _watch_key(id):
@@ -2202,6 +2280,10 @@ func _say_watch() -> void:
 			mode = "ask"
 		elif account.signed_in() and _watch_for == _watch_key(id) and _watch_owned:
 			mode = "on" if _watch_on else "offer"
+	# The ask at the first public act answered here (commfixA): its line is
+	# the one about mail under the link, never a second offer stacked on it.
+	if mode == "offer" and _mail_told and mail_state in ["on", "off"]:
+		mode = ""
 	watch_state = mode
 	_watch_box.visible = mode != ""
 	_watch_said.text = _watch_trouble if not _watch_trouble.is_empty() else (
@@ -2313,6 +2395,113 @@ func _turn_watch(id: String, on: bool) -> void:
 	else:
 		_watch_trouble = SharedModels.trouble(answer, "That did not go just now. Try again.")
 	_say_watch()
+
+
+# -- the ask at the first public act (commfixA) --------------------------------
+
+## The line under the link once the ask was answered here: what is on, and
+## Turn off.
+func _make_mail() -> void:
+	_mail_box = VBoxContainer.new()
+	_mail_box.name = "share_mail"
+	_mail_box.theme_type_variation = &"FieldColumn"
+	_mail_box.visible = false
+	_link_box.add_child(_mail_box)
+	_mail_said = _line(MAIL_OFF, 13, 1.0)
+	_mail_said.name = "share_mail_said"
+	_mail_said.tooltip_text = MAIL_TIP
+	_mail_said.mouse_filter = Control.MOUSE_FILTER_PASS
+	_mail_box.add_child(_mail_said)
+	_mail_off = LinkButton.new()
+	_mail_off.name = "share_mail_off"
+	_mail_off.text = "Turn off"
+	_mail_off.tooltip_text = "No more emails about comments, own versions and follows"
+	_mail_off.focus_mode = Control.FOCUS_NONE
+	_mail_off.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_mail_off.pressed.connect(_turn_mail_off)
+	_mail_box.add_child(_mail_off)
+
+
+## The account the ask is about: signed in, and not a guest's link.
+func _mail_key() -> String:
+	return account.user_id if account != null and account.signed_in() and not guest() else ""
+
+
+## The box and the line as the account and List it in the gallery stand: the
+## server asked once an account ([method _look_mail]); the box offered while
+## the model is being listed, the line once the answer was given here.
+func _follow_mail() -> void:
+	if _mail_ask == null or _mail_box == null or account == null or store == null:
+		return
+	var key: String = _mail_key()
+	if not key.is_empty() and _mail_for != key and _mail_asking != key:
+		_look_mail(key)
+	var here: bool = not key.is_empty() and _mail_for == key
+	var listing: bool = _list != null and _list.button_pressed and not _list.disabled and not _kept_private()
+	_show(_mail_ask, here and mail_state == "ask" and listing and state != "publishing")
+	var told: bool = here and _mail_told and mail_state in ["on", "off"] and not store.share_id.is_empty() \
+		and not _in_session()
+	_mail_box.visible = told
+	if told:
+		_mail_said.text = tr(MAIL_ON) % _mail_address if mail_state == "on" else MAIL_OFF
+		_mail_said.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED if mail_state == "on" \
+			else Node.AUTO_TRANSLATE_MODE_INHERIT
+	_mail_off.visible = told and mail_state == "on"
+	_mail_off.disabled = _mail_busy
+	var finger: bool = _on_phone() or BwTheme.touch or BwTheme.surface_touch
+	_mail_off.custom_minimum_size.y = BwTokens.CONTROL_TOUCH if finger else 0.0
+
+
+## Whether the account was asked, and what is on (api/people.js
+## ?op=responses_mail), once an account: ready false or 503, none here.
+func _look_mail(key: String) -> void:
+	_mail_asking = key
+	var token: String = await account.access_token()
+	if token.is_empty() or _mail_key() != key:
+		_mail_asking = ""
+		return
+	var answer: Dictionary = await shared.responses_mail(token)
+	_mail_asking = ""
+	if _mail_key() != key or _mail_busy:
+		return
+	_mail_for = key
+	var body: Variant = answer.get("body")
+	var code: int = int(answer.get("code", 0))
+	if code == 200 and body is Dictionary and bool((body as Dictionary).get("ready", false)):
+		_mail_from(body as Dictionary)
+	elif code == 503 or code == 200:
+		mail_state = "closed"
+	else:
+		# Not known just now: not asked at this publish, asked again at the next open.
+		_mail_for = ""
+		mail_state = ""
+	_follow_mail()
+
+
+## What is on, as the server said it ({asked, on, email}).
+func _mail_from(said: Dictionary) -> void:
+	mail_state = "ask" if not bool(said.get("asked", false)) else ("on" if bool(said.get("on", false)) else "off")
+	_mail_address = str(said.get("email", ""))
+	if _mail_address.is_empty() and account != null:
+		_mail_address = account.email
+
+
+## Turn off under the line: the three off at once, as the mail's own Stop does.
+func _turn_mail_off() -> void:
+	if _mail_busy or _mail_key().is_empty():
+		return
+	_mail_busy = true
+	_follow_mail()
+	var token: String = await account.access_token()
+	var answer: Dictionary = await shared.responses_mail(token, false) if not token.is_empty() else {"code": 401}
+	_mail_busy = false
+	var body: Variant = answer.get("body")
+	if int(answer.get("code", 0)) == 200 and body is Dictionary:
+		_mail_from(body as Dictionary)
+	else:
+		_status.text = SharedModels.trouble(answer, "That did not go just now. Try again.")
+		_said_or_not()
+	_follow_mail()
 
 
 ## Send it back's "Email me when someone opens it" (FirstActs, Main): the
@@ -2440,6 +2629,7 @@ func _on_account() -> void:
 	if visible:
 		_signed_out(_wants_sign_in())
 		_follow_thanks()
+		_follow_mail()
 	if visible and state == "idle" and store.share_id.is_empty() \
 			and (_status.text == Account.waiting_words("Publish goes on") or _sign_in.visible):
 		_status.text = _waiting_words()
@@ -2687,6 +2877,11 @@ func _publish_on(as_wip: bool, press: int) -> String:
 	if not link_id.is_empty():
 		body["id"] = link_id
 	body["listed"] = _list.button_pressed and not _list.disabled
+	# The ask's answer, offered while it is listed (commfixA): kept with the
+	# publish, ticked or not as the person left it.
+	var mail_asked: bool = bool(body["listed"]) and not unlisted and _wants(_mail_ask) and mail_state == "ask"
+	if mail_asked:
+		body["responses_mail"] = _mail_ask.button_pressed
 	# Kept out of this week's quick build only when its box was unticked:
 	# the server enters a copy of the template by default.
 	if not prompt.is_empty() and not _prompt_in:
@@ -2779,6 +2974,8 @@ func _publish_on(as_wip: bool, press: int) -> String:
 	_say_link()
 	var listed: bool = bool(said.get("listed", false))
 	_list.button_pressed = listed
+	# Published: the box is the link's now, as the server answered.
+	_list_chosen_for = ""
 	version = int(said.get("version", 1))
 	version_said = str(said.get("said", ""))
 	# Each line a whole sentence of its own, Shared or Updated in it: put into
@@ -2815,6 +3012,20 @@ func _publish_on(as_wip: bool, press: int) -> String:
 		_status.text += (" Its Talk thread has the post." if talk.has("url")
 			else " Not posted in Talk: %s" % str(talk.get("why", "Talk could not take it just now.")) if not talk.is_empty()
 			else "")
+	# Put in the gallery by this publish: a founding builder's number, said
+	# as the village's house says it, with the way to the wall (uxaudit16 #3).
+	founder = int(said.get("founder", 0)) if listed and not unlisted else 0
+	if founder > 0:
+		_status.text = "%s %s" % [_status.text.strip_edges(), tr("You are founding builder no. %d.") % founder]
+	_founder_link.visible = founder > 0
+	# The ask's answer, kept with it: the line under the link says what is on.
+	var mail: Variant = said.get("responses_mail")
+	if mail is Dictionary and bool((mail as Dictionary).get("ready", false)):
+		_mail_from(mail as Dictionary)
+		_mail_for = _mail_key()
+		_mail_told = mail_asked
+	# Both lines about mail under the link, drawn again with the answer.
+	_follow_watch()
 	_note.text = ""
 	_show_note(true)
 	# What the link now holds: the foot offers Send until either changes.
@@ -3337,6 +3548,14 @@ func controls_by_name() -> Dictionary:
 		named_controls["share_watch_email"] = _watch_email
 		named_controls["share_watch_go"] = _watch_go
 		named_controls["share_watch_off"] = _watch_off
+	# The ask at the first public act, what it turned on, and a founder's wall (commfixA).
+	if _mail_ask != null and _mail_ask.is_visible_in_tree():
+		named_controls["share_mail_ask"] = _mail_ask
+	if _mail_box != null and _mail_box.is_visible_in_tree():
+		named_controls["share_mail_said"] = _mail_said
+		named_controls["share_mail_off"] = _mail_off
+	if _founder_link != null and _founder_link.is_visible_in_tree():
+		named_controls["share_founder"] = _founder_link
 	# After the link (uxaudit11 #3): Send, which at a desk is the link's Copy
 	# link, and Done.
 	if _send.is_visible_in_tree():
@@ -3384,6 +3603,13 @@ func page_state() -> Dictionary:
 		"watch": {"state": watch_state, "said": _watch_said.text if _watch_said != null and _watch_said.visible else "",
 			"busy": _watch_busy, "address": _watch_address if watch_state == "on" else "",
 			"closed": _watch_closed},
+		# The ask at the first public act (commfixA): its state ("", ask, on,
+		# off, closed), whether the box is offered and ticked, the line said
+		# once answered; and the founding number the publish told.
+		"mail": {"state": mail_state, "offered": _wants(_mail_ask) if _mail_ask != null else false,
+			"ticked": _mail_ask.button_pressed if _mail_ask != null else false,
+			"said": _mail_said.text if _mail_box != null and _mail_box.visible else "", "busy": _mail_busy},
+		"founder": founder, "link_checks": link_checks,
 		"hero_shown": _hero_button.is_visible_in_tree() if _hero_button != null else false,
 		"guidelines_shown": _guidelines.is_visible_in_tree() if _guidelines != null else false,
 		"link": link(), "playing": playing,

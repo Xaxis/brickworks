@@ -132,11 +132,16 @@ static var migrate_dry: bool = false
 ## Something to tell the person, on the status bar.
 signal said(text: String)
 ## The model called [param from] here is called [param to] now: a save of
-## it made from an older version than the account's, kept beside that one;
-## or a rename made elsewhere.
+## it made from an older version than the account's, kept beside that one.
 signal kept_as(from: String, to: String)
+## The saved model called [param from] was renamed [param to] in another
+## browser or on another device, and so here: its file here, which held the
+## bytes [param sha] (FileBinding.sha_of), is the account's under the new
+## name now. Every tab bound to it follows (Main._renamed_elsewhere).
+signal renamed_elsewhere(from: String, to: String, sha: String)
 ## The saved model called [param name] was deleted in another browser or on
-## another device, and so here.
+## another device, and so here; or renamed there from a version newer than
+## this one's, which no bytes here can tell from a delete.
 signal deleted_elsewhere(name: String)
 ## The account is full or nearly, said after a save: [param words] say
 ## how full, plainly, for an offer to delete old models (AccountFullOffer);
@@ -696,6 +701,8 @@ func _gone_elsewhere(name: String, there: Dictionary) -> bool:
 	if not FileAccess.file_exists(path) or FileAccess.get_file_as_string(path).sha256_text() != text.sha256_text() \
 			or _own_record(name) != record:
 		return false
+	# The bytes a tab bound to it knew it by, for it to follow the rename.
+	var sha: String = FileBinding.sha_of(FileAccess.get_file_as_bytes(path))
 	if DirAccess.remove_absolute(path) != OK:
 		return false
 	_sums.erase(path)
@@ -706,7 +713,7 @@ func _gone_elsewhere(name: String, there: Dictionary) -> bool:
 		var versions: String = ModelVersions.folder(name)
 		if DirAccess.dir_exists_absolute(versions) and not DirAccess.dir_exists_absolute(ModelVersions.folder(renamed)):
 			DirAccess.rename_absolute(versions, ModelVersions.folder(renamed))
-		kept_as.emit(name, renamed)
+		renamed_elsewhere.emit(name, renamed, sha)
 		return true
 	deleted_elsewhere.emit(name)
 	return true

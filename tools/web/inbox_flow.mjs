@@ -60,7 +60,11 @@ const bobEmail = `delivered+bw-inbox-bob-${rand}@resend.dev`;
 const ADA = `bwi-ada-${rand}`;
 const BOB = `bwi-bob-${rand}`;
 const NAMES = ["Inbox Flow Boat", "Inbox Flow Mill", "Inbox Flow Barn", "Inbox Flow Shed", "Inbox Flow Tower"];
-const KINDS = ["comment", "reply", "mention", "photo", "remix", "likes", "talk", "challenge", "result", "achievement", "news"];
+// Settings' rows, twelve since supabase/responses_reach.sql (commfixA: a
+// follow); before it is applied the account's own kinds are the eleven.
+const KINDS = ["comment", "reply", "mention", "photo", "remix", "likes", "follow", "talk", "challenge", "result", "achievement",
+  "news"];
+const ELEVEN = KINDS.filter((kind) => kind !== "follow");
 
 let failed = 0;
 const check = (what, ok) => {
@@ -193,8 +197,9 @@ try {
   const prefs = await api("/api/people?op=notification_prefs", { token: ada.access_token });
   const ready = prefs.body.ready === true;
   note(`supabase/notification_prefs.sql ${ready ? "applied: chosen, muted, done" : "not applied: everything here, as before"}`);
+  const twelve = prefs.body.here?.includes("follow") === true;
   check(`her choices, never made: ${prefs.status}, here ${prefs.body.here?.length} kinds, pushed ${prefs.body.push?.join(",")}, muted ${prefs.body.muted?.length}`,
-    prefs.status === 200 && prefs.body.here?.join(",") === KINDS.join(",") && prefs.body.push?.join(",") === "reply,mention"
+    prefs.status === 200 && prefs.body.here?.join(",") === (twelve ? KINDS : ELEVEN).join(",") && prefs.body.push?.join(",") === "reply,mention"
     && prefs.body.muted?.length === 0);
 
   // --- 1. Settings › Notifications' grid --------------------------------------
@@ -214,7 +219,7 @@ try {
       <= document.querySelector("#kinds-part").getBoundingClientRect().right + 1);
     check(`${width} ${theme}: ${grid.length} kinds (${grid.map((row) => row.kind).join(",")}), ${boxes.length} boxes, each named by its row and column`
       + ` ("${boxes[0]?.name}"), each at least 44 px (${Math.min(...boxes.map((box) => Math.min(box.w, box.h)))}), the table inside its part, nothing sideways`,
-      grid.map((row) => row.kind).join(",") === KINDS.join(",") && boxes.length === 33
+      grid.map((row) => row.kind).join(",") === KINDS.join(",") && boxes.length === 36
       && boxes.every((box) => box.name.split(" ").length >= 2 && !box.name.startsWith(" ") && box.name.endsWith({ here: "Here", push: "Push", email: "Email" }[box.channel]))
       && boxes.every((box) => box.w >= 44 && box.h >= 44) && fits && !(await sideways(page)));
     if (width === 1280 && theme === "dark") {
@@ -223,8 +228,8 @@ try {
         // comments, photos, remixes and news each its own choice (her
         // comments' turned off above).
         const mailedNew = on(grid, "email").filter((kind) => !["comment", "photo", "remix", "news"].includes(kind));
-        check(`her defaults: here ${on(grid, "here").length} of 11, pushed ${on(grid, "push").join(",")}, emailed ${on(grid, "email").join(",") || "nothing"}`,
-          on(grid, "here").length === 11 && on(grid, "push").join(",") === "reply,mention" && mailedNew.length === 0
+        check(`her defaults: here ${on(grid, "here").length} of ${twelve ? 12 : 11}, pushed ${on(grid, "push").join(",")}, emailed ${on(grid, "email").join(",") || "nothing"}`,
+          on(grid, "here").length === (twelve ? 12 : 11) && on(grid, "push").join(",") === "reply,mention" && mailedNew.length === 0
           && !on(grid, "email").includes("comment") && grid.every((row) => row.boxes.every((box) => box.channel === "email" || !box.disabled)));
       } else {
         check(`before the file: the grid not to be ticked, and why ("${said}")`, boxes.filter((box) => box.channel !== "email").every((box) => box.disabled)

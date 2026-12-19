@@ -47,6 +47,7 @@ const KINDS = {
   builds: ["photo"],
   mentions: ["mention", "talk_mention"],
   achievements: ["achievement"],
+  followers: ["follow"],
 };
 /// Which of them the list shows (?kind=).
 let kind = Object.hasOwn(KINDS, new URLSearchParams(location.search).get("kind") || "") ? new URLSearchParams(location.search).get("kind") : "all";
@@ -68,6 +69,9 @@ async function read(group, clicked = false) {
   group.classList.remove("unread");
   group.querySelector(".dot")?.remove();
   for (const line of group.querySelectorAll(".unread")) line.classList.remove("unread");
+  // A day's new followers is read once the list has been seen after them:
+  // nothing to tell the server.
+  if ("follows" in group.dataset) return allRead();
   const access = await token().catch(() => null);
   if (!access) return;
   fetch("/api/people?op=notifications_read", { method: "POST", keepalive: true,

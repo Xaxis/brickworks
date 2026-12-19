@@ -393,12 +393,16 @@ def test_settings_unsubscribes_only_when_pressed() -> None:
     js = (ROOT / "web/settings.js").read_text()
     part = js[js.index("async function unsubscribed()"):]
     part = part[:part.index("\n}\n")]
-    # The POST is in the button's press, never on opening (anreview L4).
-    assert part.index('go.addEventListener("click"') < part.index('fetch("/api/people?op=news_unsubscribe"')
+    # The POST is in the button's press, never on opening (anreview L4), for
+    # news and for the day's email's Stop these emails (commfixA) alike.
+    assert part.index('go.addEventListener("click"') < part.index("fetch(words.url")
+    stops = js[js.index("const STOPS = {"):js.index("async function unsubscribed()")]
+    assert 'url: "/api/people?op=news_unsubscribe"' in stops and 'url: "/api/people?op=digest_stop"' in stops
     for code in ("de", "fr", "es"):
         words = json.loads((ROOT / f"web/_lang/{code}.json").read_text())["scripts"]
         for english in ("Unsubscribe", "Stop Brickworks news by email to this address?",
-                        "That did not work just now. Press Unsubscribe again in a minute."):
+                        "That did not work just now. Press Unsubscribe again in a minute.", "Stop these emails",
+                        "Stop the day’s email from Brickworks to this address?"):
             assert words.get(english), (code, english)
 
 

@@ -106,6 +106,7 @@ import { getFile } from "./_builds.js";
 import { mailOf } from "./_mail_template.js";
 import { sendMail } from "./_mail.js";
 import { mailable } from "./_unlisted.js";
+import { createHmac, timingSafeEqual } from "node:crypto";
 
 export const MOST_CHARACTERS = 1000;
 // How often, as comments.sql counts it (may_act): [an hour, a day].
@@ -683,6 +684,54 @@ function short(text, most) {
   return line.length > most ? `${line.slice(0, most - 1)}…` : line;
 }
 
+// ---------------------------------------------------------------------------
+// The day's email's one-press stop (commfixA, uxaudit16 #1): every mail has
+// it, as news mail does (api/_announce.js), signed with the same secret
+// (NEWS_UNSUB_SECRET) but for this mail alone, so a news link never stops
+// it nor it news.
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const stopToken = (key, account) => createHmac("sha256", key).update(`digest-stop:${account}`).digest("base64url").slice(0, 32);
+
+/// Where [account] stops the day's email: the mail client's one click (POST,
+/// RFC 8058) and the page a person opens from the mail's words; null where
+/// this deployment has no secret to sign with (the foot then says Settings).
+export function digestStopLinks(account, origin) {
+  const key = process.env.NEWS_UNSUB_SECRET || "";
+  if (!key || !UUID.test(String(account || ""))) return null;
+  const t = stopToken(key, account);
+  return { post: `${origin}/api/people?op=digest_stop&a=${account}&t=${t}`,
+    page: `${origin}/settings?stop=${account}.${t}#email-part` };
+}
+
+function stopHolds(account, token) {
+  const key = process.env.NEWS_UNSUB_SECRET || "";
+  if (!key || !UUID.test(String(account)) || typeof token !== "string") return false;
+  const given = Buffer.from(token);
+  const want = Buffer.from(stopToken(key, account));
+  return want.length === given.length && timingSafeEqual(want, given);
+}
+
+/// POST ?op=digest_stop (a, t): no more of the day's email, at once, with no
+/// sign-in (supabase/responses_reach.sql digest_stop). GET (the link opened
+/// in a browser) goes to Settings, which asks with a POST: a link checker
+/// that only looks never stops anybody's mail.
+export async function digestStop(request, response) {
+  response.setHeader("Cache-Control", "no-store");
+  const body = request.body && typeof request.body === "object" ? request.body : {};
+  const q = request.query || {};
+  const a = String(q.a ?? body.a ?? "").toLowerCase();
+  const t = String(q.t ?? body.t ?? "");
+  if (request.method === "GET" || request.method === "HEAD") {
+    return response.status(303).setHeader("Location", stopHolds(a, t) ? `/settings?stop=${a}.${t}#email-part` : "/settings#email-part").end();
+  }
+  if (!stopHolds(a, t)) return response.status(400).json({ error: "This link to stop the emails is not one of ours, or it was cut short." });
+  const said = await call("digest_stop", { p_account: a }, () => ({ missing: true }));
+  if (said?.missing) return response.status(503).json({ error: "Stopping them here is not open yet: turn them off in Settings." });
+  if (said?.refused) return response.status(404).json({ error: "That account is not here any more: it gets no mail." });
+  return response.status(200).json({ stopped: true });
+}
+
 /// The email for a digest ({comments, more, feed, feed_more, notices,
 /// notices_more}): {subject, text, html}. Each comment's model, where it was
 /// said, by whom, its first words, and a link to it on the model's page;
@@ -690,8 +739,9 @@ function short(text, most) {
 /// words the feed says it, with its link; then each notification of the
 /// kinds chosen by email in Settings (notification_prefs.sql: a reply, a
 /// mention, likes, Talk, a challenge, a result, a level), in the words
-/// Notifications says it, with its link.
-export function renderCommentDigest(digest, origin) {
+/// Notifications says it, with its link. [stop] (digestStopLinks): its
+/// one-press stop, in its words, its foot and its List-Unsubscribe headers.
+export function renderCommentDigest(digest, origin, stop = null) {
   const comments = Array.isArray(digest?.comments) ? digest.comments : [];
   const feed = (Array.isArray(digest?.feed) ? digest.feed : []).map((row) => feedSaid(row, origin));
   const notices = (Array.isArray(digest?.notices) ? digest.notices : []).map((row) => {
@@ -727,7 +777,9 @@ export function renderCommentDigest(digest, origin) {
   const feedBehind = feedMore ? `${feedMore} more are in your feed: ${origin}/feed` : "";
   const noticesHead = k === 0 ? "" : "For you since the last email:";
   const noticesBehind = noticesMore ? `${noticesMore} more are in your notifications: ${origin}/notifications` : "";
-  const off = `You asked for these at ${origin}/settings#email-part, at most one a day. Turn them off there.`;
+  const off = stop ? `You asked for these, at most one a day. Stop them in one press: ${stop.page}\n`
+    + `Or choose what they tell of at ${origin}/settings#email-part.`
+    : `You asked for these at ${origin}/settings#email-part, at most one a day. Turn them off there.`;
   const told = (one) => `${one.name ? `“${one.name}”: ` : ""}${one.line}${one.said ? `: “${one.said}”` : ""}`;
   const line = (row) => `${row.who} ${row.did} “${row.name}”${row.said ? `: “${row.said}”` : ""}`;
   const text = [...(since ? [since, ""] : []),
@@ -755,8 +807,11 @@ export function renderCommentDigest(digest, origin) {
     ...(noticesBehind ? [{ type: "note", text: noticesBehind }] : []),
   ];
   const { html } = mailOf({ subject, preheader: since || feedHead || noticesHead, blocks, origin,
-    foot: { why: `You asked for these in Settings, at most one a day.`, links: [{ label: "Turn them off", href: `${origin}/settings#email-part` }] } });
-  return { subject, text, html };
+    foot: stop ? { why: "You asked for these, at most one a day.", unsubscribe: stop.page,
+      links: [{ label: "Choose what they tell of", href: `${origin}/settings#email-part` }] }
+      : { why: `You asked for these in Settings, at most one a day.`, links: [{ label: "Turn them off", href: `${origin}/settings#email-part` }] } });
+  return { subject, text, html,
+    ...(stop ? { headers: { "List-Unsubscribe": `<${stop.post}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } } : {}) };
 }
 
 /// Send the emails that are due: to [owner], or to every owner who chose
@@ -789,7 +844,7 @@ export async function sendCommentDigests({ origin, owner = null }) {
     const digest = await digestShown(claimed);
     // A pin is said to be on a part.
     await pinnedAmong(digest.comments, "id");
-    const email = renderCommentDigest(digest, origin);
+    const email = renderCommentDigest(digest, origin, digestStopLinks(digest.owner, origin));
     const finish = (outcome) => db("rpc/finish_comment_digest", { method: "POST", body: {
       one: digest.digest, outcome, said_subject: email.subject, said_body: email.text, said_html: email.html } });
     // A test account's, or an orangecheck account's (api/orangecheck.js): its
@@ -812,7 +867,7 @@ export async function sendCommentDigests({ origin, owner = null }) {
     }
     // Failed, its lines go in the next round's digest (claim_comment_digest).
     const sent = (await sendMail("comment digest", { to: [digest.email], subject: email.subject, html: email.html,
-      text: email.text, tags: [{ name: "kind", value: "digest" }] })).state === "sent";
+      text: email.text, ...(email.headers ? { headers: email.headers } : {}), tags: [{ name: "kind", value: "digest" }] })).state === "sent";
     await finish(sent ? "sent" : "failed");
     done.push({ id: digest.digest, owner: digest.owner, state: sent ? "sent" : "failed" });
   }

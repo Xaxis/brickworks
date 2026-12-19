@@ -2364,9 +2364,25 @@ Whether what you built is still there tomorrow, and still means the same thing.
   an unedited one is the file byte for byte), and is said on a TITLE line in
   the app's own copy (`save_as` into `user://models/`, `kept_apart`) and by a
   model bound to no file (keepA). A bound tab brought back takes its tab's name
-  as that name (`ModelStore.called_as_bound`). **Check:** `tools/probe.sh
-  desk_reopen_probe` (headless, about a minute: home, beside, saves; `--bytes=DIR`
-  keeps each Save's bytes; on 0d8736275 home and beside fail, deskname).
+  as that name (`ModelStore.called_as_bound`). A file of the person's is kept
+  as its file (SourceFile) whoever wrote it: given or picked on the desktop
+  (`_open_into`'s `called`), and its tab's work a start brings back bound
+  (`restore_fetched(file)` from `Main._home_file_left`, `restore_journal(...,
+  file)`); only the app's own models (its models folder, the examples, the
+  guide's house) are written whole. Up to deskfloor a file headed "Author:
+  Brickworks" (Lighthouse.ldr) was taken for the app's own and written whole
+  into its tab's work, its floor said, and came back with the dot. A tab 0.20.5
+  kept so is the file as opened when it is the same model line for line but for
+  the parts' order between two other lines and, only in such a reordered whole
+  write, the floor line the open lays unsaid (by LdrModel's author)
+  (`ModelStore.same_model`), and is read from the file: a floor said in a patch
+  is the person's, even the floor new models start on (floorrev F1, F2).
+  **Check:** `tools/probe.sh desk_reopen_probe` (headless, about three minutes:
+  home, beside, floor, update, saves, lhsaves, page, bundled, floorpref,
+  authorsplit; `--bytes=DIR` keeps each Save's bytes and the floor case's kept
+  work; on 0d8736275 home and beside fail, deskname; on 1cfc4e189 floor and
+  lhsaves fail, and update; on 81e38d7be floorpref and authorsplit fail), and
+  reopen_check.py's case 8.
 - `save dialog on the desktop` (`src/ui/save_to.gd` `SaveTo.ask`; 2026-10-23,
   walk180 found .io and Instructions written straight into ~/Downloads with no
   dialog): on the desktop every File, Export (LDraw, Studio .io, 3D, picture,
@@ -2562,7 +2578,34 @@ Whether what you built is still there tomorrow, and still means the same thing.
   tabs: A0a, A0b, A1b, A4 and E0 fail, three surprise copies). Each tab with
   a user:// of its own and the page's copy-in batches (the review's cases,
   W1-W21, clientreview2's X1-X9, X2c and the ...old runs): `tools/probe.sh cloud_tabs_probe`, 0 FAIL;
-  `CLOUD_TABS_CLIENT=old` is its table before (every tab v0.20.5's). A big
+  `CLOUD_TABS_CLIENT=old` is its table before (every tab v0.20.5's). The
+  open tabs of a model deleted or renamed elsewhere (deskcloud, deskwalk026
+  F1/F2): a delete (`CloudModels.deleted_elsewhere`) goes through
+  `Main._deleted_now` for every tab bound to it, shown or not: the dot,
+  KeepByName forgetting it, a line in the bell ("…was deleted or renamed
+  elsewhere. Its tab here still has it, not saved: Save makes it again"),
+  and that Save says "Made “X” again: it was deleted or renamed elsewhere"
+  (`ModelStore.made_again`). A rename (`CloudModels.renamed_elsewhere`, with
+  the bytes the file held) walks every tab with `follow_rename`, the one
+  shown too, so its Save asks nothing; a tab on an older version has the
+  dot, a bell line, and a Save that asks. A rename from a version this
+  computer never had reads as a delete. **Check:** `tools/probe.sh
+  cloud_follow_probe` (Main's own CloudModels answered by cloud_tabs_probe's
+  stand-in), 0 FAIL; red on 61d84787f, the tabs left as they were. A tab
+  brought back at a start and not shown yet is marked then and told when
+  its work is read (`DocView.pending` "lost" / "renamed"), matched by the
+  file the words before left it (`Main._waiting_file`), each later word
+  chained on (A to B to A, A to B to C, A to B then deleted); it follows
+  whole only when nothing was saved over the bytes renamed (`_rename_waiting`'s
+  "at"/"changed"), else unread, its Save asking. A tab lost elsewhere says
+  "lost" in tabs.json, so a restart keeps the dot and the "Made … again".
+  KeepByName keeps nothing whose own file is gone (`KeepByName.file_gone`).
+  Reviewed by cloudrev (bench/results/cloudrev-2026-12-19/: its probe's
+  cases abba abc abdel guide restart restartrn, red on 7f728e1de). A saved model
+  opened by the start (`Main._open_theirs`) or File › Open's card is called
+  by its file's name, the account's, not its first line ("Harbour boat"
+  headed "0 Boat"; `ModelStore.named_as_saved`, which keeps a title that
+  `names_file` the file): cloud_follow_probe's "named" case. A big
   model's save on the web export: `bench/results/cloudclient-2026-12-17/
   save_frame.mjs` (a relay --live-db, Orthanc saved twice). A save made
   from an older version than the account's is kept beside it as "Name 2",
