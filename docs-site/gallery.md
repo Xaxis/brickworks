@@ -36,7 +36,7 @@ Then comes **What builders are making**, a grid of posts of one size, so each ro
 - **A thread in [Talk](/docs/talk)**, with the picture of what it is about (the model a question from the studio asks about, its challenge's, its photo), its latest reply and **Reply**; its replies count opens the whole thread. A thread with no picture is as tall as its words.
 - **This month's [challenge](/docs/challenges)**, its days left and its entries' pictures filling the post, with **Enter the challenge**.
 - **Try the studio, right here**: **Try it here** puts the studio itself in the post, a model on it to turn, play with and build step by step. **Open the whole studio** opens a copy of it as yours, and the question mark beside it, how to start.
-- **Builders to follow**, each with one model of theirs, and photos of models people [built for real](/docs/model-pages#actions).
+- **Builders to follow**, each with one model of theirs (never Brickworks' own account, whose models are copies of LEGO sets from the [LDraw library](/docs/ldraw-library), each post of one saying so), and photos of models people [built for real](/docs/model-pages#actions).
 
 Press **3D** on a picture, or rest the pointer on it, to turn the model in its place; [[Esc]] puts the picture back. With a mouse, **3D** shows while the pointer is on the post. The comment button, **Add a comment** and **Reply** open the box right in the post: what you post shows there at once, under the latest, and you never leave the feed. Like, a comment and Follow ask you to sign in there and then, and go on once you are in; what you typed is kept and posted from where you were. **Show more** at the end adds more posts.
 

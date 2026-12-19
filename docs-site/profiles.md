@@ -11,7 +11,7 @@ Your profile is your page on the site: your models, your builds and what you hav
 
 ## Your profile {#profile}
 
-1. Open [brickworks.diy/profile](/profile). The first time, **Make your profile**: a name and a handle (3 to 24 lower-case letters, digits and dashes), then **Make my profile**. Your public page is then `/u/<handle>`.
+1. Open [brickworks.diy/profile](/profile). The first time, **Make your profile**: a name and a handle (3 to 24 lower-case letters, digits and dashes), then **Make my profile**. Your public page is then `/u/<handle>`. While nothing of yours is in the gallery, the card under your name is **Put your first model where builders see it**: **Share a model** opens the studio's Share, **Build your house in the village** its two-minute guide, and while founding builder places are left it says the next one's number ([founding builders](/docs/village#founders)).
 2. **Edit profile** sets your **Name**, **Handle**, **About you**, up to two links, **Across the top** (a model's picture for the banner) and up to three models **Pinned above the rest, in this order**, first in the **Models** tab. **Save** keeps them.
 
 Under your name, **In your studio** are the models your account keeps from the studio ([saved with your account](/docs/saving-and-files)), newest first, each with its name and how many parts it has. Only you see them, and a model there need not be in the gallery. Press one and the studio opens on it, under that name, on any device you are signed in on: on one that has not got it yet, the studio takes it from your account first. With no model kept yet, the row is not there.
