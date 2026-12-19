@@ -36,6 +36,10 @@
 ##   bundled every model the app ships headed "Author: Brickworks" but
 ##           Orthanc, given: its work unedited is the file byte for byte, and
 ##           with a part taken off holds every other part, in place and colour.
+##   floorpref   floorrev F1: a floor changed, then made new models' floor:
+##           brought back, the dot stays and the floor chosen stands.
+##   authorsplit floorrev F2: an author line read apart ("Author:Brickworks",
+##           a sub-model's own), its floor changed: the dot stays.
 ## --bytes=DIR writes each Save's bytes there, for a diff between builds, and
 ## the floor case's kept work.
 ##
@@ -44,7 +48,8 @@
 extends SceneTree
 
 const WATCHDOG := 1200.0
-const CASES := ["home", "beside", "floor", "update", "saves", "lhsaves", "page", "bundled"]
+const CASES := ["home", "beside", "floor", "update", "saves", "lhsaves", "page", "bundled", "floorpref",
+	"authorsplit"]
 const FOLDER := "user://desk reopen probe"
 ## Lighthouse.ldr's journal as 1cfc4e189 kept it, never edited (0.20.5's
 ## whole write: the floor case's --bytes on that tree).
@@ -416,6 +421,104 @@ static func _placed_in(text: String, library: PartLibrary) -> Dictionary:
 		var named: String = "%s|%d|%s" % [placement.part_id, placement.color_code, where]
 		out[named] = int(out.get(named, 0)) + 1
 	return out
+
+
+## floorrev F1: Lighthouse.ldr given, its floor changed to a 48 x 48 green
+## baseplate, then "Start new models on this floor" (ModelFloor.prefer): the
+## work says that floor, the file none. Brought back, the dot stays and it
+## stands on the 48 x 48: a floor said in a patch is the person's choice, even
+## the one new models start on now. On 81e38d7be: no dot, and the choice lost.
+## And the rule alone: a floor said in a patch is not the same model, one an
+## older build's whole write said (parts in another order) is.
+func _case_floorpref() -> void:
+	var path: String = _copy("res://models/lighthouse.ldr", "Lighthouse pref.ldr")
+	var placed: int = await _given(path)
+	var view: DocView = _docs().active()
+	var store: ModelStore = _store()
+	var was: ModelFloor = ModelFloor.preferred()
+	var chosen: ModelFloor = ModelFloor.make(ModelFloor.BASEPLATE, 48, 48, 2)
+	_main.call("choose_floor", chosen)
+	await _frames(4)
+	_check("Lighthouse pref.ldr given (%d parts), its floor changed to %s: the dot"
+		% [placed, store.model_floor.to_meta()], placed > 0 and _dot(view) and store.model_floor.same_as(chosen))
+	ModelFloor.prefer(store.model_floor)
+	await _work_of(store)
+	var entry: Dictionary = _entry_for(path)
+	_check("...\"Start new models on this floor\" pressed: the tab keeps the dot (tabs.json dirty %s)"
+		% entry.get("dirty"), _dot(view) and bool(entry.get("dirty", false)))
+	var back: DocView = await _back(entry)
+	_check("brought back as a start brings it: the dot stays (%s) and it stands on the 48 x 48 (%s)"
+		% [_dot(back), back.doc.store.model_floor.to_meta()],
+		_dot(back) and back.doc.store.model_floor.same_as(chosen))
+	ModelFloor.prefer(was)
+	var head: String = "0 Plain\n0 Name: plain.ldr\n0 Author: Someone\n\n"
+	var a: String = "1 4 0 -24 0 1 0 0 0 1 0 0 0 1 3001.dat"
+	var b: String = "1 1 40 -24 0 1 0 0 0 1 0 0 0 1 3001.dat"
+	var c: String = "1 14 0 -48 0 1 0 0 0 1 0 0 0 1 3003.dat"
+	var file: String = head + "\n".join([a, b, c]) + "\n"
+	var grid: String = head.replace("\n\n", "\n" + ModelFloor.make(ModelFloor.GRID).to_meta() + "\n\n")
+	for pair: Array in [["stepless, two parts swapped", head + "\n".join([b, a, c]) + "\n", true],
+			["the grid floor said in a patch, the file's order", grid + "\n".join([a, b, c]) + "\n", false],
+			["the grid floor said in a whole write, parts reordered", grid + "\n".join([b, a, c]) + "\n", true]]:
+		var said: bool = ModelStore.same_model(str(pair[1]), file)
+		_check("same_model(%s) is %s" % [pair[0], said], said == bool(pair[2]))
+
+
+## floorrev F2: a file whose author line is read one way by the open
+## (LdrModel's author) and could be read another: "0 Author:Brickworks" (the
+## open lays the grid), and an MPD whose only "Author: Brickworks" is in a
+## sub-model (the open lays the preferred floor). Each floor changed to the one
+## a reading of its own would take for unsaid: brought back, the dot stays and
+## it stands on the floor chosen. On 81e38d7be: no dot, and the floor reverts.
+func _case_authorsplit() -> void:
+	var lh: String = FileAccess.get_file_as_string("res://models/lighthouse.ldr")
+	var nospace: String = lh.replace("0 Author: Brickworks", "0 Author:Brickworks")
+	var sub: String = "0 FILE main.ldr\n0 Harbour light\n0 Name: main.ldr\n\n1 4 0 -24 0 1 0 0 0 1 0 0 0 1 3001.dat\n" \
+		+ "1 16 0 -48 0 1 0 0 0 1 0 0 0 1 light.ldr\n0 NOFILE\n0 FILE light.ldr\n0 Light\n0 Name: light.ldr\n" \
+		+ "0 Author: Brickworks\n\n1 14 0 -24 0 1 0 0 0 1 0 0 0 1 3003.dat\n0 NOFILE\n"
+	for variant: Array in [["Author nospace.ldr", nospace, ModelFloor.preferred()],
+			["Author in sub.mpd", sub, ModelFloor.make(ModelFloor.GRID)]]:
+		var path: String = _folder.path_join(str(variant[0]))
+		var out: FileAccess = FileAccess.open(path, FileAccess.WRITE)
+		out.store_string(str(variant[1]))
+		out.close()
+		var placed: int = await _given(path)
+		var view: DocView = _docs().active()
+		var store: ModelStore = _store()
+		var chosen: ModelFloor = variant[2]
+		if store.model_floor.same_as(chosen):
+			_check("%s: opened on %s, the floor to change to is another" % [variant[0], chosen.to_meta()], false)
+			continue
+		_main.call("choose_floor", chosen)
+		await _frames(4)
+		await _work_of(store)
+		_check("%s (%d parts): the floor changed, the dot" % [variant[0], placed], placed > 0 and _dot(view))
+		var back: DocView = await _back(_entry_for(path))
+		_check("%s: brought back, the dot stays (%s) and it stands on %s (%s)"
+			% [variant[0], _dot(back), chosen.to_meta(), back.doc.store.model_floor.to_meta()],
+			_dot(back) and back.doc.store.model_floor.same_as(chosen))
+
+
+func _entry_for(path: String) -> Dictionary:
+	for said: Variant in (_main.call("_tabs_now") as Dictionary).get("tabs", []):
+		var disk: FileBinding = FileBinding.of_said((said as Dictionary).get("disk"))
+		if disk != null and disk.path == path:
+			return said
+	return {}
+
+
+## The tab of [param entry] brought back as a start brings one (Main._load_journal).
+func _back(entry: Dictionary) -> DocView:
+	var back: DocView = _main.call("open_document")
+	back.disk = FileBinding.of_said(entry.get("disk"))
+	back.pending = entry.duplicate()
+	back.dirty = bool(entry.get("dirty", false))
+	await _main.call("_load_journal", back, entry)
+	return back
+
+
+static func _dot(view: DocView) -> bool:
+	return view.dirty or view.doc.store.has_unsaved_work()
 
 
 ## [param bytes] kept in --bytes=DIR as [param named], for a diff between builds.
