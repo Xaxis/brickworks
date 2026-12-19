@@ -3187,7 +3187,7 @@ func _ready() -> void:
 			await _lift_if_late()
 		if not OS.get_cmdline_args().has("--script"):
 			WindowLog.step("the work left here")
-			placed = await _store.restore_fetched()
+			placed = await _store.restore_fetched(_home_file_left() if _copying.is_empty() else "")
 		# Open in Brickworks (/app?copy=<id>): the model asked for, from the
 		# first frame, never the example car or the model saved last; behind
 		# the sign-in screen for somebody signed out, and made theirs the
@@ -9871,6 +9871,23 @@ func _keep_tabs() -> void:
 		file.store_string(said)
 
 
+## The person's file the window's first tab was bound to as the last run left
+## it (tabs.json's home entry), "" for none: the work its autosave brings back
+## is kept as that file is, whoever wrote it (ModelStore.restore_fetched), so
+## its next write is the file again with what changed. Read as the start's own
+## restore begins, before restore_tabs binds it. Kept by a file headed
+## "Author: Brickworks" (Lighthouse.ldr), it was written whole from then.
+func _home_file_left() -> String:
+	if not DocumentManager.tabs_on() or OS.has_feature("web"):
+		return ""
+	for entry: Variant in _read_tabs().get("tabs", []):
+		var said: Dictionary = _as_dict(entry)
+		if bool(said.get("home", false)):
+			var bound: FileBinding = FileBinding.of_said(said.get("disk"))
+			return bound.path if bound != null else ""
+	return ""
+
+
 ## What tabs.json says, or {}.
 func _read_tabs() -> Dictionary:
 	var path: String = TabSession.path(TABS_FILE)
@@ -10060,7 +10077,7 @@ func _load_journal(view: DocView, entry: Dictionary) -> int:
 		# planned there was refused as a write into the wrong document.
 		var by := Builder.Intent.new("", doc.ticket())
 		var landed: Variant = await Builder.on_wait(by, doc.store.restore_journal.bind(text,
-			_as_dict(entry.get("said"))))
+			_as_dict(entry.get("said")), view.disk.path if view.disk != null else ""))
 		placed = landed if landed is int else 0
 	# A file of the person's keeps the name its tab had (the file's, ModelBar
 	# .file_title, or one typed since), never its first line's nor the

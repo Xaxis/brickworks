@@ -89,6 +89,7 @@
         "src/dev/challenge_rules_probe.gd",
         "src/dev/continue_once_probe.gd",
         "src/dev/copyorder_probe.gd",
+        "src/dev/desk_reopen_probe.gd",
         "src/dev/follower_probe.gd",
         "src/dev/gallery_probe.gd",
         "src/dev/gallery_tool_probe.gd",
