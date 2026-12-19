@@ -839,7 +839,7 @@ var _library: PartLibrary
 ## desktop as in a browser; the model's column gives up the room.
 ## Since the frame of fixed zones (studio2, docs/STUDIO_LAYOUT.md) a unit is a
 ## point at every desktop size: its sizes are a window's (app bar 44, tool bar
-## 56, status 28, words 12 and 13). A window under 768 tall (a laptop's 1280 x
+## 40, status 28, words 12 and 13). A window under 768 tall (a laptop's 1280 x
 ## 720, a browser on a 1366 x 768 screen) was drawn at 0.92 so Edit's menu kept
 ## to 63% of it: every word of 12 came out 11 px, the tool bar 51. One over
 ## 1600 x 900 was drawn larger, a 1920 x 1080 one at 1.2: the tool bar 67, the

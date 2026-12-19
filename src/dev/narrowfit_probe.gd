@@ -3,7 +3,7 @@
 ## browser lays it out (Main.scaled_as_web, Room.device_ratio), with a mouse:
 ## every control of the app bar, the tool bar and the status line whole and
 ## inside the window, no control over another, the bars at the layout's 44,
-## 56 and 28 points; and the frame's fold state at each size (StudioFolds),
+## 40 and 28 points; and the frame's fold state at each size (StudioFolds),
 ## so the fold points can be read off the lines.
 ##
 ## startfix found a 933 x 600 browser window at 2x laid out 747 units
@@ -37,7 +37,7 @@ const HEIGHTS: Array[int] = [600, 700, 800]
 ## The narrowest desktop window the frame keeps whole (the brief's floor).
 const FLOOR := Vector2i(760, 560)
 ## The layout's bars, in points (docs/STUDIO_LAYOUT.md, fit_check's ZONES).
-const BARS := {"app bar": 44.0, "tool bar": 56.0, "status": 28.0}
+const BARS := {"app bar": 44.0, "tool bar": 40.0, "status": 28.0}
 
 var _failures: int = 0
 var _main: Node
@@ -295,7 +295,7 @@ func _measure(points: Vector2i, ratio: float) -> void:
 	if not wrong.is_empty():
 		said.append("bars " + ", ".join(wrong))
 	_check(ok, "%s: %.0f units (%.2f a point): %s | %s" % [label, window.size.x, per_point,
-		"every control whole and inside, none over another, the bars 44/56/28" if ok else "; ".join(said),
+		"every control whole and inside, none over another, the bars 44/40/28" if ok else "; ".join(said),
 		_state_words(state)])
 
 

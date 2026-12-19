@@ -1,17 +1,27 @@
 ## The tool bar under the app bar (studio2, 12-07; docs/STUDIO_LAYOUT.md): one
-## fixed row 56 high across the window, never over the model. The tools in
-## the hand's order (Select, Place, Move, Rotate, Hinge, Connect), then what
-## is done to parts (Paint, Clone, Hide, Delete), then what a part snaps to
-## and how far a turn goes; at its right end what is made from the model
-## (Steps, Stability, Booklet, Render). Each is a command of the registry
-## (Commands.TOOLBAR gives its picture), its picture over its word; the tool
-## on is raised with the accent's line under it. Narrower, the words go and the
-## pictures stay, the words in their tooltips, then Snap's and Turn's names, as
-## the frame's one table of folds says (Folds, narrowfit).
+## fixed row 40 high across the window, never over the model. The tools in
+## the hand's order (Select, Place, Wall, Roof, Move, Rotate, Hinge, Connect),
+## then what is done to parts (Paint, Clone, Hide, Delete), then what a part
+## snaps to and how far a turn goes; at its right end what is made from the
+## model (Steps, Stability, Booklet, Render). A thin line between the groups.
+## Each is a command of the registry (Commands.TOOLBAR gives its picture): the
+## tools and the edits a picture alone in a 32 square, as a CAD program's tool
+## bar has them, their name and key in the tooltip ("Select   V") over what the
+## tool does; what is made its picture with its word beside it, on one line,
+## while the width allows. The tool on is raised with the accent's line under
+## it. Narrower, the words go, then Snap's and Turn's names, then the rarely
+## used groups into More, as the frame's one table of folds says (Folds,
+## narrowfit), so nothing is ever cut.
+##
+## The owner, 12-19 (#426): the bar of 56, each tool its picture over its
+## word, "seems too big and takes up a lot of vertical screen space". 16 units
+## more for the model at every window. Where the pointer is a finger the row is
+## 52 and every target 44 ([member finger]); a phone and a tablet have their
+## own dock (PhoneShell) and never this bar.
 ##
 ## It replaced the rail floating down the model's left and the two groups
 ## floating at its foot (studioshell), which the owner called disorganized
-## beside every other CAD program (12-07).
+## beside every other CAD program (12-07): one row, fixed, never a rail.
 extends PanelContainer
 
 const StudioLook := preload("res://src/ui/studio/studio_look.gd")
@@ -22,6 +32,9 @@ const Folds := preload("res://src/ui/studio/folds.gd")
 ## between the second and the last.
 const TOOLS: Array[String] = ["mode_select", "mode_place", "mode_wall", "mode_roof", "mode_move",
 	"mode_rotate", "mode_hinge", "mode_connect"]
+## The tools that go into More first where the bar is short of room (Folds
+## house_tools): a house's walls and roof, which few models need.
+const HOUSE: Array[String] = ["mode_wall", "mode_roof"]
 const EDITS: Array[String] = ["mode_paint", "mode_clone", "mode_hide", "mode_delete"]
 ## Booklet opens the Booklet's page tools beside the model (stepsbar), Print
 ## instructions… among them; it printed at once.
@@ -33,14 +46,25 @@ const SIMPLE_TOOLS: Array[String] = ["rotate_held", "duplicate", "delete", "fit"
 const PICTURES: Dictionary = {"stability": "stability", "booklet_tools": "booklet", "rotate_held": "rotate",
 	"duplicate": "clone",
 	"delete": "delete", "fit": "fit"}
-const TALL := 56.0
-## A tool, its picture over its word: the size scale's 48 (lookrules; it was
-## 46, off the 4-unit grid), 4 above and below it in the bar's 56.
-const TOOL := Vector2(58, 48)
-const TOOL_NARROW := Vector2(40, 48)
-## The narrowest windows' (Folds tools_tight): the picture alone, 36 across.
-const TOOL_TIGHT := Vector2(36, 48)
-var _tight: bool = false
+## The bar: a tool's 32 (the size scale's md, a button's and a picker's
+## height at a desk) with 4 above and below, on the 4-unit grid. It was 56.
+const TALL := 40.0
+## A tool: its picture alone, 20 in a 32 square.
+const TOOL := Vector2(32, 32)
+const PICTURE := 20.0
+## Where a finger points ([member finger]): every target a finger's 44, the
+## row 4 more above and below, the pictures 24.
+const TALL_FINGER := 52.0
+const TOOL_FINGER := Vector2(44, 44)
+const PICTURE_FINGER := 24.0
+## A tool with its word beside its picture (what is made, Simple's few): the
+## room either side of the two, past the face's own.
+const BESIDE_ROOM := 6.0
+## Whether a finger is what points at the bar: a browser whose main pointer
+## is coarse (a touch screen too large for the tablet's layout, Phone), or the
+## touch theme. Decided as the bar is made; a check sets it with [method
+## set_finger].
+var finger: bool = false
 
 var commands: RefCounted
 var shell: Shell
@@ -81,7 +105,8 @@ var simple: bool = false
 func _ready() -> void:
 	name = "ToolBar"
 	StudioLook.dress(self, &"FrameBar")
-	custom_minimum_size = Vector2(0, TALL)
+	finger = _finger_points()
+	custom_minimum_size = Vector2(0, TALL_FINGER if finger else TALL)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	var row := HBoxContainer.new()
 	row.name = "ToolRow"
@@ -121,6 +146,34 @@ func _ready() -> void:
 	_tint()
 
 
+## Whether a finger points here: the touch theme, or a browser's main pointer
+## coarse. A laptop's touch screen has a mouse beside it (fine) and keeps the
+## desk's sizes, as the rest of the frame does.
+static func _finger_points() -> bool:
+	if BwTheme.touch:
+		return true
+	if not OS.has_feature("web"):
+		return false
+	return bool(JavaScriptBridge.eval("matchMedia('(pointer: coarse)').matches", true))
+
+
+## The bar laid out for a finger, or for a mouse: the row's height, every
+## target's and the pictures' (a check's way to the touch sizes on a desk).
+func set_finger(yes: bool) -> void:
+	if finger == yes:
+		return
+	finger = yes
+	custom_minimum_size = Vector2(0, TALL_FINGER if finger else TALL)
+	var tall: float = PICTURE_FINGER if finger else PICTURE
+	for each: Dictionary in [buttons, _simple_buttons]:
+		for command: String in each:
+			(each[command] as BwToolButton).picture = StudioLook.icon(_picture(command), tall, self)
+	if _more != null:
+		_more.picture = StudioLook.icon("more", tall, self)
+	_worded = -1
+	_fit()
+
+
 ## Simple's bar or Full's, in the same place (docs/STUDIO_LAYOUT.md, Simple).
 func set_simple(yes: bool) -> void:
 	simple = yes
@@ -132,8 +185,9 @@ func set_simple(yes: bool) -> void:
 	_fit()
 
 
-## A group of tools, each its picture over its word, into [param into] by
-## command; its holder, added to [param row].
+## A group of tools into [param into] by command, each its picture (and, for
+## what is made and Simple's few, its word beside it); its holder, added to
+## [param row].
 func _group(row: HBoxContainer, names: Array[String], into: Dictionary) -> Control:
 	var group := HBoxContainer.new()
 	group.theme_type_variation = &"ToolGroupRow"
@@ -148,28 +202,51 @@ func _group(row: HBoxContainer, names: Array[String], into: Dictionary) -> Contr
 		FocusGuard.by_keyboard(button)
 		button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		button.custom_minimum_size = TOOL
-		button.picture = StudioLook.icon(_picture(command), 18.0, self)
+		button.custom_minimum_size = TOOL_FINGER if finger else TOOL
+		button.picture = StudioLook.icon(_picture(command), PICTURE_FINGER if finger else PICTURE, self)
 		button.toggle_mode = commands.ticked(command) >= 0
 		button.set_meta("words", commands.label(command))
-		button.tooltip_text = commands.tip(command)
-		# Its words and its key to a screen reader, "Select tool, V", as the
-		# registry's old bar said them: the words it shows, so the Steps
-		# button is said "Steps", never "Timeline" (uxaudit6 #3).
-		var keys: String = commands.key(command)
-		button.accessibility_name = commands.label(command) if keys.is_empty() \
-			else "%s, %s" % [commands.label(command), keys]
-		var simple_one: bool = into == _simple_buttons
-		if command == "mode_rotate":
-			var turn_key: String = commands.key("rotate_held")
-			button.tooltip_text += "\n" + (tr("With a part in hand, it turns that part a quarter, as %s does.")
-				% turn_key if not turn_key.is_empty() else tr("With a part in hand, it turns that part a quarter."))
+		# The dictionary itself, not one equal to it: both start empty.
+		var simple_one: bool = is_same(into, _simple_buttons)
+		# A word helps where the tools are few and what they make is not
+		# a hand's act: beside the picture, on the row's one line.
+		if names == MAKING or simple_one:
+			button.lay = BwToolButton.Lay.BESIDE
+			button.set_meta("beside", true)
+		_tell(button, command)
+		# Told again as the pointer comes onto it, so a key set since in
+		# Settings, Keys is the one its tooltip says.
+		button.mouse_entered.connect(_tell.bind(button, command))
 		button.pressed.connect(_press_command.bind(command, simple_one))
 		group.add_child(button)
 		into[command] = button
 	var holder: MarginContainer = _padded(group)
 	row.add_child(holder)
 	return holder
+
+
+## [param button]'s tooltip, [param command]'s name and its key on the first
+## line as the menus write them ("Select   V"), what it does under them; and the
+## same to a screen reader, "Select, V", as the registry's old bar said them:
+## the words it shows, so the Steps button is said "Steps", never "Timeline"
+## (uxaudit6 #3). Every tool with a key says it.
+func _tell(button: Button, command: String) -> void:
+	var words: String = commands.label(command)
+	var keys: String = commands.key(command)
+	var made: Variant = shell.command(command) if shell != null else null
+	var help: String = tr(str(made.tip)) if made != null else ""
+	if command == "mode_rotate":
+		var turn_key: String = commands.key("rotate_held")
+		help += ("\n" if not help.is_empty() else "") \
+			+ (tr("With a part in hand, it turns that part a quarter, as %s does.") % turn_key
+			if not turn_key.is_empty() else tr("With a part in hand, it turns that part a quarter."))
+	var tip: String = words if keys.is_empty() else "%s   %s" % [words, keys]
+	if not help.is_empty():
+		tip += "\n" + help
+	if button.tooltip_text != tip:
+		button.tooltip_text = tip
+	button.accessibility_name = words if keys.is_empty() else "%s, %s" % [words, keys]
+	button.accessibility_description = help
 
 
 ## [param command] pressed, on the bar or in its More: Simple's own way for
@@ -197,8 +274,8 @@ func _make_more() -> Button:
 	FocusGuard.by_keyboard(button)
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	button.custom_minimum_size = TOOL_TIGHT
-	button.picture = StudioLook.icon("more", 18.0, self)
+	button.custom_minimum_size = TOOL_FINGER if finger else TOOL
+	button.picture = StudioLook.icon("more", PICTURE_FINGER if finger else PICTURE, self)
 	button.tooltip_text = "More tools"
 	button.accessibility_name = "More tools"
 	button.pressed.connect(_open_more)
@@ -206,10 +283,10 @@ func _make_more() -> Button:
 	return button
 
 
-## What folded into More, in the bar's order, under it: Paint, Clone, Hide
-## and Delete; Snap and Turn, each its choices; Steps, Stability, Booklet and
-## Render. Each as the bar has it: greyed where it cannot run, ticked where
-## it is on.
+## What folded into More, in the bar's order, under it: Wall and Roof; Paint,
+## Clone, Hide and Delete; Snap and Turn, each its choices; Steps, Stability,
+## Booklet and Render. Each as the bar has it: greyed where it cannot run,
+## ticked where it is on.
 func _open_more() -> void:
 	if _more_menu == null:
 		_more_menu = PopupMenu.new()
@@ -225,6 +302,10 @@ func _open_more() -> void:
 		child.queue_free()
 	_more_ids.clear()
 	var groups: Array = []
+	# Wall and Roof were taken off the bar with nowhere on it to find them
+	# (their keys and the Tools menu alone): the bar's one overflow holds them.
+	if Folds.on(&"house_tools"):
+		groups.append(HOUSE)
 	if Folds.on(&"edits_more"):
 		groups.append(EDITS)
 	if Folds.on(&"pickers_more"):
@@ -292,11 +373,14 @@ func _hand_full() -> bool:
 		or shell.builder.is_carrying()
 
 
-## A line between groups, the bars' own.
+## A line between groups, the bars' own: thin, and as tall as a picture
+## (20), in the row's middle, not from edge to edge of the bar.
 func _line(row: HBoxContainer) -> Control:
 	var line := VSeparator.new()
 	line.theme_type_variation = &"FrameLineV"
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	line.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	line.custom_minimum_size = Vector2(0, PICTURE)
 	row.add_child(line)
 	return line
 
@@ -364,8 +448,8 @@ func _picker(into: HBoxContainer, kind: String, words: String, picture: String) 
 	pad_right.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(pad_right)
 	row.minimum_size_changed.connect(func() -> void:
-		button.custom_minimum_size = Vector2(row.get_combined_minimum_size().x, BwTokens.CONTROL))
-	button.custom_minimum_size = Vector2(row.get_combined_minimum_size().x, BwTokens.CONTROL)
+		button.custom_minimum_size = Vector2(row.get_combined_minimum_size().x, _target()))
+	button.custom_minimum_size = Vector2(row.get_combined_minimum_size().x, _target())
 	button.pressed.connect(func() -> void: open_picker(kind))
 	into.add_child(button)
 	return button
@@ -460,24 +544,38 @@ func _refit_if_changed() -> void:
 	_fit.call_deferred()
 
 
+## A target's height here: a desk's 32, a finger's 44.
+func _target() -> float:
+	return float(BwTokens.CONTROL_TOUCH if finger else BwTokens.CONTROL)
+
+
 ## The words and the pickers' names as the folds hold now.
 func _apply_folds() -> void:
+	# What is made, and Simple's few: their word beside their picture while
+	# the window is wide (Folds tool_words), its width the two's; the rest a
+	# square, the picture alone. The words again each time: another language
+	# is another width.
 	var worded: int = 0 if Folds.on(&"tool_words") else 1
-	var tight: bool = worded == 0 and Folds.on(&"tools_tight")
-	if worded != _worded or tight != _tight:
-		_worded = worded
-		_tight = tight
-		for each: Dictionary in [buttons, _simple_buttons]:
-			for command: String in each:
-				var button: BwToolButton = each[command]
-				button.word = tr(str(button.get_meta("words", ""))) if worded == 1 else ""
-				button.custom_minimum_size = TOOL if worded == 1 else (TOOL_TIGHT if tight else TOOL_NARROW)
-	# Wall and Roof, in the Tools menu's Tool and by their keys, where the bar
-	# has no room for them (Folds house_tools).
-	var house: bool = not Folds.on(&"house_tools")
-	for command: String in ["mode_wall", "mode_roof"]:
-		if buttons.has(command) and (buttons[command] as Control).visible != house:
-			(buttons[command] as Control).visible = house
+	_worded = worded
+	var square: Vector2 = TOOL_FINGER if finger else TOOL
+	for each: Dictionary in [buttons, _simple_buttons]:
+		for command: String in each:
+			var button: BwToolButton = each[command]
+			var beside: bool = bool(button.get_meta("beside", false)) and worded == 1
+			var word: String = tr(str(button.get_meta("words", ""))) if beside else ""
+			if button.word != word:
+				button.word = word
+			var least: Vector2 = square
+			if beside:
+				least.x = maxf(square.x, ceilf(button.needs().x + 2.0 * BESIDE_ROOM))
+			if button.custom_minimum_size != least:
+				button.custom_minimum_size = least
+	# Wall and Roof into More where the bar has no room for them (Folds
+	# house_tools); the Tools menu's Tool and their keys keep them too.
+	var house_in: bool = Folds.on(&"house_tools")
+	for command: String in HOUSE:
+		if buttons.has(command) and (buttons[command] as Control).visible == house_in:
+			(buttons[command] as Control).visible = not house_in
 	# Under the frame's least width the groups after the tools fold into More,
 	# the making first, then the edits, then Snap and Turn; the six tools stay.
 	var edits_in: bool = Folds.on(&"edits_more")
@@ -489,14 +587,16 @@ func _apply_folds() -> void:
 		_shown(_pickers_group, not pickers_in)
 		_shown(_line_pickers, not pickers_in)
 		_shown(_making_group, not making_in)
-	_shown(_more_holder, not simple and (edits_in or pickers_in or making_in))
+	_shown(_more_holder, not simple and (house_in or edits_in or pickers_in or making_in))
+	if _more != null and _more.custom_minimum_size != square:
+		_more.custom_minimum_size = square
 	# Snap's and Turn's words, their name and their choice: the picture and
 	# the chevron stay, the choice in the tooltip and on the status line.
 	var named: bool = not Folds.on(&"picker_words")
 	for picker: Button in [snap_picker, turn_picker]:
 		if picker == null:
 			continue
-		var changed: bool = false
+		var changed: bool = absf(picker.custom_minimum_size.y - _target()) > 0.5
 		for called: String in ["Name", "Value"]:
 			var label: Label = picker.find_child(called, true, false) as Label
 			if label != null and label.visible != named:
@@ -506,7 +606,7 @@ func _apply_folds() -> void:
 			# At once, not on the row's (deferred) signal: the bar is measured
 			# straight after (Folds.fit).
 			var row: Control = picker.get_child(0) as Control
-			picker.custom_minimum_size = Vector2(row.get_combined_minimum_size().x, BwTokens.CONTROL)
+			picker.custom_minimum_size = Vector2(row.get_combined_minimum_size().x, _target())
 			var value: Label = picker.find_child("Value", true, false) as Label
 			_say(picker, value.text if value != null else "")
 
@@ -582,11 +682,13 @@ func controls_by_name() -> Dictionary:
 	return out
 
 
-## A tool: the theme's FrameTool, its picture over its word (BwToolButton),
-## with the accent's line under it while on.
+## A tool: the theme's FrameTool, its picture (its word beside it for what is
+## made; BwToolButton), with the accent's line under it while on: 2 high, 2
+## in from the raised face's foot, its middle half across.
 class ToolButton extends BwToolButton:
 	func _draw() -> void:
 		super()
 		if toggle_mode and button_pressed:
 			var line: Color = get_theme_color(&"underline", &"FrameTool")
-			draw_rect(Rect2(14.0, size.y - 4.0, maxf(size.x - 28.0, 4.0), 2.0), line)
+			var inset: float = roundf(size.x * 0.25) if word.is_empty() else 8.0
+			draw_rect(Rect2(inset, size.y - 4.0, maxf(size.x - 2.0 * inset, 4.0), 2.0), line)

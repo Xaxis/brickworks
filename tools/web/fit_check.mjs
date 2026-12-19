@@ -25,7 +25,7 @@
 // control of the model tree, the properties or the sub-assembly banner
 // with its centre inside it is a panel over the model. In a laptop's
 // window the model must also keep 60% of the width, and on any desktop the
-// studio's app bar, tool bar and status line keep the layout's 44, 56 and 28
+// studio's app bar, tool bar and status line keep the layout's 44, 40 and 28
 // points (ZONES): a short window's were drawn smaller, its words under 12 px.
 //
 // A page whose app never came up is a failure of its own, said as one: "the
@@ -139,8 +139,9 @@ const ALL = [
 ];
 // The frame's bars and their heights in points (docs/STUDIO_LAYOUT.md), by
 // the names the layout publishes them: the app bar, the tool bar, the status
-// line, each to a point.
-const ZONES = [["menus", 44], ["tool_bar", 56], ["status", 28]];
+// line, each to a point. The tool bar 40 since toolbar (12-19), its tools 32
+// squares; it was 56, a picture over a word.
+const ZONES = [["menus", 44], ["tool_bar", 40], ["status", 28]];
 // Names a build from before they were published says nothing of.
 const RAILS = ["parts_rail", "assistant_rail"];
 // The app bar's and the tool bar's controls by the names the frame publishes
