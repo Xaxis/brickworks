@@ -245,13 +245,14 @@ jobs:
         run: |
           limit() { perl -e 'alarm shift; exec @ARGV' "$@"; }
           data="$HOME/Library/Application Support/Godot/app_userdata/Brickworks"
+          pkill -x Brickworks && sleep 2 || true
           rm -rf "$data"
           /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f /Applications/Brickworks.app
           # The newest window log once a line matching $1 is in it, within $2 s.
           await_line() {
-            local end=$((SECONDS + $2)) log
+            local end=$((SECONDS + $2)) log=''
             while [ $SECONDS -lt $end ]; do
-              log=$(ls -t "$data"/logs/brickworks-*.log 2>/dev/null | head -n 1)
+              log=$(ls -t "$data"/logs/brickworks-*.log 2>/dev/null | head -n 1 || true)
               if [ -n "$log" ] && grep -q -- "$1" "$log"; then echo "$log"; return 0; fi
               sleep 0.5
             done
@@ -321,6 +322,7 @@ jobs:
           $setup = Get-ChildItem "dist/$env:VERSION" -Filter *-setup.exe | Select-Object -First 1
           $folder = Join-Path $env:LOCALAPPDATA 'Programs\Brickworks'
           $data = Join-Path $env:APPDATA 'Godot\app_userdata\Brickworks'
+          Get-Process Brickworks -ErrorAction SilentlyContinue | Stop-Process -Force
           Remove-Item -Recurse -Force $data -ErrorAction SilentlyContinue
           $installer = Start-Process -FilePath $setup.FullName -ArgumentList '/S' -PassThru -Wait
           if ($installer.ExitCode -ne 0) { throw "setup.exe /S exited $($installer.ExitCode)" }
@@ -354,18 +356,19 @@ jobs:
               if ($log -and (Select-String -Path $log.FullName -SimpleMatch $words -Quiet)) { return $log.FullName }
               Start-Sleep -Milliseconds 500
             }
-            if ($log) { Get-Content $log.FullName -Tail 30 }
+            if ($log) { Get-Content $log.FullName -Tail 30 | ForEach-Object { Write-Host $_ } }
             throw "no '$words' in $seconds s"
           }
+          # Said by Write-Host: a function's other output is what it returns.
           function Start-It([string]$which) {
             $began = Get-Date
             $p = Start-Process -FilePath $exe -PassThru
             $log = Await-Line 'start: frame 10 drawn' 600 $p.Id
             $one = (Select-String -Path $log -SimpleMatch 'start: frame 1 drawn' | Select-Object -First 1).Line
             $ten = (Select-String -Path $log -SimpleMatch 'start: frame 10 drawn' | Select-Object -First 1).Line
-            "{0} start: its tenth frame drawn {1:N0} s after it was started; {2}, {3} of its own clock" -f $which, ((Get-Date) - $began).TotalSeconds, $one, $ten
+            Write-Host ("{0} start: its tenth frame drawn {1:N0} s after it was started; {2}, {3} of its own clock" -f $which, ((Get-Date) - $began).TotalSeconds, $one, $ten)
             $place = (Select-String -Path $log -Pattern '^window: ' | Select-Object -First 1).Line
-            "  $place"
+            Write-Host "  $place"
             return @{ process = $p; log = $log; place = $place }
           }
           function Close-It($p) {
