@@ -286,8 +286,14 @@ def test_a_model_nobody_has_built_or_remixed_says_so_once_with_the_way_in() -> N
     builds = re.search(r'<section class="builds"[\s\S]*?<div class="add-build"', page).group(0)
     assert re.findall(r"<p[^>]*>([\s\S]*?)</p>", builds) == ["Nobody has built it yet. Built it? Add a photo of yours."]
     remixes = re.search(r'<section class="tree" id="remixes"[\s\S]*?</section>', page).group(0)
-    assert "Nobody has remixed it yet." in remixes and 'href="/app?copy=SamModel02"' in remixes
+    assert "Nobody has remixed it yet." in remixes and 'data-app="/app?copy=SamModel02"' in remixes
     assert not re.search(r">0 |\b0 (views|likes|remixes|built|builds)\b", page)
+    # Its ways into the studio, the picture's and its acts', are the studio's one address to a crawler,
+    # nofollow, the whole one in data-app until a person points at one (crawlcut, web/theme.js).
+    assert not re.search(r'href="/app\?(?!lang=[a-z]{2}")', page)
+    ways = re.findall(r"<a [^>]*data-app=[^>]*>", page)
+    assert len(ways) >= 4 and all('href="/app" rel="nofollow"' in way for way in ways), ways
+    assert 'id="model-picture" href="/app" rel="nofollow" data-app="/app?view=SamModel02"' in page
 
 
 def test_with_neither_row_the_page_ends_on_the_gallerys_own() -> None:

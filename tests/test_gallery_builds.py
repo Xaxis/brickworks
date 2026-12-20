@@ -593,7 +593,7 @@ console.log(JSON.stringify({ gallery: cardHtml(model, { like: true }), elsewhere
     social = said["gallery"][said["gallery"].index('<div class="social">'):]
     assert re.search(r'data-like="AbCdEfGh12"[^>]*>.*?<span class="n" aria-hidden="true">3</span></button>', social)
     assert social.count('<span class="n') == 1, "only the like's count: none for the comments' and the remixes' 0"
-    assert 'href="/m/AbCdEfGh12#comments"' in social and 'href="/app?copy=AbCdEfGh12"' in social, "each still there"
+    assert 'href="/m/AbCdEfGh12#comments"' in social and 'href="/app" rel="nofollow" data-app="/app?copy=AbCdEfGh12"' in social, "each still there"
     assert 'aria-label="Comments on Cactus"' in social, "a screen reader hears no 0"
     for card in said.values():
         assert not re.search(r'>0<|>0 ', card), "no 0 anywhere on a card"

@@ -312,9 +312,10 @@ try {
         await page.waitForTimeout(1200);
       }
       await page.waitForTimeout(800);
+      // Build it's address is in data-app until a person points at it (crawlcut, web/theme.js).
       const drawn = await page.evaluate(() => [...document.querySelectorAll("article.post.build[data-id]")].map((post) => ({
         id: post.dataset.id, owned: post.dataset.owned ?? null, line: post.querySelector(".post-owned > span")?.textContent || "",
-        build: post.querySelector(".post-go [data-verb=\"build\"]")?.getAttribute("href") || "" })));
+        build: ((a) => a?.dataset.app || a?.getAttribute("href") || "")(post.querySelector(".post-go [data-verb=\"build\"]")) })));
       const marks = await page.evaluate(() => globalThis.__canbuild);
       const wrong = drawn.filter((post) => lineOf.has(post.id) && post.line !== lineOf.get(post.id));
       const lined = drawn.filter((post) => post.line);
@@ -347,7 +348,7 @@ try {
         chip: [...document.querySelectorAll("#chips button")].map((b) => b.textContent),
         cards: [...document.querySelectorAll("#models .model[data-id]")].map((card) => ({ id: card.dataset.id,
           owned: card.dataset.owned || "", line: card.querySelector("small.owned > span")?.textContent || "",
-          build: card.querySelector(":is(.go, .pick-go) [data-verb=\"build\"]")?.getAttribute("href") || "" })) }));
+          build: ((a) => a?.dataset.app || a?.getAttribute("href") || "")(card.querySelector(":is(.go, .pick-go) [data-verb=\"build\"]")) })) }));
       findings.gallery[`${width}-${theme}`] = gallery;
       check(`gallery?can=1: ticked ${gallery.ticked}, offered ${gallery.offered}, chip ${JSON.stringify(gallery.chip)}, `
         + `${gallery.cards.length} cards, each 90% or more with Build it`,

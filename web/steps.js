@@ -149,7 +149,12 @@ function go(n, how = "") {
   els.range.setAttribute("aria-valuetext", say("Step {n} of {steps}", { n: number(step), steps: number(total) }));
   els.prev.disabled = step <= 1;
   els.next.disabled = step >= total;
-  if (data.kind === "model") els.build.href = `${data.app}${data.app.includes("?") ? "&" : "?"}step=${step}`;
+  if (data.kind === "model") {
+    const to = `${data.app}${data.app.includes("?") ? "&" : "?"}step=${step}`;
+    // Where it goes waits in data-app until a person points at it (web/theme.js).
+    if (els.build.hasAttribute("data-app")) els.build.dataset.app = to;
+    else els.build.href = to;
+  }
   if (view) {
     view.toStep(step);
     keepStepPage();

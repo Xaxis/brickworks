@@ -45,7 +45,7 @@
 // Every word in the page's language (web/card.js say: /de/library/set/<n>
 // carries its copy's words), its numbers as the language writes them.
 import { askToSignIn, call, nameFirst, signedIn } from "/account.js";
-import { altCardSaid, appAt, counted, langAt, modelCard, number, pictureOf, say, told } from "/card.js";
+import { altCardSaid, appAt, counted, langAt, modelCard, number, pictureOf, say, studioOf, toStudio, told } from "/card.js";
 import { ago } from "/kit.js";
 import { addToBricklink } from "/buy-parts.js";
 import { start3d } from "/start3d.js";
@@ -114,7 +114,7 @@ async function builtFrom(article) {
       + "once you publish it, it is listed here.");
     const go = document.createElement("a");
     go.className = "cta";
-    go.href = appAt(`new=1&parts=${encodeURIComponent(article.dataset.set)}`);
+    toStudio(go, appAt(`new=1&parts=${encodeURIComponent(article.dataset.set)}`));
     go.dataset.buildFrom = "";
     go.textContent = say("Build something from it");
     empty.append(note, how, go);
@@ -190,7 +190,7 @@ function versionsOf(article, versions, before) {
     if (make) {
       const go = document.createElement("a");
       go.className = "cta";
-      go.href = make.getAttribute("href");
+      toStudio(go, studioOf(make));
       go.dataset.versionEmpty = "";
       go.textContent = say("Make your own version");
       empty.append(go);
@@ -334,8 +334,8 @@ function askForm(at) {
     big.className = "picture set-ask-picture";
     // In the page's language, as every other link into the app here (appAt):
     // a German reader's step opened the app in English (rel-m332's site_lang).
-    big.href = drawn ? appAt(`view=${drawn.model}${step ? `&step=${step}` : ""}`)
-      : appAt(`new=1&library=${encodeURIComponent(library)}&build`);
+    toStudio(big, drawn ? appAt(`view=${drawn.model}${step ? `&step=${step}` : ""}`)
+      : appAt(`new=1&library=${encodeURIComponent(library)}&build`));
     big.dataset.scene = sceneAt(at, step);
     big.setAttribute("aria-label", say("View {name} in 3D", { name: step ? say("Step {step} of LEGO® set {set}", { step: number(step), set })
       : say("LEGO® set {set}", { set }) }));

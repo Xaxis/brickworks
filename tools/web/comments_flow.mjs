@@ -196,7 +196,8 @@ const drawn = (page) => page.evaluate(() => ({
       id: li.id, body: main?.querySelector(":scope > .comment-body")?.textContent || "",
       reply: li.classList.contains("reply"), under: li.parentElement?.closest("li.comment")?.id || "",
       where: (main?.querySelector(":scope > .comment-head .where")?.textContent || "").trim(),
-      step: pill ? pill.textContent : "", to: pill ? pill.getAttribute("href") : "",
+      // The pill's address is in data-app until a person points at it (crawlcut, web/theme.js).
+      step: pill ? pill.textContent : "", to: pill ? pill.dataset.app || pill.getAttribute("href") : "",
       avatar: Boolean(li.querySelector(":scope > .avatar")),
       designer: main?.querySelector(":scope > .comment-head .pill.designer")?.textContent || "",
       links: main?.querySelectorAll(":scope > .comment-body a").length ?? 0,

@@ -120,10 +120,12 @@ const look = () => {
   const versions = document.getElementById("versions");
   const built = document.getElementById("built-from");
   const rect = document.querySelector(".picture")?.getBoundingClientRect();
+  // A studio link's address is in data-app until a person points at it (crawlcut, web/theme.js).
+  const to = (a) => a?.dataset.app || a?.getAttribute("href") || null;
   return {
-    build: document.querySelector("[data-build3d]")?.getAttribute("href") || null,
+    build: to(document.querySelector("[data-build3d]")),
     buildWords: said(document.querySelector("[data-build3d]")),
-    version: document.querySelector("[data-version]")?.getAttribute("href") || null,
+    version: to(document.querySelector("[data-version]")),
     versionWords: said(document.querySelector("[data-version]")),
     count: document.documentElement.dataset.versions ?? null,
     heading: said(versions?.querySelector("h2")),
@@ -135,7 +137,7 @@ const look = () => {
         from: said(card.querySelector("[data-changed-from]")) };
     }),
     empty: said(versions?.querySelector(".built-empty p")),
-    emptyGo: versions?.querySelector("[data-version-empty]")?.getAttribute("href") || null,
+    emptyGo: to(versions?.querySelector("[data-version-empty]")),
     before: Boolean(versions && built && versions.compareDocumentPosition(built) & Node.DOCUMENT_POSITION_FOLLOWING),
     picture: rect ? [Math.round(rect.top), Math.round(rect.height)] : null,
   };

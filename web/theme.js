@@ -103,12 +103,32 @@
     const code = carried();
     if (!code) return;
     for (const link of document.querySelectorAll('a[href^="/app"]')) {
-      const to = new URL(link.href);
-      if (to.pathname !== "/app") continue;
-      to.searchParams.set("lang", code);
-      link.href = to.pathname + to.search + to.hash;
+      for (const name of ["href", "data-app"]) {
+        if (!link.hasAttribute(name)) continue;
+        const to = new URL(link.getAttribute(name), location.href);
+        if (to.pathname !== "/app") continue;
+        to.searchParams.set("lang", code);
+        link.setAttribute(name, to.pathname + to.search + to.hash);
+      }
     }
   };
+  // A link into the studio with a page's own query (?view=<id>,
+  // ?new=1&parts=<set>, ?copy=<id>) is served as the studio's one address,
+  // nofollow, the whole one in data-app (api/_directory.js and web/card.js
+  // studioAttrs): crawlers that take every href opened ~20,600 studios in
+  // 6 hours from set and model pages, 8.5 MB each (crawlcut, 2026-12-20).
+  // It is the whole one the moment a person points at it, focuses it or
+  // presses it, so a click, a middle click, Copy link, a tap, Enter and a
+  // screen reader all get it.
+  const whole = (event) => {
+    const link = event.target instanceof Element ? event.target.closest("a[data-app]") : null;
+    if (!link) return;
+    link.setAttribute("href", link.dataset.app);
+    link.removeAttribute("data-app");
+  };
+  for (const type of ["pointerover", "pointerdown", "focusin", "keydown", "click", "contextmenu"]) {
+    document.addEventListener(type, whole, true);
+  }
   const choose = (code) => {
     if (!CODES.includes(code)) return;
     try {

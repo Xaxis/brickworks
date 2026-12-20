@@ -767,11 +767,14 @@ try {
   const visitor = await visitorContext.newPage();
   listen(visitor, "visitor");
   await visitor.goto(link, { waitUntil: "load", timeout: 120000 });
+  // A studio link's address waits in data-app until a person points at it,
+  // its href the studio's bare one (crawlcut, web/theme.js).
   const onPage = await until(visitor, () => {
     const h1 = document.querySelector("main h1");
-    const go = document.querySelector('.model-page a.picture[href^="/app?view="]');
-    const build = document.querySelector('.model-page .actions a.cta[href^="/app?view="]');
-    return h1 && go && build ? { name: h1.textContent, go: go.getAttribute("href"), build: build.getAttribute("href"),
+    const go = document.querySelector('.model-page a.picture:is([href^="/app?view="],[data-app^="/app?view="])');
+    const build = document.querySelector('.model-page .actions a.cta:is([href^="/app?view="],[data-app^="/app?view="])');
+    const to = (a) => a.dataset.app || a.getAttribute("href");
+    return h1 && go && build ? { name: h1.textContent, go: to(go), build: to(build),
       url: location.href } : null;
   }, "the model's page", 60);
   check(`the link is the model's page: "${onPage.name}", View in 3D (${onPage.go}) and Build it (${onPage.build})`,
@@ -784,7 +787,7 @@ try {
   // Build it: the step player at step 1, in one press. It was the viewer on
   // the finished model, its own Build it, then Start (walk180 W3). Closed,
   // so the viewer that View in 3D opens next is not this build taken up.
-  await visitor.click('.model-page .actions a.cta[href^="/app?view="]');
+  await visitor.click('.model-page .actions a.cta:is([href^="/app?view="],[data-app^="/app?view="])');
   const building = await until(visitor, () => {
     const b = (window.brickworksShare || {}).build || {};
     return b.open && b.page >= 1 ? b : null;

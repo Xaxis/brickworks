@@ -40,7 +40,7 @@
 // (hreflang) and is its own canonical.
 
 import { existsSync, readFileSync } from "node:fs";
-import { LDRAW_FROM, SIZES, SITE_LANGS, STYLES, asText, count, escapeHtml, sayHtml, wordsScript } from "./_directory.js";
+import { LDRAW_FROM, SIZES, SITE_LANGS, STYLES, asText, count, escapeHtml, sayHtml, studioAttrs, wordsScript } from "./_directory.js";
 import { avatarHtml, counted, iconHtml, number, say, themeSaid } from "./_card.js";
 import { SET_SORTS } from "./_library.js";
 import { pagerHtml, pagerLinks } from "./_pager.js";
@@ -581,7 +581,7 @@ export function setPage({ origin, entry, chrome, held = null, inside = [], next 
   const viewer = model ? libraryLink(model) : "";
   // Open its parts in the studio: the page's way in where LDraw modelled no
   // set to build ([kind] "cta"), else an item of More ("").
-  const binHtml = (kind) => `<a${kind ? ` class="${kind}"` : ""} href="${escapeHtml(binLink(entry))}" data-bin `
+  const binHtml = (kind) => `<a${kind ? ` class="${kind}"` : ""} ${studioAttrs(binLink(entry))} data-bin `
     + `title="${asText(say("Open the studio with this set's parts in its parts bin"))}">${asText(say("Open its parts in the studio"))}</a>`;
   const alt = model ? say("LDraw's 3D model of {name}", { name: entry.name })
     : photo ? say("{name}, LEGO® set {set}", { name: entry.name, set: entry.set })
@@ -686,7 +686,7 @@ ${chrome.header}
   <nav class="crumbs" aria-label="${asText(say("Where it is"))}">${crumbs}</nav>
   <div class="top">
     <div class="media">
-    ${viewer ? `<a class="picture" href="${escapeHtml(viewer)}" aria-label="${asText(say("View {name} in 3D", { name: entry.name }))}" `
+    ${viewer ? `<a class="picture" ${studioAttrs(viewer)} aria-label="${asText(say("View {name} in 3D", { name: entry.name }))}" `
       + `data-scene="/library/${escapeHtml(model.id)}/scene.json" data-parts="${Number(model.parts) || 0}">${pictureHtml}</a>`
     : `<div class="picture${photo ? " photo" : ""}">${pictureHtml}</div>`}
     ${pictureFoot}
@@ -697,12 +697,12 @@ ${chrome.header}
         : say("LEGO® set {set}", { set: entry.set }))}</p>
       ${model ? modellerHtml(model, at) : ""}
       <div class="actions">
-        ${model ? `<a class="cta" href="${escapeHtml(libraryLink(model, true))}" data-build3d title="${asText(say("Open LDraw's 3D model of it in Brickworks at its first step, and build it step by step"))}">${asText(say("Build it"))}</a>
+        ${model ? `<a class="cta" ${studioAttrs(libraryLink(model, true))} data-build3d title="${asText(say("Open LDraw's 3D model of it in Brickworks at its first step, and build it step by step"))}">${asText(say("Build it"))}</a>
         <a class="cta ghost" href="${escapeHtml(`${at}/library/${model.id}/steps`)}" data-steps-page title="${asText(say("Follow its steps in 3D on a page of their own: no app to install"))}">${asText(say("Step by step in 3D"))}</a>`
     : entry.lots ? binHtml("cta") : ""}
       </div>
-      ${keepBarHtml(entry, { more: `${model ? `<a href="${escapeHtml(viewer)}" data-version title="${asText(say("Open a copy of it in Brickworks, credited to whoever modelled it: change it, publish it, and it is listed on this page"))}">${asText(say("Make your own version"))}</a>`
-        + (entry.lots ? binHtml("") : "") : ""}${entry.lots ? `<a href="${escapeHtml(designLink(entry, lots))}" data-design hidden title="${asText(say("Open the studio with the assistant on and a brief naming these parts, for your own AI to design with"))}">${asText(say("Design with these parts"))}</a>` : ""}` })}
+      ${keepBarHtml(entry, { more: `${model ? `<a ${studioAttrs(viewer)} data-version title="${asText(say("Open a copy of it in Brickworks, credited to whoever modelled it: change it, publish it, and it is listed on this page"))}">${asText(say("Make your own version"))}</a>`
+        + (entry.lots ? binHtml("") : "") : ""}${entry.lots ? `<a ${studioAttrs(designLink(entry, lots))} data-design hidden title="${asText(say("Open the studio with the assistant on and a brief naming these parts, for your own AI to design with"))}">${asText(say("Design with these parts"))}</a>` : ""}` })}
       ${instructionsHtml(entry)}
       <ul class="facts pills">${facts(entry, model, at)}</ul>
     </div>

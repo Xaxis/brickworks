@@ -43,7 +43,7 @@
 // as the language writes it, and what the server says through told().
 import { askToSignIn, call, signedIn } from "/account.js";
 import { assistantOn } from "/kit.js";
-import { appAt, brokenSaid, challengeInto, challengeSaid, counted, iconHtml, langAt, modelCard, mosaicHtml, number, rulesSaid, say, told } from "/card.js";
+import { appAt, brokenSaid, challengeInto, challengeSaid, counted, iconHtml, langAt, modelCard, mosaicHtml, number, rulesSaid, say, toStudio, told } from "/card.js";
 import { PAGE_SIZE, pageAsked, pager } from "/pager.js";
 import { openShare, saidAct, sheetFor } from "/share-sheet.js";
 import { startTabs } from "/tabs.js";
@@ -1241,7 +1241,7 @@ function turning(card, entry) {
   if (!img) return card;
   const picture = document.createElement("a");
   picture.className = "picture";
-  picture.href = appAt(`view=${entry.id}`);
+  toStudio(picture, appAt(`view=${entry.id}`));
   picture.dataset.scene = `/m/${entry.id}/scene.json`;
   picture.setAttribute("aria-label", say("View {name} in 3D", { name: entry.name }));
   img.replaceWith(picture);

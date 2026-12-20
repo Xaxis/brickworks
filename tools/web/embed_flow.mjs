@@ -208,7 +208,9 @@ try {
         bytes: entries.reduce((sum, r) => sum + r.transferSize, 0) + (nav?.transferSize || 0),
         role: a(".embed a.picture").getAttribute("role"), name: a(".embed a.picture").getAttribute("aria-label"),
         go: a(".embed a.picture .go")?.textContent || "", base: a("base")?.target || "",
-        build: a(".embed-bar a.cta")?.getAttribute("href") || "", page: a(".embed-bar a.words")?.getAttribute("href") || "",
+        // Build it's address is in data-app until a person points at it (crawlcut, web/theme.js).
+        build: a(".embed-bar a.cta")?.dataset.app || a(".embed-bar a.cta")?.getAttribute("href") || "",
+        page: a(".embed-bar a.words")?.getAttribute("href") || "",
         ground: getComputedStyle(document.body).backgroundColor };
     });
     if (theme === "light") {

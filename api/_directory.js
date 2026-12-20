@@ -700,6 +700,9 @@ export function visitorKey(request, id, day = new Date().toISOString().slice(0, 
 export const escapeHtml = (text) => String(text).replace(/[&<>"']/g, (c) => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
+/// A link into the studio, as crawlers never see where it goes (web/card.js).
+export { studioAttrs } from "./_card.js";
+
 /// [text] as a page's description (meta description, og:description): on
 /// one line, and where it is longer than [most], cut after a whole word
 /// with "…", never mid-word as a search result would show it ("The collec").

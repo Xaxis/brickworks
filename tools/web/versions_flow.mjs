@@ -213,13 +213,17 @@ try {
   await shot(visitor, "1_page_says_what_changed.png");
 
   await visitor.goto(`${site}/m/${id}/v/1`, { waitUntil: "load" });
-  const old = await visitor.evaluate(() => ({
-    banner: (document.querySelector(".old-version") || {}).textContent || "",
-    newest: (document.querySelector(".old-version a") || {}).getAttribute?.("href") || "",
-    view: (document.querySelector(".model-page a.picture") || {}).getAttribute?.("href") || "",
-    build: (document.querySelector(".actions a.cta[href$='&build']") || {}).getAttribute?.("href") || "",
-    robots: Boolean(document.querySelector('meta[name="robots"][content="noindex"]')),
-  }));
+  // A studio link's address is in data-app until a person points at it (crawlcut, web/theme.js).
+  const old = await visitor.evaluate(() => {
+    const to = (a) => a?.dataset.app || a?.getAttribute("href") || "";
+    return {
+      banner: (document.querySelector(".old-version") || {}).textContent || "",
+      newest: (document.querySelector(".old-version a") || {}).getAttribute?.("href") || "",
+      view: to(document.querySelector(".model-page a.picture")),
+      build: to(document.querySelector(".actions a.cta:is([href$='&build'],[data-app$='&build'])")),
+      robots: Boolean(document.querySelector('meta[name="robots"][content="noindex"]')),
+    };
+  });
   check(`/m/${id}/v/1 is marked as older: "${old.banner.replace(/\s+/g, " ").trim()}"`,
     /This is version 1 of\s+2/.test(old.banner) && old.newest === `/m/${id}`);
   check(`...its View in 3D (${old.view}) and Build it (${old.build}) are version 1's, and it is kept out of searches`,

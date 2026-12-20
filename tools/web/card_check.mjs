@@ -194,11 +194,14 @@ try {
   // (sitebold, 2026-11-23), Like with its count, its comments and Remix,
   // then its builds; nothing over the picture, no numbers on the designer's
   // line, and no count of none said (feedcards: no remixes yet, no 0).
+  // Remix's copy is in data-app, its href the studio's bare one, nofollow,
+  // so a crawler opens no studio from a card (crawlcut, web/theme.js).
   const [liked] = await drawn([SAMPLES[4][0]], { like: true });
   const social = /<div class="social">[^]*<\/div><\/div><\/article>$/.exec(liked)?.[0] || "";
   check(/<button type="button" class="icon-btn small"[^>]*data-like="CardAbcde5"[^>]*>[^]*<span class="n" aria-hidden="true">97<\/span><\/button>/.test(social)
     && /href="\/m\/CardAbcde5#comments"[^>]*>[^]*<span class="n" aria-hidden="true">3<\/span><\/a>/.test(social)
-    && /href="\/app\?copy=CardAbcde5"[^>]*>(?:(?!<\/a>)[^])*<\/svg><\/a>/.test(social) && /<span class="tally" title="37 built">/.test(social)
+    && /href="\/app" rel="nofollow" data-app="\/app\?copy=CardAbcde5"[^>]*>(?:(?!<\/a>)[^])*<\/svg><\/a>/.test(social)
+    && /<span class="tally" title="37 built">/.test(social)
     && !/<div class="frame">[^]*<button[^]*<\/div><div class="words">/.test(liked) && !/<small class="acts">/.test(liked) && !/>0</.test(liked),
   "a like that is a button: in the row at the card's foot with its comments, Remix and builds; nothing over the picture, no 0");
   const [counted] = await drawn([SAMPLES[0][0]], {});

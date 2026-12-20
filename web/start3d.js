@@ -58,7 +58,7 @@ export function start3d(big, pins = {}) {
     big.after(shell);
     const closed = () => { big.focus({ preventScroll: true }); };
     viewing = import("/viewer3d.js")
-      .then((made) => made.open3d(shell, { ...pins, scene: big.dataset.scene, name, app: big.getAttribute("href"), how,
+      .then((made) => made.open3d(shell, { ...pins, scene: big.dataset.scene, name, app: big.dataset.app || big.getAttribute("href"), how,
         look: big.dataset.scene.startsWith("/library/") ? "corner" : "app", timings: { asked }, closed,
         changes: big.dataset.changes || "", changesOn }))
       .catch(() => {

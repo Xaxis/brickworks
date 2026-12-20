@@ -314,7 +314,7 @@ import {
   Unacceptable, WINDOWS, canBuild, cardOf,
   cleanDescription, cleanKind, cleanLicence, cleanTags, count, escapeHtml, isTechnic, kindLabel,
   LDRAW_FROM, listQuery, looksLikePerson, modelHash, modelledByOf, motionsIn, movesHtml, partFacts,
-  inLanguage, SITE_LANGS, asText, sayHtml, siteChrome, siteWords, summary, testsAsked, visitorKey, wordsScript,
+  inLanguage, SITE_LANGS, asText, sayHtml, siteChrome, siteWords, studioAttrs, summary, testsAsked, visitorKey, wordsScript,
 } from "./_directory.js";
 import { namesTrouble } from "./_names.js";
 import { withoutPrivateLines } from "./_private_lines.js";
@@ -1747,7 +1747,7 @@ ${header}
     + "version {newest}", { newest }))}</a></p>` : ""}
   <div class="top">
     <div class="media">
-    <a class="picture" id="model-picture" href="${escapeHtml(viewer)}" aria-label="${escapeHtml(say("View {name} in 3D", { name: model.name }))}"
+    <a class="picture" id="model-picture" ${studioAttrs(viewer)} aria-label="${escapeHtml(say("View {name} in 3D", { name: model.name }))}"
       data-scene="${sceneAt}/scene.json"${changed?.drawn ? ` data-changes="/m/${id}/changes.json?n=${changed.n}"` : ""} data-parts="${Number(shownModel.parts) || 0}">${picture
       ? `<span class="waiting"><span class="visually-hidden">${asText(say("Loading its picture…"))}</span></span><img ${mainPicture} alt="${escapeHtml(model.name)}" width="1200" height="630" fetchpriority="high" data-own-retry>`
       : `<span class="none">${asText(say("No picture"))}</span>`}<span class="go" aria-hidden="true">${asText(say("View in 3D"))}</span></a>
@@ -1759,10 +1759,10 @@ ${header}
       ${set ? "" : enteredLine(model, at)}
       ${set ? "" : pickNoteHtml(model.picked?.note, { className: "pick-note page-note", lead: `${iconHtml("award")}${escapeHtml(say("This week’s pick"))}` })}
       <div class="actions">
-        ${set ? `<a class="cta" href="${escapeHtml(viewer)}" title="${asText(say("Opens it in the studio in a tab of its own: turn it in 3D, step through its build, change it and save it as yours"))}">${asText(say("Open in the studio"))}</a>
+        ${set ? `<a class="cta" ${studioAttrs(viewer)} title="${asText(say("Opens it in the studio in a tab of its own: turn it in 3D, step through its build, change it and save it as yours"))}">${asText(say("Open in the studio"))}</a>
         ${stepsLink(`${at}/library/${id}/steps`)}`
-    : `<a class="cta" href="${escapeHtml(copyLink)}" data-open-copy title="${asText(say("Copy it into your own models, to change and make yours"))}">${asText(say("Make your own version"))}</a>
-        <a class="cta ghost" href="${escapeHtml(`${viewer}&build`)}" title="${asText(say("Build it with real bricks, one step at a time from step 1: no account needed"))}">${asText(say("Build it"))}</a>
+    : `<a class="cta" ${studioAttrs(copyLink)} data-open-copy title="${asText(say("Copy it into your own models, to change and make yours"))}">${asText(say("Make your own version"))}</a>
+        <a class="cta ghost" ${studioAttrs(`${viewer}&build`)} title="${asText(say("Build it with real bricks, one step at a time from step 1: no account needed"))}">${asText(say("Build it"))}</a>
         ${stepsCounted && stepsCounted.steps > 1 ? stepsLink(`${at}/m/${id}/steps`) : ""}`}
       </div>
       ${set ? "" : claudePanel(origin, id, model)}
@@ -1793,7 +1793,7 @@ ${header}
         + (unlisted ? `<p class="note">${asText(say(listedRemixes.length ? "And {remixes} shared by link, not in the gallery."
           : "{remixes} shared by link, not in the gallery.", { remixes: counted(unlisted, "remix", "remixes") }))}</p>` : "")
       : `<p class="obj-empty none">${sayHtml("Nobody has remixed it yet. {open} to make a copy of your own to change; share that, "
-        + "and it shows here.", { open: `<a href="${escapeHtml(copyLink)}">${asText(say("Open in the studio"))}</a>` })}</p>`}`}
+        + "and it shows here.", { open: `<a ${studioAttrs(copyLink)}>${asText(say("Open in the studio"))}</a>` })}</p>`}`}
   </section>`}
   ${versionsSection(id, versions, version, at, model)}
   </div>
@@ -2283,7 +2283,7 @@ ${scriptWords}${siteChrome().head}
 <body>
 <main class="embed"${blind ? " data-blind" : ""}>
 <div class="media">
-<a class="picture" href="${escapeHtml(viewer)}" rel="noopener" aria-label="${escapeHtml(say("View {name} in 3D", { name: row.name }))}"
+<a class="picture" ${studioAttrs(viewer, "noopener")} aria-label="${escapeHtml(say("View {name} in 3D", { name: row.name }))}"
   data-scene="/m/${id}/scene.json">${clip
     ? `<video src="${escapeHtml(clip.path)}"${poster ? ` poster="${escapeHtml(poster)}"` : ""} muted loop playsinline preload="metadata" disablepictureinpicture aria-hidden="true"></video>`
     : poster ? `<img src="${escapeHtml(poster)}" alt="">` : ""}<span class="go" aria-hidden="true">${asText(say("View in 3D"))}</span></a>
@@ -2291,7 +2291,7 @@ ${clip ? iconButtonHtml({ icon: "pause", name: say("Pause"), small: true, attrs:
 </div>
 ${blind ? "" : `<div class="embed-bar">
   <a class="words" href="${escapeHtml(page)}" rel="noopener"><b>${escapeHtml(row.name)}</b><small>${escapeHtml(describe(row))} · Brickworks</small>${away}</a>
-  <a class="cta small" href="${escapeHtml(`${viewer}&build`)}" rel="noopener" title="${asText(say("Build it with real bricks, one step at a time from step 1: no account needed"))}">${asText(say("Build it"))}${away}</a>
+  <a class="cta small" ${studioAttrs(`${viewer}&build`, "noopener")} title="${asText(say("Build it with real bricks, one step at a time from step 1: no account needed"))}">${asText(say("Build it"))}${away}</a>
 </div>
 `}</main>
 </body>
