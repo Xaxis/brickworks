@@ -473,7 +473,7 @@ async function keepPill(page, label, width, height, layout) {
         return { inside: read(inX, inY), outside: read(inX, outY) };
       }, { data: shot.toString("base64"), inX: box[3] / 2 + 2, inY: 4 + 4, outY: 1 });
       const differs = Math.max(...pixels.inside.map((v, i) => Math.abs(v - pixels.outside[i])));
-      if (differs < 8) wrong.push(`not filled: rgb(${pixels.inside}) inside, rgb(${pixels.outside}) on the bar`);
+      if (differs < 8) wrong.push(`not filled: rgb(${pixels.inside}) inside, rgb(${pixels.outside}) on the bar [${box.map(Math.round)}]`);
       else at.fill = `rgb(${pixels.inside}) on rgb(${pixels.outside})`;
     }
   }
