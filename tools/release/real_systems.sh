@@ -182,7 +182,7 @@ watched=$?
 gh_ run view "$run" -R "$DEST" --log > "$OUT/run.log" 2>&1
 gh_ run download "$run" -R "$DEST" -D "$OUT/artifacts" > /dev/null 2>&1
 gh_ run view "$run" -R "$DEST" --json jobs \
-  --jq '.jobs[] | "  \(if .conclusion == "success" then "ok  " else "FAIL" end)  \(.name): \(.conclusion // .status)"' \
+  --jq '.jobs[] | "  \(if .conclusion == "success" then "ok  " elif .conclusion == "skipped" then "--  " else "FAIL" end)  \(if .conclusion == "skipped" then "the upgrade jobs (no --upgrade-from)" else .name end): \(.conclusion // .status)"' \
   | tee "$OUT/verdicts.txt"
 echo "  the log: $OUT/run.log; pictures: $OUT/artifacts"
 [ $watched -eq 0 ] && grep -q . "$OUT/verdicts.txt" && ! grep -q FAIL "$OUT/verdicts.txt" \
