@@ -504,11 +504,29 @@ that offers each system its own build. The cycle and its cadence are
   (`write_manifest` writes the latest release's systems; a list without
   it, every one before 0.20.0, offers none), and draws every part that
   depends on it, so the page keeps no `data-desktop` words and moves to
-  macOS and Windows with that one file. It tells the device (`detect`:
-  windows, macos with `chip` apple or intel from
-  `userAgentData.getHighEntropyValues(["architecture"])`, linux, linux-arm,
-  chromeos, phone, tablet, an iPad being a Mac with touch points; on
-  `<html data-device data-chip>`). The first screen (`.get`), beside the
+  macOS and Windows with that one file. All of it is drawn before the first
+  paint (dlflash, 2026-12-20: a Linux visitor on a slow line saw Open the
+  studio swap to Download for Linux a round trip later, and every other
+  system's button jump down under the late `#why`): tools/site.py writes
+  the list as of the build into each copy's `<script type="application/json"
+  id="releases-built">` (`tools/offered.py download_page`: offered, the
+  latest release with only the offered systems' files, and in a copy the
+  words download.js says, in its language, as its deferred words.js comes
+  after the paint), and the head runs download.js (render-blocking, beside
+  site.css), whose MutationObserver draws the first screen once `#others` is
+  parsed and the rest once the footer is, at the end of the parser's own
+  task, before any frame (an inline script after `</main>` waited for
+  site.css, and the frame the stylesheet allowed was often painted first);
+  /releases.json is asked after `load` and draws again only for another
+  latest or offered list (a release published since the deploy). Served raw
+  from `web/` (`null` in the tag) it draws the studio first until
+  /releases.json comes, as before. It tells the device at once (`guess`:
+  user agent, platform, touch points: windows, macos, linux, linux-arm from
+  navigator.platform, chromeos, phone, tablet, an iPad being a Mac with
+  touch points; on `<html data-device data-chip>`), and refines it with
+  `userAgentData.getHighEntropyValues(["architecture"])` (`refine`: the
+  Mac's `chip` apple or intel, Linux on Arm), asked from the head so it is
+  usually told before the first frame. The first screen (`.get`), beside the
   studio's picture: the eyebrow `#state` (Free · Linux now · macOS and
   Windows soon), the h1, one lede, then for an offered system one primary
   button, Download for it (`#offer-button`) to its first file (AppImage,
@@ -558,15 +576,22 @@ that offers each system its own build. The cycle and its cadence are
   tools/site.py to see no `data-desktop` or `{{desktop` left in what it built.
 - `download page check`: `tools/web/download_check.mjs` serves `web/` with a
   CSP at least as strict as the site's, each page as tools/site.py builds
-  it for the scenario's list (`tools/offered.py --state=`), and loads the
+  it for the scenario's list (`tools/offered.py --state= --releases=`), with
+  download.js and /releases.json each 700 ms late, and fails a main button
+  (words, address, box) that changes after the first frame it is drawn in,
+  read in a requestAnimationFrame loop from before the page's scripts
+  (dlflash); a fourth list, "published since", builds the page with the
+  committed list and serves every system published, as after a release
+  since the deploy, and the page must end offering it. It loads the
   page as ten browsers through the DevTools protocol (user agent,
   navigator.platform, the client hints and their architecture, or none for
   Safari; touch points): Windows, a Mac with Apple silicon, one with Intel,
   Safari on a Mac, Linux, Linux on Arm, a Chromebook, an iPhone, an iPad
-  (a Mac with touch) and an Android phone. Locally three lists: as
+  (a Mac with touch) and an Android phone. Locally four lists: as
   committed (Linux), all published (the committed latest plus a made-up
   macOS dmg and zip and Windows installer and zip, in the feed; or
-  `--manifest=FILE`), and none offered (Linux, a Mac, Android only). A
+  `--manifest=FILE`), published since (built as committed, served all
+  published) and none offered (the last two Linux, a Mac, Android only). A
   system offered: one primary button, Download for it, to its first file
   (AppImage, dmg, installer), its line "Version X · kind · size" with the
   Mac's chip where told ("for Apple silicon", "for Intel", none from

@@ -17,6 +17,9 @@ its heads, links and dates in the language from its words
 (web/<code>/words.json), the notes as written, in English (lang="en").
 Beside it, changelog.json: the newest releases' heads, for the beta's
 page to say what is new this week (web/beta.js) without the whole page.
+And the download page, in each language, carries the list as of this build
+(tools/offered.py download_page), which it draws itself from before the
+first paint (dlflash).
 And the documentation at /docs is made from docs-site/ (tools/docs_site.py).
 
     tools/site.py --changelog=CODE   the changelog page in CODE's language
@@ -331,6 +334,8 @@ def build(out: Path) -> int:
             # then the page's styles and scripts without their comments (speed6).
             if 'class="foot-years"' in page or "data-desktop=" in page:
                 page = offered.html_for(page, now, rel.as_posix())
+            # And the download page what it draws its first frame from (dlflash).
+            page = offered.download_page(page)
             target.write_bytes(strip_comments.strip_page_styles(page).encode("utf-8"))
         elif strip_comments.strippable(rel.as_posix()):
             target.write_bytes(strip_comments.strip_file(rel.as_posix(), item.read_bytes().decode("utf-8")).encode("utf-8"))

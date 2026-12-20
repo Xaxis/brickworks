@@ -19,6 +19,13 @@
   tools/release.py publish) and draws all of it, so the page moves from
   coming soon to published with that one file, and no edit here: it keeps
   no data-desktop words of its own (tools/offered.py) for that reason.
+  All of it is drawn before the first paint (dlflash, 2026-12-20: a Linux
+  visitor saw Open the studio swap to Download for Linux a round trip
+  later): the build writes the list into #releases-built (tools/offered.py
+  download_page), and web/download.js, run from the head, draws the page
+  from it as the parser reads it, while nothing is painted yet.
+  /releases.json is still asked after the page loads, for a release
+  published since.
   tools/web/coming_soon_check.mjs crawls every page of the site, in each
   language, and fails on an installer offered by any page but this one, or
   by this one for a system the list does not offer.
@@ -72,6 +79,8 @@
 <link rel="manifest" href="/site.webmanifest">
 <link rel="apple-touch-icon" href="/favicon-180.png">
 <meta name="apple-mobile-web-app-title" content="Brickworks">
+<script type="application/json" id="releases-built">null</script>
+<script src="/download.js"></script>
 <link rel="stylesheet" href="/site.css">
 <style>
 /* Three bands, only laid out here (every control is site.css's): the
@@ -375,6 +384,5 @@
 		</div>
 	</div>
 </footer>
-<script src="/download.js" defer></script>
 </body>
 </html>

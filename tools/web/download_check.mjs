@@ -78,7 +78,8 @@ import { launch, allPictures } from "./browser.mjs";
 import { createServer } from "node:http";
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
-import { readFile, mkdir } from "node:fs/promises";
+import { readFile, mkdir, mkdtemp, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { resolve, join, extname } from "node:path";
 import { TYPES } from "./static_server.mjs";
 
@@ -145,9 +146,12 @@ const NAMES = { windows: "Windows", macos: "macOS", linux: "Linux" };
 const FIRST = { linux: "AppImage", macos: "dmg", windows: "installer" };
 let server = null;
 let target = args.url;
-// The list each scenario serves; a page is served as tools/site.py builds it
-// for that list (tools/offered.py: every page's words for what is offered).
+// The list each scenario's pages were built with; a page is served as
+// tools/site.py builds it for that list (tools/offered.py: every page's words
+// for what is offered, and the download page's own copy of it, which it
+// draws its first frame from, dlflash).
 let builtFor = "none";
+const builtList = join(await mkdtemp(join(tmpdir(), "download-check-")), "releases.json");
 const ORDER = ["linux", "macos", "windows"];
 const stateOf = (manifest) => ORDER.filter((s) => (manifest?.offered || []).includes(s)).join(",") || "none";
 // A protected preview lets this check in with the bypass; production ignores
@@ -244,8 +248,8 @@ if (!target) {
     const file = join(root, clean);
     try {
       let body = await readFile(file);
-      if (extname(file) === ".html" && body.includes("data-desktop=")) {
-        body = execFileSync("python3", ["tools/offered.py", `--state=${builtFor}`], { input: body });
+      if (extname(file) === ".html" && (body.includes("data-desktop=") || body.includes('id="releases-built"'))) {
+        body = execFileSync("python3", ["tools/offered.py", `--state=${builtFor}`, `--releases=${builtList}`], { input: body });
       }
       response.writeHead(200, { "Content-Type": TYPES[extname(file)] || "application/octet-stream",
         "Content-Security-Policy": extname(file) === ".html" ? policyFor(body) : CSP, "X-Content-Type-Options": "nosniff",
@@ -339,10 +343,19 @@ function everySystem(list) {
     releases: [{ ...latest, in_feed: true, files: [...latest.files.filter((f) => f.os === "linux"), ...made] },
       ...list.releases.filter((r) => r !== latest)] };
 }
-const scenarios = args.url ? [["as served", null]]
-  : [["as committed", COMMITTED],
-     ["all published", args.manifest ? JSON.parse(await readFile(args.manifest, "utf8")) : everySystem(COMMITTED)],
-     ["none offered", { ...COMMITTED, offered: [] }]];
+// Each: its name, the list /releases.json serves, and the one its pages were
+// built with (the same, but for a release published since the deployment,
+// which the page picks up from /releases.json after its first frame).
+const scenarios = args.url ? [["as served", null, null]]
+  : [["as committed", COMMITTED, COMMITTED],
+     ...[args.manifest ? JSON.parse(await readFile(args.manifest, "utf8")) : everySystem(COMMITTED)]
+       .map((all) => [["all published", all, all], ["published since", all, COMMITTED]]).flat(),
+     ...[{ ...COMMITTED, offered: [] }].map((none) => ["none offered", none, none])];
+// The page's script and its list each come this late (ms) here: the page
+// draws its first frame before either, so its main button is the one it ends
+// with from that frame on (dlflash: on a slow line a Linux visitor saw Open
+// the studio swap to Download for Linux a round trip later).
+const LATE_MS = 700;
 // A system's file, by its name's end.
 const FILE_OF = {
   linux: /\.(?:deb|appimage|rpm)(?:$|[?#])|-linux-[\w.-]*\.(?:zip|tar\.xz)(?:$|[?#])/i,
@@ -355,7 +368,7 @@ const NAMED = {
   windows: /[\w-]+\.(?:msi|exe)\b|-windows-[\w.-]*\.zip\b/i,
 };
 
-for (const [scenario, given] of scenarios) {
+for (const [scenario, given, built] of scenarios) {
   // As served, the deployment's own /releases.json, read as its page reads
   // it: the page is held to what that list offers. Guessed from the page
   // (an AppImage linked, a Download for Linux pressed), a Mac's view, where
@@ -364,26 +377,43 @@ for (const [scenario, given] of scenarios) {
   const manifest = given || await fetch(new URL("/releases.json", target), { headers: bypass, cache: "no-cache" })
     .then((answer) => (answer.ok ? answer.json() : null)).catch(() => null);
   const offered = new Set(manifest ? manifest.offered || [] : []);
-  builtFor = stateOf(manifest);
+  builtFor = stateOf(built || manifest);
+  if (!args.url) await writeFile(builtList, JSON.stringify(built));
   const latest = manifest && (manifest.releases || []).find((r) => r.version === manifest.latest);
   const filesOf = (os) => (latest && offered.has(os) ? (latest.files || []).filter((f) => f.os === os) : []);
   // The systems this release gives a file to, as the page lists them.
   const out = ["windows", "macos", "linux"].filter((os) => filesOf(os).length);
   const tag = scenario.replace(/\s+/g, "-");
   for (const system of SYSTEMS) {
-    if (scenario === "none offered" && !["linux", "mac-apple", "android"].includes(system.label)) continue;
+    if (["none offered", "published since"].includes(scenario)
+      && !["linux", "mac-apple", "android"].includes(system.label)) continue;
     const touch = system.touch || 0;
     const context = await browser.newContext({ viewport: { width: system.width, height: 900 },
       isMobile: !!system.mobile, hasTouch: touch > 0, extraHTTPHeaders: args.url ? bypass : {} });
+    const late = (route) => new Promise((done) => setTimeout(done, LATE_MS)).then(() => route);
     if (given) {
-      await context.route(/\/releases\.json(?:\?|$)/, (route) => route.fulfill({
-        status: 200, contentType: "application/json", body: JSON.stringify(given) }));
+      await context.route(/\/releases\.json(?:\?|$)/, (route) => late(route).then(() => route.fulfill({
+        status: 200, contentType: "application/json", body: JSON.stringify(given) })));
+    } else {
+      await context.route(/\/releases\.json(?:\?|$)/, (route) => late(route).then(() => route.continue()));
     }
+    await context.route(/\/download\.js(?:\?|$)/, (route) => late(route).then(() => route.continue()));
     // Safari and Firefox have no userAgentData; an iPad and a phone have
-    // touch points.
+    // touch points. And the main button (words, address, box) at every frame
+    // from the first, read before any script of the page runs.
     await context.addInitScript(({ hints, touch }) => {
       if (!hints) Object.defineProperty(Navigator.prototype, "userAgentData", { get: () => undefined, configurable: true });
       Object.defineProperty(Navigator.prototype, "maxTouchPoints", { get: () => touch, configurable: true });
+      window.__mainButton = [];
+      const frame = () => {
+        const button = [...document.querySelectorAll("main .offer .actions .cta.big")].find((e) => e.getClientRects().length);
+        const box = button?.getBoundingClientRect();
+        const now = button ? `${button.textContent.replace(/[→\s]+/g, " ").trim()} -> ${button.getAttribute("href")}`
+          + ` at ${[box.x, box.y, box.width, box.height].map(Math.round).join(",")}` : "";
+        if (now && window.__mainButton[window.__mainButton.length - 1] !== now) window.__mainButton.push(now);
+        requestAnimationFrame(frame);
+      };
+      requestAnimationFrame(frame);
     }, { hints: system.hints, touch });
     const page = await context.newPage();
     const cdp = await context.newCDPSession(page);
@@ -409,6 +439,10 @@ for (const [scenario, given] of scenarios) {
       .catch(() => fail("the page never read /releases.json"));
     const seen = await look(page);
     if (seen.heading !== "Brickworks for the desktop") fail(`the heading says "${seen.heading}"`);
+    // The main button from the first frame is the one it ends with, where it
+    // ended (a release published since the build may change it, once).
+    const frames = await page.evaluate(() => window.__mainButton || []);
+    if (frames.length > (built === given ? 1 : 2)) fail(`the main button changed after the first frame: ${frames.join(" | ")}`);
     // Free, then which systems are out and which soon. (innerText: as drawn,
     // in the eyebrow's capitals.)
     const eyebrow = !out.length ? /^Free · Coming soon$/i : out.length === 3 ? /^Free · Windows, macOS and Linux$/i
