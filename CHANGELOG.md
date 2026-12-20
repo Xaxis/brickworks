@@ -13,6 +13,15 @@ whole cycle.
 
 ## [Unreleased]
 
+## [0.20.6] - 2026-12-19
+
+Signed in, each model now syncs on its own, so a save on another computer no
+longer makes a copy of it. An open tab follows its model when it is renamed
+or deleted, here or on another computer, even a tab brought back when the
+app starts. A file you open and never change comes back with no unsaved dot,
+whoever wrote it, and a name may have an apostrophe, an ampersand, commas, !
+and brackets, as in Wizard's Tower.
+
 ## [0.20.5] - 2026-12-17
 
 With the viewer open, a model you double-click now opens in the studio, and
