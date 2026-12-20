@@ -3272,6 +3272,7 @@ async function setPage(response, origin, id, tests = false, lang = "en") {
   const text = await storeFile(entry).catch(() => null);
   const parts = text ? partsOf(entry.file, Buffer.from(text)) : null;
   const next = { by: [], like: setsBeside(await librarySets(libraryOf(tests)), entry), gallery: [] };
+  tagged(response, [PAGE_TAGS.sets]);
   return html(response, 200, speak(() => sharePage(origin, id, setModel(entry, { authors: authorsIn(text), steps: fileSteps(text) }),
     [], null, null, [], next, null, undefined, parts, lang, words)), { cache: tests ? TESTS_CACHE : SET_PAGE_CACHE });
 }
@@ -3389,6 +3390,7 @@ async function stepsAnswer(request, response, origin, kind, id) {
   }
   const step = askedStep(request.query?.step, made.steps);
   const back = kind === "set" ? `/library/${id}` : `/m/${id}`;
+  if (kind === "set") tagged(response, [PAGE_TAGS.sets]);
   return html(response, 200, speak(() => stepsPage({ origin, lang, words, chrome: siteChrome(lang), kind, id, name, by, back, app,
     made, step, styles: STYLES })), { cache: kind === "set" ? (tests ? TESTS_CACHE : SET_PAGE_CACHE) : SHARED_CACHE });
 }
@@ -3492,6 +3494,7 @@ async function catalogSetPage(response, origin, number, lang = "en") {
   const lots = entry.lots ? catalogLots(rows) : null;
   const inside = entry.inside.map(([one, n]) => [catalogSet(one), n]).filter(([one]) => one);
   const next = catalogBeside(catalogue.sets, entry).map((one) => catalogCard(one, by));
+  tagged(response, [PAGE_TAGS.sets]);
   return html(response, 200, inLanguage(lang, words, () => catalogPage({ origin, entry, chrome: siteChrome(lang),
     held: by.get(entry.set.toLowerCase()) || null, inside, next, lots: lots ? lots.lots : [], cardHtml, lang, words })),
   { cache: CATALOG_CACHE });

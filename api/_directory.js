@@ -369,12 +369,16 @@ export function keptFor(request, kept) {
 /// what takes a model, a person or a post down takes its pages with it at
 /// once (forgetPages), not when five minutes and a day of asking again run
 /// out: m-<link> a model's page and picture, a-<account> everything of one
-/// account's, "gallery" the gallery's lists, "talk" Talk's pages.
+/// account's, "gallery" the gallery's lists, "talk" Talk's pages, "sets"
+/// every set's page (/library/set/N, an LDraw set's /library/<id> and its
+/// steps), kept a day or a week, so a change to them all reaches the CDN in
+/// one purge (crawlcut, 2026-12-20).
 export const PAGE_TAGS = {
   model: (id) => `m-${id}`,
   account: (account) => `a-${account}`,
   gallery: "gallery",
   talk: "talk",
+  sets: "sets",
 };
 
 /// [response] filed under [tags] at the CDN (PAGE_TAGS).
