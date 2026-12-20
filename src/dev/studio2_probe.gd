@@ -130,7 +130,7 @@ func _zones(frame: Node) -> void:
 	var status: Control = shell.status
 	var view: Control = _main.get("_over_model")
 	_check("the app bar is 44 high (%.0f)" % bar.size.y, absf(bar.size.y - 44.0) <= 2.0)
-	_check("the tool bar is 56 high, under it (%.0f)" % tool_bar.size.y, absf(tool_bar.size.y - 56.0) <= 1.0
+	_check("the tool bar is 40 high, under it (%.0f)" % tool_bar.size.y, absf(tool_bar.size.y - 40.0) <= 1.0
 		and absf(tool_bar.global_position.y - bar.get_global_rect().end.y) <= 1.0)
 	_check("the status bar is 28 high, at the foot (%.0f)" % status.size.y, absf(status.size.y - 28.0) <= 2.0)
 	_check("the left panel is beside the model (%s, model %s)" % [left.get_global_rect(), view.get_global_rect()],

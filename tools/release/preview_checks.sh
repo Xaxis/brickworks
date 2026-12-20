@@ -75,6 +75,7 @@ declare -A CMD=(
   [signin]="tools/web/signin_flow.mjs --url=$P --out=$S/${TAG}_signin"
   # local only: made_shown_flow.mjs. It runs a local relay against production's functions with throwaway accounts (aiprivate); model_page and gallery carry what a stranger sees.
   # local only: pastereview_flow.mjs. Two tabs of a local web export on a local relay, throwaway accounts (pastereview, appfix).
+  # local only: loadbar_flow.mjs. The loading counter on held lines (Chromium's throttling, a video held back) needs a local serve.py --site of a placed build: a preview's own line is the box's, and each of its loads is a browser start on a slow line (loadbar, the owner's #425).
   # local only: io_again_flow.mjs. A hunt for uxaudit14's one "String formatting error" after an .io opened again at 1024, on a local export; cadfixb_probe's headless line holds the same open to no error in every train.
   # local only: remix_flow.mjs. Every call it makes is answered by design_stand_in.mjs on this machine (remixdiff).
   # local only: mail_fail_flow.mjs. The site's pages and the real api/otp.js served by mail_fail_stand_in.mjs on this machine, Resend made to fail, which a preview cannot (mailcause).
@@ -598,9 +599,12 @@ declare -A CMD=(
   # throwaway account with three of its lots, and its wanted list; Open its
   # parts in Brickworks landing in the app's bin; and the sets' sitemaps.
   [sets_flow]="tools/web/sets_flow.mjs --url=$P --out=$S/${TAG}_sets_flow"
-  # The download page: the desktop app is coming soon (the owner,
-  # 2026-11-07), to Linux, macOS, Windows and a phone alike: Open Brickworks
-  # its one button, no installer, no file, every link answering.
+  # The download page (dlpage, 2026-12-19), read by ten browsers (Windows,
+  # Macs with Apple silicon and Intel, Safari, Linux, Linux on Arm, a
+  # Chromebook, an iPhone, an iPad, Android) against the deployment's own
+  # /releases.json: each offered system's one button its own file, any other
+  # the studio and why, every system's card, no file of a system not
+  # offered, every link answering.
   [download]="tools/web/download_check.mjs --url=$P/download"
   # Every page of the site, in its four languages, and every script each
   # loads: no link, button or script offering an installer, the releases

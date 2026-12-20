@@ -461,8 +461,27 @@ grid step (4) between them, as much room above the picture as below the word,
 snapped to the window's pixels at any density. `tool.picture = icon`,
 `tool.word = "Move"` ("" for the picture alone, in the middle), `tool.lay =
 BwToolButton.Lay.BESIDE` for a rail on its side. Its `text` and `icon` stay
-empty: a check reads `BwToolButton.words_of(button)`. The tool bar, the phone
-dock and its rail, and Simple's More use it, each on the size scale's 48.
+empty: a check reads `BwToolButton.words_of(button)`. The phone dock and its
+rail, and Simple's More use it on the size scale's 48.
+
+**The studio's tool bar** (src/ui/studio/tool_bar.gd; toolbar, 12-19, the owner's
+#426: the bar of 56 "seems too big and takes up a lot of vertical screen space"):
+one fixed row 40 high under the app bar, never a rail and never over the model.
+Every tool and edit a BwToolButton 32 square with its picture (20) alone, as a CAD
+program's tool bar has them; what is made (Steps, Stability, Booklet, Render) and
+Simple's few keep their word BESIDE the picture on the row's one line while the
+window is 1200 or wider. Groups split by a thin line 20 high in the row's middle:
+the hand's tools | what is done to parts | Snap and Turn | what is made. Every
+tooltip's first line is the tool's name and its key as the menus write them
+("Move   Shift+X"), what it does under it, told again as the pointer comes on so a key
+set since is the one said. The tool on is raised with the accent's 2-high line
+under the middle half of it. Narrower, the folds' table (src/ui/studio/folds.gd)
+takes the words, the pickers' names, then Wall and Roof (720), then the groups
+into More, the bar's one overflow menu at its right end, before anything is cut.
+Where a finger points (the touch theme, or a browser whose main pointer is
+coarse outside the phone's layout) the row is 52 and every target 44: a phone
+and a tablet have the dock (PhoneShell), never this bar. The model's room is 16
+taller at every desktop window. toolbar_probe holds all of it.
 
 **BwSplit** (ui/components/bw_split.gd; splitpanel, 12-09): a panel's two
 stacked regions and the one handle between them. See "Splits" below.

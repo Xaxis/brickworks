@@ -467,6 +467,7 @@
         "src/dev/subexport_probe.gd",
         "src/dev/svg_text_probe.gd",
         "src/dev/sweepdiff_probe.gd",
+        "src/dev/toolbar_probe.gd",
         "src/dev/toolcolumn_probe.gd",
         "src/dev/toolslot_probe.gd",
         "src/dev/turnframe_probe.gd",
@@ -978,6 +979,7 @@
         "src/dev/sweepdiff_probe.gd",
         "src/dev/timeline_drawn_probe.gd",
         "src/dev/togethersafe_probe.gd",
+        "src/dev/toolbar_probe.gd",
         "src/dev/toolcolumn_probe.gd",
         "src/dev/toolslot_probe.gd",
         "src/dev/turnframe_probe.gd",
@@ -3602,6 +3604,14 @@
       "entry": "src/dev/liveguard_probe.gd",
       "reach": "tools/probe.sh liveguard_probe   (a probe's run with no BRICKWORKS_API asks Deployment.REFUSED, http://127.0.0.1:9, never brickworks.diy, said once; the account question and a code's ask sent there go nowhere; the person's app, the project's main loop on src/dev/liveguard_app.tscn, asks brickworks.diy and says nothing; the same app started from a Claude Code session, and a script's run, refused; BRICKWORKS_ALLOW_LIVE=1 lets a script's run ask it)",
       "area": "release",
+      "tests": []
+    },
+    {
+      "id": "cli:loading counter browser flow",
+      "kind": "cli",
+      "entry": "tools/web/loadbar_flow.mjs",
+      "reach": "heavy node tools/web/loadbar_flow.mjs --url=http://127.0.0.1:PORT [--profiles=starlink,slow,cable] [--cases=cold,warm,sw,starved] [--windows=desk,phone] [--frames] [--label=L] [--out=DIR]   (against serve.py DIR PORT --compressed --cached --site web --app /b/<sha>/index.html of a place_build.py folder; each load on a held line reads #laid against time, window.brickworksBar's onProgress calls and where the total came from, the engine's files and the mark's video by CDP; FAIL when the count showed no part before the screen lifted, went back, or read every part before it lifted; starved holds the video until the end; --frames pictures 25/50/75% on the slow phone's cold load)",
+      "area": "web",
       "tests": []
     },
     {
@@ -7005,6 +7015,7 @@
         "src/dev/themefaces_probe.gd",
         "src/dev/timelinefit_probe.gd",
         "src/dev/timelinemore_probe.gd",
+        "src/dev/toolbar_probe.gd",
         "src/dev/toolslot_probe.gd",
         "src/dev/topbar_probe.gd",
         "src/dev/tree_rows_probe.gd",
@@ -8482,6 +8493,7 @@
         "src/dev/subexport_probe.gd",
         "src/dev/svg_text_probe.gd",
         "src/dev/sweepdiff_probe.gd",
+        "src/dev/toolbar_probe.gd",
         "src/dev/toolcolumn_probe.gd",
         "src/dev/toolslot_probe.gd",
         "src/dev/turnframe_probe.gd",
@@ -10668,6 +10680,7 @@
         "src/dev/together_pins_probe.gd",
         "src/dev/together_presence_probe.gd",
         "src/dev/tool_fold_probe.gd",
+        "src/dev/toolbar_probe.gd",
         "src/dev/toolcolumn_probe.gd",
         "src/dev/toolcolumn_settle_probe.gd",
         "src/dev/toolslot_probe.gd",
@@ -10891,6 +10904,7 @@
       "area": "web",
       "tests": [
         "src/dev/updater_probe.gd",
+        "tests/test_coming_soon.py",
         "tests/test_desktop_claims.py",
         "tests/test_insights.py",
         "tests/test_release.py",
@@ -13928,6 +13942,7 @@
         "tests/test_commands.py",
         "src/dev/command_parity_probe.gd",
         "src/dev/radial_menu_probe.gd",
+        "src/dev/toolbar_probe.gd",
         "tests/test_docs_site.py",
         "tests/test_part_sheet_order.py"
       ]
@@ -15221,6 +15236,7 @@
       "reach": "godot --path .  (Snap and Turn on the toolbar; then place, nudge with the arrows, R)",
       "area": "building",
       "tests": [
+        "src/dev/toolbar_probe.gd",
         "src/dev/a11y_tree_probe.gd",
         "src/dev/app_theme_probe.gd",
         "src/dev/command_parity_probe.gd",
@@ -16525,6 +16541,7 @@
         "src/dev/stepnames_probe.gd",
         "src/dev/stepsbar_probe.gd",
         "src/dev/studio2_probe.gd",
+        "src/dev/toolbar_probe.gd",
         "src/dev/toolcolumn_probe.gd",
         "src/dev/uxfixm_keys_probe.gd",
         "src/dev/walkfix_probe.gd",

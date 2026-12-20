@@ -1,37 +1,48 @@
-// Does the download page offer Linux its build, and tell a Mac, Windows and a
-// phone theirs is coming, under the site's rules?
+// Does the download page offer each computer its own system's build where a
+// release offers it, and say why not where it does not, under the site's
+// rules?
 //
 //   node tools/web/download_check.mjs                     web/ as it is
-//   node tools/web/download_check.mjs --manifest=FILE     ...with FILE as /releases.json
+//   node tools/web/download_check.mjs --manifest=FILE     ...with FILE as /releases.json too
 //   node tools/web/download_check.mjs --url=https://brickworks.diy/download
 //   VERCEL_BYPASS=… node tools/web/download_check.mjs --url=<a preview>/download
-//   --shots=DIR                                           each system's page at its width and at 390 px
+//   --shots=DIR                                           each system's page at its width and at 390 px,
+//                                                         light and dark
 //   --width=N                                             a computer's width (default 1280)
 //   --port=N                                              serve web/ on N (default: any free)
 //
-// The owner, 2026-12-13: Linux now, macOS and Windows once they are signed
-// (coming soon for all three from 2026-11-07). /releases.json says which
-// systems are offered ("offered", tools/release.py publish). Locally the
-// page is read twice: with a list that offers Linux (a made-up 0.20.0 of
-// three Linux files, or --manifest's), and with web/releases.json as
-// committed ("as committed": it offered none until 0.20.0 was published, and
-// Linux since, the latest release's own lines under New in, a test's to keep:
-// tests/test_download_highlights.py). On a deployment, with what it serves:
-// its own /releases.json says what is offered, and the page is held to it.
+// The owner, 2026-12-13: Linux now, macOS and Windows once they are signed;
+// 12-19 (dlpage): the page redesigned, its main button the visitor's own
+// system's. /releases.json says which systems are offered ("offered",
+// tools/release.py publish), and the page follows it with no edit of its
+// own. Locally the page is read three ways: with web/releases.json as
+// committed (Linux alone since 0.20.0, the latest release's own lines under
+// New in, a test's to keep: tests/test_download_highlights.py); with every
+// system published (the committed latest with a made-up macOS disk image
+// and zip and a Windows installer and zip, or --manifest's list); and with
+// none offered (before 0.20.0). On a deployment, with what it serves: its
+// own /releases.json says what is offered, and the page is held to it.
 //
-// Where Linux is offered, Linux at 1280 px has one primary button, Download
-// for Linux, to the list's AppImage, with its version and size; the .deb and
-// the tar.xz, how to start each, and every file's checksum folded under it.
-// A Mac, Windows and an Android phone have one primary button, Open the
-// studio, into the app (/app); the Mac and Windows are told theirs is coming
-// signed, and every one of them sees Linux a click away. Nowhere a macOS or
-// Windows file, a button for either, or a word past 150 before anything is
-// opened. Where none is offered, every system's one primary button is Open
-// the studio and no file is named. Nothing past the edge at the system's
-// width or at 390 px, no error in the console, and every link on the page
-// answers (a made-up file's address only on a deployment).
+// Ten browsers: Windows, a Mac with Apple silicon, one with Intel, Safari on
+// a Mac (which says neither), Linux, Linux on Arm, a Chromebook, an iPhone,
+// an iPad (which says it is a Mac, with a touch screen) and an Android phone.
+// A computer whose system is offered has one primary button, Download for
+// it, to its first file (AppImage, disk image, installer), with its version,
+// kind and size, the Mac's chip where the browser told it ("for Apple
+// silicon", "for Intel": one universal disk image serves both), and a way
+// to the other files and systems; how to start each and every file's
+// checksum folded under them. Any other has one primary button, Open the
+// studio, into the app (/app), and a line saying why: its system coming
+// soon, signed (a Mac, Windows); the desktop app being for computers (a
+// phone, a tablet); none for ChromeOS, none for Arm. Every one sees every
+// system's card, its own marked This computer: an offered one with each of
+// its files, any other Coming soon and no file. Nowhere a file of a system
+// not offered, a button for one, or a word past 150 before anything is
+// opened. Nothing past the edge at the system's width or at 390 px, no error
+// in the console, and every link on the page answers (a made-up file's
+// address only on a deployment).
 // tools/web/coming_soon_check.mjs holds every other page, in every language,
-// to offering no installer, and this one to offering none but Linux's.
+// to offering no installer, and this one to offering none but the list's.
 //
 // Locally the page is served with a content security policy at least as
 // strict as the one tools/deploy.sh sends: scripts and connections to the
@@ -95,18 +106,43 @@ const policyFor = (page) => {
 
 const CHROME = "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0";
 const brands = [{ brand: "Chromium", version: "130" }, { brand: "Not?A_Brand", version: "99" }];
-// A computer's window (--width=1440 for a wider look); a phone is 390.
+const SAFARI = "AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2";
+// A computer's window (--width=1440 for a wider look); a phone is 390, a tablet 820.
 const WIDE = Number(args.width) || 1280;
+// Each browser: what it says (the user agent, navigator.platform, the client
+// hints and their architecture, or none: Safari has no userAgentData), its
+// touch points, the system it is offered where that is out ("" for none),
+// and else what its line says.
 const SYSTEMS = [
-  { label: "linux", width: WIDE, ua: `Mozilla/5.0 (X11; Linux x86_64) ${CHROME} Safari/537.36`,
-    platform: "Linux x86_64", hints: { platform: "Linux", mobile: false }, want: "linux" },
-  { label: "macos", width: WIDE, ua: `Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) ${CHROME} Safari/537.36`,
-    platform: "MacIntel", hints: { platform: "macOS", mobile: false }, want: "macos" },
   { label: "windows", width: WIDE, ua: `Mozilla/5.0 (Windows NT 10.0; Win64; x64) ${CHROME} Safari/537.36`,
-    platform: "Win32", hints: { platform: "Windows", mobile: false }, want: "windows" },
-  { label: "phone", width: 390, ua: `Mozilla/5.0 (Linux; Android 14; Pixel 8) ${CHROME} Mobile Safari/537.36`,
-    platform: "Linux armv8l", hints: { platform: "Android", mobile: true }, want: "" },
+    platform: "Win32", hints: { platform: "Windows", mobile: false }, arch: "x86", system: "windows" },
+  { label: "mac-apple", width: WIDE, ua: `Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) ${CHROME} Safari/537.36`,
+    platform: "MacIntel", hints: { platform: "macOS", mobile: false }, arch: "arm", system: "macos", chip: "for Apple silicon",
+    soon: /For your Mac with Apple silicon, it is coming soon, signed/ },
+  { label: "mac-intel", width: WIDE, ua: `Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) ${CHROME} Safari/537.36`,
+    platform: "MacIntel", hints: { platform: "macOS", mobile: false }, arch: "x86", system: "macos", chip: "for Intel",
+    soon: /For your Mac with Intel, it is coming soon, signed/ },
+  { label: "mac-safari", width: WIDE, ua: `Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) ${SAFARI} Safari/605.1.15`,
+    platform: "MacIntel", hints: null, system: "macos", chip: "", soon: /For macOS, it is coming soon, signed/ },
+  { label: "linux", width: WIDE, ua: `Mozilla/5.0 (X11; Linux x86_64) ${CHROME} Safari/537.36`,
+    platform: "Linux x86_64", hints: { platform: "Linux", mobile: false }, arch: "x86", system: "linux" },
+  { label: "linux-arm", width: WIDE, ua: `Mozilla/5.0 (X11; Linux x86_64) ${CHROME} Safari/537.36`,
+    platform: "Linux aarch64", hints: { platform: "Linux", mobile: false }, arch: "arm", system: "", card: "",
+    why: /for Intel and AMD, not Arm/ },
+  { label: "chromeos", width: WIDE, ua: `Mozilla/5.0 (X11; CrOS x86_64 16002.44.0) ${CHROME} Safari/537.36`,
+    platform: "Linux x86_64", hints: { platform: "Chrome OS", mobile: false }, arch: "x86", system: "", card: "",
+    why: /no desktop app for ChromeOS/ },
+  { label: "iphone", width: 390, ua: `Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) ${SAFARI} Mobile/15E148 Safari/604.1`,
+    platform: "iPhone", hints: null, touch: 5, mobile: true, system: "", card: "", why: /for computers\. On this phone/ },
+  { label: "ipad", width: 820, ua: `Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) ${SAFARI} Safari/605.1.15`,
+    platform: "MacIntel", hints: null, touch: 5, system: "", card: "", why: /for computers\. On this tablet/ },
+  { label: "android", width: 390, ua: `Mozilla/5.0 (Linux; Android 14; Pixel 8) ${CHROME} Mobile Safari/537.36`,
+    platform: "Linux armv8l", hints: { platform: "Android", mobile: true }, arch: "arm", touch: 5, mobile: true,
+    system: "", card: "", why: /for computers\. On this phone/ },
 ];
+const NAMES = { windows: "Windows", macos: "macOS", linux: "Linux" };
+// Each system's first file, the one its button gives.
+const FIRST = { linux: "AppImage", macos: "dmg", windows: "installer" };
 let server = null;
 let target = args.url;
 // The list each scenario serves; a page is served as tools/site.py builds it
@@ -229,9 +265,6 @@ const browser = await launch({ quiet: true, signedOut: true });  // a page of th
 const problems = [];
 if (args.shots) await mkdir(args.shots, { recursive: true });
 const links = new Set();
-// What offers an installer: a file a system installs from, by its name's end,
-// or the releases repository's releases (tools/web/coming_soon_check.mjs).
-const INSTALLER = /\.(?:dmg|deb|msi|exe|appimage|pkg|rpm)(?:$|[?#])|-(?:linux|macos|windows)-[\w.-]*\.(?:zip|tar\.xz)(?:$|[?#])/i;
 
 // A console error as said, and for a resource that failed, its address: "a status
 // of 404" alone named nothing to fix (polishC).
@@ -245,6 +278,7 @@ const look = (page) => page.evaluate(() => {
   const shown = (e) => !!e && !e.hidden && e.getClientRects().length > 0;
   const main = document.querySelector("main");
   const ctas = [...main.querySelectorAll("a.cta, button.cta")].filter(shown);
+  const said = (e) => (e && shown(e) ? e.innerText.replace(/\s+/g, " ").trim() : "");
   return {
     heading: main.querySelector("h1")?.textContent.replace(/\s+/g, " ").trim() || "",
     eyebrow: main.querySelector(".eyebrow")?.innerText.replace(/\s+/g, " ").trim() || "",
@@ -255,6 +289,17 @@ const look = (page) => page.evaluate(() => {
       text: e.textContent.replace(/\s+/g, " ").trim() })),
     text: main.innerText,
     words: main.innerText.split(/\s+/).filter(Boolean).length,
+    // The first screen's line under the button, and why there is none.
+    meta: said(document.getElementById("offer-meta")),
+    why: said(document.getElementById("why")),
+    others: [...document.querySelectorAll("#others a")].filter(shown).map((a) => a.getAttribute("href")),
+    // Every system's card: marked as this computer or not, its files, Coming soon.
+    cards: Object.fromEntries([...main.querySelectorAll(".platform")].map((card) => [card.dataset.os, {
+      here: shown(card.querySelector("[data-here]")),
+      files: [...card.querySelectorAll("[data-files] a")].filter(shown).map((a) => a.getAttribute("href")),
+      soon: shown(card.querySelector("[data-soon]")),
+      needs: said(card.querySelector("[data-needs]")),
+    }])),
     // The fold for people who have the app (uxaudit14 #8): its line, and the words it holds when opened.
     had: { shown: shown(document.getElementById("had")),
       line: document.querySelector("#had summary")?.textContent.trim() || "",
@@ -274,22 +319,41 @@ const fits = (page) => page.evaluate(() => {
 });
 const hrefs = (page) => page.evaluate(() => [...document.querySelectorAll("main a[href]")].map((a) => a.href));
 
-// A release of Linux alone, as tools/release.py publish --systems=linux
-// writes it: what the page is read with locally unless --manifest names one.
-const PINNED = "https://github.com/Xaxis/brickworks-releases/releases/download/v0.20.0/";
-const LINUX_ONLY = { latest: "0.20.0", offered: ["linux"], releases: [{
-  version: "0.20.0", tag: "v0.20.0", date: "2026-12-13",
-  page: "https://github.com/Xaxis/brickworks-releases/releases/tag/v0.20.0",
-  summary: "Five weeks of the studio, now on Linux.", in_feed: false,
-  files: [["AppImage", "linux-x86_64.AppImage", 623324088], ["deb", "linux-amd64.deb", 472825444],
-    ["tar.xz", "linux-x86_64.tar.xz", 472822276]].map(([kind, end, size], n) => ({
-    os: "linux", arch: "x86_64", kind, name: `Brickworks-0.20.0-${end}`, size, sha256: String(n + 1).repeat(64),
-    url: `${PINNED}Brickworks-0.20.0-${end}`, unpacked: 1606869446, glibc: "2.28" })) }] };
+// The list as committed; with every system published, as tools/release.py
+// publish writes a release for all three (in the feed, with a macOS disk
+// image and zip and a Windows installer and zip beside Linux's three, shaped
+// as 0.19.0's were); and with none offered, as before 0.20.0.
+const COMMITTED = JSON.parse(await readFile(join(resolve("web"), "releases.json"), "utf8"));
+function everySystem(list) {
+  const latest = list.releases.find((r) => r.version === list.latest);
+  const v = latest.version;
+  const at = `https://github.com/Xaxis/brickworks-releases/releases/download/v${v}/`;
+  const made = [["macos", "universal", "dmg", `macos-universal.dmg`, 765600904],
+    ["macos", "universal", "zip", `macos-universal.zip`, 787992574],
+    ["windows", "x86_64", "installer", `windows-x86_64-setup.exe`, 406686545],
+    ["windows", "x86_64", "zip", `windows-x86_64.zip`, 766307323]].map(([os, arch, kind, end, size], n) => ({
+    os, arch, kind, name: `Brickworks-${v}-${end}`, size, sha256: String(n + 5).repeat(64), url: `${at}Brickworks-${v}-${end}`,
+    unpacked: 1652379648, ...(os === "macos" ? { min_macos: { x86_64: "10.13", arm64: "11.0" }, signed: "developer-id", notarized: true }
+      : { signed: true }) }));
+  return { ...list, offered: ["linux", "macos", "windows"],
+    releases: [{ ...latest, in_feed: true, files: [...latest.files.filter((f) => f.os === "linux"), ...made] },
+      ...list.releases.filter((r) => r !== latest)] };
+}
 const scenarios = args.url ? [["as served", null]]
-  : [["Linux offered", args.manifest ? JSON.parse(await readFile(args.manifest, "utf8")) : LINUX_ONLY],
-     ["as committed", JSON.parse(await readFile(join(resolve("web"), "releases.json"), "utf8"))]];
-// A macOS or Windows file, by its name's end.
-const OTHERS = /\.(?:dmg|msi|exe|pkg)(?:$|[?#])|-(?:macos|windows)-[\w.-]*\.(?:zip|tar\.xz)(?:$|[?#])/i;
+  : [["as committed", COMMITTED],
+     ["all published", args.manifest ? JSON.parse(await readFile(args.manifest, "utf8")) : everySystem(COMMITTED)],
+     ["none offered", { ...COMMITTED, offered: [] }]];
+// A system's file, by its name's end.
+const FILE_OF = {
+  linux: /\.(?:deb|appimage|rpm)(?:$|[?#])|-linux-[\w.-]*\.(?:zip|tar\.xz)(?:$|[?#])/i,
+  macos: /\.(?:dmg|pkg)(?:$|[?#])|-macos-[\w.-]*\.(?:zip|tar\.xz)(?:$|[?#])/i,
+  windows: /\.(?:msi|exe)(?:$|[?#])|-windows-[\w.-]*\.(?:zip|tar\.xz)(?:$|[?#])/i,
+};
+const NAMED = {
+  linux: /[\w-]+\.(?:deb|AppImage|tar\.xz)\b/i,
+  macos: /[\w-]+\.dmg\b|-macos-[\w.-]*\.zip\b/i,
+  windows: /[\w-]+\.(?:msi|exe)\b|-windows-[\w.-]*\.zip\b/i,
+};
 
 for (const [scenario, given] of scenarios) {
   // As served, the deployment's own /releases.json, read as its page reads
@@ -302,21 +366,31 @@ for (const [scenario, given] of scenarios) {
   const offered = new Set(manifest ? manifest.offered || [] : []);
   builtFor = stateOf(manifest);
   const latest = manifest && (manifest.releases || []).find((r) => r.version === manifest.latest);
-  const appImage = latest && (latest.files || []).find((f) => f.os === "linux" && f.kind === "AppImage");
+  const filesOf = (os) => (latest && offered.has(os) ? (latest.files || []).filter((f) => f.os === os) : []);
+  // The systems this release gives a file to, as the page lists them.
+  const out = ["windows", "macos", "linux"].filter((os) => filesOf(os).length);
+  const tag = scenario.replace(/\s+/g, "-");
   for (const system of SYSTEMS) {
-    if (scenario === "as committed" && !["linux", "macos"].includes(system.label)) continue;
+    if (scenario === "none offered" && !["linux", "mac-apple", "android"].includes(system.label)) continue;
+    const touch = system.touch || 0;
     const context = await browser.newContext({ viewport: { width: system.width, height: 900 },
-      extraHTTPHeaders: args.url ? bypass : {} });
+      isMobile: !!system.mobile, hasTouch: touch > 0, extraHTTPHeaders: args.url ? bypass : {} });
     if (given) {
       await context.route(/\/releases\.json(?:\?|$)/, (route) => route.fulfill({
         status: 200, contentType: "application/json", body: JSON.stringify(given) }));
     }
+    // Safari and Firefox have no userAgentData; an iPad and a phone have
+    // touch points.
+    await context.addInitScript(({ hints, touch }) => {
+      if (!hints) Object.defineProperty(Navigator.prototype, "userAgentData", { get: () => undefined, configurable: true });
+      Object.defineProperty(Navigator.prototype, "maxTouchPoints", { get: () => touch, configurable: true });
+    }, { hints: system.hints, touch });
     const page = await context.newPage();
     const cdp = await context.newCDPSession(page);
     await cdp.send("Emulation.setUserAgentOverride", {
       userAgent: system.ua, platform: system.platform,
-      userAgentMetadata: { brands, fullVersion: "130.0.0.0", platformVersion: "", architecture: "x86",
-        model: "", ...system.hints } });
+      ...(system.hints ? { userAgentMetadata: { brands, fullVersion: "130.0.0.0", platformVersion: "", architecture: system.arch || "x86",
+        bitness: "64", model: "", ...system.hints } } : {}) });
     const said = [];
     const asked = [];
     page.on("console", (m) => { if (m.type() === "error") said.push(errorSaid(m)); });
@@ -330,23 +404,30 @@ for (const [scenario, given] of scenarios) {
       continue;
     }
     await page.waitForLoadState("networkidle", { timeout: 5000 }).catch(() => {});
+    // Drawn once the list has been read: the eyebrow says more than Free.
+    await page.waitForFunction(() => /·/.test(document.getElementById("state")?.textContent || ""), null, { timeout: 10000 })
+      .catch(() => fail("the page never read /releases.json"));
     const seen = await look(page);
-    const linuxOffered = offered.has("linux");
     if (seen.heading !== "Brickworks for the desktop") fail(`the heading says "${seen.heading}"`);
-    // The page's own words, built from the same list (tools/offered.py): as
-    // served too, where the deployment's list and its pages must agree.
-    // (innerText: as drawn, in the eyebrow's capitals.)
-    if (linuxOffered !== /^Linux now/i.test(seen.eyebrow) || linuxOffered === /Coming soon/i.test(seen.eyebrow)) {
-      fail(`the eyebrow says "${seen.eyebrow}" while Linux is ${linuxOffered ? "" : "not "}offered`);
-    }
-    const own = system.label === "linux" && linuxOffered;
+    // Free, then which systems are out and which soon. (innerText: as drawn,
+    // in the eyebrow's capitals.)
+    const eyebrow = !out.length ? /^Free · Coming soon$/i : out.length === 3 ? /^Free · Windows, macOS and Linux$/i
+      : new RegExp(`^Free · ${out.map((os) => NAMES[os]).join(" and ")} now · .* soon$`, "i");
+    if (!eyebrow.test(seen.eyebrow)) fail(`the eyebrow says "${seen.eyebrow}" while ${out.join(", ") || "none"} is offered`);
+    const own = out.includes(system.system) ? system.system : "";
     if (own) {
-      const want = appImage ? appImage.url : "";
-      if (seen.primary.length !== 1 || seen.primary[0].text !== "Download for Linux"
-          || (want && seen.primary[0].href !== want) || !/\.AppImage$/.test(seen.primary[0].href)) {
-        fail(`the primary buttons are ${JSON.stringify(seen.primary)}, not one Download for Linux to the AppImage`);
+      // Its first file, its version, kind and size, and the Mac's chip.
+      const first = filesOf(own).find((f) => f.kind === FIRST[own]);
+      const want = `Download for ${NAMES[own]}`;
+      if (seen.primary.length !== 1 || seen.primary[0].text !== want || !first || seen.primary[0].href !== first.url) {
+        fail(`the primary buttons are ${JSON.stringify(seen.primary)}, not one ${want} to its ${FIRST[own]}`);
       }
-      if (latest && !seen.text.includes(`Version ${latest.version}`)) fail(`says no "Version ${latest.version}"`);
+      if (!seen.meta.includes(`Version ${latest.version}`) || !/\d MB|\d GB/.test(seen.meta)) fail(`its line says "${seen.meta}"`);
+      if (system.chip !== undefined && (system.chip ? !seen.meta.includes(system.chip) : /Apple silicon|Intel/.test(seen.meta))) {
+        fail(`its line says "${seen.meta}", ${system.chip ? `not "${system.chip}"` : "naming a chip the browser never told"}`);
+      }
+      if (seen.why) fail(`says why it offers the studio, "${seen.why}", while it offers ${NAMES[own]}'s file`);
+      if (!seen.others.includes("#systems")) fail("the other files and systems are not one press away");
       for (const part of ["First launch", "All files and checksums"]) {
         if (!seen.text.includes(part)) fail(`no "${part}" to open`);
       }
@@ -356,7 +437,7 @@ for (const [scenario, given] of scenarios) {
       // entry in the feed (Updates.for_system); one from before reads the
       // feed's top, still 0.19.0, so the page says both, folded, and that one
       // is downloaded over (the fold said every earlier copy missed it, reds18).
-      const fed = !latest || latest.in_feed !== false;
+      const fed = latest.in_feed !== false;
       const overIt = seen.had.shown && seen.had.line === "Have the desktop app already?"
         && /0\.20\.0 and later keep themselves up to date/.test(seen.had.words)
         && /from before 0\.20\.0 is not told of this one: download this one over it/.test(seen.had.words);
@@ -364,50 +445,76 @@ for (const [scenario, given] of scenarios) {
         fail(`says ${fed ? "nothing of" : "no"} ${fed ? "updating itself" : "updating from 0.20.0 on, and downloading over an earlier copy"} `
           + `for a release ${fed ? "in" : "out of"} the update feed`);
       }
-      // ...but only to those who have a copy, folded under "Have the desktop app already?": a newcomer read "It is
-      // not told of this one" as updates that miss releases (uxaudit14 #8).
-      if (/download this one over it|not told of/.test(seen.text)) fail("tells a first visit of earlier copies, unfolded");
-      // Its size says why it is large, beside the studio's few MB.
-      if (!/every part is in it, so it builds offline/.test(seen.text)) fail("its size does not say why it is large");
-    } else if (!/keeps itself up to date/.test(seen.text) || /download this one over it/.test(seen.text)) {
-      fail("an installed copy here, offered nothing new, is not told it keeps itself up to date");
-    }
-    if (!own && (seen.primary.length !== 1 || seen.primary[0].text !== "Open the studio" || seen.primary[0].href !== "/app")) {
-      fail(`the primary buttons are ${JSON.stringify(seen.primary)}, not one Open the studio to /app`);
-    }
-    if (["macos", "windows"].includes(system.label) && !/signed/.test(seen.text)) {
-      fail("does not say its build is coming signed");
-    }
-    if (system.label !== "linux" && linuxOffered && !/Also for:\s*Linux/.test(seen.text)) fail("Linux is not a click away");
-    for (const one of seen.every) {
-      if (OTHERS.test(one.href)) fail(`"${one.text}" links ${one.href}`);
-      if (!linuxOffered && (INSTALLER.test(one.href) || /releases\/(?:tag|download)\//.test(one.href))) {
-        fail(`"${one.text}" links ${one.href}, with nothing offered`);
+    } else {
+      if (seen.primary.length !== 1 || seen.primary[0].text !== "Open the studio" || seen.primary[0].href !== "/app") {
+        fail(`the primary buttons are ${JSON.stringify(seen.primary)}, not one Open the studio to /app`);
+      }
+      // Why, in a line: coming soon, signed, for this system; or the desktop
+      // app is for other computers.
+      const because = system.why || system.soon || (system.system === "linux" ? /For Linux, it is on its way/
+        : new RegExp(`For ${NAMES[system.system]}, it is coming soon, signed`));
+      if (!because.test(seen.why)) fail(`says "${seen.why}", not ${because}`);
+      if (out.length && !out.every((os) => os === system.system || seen.others.includes(`#${os}`))) {
+        fail(`${out.join(", ")} not one press away: ${JSON.stringify(seen.others)}`);
+      }
+      // A Mac or Windows PC may hold a copy from before (0.19.0 and earlier
+      // were for every system); a phone or a Chromebook holds none, and is
+      // told nothing of one.
+      const copy = !!system.system;
+      if (out.length && copy !== /keeps itself up to date/.test(seen.text)) {
+        fail(copy ? "an installed copy here, offered nothing new, is not told it keeps itself up to date"
+          : "a device no build runs on is told of an installed copy");
       }
     }
-    const other = /[\w-]+\.(?:dmg|msi|exe)\b|-(?:macos|windows)-[\w.-]*\.zip\b/i.exec(seen.text);
-    if (other) fail(`names a file, ${other[0]}`);
-    if (!linuxOffered) {
-      const file = /[\w-]+\.(?:deb|AppImage|tar\.xz)\b/i.exec(seen.text);
-      if (file) fail(`names a file, ${file[0]}, with nothing offered`);
+    // ...but only to those who have a copy, folded under "Have the desktop app already?": a newcomer read "It is
+    // not told of this one" as updates that miss releases (uxaudit14 #8).
+    if (/download this one over it|not told of/.test(seen.text)) fail("tells a first visit of earlier copies, unfolded");
+    // Why it is large, beside the studio's few MB.
+    if (!/every part is in it, so it builds offline/i.test(seen.text)) fail("does not say why it is large");
+    // Every system a card: this computer's marked, an offered one's files
+    // each a link, any other Coming soon.
+    for (const os of ["windows", "macos", "linux"]) {
+      const card = seen.cards[os];
+      if (!card) { fail(`no card for ${NAMES[os]}`); continue; }
+      const here = (system.card ?? system.system) === os;
+      if (card.here !== here) fail(`${NAMES[os]}'s card ${card.here ? "says" : "does not say"} This computer`);
+      const files = filesOf(os).map((f) => f.url).sort();
+      if (JSON.stringify([...card.files].sort()) !== JSON.stringify(files)) {
+        fail(`${NAMES[os]}'s card links ${card.files.length} files, not its ${files.length}`);
+      }
+      if (card.soon !== !files.length) fail(`${NAMES[os]}'s card ${card.soon ? "says" : "does not say"} Coming soon`);
+      if (!card.needs) fail(`${NAMES[os]}'s card says nothing of what it needs`);
     }
-    const forOther = seen.buttons.find((b) => /\b(?:macos|mac|windows)\b/i.test(b));
-    if (forOther) fail(`a button for a system not offered, "${forOther}"`);
+    for (const os of ["windows", "macos", "linux"].filter((s) => !out.includes(s))) {
+      for (const one of seen.every) if (FILE_OF[os].test(one.href)) fail(`"${one.text}" links ${one.href}, ${NAMES[os]} not offered`);
+      const file = NAMED[os].exec(seen.text);
+      if (file) fail(`names a file, ${file[0]}, ${NAMES[os]} not offered`);
+      const button = seen.buttons.find((b) => new RegExp(`\\b${os === "macos" ? "mac(?:os)?" : os}\\b`, "i").test(b));
+      if (button) fail(`a button for ${NAMES[os]}, not offered: "${button}"`);
+    }
+    if (!out.length && seen.every.some((one) => /releases\/(?:tag|download)\//.test(one.href))) fail("links a release, with nothing offered");
     if (asked.length) fail(`asked ${asked.slice(0, 2).join(", ")}`);
     if (seen.words > 150) fail(`${seen.words} words on the page (150 at most)`);
     for (const href of await hrefs(page)) {
       if (args.url || !/github\.com/.test(href)) links.add(href);
     }
     if (said.length) fail(`the console said: ${said.slice(0, 3).join(" | ")}`);
-    for (const width of [system.width, 390]) {
+    // At its own width and a phone's, as drawn; and the pictures, light and
+    // dark, at a laptop's and a phone's (scrolled into view, never a phone's
+    // fullPage, which can draw what a finger never sees: web-flows memory).
+    for (const width of [...new Set([system.width, WIDE, 390])]) {
       await page.setViewportSize({ width, height: 900 });
       const fit = await fits(page);
       if (fit.scrollW > fit.width + 1) fail(`scrolls sideways at ${width} px, ${fit.scrollW}px in ${fit.width}px`);
       if (fit.out.length) fail(`${fit.out.join(", ")} past the edge at ${fit.width} px`);
-      if (args.shots && scenario !== "as committed") {
-        const path = join(args.shots, `download-${system.label}-${width}.png`);
-        await page.screenshot({ path, fullPage: true });
-        console.log(`           ${path}`);
+      if (args.shots && scenario !== "none offered" && (width === WIDE || width === 390)) {
+        for (const colorScheme of ["light", "dark"]) {
+          await page.emulateMedia({ colorScheme });
+          const path = join(args.shots, `${tag}-${system.label}-${width}-${colorScheme}.png`);
+          await page.screenshot({ path, fullPage: true });
+          console.log(`           ${path}`);
+        }
+        await page.emulateMedia({ colorScheme: null });
       }
     }
     // Opened, as a person opens them: still nothing past the edge.
@@ -419,16 +526,15 @@ for (const [scenario, given] of scenarios) {
         if (fit.scrollW > fit.width + 1 || fit.out.length) {
           fail(`opened, ${fit.out.join(", ") || `${fit.scrollW}px`} past the edge at ${width} px`);
         }
-      }
-      if (args.shots) {
-        await page.setViewportSize({ width: 390, height: 900 });
-        const path = join(args.shots, "download-linux-390-opened.png");
-        await page.screenshot({ path, fullPage: true });
-        console.log(`           ${path}`);
+        if (args.shots && scenario !== "none offered") {
+          const path = join(args.shots, `${tag}-${system.label}-${width}-opened.png`);
+          await page.screenshot({ path, fullPage: true });
+          console.log(`           ${path}`);
+        }
       }
     }
-    console.log(`  ${system.label.padEnd(8)} ${scenario}: "${seen.heading}" · `
-      + `${seen.primary.map((p) => `"${p.text}" ${p.href}`).join(", ") || "no primary button"} · ${seen.words} words`);
+    console.log(`  ${system.label.padEnd(10)} ${scenario}: ${seen.primary.map((p) => `"${p.text}"`).join(", ") || "no primary button"}`
+      + `${seen.meta ? ` (${seen.meta})` : ""}${seen.why ? ` · "${seen.why.slice(0, 60)}…"` : ""} · ${seen.words} words`);
     await context.close();
   }
 }
