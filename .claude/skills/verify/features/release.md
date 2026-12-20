@@ -753,6 +753,35 @@ that offers each system its own build. The cycle and its cadence are
   Proves it when: that way's cases pass as From a file's do (the empty file
   in a tab of its own, the garbled, unknown and zero-byte ones leaving the
   house's tab alone, said).
+- `the window opens where it was left` (desktop packages, `WindowPlace`,
+  src/ui/window_place.gd): as a package's window quits, however it quits
+  (`Main._exit_tree`), its size and place, or that it was maximised or full
+  screen, go into graphics.cfg's `[display]` (`window/size/*`), the
+  project-settings override Godot reads before it makes the window, so the
+  next start is made there and never jumps; one left on a screen that is
+  gone is brought onto the main one. A start's log says `window: WxH at
+  X,Y, windowed`. Only an export template's run (`OS.has_feature
+  ("template")`): probes and the editor open at the project's size.
+  `GraphicsMode.choose` keeps the file's other keys. release.yml's Windows
+  job moves the window, closes it and reads the next start's line.
+- `the Mac's menu bar` (macOS, `Shell._mac_menus`): a second into the
+  start, a `MenuBar` with `prefer_global_menu` holds File, Edit, View,
+  Build and Tools filled by the same `_fill` (Help's rows go into the
+  system's Help menu, `system_menu_id`), each row's key shown with Command
+  (`_show_key` turns Godot's Cmd-or-Ctrl mask into Meta on a Mac: the Mac's
+  menus know no Cmd-or-Ctrl, and 0.20.90's showed Cmd+N as a plain N); a
+  row chosen there runs as the window's (`_on_id`), greyed and ticked on
+  open (`_refresh`); the bar's own shortcuts are off
+  (`set_disable_shortcuts`), and a key a row shows reaches the window as a
+  key press (Godot's menu delegate), so the keys stay Main's and nothing
+  runs twice. Quit and About are the
+  app menu's own, About Brickworks being the app's About
+  (`NOTIFICATION_WM_ABOUT`). Full screen is the Mac's Control-Command-F
+  there (`Shell.MAC_FULL_SCREEN`, in `handle_key` before Command-F's Find,
+  and on View's row), F11 being the Mac's Show Desktop. The window's log
+  says what the bar holds, read back from the system's menus ("the Mac's
+  menu bar: File 18 (New model Command+N), ..."), which release.yml reads on
+  both Macs; nothing on a runner can look at or click the bar itself.
 - `desktop crash report` (desktop): a person's window keeps a mark in
   `user://crash/running-<token>.json` from `Main._ready` (`CrashReport.begin`,
   not a headless, driven or script run), says it every minute and takes it
@@ -848,7 +877,17 @@ that offers each system its own build. The cycle and its cadence are
   run only, so a probe's `Outside.opened` is as before), and only where a
   brickworks: link reaches the app (`DesktopEntry.answers_links`: `xdg-mime
   query default x-scheme-handler/brickworks` names `dev.brickworks.app.desktop`;
-  never on macOS or Windows, whose packages register no links yet):
+  on a Mac, a package's app, whose Info.plist has `CFBundleURLTypes`
+  brickworks (`release.declare_types`; Launch Services hands the link to the
+  engine as `--uri="brickworks://..."`, which `AppLink.given` reads, and a
+  second one, the app up, as a new start's that hands it over); on Windows,
+  `reg query HKCU\Software\Classes\brickworks\shell\open\command` opens this
+  very Brickworks.exe (`DesktopEntry.windows_handler`; brickworks.nsi writes
+  the key with `URL Protocol`, its uninstaller takes it while it still names
+  that copy; the zip writes none). `readback` fails a disk image with no
+  links in its Info.plist and an installer that does not register them;
+  release.yml opens `brickworks://brickworks.diy/app` on each, twice, the
+  second handed to the window up (deskmacwin, 12-19)):
   desktopwalk's .tar.xz marked the browser with nothing to answer, and its
   Open the studio dead-ended on "Opening in the desktop app…" (12-15). The
   AppImage and the .tar.xz add themselves to the menu (`DesktopEntry`,

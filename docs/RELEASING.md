@@ -186,11 +186,13 @@ What `desktop.sh` does, in that worktree, with that commit's own tools:
   the signing state, whether the commit may be published, and `READY` or
   `NOT READY`.
 
-**Signing** stays off unless `--sign`: then it needs `APPLE_SIGN_P12` (and
-`APPLE_NOTARY_*` to notarise, through rcodesign) and `WINDOWS_SIGN_COMMAND`
-(osslsigncode or jsign) in `.env`, and refuses without them. Without `--sign`
-the build is ad-hoc on macOS and unsigned on Windows whatever `.env` holds
-(`BRICKWORKS_RELEASE_SIGN=0`). Nothing is signed today; see "Signing" below.
+**Signing** turns on by itself, a system at a time, once its whole set of
+names is in `.env` (docs/SIGNING.md): macOS's Developer ID with the App Store
+Connect key that notarises, through rcodesign; Windows' Azure Trusted
+Signing through jsign, or a `WINDOWS_SIGN_COMMAND`. Half a set is refused.
+Without them the build is ad hoc on macOS and unsigned on Windows, and the
+plan and summary say `unsigned: no ...`. `--sign` refuses to build unless
+both will be signed; `--unsigned` signs nothing. Nothing is signed today.
 
 **Every night**, `tools/release/desktop.sh nightly` does the same from
 origin/pre261 as `0.0.MDD` (0.0.1206 on 6 December), a throwaway that never
@@ -396,6 +398,11 @@ How it is built:
   sorted, owned by nobody.
 
 ## Signing: what the owner provides
+
+**docs/SIGNING.md is the current guide**: each account, what it costs, its
+steps, and the names to set. Signing turns on by itself for each system
+whose whole set is in `.env`, and Windows signs through Azure Trusted Signing
+with no command to write. The notes below are older.
 
 Nothing is signed by a certificate yet, so each system asks once before the
 first launch, and the download page and every README say how to answer.

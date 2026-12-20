@@ -212,6 +212,12 @@ Section "${APP}" SecApp
   !insertmacro Associate "mpd" MpdName
   !insertmacro Associate "io" IoName
   !insertmacro Associate "lxf" LxfName
+  ; brickworks:// links, the site's "Open in the app": the link is the app's argument,
+  ; handed to the window that is up as a double-clicked model is (DeskHandoff).
+  WriteRegStr HKCU "${CLASSES}\brickworks" "" "URL:Brickworks link"
+  WriteRegStr HKCU "${CLASSES}\brickworks" "URL Protocol" ""
+  WriteRegStr HKCU "${CLASSES}\brickworks\DefaultIcon" "" '"$INSTDIR\${EXE}",0'
+  WriteRegStr HKCU "${CLASSES}\brickworks\shell\open\command" "" '"$INSTDIR\${EXE}" "%1"'
   ; SHCNE_ASSOCCHANGED: Explorer shows the new types' names and icons at once.
   System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
 SectionEnd
@@ -267,6 +273,11 @@ Section "Uninstall"
   !insertmacro Dissociate "mpd"
   !insertmacro Dissociate "io"
   !insertmacro Dissociate "lxf"
+  ; The links' key only while it still names this copy.
+  ReadRegStr $R0 HKCU "${CLASSES}\brickworks\shell\open\command" ""
+  ${If} $R0 == '"$INSTDIR\${EXE}" "%1"'
+    DeleteRegKey HKCU "${CLASSES}\brickworks"
+  ${EndIf}
   DeleteRegKey HKCU "${CLASSES}\Applications\${EXE}"
   System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
   DeleteRegKey HKCU "${UNINSTALL_KEY}"
