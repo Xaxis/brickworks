@@ -24,17 +24,17 @@ const NARROW_BELOW := 1200.0
 
 ## [fold, zone, below], each zone's rows in the order they fold.
 const TABLE: Array = [
-	# The tool bar: the tools' pictures alone, their words in their tooltips;
+	# The tool bar (toolbar, 12-19: every tool a 32 square, its picture
+	# alone): what is made, its pictures alone, their words in their tooltips;
 	# then Snap's and Turn's words, their picture and chevron kept (the choice
-	# in the tooltip, and the status line's right end says both); then each
-	# tool 36 across, not 40.
+	# in the tooltip, and the status line's right end says both).
 	[&"tool_words", &"tools", NARROW_BELOW],
 	[&"picker_words", &"tools", 920.0],
-	[&"tools_tight", &"tools", 800.0],
-	# Wall and Roof (wallroof): their buttons go, the Tools menu's Tool and
-	# their keys keep them; at 933 x 600 at 2x the bar ran the Render button
-	# and the app bar's account off the window.
-	[&"house_tools", &"tools", 960.0],
+	# Wall and Roof (wallroof) into More at the bar's right end, the Tools
+	# menu's Tool and their keys keeping them too. They went at 960 when each
+	# tool was 58 across with its word under it, and with nowhere on the bar
+	# to find them.
+	[&"house_tools", &"tools", 720.0],
 	# Under the frame's least width (a desktop window or a browser narrowed
 	# to a phone's 390 or 360), the groups after the six tools fold into More
 	# at the bar's right end, its menu under it: Steps, Stability, Booklet and

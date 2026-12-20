@@ -353,12 +353,32 @@ static func _found(program: String) -> String:
 
 ## Whether a brickworks: link reaches the app: on Linux, the desktop names
 ## the app's entry as the handler of the links (the .deb's, or the one
-## [method install] added); asked once a run. Nothing on macOS or Windows
-## registers the links yet, so there it is never.
+## [method install] added); on a Mac, a package's app, whose Info.plist
+## names the links (Launch Services reads it as the app first starts); on
+## Windows, the installer's key for them opens this very program (the zip
+## writes none). Asked once a run.
 static func answers_links() -> bool:
 	if _answers < 0:
-		_answers = 1 if handler(_query_handler()) else 0
+		if OS.has_feature("macos"):
+			_answers = 1 if OS.has_feature("template") else 0
+		elif OS.has_feature("windows"):
+			_answers = 1 if OS.has_feature("template") and windows_handler(_windows_query()) else 0
+		else:
+			_answers = 1 if handler(_query_handler()) else 0
 	return _answers == 1
+
+
+## Whether reg.exe's answer [param said] for the links' key opens this very
+## program (Brickworks.exe where the installer put it).
+static func windows_handler(said: String, program: String = OS.get_executable_path()) -> bool:
+	return said.replace("/", "\\").to_lower().contains(
+		"\"%s\" \"%%1\"" % program.replace("/", "\\").to_lower())
+
+
+static func _windows_query() -> String:
+	var output: Array = []
+	OS.execute("reg", ["query", "HKCU\\Software\\Classes\\brickworks\\shell\\open\\command", "/ve"], output)
+	return str(output[0]) if not output.is_empty() else ""
 
 
 ## Whether xdg-mime's answer [param said] names the app's entry.

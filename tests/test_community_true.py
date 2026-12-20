@@ -73,8 +73,7 @@ def test_the_next_founding_number_is_the_one_founder_claim_gives():
 
 def test_the_village_row_says_the_next_plot_and_the_founding_number_open():
     said = run()["village"]
-    assert said["open"] == ("Build a house in two minutes and it takes the next plot in the village: plot no. 2 is waiting. "
-                            "Founding builder no. 1 is still open.")
+    assert said["open"] == "Your first house takes plot no. 2 in the village. Founding builder no. 1 is still open."
     assert said["many"] == "3 builders have a house in the Brickworks village: plot no. 5 is waiting for yours."
     # An answer that names no next plot (a deployment before this one): the page's own words stay.
     assert said["before"] == ""
@@ -100,10 +99,10 @@ def test_the_deploy_writes_the_person_and_the_numbers_into_each_home():
     out = run()
     assert '<!--person--><p class="home-person" id="home-person" data-model="Bill000001">' in out["en"]
     # Marked numbered: web/landing.js says the numbers again as they are now only on such a row.
-    assert ('<span data-village-said="numbered">Build a house in two minutes and it takes the next plot in the village: plot no. 2 is waiting. '
+    assert ('<span data-village-said="numbered">Your first house takes plot no. 2 in the village. '
             "Founding builder no. 1 is still open.</span>") in out["en"]
     assert '<a class="who" href="/de/u/bill">Name bill</a> hat <a href="/de/m/Bill000001">Model Bill000001</a> geteilt' in out["de"]
-    assert "Grundstück Nr. 2 wartet. Gründungsmitglied Nr. 1 ist noch frei.</span>" in out["de"]
+    assert "Grundstück Nr. 2 im Dorf. Gründungsmitglied Nr. 1 ist noch frei.</span>" in out["de"]
     # Nothing known: no person, and the page's own words, which name no number.
     assert "<!--person--><!--/person-->" in out["bare"]
     assert "<span data-village-said>Build a house in two minutes and it takes the next plot in the village.</span>" in out["bare"]

@@ -112,6 +112,17 @@ def test_the_site_is_built_for_what_releases_json_offers() -> None:
     assert problems == [], "\n".join(problems)
 
 
+def test_the_troubleshooting_page_is_true_once_every_system_is_out() -> None:
+    # Its "The download says Coming soon" question has words for the day
+    # macOS and Windows publish too (dlpage, 12-19): the docs build, and say
+    # nothing coming soon, with no edit then.
+    page = (DOCS / "troubleshooting.md").read_text(encoding="utf-8")
+    every = ["linux", "macos", "windows"]
+    said = offered.markdown_for(page, offered.state(every), "troubleshooting.md")
+    assert "{{desktop" not in said and wrong(said, every) == [], wrong(said, every)
+    assert "The download offers the studio, not the desktop app" in said
+
+
 def test_the_check_catches_both_wrongs() -> None:
     # It would still pass with every page silent; so: each wrong it is for.
     assert wrong("A desktop app for Windows, macOS and Linux is coming soon.", ["linux"])

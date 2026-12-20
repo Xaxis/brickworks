@@ -98,6 +98,7 @@ def test_the_download_page_may_offer_linux_alone(tmp_path: Path) -> None:
         f'<!doctype html><html lang="en"><body><a href="{pinned}Brickworks-0.20.0-linux-x86_64.AppImage">'
         'Linux</a></body></html>', encoding="utf-8")
     (site / "404.html").write_text("<!doctype html><title>not found</title>", encoding="utf-8")
+    (site / "releases.json").write_text('{"offered": ["linux"]}', encoding="utf-8")
     got = _check(f"--root={site}")
     said = got.stdout
     assert got.returncode == 1, said
@@ -108,6 +109,20 @@ def test_the_download_page_may_offer_linux_alone(tmp_path: Path) -> None:
                 "/: links an installer, " + pinned + "Brickworks-0.20.0-linux-x86_64.AppImage"):
         assert one in said, (one, said)
     assert said.count("FAIL  ") == 3, said
+
+    # Once the list offers macOS and Windows too (dlpage, 12-19), the same
+    # page may offer theirs, with no edit: only the other page's file fails.
+    (site / "releases.json").write_text('{"offered": ["linux", "macos", "windows"]}', encoding="utf-8")
+    got = _check(f"--root={site}")
+    said = got.stdout
+    assert got.returncode == 1, said
+    assert "/: links an installer, " + pinned + "Brickworks-0.20.0-linux-x86_64.AppImage" in said, said
+    assert said.count("FAIL  ") == 1, said
+
+    # And with none offered (before 0.20.0), not even Linux's.
+    (site / "releases.json").write_text('{"offered": []}', encoding="utf-8")
+    said = _check(f"--root={site}").stdout
+    assert "/download: links an installer, " + pinned + "Brickworks-0.20.0-linux-x86_64.AppImage" in said, said
 
 
 def test_the_app_sends_whoever_it_tells_of_the_desktop_app_to_the_download_page() -> None:

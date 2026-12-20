@@ -56,6 +56,14 @@ func _run() -> void:
 			"https://www.brickworks.diy/m/AbCdEfGhIj#comments", "http://brickworks.diy/m/AbCdEfGhIj"]:
 		_check("%s is a link of ours" % link, AppLink.is_link(link))
 		_same(link, ["--view=AbCdEfGhIj"])
+	# A Mac's Launch Services hands a link over as the engine's own argument,
+	# quotes and all (Godot's application:openURLs:); Linux and Windows give it bare.
+	for given: Array in [[["--uri=\"brickworks://brickworks.diy/m/AbCdEfGhIj\""], "brickworks://brickworks.diy/m/AbCdEfGhIj"],
+			[["--verbose", "brickworks://brickworks.diy/app"], "brickworks://brickworks.diy/app"],
+			[["--uri=\"https://example.com/m/AbCdEfGhIj\""], ""], [["--rendering-driver", "metal"], ""]]:
+		var got: String = AppLink.given_in(PackedStringArray(given[0]))
+		_check("started with %s: the link %s" % [" ".join(given[0]), got if not got.is_empty() else "none"],
+			got == given[1])
 
 	print("\n2. what each page opens")
 	_same("brickworks://brickworks.diy/m/AbCdEfGhIj/steps", ["--view=AbCdEfGhIj", "--build"])

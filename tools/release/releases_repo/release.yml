@@ -33,8 +33,24 @@
 # private, with BRICKWORKS_SOURCE_TOKEN, a fine-grained token that reads
 # that one repository's contents and nothing else.
 #
+# Then, on a Mac and on Windows, what a person meets beyond the files: a
+# brickworks:// link opening the app, and one handed to the window that is
+# up; the first start's time in an empty home and the second's; on Windows
+# the window moved, closed and opened again where it was left; on a Mac
+# its menu bar. And the signatures: while nothing is signed by a
+# certificate (docs/SIGNING.md) each system says "unsigned: no ..." and the
+# question a person is asked once; once the build signs (Developer ID,
+# notarised and stapled; Authenticode), Gatekeeper's spctl and Windows'
+# Get-AuthenticodeSignature must accept every file, or the run fails.
+#
+# With laid= naming a draft of update scenarios (real_systems.sh
+# --upgrade-from=OLD lays and uploads them), each system's last release is
+# installed as a person installs it and updates itself to this one through
+# the app's own Update and restart, Off asking nothing and every refusal said
+# (tools/update_check.py run --laid --system).
+#
 # Run it on the draft, before publishing (docs/RELEASING.md):
-#   gh workflow run release.yml -R Xaxis/brickworks-releases -f tag=v0.1.0
+#   gh workflow run release.yml -R Xaxis/brickworks-releases -f tag=v0.1.0 [-f laid=upgrade-check-v0.1.0]
 # Only then: publishing changes no file, so it is not run again.
 name: release
 
@@ -44,6 +60,10 @@ on:
       tag:
         description: "The release to check, e.g. v0.1.0. A draft works."
         required: true
+      laid:
+        description: "A draft of update scenarios (laid-*.tar) from real_systems.sh --upgrade-from; empty for none."
+        required: false
+        default: ""
 
 concurrency:
   group: release-${{ inputs.tag }}
@@ -176,6 +196,12 @@ jobs:
           done
           echo "removed: no /usr/lib/brickworks, /usr/bin/brickworks or menu entry left"
 
+      # Signed with a Developer ID (the build signs when its keys exist,
+      # docs/SIGNING.md): Gatekeeper must accept the app and the image, the
+      # app with the hardened runtime and both with their notarisation
+      # stapled, or the run fails. Signed ad hoc (no Developer ID): said so,
+      # with spctl's verdict, which is the Open Anyway the download page
+      # describes.
       - name: macOS accepts its signature
         if: runner.os == 'macOS'
         run: |
@@ -186,13 +212,98 @@ jobs:
           app="$RUNNER_TEMP/mac/Brickworks.app"
           codesign --verify --deep --strict --verbose=2 "$app"
           lipo -archs "$app/Contents/MacOS/Brickworks"
-          # Informational: an ad-hoc signature is rejected here by design,
-          # and that is the Open Anyway the download page describes.
-          spctl --assess --type execute --verbose=4 "$app" || true
-          spctl --assess --type open --context context:primary-signature --verbose=4 "$image" || true
+          described=$(codesign -dvv "$app" 2>&1)
+          authority=$(printf '%s\n' "$described" | sed -n 's/^Authority=//p' | head -n 1)
+          flags=$(printf '%s\n' "$described" | grep -o 'flags=[^ ]*' | head -n 1)
+          echo "the app's signature: ${authority:-ad hoc}; $flags"
+          codesign -d --entitlements - --xml "$app" 2>/dev/null | plutil -p - 2>/dev/null || true
+          case "$authority" in
+            "Developer ID Application:"*)
+              printf '%s\n' "$flags" | grep -q runtime || { echo "signed without the hardened runtime"; exit 1; }
+              spctl --assess --type execute --verbose=4 "$app"
+              xcrun stapler validate "$app"
+              spctl --assess --type open --context context:primary-signature --verbose=4 "$image"
+              xcrun stapler validate "$image"
+              echo "signed: $authority, notarised and stapled: a double-click opens it with no question" ;;
+            *)
+              spctl --assess --type execute --verbose=4 "$app" || true
+              spctl --assess --type open --context context:primary-signature --verbose=4 "$image" || true
+              echo "unsigned: no Developer ID (signed ad hoc): macOS asks once, and Privacy & Security's Open Anyway opens it (docs/SIGNING.md)" ;;
+          esac
           hdiutil detach "$RUNNER_TEMP/mac"
           # And still valid once copied to /Applications, as the smoke did.
           codesign --verify --deep --strict --verbose=2 /Applications/Brickworks.app
+
+      # What a person meets beyond the files. The app's data from the
+      # smoke's double-clicks (Launch Services starts the app in the real
+      # home) is taken away first, so the first start is a first start.
+      # Brickworks writes one log a window (WindowLog): each step below
+      # reads its lines.
+      - name: "macOS: the first and second start, its menu bar, and brickworks:// links"
+        if: runner.os == 'macOS'
+        timeout-minutes: 20
+        run: |
+          limit() { perl -e 'alarm shift; exec @ARGV' "$@"; }
+          data="$HOME/Library/Application Support/Godot/app_userdata/Brickworks"
+          pkill -x Brickworks && sleep 2 || true
+          rm -rf "$data"
+          /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f /Applications/Brickworks.app
+          # The newest window log once a line matching $1 is in it, within $2 s.
+          await_line() {
+            local end=$((SECONDS + $2)) log=''
+            while [ $SECONDS -lt $end ]; do
+              log=$(ls -t "$data"/logs/brickworks-*.log 2>/dev/null | head -n 1 || true)
+              if [ -n "$log" ] && grep -q -- "$1" "$log"; then echo "$log"; return 0; fi
+              sleep 0.5
+            done
+            echo "no '$1' in $2 s; the newest log: ${log:-none}" >&2
+            [ -n "$log" ] && tail -n 30 "$log" >&2
+            return 1
+          }
+          quit_it() {
+            limit 20 osascript -e 'tell application id "dev.brickworks.app" to quit' >/dev/null 2>&1 \
+              && echo "  quit by its own Quit" || { pkill -x Brickworks; echo "  osascript could not ask it to quit: stopped"; }
+            for _ in $(seq 1 60); do pgrep -x Brickworks >/dev/null || break; sleep 0.5; done
+            pkill -9 -x Brickworks || true
+            # Launch Services takes a moment to forget an app that just quit:
+            # opened at once, the Intel VM's said -600 (0.20.90's run).
+            sleep 3
+          }
+          # open, again while Launch Services still says -600.
+          open_it() {
+            local try
+            for try in 1 2 3 4; do
+              open "$@" && return 0
+              echo "  open $* refused (try $try), again in 5 s"
+              sleep 5
+            done
+            return 1
+          }
+          start_it() {
+            local began=$SECONDS log
+            rm -f "$data"/logs/brickworks-*.log
+            open_it -a /Applications/Brickworks.app
+            log=$(await_line "start: frame 10 drawn" 300) || exit 1
+            echo "$1 start: its tenth frame drawn $((SECONDS - began)) s after the double-click;" \
+              "$(grep -m1 'start: frame 1 drawn' "$log" | sed 's/^start: //')," \
+              "$(grep -m1 'start: frame 10 drawn' "$log" | sed 's/^start: //') of its own clock"
+            grep -m1 '^window: ' "$log" || echo "  (no window: line)"
+          }
+          start_it "first (an empty home, no shaders compiled yet)"
+          log=$(await_line "the Mac's menu bar: " 30) || exit 1
+          grep -m1 "the Mac's menu bar: " "$log"
+          grep -m1 "the Mac's menu bar: " "$log" | grep -q 'File [1-9][0-9]* ([^)]*Command+' || { echo "no File menu with Command keys in the Mac's menu bar"; exit 1; }
+          open_it "brickworks://brickworks.diy/app"
+          log=$(await_line "taken from another start: brickworks://brickworks.diy/app" 60) || exit 1
+          echo "a brickworks:// link with the app up: handed to its window"
+          quit_it
+          start_it "second (the same home)"
+          quit_it
+          rm -f "$data"/logs/brickworks-*.log
+          open_it "brickworks://brickworks.diy/app"
+          log=$(await_line "opened by a link" 120) || exit 1
+          echo "a brickworks:// link with no window up: the app started by it ($(grep -m1 'opened by a link' "$log"))"
+          quit_it
 
       # What a person sees when they open the disk image: its window, laid
       # out by its .DS_Store over the background, kept with the run.
@@ -208,14 +319,108 @@ jobs:
           screencapture -x "shots/dmg-window-${{ matrix.os }}.png" || true
           hdiutil detach /Volumes/Brickworks || true
 
-      - name: What Windows makes of its signature
+      # Installed again (the smoke uninstalled it), as a person installs it:
+      # every program it put in place signed and accepted by Windows, or none
+      # signed and said so; the first and second start's time in an empty
+      # home; brickworks:// links, with the window up and with none; the
+      # window moved, closed and opened again where it was left; and the
+      # links' key gone with the uninstall.
+      - name: "Windows: its signature, the first and second start, the window kept, and brickworks:// links"
         if: runner.os == 'Windows'
+        timeout-minutes: 45
         shell: pwsh
         run: |
-          Get-ChildItem "dist/$env:VERSION" -Filter *.exe | ForEach-Object {
-            $s = Get-AuthenticodeSignature $_.FullName
-            "{0}: {1}, version {2}" -f $_.Name, $s.Status, $_.VersionInfo.ProductVersion
+          $ErrorActionPreference = 'Stop'
+          $env:BRICKWORKS_UPDATES = 'off'
+          $setup = Get-ChildItem "dist/$env:VERSION" -Filter *-setup.exe | Select-Object -First 1
+          $folder = Join-Path $env:LOCALAPPDATA 'Programs\Brickworks'
+          $data = Join-Path $env:APPDATA 'Godot\app_userdata\Brickworks'
+          Get-Process Brickworks -ErrorAction SilentlyContinue | Stop-Process -Force
+          Remove-Item -Recurse -Force $data -ErrorAction SilentlyContinue
+          $installer = Start-Process -FilePath $setup.FullName -ArgumentList '/S' -PassThru -Wait
+          if ($installer.ExitCode -ne 0) { throw "setup.exe /S exited $($installer.ExitCode)" }
+          $exe = Join-Path $folder 'Brickworks.exe'
+          $programs = @($setup.FullName, $exe, (Join-Path $folder 'Brickworks.console.exe'), (Join-Path $folder 'Uninstall Brickworks.exe')) | Where-Object { Test-Path $_ }
+          $states = foreach ($p in $programs) {
+            $s = Get-AuthenticodeSignature $p
+            "{0}: {1}{2}, version {3}" -f (Split-Path $p -Leaf), $s.Status,
+              $(if ($s.SignerCertificate) { " by " + $s.SignerCertificate.Subject } else { "" }), (Get-Item $p).VersionInfo.ProductVersion
+            $s.Status
           }
+          $states | Where-Object { $_ -is [string] }
+          $statuses = @($states | Where-Object { $_ -isnot [string] } | ForEach-Object { "$_" })
+          if (($statuses | Where-Object { $_ -ne 'NotSigned' }).Count -eq 0) {
+            "unsigned: no code-signing certificate: SmartScreen asks once (More info, Run anyway), docs/SIGNING.md"
+          } elseif (($statuses | Where-Object { $_ -ne 'Valid' }).Count -gt 0) {
+            throw "signed, but Windows does not accept every program: $($statuses -join ', ')"
+          } else { "signed: Windows accepts every program it installs" }
+
+          $link = (Get-ItemProperty 'HKCU:\Software\Classes\brickworks\shell\open\command').'(default)'
+          "brickworks:// opens: $link"
+          if ($link -ne "`"$exe`" `"%1`"") { throw "the links' key names $link" }
+
+          Add-Type -Namespace W -Name U -MemberDefinition '[DllImport("user32.dll")] public static extern bool MoveWindow(System.IntPtr h, int x, int y, int w, int t, bool r);'
+          $logs = Join-Path $data 'logs'
+          function Await-Line([string]$words, [int]$seconds, [int]$process = 0) {
+            $end = (Get-Date).AddSeconds($seconds)
+            while ((Get-Date) -lt $end) {
+              $log = Get-ChildItem $logs -Filter 'brickworks-*.log' -ErrorAction SilentlyContinue |
+                Where-Object { $process -eq 0 -or $_.Name -like "*-$process.log" } | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+              if ($log -and (Select-String -Path $log.FullName -SimpleMatch $words -Quiet)) { return $log.FullName }
+              Start-Sleep -Milliseconds 500
+            }
+            if ($log) { Get-Content $log.FullName -Tail 30 | ForEach-Object { Write-Host $_ } }
+            throw "no '$words' in $seconds s"
+          }
+          # Said by Write-Host: a function's other output is what it returns.
+          function Start-It([string]$which) {
+            $began = Get-Date
+            $p = Start-Process -FilePath $exe -PassThru
+            $log = Await-Line 'start: frame 10 drawn' 600 $p.Id
+            $one = (Select-String -Path $log -SimpleMatch 'start: frame 1 drawn' | Select-Object -First 1).Line
+            $ten = (Select-String -Path $log -SimpleMatch 'start: frame 10 drawn' | Select-Object -First 1).Line
+            Write-Host ("{0} start: its tenth frame drawn {1:N0} s after it was started; {2}, {3} of its own clock" -f $which, ((Get-Date) - $began).TotalSeconds, $one, $ten)
+            $place = (Select-String -Path $log -Pattern '^window: ' | Select-Object -First 1).Line
+            Write-Host "  $place"
+            return @{ process = $p; log = $log; place = $place }
+          }
+          function Close-It($p) {
+            $p.Refresh()
+            [void]$p.CloseMainWindow()
+            if (-not $p.WaitForExit(90000)) { Stop-Process -Id $p.Id -Force; throw "it did not close in 90 s" }
+          }
+
+          $first = Start-It 'first (an empty home, no shaders compiled yet)'
+          Start-Process "brickworks://brickworks.diy/app"
+          [void](Await-Line 'taken from another start: brickworks://brickworks.diy/app' 90 $first.process.Id)
+          "a brickworks:// link with the app up: handed to its window"
+          $first.process.Refresh()
+          if (-not [W.U]::MoveWindow($first.process.MainWindowHandle, 90, 70, 960, 640, $true)) { throw "the window could not be moved" }
+          Start-Sleep -Seconds 2
+          Close-It $first.process
+          $kept = Get-Content (Join-Path $data 'graphics.cfg') -Raw
+          "graphics.cfg as it closed:"; $kept
+          $w = [regex]::Match($kept, 'window_width_override=(\d+)').Groups[1].Value
+          $h = [regex]::Match($kept, 'window_height_override=(\d+)').Groups[1].Value
+          $at = [regex]::Match($kept, 'initial_position=Vector2i\((-?\d+), (-?\d+)\)')
+          if (-not $w -or -not $at.Success) { throw "its size and place were not kept" }
+          $second = Start-It 'second (the same home)'
+          $wanted = "window: ${w}x${h} at $($at.Groups[1].Value),$($at.Groups[2].Value), windowed"
+          if ($second.place -ne $wanted) { throw "opened at '$($second.place)', not where it was left: '$wanted'" }
+          "the window opened where it was left"
+          Close-It $second.process
+          Remove-Item (Join-Path $logs 'brickworks-*.log') -ErrorAction SilentlyContinue
+          Start-Process "brickworks://brickworks.diy/app"
+          $cold = Await-Line 'opened by a link' 600
+          "a brickworks:// link with no window up: the app started by it ($((Select-String -Path $cold -SimpleMatch 'opened by a link' | Select-Object -First 1).Line))"
+          Get-Process Brickworks -ErrorAction SilentlyContinue | ForEach-Object { Close-It $_ }
+
+          $un = Start-Process -FilePath (Join-Path $folder 'Uninstall Brickworks.exe') -ArgumentList '/S' -PassThru -Wait
+          $end = (Get-Date).AddSeconds(300)
+          while ((Test-Path $exe) -and (Get-Date) -lt $end) { Start-Sleep -Seconds 2 }
+          if (Test-Path $exe) { throw "the uninstall left $exe" }
+          if (Test-Path 'HKCU:\Software\Classes\brickworks') { throw "the uninstall left the links' key" }
+          "uninstalled: no program and no brickworks:// key left"
 
       - uses: actions/upload-artifact@v4
         if: always()
@@ -223,3 +428,65 @@ jobs:
           name: shots-${{ matrix.os }}
           path: shots/
           if-no-files-found: ignore
+
+  # The upgrade a person makes: the last release installed where its
+  # installer puts it (the disk image's app in /Applications, setup.exe into
+  # %LOCALAPPDATA%\Programs, the .deb by apt), then updated by the app itself
+  # to this release's own package from a test feed signed on the machine that
+  # built it: every refusal said, Off asking nothing, Check for updates,
+  # Update and restart with the model kept, Restart, Reinstall, Automatic,
+  # and a copy that cannot start put back. Only with laid=.
+  upgrade:
+    name: ${{ matrix.name }}
+    if: inputs.laid != ''
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: "upgrade: macOS, from the disk image in /Applications", os: macos-15, laid: laid-macos }
+          - { name: "upgrade: Windows, installed by setup.exe", os: windows-2022, laid: laid-windows }
+          - { name: "upgrade: Ubuntu, the .deb by apt", os: ubuntu-24.04, laid: laid-ubuntu }
+    env:
+      TAG: ${{ inputs.tag }}
+      LAID: ${{ inputs.laid }}
+      GH_TOKEN: ${{ github.token }}
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: Xaxis/brickworks
+          token: ${{ secrets.BRICKWORKS_SOURCE_TOKEN || github.token }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      # Laid with this release's package as the new copy, which comes from
+      # the release's own draft, the bytes the manifests name.
+      - name: The scenarios signed for them, and this release's package as the update
+        run: |
+          gh release download "$LAID" --repo "$GITHUB_REPOSITORY" --pattern "${{ matrix.laid }}.tar" --dir "$RUNNER_TEMP"
+          # Python's tar, not Git for Windows' GNU tar, which reads D:\a\... as a host named D.
+          python -m tarfile -e "$RUNNER_TEMP/${{ matrix.laid }}.tar" "$RUNNER_TEMP/laid"
+          old=$(python -c "import json, sys; print(json.load(open(sys.argv[1]))['old'])" "$RUNNER_TEMP/laid/laid.json")
+          new=$(python -c "import json, sys; print(json.load(open(sys.argv[1]))['new'])" "$RUNNER_TEMP/laid/laid.json")
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "$new" --dir "$RUNNER_TEMP/laid/files"
+          echo "from $old to $new"
+          ls -l "$RUNNER_TEMP/laid/files" > "$RUNNER_TEMP/laid.txt"
+          cat "$RUNNER_TEMP/laid.txt"
+      - name: apt's lists, for what the .deb depends on
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -q
+      - name: Installed fresh, it updates itself to this release
+        run: |
+          mkdir -p "$RUNNER_TEMP/out"
+          python tools/update_check.py run --laid="$RUNNER_TEMP/laid" --system --log="$RUNNER_TEMP/out/updates-log.txt" 2>&1 | tee "$RUNNER_TEMP/out/run.txt"
+      - name: The updater's own log
+        if: always()
+        run: cat "$RUNNER_TEMP/out/updates-log.txt" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: upgrade-${{ matrix.laid }}
+          path: ${{ runner.temp }}/out

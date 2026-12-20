@@ -70,6 +70,10 @@ const SENT = "brickworks.follows-sent";
 const SENT_FOR_MS = 60 * 1000;
 // This page's, on their way: each a promise of the server's answer.
 const sending = new Map();
+// The page is being left: a follow not answered now was dropped with it.
+let leaving = false;
+addEventListener("pagehide", () => { leaving = true; });
+addEventListener("pageshow", () => { leaving = false; });
 
 /// Every follow this page sent and the server has not answered yet,
 /// settled: what is asked for of the people followed after a Follow (the
@@ -120,6 +124,10 @@ const FOLLOWS = {
 /// Follows [id] (a "person" or a "list", as [named] says) or lets them go,
 /// as [on] says: the server's answer, {status, body}. Kept for this tab
 /// until it is answered, and sent so that leaving the page does not drop it.
+/// A request dropped as the page is left (no answer, after pagehide) stays
+/// kept, so the next page sends it again and waits for it: a browser that
+/// ends it there anyway (Playwright's held request on a local relay, 12-19:
+/// the feed was drawn without the person just followed) drops nothing.
 function send(named, id, on) {
   const key = `${named}:${id}`;
   const at = Date.now();
@@ -127,7 +135,7 @@ function send(named, id, on) {
   const [where, body] = FOLLOWS[named].sent(id, on);
   const answer = call(where, { method: "POST", body, keepalive: true }).catch(() => ({ status: 0, body: {} }))
     .then((said) => {
-      keepSent(sentKept().filter((one) => !(one.key === key && one.at === at)));
+      if (said.status || !leaving) keepSent(sentKept().filter((one) => !(one.key === key && one.at === at)));
       if (sending.get(key) === answer) sending.delete(key);
       return said;
     });
@@ -576,7 +584,8 @@ function latestPart({ groups, view }) {
       img.decoding = "async";
       pic.append(img);
     } else {
-      pic.innerHTML = iconHtml(one.achievements ? "award" : one.challenge ? "build" : Number(one.announcement) > 0 ? "spark" : "comment");
+      pic.innerHTML = iconHtml(one.achievements ? "award" : one.challenge ? "build" : Number(one.announcement) > 0 ? "spark"
+        : one.follows ? "people" : "comment");
     }
     const words = document.createElement("span");
     words.className = "words";

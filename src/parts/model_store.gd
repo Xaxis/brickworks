@@ -1251,8 +1251,14 @@ func restore() -> int:
 
 ## [method restore], once what the parts the model carries are drawn from has
 ## been fetched, where this build has not got it (on the web: [method
-## open_text_fetched]). What the app does at start-up.
-func restore_fetched() -> int:
+## open_text_fetched]). What the app does at start-up. [param file]: the
+## person's file the tab was bound to when it was left (Main._home_file_left),
+## "" for none: its work is kept as that file is, whoever wrote it, and read
+## from the file itself when it is that file ([method _work_or_file]).
+## [param dotted]: the tab said it had unsaved changes when it was left
+## (tabs.json's "dirty"), so an older build's floor line is its own
+## ([method same_model]'s floor_may_go).
+func restore_fetched(file: String = "", dotted: bool = false) -> int:
 	# The start's own open, carried past the save's fetch (open_text_fetched).
 	var by: Builder.Intent = Builder.carry()
 	_saves_said = {}
@@ -1266,7 +1272,9 @@ func restore_fetched() -> int:
 	var text: String = _autosaved()
 	if text.is_empty():
 		return 0
-	return _restored(text, await open_text_fetched(by, text, autosave().get_file()))
+	var opened: String = _work_or_file(text, read_kept(autosave()).model, file, dotted)
+	return _restored(text, await open_text_fetched(by, opened, autosave().get_file(), null, null, "",
+		not file.is_empty()))
 
 
 ## A window's other document brought back from its own journal (documents step
@@ -1276,14 +1284,19 @@ func restore_fetched() -> int:
 ## tab's own autosave is by its journal ([method _bind_restored]): known as its
 ## file when the file still holds those bytes, else bound unread, and Save
 ## asks. How many parts came back, as [method restore_fetched] says it.
-func restore_journal(text: String, said: Dictionary) -> int:
+## [param file]: the person's file the tab is bound to (DocView.disk), "" for
+## none: the work kept as that file is, whoever wrote it ([method
+## restore_fetched]'s); [param dotted] as there.
+func restore_journal(text: String, said: Dictionary, file: String = "", dotted: bool = false) -> int:
 	var by: Builder.Intent = Builder.carry()
 	_saves_said = {}
 	_landed = ""
 	unrestored = ""
 	left_empty = false
 	_left = {"own": false, "said": "", "record": {}, "sum": "", "time": 0, "journal": said}
-	return _restored(text, await open_text_fetched(by, text, own_autosave().get_file()))
+	var opened: String = _work_or_file(text, text.to_utf8_buffer(), file, dotted)
+	return _restored(text, await open_text_fetched(by, opened, own_autosave().get_file(), null, null, "",
+		not file.is_empty()))
 
 
 ## What [method _autosaved] does first, for a restore from a save: nothing
@@ -1516,6 +1529,8 @@ var first_save: bool = false
 ## [param first]: the model had no file of its own before ([member first_save]).
 func _say_saved(name: String, first: bool) -> void:
 	first_save = first
+	made_again = lost_elsewhere
+	lost_elsewhere = false
 	if OS.has_feature("web") and keeping_by_name:
 		JavaScriptBridge.eval(KEPT_JS, true)
 	elif OS.has_feature("web"):
@@ -2394,6 +2409,7 @@ func _unsaved_as(named: String) -> void:
 	emptied = true
 	example = false
 	named_unsaved = false
+	lost_elsewhere = false
 	# A new model is no saved model, whatever it comes to be called.
 	_forget_known()
 	_views_kept = []
@@ -2854,20 +2870,137 @@ func _as_it_opened() -> bool:
 ## bound to was never compared with it: a file opened and never changed came
 ## back with the dot, and closing it asked to save (deskreopen). Work that is
 ## not the file, unsaved changes, keeps its dot. True when it was the file.
-func opened_again_from(path: String, kept: PackedByteArray) -> bool:
-	if path.is_empty() or kept.is_empty() or not FileAccess.file_exists(path) or world == null:
-		return false
-	var bytes: PackedByteArray = FileAccess.get_file_as_bytes(path)
-	var same: bool = bytes == kept
-	if not same:
-		var read: Dictionary = ModelFilePicker.read(bytes, path.get_file(), library)
-		same = str(read["error"]).is_empty() and str(read["text"]) == LdrModel.text_of(kept)
-	if not same:
+##
+## Or the work 0.20.5 and before kept of a file Brickworks wrote, never edited:
+## that build wrote it whole, its parts in the world's order and its floor said
+## on a line of its own, and the first start of the next build put the dot on
+## it all the same (deskfloor). The same model as the file, line for line but
+## for those two ([method same_model]), is the file as it opened too; not the
+## floor line of a tab that said it had unsaved changes ([param dotted],
+## tabs.json's "dirty"): 0.20.5 wrote a floor the person chose the same way as
+## the one its open laid, and only its dot told them apart (floorrev's gap).
+func opened_again_from(path: String, kept: PackedByteArray, dotted: bool = false) -> bool:
+	if world == null or file_kept_as(path, kept, library, dotted).is_empty():
 		return false
 	_opened_whole = world.generation()
 	_opened_parts = _parts_with_awaited()
 	file_opened = path
 	return true
+
+
+## The text an open of the person's file at [param path] reads, when
+## [param kept], the work a tab kept of it, is that file: its bytes, the text
+## an open of it reads (a Studio .io's), or the same model an older build
+## wrote whole ([method same_model]; its floor line taken off only when the tab
+## had no dot, not [param dotted]). "" when it is not, or there is no such
+## file.
+static func file_kept_as(path: String, kept: PackedByteArray, in_library: PartLibrary,
+		dotted: bool = false) -> String:
+	if path.is_empty() or kept.is_empty() or not FileAccess.file_exists(path):
+		return ""
+	var bytes: PackedByteArray = FileAccess.get_file_as_bytes(path)
+	var read: Dictionary = ModelFilePicker.read(bytes, path.get_file(), in_library)
+	if not str(read["error"]).is_empty():
+		return LdrModel.text_of(bytes) if bytes == kept else ""
+	var text: String = str(read["text"])
+	var work: String = LdrModel.text_of(kept)
+	if bytes == kept or text == work or same_model(work, text, not dotted):
+		return text
+	return ""
+
+
+## The text a start brings back for a tab: its work [param text] (kept as
+## [param kept]), or the text of the person's file it is bound to,
+## [param file], when the work is that file ([method file_kept_as]). Read from
+## the file, the work is kept as the file is (SourceFile), so its next write is
+## the file with what changed: an older build's whole write read in its place
+## stayed in the world's order, the floor said, at every write from then.
+## [param dotted]: the tab was left with its dot ([method opened_again_from]).
+func _work_or_file(text: String, kept: PackedByteArray, file: String, dotted: bool = false) -> String:
+	if file.is_empty():
+		return text
+	var read: String = file_kept_as(file, kept, library, dotted)
+	return read if not read.is_empty() else text
+
+
+## Whether [param work], a tab's work an older build kept of the person's file
+## [param file] by writing it whole, is the model that file holds: line for
+## line, but for the order of the parts between two other lines (a whole write
+## puts each step's bottom to top, _in_own_heights) and one line of the app's
+## the file has none of, the floor an open of it lays and does not say
+## (ModelFloor.unsaid), and that only in a whole write, whose parts are in
+## another order: a patch keeps the file's order, so a floor said in one is the
+## person's, even the one "New models start on" says now (floorrev F1). With
+## [param floor_may_go] false (the tab was left with its dot) no floor line is
+## taken off: 0.20.5's whole write of a floor the person chose, also that
+## setting, is the same bytes as its open's own, and only the dot said which.
+## Every other line as the file has it, in its place:
+## a part moved, turned, painted, added, taken off or put in another step, a
+## step, a sub-model, a name, a view, a light, a pin or any other line of the
+## app's changed, and it is not the same model. The order of the parts within
+## a step is nothing the model keeps: the app's own models are written in the
+## world's order at every save.
+static func same_model(work: String, file: String, floor_may_go: bool = true) -> bool:
+	var ours: PackedStringArray = work.split("\n")
+	var theirs: PackedStringArray = file.split("\n")
+	# The floor an open of the file lays, by the rule the open itself keeps
+	# (_open_into's foreign: LdrModel's author), never a reading of its own.
+	var floor_off: bool = false
+	if floor_may_go and ours.size() == theirs.size() + 1 and not _says_floor(theirs):
+		var parsed: LdrModel = LdrModel.parse(file, "model")
+		var laid: String = ModelFloor.unsaid(parsed == null
+			or parsed.author.strip_edges() != "Brickworks").to_meta()
+		var at: int = ours.find(laid)
+		if at < 0:
+			at = ours.find(laid + "\r")
+		if at >= 0:
+			ours.remove_at(at)
+			floor_off = true
+	if ours.size() != theirs.size():
+		return false
+	# Taken for the open's own only in a whole write (an older build's, which
+	# always puts each step's parts in the world's order): a patch of the file
+	# keeps its order, so a FLOOR line in one is the person's choice, even of
+	# the floor "New models start on" says now (floorrev F1).
+	var reordered: bool = false
+	var n: int = 0
+	while n < ours.size():
+		if not _is_part_line(ours[n]) or not _is_part_line(theirs[n]):
+			if ours[n] != theirs[n]:
+				return false
+			n += 1
+			continue
+		var run_ours: Array = []
+		var run_theirs: Array = []
+		var end: int = n
+		while end < ours.size() and _is_part_line(ours[end]) and _is_part_line(theirs[end]):
+			run_ours.append(ours[end])
+			run_theirs.append(theirs[end])
+			end += 1
+		if run_ours != run_theirs:
+			reordered = true
+		run_ours.sort()
+		run_theirs.sort()
+		if run_ours != run_theirs:
+			return false
+		n = end
+	return reordered or not floor_off
+
+
+## Whether any of [param lines] is a FLOOR line of the app's, as its reader
+## reads one (any case).
+static func _says_floor(lines: PackedStringArray) -> bool:
+	for line: String in lines:
+		if line.strip_edges().to_upper().begins_with(ModelFloor.META.strip_edges()):
+			return true
+	return false
+
+
+## Whether [param line] draws something: an LDraw line of type 1 to 5.
+static func _is_part_line(line: String) -> bool:
+	var trimmed: String = line.strip_edges()
+	return trimmed.length() > 1 and trimmed[0] in ["1", "2", "3", "4", "5"] \
+		and trimmed[1] in [" ", "\t"]
 
 
 func _opened_again_if(said: Dictionary) -> void:
@@ -3377,15 +3510,27 @@ static func names_file(name: String, stem: String) -> bool:
 
 
 ## This model's own file was deleted by this window ([method delete_saved],
-## in any tab's File › Open): it is not saved anywhere now, so its tab says
-## so (the unsaved dot) and closing it asks, whatever was done to it since
-## it was opened. Its Save writes it again under its name. Whether it was its
-## own.
-func lost_file(path: String) -> bool:
+## in any tab's File › Open), or, [param elsewhere], by the account's word
+## (CloudModels.deleted_elsewhere): it is not saved anywhere now, so its tab
+## says so (the unsaved dot) and closing it asks, whatever was done to it
+## since it was opened. Its Save writes it again under its name, said as
+## making it again when it went elsewhere ([member made_again]). Whether it
+## was its own.
+func lost_file(path: String, elsewhere: bool = false) -> bool:
 	if example or path.is_empty() or not is_own_file(path) or FileAccess.file_exists(path):
 		return false
 	named_unsaved = true
+	lost_elsewhere = lost_elsewhere or elsewhere
 	return true
+
+
+## Its own file was deleted elsewhere ([method lost_file]) and nothing has
+## been saved or opened in it since.
+var lost_elsewhere: bool = false
+## The last save made the model again after it was deleted elsewhere: what
+## the bar says of it (ModelBar._saved_words), so a Save the person pressed
+## out of habit is never a silent undoing of the delete (deskwalk026 F1).
+var made_again: bool = false
 
 
 ## [param text] with its model called [param name]: the first line that
@@ -3474,6 +3619,7 @@ func _opened_from(path: String, result: Dictionary, bytes: PackedByteArray, text
 	if str(result["error"]).is_empty():
 		example = path.begins_with(EXAMPLE_DIR)
 		named_unsaved = false
+		lost_elsewhere = false
 		_example_file = path if example else ""
 		# An open says the name the model has as its file: the one it opened
 		# under.
@@ -3494,8 +3640,11 @@ func _opened_from(path: String, result: Dictionary, bytes: PackedByteArray, text
 ## /profile's Your models opened "Harbour boat" as "Boat", its file's first
 ## line, so a later Save wrote a copy beside it (toolsB, 2026-12-18). Its
 ## tab, Save and the account then name it alike. [param placed] its parts.
+##
+## A title that names the file by a rule of now or before is its name already
+## ([method names_file]): "Robin's tower" in Robins tower.ldr stays so.
 func named_as_saved(path: String, name: String, placed: int) -> void:
-	if name.is_empty() or title == name or _known_path != path:
+	if name.is_empty() or names_file(title, name) or _known_path != path:
 		return
 	title = name
 	_kept_name = name
@@ -3903,7 +4052,7 @@ signal shown
 ## its file (SourceFile), the rest each part put down and told to the
 ## lattice.
 func _open_into(out: Array, text: String, name: String, parsed: LdrModel,
-		job: Working.Job, called: String = "") -> void:
+		job: Working.Job, called: String = "", persons: bool = false) -> void:
 	# Whoever opens, carried to the clear frames on (Builder.carry): the
 	# clear is their own edit, and moves their model on with it, so a
 	# session's open_model goes on in the model it opened; another's open
@@ -4028,14 +4177,22 @@ func _open_into(out: Array, text: String, name: String, parsed: LdrModel,
 	var paced: bool = job != null and known.size() >= LAID_IN_SLICES_FROM
 	var foreign: bool = model.author.strip_edges() != "Brickworks"
 	# Someone else's file is kept, so a save writes back what nobody changed
-	# as it was (SourceFile); the app's own are written whole, as always.
+	# as it was (SourceFile); so is a file of the person's, whoever wrote it:
+	# one given or picked on the desktop ([param called], bound to it), and its
+	# tab's work a start brings back ([param persons]). Only the app's own are
+	# written whole, as always: its models, the examples, the guide's house.
+	# Taken for the app's own by its "Author: Brickworks", Lighthouse.ldr given
+	# and never edited was written whole into its tab's work, its floor said and
+	# its parts in the world's order, and came back with the dot (deskfloor).
 	# Made before the model is stood on the ground: the file's coordinates.
 	# With what the text says besides its parts, read from the whole of it:
 	# on a worker for a big model, the frames going on.
+	var keeps: bool = foreign or persons or (not called.strip_edges().is_empty()
+		and not OS.has_feature("web"))
 	var absent: Array = flattened.filter(func(p: LdrModel.Placement) -> bool:
 		return not library.parts.has(p.part_id))
 	var reading: Callable = func() -> Dictionary:
-		return _read_text(text, model, known, mirrored_lines, authored, absent, foreign)
+		return _read_text(text, model, known, mirrored_lines, authored, absent, foreign, keeps)
 	var read: Dictionary
 	if paced:
 		# Read while the geometry on its way comes, as neither needs the
@@ -4467,10 +4624,11 @@ static func _why_not_a_model(text: String) -> String:
 
 
 ## What a model's [param text] says besides its parts, and the file kept as
-## it is when it is someone else's ([param foreign]): read from the whole
-## text and from nothing else, so on any thread.
+## it is when it is someone else's ([param foreign]) or the person's
+## ([param keeps]): read from the whole text and from nothing else, so on any
+## thread.
 static func _read_text(text: String, model: LdrModel, known: Array, mirrored_lines: Dictionary,
-		authored: bool, absent: Array, foreign: bool) -> Dictionary:
+		authored: bool, absent: Array, foreign: bool, keeps: bool) -> Dictionary:
 	# Every line of the app's own found once, by its section (MetaIndex), and
 	# each feature's taken from there: the model's own alone, a sub-model's
 	# its own (lightpaths). Each reader scanned the whole text, a dozen times
@@ -4479,7 +4637,7 @@ static func _read_text(text: String, model: LdrModel, known: Array, mirrored_lin
 	return {
 		"metas": metas,
 		"source": SourceFile.make(text, model, known, mirrored_lines, authored, absent)
-			if foreign else null,
+			if keeps else null,
 		# A step's look is kept by its step's number, which means nothing
 		# where the steps are not the author's; the booklet's own, its page
 		# set up and guides with it, is the whole booklet's either way. Read
@@ -4616,9 +4774,12 @@ func register_later(least_us: int = FramePace.LEAST_US) -> void:
 ## a session had opened and changed meanwhile (editrev4 F2).
 ## [param called]: the model's name as the person's file on the desktop is
 ## named ([method ModelBar.file_title]), whatever its first line says; "" for
-## the file's own ([method _title_of]).
+## the file's own ([method _title_of]). [param persons]: the work of a tab
+## bound to a file of the person's, which a start brings back: kept as that
+## file is, whoever wrote it ([method _open_into]).
 func open_text_fetched(by: Builder.Intent, text: String, name: String = "model",
-		parsed: LdrModel = null, job: Working.Job = null, called: String = "") -> Dictionary:
+		parsed: LdrModel = null, job: Working.Job = null, called: String = "",
+		persons: bool = false) -> Dictionary:
 	var began: int = Time.get_ticks_usec()
 	var model: LdrModel = parsed
 	if model == null and job != null and text.length() >= READ_OFF_FRAME_FROM:
@@ -4650,9 +4811,9 @@ func open_text_fetched(by: Builder.Intent, text: String, name: String = "model",
 	var fetched_in: float = (Time.get_ticks_usec() - began) / 1000.0
 	var out: Array = []
 	if job != null:
-		await Builder.on_wait(by, _open_into.bind(out, text, name, model, job, called))
+		await Builder.on_wait(by, _open_into.bind(out, text, name, model, job, called, persons))
 	else:
-		Builder.on(by, _open_into.bind(out, text, name, model, null, called))
+		Builder.on(by, _open_into.bind(out, text, name, model, null, called, persons))
 	if out.is_empty():
 		# Refused: another model was opened since this one was asked for.
 		out.append({"placed": 0, "missing": 0, "waiting": 0, "error": ModelDocument.last_refusal})

@@ -125,3 +125,16 @@ account_models.sql	save_account_model	account_model_lineage.sql	public.account_m
 account_models_any.sql	save_account_model_any	account_model_lineage.sql	public.account_model_saves
 account_models_plan.sql	save_account_model_within	account_model_lineage.sql	(kept ->> 'inserted')
 account_models_delete.sql	delete_account_model	account_model_lineage.sql	public.account_model_ends
+notifications.sql	notification_rows	responses_reach.sql	notification_follows_on(viewer)
+replies.sql	notification_rows	responses_reach.sql	notification_follows_on(viewer)
+achievements.sql	notification_rows	responses_reach.sql	notification_follows_on(viewer)
+challenge_notices.sql	notification_rows	responses_reach.sql	notification_follows_on(viewer)
+comment_mentions.sql	notification_rows	responses_reach.sql	notification_follows_on(viewer)
+announce.sql	notification_rows	responses_reach.sql	notification_follows_on(viewer)
+talk.sql	notification_rows	responses_reach.sql	notification_follows_on(viewer)
+notification_prefs.sql	notification_kinds	responses_reach.sql	'likes', 'follow'
+notification_prefs.sql	notification_mailed_here	responses_reach.sql	'achievement', 'follow'
+notification_prefs.sql	notification_group	responses_reach.sql	'follows-'
+notification_prefs.sql	notification_done	responses_reach.sql	|follows-[0-9]{4}
+notification_prefs.sql	notification_prefs_of	responses_reach.sql	notification_here_default(viewer)
+notification_prefs.sql	notification_choose	responses_reach.sql	notification_here_default(viewer)

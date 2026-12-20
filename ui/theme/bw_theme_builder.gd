@@ -412,7 +412,7 @@ func _studio() -> void:
 
 
 ## The studio's frame in fixed zones (studio2, docs/STUDIO_LAYOUT.md): every
-## size here is the layout's (app bar 44, tool bar 56, a tool 58 by 46, the
+## size here is the layout's (app bar 44, tool bar 40, a tool a 32 square, the
 ## status line 28), drawn by the frame's own controls in these roles.
 func _frame() -> void:
 	var none := Color.TRANSPARENT
@@ -422,15 +422,16 @@ func _frame() -> void:
 	bar.border_color = _c("line")
 	bar.border_width_bottom = 1
 	theme.set_stylebox("panel", "FrameBar", bar)
-	# A tool: its picture over its word, the words 12; the one on raised,
-	# with the accent's line under it (the tool bar draws the line, in
-	# "underline"). The engine lays a picture over words out in 47.75 units
-	# (an 18 picture, words of 12), so no room above or below: the tool is
-	# the scale's 48 (ToolBar.TOOL), 4 from the bar's edges. It was 53.75.
+	# A tool: its picture alone in a 32 square (ToolBar.TOOL, 4 from the
+	# bar's edges; toolbar, 12-19), or with its word of 12 beside it for what
+	# is made; the one on raised, with the accent's line under it (the tool
+	# bar draws the line, in "underline"). It was a picture over its word, 48.
+	# The one on keeps the lines' hairline round its raised face: light's
+	# raised is the bar's own white, and the tool on was the line alone there.
 	_button("FrameTool", {
 		"normal": _box("FrameTool_normal", none, corner, 4, 0),
 		"hover": _box("FrameTool_hover", _c("panel_hi"), corner, 4, 0),
-		"pressed": _box("FrameTool_pressed", _c("raised"), corner, 4, 0),
+		"pressed": _box("FrameTool_pressed", _c("raised"), corner, 4, 0, _c("line"), 1),
 		"disabled": _box("FrameTool_disabled", none, corner, 4, 0),
 	}, {"normal": "ink_soft", "hover": "ink", "pressed": "ink", "disabled": "ink_faint"}, corner, "text", "tiny")
 	theme.set_constant("h_separation", "FrameTool", 3)

@@ -478,11 +478,25 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   768x1024), Find a command (300 wide, 200 under 1200), Undo, Redo, Simple | Full, Share,
   `the bell's notices` (`ModelBar.bell`, `src/ui/studio/notices.gd`: a yellow dot while a
   line is new; NoticesList's popover where menus2 made it, else a plain menu), Account.
-  `the tool bar` (`src/ui/studio/tool_bar.gd`, 56): Select Place Move Rotate Hinge Connect,
-  Paint Clone Hide Delete, the Snap and Turn pickers (`picker_snap`, `picker_turn`), and at
-  its right Steps Stability Booklet Render, each `tool_<command>` and its picture the
-  registry's (`Commands.TOOLBAR`, words `Commands.SHORT`); the tool on raised with the
-  accent's line; pictures alone under 1200 units. `the left panel`
+  `the tool bar` (`src/ui/studio/tool_bar.gd`, 40 since toolbar 12-19, the owner's #426; it
+  was 56, a picture over each word): Select Place Wall Roof Move Rotate Hinge Connect | Paint
+  Clone Hide Delete | the Snap and Turn pickers (`picker_snap`, `picker_turn`) | and at its
+  right Steps Stability Booklet Render, a thin line (20 high) between the groups, each
+  `tool_<command>` and its picture the registry's (`Commands.TOOLBAR`, words
+  `Commands.SHORT`); the tools and edits a 32 square, the picture (20) alone, what is made
+  its word beside its picture (`BwToolButton.Lay.BESIDE`) on one line, pictures alone under
+  1200 units; every tooltip `ToolBar._tell`: "Move   Shift+X" (name, key as the menus write it)
+  over the command's help, told again as the pointer comes on (a key set in Settings);
+  the tool on raised with the accent's line; Wall and Roof into More under 720
+  (`house_tools`). Where the pointer is a finger (`ToolBar.finger`: the touch theme or a
+  browser's `pointer: coarse` outside the phone's layout) the row is 52 and every target 44
+  (`set_finger`). `toolbar probe` (`PROBE_SIZE=1920x1080 tools/probe.sh toolbar_probe
+  --pictures=DIR`): 40 high under the app bar at 1920, 1440 and 1280, every tool a square,
+  the model's room 16 taller than with the bar at 56, Rotate lit, pictures dark and light;
+  every tool pressed by its button and by its key; every tooltip's first line its name and
+  key and Move's shown on rest; More at 700, 560 and 440 holding what left the bar, a row
+  run; 52/44 for a finger; `-- --tablet` (PROBE_SIZE=1024x768) and `-- --phone`
+  (390x844): the phone's layout, every target 44 points. `the left panel`
   (`src/ui/studio/left_panel.gd`, 288, 260 under 1200, 240-420 dragged): Parts (the parts
   browser, `Main.parts_dock()`, its kinds wrapping, three tiles across, the part in hand's
   colours at its foot), Model (the Outliner), Steps (`src/ui/studio/steps_list.gd`,
@@ -568,7 +582,7 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   too. Every desktop window draws a pixel a unit (`Main.screen_factor`), short ones (1280 x 720,
   1100 x 700: 0.92 until shortscreen) and big ones (1920 x 1080: 1.2 until shortscreen) too, so
   the 12 of the layout's words are 12 px; `tools/web/fit_check.mjs` holds the app bar, the tool bar (`tool_bar` in
-  `Main._panels_by_name`) and the status line to 44, 56 and 28 points at every desktop size. Simple in the same frame (`SimpleLayer.framed`): the tool
+  `Main._panels_by_name`) and the status line to 44, 40 and 28 points at every desktop size. Simple in the same frame (`SimpleLayer.framed`): the tool
   bar its Turn, Clone, Delete and Fit (`simple_tool_<command>`, run by
   `SimpleLayer.run_command`), the left panel its tray (`Main.lend_simple_tray`), no
   inspector, the empty plate's offer a line of the bell's list; nothing of it floats over
@@ -578,8 +592,8 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   PanelTitle, PanelNote, FrameStatus, FramePage and the containers' roles), no override in
   code. `the frame folds in a narrow window` (narrowfit, 12-07, `src/ui/studio/folds.gd`,
   docs/STUDIO_LAYOUT.md "Narrow windows"): one table of folds, each a zone's (tools, app,
-  sides) and the width in units under which it holds: the tools' words (1200), Snap's and
-  Turn's names (920); the search 200 saying Search with the History's chevron gone (1200),
+  sides) and the width in units under which it holds: what is made's words (1200), Snap's and
+  Turn's names (920), Wall and Roof into More (720); the search 200 saying Search with the History's chevron gone (1200),
   the search its picture (1040), Simple | Full one control (`mode_one`, the mode on now and
   a chevron, both modes in its menu; 1000), Share its picture (960), the menus one Menu
   (900); the side panels 260 (1200), the right column on its rail (1350), the left panel on

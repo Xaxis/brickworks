@@ -164,7 +164,8 @@ async function choosePicture() {
 }
 
 await page.goto(first, { waitUntil: "domcontentloaded", timeout: 120000 });
-ok(await until(async () => Boolean((await controls()).open), 400, "app"), "the app came up");
+// The mark at the bar's left: the studio's frame has no Open on a toolbar (rel-m385).
+ok(await until(async () => Boolean((await controls()).app_home), 400, "app"), "the app came up");
 await page.waitForTimeout(Number(args.load || 15000));
 
 ok(await choosePicture(), "Make > Mosaic from a picture… brings up the page's file chooser");

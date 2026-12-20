@@ -497,26 +497,59 @@ that offers each system its own build. The cycle and its cadence are
   (tools/site.py copies every file in `web/`; the old `/download.html` 308s
   to `/download`), and its copies at /de/download, /fr/download and
   /es/download. Linux now, macOS and Windows once signed (the owner,
-  2026-12-13; coming soon for all three from 2026-11-07): web/download.js
-  reads /releases.json and offers a system a file only when its "offered"
-  names it (`write_manifest` writes the latest release's systems; a list
-  without it, every one before 0.20.0, offers none). Linux, offered: one
-  primary button, Download for Linux (`#offer-button`) to the AppImage, its
-  version and size, and folded under it how to start the AppImage, the .deb
-  and the tar.xz (`#more`, `[data-steps="linux"]`, `[data-has]`) and every
-  file's checksum command. A Mac and Windows: the "signing" lede (coming,
-  signed so the computer opens it without a warning) and one primary
-  button, Open the studio (`#web-app`, into `/app`, `/app?lang=<code>` in a
-  copy); a phone the "mobile" lede; Linux before any Linux release the
-  "soon" one. Every other offered system a click away ("Also for:",
-  `?os=`). What is new: the release's own lines (`data-highlights`), one to
+  2026-12-13; coming soon for all three from 2026-11-07); redesigned as the
+  best download pages are (dlpage, 2026-12-19, the owner: "really ugly...
+  detect the visitor's OS"). web/download.js reads /releases.json and
+  offers a system a file only when its "offered" names it
+  (`write_manifest` writes the latest release's systems; a list without
+  it, every one before 0.20.0, offers none), and draws every part that
+  depends on it, so the page keeps no `data-desktop` words and moves to
+  macOS and Windows with that one file. All of it is drawn before the first
+  paint (dlflash, 2026-12-20: a Linux visitor on a slow line saw Open the
+  studio swap to Download for Linux a round trip later, and every other
+  system's button jump down under the late `#why`): tools/site.py writes
+  the list as of the build into each copy's `<script type="application/json"
+  id="releases-built">` (`tools/offered.py download_page`: offered, the
+  latest release with only the offered systems' files, and in a copy the
+  words download.js says, in its language, as its deferred words.js comes
+  after the paint), and the head runs download.js (render-blocking, beside
+  site.css), whose MutationObserver draws the first screen once `#others` is
+  parsed and the rest once the footer is, at the end of the parser's own
+  task, before any frame (an inline script after `</main>` waited for
+  site.css, and the frame the stylesheet allowed was often painted first);
+  /releases.json is asked after `load` and draws again only for another
+  latest or offered list (a release published since the deploy). Served raw
+  from `web/` (`null` in the tag) it draws the studio first until
+  /releases.json comes, as before. It tells the device at once (`guess`:
+  user agent, platform, touch points: windows, macos, linux, linux-arm from
+  navigator.platform, chromeos, phone, tablet, an iPad being a Mac with
+  touch points; on `<html data-device data-chip>`), and refines it with
+  `userAgentData.getHighEntropyValues(["architecture"])` (`refine`: the
+  Mac's `chip` apple or intel, Linux on Arm), asked from the head so it is
+  usually told before the first frame. The first screen (`.get`), beside the
+  studio's picture: the eyebrow `#state` (Free · Linux now · macOS and
+  Windows soon), the h1, one lede, then for an offered system one primary
+  button, Download for it (`#offer-button`) to its first file (AppImage,
+  dmg, installer), `#offer-meta` "Version X · kind · size" (".dmg for
+  Apple silicon"), `#others` "Other files and systems" to `#systems`; for
+  any other the studio (`#web-app`, into `/app`, `/app?lang=<code>` in a
+  copy) and `#why`, a callout saying why (coming soon, signed, for that Mac
+  or Windows; for computers, on a phone or a tablet; none for ChromeOS; not
+  Arm), `#others` "Also for:" each offered system's card. `?os=` offers that
+  system's file. Under it `#systems`, a card per system
+  (`.platform[data-os]`: This computer on its own, what it needs, its files
+  as `.cta.ghost.small.wide` links or Coming soon), and folded under them
+  `#more`: First launch for each offered system (`[data-steps]`, the
+  visitor's first; Linux's AppImage, .deb and tar.xz, `[data-has]`), the
+  had fold, and every file's checksum command (sha256sum, shasum -a 256,
+  PowerShell's Get-FileHash). What is new: the release's own lines (`data-highlights`), one to
   four short ones for the latest release in `web/releases.json` with their
   de/fr/es words (`tests/test_download_highlights.py`, polishC: without
   them 0.20.2's 70-word summary put the live page at 183 words). The
-  header's Menu and the footer call it "Desktop app". The note under the
-  buttons says an installed copy keeps itself up to date (Help › Check for
+  header's Menu and the footer call it "Desktop app". The note under What
+  is new says an installed copy keeps itself up to date (Help › Check for
   updates…, `[data-fed="yes"]`). Where the release offered has `"in_feed":
-  false` (publish `--systems`), the Linux view folds it instead under
+  false` (publish `--systems`), the view of a system it offers folds it instead under
   `details#had` "Have the desktop app already?" (`[data-fed="no"]`): 0.20.0
   and later keep themselves up to date, as they read their own system's
   entry in the signed feed (`Updates.for_system`; the live latest.json's
@@ -543,27 +576,42 @@ that offers each system its own build. The cycle and its cadence are
   tools/site.py to see no `data-desktop` or `{{desktop` left in what it built.
 - `download page check`: `tools/web/download_check.mjs` serves `web/` with a
   CSP at least as strict as the site's, each page as tools/site.py builds
-  it for the scenario's list (`tools/offered.py --state=`), and loads the
-  page as Linux, macOS,
-  Windows and an Android phone through the DevTools protocol, twice
-  locally: with a made-up Linux-only 0.20.0 list (or `--manifest=FILE`) and
-  with web/releases.json as committed. Offered, Linux has one primary
-  button, Download for Linux, to the AppImage, Version 0.20.0, First launch
-  and All files and checksums to open, the update note the list's
-  `in_feed` asks for (out of the feed's top: "0.20.0 and later keep
-  themselves up to date" and "download this one over it" only in the fold
-  `details#had` "Have the desktop app already?", never in a first visit's
-  text: uxaudit14 #8), the size line
-  saying "every part is in it, so it builds offline", the eyebrow "Linux
-  now" (built from the same list; as served too), and nothing past the edge
-  opened at
-  1280 or 390; a Mac and Windows one primary Open the studio to `/app`,
-  "signed" said, Linux a click away; a phone the same. None offered, every
-  one Open the studio and no file named. Anywhere: no macOS or Windows file
-  or button, nothing asked of GitHub, at most 150 words, nothing past the
-  edge at its width or 390, no console error (a failed resource named by
-  its address); then every link answers (a GitHub file only on a
-  deployment). Locally it serves each page with the site's policy and its
+  it for the scenario's list (`tools/offered.py --state= --releases=`), with
+  download.js and /releases.json each 700 ms late, and fails a main button
+  (words, address, box) that changes after the first frame it is drawn in,
+  read in a requestAnimationFrame loop from before the page's scripts
+  (dlflash); a fourth list, "published since", builds the page with the
+  committed list and serves every system published, as after a release
+  since the deploy, and the page must end offering it. It loads the
+  page as ten browsers through the DevTools protocol (user agent,
+  navigator.platform, the client hints and their architecture, or none for
+  Safari; touch points): Windows, a Mac with Apple silicon, one with Intel,
+  Safari on a Mac, Linux, Linux on Arm, a Chromebook, an iPhone, an iPad
+  (a Mac with touch) and an Android phone. Locally four lists: as
+  committed (Linux), all published (the committed latest plus a made-up
+  macOS dmg and zip and Windows installer and zip, in the feed; or
+  `--manifest=FILE`), published since (built as committed, served all
+  published) and none offered (the last two Linux, a Mac, Android only). A
+  system offered: one primary button, Download for it, to its first file
+  (AppImage, dmg, installer), its line "Version X · kind · size" with the
+  Mac's chip where told ("for Apple silicon", "for Intel", none from
+  Safari), "Other files and systems" to `#systems`, First launch and All
+  files and checksums to open, the update note the list's `in_feed` asks
+  for (out of the feed's top: "0.20.0 and later keep themselves up to date"
+  and "download this one over it" only in the fold `details#had` "Have the
+  desktop app already?", never in a first visit's text: uxaudit14 #8), and
+  nothing past the edge opened at its width or 390. Any other: one primary
+  Open the studio to `/app` and `#why` saying why (coming soon, signed, for
+  that Mac or Windows; for computers on a phone or tablet; none for
+  ChromeOS; not Arm), every offered system one press away (`#others` to its
+  card). Every browser: the eyebrow "Free · X now · Y soon" (or all three,
+  or Coming soon), the lede's "every part is in it, so it builds offline",
+  each system's card (`.platform[data-os]`) marked This computer only for
+  its own, an offered one's files each a link, any other Coming soon, and
+  what it needs. Anywhere: no file or button of a system not offered,
+  nothing asked of GitHub, at most 150 words, nothing past the edge at its
+  width, 1280 or 390, no console error (a failed resource named by its
+  address); then every link answers (a GitHub file only on a deployment). Locally it serves each page with the site's policy and its
   inline scripts' hashes, as deploy.sh does, and answers the site's notice
   (`?op=notice`). As served (`--url=`), what is offered is the deployment's
   own /releases.json, which the page is held to (until reds18 it was
@@ -571,7 +619,7 @@ that offers each system its own build. The cycle and its cadence are
   true eyebrow and links). And the gallery (below).
 
   ```sh
-  node tools/web/download_check.mjs --shots=shots   # download-<system>-<width>.png
+  node tools/web/download_check.mjs --shots=shots   # <list>-<browser>-<width>-<light|dark|opened>.png
   node tools/web/download_check.mjs --width=1440 --shots=shots   # a computer at 1440
   node tools/web/download_check.mjs --manifest=.claude/worktrees/desk-0.20.0/dist/0.20.0/releases.json
   VERCEL_BYPASS=$VERCEL_BYPASS node tools/web/download_check.mjs --url=<deployment>/download
@@ -587,14 +635,16 @@ that offers each system its own build. The cycle and its cadence are
   script that names any of them; as drawn in a browser, the same of every
   link and button, and none saying Download (in any of the four languages)
   to /download or beside a system. /download alone (since 2026-12-13) may
-  link Linux's packages and its release and load web/download.js, never a
-  macOS or Windows file or button. Then /download in each language at 390
-  and 1280: its heading the language's "Brickworks for the desktop", its
-  one primary button, as the served /releases.json offers Linux or not, the
-  language's Download for Linux to the AppImage or "Open the studio" to
-  `/app` (with `?lang=`), no macOS or Windows file or button (no file at all
-  with none offered), nothing asked of GitHub, nothing past the edge, no
-  console error. `--static` is the first pass
+  link the packages of each system the served /releases.json offers (read
+  before both passes; Linux since 0.20.0, macOS and Windows once a release
+  offers them, dlpage 12-19) and its release, and load web/download.js,
+  never a file or button of a system the list does not offer. Then
+  /download in each language at 390 and 1280: its heading the language's
+  "Brickworks for the desktop", its one primary button, as the list offers
+  Linux or not, the language's Download for Linux to the AppImage or "Open
+  the studio" to `/app` (with `?lang=`), no file or button of a system not
+  offered, nothing asked of GitHub, nothing past the edge, no console
+  error. `--static` is the first pass
   alone (tests/test_coming_soon.py runs it, and a made-up site with each
   way of offering one, which it must fail); `--shots=DIR` writes /download
   and / at 390 and 1280, light and dark. `flows_for: every page` in it
@@ -661,7 +711,11 @@ that offers each system its own build. The cycle and its cadence are
   (L1), My first house comes back called so, bound, 72 parts, unsaved, Red
   car called Red car with its 61 parts, no tab is a hash, a "2" or an empty
   Untitled, and it ends `reopen_check: all passed`. On 0.20.0 (955a764) the
-  L1 check and the Red car checks fail.
+  L1 check and the Red car checks fail. Case 8 (deskfloor): `Lighthouse.ldr`,
+  headed "Author: Brickworks", given alone and not edited is its autosave byte
+  for byte, comes back with no dot, and a brick added after that start is the
+  file with that line put in, every file line kept in order; on 1cfc4e189 its
+  autosave and its dot fail.
 - `a start that stopped is passed over` (desktop): a window marks its
   session `starting` as it takes it (`TabSession._hold`), and the mark goes
   once its start is on the screen (`TabSession.started` from
@@ -699,6 +753,35 @@ that offers each system its own build. The cycle and its cadence are
   Proves it when: that way's cases pass as From a file's do (the empty file
   in a tab of its own, the garbled, unknown and zero-byte ones leaving the
   house's tab alone, said).
+- `the window opens where it was left` (desktop packages, `WindowPlace`,
+  src/ui/window_place.gd): as a package's window quits, however it quits
+  (`Main._exit_tree`), its size and place, or that it was maximised or full
+  screen, go into graphics.cfg's `[display]` (`window/size/*`), the
+  project-settings override Godot reads before it makes the window, so the
+  next start is made there and never jumps; one left on a screen that is
+  gone is brought onto the main one. A start's log says `window: WxH at
+  X,Y, windowed`. Only an export template's run (`OS.has_feature
+  ("template")`): probes and the editor open at the project's size.
+  `GraphicsMode.choose` keeps the file's other keys. release.yml's Windows
+  job moves the window, closes it and reads the next start's line.
+- `the Mac's menu bar` (macOS, `Shell._mac_menus`): a second into the
+  start, a `MenuBar` with `prefer_global_menu` holds File, Edit, View,
+  Build and Tools filled by the same `_fill` (Help's rows go into the
+  system's Help menu, `system_menu_id`), each row's key shown with Command
+  (`_show_key` turns Godot's Cmd-or-Ctrl mask into Meta on a Mac: the Mac's
+  menus know no Cmd-or-Ctrl, and 0.20.90's showed Cmd+N as a plain N); a
+  row chosen there runs as the window's (`_on_id`), greyed and ticked on
+  open (`_refresh`); the bar's own shortcuts are off
+  (`set_disable_shortcuts`), and a key a row shows reaches the window as a
+  key press (Godot's menu delegate), so the keys stay Main's and nothing
+  runs twice. Quit and About are the
+  app menu's own, About Brickworks being the app's About
+  (`NOTIFICATION_WM_ABOUT`). Full screen is the Mac's Control-Command-F
+  there (`Shell.MAC_FULL_SCREEN`, in `handle_key` before Command-F's Find,
+  and on View's row), F11 being the Mac's Show Desktop. The window's log
+  says what the bar holds, read back from the system's menus ("the Mac's
+  menu bar: File 18 (New model Command+N), ..."), which release.yml reads on
+  both Macs; nothing on a runner can look at or click the bar itself.
 - `desktop crash report` (desktop): a person's window keeps a mark in
   `user://crash/running-<token>.json` from `Main._ready` (`CrashReport.begin`,
   not a headless, driven or script run), says it every minute and takes it
@@ -794,7 +877,17 @@ that offers each system its own build. The cycle and its cadence are
   run only, so a probe's `Outside.opened` is as before), and only where a
   brickworks: link reaches the app (`DesktopEntry.answers_links`: `xdg-mime
   query default x-scheme-handler/brickworks` names `dev.brickworks.app.desktop`;
-  never on macOS or Windows, whose packages register no links yet):
+  on a Mac, a package's app, whose Info.plist has `CFBundleURLTypes`
+  brickworks (`release.declare_types`; Launch Services hands the link to the
+  engine as `--uri="brickworks://..."`, which `AppLink.given` reads, and a
+  second one, the app up, as a new start's that hands it over); on Windows,
+  `reg query HKCU\Software\Classes\brickworks\shell\open\command` opens this
+  very Brickworks.exe (`DesktopEntry.windows_handler`; brickworks.nsi writes
+  the key with `URL Protocol`, its uninstaller takes it while it still names
+  that copy; the zip writes none). `readback` fails a disk image with no
+  links in its Info.plist and an installer that does not register them;
+  release.yml opens `brickworks://brickworks.diy/app` on each, twice, the
+  second handed to the window up (deskmacwin, 12-19)):
   desktopwalk's .tar.xz marked the browser with nothing to answer, and its
   Open the studio dead-ended on "Opening in the desktop app…" (12-15). The
   AppImage and the .tar.xz add themselves to the menu (`DesktopEntry`,

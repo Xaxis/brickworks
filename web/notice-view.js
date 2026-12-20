@@ -52,7 +52,7 @@ export function line(one) {
   }
   else link.append(parsed(iconHtml(["result", "achievement", "challenge_won"].includes(one.kind) ? "award"
     : ["challenge_open", "challenge_closing"].includes(one.kind) ? "build" : one.kind === "likes" ? "like"
-      : one.kind === "announcement" ? "spark" : "comment")));
+      : one.kind === "announcement" ? "spark" : one.kind === "follow" ? "people" : "comment")));
   const words = document.createElement("span");
   words.className = "what";
   // The line as the server said it in the page's language, whoever did it
@@ -96,6 +96,7 @@ export function group(one, i = 0, { acts = null } = {}) {
   if (one.achievements) item.dataset.achievements = "";
   if (one.challenge) item.dataset.challenge = String(Number(one.challenge) || "");
   if (one.talk) item.dataset.talk = String(Number(one.talk) || "");
+  if (one.follows) item.dataset.follows = String(one.follows);
   // Its key for Done, and its newest row's time, up to which it is done.
   if (one.key) item.dataset.key = String(one.key);
   if (one.at) item.dataset.at = String(one.at);
@@ -112,7 +113,8 @@ export function group(one, i = 0, { acts = null } = {}) {
     if (!/#announcement-\d+$/.test(String(one.link || ""))) item.dataset.own = to;
   }
   const picture = document.createElement("a");
-  picture.className = `row-pic pic${one.achievements ? " award" : one.challenge ? " challenge" : told ? " announce" : one.talk ? " talk" : ""}`;
+  picture.className = `row-pic pic${one.achievements ? " award" : one.challenge ? " challenge" : told ? " announce" : one.talk ? " talk"
+    : one.follows ? " follows" : ""}`;
   picture.href = to;
   picture.tabIndex = -1;
   picture.setAttribute("aria-hidden", "true");
@@ -131,6 +133,8 @@ export function group(one, i = 0, { acts = null } = {}) {
   if (one.challenge) picture.append(parsed(iconHtml("build")));
   if (told) picture.append(parsed(iconHtml("spark")));
   if (one.talk) picture.append(parsed(iconHtml("comment")));
+  // A day's new followers (api/_notifications.js, a follow since commfixA).
+  if (one.follows) picture.append(parsed(iconHtml("people")));
   const body = document.createElement("div");
   body.className = "row-body body";
   const title = document.createElement("h3");
