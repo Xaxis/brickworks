@@ -14,14 +14,27 @@ header. What BrickLink Studio, Mecabricks, Rebrickable, Figma and Linear
 put on their first screens, and what this one does better, is
 docs/HERO.md.
 
-- **What it says.** One headline, "Design LEGO® models in your browser";
-  one line, "A free CAD with every LDraw part. Drop bricks on studs, follow
-  the steps, render it like a photo and share it with other builders."; one
-  primary action, **Start building, free** (`/app`); one secondary, **See
-  what people build** (`/gallery`); under them "Nothing to install, on a
-  computer, a tablet or a phone" and How it compares with Studio. A visitor
-  is shown no search (the gallery has its own, a click away); signed in the
-  band is the search alone, as before.
+- **What it says** (hero, 2026-12-19, the owner's #424: "too text heavy ...
+  less text, more show, clear calls to action, gallery still prominent, and
+  the other key features visible"; bench/results/hero-2026-12-19/RESEARCH.md).
+  One headline, "Design LEGO® models in your browser"; one line, "A complete
+  CAD with every LDraw part. Free, with nothing to install."; one primary
+  action, **Open the studio** (`/app`); one secondary, **See the gallery**
+  (`/gallery`); one quiet line of what the catalogue holds, "29,740 parts ·
+  28,441 sets · 17,405 minifigures" (tests/test_home_counts.py): under 45
+  words, against 95 before. Under them five picture cards, what else it
+  does (renders, instructions, every real set in 3D, what you can build,
+  building together), each a docs picture cut by tools/site/home_cards.py;
+  then the newest builder, the village and this week's quick build in one
+  row, and the feed's first row at the first screen's foot. A visitor is
+  shown no search (the gallery has its own, a click away); signed in the
+  band is the search alone, as before. How it compares with Studio is the
+  studio section's, further down.
+- **The poster.** The loop's own frame where its render has faded in: the
+  sports car on a wooden table with its driver and a trophy, what people
+  make before the tool that makes it (every leader's first picture is a
+  build). The loop starts there, so it takes the poster's place on the
+  same picture.
 - **The loop.** The real studio, recorded from the app itself:
   `src/dev/hero_capture_probe.gd` plays `tools/site/hero_capture.json` in
   the studio at a fixed 30 frames a second, a pointer (a fingertip on the

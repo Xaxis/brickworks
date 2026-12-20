@@ -50,7 +50,7 @@
     "@opened",
     "_frame.tool_bar.snap_picker"
    ],
-   "pad": 12,
+   "pad": 4,
    "alt": "What's This? on the toolbar: a box under the Snap chooser naming Snap and saying what it does.",
    "caption": "Help › What's This? (Shift+F1): the next click says what a control does instead of doing it.",
    "features": [

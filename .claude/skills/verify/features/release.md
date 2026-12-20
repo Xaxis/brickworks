@@ -504,11 +504,29 @@ that offers each system its own build. The cycle and its cadence are
   (`write_manifest` writes the latest release's systems; a list without
   it, every one before 0.20.0, offers none), and draws every part that
   depends on it, so the page keeps no `data-desktop` words and moves to
-  macOS and Windows with that one file. It tells the device (`detect`:
-  windows, macos with `chip` apple or intel from
-  `userAgentData.getHighEntropyValues(["architecture"])`, linux, linux-arm,
-  chromeos, phone, tablet, an iPad being a Mac with touch points; on
-  `<html data-device data-chip>`). The first screen (`.get`), beside the
+  macOS and Windows with that one file. All of it is drawn before the first
+  paint (dlflash, 2026-12-20: a Linux visitor on a slow line saw Open the
+  studio swap to Download for Linux a round trip later, and every other
+  system's button jump down under the late `#why`): tools/site.py writes
+  the list as of the build into each copy's `<script type="application/json"
+  id="releases-built">` (`tools/offered.py download_page`: offered, the
+  latest release with only the offered systems' files, and in a copy the
+  words download.js says, in its language, as its deferred words.js comes
+  after the paint), and the head runs download.js (render-blocking, beside
+  site.css), whose MutationObserver draws the first screen once `#others` is
+  parsed and the rest once the footer is, at the end of the parser's own
+  task, before any frame (an inline script after `</main>` waited for
+  site.css, and the frame the stylesheet allowed was often painted first);
+  /releases.json is asked after `load` and draws again only for another
+  latest or offered list (a release published since the deploy). Served raw
+  from `web/` (`null` in the tag) it draws the studio first until
+  /releases.json comes, as before. It tells the device at once (`guess`:
+  user agent, platform, touch points: windows, macos, linux, linux-arm from
+  navigator.platform, chromeos, phone, tablet, an iPad being a Mac with
+  touch points; on `<html data-device data-chip>`), and refines it with
+  `userAgentData.getHighEntropyValues(["architecture"])` (`refine`: the
+  Mac's `chip` apple or intel, Linux on Arm), asked from the head so it is
+  usually told before the first frame. The first screen (`.get`), beside the
   studio's picture: the eyebrow `#state` (Free · Linux now · macOS and
   Windows soon), the h1, one lede, then for an offered system one primary
   button, Download for it (`#offer-button`) to its first file (AppImage,
@@ -558,15 +576,22 @@ that offers each system its own build. The cycle and its cadence are
   tools/site.py to see no `data-desktop` or `{{desktop` left in what it built.
 - `download page check`: `tools/web/download_check.mjs` serves `web/` with a
   CSP at least as strict as the site's, each page as tools/site.py builds
-  it for the scenario's list (`tools/offered.py --state=`), and loads the
+  it for the scenario's list (`tools/offered.py --state= --releases=`), with
+  download.js and /releases.json each 700 ms late, and fails a main button
+  (words, address, box) that changes after the first frame it is drawn in,
+  read in a requestAnimationFrame loop from before the page's scripts
+  (dlflash); a fourth list, "published since", builds the page with the
+  committed list and serves every system published, as after a release
+  since the deploy, and the page must end offering it. It loads the
   page as ten browsers through the DevTools protocol (user agent,
   navigator.platform, the client hints and their architecture, or none for
   Safari; touch points): Windows, a Mac with Apple silicon, one with Intel,
   Safari on a Mac, Linux, Linux on Arm, a Chromebook, an iPhone, an iPad
-  (a Mac with touch) and an Android phone. Locally three lists: as
+  (a Mac with touch) and an Android phone. Locally four lists: as
   committed (Linux), all published (the committed latest plus a made-up
   macOS dmg and zip and Windows installer and zip, in the feed; or
-  `--manifest=FILE`), and none offered (Linux, a Mac, Android only). A
+  `--manifest=FILE`), published since (built as committed, served all
+  published) and none offered (the last two Linux, a Mac, Android only). A
   system offered: one primary button, Download for it, to its first file
   (AppImage, dmg, installer), its line "Version X · kind · size" with the
   Mac's chip where told ("for Apple silicon", "for Intel", none from
@@ -728,6 +753,35 @@ that offers each system its own build. The cycle and its cadence are
   Proves it when: that way's cases pass as From a file's do (the empty file
   in a tab of its own, the garbled, unknown and zero-byte ones leaving the
   house's tab alone, said).
+- `the window opens where it was left` (desktop packages, `WindowPlace`,
+  src/ui/window_place.gd): as a package's window quits, however it quits
+  (`Main._exit_tree`), its size and place, or that it was maximised or full
+  screen, go into graphics.cfg's `[display]` (`window/size/*`), the
+  project-settings override Godot reads before it makes the window, so the
+  next start is made there and never jumps; one left on a screen that is
+  gone is brought onto the main one. A start's log says `window: WxH at
+  X,Y, windowed`. Only an export template's run (`OS.has_feature
+  ("template")`): probes and the editor open at the project's size.
+  `GraphicsMode.choose` keeps the file's other keys. release.yml's Windows
+  job moves the window, closes it and reads the next start's line.
+- `the Mac's menu bar` (macOS, `Shell._mac_menus`): a second into the
+  start, a `MenuBar` with `prefer_global_menu` holds File, Edit, View,
+  Build and Tools filled by the same `_fill` (Help's rows go into the
+  system's Help menu, `system_menu_id`), each row's key shown with Command
+  (`_show_key` turns Godot's Cmd-or-Ctrl mask into Meta on a Mac: the Mac's
+  menus know no Cmd-or-Ctrl, and 0.20.90's showed Cmd+N as a plain N); a
+  row chosen there runs as the window's (`_on_id`), greyed and ticked on
+  open (`_refresh`); the bar's own shortcuts are off
+  (`set_disable_shortcuts`), and a key a row shows reaches the window as a
+  key press (Godot's menu delegate), so the keys stay Main's and nothing
+  runs twice. Quit and About are the
+  app menu's own, About Brickworks being the app's About
+  (`NOTIFICATION_WM_ABOUT`). Full screen is the Mac's Control-Command-F
+  there (`Shell.MAC_FULL_SCREEN`, in `handle_key` before Command-F's Find,
+  and on View's row), F11 being the Mac's Show Desktop. The window's log
+  says what the bar holds, read back from the system's menus ("the Mac's
+  menu bar: File 18 (New model Command+N), ..."), which release.yml reads on
+  both Macs; nothing on a runner can look at or click the bar itself.
 - `desktop crash report` (desktop): a person's window keeps a mark in
   `user://crash/running-<token>.json` from `Main._ready` (`CrashReport.begin`,
   not a headless, driven or script run), says it every minute and takes it
@@ -823,7 +877,17 @@ that offers each system its own build. The cycle and its cadence are
   run only, so a probe's `Outside.opened` is as before), and only where a
   brickworks: link reaches the app (`DesktopEntry.answers_links`: `xdg-mime
   query default x-scheme-handler/brickworks` names `dev.brickworks.app.desktop`;
-  never on macOS or Windows, whose packages register no links yet):
+  on a Mac, a package's app, whose Info.plist has `CFBundleURLTypes`
+  brickworks (`release.declare_types`; Launch Services hands the link to the
+  engine as `--uri="brickworks://..."`, which `AppLink.given` reads, and a
+  second one, the app up, as a new start's that hands it over); on Windows,
+  `reg query HKCU\Software\Classes\brickworks\shell\open\command` opens this
+  very Brickworks.exe (`DesktopEntry.windows_handler`; brickworks.nsi writes
+  the key with `URL Protocol`, its uninstaller takes it while it still names
+  that copy; the zip writes none). `readback` fails a disk image with no
+  links in its Info.plist and an installer that does not register them;
+  release.yml opens `brickworks://brickworks.diy/app` on each, twice, the
+  second handed to the window up (deskmacwin, 12-19)):
   desktopwalk's .tar.xz marked the browser with nothing to answer, and its
   Open the studio dead-ended on "Opening in the desktop app…" (12-15). The
   AppImage and the .tar.xz add themselves to the menu (`DesktopEntry`,

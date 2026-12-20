@@ -34,6 +34,8 @@
 <link rel="manifest" href="/site.webmanifest">
 <link rel="apple-touch-icon" href="/favicon-180.png">
 <meta name="apple-mobile-web-app-title" content="Brickworks">
+<script type="application/json" id="releases-built">null</script>
+<script src="/download.js"></script>
 <link rel="stylesheet" href="/site.css">
 <style>
 /* Three bands, only laid out here (every control is site.css's): the
@@ -250,6 +252,10 @@
 			<li>El visor se cierra cuando un modelo con doble clic se abre en el estudio.</li>
 			<li>La AppImage muestra imágenes de los modelos en los gestores de archivos de Xfce, MATE y LXQt.</li>
 		</ul>
+		<ul data-highlights="0.20.6" hidden>
+			<li>Un modelo guardado en otro ordenador ya no crea una copia.</li>
+			<li>Una pestaña sigue a su modelo cuando se renombra o se borra.</li>
+		</ul>
 		<ul id="notes-list" hidden></ul>
 		<p class="note"><span id="notes-date"></span><a id="notes-link" href="/es/changelog">Todas las novedades</a></p>
 		<p class="note" data-fed="yes" hidden>¿Ya tienes la aplicación de escritorio? Se mantiene al día sola: <b>Ayuda › Buscar actualizaciones…</b></p>
@@ -338,6 +344,5 @@
 		</div>
 	</div>
 </footer>
-<script src="/download.js" defer></script>
 </body>
 </html>

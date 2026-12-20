@@ -24,12 +24,35 @@
 // Its words are said in the page's language (/de/download...:
 // tools/site_lang.py, web/theme.js brickworksLang), its sizes and dates as
 // that language writes them.
+//
+// Drawn before the first paint (dlflash, 2026-12-20): the main button was
+// decided only once /releases.json came, a round trip after the page was
+// drawn, so a Linux visitor saw Open the studio swap to Download for Linux.
+// Now the page's head runs this script (render-blocking, beside site.css),
+// which tells the system from the user agent and platform at once, and the
+// page carries the list as of its build (#releases-built, tools/offered.py
+// download_page) and, in a copy, these words in its language, and this
+// draws the page from them as the parser reads it, before anything is
+// painted (draw, below). Then /releases.json is asked, once the page
+// has loaded, for a release published since the build, and the browser's
+// architecture hint for the Mac's chip and Linux on Arm: each draws again
+// only if it changes anything.
 (function () {
   "use strict";
 
   const LANG = window.brickworksLang || { code: "en", locale: "en-US",
     say: (words, values = {}) => words.replace(/\{(\w+)\}/g, (all, name) => (name in values ? String(values[name]) : all)) };
-  const say = LANG.say;
+  // The list as of the build, and a copy's words for this script, until its
+  // /<code>/words.js has come.
+  const BUILT = (() => {
+    try {
+      return JSON.parse(document.getElementById("releases-built")?.textContent || "null");
+    } catch {
+      return null;
+    }
+  })();
+  const OWN = (BUILT && BUILT.words) || {};
+  const say = (words, values) => LANG.say(globalThis.brickworksWords?.[LANG.code] ? words : (OWN[words] ?? words), values);
 
   // As the page lists them, by how many people use each.
   const SYSTEMS = ["windows", "macos", "linux"];
@@ -45,18 +68,12 @@
   //   (userAgentData's architecture: Chrome and Edge), else "". One universal
   //   disk image serves both, so it only changes the words.
   // An iPad says it is a Mac and gives itself away by its touch screen.
-  async function detect() {
+  // At once, from what the browser says without being asked: the first
+  // frame's system. The architecture hint is asked after (refine).
+  function guess() {
     const ua = navigator.userAgent || "";
     const data = navigator.userAgentData;
     const platform = ((data && data.platform) || navigator.platform || "").toLowerCase();
-    let arch = "";
-    if (data && typeof data.getHighEntropyValues === "function") {
-      try {
-        arch = String((await data.getHighEntropyValues(["architecture"])).architecture || "").toLowerCase();
-      } catch {
-        arch = "";
-      }
-    }
     const mac = platform.startsWith("mac") || /macintosh|mac os x/i.test(ua);
     if (/iphone|ipod/i.test(ua)) return { os: "phone" };
     if (/ipad/i.test(ua) || (mac && navigator.maxTouchPoints > 1)) return { os: "tablet" };
@@ -66,14 +83,29 @@
     if (data && data.mobile) return { os: "phone" };
     if (/\bcros\b/i.test(ua) || /chrome ?os/.test(platform)) return { os: "chromeos" };
     if (platform.startsWith("win") || /windows/i.test(ua)) return { os: "windows" };
-    if (mac) return { os: "macos", chip: arch === "arm" ? "apple" : arch === "x86" ? "intel" : "" };
+    if (mac) return { os: "macos", chip: "" };
     if (/linux|x11/.test(platform) || /linux|x11/i.test(ua)) {
       // The Linux build is for x86 PCs. Chrome says x86_64 in its user agent
-      // whatever the machine; its hints and navigator.platform still tell.
-      const arm = arch ? arch === "arm" : /arm|aarch64/i.test(navigator.platform || "");
-      return { os: arm ? "linux-arm" : "linux" };
+      // whatever the machine; navigator.platform still tells, and the hint.
+      return { os: /arm|aarch64/i.test(navigator.platform || "") ? "linux-arm" : "linux" };
     }
     return { os: "" };
+  }
+
+  // [device] as the browser's architecture hint has it (Chrome and Edge):
+  // the Mac's chip, and Linux on Arm where navigator.platform hid it.
+  async function refine(device) {
+    const data = navigator.userAgentData;
+    if (!data || typeof data.getHighEntropyValues !== "function") return device;
+    let arch = "";
+    try {
+      arch = String((await data.getHighEntropyValues(["architecture"])).architecture || "").toLowerCase();
+    } catch {
+      return device;
+    }
+    if (device.os === "macos") return { os: "macos", chip: arch === "arm" ? "apple" : arch === "x86" ? "intel" : "" };
+    if (arch && (device.os === "linux" || device.os === "linux-arm")) return { os: arch === "arm" ? "linux-arm" : "linux" };
+    return device;
   }
 
   function megabytes(bytes) {
@@ -233,6 +265,9 @@
     }
     others.hidden = !shown && !elsewhere.length;
 
+    // The rest once the whole of <main> is read (its footer is after it).
+    if (!document.querySelector(".site-foot")) return;
+
     // Every system: what it needs, its files or Coming soon, and which is this.
     const linux = files.find((f) => f.os === "linux" && f.glibc) || byOs("linux")[0];
     const mac = files.find((f) => f.os === "macos" && f.min_macos && f.min_macos.x86_64);
@@ -259,11 +294,9 @@
     if (!out.length) return;
     const order = [shown, device.os, ...SYSTEMS].filter((os, i, all) => out.includes(os) && all.indexOf(os) === i);
     const steps = document.querySelector("#steps > div");
-    for (const os of [...order].reverse()) {
-      const block = steps.querySelector(`[data-steps="${os}"]`);
-      block.hidden = false;
-      steps.prepend(block);
-    }
+    // Drawn again for a release since the build: each system's as it is now.
+    for (const block of steps.querySelectorAll("[data-steps]")) block.hidden = !out.includes(block.dataset.steps);
+    for (const os of [...order].reverse()) steps.prepend(steps.querySelector(`[data-steps="${os}"]`));
     for (const heading of steps.querySelectorAll("[data-of]")) heading.hidden = out.length < 2;
 
     // What Linux needs in full, measured from the packages: the tar.xz is the
@@ -328,11 +361,11 @@
     // the summary's English on a page in another language.
     document.getElementById("notes-h").textContent = say("New in {version}", { version: release.version });
     const written = document.querySelector('[data-highlights="' + release.version + '"]');
-    if (written) {
-      written.hidden = false;
-    } else if (LANG.code === "en") {
+    for (const lines of document.querySelectorAll("[data-highlights]")) lines.hidden = lines !== written;
+    const list = document.getElementById("notes-list");
+    list.hidden = true;
+    if (!written && LANG.code === "en") {
       const sentences = (release.summary || "").split(/(?<=[.!?])\s+(?=[A-Z])/).filter(Boolean);
-      const list = document.getElementById("notes-list");
       list.replaceChildren(...sentences.slice(0, 4).map((s) => el("li", { text: s })));
       list.hidden = !sentences.length;
     }
@@ -342,18 +375,63 @@
     document.getElementById("notes").hidden = false;
   }
 
-  async function start() {
-    // The list asked for at once; the device told meanwhile.
-    const coming = fetch("/releases.json", { cache: "no-cache" })
-      .then((response) => (response.ok ? response.json() : null)).catch(() => null);
-    const device = await detect();
-    document.documentElement.dataset.device = device.os || "other";
-    if (device.chip) document.documentElement.dataset.chip = device.chip;
-    // Before the list: the studio first, and what the device alone says.
-    render(device, null);
-    const manifest = await coming;
-    if (manifest) render(device, manifest);
+  // The system on <html> before the body is read (data-device, data-chip).
+  let device = guess();
+  let manifest = BUILT;
+  const root = document.documentElement;
+  function mark() {
+    root.dataset.device = device.os || "other";
+    if (device.chip) root.dataset.chip = device.chip;
+    else delete root.dataset.chip;
+  }
+  mark();
+  // The hint asked at once, while the body is still being read: it is
+  // usually told before the page is drawn, so the first frame has the chip.
+  let drawn = false;
+  refine(device).then((told) => {
+    if (told.os === device.os && (told.chip || "") === (device.chip || "")) return;
+    device = told;
+    mark();
+    if (drawn) render(device, manifest);
+  });
+
+  // Another list than the one drawn: a release since, or other systems.
+  const differs = (fresh, shown) => !shown || fresh.latest !== shown.latest
+    || String([...(fresh.offered || [])].sort()) !== String([...(shown.offered || [])].sort());
+
+  // Asked once the page is whole, and after its own load when it carries
+  // the build's list: a refresh, never ahead of what the page paints with.
+  // Served without one (web/ as it is), the studio first until it comes.
+  function ask() {
+    fetch("/releases.json", { cache: "no-cache" })
+      .then((response) => (response.ok ? response.json() : null)).catch(() => null)
+      .then((fresh) => {
+        if (!fresh || !differs(fresh, manifest)) return;
+        manifest = fresh;
+        render(device, manifest);
+      });
   }
 
-  start();
+  // Drawn as the parser reads it: the first screen once #others is in the
+  // page, the rest once the footer after <main> is. A mutation observer's
+  // answer runs at the end of the parser's own task, before the browser may
+  // paint, so no frame shows the page undrawn (an inline script after <main>
+  // did not do: it waits for site.css, and the frame that stylesheet allows
+  // was often painted first). Then the observer lets go.
+  let whole = false;
+  function draw() {
+    if (whole || !document.getElementById("others")) return;
+    whole = !!document.querySelector(".site-foot");
+    if (drawn && !whole) return;
+    drawn = true;
+    render(device, manifest);
+    if (!whole) return;
+    watch.disconnect();
+    if (!BUILT || document.readyState === "complete") ask();
+    else addEventListener("load", ask, { once: true });
+  }
+  const watch = new MutationObserver(draw);
+  watch.observe(root, { childList: true, subtree: true });
+  document.addEventListener("DOMContentLoaded", draw);
+  draw();
 })();

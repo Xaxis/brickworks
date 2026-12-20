@@ -199,6 +199,8 @@ const Command := Commands.Command
 const CTRL := KEY_MASK_CMD_OR_CTRL
 const SHIFT := KEY_MASK_SHIFT
 const ALT := KEY_MASK_ALT
+## A Mac's full screen key, Control-Command-F (handle_key; its menu row shows it there).
+const MAC_FULL_SCREEN := KEY_MASK_CTRL | KEY_MASK_META | KEY_F
 
 ## Where each command shows is Commands' (src/core/commands.gd), each list
 ## once. These name its lists for the probes written before they moved.
@@ -319,6 +321,10 @@ func build(column: Control, stack: PanelStack, notices: Control, over_model: Con
 	for button: MenuButton in _menus:
 		bar.menus.add_child(button)
 	_fold_into(bar.more)
+	# The same menus in the Mac's own menu bar, a second into the start.
+	if OS.has_feature("macos") and NativeMenu.has_feature(NativeMenu.FEATURE_GLOBAL_MENU) \
+			and app != null and app.is_inside_tree():
+		app.get_tree().create_timer(1.0).timeout.connect(_mac_menus)
 	var app_menu: PopupMenu = bar.mark.get_popup()
 	_fill(app_menu, app_rows(), {})
 	app_menu.id_pressed.connect(_on_id)
@@ -2382,6 +2388,76 @@ func menu_rows(n: int) -> Array:
 	return MENUS[n][1]
 
 
+## The Mac's menu bar, at the top of the screen where a Mac keeps an app's
+## menus: File, Edit, View, Build and Tools before the system's Window, and
+## Help's rows in the system's Help (beside its search). Each row's key is
+## shown with Cmd. Godot's MenuBar binds these menus to it
+## (prefer_global_menu): a row chosen there runs as the window's does
+## (_on_id), greyed and ticked as it opens (_refresh, on about_to_popup),
+## and a key that a row shows goes on to the window as a key press, the app's
+## own, so nothing runs twice. Quit and About are the app menu's own
+## (Brickworks > Quit Brickworks, About Brickworks: Main, WM_ABOUT). The
+## window keeps its own menus as well.
+var _mac_popups: Array[PopupMenu] = []
+const _MAC_APP_MENU_ROWS: Array[String] = ["quit", "about"]
+
+
+func _mac_menus() -> void:
+	if not _mac_popups.is_empty() or app == null or not app.is_inside_tree():
+		return
+	var menu_bar := MenuBar.new()
+	menu_bar.name = "MacMenuBar"
+	menu_bar.prefer_global_menu = true
+	menu_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# The keys are the app's own (Main's unhandled keys, the Keymap, a
+	# viewer's few), as the window's menus leave them (_dress_menu): a bar
+	# that also matched them would take Cmd+S before Main saw it.
+	menu_bar.set_disable_shortcuts(true)
+	for n: int in MENUS.size():
+		var popup := PopupMenu.new()
+		popup.title = tr(str(MENUS[n][0]))
+		if str(MENUS[n][0]) == "Help":
+			popup.system_menu_id = NativeMenu.HELP_MENU_ID
+		_fill(popup, _mac_rows(n))
+		popup.id_pressed.connect(_on_id)
+		popup.about_to_popup.connect(_refresh.bind(popup))
+		menu_bar.add_child(popup)
+		_mac_popups.append(popup)
+	app.add_child(menu_bar)
+	_say_mac_menus.call_deferred()
+
+
+## The window's log says what the Mac's menu bar holds, read back from the
+## system's menus: "the Mac's menu bar: File 21 (Save Command+S), Edit 14,
+## ..., Window 6, Help 9" (release.yml looks for it).
+func _say_mac_menus() -> void:
+	var top: RID = NativeMenu.get_system_menu(NativeMenu.MAIN_MENU_ID)
+	var said: PackedStringArray = []
+	for at: int in NativeMenu.get_item_count(top):
+		var menu: RID = NativeMenu.get_item_submenu(top, at)
+		var words: String = NativeMenu.get_item_text(top, at)
+		if not menu.is_valid() or words.is_empty():
+			continue
+		var line: String = "%s %d" % [words, NativeMenu.get_item_count(menu)]
+		for row: int in NativeMenu.get_item_count(menu):
+			var key: Key = NativeMenu.get_item_accelerator(menu, row)
+			if key != KEY_NONE and said.is_empty():
+				line += " (%s %s)" % [NativeMenu.get_item_text(menu, row).get_slice(KEY_AFTER, 0),
+					OS.get_keycode_string(key)]
+				break
+		said.append(line)
+	print("the Mac's menu bar: %s" % ", ".join(said))
+
+
+## Menu [param n]'s rows without those the Mac's app menu holds.
+func _mac_rows(n: int) -> Array:
+	var rows: Array = []
+	for row: String in menu_rows(n):
+		if not row in _MAC_APP_MENU_ROWS:
+			rows.append(row)
+	return rows
+
+
 ## The menus as a phone's More lists them: Commands.touch_menus.
 static func touch_menus() -> Array:
 	return Commands.touch_menus()
@@ -2437,6 +2513,10 @@ func _fill_again() -> void:
 	for n: int in _folded.size():
 		_folded[n].clear(true)
 		_fill(_folded[n], menu_rows(n))
+	# And the Mac's menu bar.
+	for n: int in _mac_popups.size():
+		_mac_popups[n].clear(true)
+		_fill(_mac_popups[n], _mac_rows(n))
 	# The app's menu too: Beta hub is in it for a tester alone.
 	var app_menu: PopupMenu = bar.mark.get_popup()
 	app_menu.clear(true)
@@ -2455,7 +2535,13 @@ func _show_key(popup: PopupMenu, index: int, found: Command) -> void:
 	# menus said Ctrl+S, Ctrl+K and a lone comma (the lead, loose410). The
 	# keys still work where a keyboard is plugged in.
 	var accel: int = 0 if Phone.on() else Keymap.shown_key(found.name)
+	if found.name == "full_screen" and OS.has_feature("macos") and accel == KEY_F11:
+		accel = MAC_FULL_SCREEN
 	var shown: int = menu_accel(accel)
+	# A Mac's menu bar knows Command, not Godot's Cmd-or-Ctrl: given that, it
+	# showed New model's Cmd+N as a plain "N" (0.20.90 on real Macs). Command it is there.
+	if OS.has_feature("macos") and shown & KEY_MASK_CMD_OR_CTRL:
+		shown = (shown & ~KEY_MASK_CMD_OR_CTRL) | KEY_MASK_META
 	var words: String = popup.get_item_text(index).get_slice(KEY_AFTER, 0)
 	popup.set_item_text(index, words + (KEY_AFTER + key_text(accel)
 		if shown == 0 and accel != 0 else ""))
@@ -3435,6 +3521,11 @@ func set_turn_step(degrees: float) -> void:
 func handle_key(key: InputEventKey) -> bool:
 	if key.echo:
 		return false
+	# A Mac's own full screen key, Control-Command-F: F11 is the Mac's Show
+	# Desktop. Read before Command-F, Find, which it holds.
+	if MAC_FULL_SCREEN == key.get_keycode_with_modifiers() and OS.has_feature("macos"):
+		run("full_screen")
+		return true
 	var held: bool = key.ctrl_pressed or key.meta_pressed
 	# Open and Save as, which O (square on) and S alone do not mean.
 	if held and key.keycode == KEY_O and not key.shift_pressed:

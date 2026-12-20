@@ -270,7 +270,7 @@ console.log(JSON.stringify({{ led: filled(page, "", [], new Map(), week), test: 
     done = subprocess.run(["node", "--input-type=module", "-e", script], cwd=ROOT, capture_output=True, text=True, timeout=120)
     assert done.returncode == 0, done.stderr[-2000:]
     said = json.loads(done.stdout.strip().splitlines()[-1])
-    row = re.search(r'<div class="wrap wide home-now" id="home-now"><!--week-->(.*?)<!--/week-->', said["led"], re.S)
+    row = re.search(r'<div class="home-now" id="home-now"><!--week-->(.*?)<!--/week-->', said["led"], re.S)
     assert row and 'id="home-week"' in row.group(1), "the row is on the first screen, in the band"
     assert '<a class="cta small" href="/app?copy=Templ8x8ab" id="home-week-start">Start</a>' in row.group(1)
     assert 'src="/m/Exampl8x8a.webp?v=abc"' in row.group(1) and ">Example</span>" in row.group(1)

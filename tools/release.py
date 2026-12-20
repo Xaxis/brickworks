@@ -78,6 +78,7 @@ import mmap
 import os
 import plistlib
 import re
+import shlex
 import shutil
 import signal
 import socket
@@ -89,6 +90,7 @@ import tarfile
 import tempfile
 import textwrap
 import time
+import urllib.parse
 import urllib.request
 import zipfile
 import zlib
@@ -133,6 +135,17 @@ TOOLS = {
     "rcodesign": {
         "url": "https://github.com/indygreg/apple-platform-rs/releases/download/apple-codesign/0.29.0/apple-codesign-0.29.0-x86_64-unknown-linux-musl.tar.gz",
         "sha256": "dbe85cedd8ee4217b64e9a0e4c2aef92ab8bcaaa41f20bde99781ff02e600002",
+    },
+    # Signs the Windows programs with Azure Trusted Signing from Linux
+    # (windows_sign_command), in a Java of its own. Only fetched when .env
+    # holds Azure Trusted Signing's names (docs/SIGNING.md).
+    "jsign": {
+        "url": "https://github.com/ebourg/jsign/releases/download/7.7/jsign-7.7.jar",
+        "sha256": "61045bff112a523422fc0a8aa90b45c3606666608ad07b180809adc25dea4db1",
+    },
+    "java": {
+        "url": "https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13.1%2B2/OpenJDK21U-jre_x64_linux_hotspot_21.0.13.1_2.tar.gz",
+        "sha256": "18f44fab9065217f3ba61d0eef8a7b5f3c3713aa7293001b0d4ac10ede3850f0",
     },
     # The C compiler that builds the macOS launcher on Linux
     # (tools/release/package/launcher.c, build_launcher): zig carries
@@ -186,9 +199,13 @@ TOOLS = {
     },
 }
 
+# Azure Trusted Signing (docs/SIGNING.md): an app registration's secret that
+# may sign with one certificate profile of one Trusted Signing account.
+AZURE_SIGNING = ("AZURE_TENANT_ID", "AZURE_CLIENT_ID", "AZURE_CLIENT_SECRET",
+                 "AZURE_SIGNING_ENDPOINT", "AZURE_SIGNING_ACCOUNT", "AZURE_SIGNING_PROFILE")
 SIGNING_NAMES = ("APPLE_SIGN_P12", "APPLE_SIGN_P12_PASSWORD", "APPLE_NOTARY_KEY",
                  "APPLE_NOTARY_KEY_ID", "APPLE_NOTARY_ISSUER", "WINDOWS_SIGN_COMMAND",
-                 "UPDATE_SIGN_KEY", "UPDATE_SIGN_KEY_BACKUP")
+                 *AZURE_SIGNING, "UPDATE_SIGN_KEY", "UPDATE_SIGN_KEY_BACKUP")
 UPDATE_KEYS = ("UPDATE_SIGN_KEY", "UPDATE_SIGN_KEY_BACKUP")
 # The code-signing identities, which BRICKWORKS_RELEASE_SIGN=0 keeps out of a
 # build whatever .env holds (tools/release/desktop.sh without --sign). The
@@ -1040,8 +1057,10 @@ def desktop_entry(command: str = "brickworks", icon: str = "brickworks", version
                "X-AppImage-Version=%s\n" % version if version else ""))
 
 
-# The links the app opens: brickworks:// (src/net/app_link.gd).
-LINK_TYPE = "x-scheme-handler/brickworks"
+# The links the app opens: brickworks:// (src/net/app_link.gd), registered
+# by the .desktop entry, the Mac's Info.plist and the Windows installer.
+LINK_SCHEME = "brickworks"
+LINK_TYPE = "x-scheme-handler/" + LINK_SCHEME
 
 
 # The X11 window class Godot gives the app's windows, which StartupWMClass
@@ -1327,7 +1346,8 @@ def sign_mac(app: Path) -> dict[str, bool]:
         if not p12:
             subprocess.run([str(rcodesign), "sign", *settings, str(app)],
                            check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            say("  macOS: ad-hoc signed (no APPLE_SIGN_P12): first launch needs Open Anyway")
+            say("  macOS: unsigned: no Developer ID (APPLE_SIGN_P12 in .env): signed ad hoc, first launch"
+                " needs Open Anyway (docs/SIGNING.md)")
             return {"developer_id": False, "notarized": False}
         password = Path(private) / "p12-password"
         password.write_text(os.environ.get("APPLE_SIGN_P12_PASSWORD", ""))
@@ -1397,6 +1417,11 @@ def declare_types(app: Path) -> None:
         "UTTypeConformsTo": ["public.plain-text"] if kind["text"] else ["public.data"],
         "UTTypeTagSpecification": {"public.filename-extension": [kind["ext"]],
                                    "public.mime-type": [kind["mime"]]}} for kind in MODEL_TYPES]
+    # The site's "Open in the app" links, brickworks://brickworks.diy/m/ID:
+    # Launch Services hands one to the engine as --uri="..." (AppLink.given).
+    plist["CFBundleURLTypes"] = [{"CFBundleURLName": "dev.brickworks.app.link",
+                                  "CFBundleTypeRole": "Viewer",
+                                  "CFBundleURLSchemes": [LINK_SCHEME]}]
     path.write_bytes(plistlib.dumps(plist))
 
 
@@ -1623,25 +1648,78 @@ def build_mac(version: str, stamp: dict[str, str], out: Path, epoch: int) -> dic
     return signed
 
 
+def windows_sign_command() -> tuple[str, str]:
+    """The command that signs one Windows program in place, {file} its path,
+    and what it is: the owner's WINDOWS_SIGN_COMMAND as written; else, with
+    every AZURE_SIGNING name in .env, jsign signing with Azure Trusted
+    Signing, timestamped by Microsoft's own server; else ("", "").
+
+    jsign runs in a Java fetched for it (pinned, like rcodesign), so nothing
+    is installed. Its password is an access token for the signing service,
+    asked of Microsoft's identity platform with the app registration's
+    secret, and handed over in the environment (env:), never on a command
+    line. A token lasts an hour, longer than a build signs."""
+    own = os.environ.get("WINDOWS_SIGN_COMMAND", "")
+    if own:
+        return own, "WINDOWS_SIGN_COMMAND"
+    if not all(os.environ.get(name) for name in AZURE_SIGNING):
+        return "", ""
+    asked = urllib.request.Request(
+        "https://login.microsoftonline.com/%s/oauth2/v2.0/token" % os.environ["AZURE_TENANT_ID"],
+        data=urllib.parse.urlencode({
+            "grant_type": "client_credentials", "client_id": os.environ["AZURE_CLIENT_ID"],
+            "client_secret": os.environ["AZURE_CLIENT_SECRET"],
+            "scope": "https://codesigning.azure.net/.default"}).encode())
+    try:
+        with urllib.request.urlopen(asked, timeout=60) as answer:
+            os.environ["BRICKWORKS_AZURE_SIGNING_TOKEN"] = json.loads(answer.read())["access_token"]
+    except (OSError, KeyError, ValueError) as failure:
+        raise Failed("Azure Trusted Signing: no access token for AZURE_CLIENT_ID (%s)" % failure) from failure
+    endpoint = os.environ["AZURE_SIGNING_ENDPOINT"].removeprefix("https://").strip("/")
+    return (" ".join(shlex.quote(part) for part in [
+        str(java()), "-jar", str(fetch("jsign")), "--storetype", "TRUSTEDSIGNING",
+        "--keystore", endpoint, "--storepass", "env:BRICKWORKS_AZURE_SIGNING_TOKEN",
+        "--alias", "%s/%s" % (os.environ["AZURE_SIGNING_ACCOUNT"], os.environ["AZURE_SIGNING_PROFILE"]),
+        "--tsaurl", "http://timestamp.acs.microsoft.com/", "--tsmode", "RFC3161",
+        "--name", "Brickworks", "--url", "https://brickworks.diy"]) + " {file}",
+            "Azure Trusted Signing (%s)" % os.environ["AZURE_SIGNING_PROFILE"])
+
+
+def java() -> Path:
+    """The pinned Java runtime's java, unpacked once (jsign's)."""
+    home = CACHE / ("%s-java" % TOOLS["java"]["sha256"][:16])
+    program = next(iter(home.glob("*/bin/java")), None) if home.exists() else None
+    if program is None:
+        shutil.rmtree(home, ignore_errors=True)
+        with tarfile.open(fetch("java")) as archive:
+            archive.extractall(home, filter="tar")
+        program = next(iter(home.glob("*/bin/java")), None)
+        if program is None:
+            raise Failed("the pinned Java has no bin/java")
+    return program
+
+
 def build_windows(version: str, stamp: dict[str, str], out: Path, epoch: int) -> bool:
     folder_name = "Brickworks-%s-windows-x86_64" % version
     work = WORK / "windows"
     shutil.rmtree(work, ignore_errors=True)
     folder = work / folder_name
     export("Windows", folder / "Brickworks.exe")
-    command = os.environ.get("WINDOWS_SIGN_COMMAND", "")
+    command, by = windows_sign_command()
     signed = False
     if command:
         for exe in sorted(folder.glob("*.exe")):
-            # The command is the owner's own, from their .env: it is run as
-            # written, with the file's path put in for {file}.
+            # The command is the owner's own, from their .env, or jsign's for
+            # Azure Trusted Signing: run as written, with the file's path put
+            # in for {file}.
             subprocess.run(command.replace("{file}", '"%s"' % exe), shell=True, check=True)
             if not pe_facts(exe.read_bytes())["signed"]:
-                raise Failed("WINDOWS_SIGN_COMMAND ran but %s carries no signature" % exe.name)
+                raise Failed("%s ran but %s carries no signature" % (by, exe.name))
         signed = True
-        say("  Windows: signed")
+        say("  Windows: signed by %s" % by)
     else:
-        say("  Windows: unsigned (no WINDOWS_SIGN_COMMAND): SmartScreen will ask once")
+        say("  Windows: unsigned: no Azure Trusted Signing (AZURE_* in .env) or WINDOWS_SIGN_COMMAND:"
+            " SmartScreen asks once (docs/SIGNING.md)")
     extras(folder, "windows", version, stamp["date"], {"windows": signed})
     installer = out / (folder_name + "-setup.exe")
     write_installer(folder, installer, version, command)
@@ -2274,6 +2352,8 @@ def inspect_dmg(path: Path) -> dict[str, Any]:
                           for d in plist.get("UTImportedTypeDeclarations", [])
                           if d["UTTypeIdentifier"] in t.get("LSItemContentTypes", [])
                           for ext in d["UTTypeTagSpecification"]["public.filename-extension"]],
+                "links": [scheme for t in plist.get("CFBundleURLTypes", [])
+                          for scheme in t.get("CFBundleURLSchemes", [])],
                 "sealed": read(app + "_CodeSignature/CodeResources") is not None,
                 "stapled": read(app + "CodeResources") is not None,
                 "pck": read(app + "Resources/Brickworks.pck") is not None,
@@ -2524,6 +2604,11 @@ def judge_installer(name: str, facts: dict[str, Any], own: dict[str, Any],
          == '"$INSTDIR\\Uninstall Brickworks.exe" /S'),
         ("opens %s with Brickworks.exe" % (", ".join("." + e for e in opens) or "nothing"),
          opens == exts),
+        ("opens %s:// links with Brickworks.exe: %s" % (
+            LINK_SCHEME, values.get(("Software\\Classes\\" + LINK_SCHEME + "\\shell\\open\\command", ""),
+                                    "not registered")),
+         values.get(("Software\\Classes\\" + LINK_SCHEME + "\\shell\\open\\command", "")) == command
+         and ("Software\\Classes\\" + LINK_SCHEME, "URL Protocol") in values),
         ("a Start menu entry: %s" % ("; ".join(" -> ".join(s) for s in facts["shortcuts"])
                                       or "none"),
          ["$SMPROGRAMS\\Brickworks.lnk", "$INSTDIR\\Brickworks.exe"] in facts["shortcuts"]),
@@ -2622,9 +2707,10 @@ def inspect(out: Path) -> list[dict[str, Any]]:
             say("      signature %s; sealed %s; notarisation ticket %s; pck inside %s; image "
                 "signed %s" % (facts["signature"], facts["sealed"], facts["stapled"], facts["pck"],
                                facts["image_signed"]))
-            say("      Applications -> %s; volume icon %s; window laid out %s; opens %s" % (
+            say("      Applications -> %s; volume icon %s; window laid out %s; opens %s; links %s" % (
                 facts["applications"], facts["volume_icon"], facts["layout"],
-                ", ".join(facts["opens"]) or "nothing"))
+                ", ".join(facts["opens"]) or "nothing",
+                ", ".join(s + "://" for s in facts.get("links", [])) or "none"))
             say_launcher(path.name, facts)
             say_licences(path.name, facts["licences"])
             if facts["version"] != version:
@@ -2635,6 +2721,8 @@ def inspect(out: Path) -> list[dict[str, Any]]:
                 raise Failed("%s: no Applications link or no pck" % path.name)
             if sorted(facts["opens"]) != sorted(kind["ext"] for kind in MODEL_TYPES):
                 raise Failed("%s opens only %s" % (path.name, facts["opens"]))
+            if facts.get("links") != [LINK_SCHEME]:
+                raise Failed("%s opens no %s:// links" % (path.name, LINK_SCHEME))
         elif path.name.endswith("-setup.exe"):
             facts = inspect_installer(path)
             setup = facts["exes"][path.name]
@@ -4856,6 +4944,8 @@ def mac_readback(files: list[dict[str, Any]], version: str,
                  and facts.get("layout") is True),
                 ("%s: opens %s" % (name, ", ".join(sorted(facts.get("opens", []))) or "nothing"),
                  sorted(facts.get("opens", [])) == types),
+                ("%s: opens %s" % (name, ", ".join(s + "://" for s in facts.get("links", [])) or "no links"),
+                 facts.get("links") == [LINK_SCHEME]),
             ]
     return said
 

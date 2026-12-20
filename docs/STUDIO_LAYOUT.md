@@ -9,7 +9,7 @@ zones and never float controls over the model; neither do we.
 | zone | size | holds |
 |---|---|---|
 | App bar | 44 high | logo; menus File Edit View Build Tools Help; document tabs (name, unsaved dot, close, +); command search (300 wide, "Search commands and parts", Ctrl K); Undo, Redo; Simple / Full; Share (the one yellow button); notices bell; account |
-| Tool bar | 56 high | Select Place Move Rotate Hinge Connect, then Paint Clone Hide Delete, then Snap and Turn pickers; at its right end Steps, Stability, Booklet, Render. Icon above label, 58 wide. The tool on: raised fill and a yellow underline |
+| Tool bar | 40 high (toolbar, 12-19; it was 56) | one row, never a rail: Select Place Wall Roof Move Rotate Hinge Connect, then Paint Clone Hide Delete, then Snap and Turn pickers; at its right end Steps, Stability, Booklet, Render. A thin line (20 high) between the groups. Each tool a 32 square, its picture (20) alone; its tooltip its name and key ("Select   V") over what it does. Steps, Stability, Booklet and Render their word beside the picture, on one line, from 1200 across. The tool on: raised fill with the lines' hairline, and a yellow underline. Where a finger points (a coarse pointer outside the phone's layout): 52 high, every target 44 |
 | Left panel | 288 wide (240-420 by dragging its edge) | tabs Parts, Model (the tree), Steps (the step list). Parts: search; kind chips that wrap, never cut; a heading with the count; a 3-across grid of tiles (picture, name, number); the colour palette docked at its foot |
 | Viewport | the rest | the model, the view cube at its top right, the gizmos in the scene. NOTHING else: no rail, no floating tool groups, no banners, no toasts, no bars at the selection. One label belongs to the scene as a gizmo's does: Build your first model's card beside the part's glowing place (the step, its one line, Skip), its tail on the glow, inside the viewport's room, the same card at every size (uxaudit5 item 3); while it shows, the status bar says no hint of its own |
 | Inspector | 300 wide (260-420) | nothing selected: the model's facts. One part: its card (picture, name, number, colour, step), Colour, Position, Rotation, Connection, then Clone Hide Delete. Several: their count, shared colour, the same actions |
@@ -17,7 +17,12 @@ zones and never float controls over the model; neither do we.
 
 - The left panel and the inspector are hidden and shown from View (and a key each); the viewport takes their room.
   They never overlap the viewport or each other.
-- The sizes are a window's points at any size: a short window (1280 x 720, 1100 x 700) keeps the bars at 44, 56
+- Inside a panel, two stacked regions are split by one handle (BwSplit, docs/APP_DESIGN_SYSTEM.md "Splits";
+  splitpanel, 12-09): a hairline in the line role, dragged, double-clicked back, folded to the lower one's header,
+  moved by the keys, each region kept at its least, remembered. Parts: the parts over the colours, which go from
+  one row (the colour in use and the last used) to two (out of the box) to more rows to the whole colour picker in
+  place as they are pulled up; All colours grows them there. Inspector: the selection over the model's facts.
+- The sizes are a window's points at any size: a short window (1280 x 720, 1100 x 700) keeps the bars at 44, 40
   and 28 and its words at 12 and 13, the model gives up the height and a long panel scrolls; a big one (1920 x 1080)
   draws them no larger, and the model takes the room. Settings, Interface size makes the whole studio larger.
 - Narrower windows fold by one table (below), so nothing ever leaves the window or overlaps, down to 760 x 560.
@@ -32,9 +37,10 @@ src/ui/studio/folds.gd; each zone folds in its own order, each fold under its wi
 
 | zone | fold | under |
 |---|---|---|
-| tool bar | the tools' words (pictures alone, words in tooltips) | 1200 |
+| tool bar | Steps', Stability's, Booklet's and Render's words (pictures alone, words in tooltips) | 1200 |
 | tool bar | Snap's and Turn's names (their choice stays; the status line says both) | 920 |
-| tool bar | Steps, Stability, Booklet and Render into More (⋯) at the bar's right end, its menu under it | 700 |
+| tool bar | Wall and Roof into More (⋯) at the bar's right end, its menu under it (the Tools menu and their keys keep them too) | 720 |
+| tool bar | Steps, Stability, Booklet and Render into More too | 700 |
 | tool bar | Paint, Clone, Hide and Delete into More too | 580 |
 | tool bar | Snap and Turn into More, each a submenu of its choices; the six tools stay | 440 |
 | app bar | the search 200 wide saying "Search"; the History's chevron (the arrows' hold opens it) | 1200 |
@@ -53,7 +59,7 @@ in one Menu and Simple | Full one toggle before fewer than two tabs would stand 
 logo, Share and the account stay whole. appbar_probe holds it at 1024-1920 with 1, 3 and 6 tabs, in English and German.
 
 A bar still wider than the window (another language, a larger Interface size, a long name) takes its zone's next
-folds in this order until it fits. The bars keep 44, 56 and 28 at every width. narrowfit_probe measures 760-1100
+folds in this order until it fits. The bars keep 44, 40 and 28 at every width. narrowfit_probe measures 760-1100
 across at 600, 700 and 800 down and 760 x 560, at 1x and 2x; fit_check asks 1024 x 640, 933 x 600 @2x and 800 x 600.
 - Every notice that today is a banner or a toast over the model (a challenge, the tour offer, a restored autosave, an
   update, "Opened Car") goes to the bell's list; the bell gets a yellow dot when there is something new. Errors that

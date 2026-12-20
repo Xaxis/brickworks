@@ -21,8 +21,30 @@ export const TYPES = {
   ".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript", ".mjs": "text/javascript",
   ".json": "application/json", ".png": "image/png", ".webp": "image/webp",
   ".svg": "image/svg+xml", ".xml": "application/xml", ".txt": "text/plain",
-  ".webmanifest": "application/manifest+json",
+  ".webmanifest": "application/manifest+json", ".mp4": "video/mp4",
 };
+
+/// [body] as [request] asks for it: a byte range where it asks for one, as the
+/// CDN answers (the home's loop starts at its poster's frame by seeking there,
+/// which a browser does only on a server that answers ranges), else the whole.
+function send(request, response, body, type) {
+  const range = /^bytes=(\d*)-(\d*)$/.exec(request.headers.range || "");
+  const base = { "Content-Type": type, "Accept-Ranges": "bytes" };
+  if (!range || (!range[1] && !range[2])) {
+    response.writeHead(200, base);
+    response.end(body);
+    return;
+  }
+  const size = body.length;
+  const start = range[1] ? Number(range[1]) : Math.max(0, size - Number(range[2]));
+  const end = range[1] && range[2] ? Math.min(Number(range[2]), size - 1) : size - 1;
+  if (start >= size || start > end) {
+    response.writeHead(416, { "Content-Range": `bytes */${size}` }).end();
+    return;
+  }
+  response.writeHead(206, { ...base, "Content-Range": `bytes ${start}-${end}/${size}`, "Content-Length": end - start + 1 });
+  response.end(body.subarray(start, end + 1));
+}
 
 export async function serveDir(dir) {
   const root = resolve(dir);
@@ -40,8 +62,7 @@ export async function serveDir(dir) {
     for (const candidate of [file, file + ".html"]) {
       try {
         const body = await readFile(candidate);
-        response.writeHead(200, { "Content-Type": TYPES[extname(candidate)] || "application/octet-stream" });
-        response.end(body);
+        send(request, response, body, TYPES[extname(candidate)] || "application/octet-stream");
         return;
       } catch { /* the next candidate */ }
     }

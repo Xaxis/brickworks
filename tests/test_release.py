@@ -1560,7 +1560,7 @@ def _mac(kind: str, **changed) -> dict:
              "launcher": {"architectures": ["x86_64", "arm64"], "signature": dict(slices)}}
     if kind == "dmg":
         facts.update({"applications": "/Applications", "volume_icon": True, "layout": True,
-                      "opens": ["ldr", "mpd", "io", "lxf"]})
+                      "opens": ["ldr", "mpd", "io", "lxf"], "links": ["brickworks"]})
     facts.update(changed)
     return {"os": "macos", "kind": kind, "name": "Brickworks-0.1.0-macos-universal." + kind,
             "facts": facts}
@@ -1577,6 +1577,9 @@ def test_the_macos_read_back_passes_a_good_build_and_names_each_fault():
     assert any("Apple silicon and Intel" in w
                for w in failing([_mac("dmg", architectures=["x86_64"]), _mac("zip")]))
     assert any("opens" in w for w in failing([_mac("dmg", opens=["ldr", "mpd", "io"]), _mac("zip")]))
+    # 0.20.5's Info.plist named no brickworks:// links.
+    assert [w for w in failing([_mac("dmg", links=[]), _mac("zip")])] == [
+        "Brickworks-0.1.0-macos-universal.dmg: opens no links"]
     assert any("Applications" in w for w in failing([_mac("dmg", applications=""), _mac("zip")]))
     assert any("0.1.1" in w for w in failing([_mac("dmg"), _mac("zip", version="0.1.1")]))
     assert any("the disk image and the zip" in w for w in failing([_mac("zip")]))
@@ -1648,6 +1651,10 @@ def nsis_installer_facts(version="0.20.0"):
     for ext in ("ldr", "mpd", "io", "lxf"):
         registry += [("Software\\Classes\\Brickworks.%s\\shell\\open\\command" % ext, "", exe),
                      ("Software\\Classes\\.%s\\OpenWithProgids" % ext, "Brickworks.%s" % ext, "")]
+    # brickworks:// links (deskmacwin, 12-19).
+    registry += [("Software\\Classes\\brickworks", "", "URL:Brickworks link"),
+                 ("Software\\Classes\\brickworks", "URL Protocol", ""),
+                 ("Software\\Classes\\brickworks\\shell\\open\\command", "", exe)]
     files = {"Brickworks.exe": "a" * 64, "Brickworks.console.exe": "b" * 64,
              "Brickworks.pck": "c" * 64, "README.txt": "d" * 64}
     facts = {"install_dir": "$LOCALAPPDATA\\Programs\\Brickworks",
@@ -1667,6 +1674,10 @@ def test_the_windows_installer_is_judged_from_its_own_script_and_files():
             "setup.exe", facts, own, zipped, version, signed, 1.0) if not ok]
 
     assert failed(*nsis_installer_facts()) == []
+    # An installer that registers no brickworks:// links (0.20.5's) fails that line alone.
+    facts, own, zipped = nsis_installer_facts()
+    facts["registry"] = [r for r in facts["registry"] if not r["key"].startswith("Software\\Classes\\brickworks")]
+    assert [w.split(":")[0] for w in failed(facts, own, zipped)] == ["opens brickworks"]
     # Each fault fails its own line and only that one.
     facts, own, zipped = nsis_installer_facts()
     facts["registry"] = [r for r in facts["registry"] if ".lxf" not in r["key"]
