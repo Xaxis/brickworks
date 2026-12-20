@@ -23,7 +23,7 @@
 
 import { inflateSync } from "node:zlib";
 import { authoredSteps, carriedSteps, partsTable, sceneOf, sceneTable } from "./_parts.js";
-import { asText, escapeHtml, sayHtml, wordsScript } from "./_directory.js";
+import { asText, escapeHtml, sayHtml, studioAttrs, wordsScript } from "./_directory.js";
 import { counted, number, say } from "./_card.js";
 
 /// What is kept of each file's steps, by the file: a model's page asks for
@@ -173,7 +173,7 @@ ${chrome.header}
     <p class="steps-new" data-new>${asText(say("The parts this step adds:"))}</p>
     <ul class="steps-parts" data-parts aria-label="${asText(say("The parts this step adds"))}"></ul>
     <div class="steps-acts">
-      <a class="cta ghost" data-build href="${escapeHtml(`${app}${app.includes("?") ? "&" : "?"}step=${shown}`)}">${asText(say("Build it in the studio"))}</a>
+      <a class="cta ghost" data-build ${studioAttrs(`${app}${app.includes("?") ? "&" : "?"}step=${shown}`)}>${asText(say("Build it in the studio"))}</a>
       <button type="button" class="cta ghost" data-print>${asText(say("Print"))}</button>
     </div>
   </aside>

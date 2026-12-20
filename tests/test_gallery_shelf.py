@@ -82,7 +82,7 @@ def test_the_pick_is_in_the_page_with_its_picture_first(code):
     go = re.search(r'<p class="pick-go">(.*?)</p>', card).group(1)
     lang = f"&amp;lang={code}" if code else ""
     assert re.findall(r'data-verb="(\w+)"', go) == ["build"]
-    assert f'href="/app?view=AbCdEfGh12&amp;build{lang}"' in go and 'class="cta"' in go
+    assert f'data-app="/app?view=AbCdEfGh12&amp;build{lang}"' in go and 'class="cta"' in go
     assert "/steps" not in go
     words = json.loads((ROOT / "web" / code / "words.json").read_text(encoding="utf-8")) if code else {}
     assert words.get("Week’s pick", "Week’s pick") in card

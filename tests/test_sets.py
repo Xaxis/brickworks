@@ -262,6 +262,10 @@ console.log(JSON.stringify({ falcon: page("10179-1", { inside: [[S.catalogSet("4
     falcon, explorer, chain = said["falcon"], said["explorer"], said["chain"]
     for page in (falcon, explorer, chain):
         assert 'Set and inventory data: <a href="https://rebrickable.com/">Rebrickable</a>' in page
+        # No href into the studio with the page's own query, which crawlers took from ~28k set pages
+        # (crawlcut): only the studio's one address, the whole one in data-app (web/theme.js).
+        assert not re.search(r'href="/app\?(?!lang=[a-z]{2}")', page)
+        assert all('rel="nofollow"' in link for link in re.findall(r"<a [^>]*data-app=[^>]*>", page))
         data = re.findall(r'<script type="application/ld\+json">(.*?)</script>', page)
         assert data and '"@type":"CreativeWork"' in data[0] and '"@type":"BreadcrumbList"' in data[0]
         # Never a product: no offer, no price, and nobody's photograph; lego.com
@@ -273,8 +277,8 @@ console.log(JSON.stringify({ falcon: page("10179-1", { inside: [[S.catalogSet("4
     # Its LDraw model: Build it in the app at its first step, Make your own
     # version (the model opened as a credited copy: sethub), its page, and
     # both models listed.
-    assert 'href="/app?new=1&amp;library=omr-10179-1&amp;build" data-build3d' in falcon
-    assert '<a href="/app?new=1&amp;library=omr-10179-1" data-version' in falcon
+    assert 'href="/app" rel="nofollow" data-app="/app?new=1&amp;library=omr-10179-1&amp;build" data-build3d' in falcon
+    assert '<a href="/app" rel="nofollow" data-app="/app?new=1&amp;library=omr-10179-1" data-version' in falcon
     assert ">Make your own version</a>" in falcon and ">Build it</a>" in falcon
     # One way in first, as a model's page has it (uxaudit7: seven buttons of one weight): Build it
     # the one yellow, then Instructions; I have it and I want it small toggles in a row whose More
@@ -302,7 +306,7 @@ console.log(JSON.stringify({ falcon: page("10179-1", { inside: [[S.catalogSet("4
     # In 3D in the page (set3d): its picture the way into the 3D view a
     # gallery model's page has (web/start3d.js, /viewer3d.js), from its own
     # scene; a set with no model says it has none, and offers no 3D.
-    assert ('<a class="picture" href="/app?new=1&amp;library=omr-10179-1" aria-label="View Millennium Falcon in 3D" '
+    assert ('<a class="picture" href="/app" rel="nofollow" data-app="/app?new=1&amp;library=omr-10179-1" aria-label="View Millennium Falcon in 3D" '
             'data-scene="/library/omr-10179-1/scene.json" data-parts="0">') in falcon
     assert '<span class="go" aria-hidden="true">View in 3D</span>' in falcon and 'class="no3d"' not in falcon
     assert '<script src="/model-page.js" type="module"></script>' in falcon
@@ -315,7 +319,7 @@ console.log(JSON.stringify({ falcon: page("10179-1", { inside: [[S.catalogSet("4
     # No model: its picture drawn from its parts, its parts into the app, and a brief to design with them.
     assert 'src="/library/set/10497-1.jpg"' in explorer and "data-build3d" not in explorer
     assert "data-version" not in explorer
-    assert '<a class="cta" href="/app?new=1&amp;parts=10497-1" data-bin' in explorer, "its one way in where there is nothing to build"
+    assert '<a class="cta" href="/app" rel="nofollow" data-app="/app?new=1&amp;parts=10497-1" data-bin' in explorer, "its one way in where there is nothing to build"
     assert "/app?new=1&amp;assistant=on&amp;parts=10497-1&amp;brief=Design%20something%20new" in explorer
     assert 'data-parts="/library/set/10497-1/parts.json"' in explorer and 'id="owned" data-set="10497-1"' in explorer
     assert said["brief"].startswith("Design something new of your own with the parts of LEGO® set 10497-1 Galaxy Explorer")

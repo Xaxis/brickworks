@@ -192,7 +192,8 @@ async function view3d(page, phone) {
       fetched: geometry.filter((r) => r.transferSize > 0).length, geometryFiles: geometry.length,
       tools: [...document.querySelectorAll(".view3d-tools [data-act]")].map((t) => t.getAttribute("aria-label")),
       app: (() => { const a = document.querySelector(".view3d-app"); return a && !a.hidden ? `${a.textContent} ${a.getAttribute("href")}` : ""; })(),
-      href: document.querySelector(".set-page .picture").getAttribute("href"),
+      // Where the picture's link goes: in data-app until a person points at it (crawlcut, web/theme.js).
+      href: (() => { const a = document.querySelector(".set-page .picture"); return a.dataset.app || a.getAttribute("href"); })(),
       stage: document.querySelector(".set-page .view3d .stage")?.getAttribute("aria-label") || "",
       stageRole: document.querySelector(".set-page .view3d .stage")?.getAttribute("role") || "",
       said: document.querySelector(".view3d-said")?.textContent || "" };

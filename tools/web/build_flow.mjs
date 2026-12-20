@@ -137,7 +137,10 @@ try {
     // the viewer, Build it the step player at step 1 (the local relay goes
     // straight on), as play found. A tap on the picture turns the model in
     // 3D on the page itself (viewer369), so its link is followed instead.
-    const viewer = await page.$eval('.model-page a.picture[href^="/app?view="]', (a) => a.href).catch(() => "");
+    // Where it goes waits in data-app until a person points at it (crawlcut,
+    // web/theme.js), so it is read from there, or from the href once moved.
+    const viewer = await page.$eval('.model-page a.picture:is([href^="/app?view="],[data-app^="/app?view="])',
+      (a) => new URL(a.dataset.app || a.getAttribute("href"), location.href).href).catch(() => "");
     if (viewer) await page.goto(viewer, { waitUntil: "domcontentloaded", timeout: 180000 });
     await until(page, () => ((window.brickworksShare || {}).view || {}).state === "ready",
       "the shared model opened", 600);

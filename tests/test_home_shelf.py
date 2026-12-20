@@ -116,10 +116,11 @@ def test_todays_answers_lead_with_the_newest_real_build_and_the_challenge_third(
         # The way into the studio every model's card has (card.js goLink), in
         # the row with like, comments and More: Build it where it has steps,
         # else Open in the studio; the copy of your own in More (Remix).
-        for href in (f"/app?copy={model}", f"/m/{model}#parts"):
-            assert f'href="{href}"' in post, (model, href)
+        # The studio's: its one address to a crawler, the whole one in data-app (crawlcut).
+        assert f'data-app="/app?copy={model}"' in post and f'href="/m/{model}#parts"' in post, model
+        assert not re.search(r'href="/app\?(?!lang=[a-z]{2}")', post), model
         go = re.search(r'<span class="post-go">(<a [^>]*>)[^<]*</a><details', post)
-        assert go and re.search(rf'href="/app\?view={model}&amp;build"[^>]*data-verb="build"|href="/app\?copy={model}"[^>]*data-verb="open"',
+        assert go and re.search(rf'data-app="/app\?view={model}&amp;build"[^>]*data-verb="build"|data-app="/app\?copy={model}"[^>]*data-verb="open"',
                                 go.group(1)), (model, "Build it or Open in the studio, beside More")
         assert '<p class="go">' not in post, (model, "one row of controls")
         assert f'<a href="/m/{model}">' in post
@@ -228,7 +229,7 @@ def test_the_german_copy_says_it_in_german():
     assert ">Bauen</a>" in posts and "Remixen" in posts and ">Teile</a>" in posts
     assert 'href="/de/m/' in posts
     # The studio is the same address in every language.
-    assert 'href="/app?copy=' in posts
+    assert 'data-app="/app?copy=' in posts
 
 
 def test_a_test_challenge_is_never_written():

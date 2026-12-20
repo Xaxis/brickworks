@@ -723,6 +723,35 @@ export const appAt = (query = "") => {
   return `/app${asked ? `?${asked}` : ""}`;
 };
 
+/// The attributes of a link into the studio at [to], an address with the
+/// page's own query (/app?view=<id>, ?new=1&parts=<set>, ?copy=<id>): its
+/// href the studio's one address in [to]'s language, nofollow, and [to] in
+/// data-app until a person presses it, focuses it or keys it (web/theme.js;
+/// never on a hover, which a crawler's browser makes at 0,0 as a page loads).
+/// Crawlers that take every href opened ~20,600 studios in 6 hours from such
+/// links on set and model pages, 8.5 MB each (crawlcut, 2026-12-20). [rel]:
+/// what else the link's rel says (noopener).
+export function studioAttrs(to, rel = "") {
+  return `href="${bareStudio(to)}" rel="${["nofollow", rel].filter(Boolean).join(" ")}" data-app="${escapeHtml(to)}"`;
+}
+
+/// [link] made a link into the studio at [to], as studioAttrs writes one.
+export function toStudio(link, to) {
+  link.href = bareStudio(to);
+  link.rel = "nofollow";
+  link.dataset.app = to;
+}
+
+// The studio's one address in the language [to] asks for.
+function bareStudio(to) {
+  const lang = /[?&]lang=(de|fr|es)(?=&|#|$)/.exec(String(to))?.[1];
+  return lang ? `/app?lang=${lang}` : "/app";
+}
+
+/// Where [link], a link into the studio, goes: studioAttrs' data-app until
+/// web/theme.js has made it the href.
+export const studioOf = (link) => link.dataset.app || link.getAttribute("href") || "";
+
 /// The tags that say a model was made with the assistant or Brickify, as
 /// the guidelines ask a designer to tag it (web/guidelines.html), read for
 /// a model whose app did not say (docs/SOCIAL.md D7). The gallery's "With
@@ -1048,7 +1077,7 @@ export function cardHtml(model, { earned = false, like = false, eager = false, k
     pressed: model.liked === true, small: true, attrs: `data-like="${escapeHtml(id)}"` }) : "";
   const doing = social ? `<div class="social">${liked}${iconLinkHtml({ icon: "comment", href: `${langAt()}/m/${id}#comments`,
     name: say("Comments on {name}", { name: model.name }), count: model.comments, one: "comment" })}`
-    + `${iconLinkHtml({ icon: "remix", href: appAt(`copy=${id}`), name: say("Remix {name} in the studio", { name: model.name }),
+    + `${iconLinkHtml({ icon: "remix", href: appAt(`copy=${id}`), studio: true, name: say("Remix {name} in the studio", { name: model.name }),
       count: model.remixes, one: "remix", many: "remixes", attrs: `title="${escapeHtml(say("Remix it: a copy of your own to change, in the studio"))}"` })}`
     + `${tallyHtml("build", model.builds, "built", "built")}</div>` : "";
   // A set of the catalogue: I have it, I want it and your lists, a row at
@@ -1089,7 +1118,7 @@ const MODEL_ID = /^[A-Za-z0-9]{10}$/;
 export function goLink(model, { primary = false } = {}) {
   const id = String(model?.id ?? "");
   if (!MODEL_ID.test(id)) return "";
-  const link = (href, title, words, verb) => `<a class="cta${primary ? "" : " ghost small"}" href="${escapeHtml(href)}" `
+  const link = (href, title, words, verb) => `<a class="cta${primary ? "" : " ghost small"}" ${studioAttrs(href)} `
     + `data-verb="${verb}" title="${escapeHtml(title)}">${escapeHtml(words)}</a>`;
   return Number(model.steps) > 1
     ? link(appAt(`view=${id}&build`), say("Build it with real bricks, one step at a time from step 1: no account needed"), say("Build it"), "build")
@@ -1119,9 +1148,9 @@ export const changedFromOf = (model) => {
 
 /// An icon link, an icon button's look (iconButtonHtml): its icon, then its
 /// count once there is one; its name and count its label.
-function iconLinkHtml({ icon, href, name, count = 0, one = "", many = "", attrs = "" }) {
+function iconLinkHtml({ icon, href, name, count = 0, one = "", many = "", attrs = "", studio = false }) {
   const n = Number(count) || 0;
-  return `<a class="icon-btn small" href="${escapeHtml(href)}" aria-label="${escapeHtml(n ? `${name}, ${counted(n, one, many)}` : name)}"`
+  return `<a class="icon-btn small" ${studio ? studioAttrs(href) : `href="${escapeHtml(href)}"`} aria-label="${escapeHtml(n ? `${name}, ${counted(n, one, many)}` : name)}"`
     + `${attrs ? ` ${attrs}` : ""}>${iconHtml(icon)}${countHtml(n, false)}</a>`;
 }
 

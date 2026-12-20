@@ -30,7 +30,7 @@
 // No card says a count of 0: a row of zeros reads as a dead site.
 import {
   appAt, avatarHtml, challengeSaid, counted, escapeHtml, goLink, HOUSE_HANDLE, iconButtonHtml, iconHtml, langAt, likeName, madeOf, madePublic,
-  modellerOf, motionsHtml, number, ownedHtml, personOf, photoSrc, pickNoteHtml, pictureOf, saidLineHtml, saidUnderTitle, say,
+  modellerOf, motionsHtml, number, ownedHtml, personOf, photoSrc, pickNoteHtml, pictureOf, saidLineHtml, saidUnderTitle, say, studioAttrs,
 } from "./card.js";
 
 /// A build post's line of how much of it the person signed in owns
@@ -213,7 +213,7 @@ export function buildPostHtml(model, { eager = false, said = null, line = "", pi
     + `data-follow-name="${escapeHtml(by.name)}" aria-pressed="false">${escapeHtml(say("Follow"))}</button>` : "";
   const more = `<details class="more-menu end post-more"><summary class="icon-btn small" aria-label="${escapeHtml(say("More for {name}", { name }))}" `
     + `title="${escapeHtml(say("More"))}">${iconHtml("more")}</summary><div class="menu-list">`
-    + `<a href="${escapeHtml(appAt(`copy=${id}`))}" data-verb="remix" title="${escapeHtml(credit
+    + `<a ${studioAttrs(appAt(`copy=${id}`))} data-verb="remix" title="${escapeHtml(credit
       ? say("A copy of it in the studio, yours to change; its page will say it came from {name}’s", { name: credit })
       : say("A copy of it in the studio, yours to change"))}">${escapeHtml(say("Remix"))}</a>`
     + `<a href="${page}#parts" data-verb="parts" title="${escapeHtml(say("Its parts, to list and to buy"))}">${escapeHtml(say("Parts"))}</a>`
@@ -388,7 +388,7 @@ export function tryPostHtml(model) {
     + `<button type="button" class="cta ghost try-go" data-try="${id}">${iconHtml("play")}<span>${escapeHtml(say("Try it here"))}</span></button></div>`
     + `<div class="post-words"><h3 class="post-title" id="try-h">${escapeHtml(say("Try the studio, right here"))}</h3>`
     + `<p class="post-text">${escapeHtml(say("{name}, in the real studio: turn it, play what moves and build it step by step. Then make it yours in the whole studio.", { name }))}</p>`
-    + `<p class="post-verbs"><a class="cta ghost small" href="${escapeHtml(appAt(`copy=${id}`))}" data-try-open="${id}">${escapeHtml(say("Open the whole studio"))}</a>`
+    + `<p class="post-verbs"><a class="cta ghost small" ${studioAttrs(appAt(`copy=${id}`))} data-try-open="${id}">${escapeHtml(say("Open the whole studio"))}</a>`
     // How to start as the help button beside it, so the two keep to one line
     // in a cell of the grid in every language (foryougrid).
     + `<a class="icon-btn small" href="/docs/first-model" aria-label="${escapeHtml(say("How to start"))}" title="${escapeHtml(say("How to start"))}">`
@@ -440,7 +440,7 @@ export function photoPostHtml(photo) {
     + `<div class="post-words"><h3 class="post-title" id="photo-${id}"><a href="${at}/m/${escapeHtml(String(photo.model))}#photo-${id}">`
     + `${escapeHtml(say("A build of {name}", { name: model }))}</a></h3>`
     + `${photo.words ? `<p class="post-text">${escapeHtml(String(photo.words))}</p>` : ""}`
-    + `<p class="post-verbs"><a class="cta ghost small" href="${escapeHtml(appAt(`view=${photo.model}&build`))}">${escapeHtml(say("Build it too"))}</a></p></div></article>`;
+    + `<p class="post-verbs"><a class="cta ghost small" ${studioAttrs(appAt(`view=${photo.model}&build`))}>${escapeHtml(say("Build it too"))}</a></p></div></article>`;
 }
 
 /// Somebody moved into the village (api/_village.js): their house's picture

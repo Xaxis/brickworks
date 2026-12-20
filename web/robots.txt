@@ -1,6 +1,6 @@
 # brickworks.diy. The owner's account list, the API, the sign-in flow and
 # the versioned builds under /b/ are not pages anyone should land on from a
-# search; /app is the app itself, and welcome.
+# search, nor is the studio (/app) and its engine (/e/).
 User-agent: *
 Disallow: /admin
 Disallow: /api/
@@ -9,6 +9,12 @@ Disallow: /api/
 Allow: /api/people?op=avatar
 Disallow: /oauth/
 Disallow: /b/
+# The studio and its engine: every visit to /app pulls 8.5 MB (the engine
+# under /e/, the build under /b/), and no search ever needed it (crawlcut,
+# 2026-12-20). Its icon, which the site's manifest names, stays open.
+Disallow: /app
+Disallow: /e/
+Allow: /app-icon-512.png
 Allow: /
 
 Sitemap: https://brickworks.diy/sitemap.xml

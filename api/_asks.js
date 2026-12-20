@@ -44,7 +44,7 @@
 // no ask, and one sent is refused in words.
 
 import { db } from "./_db.js";
-import { escapeHtml, Unacceptable, asText } from "./_directory.js";
+import { escapeHtml, Unacceptable, asText, studioAttrs } from "./_directory.js";
 import { cleanPart, pinFrom, pinShown, placesFor, versionsOf } from "./_comments.js";
 import { langAt, number, partSaid, say } from "./_card.js";
 import { COLOUR_NAMES } from "./_colours.js";
@@ -344,7 +344,7 @@ export function askHtml(ask) {
   const parts = ask.parts.map((part, i) => `<li><button type="button" class="pill" data-ask-part="${i}">`
     + `${escapeHtml(chipWords(part))}</button></li>`).join("");
   return `<section class="talk-ask" data-ask data-model="${ask.model}" data-version="${ask.version}"${ask.step ? ` data-step="${ask.step}"` : ""}>
-<div class="talk-ask-frame"><a class="picture" href="${viewer}" data-scene="${escapeHtml(askScene(ask))}" aria-label="${asText(say("View {name} in 3D", { name: ask.name }))}">`
+<div class="talk-ask-frame"><a class="picture" ${studioAttrs(viewer)} data-scene="${escapeHtml(askScene(ask))}" aria-label="${asText(say("View {name} in 3D", { name: ask.name }))}">`
     // The thread's largest picture, at its top: asked for first (seoaudit:
     // Lighthouse's LCP on a thread was this, fetched at the default priority).
     + `${picture ? `<img src="${escapeHtml(picture)}" alt="" width="1200" height="630" fetchpriority="high">` : ""}`
@@ -352,7 +352,7 @@ export function askHtml(ask) {
 <div class="talk-ask-about"><p class="talk-ask-where"><small>${asText(say("Asked from the studio"))}</small> <a href="${page}">${escapeHtml(where)}</a></p>
 ${parts ? `<p class="note">${asText(say("The parts asked about, lit in 3D:"))}</p><ul class="talk-ask-parts">${parts}</ul>` : ""}
 <p class="note">${asText(say("Answer on a part: open the 3D, then right-click a part, or touch and hold it."))}</p>
-<p><a class="cta ghost small" href="${viewer}">${asText(ask.step ? say("Open step {step} in the studio", { step: number(ask.step) }) : say("Open in the studio"))}</a></p></div>
+<p><a class="cta ghost small" ${studioAttrs(viewer)}>${asText(ask.step ? say("Open step {step} in the studio", { step: number(ask.step) }) : say("Open in the studio"))}</a></p></div>
 </section>`;
 }
 
@@ -376,12 +376,12 @@ function setAskHtml(ask, at) {
   const open = !ask.drawn ? say("Build it in the studio")
     : ask.step ? say("Open step {step} in the studio", { step: number(ask.step) }) : say("Open in the studio");
   return `<section class="talk-ask" data-ask data-set="${set}" data-version="${ask.version}"${ask.step ? ` data-step="${ask.step}"` : ""}>
-<div class="talk-ask-frame"><a class="picture" href="${escapeHtml(viewer)}" data-scene="${escapeHtml(askScene(ask))}" aria-label="${asText(say("View {name} in 3D", { name }))}">`
+<div class="talk-ask-frame"><a class="picture" ${studioAttrs(viewer)} data-scene="${escapeHtml(askScene(ask))}" aria-label="${asText(say("View {name} in 3D", { name }))}">`
     + `<img src="${escapeHtml(askPicture(ask))}" alt="" width="1200" height="630" fetchpriority="high">`
     + `<span class="go">${asText(ask.step ? say("View step {step} in 3D", { step: number(ask.step) }) : say("View in 3D"))}</span></a></div>
 <div class="talk-ask-about"><p class="talk-ask-where"><small>${asText(say("Asked on the set's page, of everybody who built it"))}</small> <a href="${hub}#asks">${escapeHtml(where)}</a></p>
 <p class="note">${asText(say("Answer on a part: open the 3D, then right-click a part, or touch and hold it."))}</p>
-<p><a class="cta ghost small" href="${escapeHtml(viewer)}">${asText(open)}</a> <a class="cta ghost small" href="${hub}#versions">${asText(say("Its versions"))}</a></p></div>
+<p><a class="cta ghost small" ${studioAttrs(viewer)}>${asText(open)}</a> <a class="cta ghost small" href="${hub}#versions">${asText(say("Its versions"))}</a></p></div>
 </section>`;
 }
 

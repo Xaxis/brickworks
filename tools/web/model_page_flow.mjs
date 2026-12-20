@@ -210,7 +210,8 @@ function emptyOf(key) {
     comments: ["#comments .comment-list .none", "#comments p.note:not(.owner-line), #comments li.note",
       "#comments .comment-why button, #comments form.comment-new"],
     builds: ["#builds .obj-empty.no-builds", "#builds > p", "#builds [data-add-build]"],
-    remixes: ["#remixes .obj-empty", "#remixes > p", '#remixes .obj-empty a[href^="/app?copy="]'],
+    // The studio link's address is in data-app until a person points at it (crawlcut).
+    remixes: ["#remixes .obj-empty", "#remixes > p", '#remixes .obj-empty a:is([href^="/app?copy="],[data-app^="/app?copy="])'],
   }[key];
   const one = document.querySelector(line);
   return { panel: shown(panel), words: one?.textContent.replace(/\s+/g, " ").trim() || "", shown: shown(one),
@@ -631,7 +632,8 @@ async function threeD(page, label, stem, phone) {
       code: code ? { sent: code.transferSize, body: code.encodedBodySize, size: code.decodedBodySize } : null,
       tools: [...document.querySelectorAll(".view3d-tools [data-act]")].map((t) => t.getAttribute("aria-label")),
       app: (() => { const a = document.querySelector(".view3d-app"); return a && !a.hidden ? `${a.textContent} ${a.getAttribute("href")}` : ""; })(),
-      href: document.querySelector(".model-page .picture").getAttribute("href"),
+      // Where the picture's link goes: in data-app until a person points at it (crawlcut, web/theme.js).
+      href: (() => { const a = document.querySelector(".model-page .picture"); return a.dataset.app || a.getAttribute("href"); })(),
       // A remix whose changes are counted has What changed on the bar too (remixdiff).
       changes: Boolean(document.querySelector(".model-page .picture").dataset.changes),
       said: document.querySelector(".view3d-said")?.textContent || "" };
@@ -760,7 +762,8 @@ async function withYourClaude(page, context, { label, stem, phone, width }) {
       && [...el.childNodes].some((node) => node.nodeType === 3 && /Claude/.test(node.textContent))).length;
     return { shown: Boolean(item && !item.hidden), inMore: Boolean(item?.closest("details#more .menu-list")),
       words: (item?.textContent || "").trim(), expanded: item?.getAttribute("aria-expanded"),
-      open: open?.textContent.trim() || "", href: open?.getAttribute("href") || "",
+      // Its address is in data-app until a person points at it (crawlcut, web/theme.js).
+      open: open?.textContent.trim() || "", href: open?.dataset.app || open?.getAttribute("href") || "",
       whole: Boolean(o && column && Math.abs(o.width - column.width) < 2), claudeWords,
       sideways: document.scrollingElement.scrollWidth > innerWidth + 1 };
   });
@@ -1129,7 +1132,9 @@ try {
                   all: document.querySelectorAll("#comments li.comment").length,
                   designer: [...document.querySelectorAll("#comments li.comment")].filter((li) => li.querySelector(
                     ":scope > .comment-main > .comment-head .pill.designer")?.textContent === "Designer").map((li) => li.id),
-                  steps: Object.fromEntries(top.filter(pill).map((li) => [li.id, [pill(li).textContent, pill(li).getAttribute("href")]])),
+                  // A pill's address is in data-app until a person points at it (crawlcut, web/theme.js).
+                  steps: Object.fromEntries(top.filter(pill).map((li) => [li.id,
+                    [pill(li).textContent, pill(li).dataset.app || pill(li).getAttribute("href")]])),
                   box: !document.querySelector("#comments form.comment-new").hidden,
                   // The box to write one above the list (pagekit), in the
                   // page's order and on the screen.
@@ -1361,7 +1366,8 @@ try {
           ink: getComputedStyle(document.querySelector(".embed-bar b")).color, theme: document.documentElement.dataset.theme || "" }));
         const card = await page.evaluate(() => {
           const shown = (el) => Boolean(el) && getComputedStyle(el).display !== "none" && el.getClientRects().length > 0;
-          const said = (a) => a ? { href: a.getAttribute("href"), tab: a.target === "_blank", text: a.textContent.trim(),
+          // A studio link's address is in data-app until a person points at it (crawlcut, web/theme.js).
+          const said = (a) => a ? { href: a.dataset.app || a.getAttribute("href"), tab: a.target === "_blank", text: a.textContent.trim(),
             shown: shown(a), right: a.getBoundingClientRect().right, left: a.getBoundingClientRect().left } : null;
           return { build: said(document.querySelector(".embed-bar a.cta")), view: said(document.querySelector("a.picture .go")),
             name: said(document.querySelector(".embed-bar a.words")), picture: said(document.querySelector("a.picture")),
@@ -1474,11 +1480,13 @@ try {
         await page.goto(base + first.path, { waitUntil: "domcontentloaded", timeout: 60000 });
         // The page's one yellow is Make your own version, the copy in the
         // studio (loop2); Build it beside it, quieter.
-        const links = await page.evaluate(() => ({
-          own: document.querySelector(".model-page .actions a.cta:not(.ghost)")?.getAttribute("href") || "",
-          build: document.querySelector(".model-page .actions a.cta.ghost[href$='&build']")?.getAttribute("href") || "",
-          view: document.querySelector(".model-page a.picture")?.getAttribute("href") || "",
-        }));
+        // Each address is in data-app until a person points at it (crawlcut, web/theme.js).
+        const links = await page.evaluate(() => {
+          const to = (a) => a?.dataset.app || a?.getAttribute("href") || "";
+          return { own: to(document.querySelector(".model-page .actions a.cta:not(.ghost)")),
+            build: to(document.querySelector(".model-page .actions a.cta.ghost:is([href$='&build'],[data-app$='&build'])")),
+            view: to(document.querySelector(".model-page a.picture")) };
+        });
         check(`${label}: Make your own version is the copy (${links.own}), Build it starts the build at step 1 (${links.build}), `
           + `View in 3D is the viewer (${links.view})`,
           links.own === `/app?copy=${id}` && links.build === `/app?view=${id}&build` && links.view === `/app?view=${id}`);

@@ -240,7 +240,9 @@ const buildPost = (page, id = "") => page.evaluate((wanted) => {
   const post = wanted ? document.querySelector(`#stream > .post.build[data-id="${wanted}"]`)
     : document.querySelector("#stream > .post.build");
   if (!post) return null;
-  const href = (sel) => post.querySelector(sel)?.getAttribute("href") || "";
+  // A studio link's address is in data-app until a person points at it
+  // (crawlcut, web/theme.js); every other link's is its href.
+  const href = (sel) => post.querySelector(sel)?.dataset.app || post.querySelector(sel)?.getAttribute("href") || "";
   return {
     id: post.dataset.id,
     picture: Boolean(post.querySelector(".post-pic img[width][height]")),
@@ -275,9 +277,12 @@ try {
   const feed = /<!--feed-->([\s\S]*?)<!--\/feed-->/.exec(served)?.[1] || "";
   const posts = [...feed.matchAll(/<article class="post (\w+)"/g)].map((one) => one[1]);
   const builds = [...feed.matchAll(/<article class="post build" data-kind="build" data-id="([A-Za-z0-9]{10})"/g)].map((one) => one[1]);
-  check(`1. served: ${posts.length} posts in the page (${posts.join(", ")}), each build linked for a crawler`,
+  // Its ways into the studio carry the model in data-app, their href the
+  // studio's bare one, so a crawler never opens a studio (crawlcut).
+  check(`1. served: ${posts.length} posts in the page (${posts.join(", ")}), each build linked for a crawler, no studio linked with a model`,
     posts.length >= 4 && builds.length >= 2 && builds.every((id) => feed.includes(`<a href="/m/${id}">`)
-      && feed.includes(`href="/app?copy=${id}"`) && /data-verb="(?:build|open)"/.test(feed)));
+      && feed.includes(`data-app="/app?copy=${id}"`) && /data-verb="(?:build|open)"/.test(feed))
+    && !/href="\/app\?(?:[^"]*&amp;)?(?:view|copy|new|library|parts)=/.test(feed));
   check(`   one picture asked for at once, the rest lazy: ${(feed.match(/loading="eager"/g) || []).length} eager, `
     + `${(feed.match(/loading="lazy"/g) || []).length} lazy`, (feed.match(/loading="eager"/g) || []).length === 1);
 

@@ -212,7 +212,8 @@ const pageDrawn = (page) => page.evaluate(() => {
       text: f.textContent.replace(/\s+/g, " ").trim(), by: f.querySelector("figcaption a[href^='/u/']")?.getAttribute("href") || "",
       loaded: Boolean(f.querySelector("img")?.complete && f.querySelector("img")?.naturalWidth > 0) })),
     start: document.querySelector(".start-with")?.textContent.replace(/\s+/g, " ").trim() || "",
-    build: document.querySelector(".start-with a.cta")?.getAttribute("href") || "",
+    // Build it's address is in data-app until a person points at it (crawlcut, web/theme.js).
+    build: document.querySelector(".start-with a.cta")?.dataset.app || document.querySelector(".start-with a.cta")?.getAttribute("href") || "",
     mineShown: Boolean(mine && !mine.hidden), mineText: mine?.textContent || "",
     designs: document.documentElement.dataset.designs || "",
     views: /\bviews?\b/.test([...document.querySelectorAll(".models .model small")].map((s) => s.textContent).join(" ")),

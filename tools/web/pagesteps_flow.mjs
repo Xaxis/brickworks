@@ -94,7 +94,9 @@ async function pageAt(width, theme, extra = {}) {
 const stateOf = (page) => page.evaluate(() => ({ step: window.brickworksSteps?.step, view: window.brickworks3d?.step,
   shown: document.querySelector(".steps-3d")?.classList.contains("shown"), url: location.search,
   parts: (window.brickworksSteps?.parts || []).map((one) => `${one.part}:${one.colour}x${one.count}`).sort().join(","),
-  build: document.querySelector("[data-build]")?.getAttribute("href") || "", said: document.querySelector("#steps-title")?.textContent || "" }));
+  // Build it's address is in data-app until a person points at it (crawlcut, web/theme.js).
+  build: document.querySelector("[data-build]")?.dataset.app || document.querySelector("[data-build]")?.getAttribute("href") || "",
+  said: document.querySelector("#steps-title")?.textContent || "" }));
 async function agrees(page, n, how) {
   await until(page, (want) => window.brickworksSteps?.step === want && window.brickworks3d?.step === want, n, 8000);
   const got = await stateOf(page);
