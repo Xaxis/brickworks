@@ -713,16 +713,21 @@ that offers each system its own build. The cycle and its cadence are
 - `the Mac's menu bar` (macOS, `Shell._mac_menus`): a second into the
   start, a `MenuBar` with `prefer_global_menu` holds File, Edit, View,
   Build and Tools filled by the same `_fill` (Help's rows go into the
-  system's Help menu, `system_menu_id`), each row's key shown with Cmd; a
+  system's Help menu, `system_menu_id`), each row's key shown with Command
+  (`_show_key` turns Godot's Cmd-or-Ctrl mask into Meta on a Mac: the Mac's
+  menus know no Cmd-or-Ctrl, and 0.20.90's showed Cmd+N as a plain N); a
   row chosen there runs as the window's (`_on_id`), greyed and ticked on
-  open (`_refresh`); a key a row shows reaches the window as a key press
-  (Godot's menu delegate), so nothing runs twice. Quit and About are the
+  open (`_refresh`); the bar's own shortcuts are off
+  (`set_disable_shortcuts`), and a key a row shows reaches the window as a
+  key press (Godot's menu delegate), so the keys stay Main's and nothing
+  runs twice. Quit and About are the
   app menu's own, About Brickworks being the app's About
   (`NOTIFICATION_WM_ABOUT`). Full screen is the Mac's Control-Command-F
   there (`Shell.MAC_FULL_SCREEN`, in `handle_key` before Command-F's Find,
-  and on View's row), F11 being the Mac's Show Desktop. Only a real Mac shows it; no runner check
-  reads the menu bar (UI scripting needs a permission a runner cannot
-  give).
+  and on View's row), F11 being the Mac's Show Desktop. The window's log
+  says what the bar holds, read back from the system's menus ("the Mac's
+  menu bar: File 18 (New model Command+N), ..."), which release.yml reads on
+  both Macs; nothing on a runner can look at or click the bar itself.
 - `desktop crash report` (desktop): a person's window keeps a mark in
   `user://crash/running-<token>.json` from `Main._ready` (`CrashReport.begin`,
   not a headless, driven or script run), says it every minute and takes it

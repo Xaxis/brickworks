@@ -2409,6 +2409,10 @@ func _mac_menus() -> void:
 	menu_bar.name = "MacMenuBar"
 	menu_bar.prefer_global_menu = true
 	menu_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# The keys are the app's own (Main's unhandled keys, the Keymap, a
+	# viewer's few), as the window's menus leave them (_dress_menu): a bar
+	# that also matched them would take Cmd+S before Main saw it.
+	menu_bar.set_disable_shortcuts(true)
 	for n: int in MENUS.size():
 		var popup := PopupMenu.new()
 		popup.title = tr(str(MENUS[n][0]))
@@ -2534,6 +2538,10 @@ func _show_key(popup: PopupMenu, index: int, found: Command) -> void:
 	if found.name == "full_screen" and OS.has_feature("macos") and accel == KEY_F11:
 		accel = MAC_FULL_SCREEN
 	var shown: int = menu_accel(accel)
+	# A Mac's menu bar knows Command, not Godot's Cmd-or-Ctrl: given that, it
+	# showed New model's Cmd+N as a plain "N" (0.20.90 on real Macs). Command it is there.
+	if OS.has_feature("macos") and shown & KEY_MASK_CMD_OR_CTRL:
+		shown = (shown & ~KEY_MASK_CMD_OR_CTRL) | KEY_MASK_META
 	var words: String = popup.get_item_text(index).get_slice(KEY_AFTER, 0)
 	popup.set_item_text(index, words + (KEY_AFTER + key_text(accel)
 		if shown == 0 and accel != 0 else ""))

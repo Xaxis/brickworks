@@ -263,13 +263,26 @@ jobs:
           quit_it() {
             limit 20 osascript -e 'tell application id "dev.brickworks.app" to quit' >/dev/null 2>&1 \
               && echo "  quit by its own Quit" || { pkill -x Brickworks; echo "  osascript could not ask it to quit: stopped"; }
-            for _ in $(seq 1 60); do pgrep -x Brickworks >/dev/null || return 0; sleep 0.5; done
+            for _ in $(seq 1 60); do pgrep -x Brickworks >/dev/null || break; sleep 0.5; done
             pkill -9 -x Brickworks || true
+            # Launch Services takes a moment to forget an app that just quit:
+            # opened at once, the Intel VM's said -600 (0.20.90's run).
+            sleep 3
+          }
+          # open, again while Launch Services still says -600.
+          open_it() {
+            local try
+            for try in 1 2 3 4; do
+              open "$@" && return 0
+              echo "  open $* refused (try $try), again in 5 s"
+              sleep 5
+            done
+            return 1
           }
           start_it() {
             local began=$SECONDS log
             rm -f "$data"/logs/brickworks-*.log
-            open -a /Applications/Brickworks.app
+            open_it -a /Applications/Brickworks.app
             log=$(await_line "start: frame 10 drawn" 300) || exit 1
             echo "$1 start: its tenth frame drawn $((SECONDS - began)) s after the double-click;" \
               "$(grep -m1 'start: frame 1 drawn' "$log" | sed 's/^start: //')," \
@@ -279,15 +292,15 @@ jobs:
           start_it "first (an empty home, no shaders compiled yet)"
           log=$(await_line "the Mac's menu bar: " 30) || exit 1
           grep -m1 "the Mac's menu bar: " "$log"
-          grep -m1 "the Mac's menu bar: " "$log" | grep -q 'File [1-9]' || { echo "no File menu in the Mac's menu bar"; exit 1; }
-          open "brickworks://brickworks.diy/app"
+          grep -m1 "the Mac's menu bar: " "$log" | grep -q 'File [1-9][0-9]* ([^)]*Command+' || { echo "no File menu with Command keys in the Mac's menu bar"; exit 1; }
+          open_it "brickworks://brickworks.diy/app"
           log=$(await_line "taken from another start: brickworks://brickworks.diy/app" 60) || exit 1
           echo "a brickworks:// link with the app up: handed to its window"
           quit_it
           start_it "second (the same home)"
           quit_it
           rm -f "$data"/logs/brickworks-*.log
-          open "brickworks://brickworks.diy/app"
+          open_it "brickworks://brickworks.diy/app"
           log=$(await_line "opened by a link" 120) || exit 1
           echo "a brickworks:// link with no window up: the app started by it ($(grep -m1 'opened by a link' "$log"))"
           quit_it
