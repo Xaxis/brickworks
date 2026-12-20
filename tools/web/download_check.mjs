@@ -400,7 +400,10 @@ for (const [scenario, given, built] of scenarios) {
     await context.route(/\/download\.js(?:\?|$)/, (route) => late(route).then(() => route.continue()));
     // Safari and Firefox have no userAgentData; an iPad and a phone have
     // touch points. And the main button (words, address, box) at every frame
-    // from the first, read before any script of the page runs.
+    // from the first, read before any script of the page runs: its box from
+    // <main>'s top, so the beta's strip over the header, whose room a first
+    // visit holds until the beta is heard to be off (web/theme.js; off here),
+    // is not the page's move.
     await context.addInitScript(({ hints, touch }) => {
       if (!hints) Object.defineProperty(Navigator.prototype, "userAgentData", { get: () => undefined, configurable: true });
       Object.defineProperty(Navigator.prototype, "maxTouchPoints", { get: () => touch, configurable: true });
@@ -408,8 +411,9 @@ for (const [scenario, given, built] of scenarios) {
       const frame = () => {
         const button = [...document.querySelectorAll("main .offer .actions .cta.big")].find((e) => e.getClientRects().length);
         const box = button?.getBoundingClientRect();
+        const top = document.querySelector("main")?.getBoundingClientRect().y || 0;
         const now = button ? `${button.textContent.replace(/[→\s]+/g, " ").trim()} -> ${button.getAttribute("href")}`
-          + ` at ${[box.x, box.y, box.width, box.height].map(Math.round).join(",")}` : "";
+          + ` at ${[box.x, box.y - top, box.width, box.height].map(Math.round).join(",")}` : "";
         if (now && window.__mainButton[window.__mainButton.length - 1] !== now) window.__mainButton.push(now);
         requestAnimationFrame(frame);
       };
