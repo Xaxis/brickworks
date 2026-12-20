@@ -3,6 +3,7 @@
 
     tools/offered.py                  say the state every page is built for
     tools/offered.py --state=linux    a page from stdin, as built for that state
+    tools/offered.py --releases=FILE  the download page from stdin, built from FILE's list
 
 One source: web/releases.json's "offered", which tools/release.py publish
 writes (the systems of the release it publishes; a list from before 0.20.0
@@ -96,6 +97,53 @@ def html_for(html: str, now: str, where: str = "a page") -> str:
     return "".join(kept)
 
 
+# The download page's first frame (dlflash, 2026-12-20): its main button is
+# this computer's own download where the list offers it, and was decided only
+# once /releases.json came, a round trip after the first paint, so a Linux
+# visitor saw Open the studio swap to Download for Linux. Now each copy of the
+# page (web/download.html and web/<code>/download.html) carries what it draws
+# from, as of this build, in <script type="application/json"
+# id="releases-built">: what is offered and the latest release with only those
+# systems' files, and in a copy the words web/download.js says, in its
+# language (its /<code>/words.js is deferred, so it comes after the first
+# paint). web/download.js, which the page's head runs, draws the whole page
+# from it before the first paint, then asks /releases.json for a release
+# published since.
+BUILT = re.compile(r'(<script type="application/json" id="releases-built">)(.*?)(</script>)', re.S)
+
+
+def latest_offered(data: dict) -> dict:
+    """[data] (web/releases.json) as the download page draws it: the latest
+    version, the systems offered, and the latest release with only their
+    files (a page never carries a file it may not offer)."""
+    systems = [s for s in SYSTEMS if s in (data.get("offered") or [])]
+    latest = next((r for r in data.get("releases") or [] if r.get("version") == data.get("latest")), None)
+    return {"latest": data.get("latest"), "offered": systems,
+            "releases": [{**latest, "files": [f for f in latest.get("files") or [] if f.get("os") in systems]}]
+            if latest else []}
+
+
+def download_page(html: str, data: dict | None = None) -> str:
+    """[html], a copy of the download page, with its releases-built filled
+    from [data] (web/releases.json when None); any other page as it is."""
+    found = BUILT.search(html)
+    if not found:
+        return html
+    if data is None:
+        data = json.loads(RELEASES.read_text(encoding="utf-8"))
+    built = latest_offered(data)
+    lang = re.search(r'<html\b[^>]*\blang="([a-z]+)"', html)
+    code = lang.group(1) if lang else "en"
+    if code != "en":
+        script = (ROOT / "web" / "download.js").read_text(encoding="utf-8")
+        table = json.loads((ROOT / "web" / code / "words.json").read_text(encoding="utf-8"))
+        built["words"] = {english: said for english, said in table.items()
+                          if json.dumps(english, ensure_ascii=False) in script}
+    # Inside a <script>: no "</script>" or "<!--" can end it early.
+    text = json.dumps(built, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
+    return html[:found.start(2)] + text + html[found.end(2):]
+
+
 def markdown_for(text: str, now: str, where: str = "a page") -> str:
     """[text] with each {{desktop KEY: words ;; KEY: words}} said as state [now]'s words."""
     def one(found: re.Match) -> str:
@@ -111,11 +159,18 @@ def markdown_for(text: str, now: str, where: str = "a page") -> str:
 
 
 if __name__ == "__main__":
-    # tools/offered.py --state=STATE < page.html: the page as built for
-    # STATE, for a check that serves web/ as it is (tools/web/download_check.mjs).
+    # tools/offered.py --state=STATE [--releases=FILE] < page.html: the page
+    # as built for STATE, and the download page for the list in FILE, for a
+    # check that serves web/ as it is (tools/web/download_check.mjs).
     given = [arg.split("=", 1)[1] for arg in sys.argv[1:] if arg.startswith("--state=")]
-    if given:
-        sys.stdout.write(html_for(sys.stdin.read(), given[0], "the page given"))
+    listed = [arg.split("=", 1)[1] for arg in sys.argv[1:] if arg.startswith("--releases=")]
+    if given or listed:
+        page = sys.stdin.read()
+        if given:
+            page = html_for(page, given[0], "the page given")
+        if listed:
+            page = download_page(page, json.loads(Path(listed[0]).read_text(encoding="utf-8")))
+        sys.stdout.write(page)
         sys.exit(0)
     print("offered: %s (web/releases.json)" % state())
     sys.exit(0)
