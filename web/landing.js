@@ -407,7 +407,8 @@ function drawPerson(newest) {
     if (before && after && before.dataset.from === after.getAttribute("src")) after.replaceWith(before);
     place.replaceWith(fresh);
   } else {
-    document.querySelector("#home .home-acts")?.after(fresh);
+    // In its cell of the row under the cards, ahead of the village (index.html).
+    document.getElementById("village-row")?.before(fresh);
   }
 }
 
@@ -1114,10 +1115,11 @@ const LIGHT_SCHEME = matchMedia("(prefers-color-scheme: light)");
 /// "light" or "dark", as the page is drawn: the choice made here, else the computer's.
 const takeNow = () => (html.dataset.theme === "light" || html.dataset.theme === "dark" ? html.dataset.theme
   : LIGHT_SCHEME.matches ? "light" : "dark");
-/// The poster's light sources, as the page's theme says: their own media
-/// (the computer's scheme) under System, always or never under a choice.
+/// The first screen's light sources (the loop's poster's, the picture
+/// cards'), as the page's theme says: their own media (the computer's
+/// scheme) under System, always or never under a choice.
 function posterTake() {
-  for (const source of heroLoop?.querySelectorAll("source[data-take='light']") || []) {
+  for (const source of document.querySelectorAll("#home source[data-take='light']")) {
     source.dataset.scheme ??= source.media;
     const chosen = html.dataset.theme;
     const media = !chosen ? source.dataset.scheme : chosen === "light" ? source.dataset.cutMedia || "all" : "not all";
@@ -1158,7 +1160,8 @@ function heroVideo() {
   video.defaultMuted = true;
   video.loop = true;
   video.playsInline = true;
-  video.autoplay = true;
+  // Played once it stands at the poster's frame (begin, below), not from its start.
+  video.autoplay = false;
   video.preload = "auto";
   video.disablePictureInPicture = true;
   video.setAttribute("muted", "");
@@ -1171,6 +1174,58 @@ function heroVideo() {
   const loop = heroLoop.dataset.loop || "/img/hero/studio";
   // The cut's file, in its take: studio-desktop, studio-desktop-light.
   const file = (codec) => `${loop}-${cut}${take === "light" ? "-light" : ""}.${codec}.mp4`;
+  // Begun at the poster's frame (hero, 2026-12-19): the render, once it has
+  // faded in over the studio (tools/site/hero_capture.json's render segment:
+  // its 18 frames' fade at 30 a second, and one), so the loop takes the
+  // poster's place on the same picture and plays round from there.
+  // A server that answers ranges (the CDN) lets it seek there at once; one
+  // that does not (a checkout's own) only once that much is in, so it is
+  // sought again as the file comes, and played only once it stands there.
+  const from = () => {
+    const render = cues[1].find(([, w]) => w === "render");
+    return render ? render[0] + 19 / 30 : 0;
+  };
+  // Where this cut is still to be sought before it plays; 0 once it is.
+  let target = 0;
+  const held = () => !stop.hidden && stop.getAttribute("aria-pressed") === "true";
+  const start = () => {
+    if (!held()) video.play().catch(() => {});
+  };
+  const there = () => Math.abs(video.currentTime - target) < 0.5;
+  const inside = (ranges, t) => {
+    for (let i = 0; i < ranges.length; i++) if (ranges.start(i) <= t && t <= ranges.end(i)) return true;
+    return false;
+  };
+  video.addEventListener("loadedmetadata", () => {
+    if (!target) return;
+    if (target < video.duration) video.currentTime = target;
+    else {
+      target = 0;
+      start();
+    }
+  });
+  video.addEventListener("progress", () => {
+    if (target && !video.seeking && !there() && inside(video.buffered, target)) video.currentTime = target;
+  });
+  video.addEventListener("seeked", () => {
+    if (!target || !there()) return;
+    target = 0;
+    start();
+  });
+  const begin = (src) => {
+    target = from();
+    video.src = src;
+    if (!target) return start();
+    // A seek that never lands (a server that answers no ranges, the file not
+    // yet that far in): the loop from its start, rather than the poster for good.
+    const sought = target;
+    setTimeout(() => {
+      if (target !== sought || !video.src.endsWith(src)) return;
+      target = 0;
+      video.currentTime = 0;
+      start();
+    }, 5000);
+  };
   const pick = () => {
     const now = PHONE_CUT.matches ? "phone" : "desktop";
     if (now === cut && takeNow() === take) return;
@@ -1178,11 +1233,9 @@ function heroVideo() {
     take = takeNow();
     cues = cuesOf(heroLoop.dataset[now === "phone" ? "cuesPhone" : "cuesDesktop"]);
     const av1 = video.canPlayType('video/mp4; codecs="av01.0.08M.08"');
-    video.src = file(av1 ? "av1" : "h264");
     video.dataset.cut = cut;
     video.dataset.take = take;
-    if (!stop.hidden && stop.getAttribute("aria-pressed") === "true") return;
-    video.play().catch(() => {});
+    begin(file(av1 ? "av1" : "h264"));
   };
   // The caption of the moment: shown, changed, a little after each cue.
   let said = "";
@@ -1209,8 +1262,7 @@ function heroVideo() {
   // is given the H.264 cut; one that plays neither keeps the poster.
   video.addEventListener("error", () => {
     if (video.src.endsWith(".av1.mp4")) {
-      video.src = file("h264");
-      video.play().catch(() => {});
+      begin(file("h264"));
       return;
     }
     html.dataset.hero = "kept-failed";

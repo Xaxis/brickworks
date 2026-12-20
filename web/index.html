@@ -85,14 +85,27 @@
    builds just under it, the first of them begun on the first screen. Signed in (<html data-signed>, web/theme.js,
    before the first frame) the band is the search alone with Share a build
    beside it, over the feed's tabs, For you, Following and New. */
-.home-band { padding: clamp(16px, 2vw, 24px) 0 var(--s-7); }
-/* From 900 px the words on the left and the loop beside them, the larger,
-   the yellow's light behind it; under that the words over the loop, and on
-   a phone the loop beside the sentence (below). */
-.home-hero { display: grid; gap: var(--s-5); align-items: center; }
+.home-band { padding: clamp(16px, 2vw, 24px) 0 var(--s-6); }
+/* Signed out (hero, 2026-12-19, the owner's #424: "too text heavy ... less
+   text, more show, clear calls to action, gallery still prominent, and the
+   other key features visible"; bench/results/hero-2026-12-19/RESEARCH.md
+   section 5): from 900 px the headline, its line, the two ways in and the
+   catalogue's counts on the left, the loop beside them, its poster a
+   finished model rendered like a photograph, the yellow's light behind it;
+   under them five picture cards, what else it does; under those the newest
+   builder, the village and this week's quick build in one row; and the
+   feed's first row at the first screen's foot. Under 900 px one column in
+   that order, the cards a row to swipe. */
+.home-hero { display: grid; gap: var(--s-4) var(--s-5); align-items: center; }
 @media (width >= 900px) {
-	.home-band { padding: clamp(24px, 3vw, 40px) 0 var(--s-7); background-image: radial-gradient(34% 80% at 74% 50%, color-mix(in srgb, var(--yellow) 16%, transparent), transparent 72%), var(--studs); }
-	.home-hero { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(32px, 4vw, 64px); }
+	.home-band { padding: 24px 0 var(--s-6); background-image: radial-gradient(30% 60% at 78% 32%, color-mix(in srgb, var(--yellow) 16%, transparent), transparent 72%), var(--studs); }
+	:root:not([data-signed="in"]) .home-hero { grid-template-columns: repeat(12, minmax(0, 1fr)); row-gap: var(--s-5); }
+	:root:not([data-signed="in"]) .home-words { grid-column: 1 / 8; grid-row: 1; }
+	:root:not([data-signed="in"]) .hero-loop { grid-column: 8 / -1; grid-row: 1; }
+	:root:not([data-signed="in"]) .home-cards { grid-column: 1 / -1; grid-row: 2; }
+	:root:not([data-signed="in"]) .home-person { grid-column: 1 / 4; grid-row: 3; }
+	:root:not([data-signed="in"]) .village-row { grid-column: 4 / 9; grid-row: 3; }
+	:root:not([data-signed="in"]) .home-now { grid-column: 9 / -1; grid-row: 3; }
 }
 /* The loop: its poster in the HTML, its size given (16:10, a phone's 9:16
    under 600 px), so the page is whole at its first paint and nothing moves
@@ -105,33 +118,61 @@
    whole already. Its size came from its picture, and a home laid out with
    the figure begun drew it 152 px tall and then 575, the band centring it
    up 212 px (landing_check: "moved 0.072 ... hero-loop @472 ms", rel-m472). */
-.hero-loop { position: relative; margin: 0; min-width: 0; box-sizing: content-box; padding-top: 34px; aspect-ratio: 16 / 10; }
-.hero-loop .window { position: absolute; top: 0; left: 0; right: 0; }
-.loop-frame { position: relative; overflow: hidden; }
-.loop-frame img, .loop-frame video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; }
+/* Its poster is the loop's own frame where the render has faded in (the
+   car on a wooden table): what people make, first (every leader's first
+   picture is a build, RESEARCH.md); the loop is started there, so nothing
+   changes as it takes the poster's place. No window's bar round it: a
+   picture of a model, not of a window. On a phone the phone's cut, its
+   middle at 4:3, the content's width, about a third of the window. */
+.hero-loop { position: relative; margin: 0; min-width: 0; aspect-ratio: 16 / 10; border-radius: var(--r-4); }
+.loop-frame { position: relative; overflow: hidden; height: 100%; }
+.loop-frame img, .loop-frame video { display: block; width: 100%; height: 100%; aspect-ratio: 16 / 10; object-fit: cover; }
 .loop-frame video { position: absolute; left: 0; bottom: 0; opacity: 0; transition: opacity 0.4s ease; }
 .hero-loop.live .loop-frame video { opacity: 1; }
 @media (width < 600px) {
-	/* Beside the line, a phone's width of it, so the band's two actions and
-	   the feed's first picture, this week's pick, are on the first screen
-	   with it (sitereds390): under the words, half the window high, it put
-	   the pick's picture 1078 px down on a 390 x 844 phone. The headline
-	   over both, the two actions under them. */
-	:root:not([data-signed="in"]) .home-hero {
-		grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "title title" "line loop" "acts acts";
-		gap: 0 var(--s-4);
-	}
-	:root:not([data-signed="in"]) .home-words { display: contents; }
-	:root:not([data-signed="in"]) .home-words h1 { grid-area: title; }
-	:root:not([data-signed="in"]) .home-words .lede { grid-area: line; margin: 0; }
-	:root:not([data-signed="in"]) .home-acts { grid-area: acts; margin-top: var(--s-5); }
-	/* The width the glass's 6 px edges round (content-box, above). */
-	.hero-loop { grid-area: loop; width: calc(clamp(128px, 39vw, 180px) - 12px); padding-top: 0; aspect-ratio: 9 / 16; }
-	.hero-loop .window { display: none; }
-	.hero-loop.shot { border-radius: var(--r-4); border: 6px solid var(--panel-hi); }
-	.loop-frame { border-radius: var(--r-3); }
-	.loop-frame img, .loop-frame video { aspect-ratio: 9 / 16; }
+	.hero-loop { aspect-ratio: 4 / 3; }
+	.loop-frame img, .loop-frame video { aspect-ratio: 4 / 3; object-position: 50% 48%; }
+	/* A phone's first screen: the feed's first post still within 1.3 windows
+	   (landing_check BELOW, homefeed_check) with the cards and the row under
+	   them, so the poster is a third of the window rather than two fifths,
+	   and the gaps a step down. */
+	:root:not([data-signed="in"]) .home-hero { row-gap: var(--s-3); }
+	:root:not([data-signed="in"]) .home-words .lede { margin-bottom: var(--s-4); }
+	:root:not([data-signed="in"]) .home-counts { margin-top: var(--s-3); }
+	:root:not([data-signed="in"]) .home-cards { grid-auto-columns: clamp(140px, (100% - 2 * var(--s-3)) / 2.5, 200px); }
 }
+/* What else it does (index.html .home-cards, tools/site/home_cards.py): a
+   picture card each, its words on a ground of their own over its foot, as
+   the loop's caption is; the whole card the link. Five in a row from
+   900 px; under that a row to swipe (site.css "the scroller"), the next
+   one always shown in part. Signed in, not shown. */
+.home-cards { display: none; }
+:root:not([data-signed="in"]) .home-cards {
+	display: grid; grid-auto-flow: column; grid-auto-columns: clamp(150px, (100% - 2 * var(--s-3)) / 2.35, 240px);
+	gap: var(--s-3); margin-block: 0; padding-block: 2px 6px; list-style: none; align-self: stretch;
+}
+@media (width >= 900px) {
+	:root:not([data-signed="in"]) .home-cards {
+		grid-auto-flow: row; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--s-4);
+		margin-inline: 0; padding-inline: 0; overflow: visible;
+	}
+}
+.pic-card {
+	position: relative; display: block; overflow: hidden; border-radius: var(--r-3); border: 1px solid var(--line);
+	background: var(--picture-ground); box-shadow: var(--highlight), var(--shadow-1); color: var(--ink); text-decoration: none;
+}
+.pic-card:hover { border-color: var(--line-strong); }
+.pic-card img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; }
+.pic-card span {
+	position: absolute; left: 8px; bottom: 8px; max-width: calc(100% - 16px); padding: 5px 11px; border-radius: var(--r-pill);
+	background: var(--panel); color: var(--ink); font-size: var(--t-small); font-weight: 650; line-height: 1.25; letter-spacing: -0.01em;
+	box-shadow: 0 1px 3px var(--shade);
+}
+.pic-card:hover span { text-decoration: underline; }
+@media (width < 900px) { .pic-card span { left: 6px; bottom: 6px; max-width: calc(100% - 12px); padding: 4px 9px; font-size: var(--t-tiny); } }
+/* The catalogue's counts, one quiet line under the two ways in. */
+.home-counts { margin: var(--s-4) 0 0; color: var(--ink-soft); font-size: var(--t-small); font-variant-numeric: tabular-nums; }
+:root[data-signed="in"] .home-counts { display: none; }
 /* What the loop is doing now, in a word or three (#hero-loop's cues, the
    page's language), over its foot; and the way to stop it, as anything
    that moves for longer than five seconds has (WCAG 2.2.2). Each on a
@@ -155,25 +196,21 @@
 .loop-stop .play { display: none; }
 .loop-stop[aria-pressed="true"] .play { display: block; }
 .loop-stop[aria-pressed="true"] .pause { display: none; }
-/* A phone's loop is narrow: its words across its foot, on two lines where
-   they need them, and Pause in its top corner, clear of them. */
-@media (width < 600px) {
-	.loop-say { left: 6px; right: 6px; bottom: 6px; padding: 4px 8px; border-radius: var(--r-2); font-size: var(--t-tiny); line-height: 1.3; text-align: center; text-wrap: balance; }
-	.loop-stop { top: 6px; right: 6px; bottom: auto; }
-}
 /* The line a page title's size (the token scale's --t-h1), the sentence a lede's. */
 .home-words h1 {
 	margin: 0 0 var(--s-3); max-width: 20ch; font-size: var(--t-h1); line-height: 1.04; letter-spacing: -0.04em; font-weight: 780;
 	text-wrap: balance;
 }
 .home-words .lede { margin: 0 0 var(--s-5); max-width: 46ch; text-wrap: pretty; }
-/* Signed out, Start building and See what people build in a row (the
+/* Signed out, Open the studio and See the gallery in a row (the
    search is a signed-in band's: a visitor's first screen has one way in
    and one way to look round, herostudio); signed in, the search taking
    what is left of the row with Share a build and Upload a model file beside it.
-   On a phone one over the other, each the whole width, as one group (one
-   of its own width beside one the whole width on two lines looked like two
-   things). All at the 44 px every field and button is (docs/DESIGN_SYSTEM.md). */
+   On a phone signed in, one over the other, each the whole width, as one
+   group (one of its own width beside one the whole width on two lines looked
+   like two things); signed out the two side by side, sharing the row, one
+   over the other only where a language's words do not fit. All at the
+   44 px every field and button is (docs/DESIGN_SYSTEM.md). */
 .home-acts { display: flex; flex-wrap: wrap; gap: var(--s-3); align-items: flex-start; max-width: 720px; }
 .find { position: relative; flex: 1 1 320px; min-width: 0; }
 :root:not([data-signed="in"]) .home-acts > .find { display: none; }
@@ -188,9 +225,9 @@
 	.home-acts > .cta { max-width: 100%; white-space: normal; text-align: center; }
 	.find .search .hint { display: none; }
 	.find .search input { padding-right: 12px; }
-	.home-words .note { display: none; }
+	:root:not([data-signed="in"]) .home-acts { flex-direction: row; gap: var(--s-2); }
+	:root:not([data-signed="in"]) .home-acts > .cta { flex: 1 1 auto; padding-inline: 14px; }
 }
-.home-words .note { margin-top: var(--s-3); }
 /* The village's row (web/landing.js villageRow): five plots, each the
    newest houses' picture once the answer comes (an empty plot's outline
    until then, and after it where fewer have moved in), then a line. The
@@ -215,12 +252,24 @@
 .home-person .who { color: var(--ink); font-weight: 650; }
 .home-person time { color: var(--ink-faint); }
 :root[data-signed="in"] .home-person { display: none; }
+/* Signed out, the person, the village and the week's quick build are one
+   row under the cards (from 900 px three cells of it, under that one over
+   the other), each a picture and a line or two, the grid's gap between them. */
+:root:not([data-signed="in"]) .home-person, :root:not([data-signed="in"]) .village-row { margin: 0; align-self: center; }
+@media (width >= 900px) {
+	:root:not([data-signed="in"]) .village-strip > :nth-child(n + 4) { display: none; }
+	:root:not([data-signed="in"]) .village-row { flex-wrap: nowrap; }
+	:root:not([data-signed="in"]) .village-row p { flex: 1 1 0; }
+}
 @media (width < 600px) {
-	:root:not([data-signed="in"]) .home-hero { grid-template-areas: "title title" "line loop" "acts acts" "person person" "village village"; }
-	.home-person { grid-area: person; margin-top: var(--s-3); }
 	.home-person .pic { width: 48px; height: 36px; }
-	.village-row { grid-area: village; margin-top: var(--s-3); }
+	.village-row { margin-top: var(--s-3); }
 	.village-strip > :nth-child(n + 4) { display: none; }
+	/* Signed out, its words beside its three plots, as the person's are beside its picture. */
+	:root:not([data-signed="in"]) .village-row { flex-wrap: nowrap; }
+	:root:not([data-signed="in"]) .village-row p { flex: 1 1 0; }
+	:root:not([data-signed="in"]) .village-strip > :nth-child(n + 2) { display: none; }
+	:root:not([data-signed="in"]) .village-strip > * { width: 48px; height: 36px; }
 }
 /* What the search finds as it is typed (web/home-find.js): a list under
    the field, over the page, a heading for each kind and a row for each. */
@@ -251,8 +300,7 @@
 :root[data-signed="in"] .home-band { padding: clamp(16px, 3vw, 32px) 0 0; background: none; }
 :root[data-signed="in"] .home-hero { display: block; }
 :root[data-signed="in"] .hero-loop, :root[data-signed="in"] .home-words .lede,
-:root[data-signed="in"] .home-words .note, :root[data-signed="in"] .home-acts > .start,
-:root[data-signed="in"] .home-acts > .see { display: none; }
+:root[data-signed="in"] .home-acts > .start, :root[data-signed="in"] .home-acts > .see { display: none; }
 :root[data-signed="in"] .home-words h1 {
 	position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
 }
@@ -289,15 +337,30 @@
 	.now-said { display: none; }
 	.now-acts { margin-top: 2px; }
 }
+/* Signed out, in the row under the cards: the week's picture small, its
+   name and Start beside it, as the person's line and the village's are, no
+   card round it; its brief is on its page. */
+:root:not([data-signed="in"]) .home-now { display: block; margin: 0; align-self: center; }
+:root:not([data-signed="in"]) .home-now:not(:has(.now-card)) { display: none; }
+:root:not([data-signed="in"]) .now-card {
+	grid-template-columns: 64px minmax(0, 1fr); gap: var(--s-3); padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none;
+}
+:root:not([data-signed="in"]) .now-pic { border-radius: var(--r-1); }
+:root:not([data-signed="in"]) .now-pic .pill, :root:not([data-signed="in"]) .now-said,
+:root:not([data-signed="in"]) .now-acts > .ghost { display: none; }
+:root:not([data-signed="in"]) .now-words { grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--s-3); row-gap: 2px; align-items: center; }
+:root:not([data-signed="in"]) .now-words .eyebrow { grid-column: 1; }
+:root:not([data-signed="in"]) .now-title { grid-column: 1; font-size: var(--t-body); }
+:root:not([data-signed="in"]) .now-acts { grid-column: 2; grid-row: 1 / span 2; margin: 0; }
 /* The feed: its head (signed in, the tabs), then the stream, a column on
    a phone, two from 700 px, three from 1100 and four from 1560, every post
    one cell of it, each row as tall as its tallest, so the cards of a row
-   end level (foryougrid; MakerWorld's, Printables' and LEGO Ideas' equal
+   end level (foryougrid; MakerWorld's, Printables' and LEGO® Ideas' equal
    grids). The studio to try is a cell too, its stage the pictures' 4:3, a
    phone's 4:5. Signed out, its
    head as far under the band's line as the band's foot is over it, as an
    inner page's body is under its head (site.css .page-hero, .page-body). */
-.home-feed { padding: var(--s-7) 0 var(--section); }
+.home-feed { padding: var(--s-6) 0 var(--section); }
 :root[data-signed="in"] .home-feed { padding-top: var(--s-5); border-top: 0; }
 /* A phone's: the same rhythm a step down (--s-5 each side of the line and
    over the headline), so the feed's first post, the pick, has its picture
@@ -445,7 +508,7 @@
 		<div class="wrap wide home-hero">
 			<div class="home-words">
 				<h1 id="hero-h">Design <em>LEGO® models</em> in your browser</h1>
-				<p class="lede">A free CAD with every LDraw part. Drop bricks on studs, follow the steps, render it like a photo and share it with other builders.</p>
+				<p class="lede">A complete CAD with every LDraw part. Free, with nothing to install.</p>
 				<div class="home-acts">
 					<!-- Sent, it is the gallery's search (models, builders and
 					     tags); as it is typed, sets and builders as well. -->
@@ -461,27 +524,14 @@
 						<div class="find-list" id="find-list" role="listbox" aria-label="What the search finds" hidden></div>
 					</form>
 					<a class="cta start" href="/app">Open the studio <span class="arrow" aria-hidden="true">→</span></a>
-					<a class="cta ghost see" href="/gallery">See what people build</a>
+					<a class="cta ghost see" href="/gallery">See the gallery</a>
 					<a class="cta mine" href="/app?share" id="share-build">Share a build <span class="arrow" aria-hidden="true">→</span></a>
 					<a class="cta ghost mine" href="/share-model">Upload a model file</a>
 				</div>
-				<!-- The person on the first screen (uxaudit16 #6): the newest
-				     model a builder shared, by name (web/home-feed.js
-				     personLineHtml), written in at the deploy by
-				     tools/web/home_shelf.mjs and again by web/landing.js; never
-				     the house's. Nobody's, nothing. --><!--person--><!--/person-->
-				<p class="note">No account needed to start and nothing to install, on a computer, a tablet or a phone. <a href="/compare">How it compares with Studio</a></p>
-				<!-- The village (village, 2026-12-13; api/_village.js): a first
-				     build can be a house in one shared street. Its plots and
-				     words are here from the start, so nothing moves: the deploy
-				     (tools/web/home_shelf.mjs) and web/landing.js say the plot
-				     the next house takes and the founding number still open
-				     (home-feed.js villageSaid; uxaudit16 #7), and put the newest
-				     houses' pictures on the plots. -->
-				<div class="village-row" id="village-row">
-					<span class="village-strip" data-village-strip aria-hidden="true"><span class="plot"></span><span class="plot"></span><span class="plot"></span><span class="plot"></span><span class="plot"></span></span>
-					<p><span data-village-said>Build a house in two minutes and it takes the next plot in the village.</span> <a href="/village">See the village</a> · <a href="/app?tour">Build yours</a></p>
-				</div>
+				<!-- How much it holds, as the catalogue says it (tests/test_home_counts.py):
+				     LDraw's parts (docs-site/ldraw-library.md), every set and every
+				     minifigure (vendor/rebrickable). -->
+				<p class="home-counts">29,740 parts · 28,441 sets · 17,405 minifigures</p>
 			</div>
 			<!-- The studio at work (herostudio, 2026-11-26): a loop played in
 			     the real app and taken from its window by
@@ -496,15 +546,14 @@
 			     sources marked data-take="light": a light page plays the
 			     studio light, as the studio it opens is (uxaudit12 #9). -->
 			<figure class="hero-loop shot" id="hero-loop" data-loop="/img/hero/studio" data-cues-desktop="17.33;0:drop,8.9:steps,13.73:render" data-cues-phone="13.83;0:drop,5.47:steps,10.23:render">
-				<div class="window" aria-hidden="true"><i></i><i></i><i></i><span>brickworks.diy/app</span></div>
 				<div class="loop-frame">
 					<picture>
-						<source media="(width < 600px) and (prefers-color-scheme: light)" data-take="light" data-cut-media="(width < 600px)" srcset="/img/hero/studio-phone-light-360.webp 360w, /img/hero/studio-phone-light-720.webp 720w" sizes="180px" width="720" height="1280">
-						<source media="(width < 600px)" srcset="/img/hero/studio-phone-360.webp 360w, /img/hero/studio-phone-720.webp 720w" sizes="180px" width="720" height="1280">
-						<source media="(prefers-color-scheme: light)" data-take="light" srcset="/img/hero/studio-desktop-light-720.webp 720w, /img/hero/studio-desktop-light-1440.webp 1440w" sizes="(width >= 900px) 56vw, calc(100vw - 48px)" width="1440" height="900">
+						<source media="(width < 600px) and (prefers-color-scheme: light)" data-take="light" data-cut-media="(width < 600px)" srcset="/img/hero/studio-phone-light-360.webp 360w, /img/hero/studio-phone-light-720.webp 720w" sizes="calc(100vw - 32px)" width="720" height="1280">
+						<source media="(width < 600px)" srcset="/img/hero/studio-phone-360.webp 360w, /img/hero/studio-phone-720.webp 720w" sizes="calc(100vw - 32px)" width="720" height="1280">
+						<source media="(prefers-color-scheme: light)" data-take="light" srcset="/img/hero/studio-desktop-light-720.webp 720w, /img/hero/studio-desktop-light-1440.webp 1440w" sizes="(width >= 900px) 40vw, calc(100vw - 48px)" width="1440" height="900">
 						<img class="loop-poster" src="/img/hero/studio-desktop-1440.webp" srcset="/img/hero/studio-desktop-720.webp 720w, /img/hero/studio-desktop-1440.webp 1440w"
-							sizes="(width >= 900px) 56vw, calc(100vw - 48px)" width="1440" height="900" fetchpriority="high" decoding="async"
-							alt="The Brickworks studio at work: a little house built brick by brick, each taken from Parts and dropped onto its studs, a sports car’s building steps played one by one, then the car rendered like a photograph.">
+							sizes="(width >= 900px) 40vw, calc(100vw - 48px)" width="1440" height="900" fetchpriority="high" decoding="async"
+							alt="A red sports car in bricks, rendered like a photograph on a wooden table with its driver and a trophy; then the Brickworks studio at work: a little house built brick by brick, each dropped onto its studs, and the car’s building steps played one by one.">
 					</picture>
 					<p class="loop-say" id="loop-say" aria-hidden="true"></p>
 					<button type="button" class="loop-stop" id="loop-stop" aria-pressed="false" hidden>
@@ -514,13 +563,44 @@
 					</button>
 				</div>
 			</figure>
+			<!-- What else it does, a picture and a few words each, every one a
+			     way to it (hero, 2026-12-19, the owner's #424: "Brickworks is more
+			     than a gallery, and the homepage should show that ... less text,
+			     more show"): cut from the docs' pictures of each
+			     (tools/site/home_cards.py), a row of five on a laptop and a row to
+			     swipe on a phone (the scroller). Signed out only. -->
+			<ul class="home-cards scroller" aria-label="What Brickworks does">
+				<li><a class="pic-card" href="/docs/render"><img src="/img/home/render-480.webp" srcset="/img/home/render-240.webp 240w, /img/home/render-480.webp 480w" sizes="(width >= 900px) 19vw, 160px" width="480" height="300" alt="" loading="lazy" decoding="async" fetchpriority="low"><span>Renders like a photo</span></a></li>
+				<li><a class="pic-card" href="/instructions-maker"><img src="/img/home/booklet-480.webp" srcset="/img/home/booklet-240.webp 240w, /img/home/booklet-480.webp 480w" sizes="(width >= 900px) 19vw, 160px" width="480" height="300" alt="" loading="lazy" decoding="async" fetchpriority="low"><span>Instructions like the box’s</span></a></li>
+				<li><a class="pic-card" href="/library"><picture><source media="(prefers-color-scheme: light)" data-take="light" srcset="/img/home/sets-light-240.webp 240w, /img/home/sets-light-480.webp 480w" sizes="(width >= 900px) 19vw, 160px" width="480" height="300"><img src="/img/home/sets-480.webp" srcset="/img/home/sets-240.webp 240w, /img/home/sets-480.webp 480w" sizes="(width >= 900px) 19vw, 160px" width="480" height="300" alt="" loading="lazy" decoding="async" fetchpriority="low"></picture><span>Every real set, in 3D</span></a></li>
+				<li><a class="pic-card" href="/docs/collection"><picture><source media="(prefers-color-scheme: light)" data-take="light" srcset="/img/home/collection-light-240.webp 240w, /img/home/collection-light-480.webp 480w" sizes="(width >= 900px) 19vw, 160px" width="480" height="300"><img src="/img/home/collection-480.webp" srcset="/img/home/collection-240.webp 240w, /img/home/collection-480.webp 480w" sizes="(width >= 900px) 19vw, 160px" width="480" height="300" alt="" loading="lazy" decoding="async" fetchpriority="low"></picture><span>What can I build?</span></a></li>
+				<li><a class="pic-card" href="/docs/build-together"><picture><source media="(prefers-color-scheme: light)" data-take="light" srcset="/img/home/together-light-240.webp 240w, /img/home/together-light-480.webp 480w" sizes="(width >= 900px) 19vw, 160px" width="480" height="300"><img src="/img/home/together-480.webp" srcset="/img/home/together-240.webp 240w, /img/home/together-480.webp 480w" sizes="(width >= 900px) 19vw, 160px" width="480" height="300" alt="" loading="lazy" decoding="async" fetchpriority="low"></picture><span>Build together, live</span></a></li>
+			</ul>
+			<!-- The person on the first screen (uxaudit16 #6): the newest
+			     model a builder shared, by name (web/home-feed.js
+			     personLineHtml), written in at the deploy by
+			     tools/web/home_shelf.mjs and again by web/landing.js; never
+			     the house's. Nobody's, nothing. Under the cards (hero), out of
+			     the hero's words. --><!--person--><!--/person-->
+			<!-- The village (village, 2026-12-13; api/_village.js): a first
+			     build can be a house in one shared street. Its plots and
+			     words are here from the start, so nothing moves: the deploy
+			     (tools/web/home_shelf.mjs) and web/landing.js say the plot
+			     the next house takes and the founding number still open
+			     (home-feed.js villageSaid; uxaudit16 #7), and put the newest
+			     houses' pictures on the plots. Signed out, in a row with the
+			     person and the week's quick build; signed in, under the search. -->
+			<div class="village-row" id="village-row">
+				<span class="village-strip" data-village-strip aria-hidden="true"><span class="plot"></span><span class="plot"></span><span class="plot"></span><span class="plot"></span><span class="plot"></span></span>
+				<p><span data-village-said>Build a house in two minutes and it takes the next plot in the village.</span> <a href="/village">See the village</a> · <a href="/app?tour">Build yours</a></p>
+			</div>
+			<!-- What builders do together this week, on the first screen for
+			     everybody (oneroom, village; community1's plan): this week's quick
+			     build (web/home-feed.js weekRowHtml, written in at the deploy by
+			     tools/web/home_shelf.mjs and again by web/landing.js), a
+			     .now-card. Empty, it takes no room. -->
+			<div class="home-now" id="home-now"><!--week--><!--/week--></div>
 		</div>
-		<!-- What builders do together this week, on the first screen for
-		     everybody (oneroom, village; community1's plan): this week's quick
-		     build (web/home-feed.js weekRowHtml, written in at the deploy by
-		     tools/web/home_shelf.mjs and again by web/landing.js), and the
-		     village beside it, each a .now-card. Empty, it takes no room. -->
-		<div class="wrap wide home-now" id="home-now"><!--week--><!--/week--></div>
 	</section>
 
 	<!-- The feed (homefeed, 2026-11-23; web/home-feed.js draws each post,

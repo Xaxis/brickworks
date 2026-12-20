@@ -12,10 +12,11 @@
 //
 // Then the first screen as a visitor opens it (herostudio, 2026-11-26,
 // docs/HOME.md; homefeed's before it), at a phone's 390 x 844 and a
-// laptop's 1280 x 800, light and dark: one primary action (Start building,
-// free) and one secondary (See what people build) whole in the window and
+// laptop's 1280 x 800, light and dark: one primary action (Open the
+// studio) and one secondary (See the gallery) whole in the window and
 // no search signed out; the studio's loop whole beside the words on a
-// laptop and begun under them on a phone; the feed's real builds just under
+// laptop and begun under them on a phone; the five picture cards begun in the
+// window (hero, 2026-12-19: what else it does); the feed's real builds just under
 // the fold, its first post begun within BELOW windows of the top, "in it"
 // meaning over the beta bar; the pictures drawn; the page moving not at all
 // (CLS 0.01 at most) as the feed's live answers come. And the band's foot in
@@ -210,12 +211,18 @@ async function firstScreen(label, width, height, theme) {
         const band = document.getElementById("home")?.getBoundingClientRect();
         const line = document.getElementById("feed")?.getBoundingClientRect().top;
         const heading = document.getElementById("feed-h")?.getBoundingClientRect();
-        const last = [...document.querySelectorAll("#home .hero-loop, #home .home-acts, #home .note, #home #home-now, #home #village-row")]
+        const last = [...document.querySelectorAll("#home .hero-loop, #home .home-acts, #home .home-counts, #home .home-cards, #home #home-person, #home #home-now, #home #village-row")]
           .filter((el) => el.offsetHeight).map((el) => el.getBoundingClientRect().bottom);
         return band && heading && last.length ? { under: Math.round(band.bottom - Math.max(...last)), over: Math.round(heading.top - line) } : null;
       })(),
-      // The band's actions a visitor sees: Start building and See what people build.
+      // The band's actions a visitor sees: Open the studio and See the gallery.
       acts: [...document.querySelectorAll("#home .home-acts > a")].filter((a) => a.offsetHeight).map((a) => a.getAttribute("href")),
+      // The picture cards: how many, and the first's top (begun in the window).
+      cards: (() => {
+        const all = [...document.querySelectorAll("#home .home-cards .pic-card")].filter((a) => a.offsetHeight);
+        return { n: all.length, top: all[0] ? Math.round(all[0].getBoundingClientRect().top) : -1,
+          row: all.filter((a) => a.getBoundingClientRect().right <= innerWidth + 1).length };
+      })(),
       start: whole(document.querySelector('#home .home-acts > a.start[href^="/app"]')),
       see: whole(document.querySelector('#home .home-acts > a.see')),
       loop: (() => {
@@ -227,9 +234,11 @@ async function firstScreen(label, width, height, theme) {
   });
   const moved = seen.shifts.reduce((sum, s) => sum + s.value, 0);
   if (!settled) problems.push(`${where}: the feed never settled (no data-feed-live after 30 s)`);
-  if (seen.search) problems.push(`${where}: a visitor is shown the search: the band's actions are Start building and See what people build`);
-  if (seen.acts.join(" ") !== "/app /gallery") problems.push(`${where}: the band's actions are ${seen.acts.join(", ") || "none"}, not Start building (/app) then See what people build (/gallery)`);
-  if (!seen.see) problems.push(`${where}: See what people build is not whole in the first screen`);
+  if (seen.search) problems.push(`${where}: a visitor is shown the search: the band's actions are Open the studio and See the gallery`);
+  if (seen.acts.join(" ") !== "/app /gallery") problems.push(`${where}: the band's actions are ${seen.acts.join(", ") || "none"}, not Open the studio (/app) then See the gallery (/gallery)`);
+  if (!seen.see) problems.push(`${where}: See the gallery is not whole in the first screen`);
+  if (seen.cards.n !== 5 || !(seen.cards.top >= 0 && seen.cards.top < seen.foot)) problems.push(`${where}: ${seen.cards.n} picture cards, the first at ${seen.cards.top} px: not five begun in the first screen (its foot ${seen.foot})`);
+  else if (width >= 900 && seen.cards.row !== 5) problems.push(`${where}: only ${seen.cards.row} of the five picture cards in the window's width`);
   if (!seen.loop) problems.push(`${where}: no studio's loop (#hero-loop)`);
   else if (width >= 900 && !seen.loop.whole) problems.push(`${where}: the studio's loop is not whole in the first screen (${seen.loop.top} to ${seen.loop.bottom} px, its foot ${seen.foot})`);
   else if (!(seen.loop.top < seen.foot)) problems.push(`${where}: the studio's loop begins at ${seen.loop.top} px, under the first screen (its foot ${seen.foot})`);
@@ -292,7 +301,8 @@ async function whoIsHere(label, width, height) {
   });
   if (person) {
     if (seen.model !== String(person.id)) problems.push(`${where}: the first screen's builder is "${seen.model}", not the newest builder's model ${person.id} (${person.by?.handle})`);
-    else if (!(seen.top >= 0 && seen.bottom <= height)) problems.push(`${where}: the first screen's builder is at ${seen.top}-${seen.bottom} px, out of the ${height} px window`);
+    // Under the picture cards (hero, 2026-12-19): in the window on a laptop, just under it on a phone.
+    else if (!(seen.top >= 0 && seen.bottom <= (width < 600 ? height * BELOW : height))) problems.push(`${where}: the first screen's builder is at ${seen.top}-${seen.bottom} px, out of the ${height} px window${width < 600 ? ` and the ${Math.round(height * BELOW)} px under it` : ""}`);
     if (seen.who !== `/u/${person.by?.handle}`) problems.push(`${where}: the builder's line links ${seen.who || "nobody"}, not /u/${person.by?.handle}`);
   } else if (seen.model) {
     problems.push(`${where}: a builder (${seen.model}) on the first screen though no builder's model is in the gallery's newest`);

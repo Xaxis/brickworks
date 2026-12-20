@@ -13342,6 +13342,7 @@
       "tests": [
         "tests/test_beta.py",
         "tests/test_community_true.py",
+        "tests/test_home_counts.py",
         "tests/test_home_shelf.py",
         "tests/test_site_shots.py"
       ]
