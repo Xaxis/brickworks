@@ -232,7 +232,7 @@ const THEIRS_HOME = ".post.build .post-title, .post.talk .post-title, .post.talk
 const PAGES = [
   { name: "home", path: "", title: "Brickworks — a CAD for LEGO® models, in your browser",
     heading: "#hero-h", says: "Design <em>LEGO® models</em> in your browser", theirs: THEIRS_HOME },
-  { name: "download", path: "/download", title: "Brickworks for the desktop: Linux first, then macOS and Windows",
+  { name: "download", path: "/download", title: "Brickworks for the desktop: Windows, macOS and Linux",
     heading: "#get-h", says: "Brickworks for the desktop" },
   { name: "plans", path: "/plans", title: "Plans · Brickworks" },
   { name: "faq", path: "/faq", title: "Questions · Brickworks", heading: "main h1", says: "Questions" },

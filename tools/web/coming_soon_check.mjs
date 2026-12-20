@@ -1,14 +1,16 @@
 // Does every page of the site offer no installer but the download page's
-// Linux build, and no macOS or Windows build anywhere?
+// builds, and that page none but those /releases.json offers?
 //
 // The owner, 2026-12-13: Linux now, macOS and Windows once they are signed.
-// /download (in each language) may offer Linux's packages, link its
-// release, and load web/download.js, which reads /releases.json; every other
-// page is held to what follows as it was from 2026-11-07, and no page, this
-// one included, may offer a macOS or Windows file or a button for either.
-// What /download offers follows /releases.json's "offered": with none (every
-// list before 0.20.0) its one primary button is Open the studio; with Linux,
-// on this Linux browser, Download for Linux, to the AppImage.
+// /download (in each language) may offer the packages of each system
+// /releases.json's "offered" names (Linux alone since 0.20.0; macOS and
+// Windows once a release offers them, dlpage 12-19), link its release, and
+// load web/download.js, which reads that list; every other page is held to
+// what follows as it was from 2026-11-07, and no page, this one included,
+// may offer a file of a system the list does not, or a button for one.
+// What /download offers follows the list: with none (every list before
+// 0.20.0) its one primary button is Open the studio; with Linux, on this
+// Linux browser, Download for Linux, to the AppImage.
 //
 //   node tools/web/coming_soon_check.mjs                 the site tools/site.py puts together from this checkout
 //   node tools/web/coming_soon_check.mjs --root=DIR      a site already put together in DIR
@@ -39,12 +41,12 @@
 //   every link and button, and none of them saying Download beside a
 //   system, or Download to /download (the page is "Desktop app" now).
 //
-// And /download in each language, at 390 and 1280 px: its heading says the
-// desktop app is coming soon and its one primary button is Open Brickworks,
-// into the app in the page's language; no file name, no button for a
-// system, nothing asked of /releases.json or GitHub; nothing past the edge
-// and no error in the console. The words are each language's own, from
-// web/_lang/<code>.json.
+// And /download in each language, at 390 and 1280 px, in this Linux
+// browser: its heading, and its one primary button Download for Linux to the
+// AppImage where the list offers Linux, else Open the studio into the app in
+// the page's language; no file name and no button of a system the list does
+// not offer, nothing asked of GitHub; nothing past the edge and no error in
+// the console. The words are each language's own, from web/_lang/<code>.json.
 //
 // --static reads files alone, so it loads no browser: browser.mjs (and the
 // playwright under it) only for the browser's part. A checkout without
@@ -79,14 +81,22 @@ const REACHES = /github\.com\/Xaxis\/brickworks(?:-releases)?\/releases\b|releas
 const DOWNLOAD = /\b(?:download|herunterladen|t[ée]l[ée]charger|descargar)\b/i;
 const SYSTEM = /\b(?:linux|macos|mac|windows|desktop|bureau|escritorio|ordinateur|computer|ordenador)\b/i;
 const OUR_DOWNLOAD = /^\/(?:(?:de|fr|es)\/)?download\/?$/;
-// What the download page may offer (the owner, 12-13): Linux's packages, its
-// release's page, and Download for Linux.
-const LINUX_FILE = /-linux-[\w.-]*\.(?:AppImage|deb|tar\.xz)(?:$|[?#])/i;
+// What the download page may offer (the owner, 12-13): the packages of each
+// system the list offers (tools/release.py artifacts' names), its release's
+// page, and Download for that system.
+const FILE_OF = {
+  linux: /-linux-[\w.-]*\.(?:AppImage|deb|tar\.xz)(?:$|[?#])/i,
+  macos: /-macos-[\w.-]*\.(?:dmg|zip)(?:$|[?#])/i,
+  windows: /-windows-[\w.-]*(?:-setup\.exe|\.zip)(?:$|[?#])/i,
+};
+const NAMED = { linux: /\blinux\b/i, macos: /\bmac(?:os)?\b/i, windows: /\bwindows\b/i };
 const RELEASE_PAGE = /github\.com\/Xaxis\/brickworks-releases\/releases\/(?:tag|download)\/v[\d.]+(?:\/|$)/i;
-const LINUX = /\blinux\b/i;
+// Which systems the site's own /releases.json offers: read before either pass.
+let OFFERED = new Set();
+const offeredFile = (at) => [...OFFERED].some((os) => FILE_OF[os] && FILE_OF[os].test(at));
 
 /// What [href] and [text] offer, or "" for nothing; [on], the page's own
-/// address: /download may offer Linux's build and nothing else.
+/// address: /download may offer the builds the list offers and nothing else.
 function offers(href, text, on = "") {
   // A link to a place on its own page fetches nothing: the docs' contents
   // name their headings, one of them "The download says Coming soon for
@@ -94,13 +104,19 @@ function offers(href, text, on = "") {
   if (href && href.startsWith("#")) return "";
   const words = text.replace(/\s+/g, " ").trim();
   let path = "";
-  try { path = new URL(href, "https://brickworks.diy").pathname; } catch { /* not a link */ }
-  const linuxPage = OUR_DOWNLOAD.test(on);
-  const linuxFile = linuxPage && LINUX_FILE.test(path || href) && (!/github\.com/.test(href) || RELEASE_PAGE.test(href));
-  if (href && INSTALLER.test(path || href) && !linuxFile) return `an installer, ${href}`;
-  if (href && RELEASES.test(href) && !linuxFile && !(linuxPage && RELEASE_PAGE.test(href))) return `the releases, ${href}`;
+  let hash = "";
+  try { ({ pathname: path, hash } = new URL(href, "https://brickworks.diy")); } catch { /* not a link */ }
+  // The same link as drawn: a browser gives it whole (http://…/docs/troubleshooting#desktop),
+  // so the line above never saw it there, and the as-drawn pass failed the docs' honest
+  // heading and its "Link to" anchor in four languages (dlpage, 12-19).
+  if (hash && on && path.replace(/\/$/, "") === on.replace(/\/$/, "")) return "";
+  const downloadPage = OUR_DOWNLOAD.test(on);
+  const ownFile = downloadPage && offeredFile(path || href) && (!/github\.com/.test(href) || RELEASE_PAGE.test(href));
+  if (href && INSTALLER.test(path || href) && !ownFile) return `an installer, ${href}`;
+  if (href && RELEASES.test(href) && !ownFile && !(downloadPage && OFFERED.size && RELEASE_PAGE.test(href))) return `the releases, ${href}`;
   if (OUR_DOWNLOAD.test(path) && DOWNLOAD.test(words)) return `"${words}" to ${path}`;
-  if (DOWNLOAD.test(words) && SYSTEM.test(words) && !(linuxPage && LINUX.test(words) && !/\b(?:mac|macos|windows)\b/i.test(words))) {
+  const named = Object.keys(NAMED).filter((os) => NAMED[os].test(words));
+  if (DOWNLOAD.test(words) && SYSTEM.test(words) && !(downloadPage && named.length && named.every((os) => OFFERED.has(os)))) {
     return `"${words}"`;
   }
   return "";
@@ -204,6 +220,11 @@ async function fetchText(url) {
 const strip = (html) => html.replace(/<[^>]+>/g, " ").replace(/&nbsp;|&#160;/g, " ").replace(/&amp;/g, "&")
   .replace(/&[a-z]+;|&#\d+;/g, " ").replace(/\s+/g, " ").trim();
 
+// What the site serves as /releases.json says what /download may offer.
+const manifest = await fetchText(`${base}/releases.json`)
+  .then(({ text }) => JSON.parse(text)).catch(() => ({}));
+OFFERED = new Set((manifest.offered || []).filter((os) => FILE_OF[os]));
+
 // -- 1. as sent: the pages' and their scripts' source ------------------------------
 const scripts = new Map();  // script address -> the first page that loads it
 async function follow(scriptUrl, from) {
@@ -281,8 +302,6 @@ if (!args.static) {
 
   // -- 3. /download, in each language -------------------------------------------
   // What the site serves as /releases.json says what the page offers.
-  const manifest = await fetchText(`${base}/releases.json`)
-    .then(({ text }) => JSON.parse(text)).catch(() => ({}));
   if (args.shots) await mkdir(args.shots, { recursive: true });
   for (const code of LANGS) {
     const at = code === "en" ? "" : `/${code}`;
@@ -321,22 +340,26 @@ if (!args.static) {
       const open = say(code, "Open the studio");
       const app = code === "en" ? "/app" : `/app?lang=${code}`;
       // This browser says it is Linux: offered its build where the list does.
-      const offered = (manifest.offered || []).includes("linux");
+      const offered = OFFERED.has("linux");
       const download = say(code, "Download for {system}").replace("{system}", "Linux");
       if (got.lang !== code) fail(where, `the page is in ${got.lang}`);
       if (got.heading !== heading) fail(where, `the heading says "${got.heading}", not "${heading}"`);
       if (offered) {
-        if (got.primary.length !== 1 || got.primary[0].text !== download || !LINUX_FILE.test(got.primary[0].href)) {
+        if (got.primary.length !== 1 || got.primary[0].text !== download || !FILE_OF.linux.test(got.primary[0].href)) {
           fail(where, `the primary buttons are ${JSON.stringify(got.primary)}, not one "${download}" to Linux's AppImage`);
         }
       } else if (got.primary.length !== 1 || got.primary[0].text !== open || got.primary[0].href !== app) {
         fail(where, `the primary buttons are ${JSON.stringify(got.primary)}, not one "${open}" to ${app}`);
       }
-      const file = (offered ? /[\w-]+\.(?:dmg|msi|exe)\b|-(?:macos|windows)-[\w.-]*\.zip\b/i
-        : /[\w-]+\.(?:dmg|deb|msi|exe|AppImage|zip|tar\.xz)\b/i).exec(got.text);
-      if (file) fail(where, `names a file, ${file[0]}`);
-      const system = got.buttons.find((b) => (offered ? /\b(?:macos|mac|windows)\b/i : /\b(?:linux|macos|mac|windows)\b/i).test(b));
-      if (system) fail(where, `a button for a system, "${system}"`);
+      // No file, and no button, for a system the list does not offer.
+      const unoffered = { linux: /[\w-]+\.(?:deb|AppImage|tar\.xz)\b/i, macos: /[\w-]+\.dmg\b|-macos-[\w.-]*\.zip\b/i,
+        windows: /[\w-]+\.(?:msi|exe)\b|-windows-[\w.-]*\.zip\b/i };
+      for (const os of Object.keys(unoffered).filter((s) => !OFFERED.has(s))) {
+        const file = unoffered[os].exec(got.text);
+        if (file) fail(where, `names a file, ${file[0]}, of a system not offered`);
+        const system = got.buttons.find((b) => NAMED[os].test(b));
+        if (system) fail(where, `a button for a system not offered, "${system}"`);
+      }
       if (asked.length) fail(where, `asked ${asked.slice(0, 2).join(", ")}`);
       if (said.length) fail(where, `the console said: ${said.slice(0, 2).join(" | ")}`);
       if (got.scrollW > got.width + 1) fail(where, `scrolls sideways, ${got.scrollW} in ${got.width}`);

@@ -10904,6 +10904,7 @@
       "area": "web",
       "tests": [
         "src/dev/updater_probe.gd",
+        "tests/test_coming_soon.py",
         "tests/test_desktop_claims.py",
         "tests/test_insights.py",
         "tests/test_release.py",
