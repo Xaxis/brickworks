@@ -666,7 +666,7 @@ func _fit_pages() -> void:
 
 ## Whether [param page] ("own", "need", "build", "set") scrolls whole, its
 ## list at full length in it, rather than its list alone.
-func scrolls_whole(page: String) -> bool:
+func page_scrolls_whole(page: String) -> bool:
 	for child: Node in (_pages[page] as Node).get_children():
 		if child is ScrollContainer:
 			return (child as ScrollContainer).vertical_scroll_mode == ScrollContainer.SCROLL_MODE_DISABLED
