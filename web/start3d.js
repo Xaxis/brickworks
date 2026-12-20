@@ -1,17 +1,16 @@
-// The model in 3D in its picture's place (viewer369): on a model's page,
-// a set's page and the embed (web/embed.js). /viewer3d.js (inline.js,
-// three.js) is asked for only once it opens. Looks: web/view3d.css.
-// Every byte here is the embed's too: tools/web/embed_flow.mjs holds its
-// scripts under 24 KB, comments and all, so these stay short.
+// The model in 3D in its picture's place (viewer369) on a model's or set's
+// page and the embed (web/embed.js); /viewer3d.js (inline.js, three.js) asked
+// once it opens. Looks: web/view3d.css. Every byte is the embed's too: its
+// scripts stay under 24 KB, comments and all (test_embed_script_budget.py).
 
 // [words] in the page's language (theme.js), {name}s from [values]: not
 // imported, as the embed loads this and theme.js alone.
 const say = (words, values = {}) => (globalThis.brickworksLang ? globalThis.brickworksLang.say(words) : words)
   .replace(/\{(\w+)\}/g, (all, name) => (name in values ? String(values[name]) : all));
 
-/// The 3D view over [big], the picture (a link to the app): a click, Enter
-/// or a drag opens it in its frame (a key held, the app's tab), saying how
-/// far it has got. {open(how, changesOn), close(), pinsChanged(), showPin(id, how),
+/// The 3D view over [big], the picture (a studio link): a click, Enter or a
+/// drag opens it in its frame (a key held, the app's tab), saying how far it
+/// got. {open(how, changesOn), close(), pinsChanged(), showPin(id, how),
 /// light(index)}: [changesOn] opens a remix's What changed; [pins] go to
 /// inline.js open3d as they are.
 export function start3d(big, pins = {}) {

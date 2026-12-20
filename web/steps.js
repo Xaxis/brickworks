@@ -151,7 +151,7 @@ function go(n, how = "") {
   els.next.disabled = step >= total;
   if (data.kind === "model") {
     const to = `${data.app}${data.app.includes("?") ? "&" : "?"}step=${step}`;
-    // Where it goes waits in data-app until a person points at it (web/theme.js).
+    // Where it goes waits in data-app until a person presses it (web/theme.js).
     if (els.build.hasAttribute("data-app")) els.build.dataset.app = to;
     else els.build.href = to;
   }

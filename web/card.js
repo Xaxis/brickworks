@@ -726,10 +726,11 @@ export const appAt = (query = "") => {
 /// The attributes of a link into the studio at [to], an address with the
 /// page's own query (/app?view=<id>, ?new=1&parts=<set>, ?copy=<id>): its
 /// href the studio's one address in [to]'s language, nofollow, and [to] in
-/// data-app until a person points at it, focuses it or presses it
-/// (web/theme.js). Crawlers that take every href opened ~20,600 studios in
-/// 6 hours from such links on set and model pages, 8.5 MB each (crawlcut,
-/// 2026-12-20). [rel]: what else the link's rel says (noopener).
+/// data-app until a person presses it, focuses it or keys it (web/theme.js;
+/// never on a hover, which a crawler's browser makes at 0,0 as a page loads).
+/// Crawlers that take every href opened ~20,600 studios in 6 hours from such
+/// links on set and model pages, 8.5 MB each (crawlcut, 2026-12-20). [rel]:
+/// what else the link's rel says (noopener).
 export function studioAttrs(to, rel = "") {
   return `href="${bareStudio(to)}" rel="${["nofollow", rel].filter(Boolean).join(" ")}" data-app="${escapeHtml(to)}"`;
 }
