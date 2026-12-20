@@ -3923,8 +3923,11 @@ plan with Claude as the client.
   17,405 minifigures", `tests/test_home_counts.py` holds them to
   docs-site/ldraw-library.md and vendor/rebrickable): under 45 words in
   every language. Beside them from 900 px (a 12-column grid, words 7, loop
-  5) `#hero-loop`, no window bar; under 600 px a square of the phone's cut,
-  the content's width, under the actions. Under both `ul.home-cards`, five
+  5) `#hero-loop`, no window bar; under 600 px the phone's cut's middle at
+  4:3, the content's width, under the actions (the two side by side where
+  their words fit), so the feed's first post stays within 1.3 windows with
+  the cards and the row under them (`landing_check`, `homefeed_check`); the
+  village row there one plot beside its words. Under both `ul.home-cards`, five
   `a.pic-card`s (Renders like a photo `/docs/render`, Instructions like the
   box's `/instructions-maker`, Every real set, in 3D `/library`, What can I
   build? `/docs/collection`, Build together, live `/docs/build-together`),

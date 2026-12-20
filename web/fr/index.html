@@ -89,16 +89,24 @@
    car on a wooden table): what people make, first (every leader's first
    picture is a build, RESEARCH.md); the loop is started there, so nothing
    changes as it takes the poster's place. No window's bar round it: a
-   picture of a model, not of a window. On a phone the phone's cut, a
-   square of it the content's width, about two fifths of the window. */
+   picture of a model, not of a window. On a phone the phone's cut, its
+   middle at 4:3, the content's width, about a third of the window. */
 .hero-loop { position: relative; margin: 0; min-width: 0; aspect-ratio: 16 / 10; border-radius: var(--r-4); }
 .loop-frame { position: relative; overflow: hidden; height: 100%; }
 .loop-frame img, .loop-frame video { display: block; width: 100%; height: 100%; aspect-ratio: 16 / 10; object-fit: cover; }
 .loop-frame video { position: absolute; left: 0; bottom: 0; opacity: 0; transition: opacity 0.4s ease; }
 .hero-loop.live .loop-frame video { opacity: 1; }
 @media (width < 600px) {
-	.hero-loop { aspect-ratio: 1; }
-	.loop-frame img, .loop-frame video { aspect-ratio: 1; object-position: 50% 48%; }
+	.hero-loop { aspect-ratio: 4 / 3; }
+	.loop-frame img, .loop-frame video { aspect-ratio: 4 / 3; object-position: 50% 48%; }
+	/* A phone's first screen: the feed's first post still within 1.3 windows
+	   (landing_check BELOW, homefeed_check) with the cards and the row under
+	   them, so the poster is a third of the window rather than two fifths,
+	   and the gaps a step down. */
+	:root:not([data-signed="in"]) .home-hero { row-gap: var(--s-3); }
+	:root:not([data-signed="in"]) .home-words .lede { margin-bottom: var(--s-4); }
+	:root:not([data-signed="in"]) .home-counts { margin-top: var(--s-3); }
+	:root:not([data-signed="in"]) .home-cards { grid-auto-columns: clamp(140px, (100% - 2 * var(--s-3)) / 2.5, 200px); }
 }
 /* What else it does (index.html .home-cards, tools/site/home_cards.py): a
    picture card each, its words on a ground of their own over its foot, as
@@ -184,8 +192,8 @@
 	.home-acts > .cta { max-width: 100%; white-space: normal; text-align: center; }
 	.find .search .hint { display: none; }
 	.find .search input { padding-right: 12px; }
-	:root:not([data-signed="in"]) .home-acts { flex-direction: row; }
-	:root:not([data-signed="in"]) .home-acts > .cta { flex: 1 1 auto; }
+	:root:not([data-signed="in"]) .home-acts { flex-direction: row; gap: var(--s-2); }
+	:root:not([data-signed="in"]) .home-acts > .cta { flex: 1 1 auto; padding-inline: 14px; }
 }
 /* The village's row (web/landing.js villageRow): five plots, each the
    newest houses' picture once the answer comes (an empty plot's outline
@@ -224,6 +232,11 @@
 	.home-person .pic { width: 48px; height: 36px; }
 	.village-row { margin-top: var(--s-3); }
 	.village-strip > :nth-child(n + 4) { display: none; }
+	/* Signed out, its words beside its three plots, as the person's are beside its picture. */
+	:root:not([data-signed="in"]) .village-row { flex-wrap: nowrap; }
+	:root:not([data-signed="in"]) .village-row p { flex: 1 1 0; }
+	:root:not([data-signed="in"]) .village-strip > :nth-child(n + 2) { display: none; }
+	:root:not([data-signed="in"]) .village-strip > * { width: 48px; height: 36px; }
 }
 /* What the search finds as it is typed (web/home-find.js): a list under
    the field, over the page, a heading for each kind and a row for each. */

@@ -1215,7 +1215,16 @@ function heroVideo() {
   const begin = (src) => {
     target = from();
     video.src = src;
-    if (!target) start();
+    if (!target) return start();
+    // A seek that never lands (a server that answers no ranges, the file not
+    // yet that far in): the loop from its start, rather than the poster for good.
+    const sought = target;
+    setTimeout(() => {
+      if (target !== sought || !video.src.endsWith(src)) return;
+      target = 0;
+      video.currentTime = 0;
+      start();
+    }, 5000);
   };
   const pick = () => {
     const now = PHONE_CUT.matches ? "phone" : "desktop";
