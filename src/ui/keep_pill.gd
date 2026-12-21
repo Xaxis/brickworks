@@ -92,6 +92,14 @@ func show_ask(said: Array[String], tip: String, act: Callable, no: Callable) -> 
 	# The gift alone until the host fits it to its room.
 	counted = gift_form()
 	show_form(counted)
+	# Drawn as it is put up, as a person's own input is, held or not
+	# (GpuFence): it comes at a pause, unasked, and a wait for the card then
+	# holds the drawing, in software for 1 to 4 s at a time, back to back on a
+	# first visit's first minute. The window went on showing the bar without
+	# it until the wait let go, while the app told the page it stood:
+	# fit_check read the frame from before it (rel-m513 at 390, the nightly of
+	# 12-19 at 1400).
+	GpuFence.answer()
 
 
 ## Put away, unanswered or answered.
