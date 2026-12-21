@@ -141,7 +141,7 @@ func _credit() -> void:
 	var label: Control = inspector.get("_facts").get_child(inspector.get("_credit").get_index() - 1)
 	_check("...on a row of the facts named \"%s\"" % (label as Label).text,
 		label.is_visible_in_tree() and (label as Label).text == "Credit")
-	var told: Dictionary = _main.call("controls_by_name")
+	var told: Dictionary = _main.call("_page_controls")
 	_check("...told to a check as prop_credit_page", told.get("prop_credit_page") == link)
 	var room: Rect2 = root.get_visible_rect()
 	var at: Rect2 = _rect(link)
@@ -154,7 +154,7 @@ func _credit() -> void:
 	await _settle()
 	Outside.opened.clear()
 	await _click(link)
-	_check("clicked, it opens the set's page: %s" % str(Outside.opened), Outside.opened == [PAGE])
+	_check("clicked, it opens the set's page: %s" % str(Outside.opened), Outside.opened.size() == 1 and Outside.opened[0] == PAGE)
 	var builder: Builder = _main.get("_builder")
 	var world: BrickWorld = _main.get("_world")
 	var some: int = -1
@@ -175,7 +175,7 @@ func _credit() -> void:
 
 
 func told_now() -> Dictionary:
-	return _main.call("controls_by_name")
+	return _main.call("_page_controls")
 
 
 ## 3. Render at 1280, then at 768 x 1024, its every button in the window.
