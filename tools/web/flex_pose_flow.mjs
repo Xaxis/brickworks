@@ -20,7 +20,7 @@
 // seconds (default 3) during the render, or a script error reaches the
 // console. Pictures of each step in OUT, and the WebP. --size=WxH for
 // another window than 1400x900 (a laptop's 1280x720).
-import { clickStill, launch, openFromFile, typeInMenu } from "./browser.mjs";
+import { clickStill, launch, menuPath, openFromFile } from "./browser.mjs";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
@@ -130,17 +130,11 @@ async function until(read, test, seconds) {
   return null;
 }
 // A menu by its title, then the item a person would reach by typing its
-// first letters, as every menu here lets them, and Enter.
+// first letters, as every menu here lets them, and Enter; a list of words
+// goes through submenus on the way (menuPath).
 async function menu(title, typed) {
-  for (let attempt = 0; attempt < 3; attempt++) {
-    await press(`menu_${title}`);
-    await page.waitForTimeout(800);
-    await typeInMenu(page, typed);
-    await page.waitForTimeout(400);
-    await page.keyboard.press("Enter");
-    await page.waitForTimeout(2500);
-    return;
-  }
+  await menuPath(page, `menu_${title}`, Array.isArray(typed) ? typed : [typed], { shots: out });
+  await page.waitForTimeout(2500);
 }
 // How long the page went without answering, from a timer every 50 ms.
 async function heartbeat() {
@@ -185,7 +179,8 @@ try {
   await shot("1_model.png");
 
   // A pneumatic tube from one pin hole to the other.
-  await menu("make", "Cable");
+  // Build › Make since the menu plan (ac2852238): Make is no menu of its own.
+  await menu("build", ["Make", "Cable"]);
   const asking = await until(flex, (f) => f.active && f.stage === "start", 30);
   check(Boolean(asking), `Make, Cable, hose or chain… opens the tool (${asking && asking.told})`);
   const holes = ((await flex()).targets || []).filter((t) => t.kind === "pin_hole" && t.part === "3700");

@@ -37,7 +37,7 @@
 //      browser told; reloaded, it says so at once, and a new account is not
 //      asked but deleted. A fourth, 13 or over, is let straight in, and its
 //      Share has the box to tick, a name to show, and "Publishing means you
-//      agree to the guidelines" just under Publish, which opens /guidelines.
+//      agree to the guidelines" just over Publish, which opens /guidelines.
 import { clickStill, launch } from "./browser.mjs";
 import { deleteAccount, mintSession, STORAGE_KEY } from "./session.mjs";
 import { mkdirSync, readFileSync } from "node:fs";
@@ -445,16 +445,12 @@ try {
     "the guidelines beside Publish", 60).catch(() => false);
   const placed = await app2.evaluate(() => window.brickworksControls || {});
   const [publishAt, agreeAt, nameAt] = [placed.share_publish, placed.share_guidelines, placed.share_name];
-  // Under the last button that publishes: Enter the month's challenge
-  // publishes too, and while a real one is open it stands under Publish with
-  // its line saying so (Microscale, 11-01 to 11-30: the checks' account is
-  // told it since ab8622d1f, as a person is).
-  const enterAt = placed.share_enter;
-  const lastAt = enterAt && publishAt && enterAt.y > publishAt.y ? enterAt : publishAt;
-  check(`"Publishing means you agree to the guidelines" just under Publish (${open.guidelines}; at ${agreeAt?.y}, Publish ${publishAt?.y}`
-    + `${enterAt ? `, Enter ${enterAt.y}` : ""})`,
+  // Just over Publish, where publishing is agreed to (ShareDialog's one
+  // line since 7a0e9f82d and uxaudit3 #4); Enter the month's challenge is
+  // under More options now (f0b1799b6), not beside Publish.
+  check(`"Publishing means you agree to the guidelines" just over Publish (${open.guidelines}; at ${agreeAt?.y}, Publish ${publishAt?.y})`,
     Boolean(beside) && /\/guidelines$/.test(open.guidelines || "") && publishAt && agreeAt
-    && agreeAt.y > lastAt.y && agreeAt.y - lastAt.y < 60);
+    && agreeAt.y < publishAt.y && publishAt.y - agreeAt.y < 60);
   check("the rest of the panel laid out above it as before", Boolean(nameAt) && nameAt.y < publishAt.y);
   await shot(app2, "4_app_share_13_or_over.png");
   const opened = appAdult.waitForEvent("page", { timeout: 30000 }).catch(() => null);

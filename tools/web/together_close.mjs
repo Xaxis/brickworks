@@ -21,7 +21,7 @@
 // the app again, in a tab of its own with no link ("on the next visit"),
 // within 60 s of that. Where it was lost is said too: the server's numbered
 // changes, read from the relay's held table. Exit 1 if any round lost it.
-import { clickStill, launch, typeInMenu } from "./browser.mjs";
+import { clickStill, launch, throughInvitePage, typeInMenu } from "./browser.mjs";
 import { deleteAccount, mintSession, STORAGE_KEY } from "./session.mjs";
 import { randomBytes } from "node:crypto";
 
@@ -93,7 +93,8 @@ async function tab(who, address) {
   // A person asked "Leave site?" as the tab closes answers Leave.
   page.dialogs = 0;
   page.on("dialog", (dialog) => { page.dialogs += 1; dialog.accept().catch(() => {}); });
-  await page.goto(address, { waitUntil: "domcontentloaded", timeout: 180000 });
+  // A Build together link through its own page's Join (since f6a4da211).
+  await throughInvitePage(page, address);
   return page;
 }
 // In the session by the link, the model whole and nothing on its way.

@@ -24,7 +24,7 @@
 // folded under it) moves the bin with the finger, as one begun on the tile
 // does (uifix: it moved nothing, the "+N" took the finger's press for
 // itself). Pictures in --out.
-import { askApp, launch } from "./browser.mjs";
+import { askApp, launch, withAssistant } from "./browser.mjs";
 import { mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 
@@ -34,9 +34,12 @@ const args = Object.fromEntries(process.argv.slice(2).map((a) => {
 }));
 const url = String(args.url || "http://127.0.0.1:9063/");
 const bypass = String(args.bypass || process.env.BW_BYPASS || "");
-const first = bypass
+// With the assistant asked for (assistant=on), as the site links a person who
+// came for it: it is opt-in since 0ad8ec5ce, and Settings shows its AI row
+// only while it is on, so this flow's drawer and AI steps found neither.
+const first = withAssistant(bypass
   ? `${url}${url.includes("?") ? "&" : "?"}x-vercel-protection-bypass=${bypass}&x-vercel-set-bypass-cookie=true`
-  : url;
+  : url);
 const out = resolve(String(args.out || "shots/field_drag"));
 mkdirSync(out, { recursive: true });
 
@@ -307,7 +310,12 @@ for (const [width, height, size] of [[844, 390, "100%"], [390, 844, "150%"]]) {
     const told = await ask();
     const words = (told ? told.texts : []).find((t) => /^Showing /.test(t.text || ""));
     const foot = words ? words.box[1] : height;
-    const badges = (told ? told.targets : []).filter((t) => /^\+\d+$/.test(t.text || "") && !t.off
+    // A tile's "+N": a toggle whose count is drawn (PartsDock count_words)
+    // and whose text is empty since 24235b27e, so it is a pressable toggle
+    // with no words, badge-sized; or, on a build before that, its "+N".
+    const isBadge = (t) => /^\+\d+$/.test(t.text || "")
+      || (t.text === "" && "on" in t && t.box[2] <= 64 && t.box[3] <= 44);
+    const badges = (told ? told.targets : []).filter((t) => isBadge(t) && !t.off
       && t.box[1] >= 0 && t.box[1] < foot).sort((a, b) => a.box[1] - b.box[1] || a.box[0] - b.box[0]);
     return { foot, badges };
   };
@@ -316,8 +324,13 @@ for (const [width, height, size] of [[844, 390, "100%"], [390, 844, "150%"]]) {
   await picture("parts");
   if (check(`the parts: a tile's "+N" in the bin (${shown.length})`, shown.length > 0)) {
     const text = shown[0].text;
-    const near = (list, was) => list.filter((t) => t.text === text)
-      .sort((a, b) => Math.abs(a.box[0] - was.box[0]) - Math.abs(b.box[0] - was.box[0]))[0];
+    // The same badge again: nearest where it should be now, [dy] from where
+    // it was (each badge's words are the same "" since 24235b27e, so its
+    // column alone no longer tells it from the rows above and below).
+    const near = (list, was, dy = 0) => {
+      const off = (t) => Math.abs(t.box[0] - was.box[0]) + Math.abs(t.box[1] - (was.box[1] + dy));
+      return list.filter((t) => t.text === text).sort((a, b) => off(a) - off(b))[0];
+    };
     // Up by its tile, above the "+N", to a third of the way down to the foot.
     const first = shown[0];
     const up = Math.round(first.box[1] - foot * 0.35);
@@ -326,7 +339,7 @@ for (const [width, height, size] of [[844, 390, "100%"], [390, 844, "150%"]]) {
       await drag(on, { x: on.x, y: on.y - up });
     }
     ({ foot, badges: shown } = await bin());
-    const badge = near(shown, first);
+    const badge = near(shown, first, up > 8 ? -up : 0);
     const room = badge ? Math.floor(foot - (badge.box[1] + badge.box[3]) - 8) : 0;
     if (check(`the parts: "${text}" wholly above the bin's foot (${badge ? badge.box[1] + badge.box[3] : "?"} of ${Math.round(foot)})`,
       Boolean(badge) && room >= 24)) {
@@ -334,7 +347,7 @@ for (const [width, height, size] of [[844, 390, "100%"], [390, 844, "150%"]]) {
       const at = centre(badge);
       await drag(at, { x: at.x, y: at.y + by });
       await picture("parts_by_the_badge");
-      const after = near((await bin()).badges, badge);
+      const after = near((await bin()).badges, badge, by);
       const went = after ? after.box[1] - badge.box[1] : 0;
       check(`the parts: a drag begun on "${text}" moves the bin with the finger (${went} points; the finger went ${by})`,
         by >= 8 && Math.abs(went - by) <= Math.max(6, by * 0.2));

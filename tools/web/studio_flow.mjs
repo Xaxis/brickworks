@@ -20,7 +20,7 @@
 // (window.brickworksState.custom), the sticker is not stuck on, the sheet is
 // not true to size within 0.1 mm, the model does not come back with all its
 // printed parts, or a script error reaches the console.
-import { clickStill, exportFromFile, launch, openColumnFor, openFromFile } from "./browser.mjs";
+import { clickStill, exportFromFile, launch, menuPath, openColumnFor, openFromFile } from "./browser.mjs";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { resolve } from "node:path";
@@ -177,8 +177,9 @@ ok(opened, `the scene opened through Open… > From a file: ${(await $.state())?
 await page.waitForTimeout(8000);
 await $.shot("1_scene.png");
 
-// A photograph on a 2 x 2 tile.
-await $.click("print part");
+// A photograph on a 2 x 2 tile, by Build › Make › Print on a part… (the
+// frame's parts dock has no Print button; the bin that told "print part" is hidden).
+await menuPath(page, "menu_build", ["Make", "Print"], { shots: out });
 await $.type("print_other", "3068b");
 await $.click("print_on_it");
 await $.until(async () => Boolean((await $.controls()).print_area_top), 120, "tile top");
@@ -211,7 +212,7 @@ ok((await count()) > bricks, `clicked down in the model: ${bricks} parts, then $
 await page.keyboard.press("Escape");
 
 // A logo on a 2 x 4 slope.
-await $.click("print part");
+await menuPath(page, "menu_build", ["Make", "Print"], { shots: out });
 await $.type("print_other", "3037");
 await $.click("print_on_it");
 await $.click("print_area_slope");

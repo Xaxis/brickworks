@@ -236,7 +236,7 @@ async function previewBackdrop(aspect) {
   const clip = { x: Math.round(at.x - w / 2), y: Math.round(at.y - h / 2), width: Math.round(w), height: Math.round(h) };
   const png = await page.screenshot({ clip, timeout: 120000 });
   return page.evaluate(async (b64) => {
-    const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${b64}`)).blob());
+    const bitmap = await createImageBitmap(new Blob([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))], { type: "image/png" }));
     const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
     const g = canvas.getContext("2d");
     g.drawImage(bitmap, 0, 0);
@@ -263,7 +263,7 @@ async function previewSpread(aspect) {
   const clip = { x: Math.round(at.x - w / 2), y: Math.round(at.y - h / 2), width: Math.round(w), height: Math.round(h) };
   const png = await page.screenshot({ clip, timeout: 120000 });
   return page.evaluate(async (b64) => {
-    const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${b64}`)).blob());
+    const bitmap = await createImageBitmap(new Blob([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))], { type: "image/png" }));
     const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
     const g = canvas.getContext("2d");
     g.drawImage(bitmap, 0, 0);
@@ -489,7 +489,7 @@ try {
     }
     await page.screenshot({ path: path.join(out, "3b_hero.png"), timeout: 120000 });
     const corners = file ? await page.evaluate(async (b64) => {
-      const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${b64}`)).blob());
+      const bitmap = await createImageBitmap(new Blob([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))], { type: "image/png" }));
       const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
       const g = canvas.getContext("2d");
       g.drawImage(bitmap, 0, 0);

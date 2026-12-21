@@ -388,10 +388,11 @@ try {
   }
   const signedThere = await device.evaluate(() => window.brickworksAccount?.email);
   check(signedThere === email && there.on && (there.connected || []).includes("Claude"),
-    `the app in that browser opens signed in, from the session the sign-in page kept, and listens by itself, nothing pressed: "${there.status}"`);
+    `the app in that browser opens signed in, from the session the sign-in page kept, and listens by itself, nothing pressed: "${there.status}"`
+    + ` (signed in: ${signedThere === email ? "as the account" : signedThere ? "as another" : "no"}; on ${there.on}; connected ${JSON.stringify(there.connected || null)})`);
   await device.screenshot({ path: `${out}/8b_second_device.png`, timeout: 120000 }).catch(() => {});
   const across = await claude(second, "tools/call", { name: "search_parts", arguments: { query: "brick 1 x 2" } });
-  check(textOf(across).includes("3004"), "its calls go to one of the account's open tabs");
+  check(textOf(across).includes("3004"), `its calls go to one of the account's open tabs (${JSON.stringify(textOf(across).slice(0, 140))})`);
   await device.close();
 
   console.log("\nAccount, and Disconnect Claude");
@@ -438,7 +439,16 @@ try {
   await page.bringToFront();
   await page.waitForTimeout(1000);
   await shot("10b_connect_again");
+  // Account is a menu since 0ad8ec5ce, with no Done: Escape shuts it, as a
+  // person's would, before the assistant's panel under it is pressed; left
+  // open, the press landed on the menu (never_opened_panel_connect.png).
   if (await where("account_done", 4)) await click("account_done");
+  else {
+    await page.keyboard.press("Escape");
+    for (let n = 0; n < 20 && (await page.evaluate(() => (window.brickworksControls || {}).account_connect_claude)); n++) {
+      await page.waitForTimeout(500);
+    }
+  }
   const offered = context.waitForEvent("page", { timeout: 30000 });
   await click("connect_claude");
   const panelTab = await offered.catch(() => null);
