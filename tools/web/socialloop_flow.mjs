@@ -354,7 +354,12 @@ try {
       return form && !form.hidden;
     }, "tess: the new thread's form", 60);
     const title = `Which arch for a gate? (${rand})`;
-    await page.locator("[data-start-form] input[name='board']").first().check().catch(() => null);
+    // A board, chosen as a person chooses it: its pill pressed. The radio
+    // itself is visually hidden, so .check() on it never took and its
+    // .catch hid that; the browser then refused the form ("Please select
+    // one of these options."), and no ask came.
+    await page.locator("[data-start-form] .talk-board-pick label.pill").first().click();
+    check("Talk: a board chosen by its pill", await page.locator("[data-start-form] input[name='board']:checked").count() === 1);
     await page.fill("[data-start-form] [name='title']", title);
     await page.fill("[data-start-form] [name='body']", "Looking for an arch that fits a 6-wide gate.");
     await page.click("[data-start-form] button[type='submit']");

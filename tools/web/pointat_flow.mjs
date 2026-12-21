@@ -49,7 +49,7 @@
 //
 // Red on a build without it: Alt+W shows nothing, in either tab.
 // Pictures in --out. Exit 1 on any failure.
-import { askApp, clickStill, launch, typeInMenu } from "./browser.mjs";
+import { askApp, clickStill, launch, throughInvitePage, typeInMenu } from "./browser.mjs";
 import { deleteAccount, mintSession, STORAGE_KEY } from "./session.mjs";
 import { coreWaits } from "./core_waits.mjs";
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -396,7 +396,8 @@ try {
   await clickStill(owner.page, "together_close", { seconds: 20, after: 400 }).catch(() => {});
   const shut = await soon(async () => !(await controls(owner.page)).together_close, 5000);
   check("...and Close puts it away", Boolean(shut));
-  await guest.page.goto(started.link, { waitUntil: "domcontentloaded", timeout: 180000 });
+  // Through the link's own page and its Join the build, as a person comes in.
+  await throughInvitePage(guest.page, started.link);
   await until(async () => {
     const asked = (await controls(guest.page)).replace_discard;
     if (asked) await guest.page.mouse.click(asked.x, asked.y);

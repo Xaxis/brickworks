@@ -47,12 +47,16 @@ mkdirSync(out, { recursive: true });
 const bypass = String(args.bypass || process.env.BW_BYPASS || "");
 
 // Wikimedia sends Access-Control-Allow-Origin: * and is in the page's
-// connect-src; people.sc.fsu.edu sends no CORS headers and is not.
+// connect-src; MIT's graphics group and the W3C send no CORS headers and are
+// not (curl -I, 12-21). people.sc.fsu.edu's files, used till then, are gone
+// (404 since about 12-15), and the app said so rightly.
 const LINKS = {
   stlCors: "https://upload.wikimedia.org/wikipedia/commons/b/b8/Dodecahedron.stl",
-  objPlain: "https://people.sc.fsu.edu/~jburkardt/data/obj/teapot.obj",
+  // The Utah teapot, 210,614 bytes.
+  objPlain: "https://groups.csail.mit.edu/graphics/classes/6.837/F03/models/teapot.obj",
   pngCors: "https://upload.wikimedia.org/wikipedia/commons/4/47/PNG_transparency_demonstration_1.png",
-  pngPlain: "https://people.sc.fsu.edu/~jburkardt/data/png/apollonian_gasket.png",
+  // The W3C's own PNG sample, 18,072 bytes.
+  pngPlain: "https://www.w3.org/Graphics/PNG/nurbcup2si.png",
   // 14,679,474 bytes.
   large: "https://upload.wikimedia.org/wikipedia/commons/3/3f/Fronalpstock_big.jpg",
 };

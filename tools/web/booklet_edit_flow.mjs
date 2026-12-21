@@ -224,7 +224,8 @@ try {
   await press("booklet_per_page");
   // Waited for: the page is told what the window says twice a second, and
   // read once straight after the press it said the first press's "1".
-  const twice = await until((s) => /steps a page: 2/.test(s.said || ""), 10);
+  // The status line speaks in sentences since 3147876a1: "Steps a page: 2".
+  const twice = await until((s) => /steps a page: 2/i.test(s.said || ""), 10);
   ok(Boolean(twice), `Per page twice: "${(await state()).said}"`);
   await shot("2_step_5_alone.png");
 

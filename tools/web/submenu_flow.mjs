@@ -45,23 +45,23 @@ const label = args.label || "";
 mkdirSync(out, { recursive: true });
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
-// Each menu's rows in the order drawn (src/core/commands.gd MENUS: separators
-// left out, the submenus' rows by their words), and the submenus to try.
-// File, Edit and View hold the same rows on the desktop and in a browser.
+// Each menu's rows in the order drawn in a browser (src/core/commands.gd
+// MENUS since the menu plan, ac2852238: separators left out, the submenus'
+// rows by their SUBMENU_WORDS; File's open_link and quit are the desktop's
+// only), and the submenus to try: each with three rows or more, as the slant
+// goes to a third row (Edges and studs has two). History is Edit's row now,
+// Compare is Tools'.
 const MENUS = {
-  File: ["new", "new_window", "open", "library", "collection", "collection_build", "Open recent",
-    "Import", "save", "save_as", "versions", "Compare", "share", "together", "together_point",
-    "comments", "Export", "render", "render_queue", "clear", "quit"],
-  Edit: ["undo", "redo", "History", "cut_parts", "copy", "paste", "duplicate", "pattern", "delete",
-    "select_all", "select_none", "Select by", "Show and hide", "lock", "unlock", "paint", "replace",
-    "find_replace", "finish_surfaces", "mirror"],
-  View: ["Viewpoint", "mode_orbit", "mode_pan", "mode_zoom", "fit", "fit_model", "fit_selection",
-    "ortho", "grid", "Floor", "Edges and studs", "cut", "Cut away by", "xray", "stress", "weak_joints", "stud_map",
-    "joint_marks", "Panels", "split_view", "full_screen"],
+  File: ["new", "new_window", "open", "Open recent", "save", "save_as", "versions", "Import", "Export",
+    "instructions", "share", "close_tab", "Tabs"],
+  Edit: ["undo", "redo", "history", "cut_parts", "copy", "paste", "duplicate", "delete", "select_all",
+    "select_none", "Select by", "Show and hide", "clear"],
+  View: ["Viewpoint", "fit_model", "fit_selection", "fit", "ortho", "Floor", "Edges and studs", "Cut away by",
+    "xray", "Overlays", "Panels", "show_properties", "split_view", "Theme", "full_screen", "simple_mode"],
 };
-const SUBMENUS = [["File", "Open recent"], ["File", "Import"], ["File", "Compare"], ["File", "Export"],
-  ["Edit", "History"], ["Edit", "Select by"], ["Edit", "Show and hide"], ["View", "Viewpoint"],
-  ["View", "Floor"], ["View", "Edges and studs"], ["View", "Cut away by"], ["View", "Panels"]];
+const SUBMENUS = [["File", "Open recent"], ["File", "Import"], ["File", "Export"], ["File", "Tabs"],
+  ["Edit", "Select by"], ["Edit", "Show and hide"], ["View", "Viewpoint"], ["View", "Floor"],
+  ["View", "Cut away by"], ["View", "Overlays"], ["View", "Panels"], ["View", "Theme"]];
 const only = args.only ? String(args.only).split(",").map((s) => s.trim()) : null;
 const tried = SUBMENUS.filter(([, row]) => !only || only.includes(row));
 
@@ -223,16 +223,45 @@ await lab.evaluate(() => {
     // slant was no slant (menufix2).
     const brightest = rows.reduce((top, row) => Math.max(top, row.most), floor);
     for (const row of rows) row.enabled = row.most >= brightest - 20;
-    let ly0 = -1; let ly1 = -1;
-    for (let y = box.y; y <= box.y + box.h; y++) {
-      let lit = 0;
+    // The lit row: the longest run of lines filled with a colour of their
+    // own, not the panel's, as a person sees the row under the pointer lit.
+    // It was the old look's ROW_LIT (33, 41, 56) exactly; the design
+    // system's menus (BwMenu) light it with their own fill, (45, 49, 55) on
+    // the panel's (34, 38, 44) in the dark (12-21), and no line matched.
+    // A run, so a separator's one line is never part of it. Each line's fill
+    // is its most common colour (its words and pictures are the few).
+    const fillOf = (y) => {
+      const seen = new Map();
+      let top = null;
       for (let x = box.x; x < box.x + box.w; x++) {
         const i = at(b, x, y);
-        if (Math.abs(b.data[i] - 33) <= 5 && Math.abs(b.data[i + 1] - 41) <= 5 && Math.abs(b.data[i + 2] - 56) <= 5) lit += 1;
+        const key = ((b.data[i] >> 2) << 12) | ((b.data[i + 1] >> 2) << 6) | (b.data[i + 2] >> 2);
+        const n = (seen.get(key) || 0) + 1;
+        seen.set(key, n);
+        if (!top || n > top.n) top = { n, value: bright(b, i) };
       }
-      if (lit >= 40) { if (ly0 < 0) ly0 = y; ly1 = y; }
+      return top || { n: 0, value: 0 };
+    };
+    // Only among its rows: the box a picture's difference gives reaches past
+    // the panel (its shadow, and what lies under it), which is no row.
+    const from = rows.length ? Math.max(box.y, rows[0].y0 - 12) : box.y;
+    const to = rows.length ? Math.min(box.y + box.h, rows[rows.length - 1].y1 + 12) : box.y + box.h;
+    const lines = [];
+    for (let y = from; y <= to; y++) lines.push(fillOf(y));
+    const panel = lines.map((l) => l.value).sort((p, q) => p - q)[Math.floor(lines.length / 2)];
+    let best = null; let run = null;
+    for (let y = from; y <= to + 1; y++) {
+      const line = lines[y - from];
+      const lit = line && Math.abs(line.value - panel) >= 4 ? line.n : 0;
+      if (lit >= 40) {
+        run = run || { y, h: 0 };
+        run.h += 1;
+      } else if (run) {
+        if (run.h >= 8 && (!best || run.h > best.h)) best = run;
+        run = null;
+      }
     }
-    return { rows, lit: ly0 >= 0 ? { y: ly0, h: ly1 - ly0 + 1 } : null };
+    return { rows, lit: best };
   };
   window.lab = {
     // How many pixels of [area] differ between two pictures.

@@ -157,8 +157,11 @@ ok(Boolean(fresh), `File > New: an empty model (${(await state()).bricks} parts,
 const floors = [
   [["Floor", "No floor"], (s) => s.floor === "NONE" && s.scenery === 0, "no floor, no plate"],
   [["Floor", "Grid"], (s) => s.floor === "GRID" && s.scenery === 0, "the grid floor, no plate"],
-  [["Floor", 0], (s) => /^BASEPLATE 16 16 /.test(s.floor) && s.scenery === 1,
-    "a 16 x 16 baseplate, the submenu's first row"],
+  // Floor's rows (commands.gd SUBMENUS "floor", since the menu plan ac2852238):
+  // 0 Stud grid, 1 16 x 16, 2 32, 3 48, 4 other size…, 5 Baseplate colour,
+  // 6 Grid, 7 No floor, 8 The baseplate is part of the model, 9 the default.
+  [["Floor", 1], (s) => /^BASEPLATE 16 16 /.test(s.floor) && s.scenery === 1,
+    "a 16 x 16 baseplate, the first baseplate row, under the stud grid"],
 ];
 let count = 0;
 for (const [index, [path, done, words]] of floors.entries()) {
@@ -170,10 +173,10 @@ for (const [index, [path, done, words]] of floors.entries()) {
 }
 
 // The colour, then the baseplate made part of the model.
-const tan = await menu("view", ["Floor", 4, "Tan"], (s) => / 19$/.test(s.floor || ""));
+const tan = await menu("view", ["Floor", 5, "Tan"], (s) => / 19$/.test(s.floor || ""));
 ok(Boolean(tan), `View > Floor > Baseplate colour > Tan (${(await state()).floor})`);
 const parts = (await state()).bricks;
-const owned = await menu("view", ["Floor", 7], (s) => s.own_plate === true);
+const owned = await menu("view", ["Floor", 8], (s) => s.own_plate === true);
 ok(Boolean(owned) && owned.scenery === 0 && owned.bricks === parts + 1,
   `View > Floor > The baseplate is part of the model: ${owned ? owned.bricks : "?"} parts, `
   + `${owned ? owned.scenery : "?"} plates of scenery`);

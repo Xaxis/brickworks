@@ -18,7 +18,7 @@
 // what window.brickworksControls says is where, and every result is read
 // off window.brickworksState. Pictures of each in --out. It fails if a step
 // does not happen or a script error reaches the console.
-import { clickStill, launch, openFromFile } from "./browser.mjs";
+import { clickStill, launch, menuPath, openFromFile } from "./browser.mjs";
 import { mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 
@@ -144,8 +144,9 @@ await page.waitForTimeout(4000);
 ok((await state()).view.distance < far * 0.5,
   `the wheel brings the view in on him (${Math.round(far)} to ${Math.round((await state()).view.distance)})`);
 
-// Cut away from the toolbar.
-await press("tool_cut");
+// Cut away, by View › Cut away by › Cut away: the old toolbar's tool_cut is
+// hidden under the studio's frame, whose bar has no cut (8de252ded).
+await menuPath(page, "menu_view", ["Cut", 0]);
 const cut = await until((s) => s.cut && s.cut.on, 120);
 ok(Boolean(cut), `the toolbar's cut button cuts it along ${cut ? "XYZ"[cut.cut.axis] : "?"} at ${cut ? Math.round(cut.cut.at) : "?"}`);
 await page.waitForTimeout(8000);

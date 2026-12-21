@@ -233,12 +233,45 @@ function freshen(post, item) {
     const line = postOwnedHtml(model.owned);
     if (line) (post.querySelector(".post-made") || post.querySelector(".post-title"))?.insertAdjacentHTML("afterend", line);
   }
+  const drawnNow = postsOf([item])[0] || null;
+  remark(post, drawnNow);
   // What was said, and "n more", where nobody is saying something there.
   const talk = post.querySelector(".post-talk");
   if (talk && !talk.__said) {
-    const fresh = postsOf([item])[0]?.querySelector(".post-talk");
+    const fresh = drawnNow?.querySelector(".post-talk");
     if (fresh && fresh.innerHTML !== talk.innerHTML) talk.replaceWith(fresh);
   }
+}
+
+/// A build's post told its marks as [fresh] (the same post drawn now) has
+/// them: the week's pick (data-pick, its pill and the owner's note) and
+/// ✓ Tested. With no [fresh] (a served post the stream no longer holds) it
+/// is not the pick. The page is served with the deploy's posts
+/// (tools/web/home_shelf.mjs): one drawn as that week's pick kept saying
+/// Week's pick once the cron had picked another, while /gallery named the
+/// new one (weekpick, stale3, 2026-12-21). On its picture, so nothing moves;
+/// a stale note under the title goes.
+function remark(post, fresh) {
+  if (fresh?.dataset.pick === "yes") post.dataset.pick = "yes";
+  else delete post.dataset.pick;
+  const pic = post.querySelector(".post-pic");
+  const marks = pic?.querySelector(":scope > .marks");
+  if (fresh) {
+    const now = fresh.querySelector(".post-pic > .marks");
+    if (marks && now) {
+      if (marks.innerHTML !== now.innerHTML) marks.replaceWith(now);
+    } else if (now) pic?.querySelector(":scope > a.pic")?.after(now);
+    else marks?.remove();
+  } else {
+    marks?.querySelector(".pill.new")?.remove();
+    if (marks && !marks.children.length) marks.remove();
+  }
+  const note = post.querySelector(".pick-note");
+  const noteNow = fresh?.querySelector(".pick-note") || null;
+  if (note && noteNow) {
+    if (note.innerHTML !== noteNow.innerHTML) note.replaceWith(noteNow);
+  } else if (noteNow) post.querySelector(".post-title")?.after(noteNow);
+  else note?.remove();
 }
 
 /// The times in [root]'s posts said as a time ago, in the page's language.
@@ -351,6 +384,7 @@ async function draw({ first = false, kept = false } = {}) {
     for (const post of stream.querySelectorAll(":scope > .post:not(.skeleton)")) {
       const item = byKey.get(postKey(post));
       if (item) freshen(post, item);
+      else if (post.dataset.pick) remark(post, null);
     }
     const shown = shownKeys();
     waiting = items.filter((item) => !shown.has(keyOf(item)));

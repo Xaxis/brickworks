@@ -565,6 +565,11 @@ export function modelsList(page) {
     // I can build now: only for somebody whose collection the list counted
     // (its answer's mine); ticked by an address, it stays to be let go of.
     $("can-label").hidden = !(data.mine || can.checked);
+    // The shelves first: whether there is nothing to show reads the pick, and
+    // the page is served with the deploy's pick drawn (tools/web/home_shelf.mjs)
+    // until they say there is none. Said before, an empty gallery said
+    // nothing over a gap where that pick had been (stale3, 2026-12-21).
+    drawShelves();
     sayNone();
     if (fresh) {
       $("found").textContent = grid.children.length
@@ -574,7 +579,6 @@ export function modelsList(page) {
     drawTabs();
     sayFilters();
     sayScore();
-    drawShelves();
     if (hold) {
       hold = null;
       sayChallenge();

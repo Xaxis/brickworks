@@ -436,16 +436,23 @@ const JOURNEYS = {
     if (way) {
       const button = await page.evaluate(focusNow);
       check(/account/i.test(button.name), `${label}: the header's avatar is named (${button.said})`);
-      // The header's last stop, after Open the studio (the owner, 2026-10-23).
-      check(/"Open the studio"$/.test(way.at(-2) || ""), `${label}: the avatar is reached after Open the studio (${way.slice(-2).join(" → ")})`);
+      // The header's last stop, after Open the studio (the owner, 2026-10-23)
+      // and the bell, which holds the notifications since 473937c38.
+      check(/"Open the studio"$/.test(way.at(-3) || "") && /Notifications/.test(way.at(-2) || ""),
+        `${label}: the avatar is reached after Open the studio and the bell (${way.slice(-3).join(" → ")})`);
       await page.keyboard.press("Enter");
       await until(page, () => document.querySelector(".site-head .account-menu[open]"));
       await page.keyboard.press("Escape");
       const closed = await until(page, () => !document.querySelector(".site-head .account-menu[open]")
         && document.activeElement?.matches(".site-head .account-menu summary"), null, 3000);
       check(closed, `${label}: Escape closes the account menu, back on its button`);
+      // Notifications: the bell, one stop back, opened by Enter, then its All notifications.
+      await page.keyboard.press("Shift+Tab");
+      const onBell = await until(page, () => document.activeElement?.matches(".site-head .bell-menu summary"), null, 3000);
+      check(onBell, `${label}: Shift+Tab from the avatar is on the bell (${(await page.evaluate(focusNow)).said})`);
       await page.keyboard.press("Enter");
-      if (await tabTo(page, label, '.account-menu a[href="/notifications"]', { most: 8 })) {
+      await until(page, () => document.querySelector(".site-head .bell-menu[open]"));
+      if (onBell && await tabTo(page, label, '.site-head .bell-menu a[data-place="notifications"]', { most: 8 })) {
         await page.keyboard.press("Enter");
         await page.waitForURL(/\/notifications/, { timeout: 15000 }).catch(() => {});
         const ready = await until(page, () => document.querySelectorAll("#groups .notice").length > 0, null, 15000);

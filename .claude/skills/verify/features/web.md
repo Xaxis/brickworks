@@ -7256,6 +7256,16 @@ plan with Claude as the client.
   Playwright's do; `launchPersistentContext(dir, { keepCache: true })`
   leaves it on (start_phases, which times returns: webstart14). `tools/check.sh --network` gives its three probes the
   copy over HTTP (`node tools/web/storage_mirror.mjs serve`, PARTS_URL).
+  The site's immutable files the same way (sitemirror, 2026-12-21): the engine
+  `/e/`, the build `/b/`, the hashed stylesheets, `words.js?v=` and
+  `/model-viewer-*/` of brickworks.diy (with `--live` only) and the project's
+  `brickworks-*.vercel.app` deployments, kept under `_site/` as sent (brotli)
+  from a whole 200 that says immutable, served decoded with their own headers,
+  asked of the deployment once a run with the ETag (a 304; `<sha>-dirty` builds
+  share a name). A held line (`Network.emulateNetworkConditions`, `setOffline`:
+  phonewarn's Fast 4G), `keepCache` and `realStore` contexts read the site
+  themselves. The run's last line adds `(storage mirror, the site's files: N
+  cache, N site, N passed; the deployment asked N time(s), N unchanged)`.
   `tests/test_storage_mirror.py` holds it.
 - `freeze check`: `tools/web/freeze_check.mjs` makes the design that froze the
   owner's computer — their 4,242-part Falcon Heavy, `src/dev/fixtures/

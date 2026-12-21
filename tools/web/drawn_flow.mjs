@@ -41,7 +41,7 @@
 // Pictures in --out. Fails, exiting 1, on a count that is wrong, a step
 // that does not happen, or a script error in the console. No model is
 // called and nothing is signed in to.
-import { askApp, caughtUp, clickStill, controlsWith, launch, openColumnFor, openFromFile } from "./browser.mjs";
+import { askApp, caughtUp, clickStill, controlsWith, launch, menuPath, openColumnFor, openFromFile } from "./browser.mjs";
 import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { spawn } from "node:child_process";
 import { createServer } from "node:net";
@@ -393,7 +393,9 @@ async function cutAndBooklet() {
     const whole = await drawn(page, "cut_0_whole");
     ok(whole.bricks === 9, `all nine drawn before the cut: ${whole.bricks}`);
     if (only.has("cut")) {
-      await press(page, "tool_cut");
+      // View › Cut away by › Cut away (K): the old tool bar's tool_cut is made
+      // hidden under the studio's frame (8de252ded), whose bar has no cut.
+      await menuPath(page, "menu_view", ["Cut", 0], { shots: out });
       const on = await until(page, (s) => s.cut && s.cut.on, 120);
       ok(Boolean(on) && on.cut.axis === 1, `the toolbar's cut is on, across the stack (axis ${on ? on.cut.axis : "?"}, at ${on ? Math.round(on.cut.at) : "?"})`);
       await page.waitForTimeout(3000);
@@ -418,7 +420,7 @@ async function cutAndBooklet() {
         console.log(`        cut at ${at.toFixed(1)}: ${below} wholly below, ${through} with the one it goes through; ${seen.bricks} drawn ${fits ? "" : "WRONG"}`);
       }
       ok(right === moves, `the cut moved up ${moves} times: the bricks below it drawn ${right} times of ${moves}`);
-      await press(page, "tool_cut");
+      await menuPath(page, "menu_view", ["Cut", 0], { shots: out });
       await until(page, (s) => s.cut && !s.cut.on, 60);
     }
     if (only.has("booklet")) await booklet(page, context);

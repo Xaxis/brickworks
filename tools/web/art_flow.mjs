@@ -24,7 +24,7 @@
 // brief takes what is typed into it, and that it goes to the assistant: its
 // column opens, and with no key of its own the page says so rather than
 // doing nothing.
-import { askApp, clickStill, launch, turnAssistantOn, typeInMenu } from "./browser.mjs";
+import { askApp, clickStill, launch, menuPath, turnAssistantOn } from "./browser.mjs";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { deflateSync } from "node:zlib";
@@ -144,20 +144,18 @@ function click(name) {
   return clickStill(page, name, { find: where, after: 1500 });
 }
 
-// Make > Mosaic from a picture…, then the picture into the chooser it opens.
+// Build > Make > Mosaic from a picture… (Make is Build's submenu since the
+// menu plan, ac2852238), then the picture into the chooser it opens.
 // Tried again if no chooser came, since the app reads a key at its next frame
 // and a software frame can take seconds.
 async function choosePicture() {
   let chooser = null;
   for (let n = 0; n < 3 && !chooser; n++) {
     page.choosers.length = 0;
-    await click("menu_make");
-    await typeInMenu(page, "Mosaic");
-    await page.waitForTimeout(800);
-    await page.keyboard.press("Enter");
+    await menuPath(page, "menu_build", ["Make", "Mosaic"], { shots: out });
     for (let wait = 0; wait < 60 && page.choosers.length === 0; wait++) await page.waitForTimeout(500);
     chooser = page.choosers.shift() || null;
-    if (!chooser) await page.keyboard.press("Escape");
+    if (!chooser) for (let up = 0; up < 3; up++) await page.keyboard.press("Escape");
   }
   if (chooser) await chooser.setFiles(picture);
   return Boolean(chooser);

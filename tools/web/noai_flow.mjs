@@ -38,7 +38,7 @@
 // "Settings, Assistant, or open brickworks.diy/app?assistant=on". Pictures
 // in --out; it fails if a step does not happen or a script error reaches
 // the console.
-import { askApp, clickStill, launch, typeInMenu } from "./browser.mjs";
+import { askApp, clickStill, launch, menuPath } from "./browser.mjs";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { randomBytes } from "node:crypto";
@@ -59,7 +59,7 @@ mkdirSync(out, { recursive: true });
 // What AI is called anywhere a person reads it, and the controls that are
 // the assistant's.
 const AI = /Claude|[Aa]ssistant|\bAI\b|Sketch first|Anthropic/;
-const ITS_OWN = /^(assistant_rail|key_field|use_key|change_key|brief|build|stop|connect_claude|claude_|connector_|sketch_|mosaic_claude|mosaic_brief|account_connect_claude|account_disconnect_claude)/;
+const ITS_OWN = /^(assistant_rail|rail_\w+_assistant|key_field|use_key|change_key|brief|build|stop|connect_claude|claude_|connector_|sketch_|mosaic_claude|mosaic_brief|account_connect_claude|account_disconnect_claude)/;
 // The first visit's one button, which may name it.
 const OFFER = "Show the assistant";
 
@@ -180,14 +180,13 @@ async function aPart() {
   const layout = await askApp(page, "Layout", { seconds: 20 });
   return layout && layout.targets && layout.targets[0] ? layout.targets[0] : null;
 }
-// Make > Mosaic from a picture…, and the picture into the chooser it opens.
+// Build > Make > Mosaic from a picture… (Make is Build's submenu since the
+// menu plan, ac2852238), and the picture into the chooser it opens.
 async function brickArt() {
   for (let n = 0; n < 3; n++) {
     page.choosers.length = 0;
-    await click("menu_make");
-    await typeInMenu(page, "Mosaic");
-    await wait(800);
-    await key("Enter", 500);
+    await menuPath(page, "menu_build", ["Make", "Mosaic"], { shots: out });
+    await wait(500);
     await until(async () => page.choosers.length > 0, 30);
     const chooser = page.choosers.shift();
     if (chooser) {
@@ -253,7 +252,11 @@ await wait(2500);
 s = await state();
 ok(s.assistant === true && s.offer !== true, `the assistant is on, and still nothing offers it (offer ${s.offer})`);
 const back = await assistantControls();
-ok(back.includes("assistant_rail"), `...with its controls: ${back.join(", ")}`);
+// Under the studio's frame the assistant is the right column's tab (its
+// rail's rail_right_assistant when the column is folded), and the old bin
+// dock's assistant_rail is never told: its own panel's controls are what show.
+ok(back.some((n) => /^(assistant_rail|rail_\w+_assistant|connect_claude|key_field)$/.test(n)),
+  `...with its controls: ${back.join(", ")}`);
 let all = await words() || [];
 ok(all.includes("Ask Claude about this…") && all.includes("Connect your AI…"),
   "Edit has Ask Claude about this… and Tools has Connect your AI… again");
@@ -315,7 +318,9 @@ ok(/new step/.test((await state()).said || ""), `Shift+N makes a step of the sel
 await key("Escape");
 await shot("built_by_hand");
 const opened = context.waitForEvent("page", { timeout: 60000 }).catch(() => null);
-await click("instructions");
+// File › Print instructions…: the old Toolbar's "instructions" is made
+// hidden under the studio's frame (8de252ded), which has none on its bar.
+await menuPath(page, "menu_file", ["Print"], { shots: out });
 const tab = await opened;
 let booklet = "";
 if (tab) {

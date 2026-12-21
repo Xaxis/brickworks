@@ -59,6 +59,12 @@ var _picked_size: Label
 var _hears_size: bool = false
 ## The facts block's head: "Model", or the sub-assembly being edited.
 var _model_head: Label
+## The model's credit, a row of its facts ([method _show_credit]): who made
+## it and its licence, and a link to its page.
+var _credit: VBoxContainer
+var _credit_words: Label
+var _credit_link: LinkButton
+var _credit_page: String = ""
 ## The sub-assembly the facts were last worked out for and the model's
 ## generation then, and what they said ([method _inside_facts]).
 var _inside_for: Array = []
@@ -304,6 +310,36 @@ func _ready() -> void:
 		value.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_facts.add_child(value)
 		_fact_values[fact] = value
+	# Whose the model is, when it is someone else's (a set from the LDraw
+	# library, a model from the gallery): "LDraw model by Roland Dahl, CCAL
+	# 2.0" and a link to its page, a row of the facts while nothing is
+	# selected (ModelStore.credit). Its licence asks that it be said; under
+	# the frame it was said nowhere but the status line at open, the old
+	# inspector's row having no place here (stale3, library_flow).
+	var credit_label := Label.new()
+	credit_label.theme_type_variation = &"PanelNote"
+	credit_label.text = tr("Credit")
+	credit_label.visible = false
+	_facts.add_child(credit_label)
+	_credit = VBoxContainer.new()
+	_credit.name = "fact_credit"
+	_credit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_credit.visible = false
+	_facts.add_child(_credit)
+	_credit_words = Label.new()
+	_credit_words.name = "credit_words"
+	_credit_words.theme_type_variation = &"StatusText"
+	_credit_words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_credit.add_child(_credit_words)
+	_credit_link = LinkButton.new()
+	_credit_link.name = "credit_page"
+	_credit_link.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_credit_link.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	FocusGuard.by_keyboard(_credit_link)
+	_credit_link.pressed.connect(func() -> void:
+		if not _credit_page.is_empty():
+			Outside.open_link(_credit_page))
+	_credit.add_child(_credit_link)
 	shell.builder.selection_changed.connect(func(_count_now: int) -> void: show_state())
 	show_state()
 	_size_split.call_deferred()
@@ -417,6 +453,7 @@ func show_state() -> void:
 		if value != null and value.visible == hidden:
 			value.visible = not hidden
 			_facts.get_child(value.get_index() - 1).visible = not hidden
+	_show_credit(selected == 0)
 	_fact(&"Parts", Language.count(0, "%s part", "%s parts") % "0" if empty
 		else counts[0] if counts.size() > 0 else "")
 	var stands: String = counts[1] if counts.size() > 1 and not counts[1].ends_with(" g") else ""
@@ -531,6 +568,28 @@ func _walk_inside(key: Array) -> void:
 	show_state()
 
 
+## Whose the model is, while [param idle] (nothing selected): its credit row
+## for a model from the library or the gallery, "Its LDraw page" or "Its
+## page" under the words; no row for the person's own.
+func _show_credit(idle: bool) -> void:
+	var credit: Dictionary = shell.store.credit if idle and shell.store != null else {}
+	var words: String = ModelBar.credit_words(credit)
+	var shown: bool = not words.is_empty()
+	if _credit.visible != shown:
+		_credit.visible = shown
+		_facts.get_child(_credit.get_index() - 1).visible = shown
+	if not shown:
+		return
+	var page: String = str(credit.get("page", ""))
+	if _credit_words.text == words and _credit_page == page:
+		return
+	_credit_words.text = words
+	_credit_page = page
+	_credit_link.visible = not page.is_empty()
+	_credit_link.text = "Its LDraw page" if str(credit.get("from", "")) == ModelLibrary.FROM else "Its page"
+	_credit_link.tooltip_text = page
+
+
 func _fact(fact: StringName, words: String) -> void:
 	var value: Label = _fact_values.get(str(fact))
 	if value != null and value.text != words:
@@ -643,6 +702,9 @@ func controls_by_name() -> Dictionary:
 	for command: String in _buttons:
 		out["inspect_" + command] = _buttons[command]
 	out["fold_right"] = _fold
+	# The old inspector's name for it, which library_flow presses.
+	if _credit_link.is_visible_in_tree():
+		out["prop_credit_page"] = _credit_link
 	if _tabs_row.visible:
 		for page: String in tabs:
 			if (tabs[page] as Button).is_visible_in_tree():
