@@ -944,6 +944,22 @@ def test_only_checks_ships_exactly_the_checks_named_at_staging_and_at_the_ship(t
         assert "checks: exactly those named (--only-checks): site" in y.text("t-m2_train.out"), y.logs()
         both = y.train("stage", "t-m3", "unitB", "--checks", "io", "--only-checks", "--every-check")
         assert both.returncode == 2 and "train: --every-check or --only-checks, not both" in both.stdout, both.stdout
+
+        # And at a reship named none: rel-m513's, with proof of the attempt
+        # before, ran the 126 checks lean.py reached for 10 hours where 14
+        # were staged (2026-12-20). Held by a probe, its check failed.
+        assert y.train("stage", "t-m4", "stage2", "--checks", "io", "--only-checks",
+                       "--probes", "fails").returncode == 0
+        y.until(lambda: y.spec("t-m4", "result"))
+        assert y.spec("t-m4", "result").startswith("stopped: probes failed: fails"), y.logs()
+        (y.ro / "t-m4_pv.out").write_text("io exit=1 fails=1 1s :: FAIL\ndone\n")
+        (y.ro / "proofs" / "checks").mkdir(parents=True, exist_ok=True)
+        (y.ro / "proofs" / "checks" / "t-m4.io").write_text("passed before\n")
+        out = y.train("reship", "t-m4", "--probes", "fine")
+        assert out.returncode == 0, out.stdout + out.stderr
+        assert ": io (and site, frames)" in out.stdout and "lean.py" not in out.stdout, out.stdout
+        y.until(lambda: y.spec("t-m4", "result"))
+        assert y.text("t-m4_pv_args").split()[2:] == ["io", "site", "frames"], y.logs()
     finally:
         y.stop()
 

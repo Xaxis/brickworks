@@ -530,8 +530,12 @@ reship() {
   # what the fix since reaches is run again too, and what it does not and
   # passed is not: the lead named flows_for on each fix by hand
   # (reship-only-what-changed, 2026-11-16).
-  local lean_out="" live
-  if [ ${#checks[@]} -eq 0 ] && ls "$RO/proofs/checks/$tag".* >/dev/null 2>&1; then
+  # Staged --only-checks, exactly those named at the reship too: lean.py
+  # added the 112 others its change reaches to rel-m513's reship, which ran
+  # 126 checks for 10 hours on a box at load 100 (2026-12-20).
+  local lean_out="" live only=""
+  [ "$(cat "$SPEC/lean" 2>/dev/null)" = only ] && only=1
+  if [ ${#checks[@]} -eq 0 ] && [ -z "$only" ] && ls "$RO/proofs/checks/$tag".* >/dev/null 2>&1; then
     live=$("$HERE/live_base.sh" "$R")
     words named named
     local left=()
@@ -544,7 +548,7 @@ reship() {
     echo "train: lean.py: $(sed -n 's/^reached (\([0-9]*\)).*/\1/p' <<< "$lean_out") reached, $(grep -c '^carried ' <<< "$lean_out") carried by what passed before"
   fi
   if [ ${#checks[@]} -eq 0 ] && [ -z "$lean_out" ]; then
-    f=checks; [ -s "$SPEC/reship" ] && f=reship
+    f=checks; [ -s "$SPEC/reship" ] && [ -z "$only" ] && f=reship
     words named "$f"
     for n in "${named[@]}"; do
       passed_here "$tag" "$n" || grep -q "^$n: " "$RO/${tag}_accepted" 2>/dev/null || checks+=("$n")
