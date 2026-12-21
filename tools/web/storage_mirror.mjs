@@ -296,7 +296,8 @@ const siteTally = { cache: [0, 0], site: [0, 0], passed: [0, 0] };
 let siteAsks = 0;
 let siteUnchanged = 0;
 const siteAsking = new Map();
-// Each copy the deployment has said is its own this run.
+// Each copy a deployment has said is its own this run, by its origin and
+// name: two deployments' "<sha>-dirty" builds are one name.
 const siteVouched = new Set();
 let pruned = false;
 
@@ -385,16 +386,16 @@ function letGo(dir, before) {
   }
 }
 
-async function siteFetched(name, url, given) {
+async function siteFetched(name, whose, url, given) {
   const have = keptSite(name);
-  if (have && siteVouched.has(name)) {
+  if (have && siteVouched.has(whose)) {
     utimesSync(have.file, new Date(), new Date());
     return siteAnswer("cache", have.head, have.body, await decoded(have.head.encoding, have.body));
   }
   const got = await askSite(url, given, have?.head.headers.etag);
   if (got?.status === 304 && have) {
     siteUnchanged += 1;
-    siteVouched.add(name);
+    siteVouched.add(whose);
     utimesSync(have.file, new Date(), new Date());
     return siteAnswer("cache", have.head, have.body, await decoded(have.head.encoding, have.body));
   }
@@ -419,7 +420,7 @@ async function siteFetched(name, url, given) {
     if (!complained) console.log(`  (storage mirror: could not keep ${name}: ${trouble.message})`);
     complained = true;
   }
-  siteVouched.add(name);
+  siteVouched.add(whose);
   return siteAnswer("site", head, got.body, body);
 }
 
@@ -429,10 +430,12 @@ async function siteFetched(name, url, given) {
 export function siteObject(address, given = {}, from = address) {
   const name = siteKey(address);
   if (!name || Object.keys(given).some((header) => header.toLowerCase() === "range")) return Promise.resolve(null);
-  if (!siteAsking.has(name)) {
-    siteAsking.set(name, siteFetched(name, new URL(from), given).catch(() => null).finally(() => siteAsking.delete(name)));
+  const whose = `${new URL(address).origin} ${name}`;
+  if (!siteAsking.has(whose)) {
+    siteAsking.set(whose, siteFetched(name, whose, new URL(from), given).catch(() => null)
+      .finally(() => siteAsking.delete(whose)));
   }
-  return siteAsking.get(name);
+  return siteAsking.get(whose);
 }
 
 // A context's line held by its own CDP session or setOffline: from then on
