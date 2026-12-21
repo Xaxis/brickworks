@@ -21,7 +21,7 @@
 // Studio's form, a model does not come back with its decorated parts
 // (window.brickworksState.custom and .parts), or a script error reaches the
 // console.
-import { clickStill, controlsWith, exportFromFile, launch, openColumnFor, openFromFile } from "./browser.mjs";
+import { clickStill, controlsWith, exportFromFile, launch, menuPath, openColumnFor, openFromFile } from "./browser.mjs";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { resolve } from "node:path";
@@ -182,7 +182,9 @@ ok(await $.until(async () => (await $.state()).bricks === 4 && (await $.parts())
 await page.waitForTimeout(8000);
 
 // 1. A picture from a file, printed on a 2 x 2 tile and clicked down.
-await $.click("print part");
+// Build › Make › Print on a part…: the parts dock of the studio's frame has
+// no Print button, and the old bin that told "print part" is hidden.
+await menuPath(page, "menu_build", ["Make", "Print"], { shots: out });
 await $.type("print_other", "3068b");
 await $.click("print_on_it");
 await $.until(async () => Boolean((await $.controls()).print_area_top), 120, "tile top");

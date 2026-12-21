@@ -51,7 +51,7 @@
 // gallery on the Community shelf. Run against a local export with
 // serve.py --parts-url "$PARTS_URL", the deployment's store.
 // Pictures live_1_sets.png, live_2_8466.png, live_3_community.png.
-import { clickStill, launch, openColumnFor } from "./browser.mjs";
+import { clickStill, launch, menuPath, openColumnFor } from "./browser.mjs";
 import { mkdirSync, readFileSync, existsSync } from "node:fs";
 import path from "node:path";
 
@@ -373,14 +373,9 @@ try {
   const aBricks = (await state(a)).bricks;
   const aId = await tabOf(a);
   check(`tab A is up: "${aTitle}", ${aBricks} parts, tab ${aId}`, aBricks > 0 && aId);
-  // File > Library…: the fourth row (New, New tab, Open…, Library…), by its keys.
-  await click(a, "menu_file");
-  await a.waitForTimeout(1500);
-  for (let n = 0; n < 4; n++) {
-    await a.keyboard.press("ArrowDown");
-    await a.waitForTimeout(150);
-  }
-  await a.keyboard.press("Enter");
+  // File > Import > Library…, Import's first row (the menu plan, ac2852238,
+  // moved it from File's fourth row), by its keys.
+  await menuPath(a, "menu_file", ["Import", 0]);
   check("File > Library… opens the screen", await until(async () => (await shelf(a)).open === true, 30));
   if (live) {
     await liveFlow(a, aTitle, aBricks);

@@ -166,7 +166,9 @@ try {
   await page.keyboard.type("paint", { delay: 60 });
   await wait(1000);
   said = await words();
-  ok(said.includes("B") && said.includes("the Paint tool: click a part to paint it"), "...and the sheet's Paint tool row says B");
+  // Each sheet row starts with a capital since 24235b27e (ControlsDialog._sentence).
+  ok(said.includes("B") && said.some((w) => /^the Paint tool: click a part to paint it$/i.test(w)),
+    "...and the sheet's Paint tool row says B");
   await page.screenshot({ path: `${out}/keys_after_reload.png` });
 
   // Kept on the account as well: a browser of its own, signed in to the same

@@ -45,23 +45,23 @@ const label = args.label || "";
 mkdirSync(out, { recursive: true });
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
-// Each menu's rows in the order drawn (src/core/commands.gd MENUS: separators
-// left out, the submenus' rows by their words), and the submenus to try.
-// File, Edit and View hold the same rows on the desktop and in a browser.
+// Each menu's rows in the order drawn in a browser (src/core/commands.gd
+// MENUS since the menu plan, ac2852238: separators left out, the submenus'
+// rows by their SUBMENU_WORDS; File's open_link and quit are the desktop's
+// only), and the submenus to try: each with three rows or more, as the slant
+// goes to a third row (Edges and studs has two). History is Edit's row now,
+// Compare is Tools'.
 const MENUS = {
-  File: ["new", "new_window", "open", "library", "collection", "collection_build", "Open recent",
-    "Import", "save", "save_as", "versions", "Compare", "share", "together", "together_point",
-    "comments", "Export", "render", "render_queue", "clear", "quit"],
-  Edit: ["undo", "redo", "History", "cut_parts", "copy", "paste", "duplicate", "pattern", "delete",
-    "select_all", "select_none", "Select by", "Show and hide", "lock", "unlock", "paint", "replace",
-    "find_replace", "finish_surfaces", "mirror"],
-  View: ["Viewpoint", "mode_orbit", "mode_pan", "mode_zoom", "fit", "fit_model", "fit_selection",
-    "ortho", "grid", "Floor", "Edges and studs", "cut", "Cut away by", "xray", "stress", "weak_joints", "stud_map",
-    "joint_marks", "Panels", "split_view", "full_screen"],
+  File: ["new", "new_window", "open", "Open recent", "save", "save_as", "versions", "Import", "Export",
+    "instructions", "share", "close_tab", "Tabs"],
+  Edit: ["undo", "redo", "history", "cut_parts", "copy", "paste", "duplicate", "delete", "select_all",
+    "select_none", "Select by", "Show and hide", "clear"],
+  View: ["Viewpoint", "fit_model", "fit_selection", "fit", "ortho", "Floor", "Edges and studs", "Cut away by",
+    "xray", "Overlays", "Panels", "show_properties", "split_view", "Theme", "full_screen", "simple_mode"],
 };
-const SUBMENUS = [["File", "Open recent"], ["File", "Import"], ["File", "Compare"], ["File", "Export"],
-  ["Edit", "History"], ["Edit", "Select by"], ["Edit", "Show and hide"], ["View", "Viewpoint"],
-  ["View", "Floor"], ["View", "Edges and studs"], ["View", "Cut away by"], ["View", "Panels"]];
+const SUBMENUS = [["File", "Open recent"], ["File", "Import"], ["File", "Export"], ["File", "Tabs"],
+  ["Edit", "Select by"], ["Edit", "Show and hide"], ["View", "Viewpoint"], ["View", "Floor"],
+  ["View", "Cut away by"], ["View", "Overlays"], ["View", "Panels"], ["View", "Theme"]];
 const only = args.only ? String(args.only).split(",").map((s) => s.trim()) : null;
 const tried = SUBMENUS.filter(([, row]) => !only || only.includes(row));
 

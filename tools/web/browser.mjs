@@ -973,6 +973,32 @@ export async function exportFromFile(page, row, { chosen = null, ms = 90000, sho
   return null;
 }
 
+/// A row of a menu or of its submenus chosen as a person chooses it by keys:
+/// the menu [title] ("menu_build") clicked where it rests, then each step of
+/// [path] typed (a row's first words) or, as a number, that many presses of
+/// the down arrow from the row the menu opened on, the arrow right into each
+/// submenu, and Enter on the last. Since the menu plan (ac2852238, 12-06)
+/// Make is Build › Make, Library is File › Import › Library… and Cut is
+/// View › Cut away by › Cut away; flows that pressed menu_make, the hidden
+/// old Toolbar's tool_cut or the hidden bin's "print part" never got there,
+/// and art, decor, drawn and flex_pose stopped at the start of every train.
+export async function menuPath(page, title, path, { shots = "", seconds = START_MS / 1000 } = {}) {
+  await clickStill(page, title, { shots, seconds });
+  for (const [index, words] of path.entries()) {
+    await framesDrawn(page, 2);
+    if (typeof words === "number") {
+      for (let k = 0; k < words; k++) {
+        await page.keyboard.press("ArrowDown");
+        await framesDrawn(page, 2);
+      }
+    } else {
+      await typeInMenu(page, words);
+    }
+    await framesDrawn(page, 2);
+    await page.keyboard.press(index < path.length - 1 ? "ArrowRight" : "Enter");
+  }
+}
+
 /// The app's address as the site links to it for someone who came for the
 /// assistant: `assistant=on` added (Main._assistant_from_address). A first
 /// visit builds by hand with the connector held off, so a flow that drives

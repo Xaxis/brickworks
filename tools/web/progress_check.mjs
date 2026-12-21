@@ -79,7 +79,7 @@
 // --model=FILE --parts=N opens FILE, of N parts, where Orthanc is opened:
 // --only=timeline with a model whose author's steps are taken out times the
 // planner (Instructions.plan_paced) in the browser.
-import { askApp, controlsWith, launch, openColumnFor, openFromFile, typeInMenu } from "./browser.mjs";
+import { askApp, controlsWith, launch, menuPath, openColumnFor, openFromFile, typeInMenu } from "./browser.mjs";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { deflateSync } from "node:zlib";
@@ -547,12 +547,8 @@ try {
     let chooser = null;
     for (let n = 0; n < 3 && !chooser; n++) {
       page.choosers.length = 0;
-      const menu = await h.where("menu_make");
-      await page.mouse.click(menu.x, menu.y);
-      await page.waitForTimeout(1500);
-      await typeInMenu(page, "Mosaic");
-      await page.waitForTimeout(800);
-      await page.keyboard.press("Enter");
+      // Build › Make › Mosaic from a picture… (Make is Build's submenu since ac2852238).
+      await menuPath(page, "menu_build", ["Make", "Mosaic"]);
       for (let wait = 0; wait < 60 && page.choosers.length === 0; wait++) await page.waitForTimeout(500);
       chooser = page.choosers.shift() || null;
       if (!chooser) await page.keyboard.press("Escape");
