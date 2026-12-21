@@ -62,7 +62,9 @@ input { width: 100%; }
 .who .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--green); flex: none; }
 ol { margin: 0 0 6px; padding-left: 1.3em; font-size: var(--t-small); }
 ol li { margin: 0 0 8px; }
-button.link { margin: 12px 0 0; font-size: var(--t-small); }
+/* The card's own: page-wide, it took the beta bar's Report a bug 12 px
+   down and out of its line, 20 px tall (axe target-size, stale3). */
+.card button.link { margin: 12px 0 0; font-size: var(--t-small); }
 .card .say { min-height: 1.4em; margin: 12px 0 0; font-size: var(--t-small); color: var(--ink-soft); }
 .card .say.bad { color: var(--bad); }
 .hide { display: none; }

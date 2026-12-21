@@ -713,12 +713,18 @@ dialog.bases-dialog .actions { margin-top: 16px; }
 #groups .state p { margin: 0 0 var(--s-3); }
 #groups .state p:last-child { margin: 0; }
 /* What a card says of its entry, at its foot, level across a row: the
-   winner, your vote, your entry, its votes, and Vote, over the card's link
-   as the designer's name is. Your vote's card is edged in the accent. */
+   winner, your vote, your entry, its votes, and Vote, each over the card's
+   link as the social row's are (site.css .model .social > *). Your vote's
+   card is edged in the accent. The line itself lies under: over, it took
+   the lower half of the finger's box round Build it over it, 36 of 44
+   points on a phone (stale3, a11y); on a touch screen it stands 12 px
+   under, so that box ends clear of Vote. */
 .model .vote-line {
-	position: relative; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2);
+	display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2);
 	margin: auto 0 0; padding-top: var(--s-2);
 }
+.model .vote-line > * { position: relative; z-index: 1; }
+@media (pointer: coarse) { .model .go ~ .vote-line { padding-top: var(--s-3); } }
 .model .vote-line .badge .icon { width: 14px; height: 14px; }
 .model .vote-line .vote .icon { width: 16px; height: 16px; }
 .model .vote-line small.votes { color: var(--ink); font-size: var(--t-small); font-weight: 640; }

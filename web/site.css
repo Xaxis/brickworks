@@ -3398,7 +3398,8 @@ a.picture-gone { text-decoration: none; }
 	   model's title), a console section's way to more beside its head,
 	   "Choose what you hear of", an achievement's how, a callout's way on,
 	   a caption that is one link ("A build of" a model),
-	   the line under a row of cards (20 to 33 points). A stretched link (a
+	   the line under a row of cards (20 to 33 points), /download's "Other
+	   files and systems" under its button (32, stale3). A stretched link (a
 	   card's or a Talk row's title, its ::after the whole row) keeps its
 	   own, and a link inside a sentence is the sentence's: a box round it
 	   lay over the Save under its note (touchfit2). Weightless
@@ -3411,7 +3412,7 @@ a.picture-gone { text-decoration: none; }
 		.callout > p:last-child > a:only-child, .models ~ .note:last-child > a:only-child, .list-top > a, .card > a.more,
 		.post-title a, .shared-by a.who, .comment-head a, .composer-foot a, .log-head > a, a.keep-manage, .obj-empty a,
 		details.more-langs > summary, :is(td, dd) > a, .table th > a, .beta-bar > .beta-name,
-		.beta-bar .tester, .model .go > .cta) { position: relative; }
+		.beta-bar .tester, .model .go > .cta, #others > a) { position: relative; }
 	:where(a.pill, button.pill, summary.pill, label.pill, a.link, button.link:not(.sort), .model a.who, .crumbs a, .talk-crumbs a,
 		.feed-head > a, .section-head > a, .scroller-head > a, .talk-row .talk-row-meta a, .talk-row-reply,
 		.post-head .face, .post-who a.who, .person-row .face, .person-row .names a, .list-row > .row-face, .row-title a,
@@ -3419,7 +3420,7 @@ a.picture-gone { text-decoration: none; }
 		.callout > p:last-child > a:only-child, .models ~ .note:last-child > a:only-child, .list-top > a, .card > a.more,
 		.post-title a, .shared-by a.who, .comment-head a, .composer-foot a, .log-head > a, a.keep-manage, .obj-empty a,
 		details.more-langs > summary, :is(td, dd) > a, .table th > a, .beta-bar > .beta-name,
-		.beta-bar .tester, .model .go > .cta)::after, .table th .sort::before {
+		.beta-bar .tester, .model .go > .cta, #others > a)::after, .table th .sort::before {
 		content: ""; position: absolute; top: 50%; left: 50%; width: var(--control-h); min-width: 100%;
 		height: var(--control-h); min-height: 100%; transform: translate(-50%, -50%);
 	}

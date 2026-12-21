@@ -52,7 +52,9 @@ form label { display: block; font-size: var(--t-small); font-weight: 600; margin
 input { width: 100%; }
 .card .cta { width: 100%; margin-top: 14px; }
 .card .cta.ghost { margin-top: 9px; }
-button.link { margin: 12px 0 0; font-size: var(--t-small); }
+/* The card's own: page-wide, it took the beta bar's Report a bug 12 px
+   down and out of its line, as /review's did (stale3). */
+.card button.link { margin: 12px 0 0; font-size: var(--t-small); }
 /* Brickworks and the app asking, joined: over the one question. */
 .pair { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 0 0 18px; }
 .pair .tile {
