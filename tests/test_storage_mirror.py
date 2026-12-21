@@ -12,6 +12,15 @@ through and is not kept; a bucket that refuses is asked once, not once an
 object, and the copy or this checkout's build outputs answer instead; a name
 cannot reach outside the copy; each way a script opens a browser serves a kept
 object without the network; and no script opens a browser without browser.mjs.
+
+And the site's own immutable files the same way (sitemirror, 2026-12-21: 7.5
+GB of engine and build from Vercel in 12 hours of one train's checks): only
+our deployments' engine, build and hashed files are kept, only from a whole
+200 that says immutable; each is asked of the deployment once a run with its
+ETag and served decoded with its own headers; a 404, a cut-off answer, a
+mutable one or a Range is left to the browser; and the copy answers pages and
+the site's service worker in every browser but one whose line is held or
+that reads the site itself (realStore).
 """
 
 from __future__ import annotations
@@ -200,3 +209,186 @@ def test_every_way_a_script_opens_a_browser_reads_the_copy(tmp_path: Path) -> No
     said = node(BROWSERS, mirror=tmp_path / "mirror", timeout=240)
     for way in ("launch", "chromiumLaunch", "persistent"):
         assert said[way] == ["kept bytes", "cache", None], f"{way}: {said[way]}"
+
+
+SITE_OBJECTS = r"""
+import http from "node:http";
+import { brotliCompressSync } from "node:zlib";
+import { siteObject } from "./storage_mirror.mjs";
+
+// A deployment of ours as the copy names it, answered by a stand-in here.
+const AT = "https://brickworks-mirror-test-xaxis-projects.vercel.app";
+const IMMUTABLE = "public, max-age=31536000, immutable";
+const code = Buffer.from("the engine's script ".repeat(500));
+const asked = [];
+const deployment = http.createServer((request, response) => {
+  asked.push(`${request.url}${request.headers["if-none-match"] ? " if-none-match" : ""}`);
+  if (request.url === "/e/feedc0de/index.js") {
+    if (request.headers["if-none-match"] === '"one"') {
+      response.writeHead(304, { etag: '"one"' });
+      return response.end();
+    }
+    const body = brotliCompressSync(code);
+    response.writeHead(200, { "content-type": "application/javascript", "cache-control": IMMUTABLE, etag: '"one"',
+      "content-encoding": "br", "content-length": body.length, "cross-origin-embedder-policy": "require-corp",
+      "x-vercel-id": "pdx1::test", age: "5" });
+    return response.end(body);
+  }
+  // A build not uploaded yet: Vercel's 404 says immutable too.
+  if (request.url === "/b/abc1234/index.pck") {
+    response.writeHead(404, { "content-type": "text/html", "cache-control": IMMUTABLE });
+    return response.end("<h1>404</h1>");
+  }
+  // Cut off part way.
+  if (request.url === "/b/abc1234/index.code.bin") {
+    response.writeHead(200, { "content-type": "application/octet-stream", "cache-control": IMMUTABLE, "content-length": 1000 });
+    response.write("only a part");
+    return setTimeout(() => response.destroy(), 50);
+  }
+  response.writeHead(200, { "content-type": "text/css", "cache-control": "public, max-age=0, must-revalidate" });
+  return response.end("body {}");
+});
+await new Promise((ready) => deployment.listen(0, "127.0.0.1", ready));
+const base = `http://127.0.0.1:${deployment.address().port}`;
+const get = async (path, headers = {}) => {
+  const got = await siteObject(AT + path, headers, base + path);
+  return got && [got.status, got.headers["x-brickworks-mirror"], got.body.equals(code), got.headers["content-length"],
+    got.headers["content-type"], got.headers.etag, got.headers["cache-control"], got.headers["cross-origin-embedder-policy"],
+    got.headers["content-encoding"] || "", got.headers["x-vercel-id"] || "", got.headers.age || ""];
+};
+const said = {};
+said.first = await get("/e/feedc0de/index.js");
+said.again = await get("/e/feedc0de/index.js");
+if (process.argv[1] !== "again") {
+  said.missing = await get("/b/abc1234/index.pck");
+  said.cut = await get("/b/abc1234/index.code.bin");
+  said.mutable = await get("/site.0123456789.css");
+  said.ranged = await get("/e/feedc0de/index.wasm", { Range: "bytes=0-9" });
+}
+said.length = String(code.length);
+said.asked = asked;
+deployment.close();
+console.log(JSON.stringify(said));
+"""
+
+
+@pytest.mark.skipif(not PLAYWRIGHT.exists(), reason="no Playwright in tools/web/node_modules")
+def test_a_site_file_is_kept_whole_asked_once_a_run_and_served_decoded(tmp_path: Path) -> None:
+    mirror = tmp_path / "mirror"
+    said = node(SITE_OBJECTS, mirror=mirror)
+    served = [200, "site", True, said["length"], "application/javascript", '"one"',
+              "public, max-age=31536000, immutable", "require-corp", "", "", ""]
+    assert said["first"] == served, said["first"]
+    assert said["again"] == [200, "cache", *served[2:]], said["again"]
+    # A 404, a cut-off answer and a mutable one are the browser's to ask; a
+    # Range is never asked here at all.
+    assert said["missing"] is None and said["cut"] is None and said["mutable"] is None and said["ranged"] is None
+    assert said["asked"] == ["/e/feedc0de/index.js", "/b/abc1234/index.pck", "/b/abc1234/index.code.bin",
+                             "/site.0123456789.css"], said["asked"]
+    kept = sorted(p.relative_to(mirror).as_posix() for p in mirror.rglob("*") if p.is_file())
+    assert kept == ["_site/e/feedc0de/index.js"], kept
+    # Kept as sent (brotli), so much smaller than served.
+    assert (mirror / kept[0]).stat().st_size < int(said["length"]) / 10
+    # The next run asks the deployment once, with the ETag: a 304, and the copy.
+    again = node(SITE_OBJECTS, "again", mirror=mirror)
+    assert again["first"] == again["again"] == [200, "cache", *served[2:]], again
+    assert again["asked"] == ["/e/feedc0de/index.js if-none-match"], again["asked"]
+
+
+SITE_KEYS = r"""
+import { siteKey } from "./storage_mirror.mjs";
+const P = "https://brickworks-gfaywuuex-xaxis-projects.vercel.app";
+console.log(JSON.stringify(Object.fromEntries([
+  `${P}/e/c97ed592177b27bf/index.wasm`, `${P}/b/1d6fb01fc/index.pck`, `${P}/b/1d6fb01fc-dirty/index.code.bin`,
+  `${P}/site.4f4d559675.css`, `${P}/de/words.js?v=0123456789`, `${P}/model-viewer-4.4.0/model-viewer.min.js`,
+  `${P}/site.css`, `${P}/card.js`, `${P}/app`, `${P}/img/hero/one.webp`, `${P}/de/words.js`, `${P}/b/1d6fb01fc/index.pck?x=1`,
+  `http://brickworks-x.vercel.app/b/1/index.pck`, "https://brickworks-x.vercel.app.example.com/b/1/index.pck",
+  "https://other.vercel.app/b/1/index.pck", "https://brickworks.diy/b/1d6fb01fc/index.pck",
+  "https://www.brickworks.diy/e/c97ed592177b27bf/index.wasm",
+].map((address) => [address.replace(P, "P"), siteKey(address)]))));
+"""
+
+
+@pytest.mark.skipif(not PLAYWRIGHT.exists(), reason="no Playwright in tools/web/node_modules")
+def test_only_our_deployments_immutable_files_are_the_copys(tmp_path: Path) -> None:
+    said = node(SITE_KEYS, mirror=tmp_path / "mirror")
+    kept = {address: name for address, name in said.items() if name}
+    assert kept == {
+        "P/e/c97ed592177b27bf/index.wasm": "_site/e/c97ed592177b27bf/index.wasm",
+        "P/b/1d6fb01fc/index.pck": "_site/b/1d6fb01fc/index.pck",
+        "P/b/1d6fb01fc-dirty/index.code.bin": "_site/b/1d6fb01fc-dirty/index.code.bin",
+        "P/site.4f4d559675.css": "_site/site.4f4d559675.css",
+        "P/de/words.js?v=0123456789": "_site/de/words.js?v=0123456789",
+        "P/model-viewer-4.4.0/model-viewer.min.js": "_site/model-viewer-4.4.0/model-viewer.min.js",
+    }, kept
+    # The live site's only for a run that says --live (live_guard.mjs).
+    live = node(SITE_KEYS.replace('import { siteKey }', 'process.argv.push("--live");\nconst { siteKey } = await import("./storage_mirror.mjs");\n//'),
+                mirror=tmp_path / "mirror")
+    assert live["https://brickworks.diy/b/1d6fb01fc/index.pck"] == "_site/b/1d6fb01fc/index.pck", live
+
+
+SITE_BROWSERS = r"""
+import http from "node:http";
+import { brotliCompressSync } from "node:zlib";
+import { chromium } from "playwright";
+import { launch, oneResolverRule, SOFTWARE } from "./browser.mjs";
+import { pageRoute } from "./page_routes.mjs";
+import { siteObject } from "./storage_mirror.mjs";
+
+// Kept this run from a stand-in deployment, then asked for at a deployment's
+// address that no request reaches: the copy answers it.
+const AT = "https://brickworks-mirror-test-xaxis-projects.vercel.app";
+const FILE = "/e/feedc0de/index.js";
+const deployment = http.createServer((request, response) => {
+  response.writeHead(200, { "content-type": "application/javascript", "cache-control": "public, max-age=31536000, immutable",
+    "content-encoding": "br", etag: '"one"' });
+  response.end(brotliCompressSync(Buffer.from("kept engine")));
+});
+await new Promise((ready) => deployment.listen(0, "127.0.0.1", ready));
+await siteObject(AT + FILE, {}, `http://127.0.0.1:${deployment.address().port}${FILE}`);
+deployment.close();
+const NOWHERE = oneResolverRule([...SOFTWARE, "--host-resolver-rules=MAP brickworks-mirror-test-xaxis-projects.vercel.app ~NOTFOUND"]);
+const PAGE = { status: 200, headers: { "content-type": "text/html" }, body: "<p>page</p>" };
+const asked = (file) => fetch(file).then(async (r) => [await r.text(), r.headers.get("x-brickworks-mirror") || ""], () => ["failed", ""]);
+const said = {};
+
+// browser.mjs's launch, whose own routes hand the copy to Playwright's: a
+// page, the site's service worker's own fetch, and a page whose line is held.
+const shared = await launch({ signedOut: true, args: NOWHERE });
+const context = await shared.newContext();
+await context.route(`${AT}/`, (route) => route.fulfill({ contentType: "text/html", body: PAGE.body }));
+await context.route(`${AT}/sw.js`, (route) => route.fulfill({ contentType: "text/javascript", body: "self.onfetch = () => {};" }));
+const page = await context.newPage();
+await page.goto(`${AT}/`);
+said.launch = await page.evaluate(asked, FILE);
+const started = context.waitForEvent("serviceworker", { timeout: 30000 });
+await page.evaluate(() => navigator.serviceWorker.register("/sw.js"));
+said.serviceWorker = await (await started).evaluate(asked, FILE);
+const line = await context.newCDPSession(page);
+await line.send("Network.emulateNetworkConditions", { offline: false, latency: 40, downloadThroughput: 1e6, uploadThroughput: 1e6 });
+said.heldLine = await page.evaluate(asked, FILE);
+await shared.close();
+
+// chromium.launch's, answered by the browser's own session (page_routes.mjs),
+// and one that reads the site itself.
+for (const [way, realStore] of [["chromiumLaunch", false], ["realStore", true]]) {
+  const browser = await chromium.launch({ args: NOWHERE, realStore });
+  const own = await browser.newContext();
+  await pageRoute(own, [`${AT}/`], () => PAGE);
+  const tab = await own.newPage();
+  await tab.goto(`${AT}/`);
+  said[way] = await tab.evaluate(asked, FILE);
+  await browser.close();
+}
+console.log(JSON.stringify(said));
+"""
+
+
+@pytest.mark.skipif(not PLAYWRIGHT.exists(), reason="no Playwright in tools/web/node_modules")
+def test_every_browser_reads_the_sites_files_from_the_copy_but_a_held_line(tmp_path: Path) -> None:
+    said = node(SITE_BROWSERS, mirror=tmp_path / "mirror", timeout=240)
+    for way in ("launch", "serviceWorker", "chromiumLaunch"):
+        assert said[way] == ["kept engine", "cache"], f"{way}: {said[way]}"
+    # A held line, and a browser told to read the site itself, ask it: here
+    # an address that leads nowhere.
+    assert said["heldLine"] == said["realStore"] == ["failed", ""], said

@@ -22,16 +22,23 @@
 // x-brickworks-mirror (cache, bucket, local), and a run says how many of
 // each when it ends.
 //
+// And the site's own immutable files, the same way (sitemirror, 2026-12-21:
+// below, "The site's own files"): the studio's engine and build and the
+// hashed stylesheets, which every check's fresh profile downloaded from
+// Vercel again, 8.5 MB a studio.
+//
 //   BW_STORAGE_MIRROR=DIR   where the copy is ($XDG_CACHE_HOME/brickworks-storage)
-//   BW_STORAGE_MIRROR=off   no mirror: the bucket itself
+//   BW_STORAGE_MIRROR=off   no mirror: the bucket and the site themselves
 //   { realStore: true }     in chromium.launch or launchPersistentContext's
-//                           options: that browser reads the bucket itself
-//                           (load_check times a real first visit). WebKit's
-//                           launch is mirrored too; its persistent contexts
-//                           never are (phonetruth times first visits there)
+//                           options: that browser reads the bucket and the
+//                           site itself (load_check times a real first
+//                           visit). WebKit's launch is mirrored too; its
+//                           persistent contexts never are (phonetruth times
+//                           first visits there)
 //   { keepCache: true }     in launchPersistentContext's: its pages keep their
 //                           HTTP cache (page_routes.mjs), so a return reads
-//                           what the first visit kept (start_phases)
+//                           what the first visit kept (start_phases); the
+//                           site's files are its own there
 //
 //   node tools/web/storage_mirror.mjs serve [PORT]
 //     the same copy over HTTP for a headless probe: prints its URL, which
@@ -43,11 +50,14 @@
 import { chromium, webkit } from "playwright";
 import { pageRoute } from "./page_routes.mjs";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, readFileSync, renameSync, statSync, utimesSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import http from "node:http";
+import https from "node:https";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
+import { brotliDecompress, gunzip } from "node:zlib";
 
 const PUBLIC = "/storage/v1/object/public/parts/";
 const HERE = fileURLToPath(new URL("../../", import.meta.url));
@@ -231,11 +241,236 @@ async function routed({ url: asked, method }) {
   }
 }
 
-/// [context] reads the parts bucket from the mirror. Only the bucket's
-/// requests are stopped (page_routes.mjs): a Playwright route held every
-/// request of the page to the end of the task that asked for it.
+// -- The site's own files -------------------------------------------------------
+//
+// Every deployment of ours serves the studio's engine (/e/<hash of its
+// bytes>/), its build (/b/<commit>/), the hashed stylesheets, the words'
+// scripts by version and the 3D viewer by version `immutable` (deploy.sh),
+// and every check's fresh profile downloaded them again: 8.5 MB (brotli) a
+// studio, 7.5 GB from this machine in the 12 hours rel-m513's checks ran
+// (2026-12-20), which Vercel bills as a visitor's. So they are read through
+// a copy here too, keyed by path (and the words' ?v=), whichever deployment
+// (a preview, the live site) served them:
+// - kept only from a 200 that says immutable, and whole (its content-length
+//   and its brotli read to the end): a 404 says immutable too, and a build
+//   not uploaded yet answers one;
+// - kept as it was sent (brotli: a build is ~13 MB so, ~80 decoded) and
+//   served decoded, with its content-type, cache-control, etag and isolation
+//   headers and the decoded length. The browser never decodes a fulfilled
+//   answer (2026-12-21: 14 bytes of brotli came to the page as 14 bytes),
+//   and the studio's count adds the bytes it reads against the build's own
+//   sizes (GODOT_CONFIG.fileSizes, shell.html), so it adds up as before;
+// - asked of the deployment once a run with its ETag, which a 304 answers
+//   with no body, before it is served: a build's name is its commit, not its
+//   bytes, and deploy.sh names every deploy of a tree with changes
+//   "<commit>-dirty", so a check of a change is never served an earlier
+//   deploy's code;
+// - anything else (another answer, a Range, a deployment out of reach) is
+//   left to the browser, which asks as it would have.
+// Never for a context whose line is held (Network.emulateNetworkConditions,
+// setOffline): a fulfilled answer skips Chromium's throttling, and
+// phonewarn's first visit on Fast 4G times the engine coming. Never for one
+// that keeps its HTTP cache (keepCache). Never the live site unless the run
+// says --live (live_guard.mjs, whose LIVE is read here as it is, not
+// imported: relay_server imports this, and the guard would wrap its fetch).
+// Copies not read for a fortnight are let go when a new one is kept.
+const SITE = "_site";
+const SITE_HOST = /^(?:(?:www\.)?brickworks\.diy|brickworks-[a-z0-9-]+\.vercel\.app)$/;
+const PREVIEW_HOST = /^brickworks-[a-z0-9-]+\.vercel\.app$/;
+const LIVE_HOST = /^(?:[^.]+\.)*brickworks\.diy$/;
+const LIVE_RUN = process.argv.includes("--live");
+// deploy.sh's immutable routes: the engine and the build, the stylesheets by
+// hash, the words by version (?v=, below) and the 3D viewer by version.
+const IMMUTABLE = /^\/(?:[be]\/[^/]+\/.+|(?:site|directory)\.[0-9a-f]{10}\.css|[a-z]{2}\/words\.js|model-viewer-[0-9.]+\/.+)$/;
+const SITE_PATTERNS = ["https://brickworks.diy", "https://www.brickworks.diy", "https://brickworks-*.vercel.app"]
+  .flatMap((origin) => ["/b/*", "/e/*", "/*.css", "/*/words.js?v=*", "/model-viewer-*"].map((path) => origin + path));
+// Of the deployment's answer, what is said again with the copy: not its
+// length or encoding (served decoded), nor what is the answer's own.
+const SITE_DROPPED = new Set(["age", "date", "server", "connection", "keep-alive", "transfer-encoding", "content-length",
+  "content-encoding", "content-disposition", "accept-ranges", "vary", "set-cookie", "strict-transport-security"]);
+const FORTNIGHT = 14 * 24 * 60 * MINUTE;
+// Set on a context once its line is held: its pages read the site themselves.
+const OWN_LINE = Symbol.for("brickworks.siteMirror.ownLine");
+
+const siteTally = { cache: [0, 0], site: [0, 0], passed: [0, 0] };
+let siteAsks = 0;
+let siteUnchanged = 0;
+const siteAsking = new Map();
+// Each copy a deployment has said is its own this run, by its origin and
+// name: two deployments' "<sha>-dirty" builds are one name.
+const siteVouched = new Set();
+let pruned = false;
+
+/// The copy's name for [address], or null for one not ours to keep.
+export function siteKey(address) {
+  let url;
+  try {
+    url = new URL(address);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== "https:" || !SITE_HOST.test(url.hostname) || (LIVE_HOST.test(url.hostname) && !LIVE_RUN)) return null;
+  if (!IMMUTABLE.test(url.pathname)) return null;
+  const words = url.pathname.endsWith("/words.js");
+  if (words ? !/^\?v=[0-9a-f]{10}$/.test(url.search) : url.search) return null;
+  return nameOf(`${SITE}${url.pathname}${url.search}`);
+}
+
+function keptSite(name) {
+  const file = join(MIRROR, name);
+  try {
+    const whole = readFileSync(file);
+    const cut = whole.indexOf(10);
+    return { head: JSON.parse(whole.subarray(0, cut).toString()), body: whole.subarray(cut + 1), file };
+  } catch {
+    return null;
+  }
+}
+
+// Off this thread (a wasm is 26 MB decoded): under Playwright's routes every
+// request of the page waits on it to be let go.
+const unbrotli = promisify(brotliDecompress);
+const ungzip = promisify(gunzip);
+async function decoded(encoding, body) {
+  if (encoding === "br") return unbrotli(body);
+  if (encoding === "gzip") return ungzip(body);
+  if (!encoding || encoding === "identity") return body;
+  throw new Error(`no decoder for ${encoding}`);
+}
+
+function siteAnswer(from, head, sent, body) {
+  siteTally[from][0] += 1;
+  siteTally[from][1] += sent.length;
+  return { status: 200, body,
+    headers: { ...head.headers, "content-length": String(body.length), "x-brickworks-mirror": from } };
+}
+
+// The deployment's answer to [url] ({ status, headers, body } as sent), or
+// null when it could not be had whole.
+function askSite(url, given, etag) {
+  const headers = { "accept-encoding": "br, gzip", "user-agent": "brickworks-check-mirror" };
+  const key = Object.entries(given || {}).find(([name]) => name.toLowerCase() === "x-vercel-protection-bypass")?.[1]
+    || (PREVIEW_HOST.test(url.hostname) ? process.env.BW_BYPASS : "");
+  if (key) headers["x-vercel-protection-bypass"] = key;
+  if (etag) headers["if-none-match"] = etag;
+  siteAsks += 1;
+  return new Promise((resolve) => {
+    const asked = (url.protocol === "https:" ? https : http).get(url, { headers, timeout: 5 * MINUTE }, (answer) => {
+      const chunks = [];
+      answer.on("data", (chunk) => chunks.push(chunk));
+      answer.on("end", () => {
+        const body = Buffer.concat(chunks);
+        const length = answer.headers["content-length"];
+        resolve(answer.complete && (length === undefined || Number(length) === body.length)
+          ? { status: answer.statusCode, headers: answer.headers, body } : null);
+      });
+      // Cut off: no end, or an error first. After an end, nothing.
+      answer.on("error", () => resolve(null));
+      answer.on("close", () => resolve(null));
+    });
+    asked.on("timeout", () => asked.destroy(new Error("timed out")));
+    asked.on("error", () => resolve(null));
+  });
+}
+
+// Copies not read for a fortnight (a read touches its file), once a run.
+function letGo(dir, before) {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      letGo(path, before);
+      if (!readdirSync(path).length) rmSync(path, { recursive: true, force: true });
+    } else if (statSync(path).mtimeMs < before) {
+      rmSync(path, { force: true });
+    }
+  }
+}
+
+async function siteFetched(name, whose, url, given) {
+  const have = keptSite(name);
+  if (have && siteVouched.has(whose)) {
+    utimesSync(have.file, new Date(), new Date());
+    return siteAnswer("cache", have.head, have.body, await decoded(have.head.encoding, have.body));
+  }
+  const got = await askSite(url, given, have?.head.headers.etag);
+  if (got?.status === 304 && have) {
+    siteUnchanged += 1;
+    siteVouched.add(whose);
+    utimesSync(have.file, new Date(), new Date());
+    return siteAnswer("cache", have.head, have.body, await decoded(have.head.encoding, have.body));
+  }
+  if (got?.status !== 200 || !/\bimmutable\b/.test(got.headers["cache-control"] || "")) {
+    if (got) siteTally.passed[0] += 1;
+    return null;
+  }
+  const encoding = got.headers["content-encoding"] || "";
+  // Read through to its end before it is kept: a cut-off brotli is refused.
+  const body = await decoded(encoding, got.body);
+  const head = { encoding, headers: Object.fromEntries(Object.entries(got.headers)
+    .filter(([header]) => !SITE_DROPPED.has(header) && !header.startsWith("x-vercel-"))) };
+  try {
+    if (!pruned) {
+      pruned = true;
+      letGo(join(MIRROR, SITE), Date.now() - FORTNIGHT);
+    }
+  } catch { /* nothing kept yet */ }
+  try {
+    keep(name, head, got.body);
+  } catch (trouble) {
+    if (!complained) console.log(`  (storage mirror: could not keep ${name}: ${trouble.message})`);
+    complained = true;
+  }
+  siteVouched.add(whose);
+  return siteAnswer("site", head, got.body, body);
+}
+
+/// The site's file at [address] as the copy serves it ({ status, headers,
+/// body }, decoded), or null for the browser to ask itself. [from]: where to
+/// fetch it, when not from [address] itself (a stand-in deployment).
+export function siteObject(address, given = {}, from = address) {
+  const name = siteKey(address);
+  if (!name || Object.keys(given).some((header) => header.toLowerCase() === "range")) return Promise.resolve(null);
+  const whose = `${new URL(address).origin} ${name}`;
+  if (!siteAsking.has(whose)) {
+    siteAsking.set(whose, siteFetched(name, whose, new URL(from), given).catch(() => null)
+      .finally(() => siteAsking.delete(whose)));
+  }
+  return siteAsking.get(whose);
+}
+
+// A context's line held by its own CDP session or setOffline: from then on
+// its pages ask the site themselves.
+function minded(context) {
+  const session = context.newCDPSession.bind(context);
+  context.newCDPSession = async (...how) => {
+    const made = await session(...how);
+    const send = made.send.bind(made);
+    made.send = (method, params = {}) => {
+      if (String(method).startsWith("Network.emulateNetworkConditions") && (params.offline || params.latency > 0
+        || params.downloadThroughput > 0 || params.uploadThroughput > 0 || params.matchedNetworkConditions)) {
+        context[OWN_LINE] = true;
+      }
+      return send(method, params);
+    };
+    return made;
+  };
+  const offline = context.setOffline.bind(context);
+  context.setOffline = (yes) => {
+    if (yes) context[OWN_LINE] = true;
+    return offline(yes);
+  };
+}
+
+/// [context] reads the parts bucket, and the site's immutable files, from
+/// the mirror. Only their requests are stopped (page_routes.mjs): a
+/// Playwright route held every request of the page to the end of the task
+/// that asked for it.
 export async function mirrored(context, { keepCache = false } = {}) {
-  return pageRoute(context, [`https://*.supabase.co${PUBLIC}*`], routed, { keepCache });
+  await pageRoute(context, [`https://*.supabase.co${PUBLIC}*`], routed, { keepCache });
+  if (keepCache) return context;
+  minded(context);
+  return pageRoute(context, SITE_PATTERNS, ({ method, url, headers }) => (method !== "GET" || context[OWN_LINE] ? null
+    : siteObject(url, headers)));
 }
 
 // Every browser this process starts, whichever script starts it.
@@ -265,6 +500,13 @@ if (MIRROR && !chromium[DONE]) {
     if (said.length) {
       console.log(`  (storage mirror: ${said.join(", ")}; the bucket asked ${asks} time(s)`
         + `${bucketDown.why ? `, last refusing with ${bucketDown.why}` : ""})`);
+    }
+    // The site's: bytes as sent (brotli), what Vercel would have sent.
+    const site = Object.entries(siteTally).filter(([, [n]]) => n)
+      .map(([from, [n, bytes]]) => `${n} ${from}${from === "passed" ? "" : ` (${(bytes / 1e6).toFixed(1)} MB)`}`);
+    if (site.length) {
+      console.log(`  (storage mirror, the site's files: ${site.join(", ")}; the deployment asked ${siteAsks} time(s),`
+        + ` ${siteUnchanged} unchanged)`);
     }
   });
 }

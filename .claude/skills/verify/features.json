@@ -4920,6 +4920,7 @@
         "tests/test_loop.py",
         "tests/test_partpins.py",
         "tests/test_release_train.py",
+        "tests/test_storage_mirror.py",
         "tests/test_trademarks.py"
       ]
     },
@@ -12827,6 +12828,7 @@
         "tests/test_pagecache.py",
         "tests/test_partpins.py",
         "tests/test_release_train.py",
+        "tests/test_storage_mirror.py",
         "tests/test_strip_comments.py"
       ]
     },
@@ -13301,6 +13303,7 @@
         "tests/test_pagecache.py",
         "tests/test_partpins.py",
         "tests/test_release_train.py",
+        "tests/test_storage_mirror.py",
         "tests/test_trademarks.py"
       ]
     },
