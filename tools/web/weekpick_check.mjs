@@ -101,6 +101,10 @@ async function galleryFront(page, at) {
 /// and idle (its posts asked again), and its first build.
 async function homeFirst(page, at, picked = true) {
   await page.goto(`${at}/`, { waitUntil: "domcontentloaded", timeout: 120000 });
+  // Once the feed is told what is so now (web/landing.js data-feed-live): a deployment's page is served with
+  // its deploy's posts, the pick of that day marked from the first byte, and read then it was that day's
+  // pick, whatever the page went on to say (sitebugs, 2026-12-21).
+  await until(page, () => document.documentElement.dataset.feedLive, null, 90000);
   if (picked) await until(page, () => document.querySelector("article.post.build[data-pick]"), null, 90000);
   else {
     await until(page, () => document.querySelector("article.post.build"), null, 90000);
