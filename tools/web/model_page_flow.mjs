@@ -132,7 +132,7 @@
 //  20. A set's page offers its parts, the studio, buying them and its
 //      building instructions (sitefixB; sitewalk #1: a set LDraw has no
 //      model of, most of the 21,300, had no way to its instructions), for
-//      one set with an LDraw model (6080-1) and one without (21325-1), at
+//      one set with an LDraw model (6080-1) and one without (21336-1), at
 //      each width and theme and in German: the Parts tab, Build it and our
 //      Step by step in 3D (the model's) or Open its parts in the studio (none),
 //      Add to a BrickLink wanted list, and one Building instructions line
@@ -347,8 +347,11 @@ async function lotPictures(page, label, how) {
       covered += 1;
       const px = [data[i], data[i + 1], data[i + 2]];
       shades.add(Math.round((0.2126 * px[0] + 0.7152 * px[1] + 0.0722 * px[2]) / 12));
-      // The colour lit or shaded: the nearest of it, a half to six fifths as bright.
-      const k = Math.min(Math.max(px.reduce((a, c, n) => a + c * ink[n], 0) / inkSq, 0.5), 1.2);
+      // The colour lit or shaded: the nearest of it, a half to eight fifths as bright. A dark colour's face
+      // towards the key is lit 1.56x (web/part-pictures.js FRAGMENT: 1.043 + 0.704 x 0.669 + 0.19 x 0.242),
+      // so six fifths left a dark grey tile's top out: 3069b 24% its colour, drawn right (stale3; sitebugs
+      // looked, bench/results/sitebugs-2026-12-21/lots: k50 1.48, k90 1.57).
+      const k = Math.min(Math.max(px.reduce((a, c, n) => a + c * ink[n], 0) / inkSq, 0.5), 1.6);
       if (Math.hypot(...px.map((c, n) => c - k * ink[n])) < 48) near += 1;
     }
     return { ...row, covered: covered / (canvas.width * canvas.height), shades: shades.size, near: covered ? near / covered : 0 };
@@ -1524,7 +1527,8 @@ try {
   }
 
   // 20. A set's page: its parts, the studio, buying them, its instructions.
-  const SETS = [{ set: "6080-1", lego: "6080", model: true }, { set: "21325-1", lego: "21325", model: false }];
+  // One with no model: 21325-1 has had LDraw's since 12-2026 (stale3), so it offered no Open its parts.
+  const SETS = [{ set: "6080-1", lego: "6080", model: true }, { set: "21336-1", lego: "21336", model: false }];
   const runs = [...widths.flatMap((width) => themes.map((theme) => [width, theme, "en"])), [390, themes[0], "de"]];
   for (const one of SETS) {
     for (const [width, theme, lang] of runs) {
