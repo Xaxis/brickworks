@@ -258,7 +258,8 @@ async function walk(width, way) {
   try {
     await page.goto(`${site}/m/${id}`, { waitUntil: "load", timeout: 120000 });
     await shot(page, "model-page");
-    const open = page.locator(`a.cta[href*="/app?copy=${id}"]`).first();
+    // Its address is in data-app until a person points at it (crawlcut, web/theme.js).
+    const open = page.locator(`a.cta:is([href*="/app?copy=${id}"],[data-app*="/app?copy=${id}"])`).first();
     const t0 = Date.now();
     if (way === "site") {
       // Pressed on the page, signed out: straight to the studio with the

@@ -227,7 +227,7 @@ console.log(JSON.stringify({ page, none: none.status, junk: junk.status }));""")
     assert "credit Roland Dahl and Evert-Jan Boer, who modelled it for" in html
     assert 'href="https://creativecommons.org/licenses/by/2.0/" rel="license"' in html
     # The app opens it as its Library does, and its picture is the way in.
-    assert html.count('href="/app?new=1&amp;library=omr-10179-1"') == 2
+    assert html.count('href="/app" rel="nofollow" data-app="/app?new=1&amp;library=omr-10179-1"') == 2
     assert 'src="/library/omr-10179-1.cutout.webp"' in html
     assert 'content="https://brickworks.test/library/omr-10179-1.cover.webp"' in html
     assert '<li class="pill" data-steps="6">6 steps, laid out by its modeller</li>' in html

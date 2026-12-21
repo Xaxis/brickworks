@@ -2337,6 +2337,20 @@ plan with Claude as the client.
   frame's) through `web/card.js` `appAt`, which asks `brickworksLang.app()`
   for the same language; `tools/site_lang.py --check` (`unapped`) fails a
   script under `web/` that writes `/app` by hand (sitefix325, 2026-11-23).
+  A studio link with the page's own query (`?view=<id>`, `?copy=<id>`,
+  `?new=1&parts=<set>`, `?new=1&library=<id>`, steps, asks, cards, the
+  feed) is served as `href="/app"` (or `?lang=xx`) `rel="nofollow"` with the
+  whole address in `data-app` (`web/card.js` `studioAttrs`/`toStudio`, read
+  with `studioOf`; the server's pages through `api/_directory.js`), and
+  theme.js makes it the href on a press, focus, key or click, never a hover
+  (a crawler's headless Chrome fires a trusted pointerover at 0,0 on load).
+  Crawlers took ~20,600 studios in 6 hours from these links (crawlcut,
+  2026-12-20); `web/robots.txt` disallows `/app` and `/e/`. Check:
+  `tests/test_sets.py`, `test_model_page.py` and `test_home_shelf.py` (no
+  `href="/app?` with a query), and
+  `bench/results/crawlcut-2026-12-20/links_check.mjs` against a relay (set,
+  model, steps and embed pages, served and in a browser: focus, right click,
+  click, Enter and a tap open the studio at the whole address, en and de).
   A copy's link to a page the server makes in each language (`SERVED`: /u/,
   /m/, /c/, /library/, /talk, /village) opens its copy; `--check` (`unserved`)
   fails when `tools/deploy.sh` serves a `/($langs)/<where>` from the API that

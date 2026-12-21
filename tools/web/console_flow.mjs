@@ -110,12 +110,18 @@ async function rpc(name, body) {
   return reply.json();
 }
 
-// The beta as this deployment says it, and as brickworks.diy does: beta_spots
-// is kept by the CDN a minute (fresh= asks past it), op=beta never; each
-// instance keeps a switch it read SECONDS (api/_settings.js), so a switch is
-// heard everywhere SECONDS after it was flipped.
+// The beta as this deployment says it: beta_spots is kept by the CDN a minute
+// (fresh= asks past it), op=beta never; each instance keeps a switch it read
+// SECONDS (api/_settings.js), so a switch is heard everywhere SECONDS after it
+// was flipped.
 const spots = (origin) => api("/api/plans?op=beta_spots", { origin }).then((r) => r.json?.beta ?? null);
 const heard = (origin) => api("/api/plans?op=beta", { origin }).then((r) => r.json?.beta ?? null);
+// brickworks.diy's switch, as its row in the database: a flip here must never
+// write it. This once asked brickworks.diy itself, which the live guard
+// refuses in a run without --live (2026-12-12), and console failed every
+// train on that refusal alone.
+const liveSwitch = () => rpc("site_setting", { p_name: "beta", p_scope: "live" })
+  .then((row) => (row ? `${row.value} (set ${row.set_at})` : "never set"));
 const follows = async (mode) => {
   await wait(16000);
   for (let at = Date.now(); Date.now() - at < 60000; await wait(3000)) {
@@ -426,7 +432,7 @@ try {
   // --- 7. The switch ---------------------------------------------------------------
   console.log("7. The beta's switch, on this deployment alone");
   await page.click('a[data-tab-link="applications"]');
-  const liveBefore = [await spots("https://brickworks.diy"), await heard("https://brickworks.diy")].join("/");
+  const liveBefore = await liveSwitch();
   // Run against brickworks.diy itself (a train's stale check, or by hand), "this deployment" is the live site:
   // Off would close the beta to real people until Open. It flipped it there once, 2026-11-18.
   if (onLive) {
@@ -439,8 +445,8 @@ try {
     check("Off: the console says so", await until(page, () => /The beta is off here/.test(document.getElementById("beta-switch-note").textContent)
       && document.getElementById("beta-mode").textContent === "off"));
     check("...this deployment's beta_spots and op=beta follow: off", await follows("off"));
-    const live = [await spots("https://brickworks.diy"), await heard("https://brickworks.diy")].join("/");
-    check(`...brickworks.diy's as it was: ${live}, before ${liveBefore}`, live === liveBefore);
+    const live = await liveSwitch();
+    check(`...brickworks.diy's switch as it was: ${live}, before ${liveBefore}`, live === liveBefore);
     {
       // Signed out, /beta hears the beta from beta_spots, which the CDN
       // keeps a minute and then answers once more as it was while it asks

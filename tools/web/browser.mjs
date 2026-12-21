@@ -489,7 +489,9 @@ export async function askApp(page, what, { seconds = 10, tellings = 20, quiet = 
 /// for an app it never opens (play, share_steps, 2026-10-31). False on a page
 /// with no such picture (the local relay's).
 export async function appFromModelPage(page, { finger = false, ms = 180000 } = {}) {
-  const picture = await page.$('.model-page a.picture[href^="/app?view="]').catch(() => null);
+  // Its address waits in data-app until a person points at it (crawlcut,
+  // web/theme.js), in the href after.
+  const picture = await page.$('.model-page a.picture:is([href^="/app?view="],[data-app^="/app?view="])').catch(() => null);
   if (!picture) return false;
   await (finger ? picture.tap() : picture.click());
   const app = await page.waitForSelector(".view3d-app:not([hidden]), .view3d-said a.cta", { state: "visible", timeout: ms });

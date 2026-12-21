@@ -208,8 +208,10 @@ try {
         licence: document.querySelector(".licence")?.textContent.replace(/\s+/g, " ").trim(),
         deed: document.querySelector('.licence a[rel="license"]')?.getAttribute("href"),
         pills: [...document.querySelectorAll(".facts .pill")].map((one) => one.textContent.trim()),
-        viewer: document.querySelector(".model-page a.picture")?.getAttribute("href"),
-        open: [...document.querySelectorAll(".side .actions a")].find((one) => one.textContent.trim() === "Open in the studio")?.getAttribute("href"),
+        // A studio link's address is in data-app until a person points at it (crawlcut, web/theme.js).
+        viewer: ((a) => a?.dataset.app || a?.getAttribute("href"))(document.querySelector(".model-page a.picture")),
+        open: ((a) => a?.dataset.app || a?.getAttribute("href"))(
+          [...document.querySelectorAll(".side .actions a")].find((one) => one.textContent.trim() === "Open in the studio")),
         crumbs: document.querySelector(".crumbs")?.textContent.replace(/\s+/g, " ").trim(),
         next: document.querySelectorAll("#similar .model").length,
       }));

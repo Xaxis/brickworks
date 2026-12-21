@@ -747,7 +747,9 @@ async function modelSaid(browser, code, width, at) {
       const short = cuts.filter((text) => !english.has(text));
       check(!short.length, `${where}: nothing cut short${short.length ? `: ${short.length}, "${short.slice(0, 3).join('", "')}"` : ""}`);
     }
-    const apps = await tab.evaluate(() => [...document.querySelectorAll("a[href]")].map((a) => new URL(a.href))
+    // A studio link with a page's own query keeps it in data-app until a
+    // person points at it (crawlcut, web/theme.js): that is where it goes.
+    const apps = await tab.evaluate(() => [...document.querySelectorAll("a[href]")].map((a) => new URL(a.dataset.app || a.href, location.href))
       .filter((url) => url.pathname === "/app").map((url) => url.searchParams.get("lang")));
     const wrong = apps.filter((asked) => asked !== (code === "en" ? null : code));
     check(apps.length >= 2 && !wrong.length, `${where}: ${apps.length} links into the app${code === "en" ? " ask no language" : ` say lang=${code}`}${wrong.length ? `, ${wrong.length} not: ${wrong[0]}` : ""}`);
@@ -926,8 +928,9 @@ async function onePage(browser, code, one, width) {
       const short = cuts.filter((text) => !english.has(text));
       check(!short.length, `${where}: nothing cut short${short.length ? `: ${short.length}, "${short.slice(0, 3).join('", "')}"` : ""}`);
     }
-    // Every way into the app in the language.
-    const apps = await tab.evaluate(() => [...document.querySelectorAll("a[href]")].map((a) => new URL(a.href))
+    // Every way into the app in the language: where a studio link goes is in
+    // data-app until a person points at it (crawlcut, web/theme.js).
+    const apps = await tab.evaluate(() => [...document.querySelectorAll("a[href]")].map((a) => new URL(a.dataset.app || a.href, location.href))
       .filter((url) => url.pathname === "/app").map((url) => url.searchParams.get("lang")));
     const wrong = apps.filter((lang) => lang !== (code === "en" ? null : code));
     check(apps.length >= 3 && !wrong.length, `${where}: ${apps.length} links into the app${code === "en" ? " ask no language" : ` say lang=${code}`}${wrong.length ? `, ${wrong.length} not: ${wrong[0]}` : ""}`);
@@ -1113,7 +1116,10 @@ async function choosing(browser) {
     await tab.reload({ waitUntil: "load" });
     check(new URL(tab.url()).pathname === "/" && await tab.evaluate(() => document.documentElement.lang) === "en",
       "and / stays English on a reload, though the browser asks for German");
-    const langs = await tab.evaluate(() => [...document.querySelectorAll('a[href^="/app"]')].map((a) => new URL(a.href).searchParams.get("lang")));
+    // A feed post's studio link goes where its data-app says until a person
+    // points at it (crawlcut, web/theme.js).
+    const langs = await tab.evaluate(() => [...document.querySelectorAll('a[href^="/app"]')]
+      .map((a) => new URL(a.dataset.app || a.href, location.href).searchParams.get("lang")));
     check(langs.length >= 3 && langs.every((lang) => lang === "en"), `and its ${langs.length} links into the app say lang=en`);
     await tab.goto(`${base}/download`, { waitUntil: "load" });
     check(new URL(tab.url()).pathname === "/download", "and /download stays English too");
@@ -1523,7 +1529,8 @@ async function embedSaid(browser, code, width, at) {
     const said = await tab.evaluate(() => ({
       lang: document.documentElement.lang,
       opens: [...document.querySelectorAll(".embed-bar a.words[href]")].map((a) => new URL(a.href).pathname),
-      app: [...document.querySelectorAll(".embed a.picture[href], .embed-bar a.cta[href]")].map((a) => new URL(a.href)),
+      // Where each goes is in data-app until a person points at it (crawlcut, web/theme.js).
+      app: [...document.querySelectorAll(".embed a.picture[href], .embed-bar a.cta[href]")].map((a) => new URL(a.dataset.app || a.href, location.href)),
       view: document.querySelector(".embed a.picture .go")?.textContent.trim() || "",
     }));
     check(reply?.status() === 200 && said.lang === code && said.opens.length && said.opens.every((to) => to === `${lang}${at}`)

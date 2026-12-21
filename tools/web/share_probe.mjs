@@ -294,12 +294,17 @@ async function main() {
     "it says the part count and who made it");
   // loop2 (rel-m460): the page's one yellow act is Make your own version (a
   // copy of their own in the studio, /app?copy=<id>); Build it stays beside it,
-  // quieter (cta ghost), to the step player.
-  check(r.text.includes(`<a class="cta" href="/app?copy=${id}" data-open-copy `) && r.text.includes(">Make your own version</a>")
-    && r.text.includes(`<a class="cta ghost" href="/app?view=${id}&amp;build" `) && r.text.includes(">Build it</a>")
-    && new RegExp(`<a class="picture"[^>]* href="/app\\?view=${id}"`).test(r.text)
+  // quieter (cta ghost), to the step player. Each carries where it goes in
+  // data-app, its href the studio's bare address and nofollow, so a crawler
+  // never opens a studio from the page (crawlcut: ~20,600 in 6 hours, 8.5 MB
+  // each); web/theme.js makes data-app the href once a person points at it.
+  check(r.text.includes(`<a class="cta" href="/app" rel="nofollow" data-app="/app?copy=${id}" data-open-copy `)
+    && r.text.includes(">Make your own version</a>")
+    && r.text.includes(`<a class="cta ghost" href="/app" rel="nofollow" data-app="/app?view=${id}&amp;build" `) && r.text.includes(">Build it</a>")
+    && new RegExp(`<a class="picture"[^>]* href="/app" rel="nofollow" data-app="/app\\?view=${id}"`).test(r.text)
+    && !/href="\/app\?(?:[^"]*&amp;)?(?:view|copy|new|library|parts)=/.test(r.text)
     && r.text.includes('<script src="/share-page.js"') && r.text.includes(`data-viewer="/app?view=${id}"`),
-  "a person makes their own version (/app?copy=<id>), goes on to the step player with Build it (/app?view=<id>&build), and to the viewer with its picture");
+  "a person makes their own version (/app?copy=<id>), goes on to the step player with Build it (/app?view=<id>&build), and to the viewer with its picture; no href a crawler follows opens the studio on a model");
   check(/frame-ancestors 'none'/.test(r.headers.get("content-security-policy") || ""), "the page is not frameable");
 
   r = await call(`/m/${id}.png`);
@@ -314,13 +319,16 @@ async function main() {
     `the card for an iframe: 200, opening the link in a tab (${r.status})`);
   // Since rel-m222 the card is a 3D view itself (social375): its picture
   // turns in place from data-scene, and View in 3D is the picture's own
-  // link; one <base target="_blank"> sends every link to a tab.
+  // link; one <base target="_blank"> sends every link to a tab. Where each
+  // goes is in data-app, its href the studio's bare address, nofollow
+  // (crawlcut), as on the model's page.
   check(r.text.includes('<base target="_blank">')
-    && /<a class="cta small" href="([^"]+)"[^>]*>Build it</.test(r.text)
-    && r.text.match(/<a class="cta small" href="([^"]+)"/)[1] === `${base}/app?view=${id}&amp;build`
-    && r.text.includes(`<a class="picture" href="${base}/app?view=${id}"`)
+    && /<a class="cta small" href="\/app" rel="nofollow noopener" data-app="([^"]+)"[^>]*>Build it</.test(r.text)
+    && r.text.match(/<a class="cta small" href="\/app" rel="nofollow noopener" data-app="([^"]+)"/)[1] === `${base}/app?view=${id}&amp;build`
+    && r.text.includes(`<a class="picture" href="/app" rel="nofollow noopener" data-app="${base}/app?view=${id}"`)
+    && !/href="[^"]*\/app\?(?:[^"]*&amp;)?(?:view|copy|new|library|parts)=/.test(r.text)
     && r.text.includes(`data-scene="/m/${id}/scene.json"`),
-    "its button is Build it, the guided build at step 1, and View in 3D the viewer, each in a tab");
+    "its button is Build it, the guided build at step 1, and View in 3D the viewer, each in a tab, neither an href a crawler follows");
   check(/frame-ancestors \*/.test(r.headers.get("content-security-policy") || ""), "the card may be framed anywhere");
 
   // --- Refusals at the edge

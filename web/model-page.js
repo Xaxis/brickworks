@@ -37,7 +37,7 @@ import { blockPerson } from "/block.js";
 import { ask, assistantOn, avatarHtml } from "/kit.js";
 import { makeComposer, wireComposer } from "/composer.js";
 import { HOWS, basedHtml, brokenSaid, counted, langAt, mentionPieces, number, photoSrc, pinPart, pinSaid, rulesSaid, say, setPhoto,
-  shareSaid, sharpPhotos, themeSaid, told } from "/card.js";
+  shareSaid, sharpPhotos, studioOf, themeSaid, toStudio, told } from "/card.js";
 import { shareOf } from "/owned.js";
 import { copy, openShare, saidAct, sheetWords, wireShare } from "/share-sheet.js";
 import { wireBuy } from "/buy-parts.js";
@@ -327,7 +327,7 @@ for (const own of document.querySelectorAll(".model-page .actions a[data-open-co
     // And the model's name as this page says it, to the studio's wait in this tab (src/boot/shell.html), which
     // names their copy at once. It waited for the link's answer, which on a slow line came seconds after the
     // wait, so it said only "Making your own version…" for them (polishC; uxaudit11 #9).
-    const copying = new URL(own.href, location.href).searchParams.get("copy") || "";
+    const copying = new URL(studioOf(own), location.href).searchParams.get("copy") || "";
     const name = document.querySelector(".model-page h1")?.textContent.trim() || "";
     if (/^[A-Za-z0-9]{10}$/.test(copying) && name) {
       try { sessionStorage.setItem("brickworks.copying", JSON.stringify([copying, name.slice(0, 120)])); } catch { /* the answer names it */ }
@@ -1749,7 +1749,7 @@ function startComments(section) {
       const pill = document.createElement("a");
       pill.className = "pill step";
       const here = one.on_step !== null && one.on_step !== undefined;
-      pill.href = here ? viewerAt(version, one.on_step) : viewerAt(one.version, one.step);
+      toStudio(pill, here ? viewerAt(version, one.on_step) : viewerAt(one.version, one.step));
       pill.textContent = here ? say("Step {n}", { n: one.on_step }) : say("Step {n} of version {version}", { n: one.step, version: one.version });
       pill.title = say("Open it at this step: said {where}", { where: whereSaid(one) });
       head.append(" ", pill);

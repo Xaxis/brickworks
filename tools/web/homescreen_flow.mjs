@@ -1040,11 +1040,14 @@ async function lookAt() {
         // 2026-11-24, 768 and 1280 dark: Notifications []).
         await until(page, () => document.documentElement.dataset.settings === "ready", "Settings drawn", 45);
         await page.evaluate(() => document.getElementById("email-part").scrollIntoView());
-        const parts = await page.evaluate(() => ({ h2: document.querySelector("#email-part h2")?.textContent,
-          h3: [...document.querySelectorAll("#email-part h3")].filter((one) => !one.closest("[hidden]")).map((one) => one.textContent),
-          toc: [...document.querySelectorAll("a[href='#email-part']")].map((one) => one.textContent.trim()) }));
-        check(`${width} ${theme}: Settings › ${parts.h2} [${parts.h3.join(", ")}], its contents entry "${parts.toc.join("/")}", nothing sideways`,
-          parts.h2 === "Notifications" && /^On this device,What you hear of, and where,(Your feed by email,)?Muted models$/.test(parts.h3.join(","))
+        // One settings page since 12-09 (6c2fdc108): the contents name the
+        // section (#notifications), and its parts are its h2s.
+        const parts = await page.evaluate(() => ({
+          h2: [...document.querySelectorAll("#email-part h2")].filter((one) => !one.closest("[hidden]")).map((one) => one.textContent),
+          toc: [...document.querySelectorAll("a[href='#notifications']")].map((one) => one.textContent.trim()) }));
+        check(`${width} ${theme}: Settings › ${parts.toc.join("/")} [${parts.h2.join(", ")}], nothing sideways`,
+          parts.toc.includes("Notifications")
+          && /^On this device,What you hear of, and where,(Your feed by email,)?Muted models$/.test(parts.h2.join(","))
           && !(await sideways(page)));
         await shot(page, `settings-${width}-${theme}.png`);
         await page.goto(`${site}/offline`, { waitUntil: "load" });

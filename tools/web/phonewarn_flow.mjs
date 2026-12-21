@@ -161,7 +161,8 @@ async function press(kind, id, selector, { then = null, early = 0, number = 0 } 
   if (!early) await page.waitForTimeout(1200);
   const how = await pointer(page);
   const link = page.locator(selector).first();
-  const href = await link.getAttribute("href").catch(() => null);
+  // Where it goes, from data-app until the press moves it to the href (crawlcut, web/theme.js).
+  const href = await link.evaluate((a) => a.dataset.app || a.getAttribute("href")).catch(() => null);
   if (KINDS[kind].hasTouch) await link.tap({ timeout: 20000 });
   else await link.click({ timeout: 20000 });
   await page.waitForTimeout(early ? 4000 : 1500);
@@ -175,8 +176,10 @@ async function press(kind, id, selector, { then = null, early = 0, number = 0 } 
 }
 const wentOn = (r) => /\/app\?/.test(r.after.url) && !r.after.open;
 const asked = (r) => r.after.open && !/\/app\?/.test(r.after.url) && r.after.state === "asked";
-const BUILD = ".actions a.cta[href*='&build']";
-const COPY = ".actions a.cta[href*='/app?copy=']";
+// A studio link's address is in data-app until a person points at it, in
+// its href after (crawlcut, web/theme.js): either is the link.
+const BUILD = ".actions a.cta:is([href*='&build'],[data-app*='&build'])";
+const COPY = ".actions a.cta:is([href*='/app?copy='],[data-app*='/app?copy='])";
 
 try {
   if (wanted(1)) {

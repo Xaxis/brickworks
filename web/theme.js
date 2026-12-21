@@ -43,15 +43,13 @@
   addEventListener("brickworks:signed-in", follow);
   document.addEventListener("DOMContentLoaded", () => {
     apply(chosen());
-    // An embed's card (/m/<id>/embed) follows the choice and never asks the
-    // account: it is somebody else's page's, and may reach nothing else.
+    // Never an embed's card: somebody else's page's, it asks no account.
     if (read("brickworks.session") && !root.hasAttribute("data-embed")) follow();
   });
 })();
 
-// The site's language (src/ui/language.gd): chosen here or in the app, else
-// the browser's, else English. An English page gives way to its copy
-// (tools/site_lang.py) before it is drawn; links into the app carry it.
+// The site's language (src/ui/language.gd): chosen here or in the app, else the
+// browser's, else English; its copy (site_lang.py) shown first; app links carry it.
 (() => {
   const KEY = "brickworks.lang";
   const CODES = ["en", "de", "fr", "es"];
@@ -68,8 +66,8 @@
     .map((tag) => String(tag).slice(0, 2).toLowerCase()).find((code) => CODES.includes(code)) || null;
   const page = CODES.includes(root.lang.slice(0, 2)) ? root.lang.slice(0, 2) : "en";
   const chosen = () => kept() || browser() || "en";
-  // This page's address in [code], where it has a copy; the page not found
-  // (data-missing) is the same address in the language (tools/deploy.sh).
+  // This page's address in [code], if it has a copy; not found (data-missing),
+  // the same address in it (tools/deploy.sh).
   const copyIn = (code) => {
     if (root.hasAttribute("data-missing")) {
       const rest = location.pathname.replace(/^\/(?:de|fr|es)(?=\/|$)/, "") || "/";
@@ -78,15 +76,14 @@
     const link = document.querySelector(`link[rel="alternate"][hreflang="${code}"]`);
     return link ? new URL(link.href).pathname : null;
   };
-  // A link that asks for a language (?lang=en: a copy's link to the English
-  // text that binds, tools/site_lang.py) is shown in it, this once.
+  // A link asking a language (?lang=en: a copy's link to the English text
+  // that binds, site_lang.py) is shown in it, this once.
   const asked = new URLSearchParams(location.search).get("lang");
   const wanted = (CODES.includes(asked) ? asked : null) || kept() || (page === "en" ? browser() : null);
   const copy = wanted && wanted !== page ? copyIn(wanted) : null;
   if (copy && copy !== location.pathname) location.replace(copy + location.search + location.hash);
   let words = null;
-  // Its words: /<code>/words.js (tools/site_lang.py), deferred ahead of the
-  // page's scripts; or the table a page made before it carries.
+  // Its words: /<code>/words.js (site_lang.py), deferred ahead, or the page's own.
   const table = () => {
     try {
       words = words || globalThis.brickworksWords?.[page] || JSON.parse(document.getElementById("site-words")?.textContent || "null");
@@ -103,12 +100,21 @@
     const code = carried();
     if (!code) return;
     for (const link of document.querySelectorAll('a[href^="/app"]')) {
-      const to = new URL(link.href);
-      if (to.pathname !== "/app") continue;
-      to.searchParams.set("lang", code);
-      link.href = to.pathname + to.search + to.hash;
+      for (const name of ["href", "data-app"]) {
+        const to = new URL(link.getAttribute(name) || "#", location.href);
+        if (to.pathname !== "/app") continue;
+        to.searchParams.set("lang", code);
+        link.setAttribute(name, to.pathname + to.search + to.hash);
+      }
     }
   };
+  // A studio link's own address waits in data-app (card.js studioAttrs) for a
+  // press, focus or key, never a hover: a crawler's browser hovers 0,0 on load.
+  const whole = (event) => {
+    const link = event.target.closest?.("a[data-app]");
+    if (link) link.href = link.dataset.app, link.removeAttribute("data-app");
+  };
+  for (const type of ["pointerdown", "focusin", "keydown", "click"]) document.addEventListener(type, whole, true);
   const choose = (code) => {
     if (!CODES.includes(code)) return;
     try {
@@ -151,10 +157,9 @@
   }
 })();
 
-// The beta (betahome): its strip (betabar.js), its room (<html data-betabar>)
-// decided before the first frame: as the page's <meta name="brickworks-beta"> says,
-// unless what this browser heard is newer (checkdrift). Not on an embed or
-// the consent page.
+// The beta (betahome): its strip (betabar.js) and room (<html data-betabar>),
+// decided before the first frame as <meta name="brickworks-beta"> says, unless
+// this browser heard newer (checkdrift). Not on an embed or the consent page.
 (() => {
   const root = document.documentElement;
   if (root.hasAttribute("data-embed") || /^\/(?:(?:de|fr|es)\/)?oauth\//.test(location.pathname)) return;
@@ -188,18 +193,14 @@
   else load();
 })();
 
-// The site's notice (web/notice.js, console3), not on an embed or the consent page.
+// The site's notice (web/notice.js, console3); installing the site (web/push.js):
+// the browser's install bar held from the first moment, offered from a second
+// visit. Neither on an embed or the consent page.
 (() => {
   if (document.documentElement.hasAttribute("data-embed") || /^\/(?:(?:de|fr|es)\/)?oauth\//.test(location.pathname)) return;
-  const load = () => import("/notice.js").catch(() => null);
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", load);
-  else load();
-})();
-
-// Installing the site (web/push.js): the browser's install bar held from the
-// first moment, offered from a second visit. Not on an embed or the consent page.
-(() => {
-  if (document.documentElement.hasAttribute("data-embed") || /^\/(?:(?:de|fr|es)\/)?oauth\//.test(location.pathname)) return;
+  const notice = () => import("/notice.js").catch(() => null);
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", notice);
+  else notice();
   addEventListener("beforeinstallprompt", (event) => {
     event.preventDefault();
     window.brickworksInstall = event;
@@ -260,8 +261,8 @@ window.brickworksCountingNo = (driven = true) => {
 (() => {
   try {
     const KEY = "brickworks.came";
-    // Each may throw (a browser that keeps nothing for the tab, a referrer
-    // that is no address): then that is not known, and the rest still is.
+    // Each may throw (no storage for the tab, a referrer that is no address):
+    // then that is unknown, the rest still known.
     const safely = (act) => {
       try {
         return act(globalThis.sessionStorage);

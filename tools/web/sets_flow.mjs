@@ -171,7 +171,9 @@ try {
       pills: [...document.querySelectorAll(".facts .pill")].map((one) => one.textContent.trim()),
       credit: document.querySelector(".credit")?.textContent.replace(/\s+/g, " ").trim() || "",
       data: [...document.querySelectorAll('script[type="application/ld+json"]')].map((one) => one.textContent).join(""),
-      bin: document.querySelector("[data-bin]")?.getAttribute("href"), design: document.querySelector("[data-design]")?.getAttribute("href"),
+      // A studio link's address is in data-app until a person points at it (crawlcut, web/theme.js).
+      bin: ((a) => a?.dataset.app || a?.getAttribute("href"))(document.querySelector("[data-bin]")),
+      design: ((a) => a?.dataset.app || a?.getAttribute("href"))(document.querySelector("[data-design]")),
       paint: performance.getEntriesByName("first-contentful-paint")[0]?.startTime || 0,
     }));
     check(`its page answers (${answer?.status()}): "${facts.title}"`, answer?.status() === 200 && facts.title === "Galaxy Explorer");
@@ -245,8 +247,9 @@ try {
     const facts = await page.evaluate(() => ({
       title: document.querySelector("h1")?.textContent.trim(), picture: document.querySelector(".picture img")?.getAttribute("src"),
       drawn: document.querySelector(".picture img")?.naturalWidth || 0,
-      build: document.querySelector("[data-build3d]")?.getAttribute("href"),
-      version: document.querySelector("[data-version]")?.getAttribute("href"),
+      // A studio link's address is in data-app until a person points at it (crawlcut, web/theme.js).
+      build: ((a) => a?.dataset.app || a?.getAttribute("href"))(document.querySelector("[data-build3d]")),
+      version: ((a) => a?.dataset.app || a?.getAttribute("href"))(document.querySelector("[data-version]")),
       model: [...document.querySelectorAll("a")].some((one) => one.getAttribute("href") === "/library/omr-10179-1"),
     }));
     check(`its page answers (${answer?.status()}): "${facts.title}"`, answer?.status() === 200 && facts.title === "Millennium Falcon");

@@ -412,7 +412,8 @@ async function recipient(side) {
       .map((el) => {
         const box = el.getBoundingClientRect();
         const style = getComputedStyle(el);
-        return { text: el.textContent.trim().replace(/\s+/g, " ").slice(0, 40), href: el.getAttribute("href") || "",
+        // A studio link's address is in data-app until a person points at it (crawlcut, web/theme.js).
+        return { text: el.textContent.trim().replace(/\s+/g, " ").slice(0, 40), href: el.dataset.app || el.getAttribute("href") || "",
           primary: el.classList.contains("cta") && !el.classList.contains("ghost") && !el.classList.contains("small"),
           bg: style.backgroundColor, top: Math.round(box.top), shown: box.width > 0 && box.height > 0 && box.top < h && box.bottom > 0 };
       }).filter((o) => o.shown);
