@@ -8247,7 +8247,7 @@
       "kind": "ui",
       "label": "the inspector",
       "entry": "src/ui/studio/inspector_panel.gd",
-      "reach": "godot --path .  (down the right, always there: nothing selected, the model's parts, size, weight and whether it stands; a part selected, its card, then Duplicate, Hide and Delete, then the model's facts)",
+      "reach": "godot --path .  (down the right, always there: nothing selected, the model's parts, size, weight and whether it stands, and a library or gallery model's Credit row with Its LDraw page (tools/probe.sh appbugs_probe); a part selected, its card, then Duplicate, Hide and Delete, then the model's facts)",
       "area": "building"
     },
     {
