@@ -282,8 +282,9 @@ func _in_view() -> void:
 		step.number if step != null else -1, all.size()],
 		all.size() == 9 and step != null and step.number == 4)
 	_check("in_view says the step: at step 4 of 9", said.contains("at step 4 of 9"))
-	_check("...the part in hand and its colour: Brick 1 x 2 (3004) in Blue (1)",
-		said.contains("Brick 1 x 2 (3004) in Blue (1)") and said.contains("the Place tool"))
+	# The part as the app names it, with × (PartWords.english), as in_view_flow reads it.
+	_check("...the part in hand and its colour: Brick 1×2 (3004) in Blue (1)",
+		said.contains("Brick 1×2 (3004) in Blue (1)") and said.contains("the Place tool"))
 	_check("...which way it points: its studs up, rot 1", said.contains("its studs up, rot 1"))
 	_check("...and the span its ghost takes, 1 stud across and 2 deep (%s)" % ghost,
 		not ghost.is_empty() and said.contains("its ghost under the pointer takes %s" % ghost)

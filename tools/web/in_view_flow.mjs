@@ -37,7 +37,7 @@
 //      pose turns).
 //   6. look_at_model, then in_view twice, then look_at_model again (after a
 //      first look, which alone carries the working method). in_view
-//      has to say "at step 4 of 9", "In their hand: Brick 1 x 2 (3004)",
+//      has to say "at step 4 of 9", "In their hand: Brick 1×2 (3004)",
 //      "rot 1", "its ghost under the pointer takes ... where a click puts it
 //      down", "on the floor" and the picture's file name, with a picture
 //      block; both its answers are the same, and so are look_at_model's; and
@@ -430,8 +430,9 @@ async function run() {
   const text = first.text;
   const hand = (text.split("\n").find((l) => l.includes("In their hand")) || "");
   ok(!first.error && text.includes("at step 4 of 9"), "in_view says the step: at step 4 of 9");
-  ok(hand.includes("In their hand: Brick 1 x 2 (3004)") && hand.includes("the Place tool"),
-    "...the part in hand: Brick 1 x 2 (3004), with the Place tool");
+  // The part as the app names it, with ×, as the bin and the card do.
+  ok(hand.includes("In their hand: Brick 1×2 (3004)") && hand.includes("the Place tool"),
+    "...the part in hand: Brick 1×2 (3004), with the Place tool");
   ok(/its studs up, rot 1\b/.test(hand), "...which way it points: its studs up, rot 1");
   ok(/its ghost under the pointer takes x -?[\d.]+ to -?[\d.]+, z -?[\d.]+ to -?[\d.]+, y 0 to 3 plates, where a click puts it down/.test(hand),
     "...the span its ghost takes, on the floor, where a click puts it down");
