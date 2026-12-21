@@ -8,7 +8,7 @@
 // Every step is a click or a key on what the page says is where
 // (window.brickworksControls), and every result is read back off the app
 // (window.brickworksState.tree: each sub-assembly's path and its parts).
-import { clickStill, framesDrawn, launch, openColumnFor } from "./browser.mjs";
+import { askApp, clickStill, framesDrawn, launch, menuPath, openColumnFor } from "./browser.mjs";
 import { mkdirSync, writeFileSync } from "node:fs";
 
 const args = Object.fromEntries(process.argv.slice(2).map((a) => {
@@ -171,11 +171,17 @@ check(`...the wedge and the brick on it are Wing (${picked} picked; ${JSON.strin
   parts(now["Wing#1"]).length === 2);
 
 // The cockpit: one brick on top of the body, made a sub-assembly of its own.
+// Clicked where the app says that brick is (Layout's targets, Main.
+// _parts_to_click), as a person clicks what they see: a fixed spot(40, 22)
+// over a smaller, farther model picked the body (01_three_named.png, rel-m513).
+const shownBricks = async () => ((await askApp(page, "Layout", { seconds: 20 }))?.targets || []);
+const had = new Set((await shownBricks()).map((t) => t.brick));
 await take("3004");
 await put(spot(40, 34));
 await key("Escape");
 const before = await tree();
-await click(spot(40, 22));
+const added = (await shownBricks()).find((t) => !had.has(t.brick) && t.part === "3004");
+await click(added ? { x: added.x, y: added.y } : spot(40, 22));
 await group("Cockpit");
 await report("cockpit");
 now = await tree();
@@ -235,11 +241,14 @@ const saved = await tree();
 // (OpenDialog, uxaudit3 #5), its card pressed by its model's name: counted
 // rows went stale when the list gained "From the library…" and "Rename or
 // delete…" above the saves (10-22).
-await page.mouse.click(fresh.x, fresh.y);
+// New where it stands now: the tab renamed "Kit car" moved the bar's + from
+// where it was first read. Open by File › Open…: the studio's frame tells
+// only New on its bar, never "open".
+await clickStill(page, "new", { find: controlAt, act: click });
 await wait(1500);
 for (let n = 0; n < 10 && (await state()).bricks > 0; n++) await key("Enter", 1500);
 check(`a new model is empty (${(await state()).bricks})`, (await state()).bricks === 0);
-await clickStill(page, "open", { find: controlAt, act: click });
+await menuPath(page, "menu_file", ["Open"], { shots: out });
 await framesDrawn(page);
 await clickStill(page, "open_card:Kit car", { find: controlAt, act: click });
 await wait(4000);
