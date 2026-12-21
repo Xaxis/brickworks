@@ -863,7 +863,9 @@ try {
       && won.wins[0].title === `Challenge House ${rand}: 2 votes` && won.wins[0].href === `/m/${ids.house}`
       // Challenger counts entries in the database's own table, which a relay
       // holding the challenges in memory leaves empty: asked of a deployment.
-      && (levelled ? (held ? /^won,designer,/.test(won.awards) : /^won,designer,(.+,)?challenger$/.test(won.awards))
+      // A checks' account among the checks' own founders lists "founder"
+      // first (supabase/founders.sql, 2dd89de1a; as profile_flow, 0560e83b3).
+      && (levelled ? (held ? /^(founder,)?won,designer,/.test(won.awards) : /^(founder,)?won,designer,(.+,)?challenger$/.test(won.awards))
         && won.awards.split(",").includes("tested") : won.awards === "won,tested,listed")
       && won.card.length === 1 && won.card[0] === `Won “${TITLE}”, by hand`);
     check("...nothing sideways at 390 px", !(await sideways(page)));
@@ -901,8 +903,11 @@ try {
       && tag(own.html, "og:description").endsWith(": see who won.") && tag(own.html, "robots") === "noindex"
       && tag(own.html, "og:image") === (pictured ? `${site}/m/${pictured}.png` : `${site}/share.png`)
       && (local || (Boolean(own.csp) && own.csp === plain.csp)) && own.html.split("</head>")[1] === plain.html.split("</head>")[1]);
-    check(`...a visitor's, without tests=1: "${tag(visitor.html, "og:title")}"`,
-      visitor.status === 200 && tag(visitor.html, "og:title") === tag(plain.html, "og:title") && !visitor.html.includes(TITLE));
+    // Not there for a visitor, so a 404 with noindex since seoaudit
+    // (793ffb7fc: a page that names nothing answered 200, a soft 404).
+    check(`...a visitor's, without tests=1: ${visitor.status}, ${tag(visitor.html, "robots") || "no robots"}, "${tag(visitor.html, "og:title")}"`,
+      visitor.status === 404 && tag(visitor.html, "robots") === "noindex"
+      && tag(visitor.html, "og:title") === tag(plain.html, "og:title") && !visitor.html.includes(TITLE));
   }
   const ended = await api("/api/admin?tests=1", { token: master.access_token });
   const row = (ended.body.challenges || []).find((one) => one.id === ids.challenge);

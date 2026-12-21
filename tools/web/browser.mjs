@@ -598,7 +598,15 @@ export async function openColumnFor(page, name) {
   const column = ASSISTANT.test(name) ? "assistant" : PROPERTIES.test(name) ? "properties" : "parts";
   if (column === "assistant" && everything.assistant === false) return turnAssistantOn(page);
   if (state[column] !== false) return false;
-  const rail = await page.evaluate((n) => (window.brickworksControls || {})[n], `${column}_rail`);
+  // The old docks' own rails ("parts_rail"), or under the studio's frame its
+  // fold rails' tabs (FoldRail.controls_by_name: "rail_left_parts", the right
+  // column's "rail_right_inspector" and "rail_right_assistant"): at 1280 the
+  // frame's columns take turns, the docks' rails are never told, and every
+  // flow that asked for the parts after the assistant waited for good.
+  const rail = await page.evaluate((names) => {
+    const told = window.brickworksControls || {};
+    return names.map((n) => told[n]).find(Boolean) || null;
+  }, [`${column}_rail`, `rail_left_${column}`, `rail_right_${column === "properties" ? "inspector" : column}`]);
   if (!rail) return false;
   await page.mouse.click(rail.x, rail.y);
   await page.waitForTimeout(1500);
@@ -997,6 +1005,26 @@ export async function menuPath(page, title, path, { shots = "", seconds = START_
     await framesDrawn(page, 2);
     await page.keyboard.press(index < path.length - 1 ? "ArrowRight" : "Enter");
   }
+}
+
+/// A Build together link opened as a person opens it: since f6a4da211
+/// (12-09) the link (/together/<id>) is a page of its own, and the studio
+/// opens only from its Join the build (#invite-join), once the page knows who
+/// is asking (window.brickworksInvite.state: invited, in or owner). A link
+/// of the older kind (straight to /app) is only opened. pointat went to the
+/// link and waited for the session for 300 s on every train since.
+export async function throughInvitePage(page, link, { seconds = 60 } = {}) {
+  await page.goto(link, { waitUntil: "domcontentloaded", timeout: 180000 });
+  if (!/\/together\/[A-Za-z0-9_-]{32}\/?$/.test(new URL(link).pathname)) return;
+  let at = null;
+  for (let n = 0; n < seconds * 2 && !at; n++) {
+    const told = await page.evaluate(() => (window.brickworksInvite || {}).state).catch(() => null);
+    if (["invited", "in", "owner"].includes(told)) at = await page.locator("#invite-join").boundingBox();
+    if (!at) await page.waitForTimeout(500);
+  }
+  if (!at) throw new Error(`the link's page: not within ${seconds} s`);
+  await page.mouse.click(at.x + at.width / 2, at.y + at.height / 2);
+  await page.waitForURL(/\/app\?/, { timeout: 30000 });
 }
 
 /// The app's address as the site links to it for someone who came for the
