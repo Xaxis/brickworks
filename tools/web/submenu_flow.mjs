@@ -223,16 +223,45 @@ await lab.evaluate(() => {
     // slant was no slant (menufix2).
     const brightest = rows.reduce((top, row) => Math.max(top, row.most), floor);
     for (const row of rows) row.enabled = row.most >= brightest - 20;
-    let ly0 = -1; let ly1 = -1;
-    for (let y = box.y; y <= box.y + box.h; y++) {
-      let lit = 0;
+    // The lit row: the longest run of lines filled with a colour of their
+    // own, not the panel's, as a person sees the row under the pointer lit.
+    // It was the old look's ROW_LIT (33, 41, 56) exactly; the design
+    // system's menus (BwMenu) light it with their own fill, (45, 49, 55) on
+    // the panel's (34, 38, 44) in the dark (12-21), and no line matched.
+    // A run, so a separator's one line is never part of it. Each line's fill
+    // is its most common colour (its words and pictures are the few).
+    const fillOf = (y) => {
+      const seen = new Map();
+      let top = null;
       for (let x = box.x; x < box.x + box.w; x++) {
         const i = at(b, x, y);
-        if (Math.abs(b.data[i] - 33) <= 5 && Math.abs(b.data[i + 1] - 41) <= 5 && Math.abs(b.data[i + 2] - 56) <= 5) lit += 1;
+        const key = ((b.data[i] >> 2) << 12) | ((b.data[i + 1] >> 2) << 6) | (b.data[i + 2] >> 2);
+        const n = (seen.get(key) || 0) + 1;
+        seen.set(key, n);
+        if (!top || n > top.n) top = { n, value: bright(b, i) };
       }
-      if (lit >= 40) { if (ly0 < 0) ly0 = y; ly1 = y; }
+      return top || { n: 0, value: 0 };
+    };
+    // Only among its rows: the box a picture's difference gives reaches past
+    // the panel (its shadow, and what lies under it), which is no row.
+    const from = rows.length ? Math.max(box.y, rows[0].y0 - 12) : box.y;
+    const to = rows.length ? Math.min(box.y + box.h, rows[rows.length - 1].y1 + 12) : box.y + box.h;
+    const lines = [];
+    for (let y = from; y <= to; y++) lines.push(fillOf(y));
+    const panel = lines.map((l) => l.value).sort((p, q) => p - q)[Math.floor(lines.length / 2)];
+    let best = null; let run = null;
+    for (let y = from; y <= to + 1; y++) {
+      const line = lines[y - from];
+      const lit = line && Math.abs(line.value - panel) >= 4 ? line.n : 0;
+      if (lit >= 40) {
+        run = run || { y, h: 0 };
+        run.h += 1;
+      } else if (run) {
+        if (run.h >= 8 && (!best || run.h > best.h)) best = run;
+        run = null;
+      }
     }
-    return { rows, lit: ly0 >= 0 ? { y: ly0, h: ly1 - ly0 + 1 } : null };
+    return { rows, lit: best };
   };
   window.lab = {
     // How many pixels of [area] differ between two pictures.
