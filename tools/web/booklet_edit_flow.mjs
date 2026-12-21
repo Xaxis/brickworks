@@ -172,7 +172,7 @@ try {
   let note = null;
   for (let attempt = 0; attempt < 3; attempt++) {
     await openFromFile(page, model, { shots: out });
-    note = await until((s) => /^opened \d+ parts/.test(s.said || ""), 240);
+    note = await until((s) => /^opened \d+ parts/i.test(s.said || ""), 240);
     if (note && !/arriving/.test(note.said)) break;
     await page.waitForTimeout(20000);
   }

@@ -111,7 +111,7 @@ await page.waitForTimeout(Number(args.load || 15000));
 let opened = null;
 for (let attempt = 0; attempt < 3 && !opened; attempt++) {
   await openFromFile(page, car, { shots: out });
-  opened = await until((s) => /^opened \d+ parts/.test(s.said || "") && !/arriving/.test(s.said || ""), 240);
+  opened = await until((s) => /^opened \d+ parts/i.test(s.said || "") && !/arriving/.test(s.said || ""), 240);
   if (!opened) await page.waitForTimeout(20000);
 }
 ok((await state()).bricks === 61, `car.ldr opened through Open… > From a file: ${(await state()).bricks} parts`);

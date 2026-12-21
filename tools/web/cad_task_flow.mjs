@@ -1476,7 +1476,7 @@ await page.waitForTimeout(8000);
     await chooser.setFiles(`${SETS_DIR}/${name}`);
     await dontSave(before);
   }
-  await until((s) => /^opened \d+ parts/.test(s.said || ""), 240);
+  await until((s) => /^opened \d+ parts/i.test(s.said || ""), 240);
   await page.waitForTimeout(6000);
   const shotFile = `${out}/${stem}_file.png`;
   await frameAndShoot(shotFile);

@@ -145,7 +145,7 @@ for (const model of models) {
   why.length = 0;
   const began = Date.now();
   await chooser.setFiles(model, { timeout: 300000 });
-  const { s: opened, words } = await until((s) => /^opened \d+ parts/.test(String(s.said || "")), 600);
+  const { s: opened, words } = await until((s) => /^opened \d+ parts/i.test(String(s.said || "")), 600);
   const openMs = Date.now() - began;
   const said = String(opened.said || "");
   const s = await settled(Number(args.settle || 20000));

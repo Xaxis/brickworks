@@ -127,7 +127,7 @@ async function rowAt(id, seconds = 30) {
 await controlAt("model_name");
 await wait(8000);
 check(`opened ${set}`, Boolean(await openFromFile(page, set, { shots: out, optional: true })));
-const opened = await until((s) => /^opened \d+ parts/.test(s.said || ""), 300);
+const opened = await until((s) => /^opened \d+ parts/i.test(s.said || ""), 300);
 console.log(`    "${opened.said}"`);
 // Parts fetched on demand still on their way (ModelStore.awaited): none left.
 await until((s) => (s.awaited || 0) === 0 && s.bricks > 0, 300);

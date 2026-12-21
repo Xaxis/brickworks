@@ -106,7 +106,7 @@ for (const model of models) {
   if (!ok(Boolean(chooser), "Open… > From a file brought the file picker")) continue;
   const began = Date.now();
   await chooser.setFiles(model);
-  const opened = await until((s) => /^opened \d+ parts/.test(String(s.said || "")), 600);
+  const opened = await until((s) => /^opened \d+ parts/i.test(String(s.said || "")), 600);
   const said = String(opened.said || "");
   const s = await settled(Number(args.settle || 20000));
   const skins = s.skins || [];
