@@ -380,7 +380,13 @@ try {
       const words = challenge?.querySelector(".post-words");
       const empty = words ? Math.round(challenge.getBoundingClientRect().bottom - Math.max(...[...words.children].filter(shown)
         .map((kid) => kid.getBoundingClientRect().bottom)) - parseFloat(getComputedStyle(words).paddingBottom) - 1) : null;
-      const inTwo = builds.filter((post) => post.querySelector(".post-pic").getBoundingClientRect().bottom + scrollY <= 2 * innerHeight).length;
+      // A stranger's home opens on its welcome (#424, the owner's), and the
+      // feed's screens are counted from where the welcome ends; its own
+      // height is step 2's bar (the first post within 1.3 windows).
+      const hero = document.documentElement.dataset.signed === "in" ? null : document.querySelector(".home-hero");
+      const welcome = hero && shown(hero) ? hero.getBoundingClientRect().bottom + scrollY : 0;
+      const inTwo = builds.filter((post) => post.querySelector(".post-pic").getBoundingClientRect().bottom + scrollY - welcome
+        <= 2 * innerHeight).length;
       // An equal grid (foryougrid): the builds of a row the same height,
       // their controls level, and on one line; every build card, in
       // whatever row, the same height (a row taller only by what else
@@ -404,11 +410,12 @@ try {
         const acts = post.querySelector(".post-acts");
         return Math.round(acts.getBoundingClientRect().height / Math.max(1, acts.querySelector("[data-like]").getBoundingClientRect().height));
       });
-      return { controls, zeros, prompts, empty, inTwo, rows: rows.size, wide, uneven, lines: Math.max(0, ...lines) };
+      return { controls, zeros, prompts, empty, inTwo, welcome: Math.round(welcome), rows: rows.size, wide, uneven,
+        lines: Math.max(0, ...lines) };
     });
     check(`   at rest: controls in each build's words ${rest.controls.join(" ")}, 4 at most; posts showing a 0: ${rest.zeros.join(" ") || "none"}; `
       + `an empty comment box on ${rest.prompts}; the challenge ${rest.empty ?? "-"} px emptier than its words`
-      + `${width < 600 ? `; ${rest.inTwo} builds' pictures in the first two screens` : ""}`,
+      + `${width < 600 ? `; ${rest.inTwo} builds' pictures in the first two screens${rest.welcome ? ` after the welcome (its end at ${rest.welcome} px)` : ""}` : ""}`,
       rest.controls.length >= 2 && rest.controls.every((n) => n <= 4) && !rest.zeros.length && rest.prompts === 0
       && (rest.empty === null || rest.empty < 40) && (width >= 600 || rest.inTwo >= 2));
     check(`   an equal grid: ${rest.rows} rows (${rest.wide} with two builds or more), the builds of a row ${rest.uneven} px apart `
