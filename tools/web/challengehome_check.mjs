@@ -138,7 +138,12 @@ try {
         const first = posts[0]?.matches(".build") ? posts[0] : null;
         const card = posts.find((post) => post.matches("[data-pick]")) || null;
         const img = first?.querySelector(".post-pic img");
-        return { said: document.documentElement.dataset.challenge, pick: card ? "shown" : "none",
+        // A stranger's home opens on its welcome (#424, the owner's): the
+        // first screen of the feed is the one after it (homefeed_check
+        // bounds the welcome itself).
+        const hero = document.documentElement.dataset.signed === "in" ? null : document.querySelector(".home-hero");
+        const welcome = hero && getComputedStyle(hero).display !== "none" ? Math.round(hero.getBoundingClientRect().bottom + scrollY) : 0;
+        return { said: document.documentElement.dataset.challenge, pick: card ? "shown" : "none", welcome,
           name: document.getElementById("challenge-h")?.textContent.trim() || "",
           left: document.getElementById("challenge-left")?.hidden ? "" : document.getElementById("challenge-left")?.textContent.trim() || "",
           pickName: card?.querySelector(".post-title")?.textContent.trim() || "",
@@ -153,9 +158,9 @@ try {
       check(`home at ${width}${dark ? " dark" : ""} moves ${moved.cls} as the challenge and the pick come${moved.shifts.length ? ` (${moved.shifts.join("; ")})` : ""}`,
         moved.cls <= 0.1);
       check(`home at ${width}${dark ? " dark" : ""}: "${seen.name}" (${seen.said}, "${seen.left}") is post ${seen.at + 1}; `
-        + `the first "${seen.firstName}" ${seen.first || "none"} (wanted ${lead || "any"}${seen.pictured ? ", its picture" : ""}) begins at ${seen.firstBox?.top} px of a ${seen.screen} px screen; `
-        + `the pick "${seen.pickName}" ${seen.pick}`,
-        (!open || (seen.at >= 0 && seen.at <= 2)) && Boolean(seen.firstBox && seen.firstBox.top < seen.screen && seen.pictured)
+        + `the first "${seen.firstName}" ${seen.first || "none"} (wanted ${lead || "any"}${seen.pictured ? ", its picture" : ""}) begins at ${seen.firstBox?.top} px of a ${seen.screen} px screen`
+        + `${seen.welcome ? ` after the welcome's ${seen.welcome}` : ""}; the pick "${seen.pickName}" ${seen.pick}`,
+        (!open || (seen.at >= 0 && seen.at <= 2)) && Boolean(seen.firstBox && seen.firstBox.top - seen.welcome < seen.screen && seen.pictured)
         && (!lead || seen.first === lead)
         && (!open || (seen.said === "open" && seen.name === open.title && /days? left|Last day|Entries close|judges|Fan vote/i.test(seen.left)))
         && (!pick || seen.pick === "shown"));
