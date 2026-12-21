@@ -52,10 +52,12 @@ export function sitePages({ remote = "" } = {}) {
       // pagekit), and signed out Report it made live in More. On a
       // deployment the page is its own model, whose comments the stand-in
       // answering the API has none of: there, the comments asked and either
-      // listed or said why not.
+      // listed or said why not, in their place with Retry (p.state, the one
+      // loading pattern, since 39add5d66) or on the status line.
       ready: (page, { signedIn }) => until(page, signedIn
         ? (remote ? () => !document.querySelector("#comments .comments-body")?.hidden
           || Boolean(document.querySelector("#comments .comments-said")?.textContent)
+          || Boolean(document.querySelector("#comments p.state[role=alert]:not([hidden])")?.textContent)
           : () => !document.querySelector("#comments .comments-body")?.hidden)
         : () => !document.querySelector('[data-report="this model"]')?.hidden),
       open: async (page, { signedIn, judge }) => {

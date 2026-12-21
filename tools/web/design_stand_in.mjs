@@ -3175,8 +3175,11 @@ export async function serveSite(context, { web, api, remote = "", headers = {}, 
     // (figList, collect1), and the sets the
     // Based on dialog offers as a name is typed (api/_bases.js setFind),
     // made by the real handler from this checkout's catalogue, as a set's
-    // page is.
-    if (url.origin === ORIGIN && url.pathname === "/api/share" && ["library", "set_find", "figs"].includes(url.searchParams.get("op"))) {
+    // page is. On a deployment's pages too ([remote]): asked only on the
+    // stand-in's own origin, they fell to apiAnswer, which has no such op,
+    // and /sets and /minifigures said "The gallery did not load just now" in
+    // every a11y and design run against a preview since a7045ccc1 (12-10).
+    if (!db && url.pathname === "/api/share" && ["library", "set_find", "figs"].includes(url.searchParams.get("op"))) {
       const made = await serverAsk(api, { name: "share", query: Object.fromEntries(url.searchParams) });
       return route.fulfill({ status: made.status, contentType: "application/json", body: made.html });
     }

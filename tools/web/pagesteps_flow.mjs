@@ -189,7 +189,12 @@ for (const width of widths) {
       // Print: a page a step, each with the model's picture at it.
       await page.evaluate(() => { window.print = () => { window.__printed = (window.__printed || 0) + 1; }; });
       await page.click("[data-print]");
-      const printed = await until(page, () => window.__printed === 1, null, 120000);
+      // Print draws every page first (web/steps.js preparePrint, "Making
+      // page n of N…" on its button): the gallery's first model had 104
+      // steps by 12-20, past a fixed 120 s. Given 120 s and 4 s a step, and
+      // what the button said when it did not print, so slow and stopped differ.
+      const printed = await until(page, () => window.__printed === 1, null, Math.max(120000, 4000 * total));
+      if (!printed) console.log(`        (Print said "${await page.locator("[data-print]").textContent().catch(() => "?")}" when the wait ended)`);
       // Each picture a blob the page made (the pages' policy refuses data:),
       // decoded and drawn: none printed as its words.
       const booklet = await page.evaluate(() => {

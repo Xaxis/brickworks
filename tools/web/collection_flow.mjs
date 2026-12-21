@@ -143,15 +143,17 @@ try {
   }
   ok(Boolean(chooser), "Rebrickable CSV… brings up the page's file chooser");
   if (chooser) await chooser.setFiles(sample);
+  // The status speaks in sentences since 9283ed7e6 ("Reading …", "Added …"):
+  // read case-blind, or "Reading" passed as read and the lots were counted mid-import.
   ok(await until(async () => /rebrickable_parts\.csv/.test((await mine())?.status || "")
-    && !/reading/.test((await mine())?.status || ""), 90, "imported"),
+    && !/reading/i.test((await mine())?.status || ""), 90, "imported"),
     `the export is read: "${(await mine())?.status}"`);
   const imported = await mine();
   ok(imported.lots === 11 && /left out: 2 /.test(imported.status),
     `eleven lots kept, the two in [No Color] left out and said so (${imported.lots} lots)`);
   await typeInto("collection_sets", "6020");
   await click("collection_add_sets");
-  ok(await until(async () => (await mine())?.sets === 1 && /added 6020/.test((await mine())?.status || ""),
+  ok(await until(async () => (await mine())?.sets === 1 && /added 6020/i.test((await mine())?.status || ""),
     90, "set"), `a set typed by number is added and expanded: ${(await mine())?.pieces} pieces in all`);
   const withSet = await mine();
   // Rebrickable's 47, its figure's legs counted as the hips and two legs

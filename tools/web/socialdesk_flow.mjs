@@ -169,10 +169,14 @@ const shownOff = (page, scope) => page.evaluate((at) => [...document.querySelect
   .filter((one) => one.getClientRects().length > 0 && (one.matches(":disabled") || one.getAttribute("aria-disabled") === "true"))
   .map((one) => one.textContent.trim()), scope);
 
-async function open(pathname, { width = 1280, theme = "light", who = null, label, noApp = false }) {
+async function open(pathname, { width = 1280, theme = "light", who = null, label, noApp = false, counted = false }) {
   const phone = width < 600;
   const context = await browser.newContext({ viewport: { width, height: phone ? 844 : 900 }, colorScheme: theme,
     extraHTTPHeaders: headers, ...(phone ? { deviceScaleFactor: 2, isMobile: true, hasTouch: true } : {}) });
+  // [counted]: a visitor who said yes to counting (/counting keeps it as
+  // brickworks.counting): since personmode (781e5710d) a check's browser is
+  // told No, and web/theme.js tells a post's visit only to a yes or an unasked.
+  if (counted) await context.addInitScript(() => { try { localStorage.setItem("brickworks.counting", "yes"); } catch {} });
   if (noApp) {
     await context.route((url) => url.pathname === "/api/admin" && url.searchParams.get("op") === "social", async (route) => {
       const answer = await route.fetch();
@@ -439,7 +443,7 @@ try {
 
     // --- 8. Results -----------------------------------------------------------------------------
     console.log("8. Results and visits");
-    const visitor = await open(`/gallery?utm_source=reddit&utm_medium=social&utm_campaign=bw-${post.id}`, { label: "visitor" });
+    const visitor = await open(`/gallery?utm_source=reddit&utm_medium=social&utm_campaign=bw-${post.id}`, { label: "visitor", counted: true });
     const stripped = await until(visitor.page, () => !/utm_/.test(location.search), null, 30000);
     check(`a visit by the post's link: its tags gone from the address the visitor sees (${stripped})`, stripped);
     await visitor.page.reload({ waitUntil: "load" });

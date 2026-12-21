@@ -429,9 +429,12 @@ try {
         // at sign-in, on a deployment that reaches orangecheck), the line
         // says so first, then offers the link (rel-m339's preview).
         && /^(Your orangecheck account \(did:oc:[0-9a-f]+\) was made when you signed in\. .*?)?Link orangecheck to sign in with it/.test(said), said);
+      // Orangecheck's tile (the check on its own ink square), as the sign-in
+      // dialog's button has it: settings' marks moved from mono to tile in
+      // e4325c0b8 (web/settings.html), with the dialog's.
       const linkIs = await page.evaluate(() => ({
-        link: Boolean(document.querySelector("#oc-go[data-oc-sign-in].cta.ghost svg[data-oc-mark=mono]")),
-        remove: Boolean(document.querySelector("#delete-oc[data-oc-sign-in].cta.ghost.danger svg[data-oc-mark=mono]")),
+        link: Boolean(document.querySelector("#oc-go[data-oc-sign-in].cta.ghost svg[data-oc-mark=tile]")),
+        remove: Boolean(document.querySelector("#delete-oc[data-oc-sign-in].cta.ghost.danger svg[data-oc-mark=tile]")),
         unlink: document.querySelector("#oc-unlink")?.hidden === true,
         height: Math.round(document.querySelector("#oc-go").getBoundingClientRect().height) }));
       check(`settings ${width} ${theme}: Link orangecheck is orangecheck's button, the kit's secondary, and so is an orangecheck account's delete`,

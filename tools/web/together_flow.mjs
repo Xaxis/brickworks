@@ -74,7 +74,7 @@
 // Red on a build without it: there is no Build together… in the Tools menu
 // (File's until the menus were laid out again: src/core/commands.gd MENUS).
 // Pictures in --out. Exit 1 on any failure.
-import { askApp, caughtUp, clickStill, launch, typeInMenu } from "./browser.mjs";
+import { askApp, caughtUp, clickStill, launch, throughInvitePage, typeInMenu } from "./browser.mjs";
 import { answerAge, deleteAccount, mintSession, STORAGE_KEY } from "./session.mjs";
 import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -301,21 +301,11 @@ async function opened(who, query) {
 }
 // The link opens its own page (invitepage): its Join the build, or Back to
 // the build for one already in it, opens the studio on the session, pressed
-// where it is drawn.
-async function throughPage(page, link) {
-  await page.goto(link, { waitUntil: "domcontentloaded", timeout: 180000 });
-  if (!/\/together\/[A-Za-z0-9_-]{32}\/?$/.test(new URL(link).pathname)) return;
-  const at = await until(async () => {
-    const told = await page.evaluate(() => (window.brickworksInvite || {}).state);
-    return ["invited", "in", "owner"].includes(told) ? page.locator("#invite-join").boundingBox() : null;
-  }, "the link's page", 60);
-  await page.mouse.click(at.x + at.width / 2, at.y + at.height / 2);
-  await page.waitForURL(/\/app\?/, { timeout: 30000 });
-}
+// where it is drawn (browser.mjs throughInvitePage).
 // A page joins by a link as a person does: the link opened, and Don't save
 // pressed if the model it had is asked about; then in, the model whole.
 async function joinBy(page, link) {
-  await throughPage(page, link);
+  await throughInvitePage(page, link);
   return until(async () => {
     const asked = (await controls(page)).replace_discard;
     if (asked) await page.mouse.click(asked.x, asked.y);
@@ -795,7 +785,7 @@ try {
   await shot(owner.page, "1_link.png");
 
   console.log("\n2. the other person joins by the link, and the desktop");
-  await throughPage(guest.page, started.link);
+  await throughInvitePage(guest.page, started.link);
   const joined = await until(async () => {
     const now = await together(guest.page);
     return now.live ? now : null;
@@ -1460,7 +1450,7 @@ try {
   const visitorContext = await browser.newContext({ viewport: { width: 1280, height: 860 }, extraHTTPHeaders: headers });
   const visitor = await visitorContext.newPage();
   visitor.on("pageerror", (e) => console.log(`        [guest's page error] ${String(e).slice(0, 160)}`));
-  await throughPage(visitor, started.link);
+  await throughInvitePage(visitor, started.link);
   const nameField = await clickStill(visitor, "together_name_field", { seconds: 300, optional: true });
   check("signed out, the link's studio asks a name, not a sign-in", Boolean(nameField)
     && !(await controls(visitor)).signin_email);
