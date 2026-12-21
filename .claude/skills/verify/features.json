@@ -4550,6 +4550,7 @@
         "src/dev/render_probe.gd",
         "src/dev/a11y_names_probe.gd",
         "src/dev/anim_walk_probe.gd",
+        "src/dev/appbugs_probe.gd",
         "src/dev/buildvideo_probe.gd",
         "src/dev/camerakeys_probe.gd",
         "src/dev/contrast_probe.gd",
@@ -10094,6 +10095,7 @@
         "src/dev/app_tools_probe.gd",
         "src/dev/app_words_probe.gd",
         "src/dev/appbar_probe.gd",
+        "src/dev/appbugs_probe.gd",
         "src/dev/appchrome_probe.gd",
         "src/dev/appedits_probe.gd",
         "src/dev/apps_menu_probe.gd",
@@ -14549,6 +14551,7 @@
       "reach": "godot --path .  (select a part; down the right, under the model tree)",
       "area": "building",
       "tests": [
+        "src/dev/appbugs_probe.gd",
         "src/dev/columns_probe.gd",
         "src/dev/cursorzones_probe.gd",
         "src/dev/languages_probe.gd",
@@ -14579,6 +14582,7 @@
       "reach": "godot --path . --resolution 1280x720  (the bin open, select a part: its name, colour, X, Y, Z, Turn, Tilt and Roll under the bin; More opens the rest down the right)",
       "area": "building",
       "tests": [
+        "src/dev/appbugs_probe.gd",
         "src/dev/columns_probe.gd",
         "src/dev/cursorzones_probe.gd",
         "src/dev/languages_probe.gd",
@@ -16110,7 +16114,7 @@
       "id": "ui:the inspector",
       "kind": "ui",
       "entry": "src/ui/studio/inspector_panel.gd",
-      "reach": "godot --path .  (down the right, always there: nothing selected, the model's parts, size, weight and whether it stands; a part selected, its card, then Duplicate, Hide and Delete, then the model's facts)",
+      "reach": "godot --path .  (down the right, always there: nothing selected, the model's parts, size, weight and whether it stands, and a library or gallery model's Credit row with Its LDraw page (tools/probe.sh appbugs_probe); a part selected, its card, then Duplicate, Hide and Delete, then the model's facts)",
       "area": "building",
       "tests": []
     },
@@ -16799,6 +16803,7 @@
       "reach": "godot --path .  (select a part; Properties: X, Y, Z typed to the hundredth of an LDU; Hinge, shown when it hangs from a joint, typed in degrees)",
       "area": "building",
       "tests": [
+        "src/dev/appbugs_probe.gd",
         "src/dev/columns_probe.gd",
         "src/dev/cursorzones_probe.gd",
         "src/dev/languages_probe.gd",

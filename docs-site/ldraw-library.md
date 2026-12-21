@@ -18,7 +18,7 @@ description: Open LDraw's 3D models of real LEGO® sets, find any set's parts li
 2. Narrow it by theme, years and size, or choose another order.
 3. Press **Open** under a cover, or [[Enter]] for the first set found (on a phone, Enter only searches).
 
-The set opens in a new tab, and the model you had stays as it was. It opens as it comes in the box: on the grid, with no baseplate added unless the set has one among its parts (**View › Floor** lays one under it). The parts browser becomes the set's parts and follows its booklet, the step you are on first ([building from a set's parts](/docs/collection#set-bin)). **Properties** names the LDraw member who modelled it, its licence and its LDraw page.
+The set opens in a new tab, and the model you had stays as it was. It opens as it comes in the box: on the grid, with no baseplate added unless the set has one among its parts (**View › Floor** lays one under it). The parts browser becomes the set's parts and follows its booklet, the step you are on first ([building from a set's parts](/docs/collection#set-bin)). The **Inspector**, with nothing selected, names the LDraw member who modelled it and its licence on its **Credit** row, with **Its LDraw page**.
 
 When nothing is found it says so where the covers were, with **Clear the search**, the filters let go, and the other shelf to look in.
 

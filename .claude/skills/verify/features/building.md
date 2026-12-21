@@ -538,7 +538,10 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   "Sub-assembly of 3 parts" (`Assemblies.selected_assembly`, reds6: `assembly_probe`, the
   right column opened by its rail at 1100); under Rotation the Hinge row, θ and Meet, where they apply),
   `inspect_duplicate`, `inspect_hide`, `inspect_delete`, and the model's parts,
-  size, weight and whether it stands, read off the status line's own facts. The status line
+  size, weight and whether it stands, read off the status line's own facts; with nothing
+  selected, a library or gallery model's Credit row ("LDraw model by …, CCAL 2.0", the
+  licence's ask) with Its LDraw page, told as `prop_credit_page` (`appbugs_probe`, library
+  flow). The status line
   (28): what was said for a while, else what the tool does; the counts, weight, snap and
   turn (`StatusBar.framed` leaves the selection's count and size to the inspector). The
   side docks are `SideDock.fix_in_place`: no strip of their own, sized by their grip

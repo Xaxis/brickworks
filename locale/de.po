@@ -21717,6 +21717,18 @@ msgstr "Die Teile, der Modellbaum und die Schritte neben dem Modell, oder zu ein
 msgid "The inspector or the assistant beside the model, or folded to a rail at the window's edge"
 msgstr "Der Inspektor oder der Assistent neben dem Modell, oder zu einer Leiste am Fensterrand eingeklappt"
 
+msgid "The inspector beside the model, or folded to a rail at the window's edge"
+msgstr "Der Inspektor neben dem Modell, oder zu einer Leiste am Fensterrand eingeklappt"
+
+msgid "Credit"
+msgstr "Urheber"
+
+msgid "Its LDraw page"
+msgstr "Seine LDraw-Seite"
+
+msgid "Its page"
+msgstr "Seine Seite"
+
 msgid "The timeline under the model, or folded to a bar of the step it is on"
 msgstr "Die Zeitleiste unter dem Modell, oder zu einer Leiste mit dem Schritt, auf dem sie steht, eingeklappt"
 

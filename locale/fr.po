@@ -21716,6 +21716,18 @@ msgstr "Les pièces, l'arborescence du modèle et les étapes à côté du modè
 msgid "The inspector or the assistant beside the model, or folded to a rail at the window's edge"
 msgstr "L'inspecteur ou l'assistant à côté du modèle, ou replié en une barre au bord de la fenêtre"
 
+msgid "The inspector beside the model, or folded to a rail at the window's edge"
+msgstr "L'inspecteur à côté du modèle, ou replié en une barre au bord de la fenêtre"
+
+msgid "Credit"
+msgstr "Crédit"
+
+msgid "Its LDraw page"
+msgstr "Sa page LDraw"
+
+msgid "Its page"
+msgstr "Sa page"
+
 msgid "The timeline under the model, or folded to a bar of the step it is on"
 msgstr "La chronologie sous le modèle, ou repliée en une barre de l'étape où elle se trouve"
 

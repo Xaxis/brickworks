@@ -1566,7 +1566,7 @@ func _define() -> void:
 		folds, "The parts, the model tree and the steps beside the model, or folded to a rail at the window's edge")
 	_ticked("panel_left", func() -> bool: return bool(app.call("side_open", "left")))
 	_add("panel_right", "Right panel", CTRL | KEY_BRACKETRIGHT, func() -> void: app.call("toggle_side", "right"),
-		folds, "The inspector or the assistant beside the model, or folded to a rail at the window's edge")
+		folds, _right_panel_tip())
 	_ticked("panel_right", func() -> bool: return bool(app.call("side_open", "right")))
 	_add("panel_timeline", "Timeline panel", 0, func() -> void: app.call("toggle_side", "timeline"),
 		func() -> bool: return bool(folds.call()) and (app.get("_steps") as StepsBar).is_playing_back(),
@@ -2464,12 +2464,23 @@ static func touch_menus() -> Array:
 
 
 ## Settings, Assistant (AI): the menus and the menu on a part made again,
-## with the assistant's commands or without them.
+## with the assistant's commands or without them, and the words of those
+## that stay saying the assistant only while it is on.
 func set_assistant(on: bool) -> void:
 	if on == assistant_shown:
 		return
 	assistant_shown = on
+	(_commands["panel_right"] as Command).tip = _right_panel_tip()
 	_fill_again()
+
+
+## View › Panels › Right panel's tooltip: "or the assistant" only while the
+## assistant is on. Said always, a person who turned AI off read it in the
+## View menu (noai_flow, stale3 12-21).
+func _right_panel_tip() -> String:
+	if assistant_shown:
+		return "The inspector or the assistant beside the model, or folded to a rail at the window's edge"
+	return "The inspector beside the model, or folded to a rail at the window's edge"
 
 
 ## Who designs (Settings, AI), named in the commands that ask it: Ask Claude
