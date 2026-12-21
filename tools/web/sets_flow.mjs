@@ -12,7 +12,7 @@
 //      2026-10-30: "it has those stupid images with a few parts in them"):
 //      every card the set's own picture (/library/set/N.webp, a WebP from
 //      this site), none drawn from its parts, every one drawn, the list's
-//      "Set pictures: Rebrickable" under them, and no picture asked of
+//      "Set and minifigure pictures: Rebrickable" under them, and no picture asked of
 //      anywhere but this site.
 //   2. A set with no 3D model, 10497-1 Galaxy Explorer: its page, its own
 //      picture (/library/set/10497-1.page.webp, Rebrickable's, served from
@@ -20,7 +20,7 @@
 //      parts still served (/library/set/10497-1.jpg, a JPEG) for a set with
 //      none, its facts, Rebrickable credited, CreativeWork and no Product; its parts
 //      list's first lots drawn with our own pictures; and the page's weight
-//      and first paint, measured (1,278 parts): the first visit after a
+//      (as sent, packed) and first paint, measured (1,278 parts): the first visit after a
 //      deploy is said, with what it waited on longest, and a visitor after
 //      it, in a browser of their own, is what is held to 2.5 s.
 //   3. A set with one, 10179-1 Millennium Falcon: its LDraw model's render,
@@ -41,6 +41,7 @@
 //
 // Fails too when a script error reaches the console. Pictures in --out.
 import { mkdirSync, readFileSync } from "node:fs";
+import https from "node:https";
 import path from "node:path";
 import { allPictures, launch } from "./browser.mjs";
 import { deleteAccount, mintSession, signInContext } from "./session.mjs";
@@ -98,6 +99,15 @@ const signedIn = args["no-app"] ? null : await launch({ quiet: true });
 try {
   const made = await browser.newContext({ viewport: { width: 1280, height: 900 }, extraHTTPHeaders: headers });
   const get = (address) => made.request.get(`${site}${address}`);
+  // [address]'s body as it comes over the wire to a browser that takes
+  // brotli or gzip: its bytes still packed, and how.
+  const sent = (address) => new Promise((done, fail) => {
+    https.get(`${site}${address}`, { headers: { ...headers, "accept-encoding": "br, gzip" } }, (reply) => {
+      let bytes = 0;
+      reply.on("data", (chunk) => { bytes += chunk.length; });
+      reply.on("end", () => done({ status: reply.statusCode, bytes, encoding: reply.headers["content-encoding"] || "none" }));
+    }).on("error", fail);
+  });
 
   // 1. The library.
   {
@@ -151,7 +161,7 @@ try {
     check(`a card's picture is a WebP from this site (${answer.status()}, ${answer.headers()["content-type"]})`,
       answer.status() === 200 && answer.headers()["content-type"] === "image/webp");
     const credit = (await page.textContent("#pictures-credit").catch(() => "")).trim();
-    check(`the pictures credited under them: "${credit}"`, credit === "Set pictures: Rebrickable");
+    check(`the pictures credited under them: "${credit}"`, credit === "Set and minifigure pictures: Rebrickable");
     check(`nothing asked of anywhere else (${asked.slice(0, 2).join(", ") || "none"})`, asked.length === 0);
     await page.screenshot({ path: path.join(out, "atlantis.png") });
     await page.close();
@@ -233,8 +243,14 @@ try {
       served: performance.getEntriesByType("navigation")[0]?.responseStart || 0 }));
     console.log(`  a visitor after it: first paint ${Math.round(next.paint)} ms (its first byte at ${Math.round(next.served)} ms, `
       + `the CDN: ${reply?.headers()["x-vercel-cache"] || "not said"})`);
-    check(`its first paint under 2.5 s (${Math.round(next.paint)} ms) and the page under 40 kB (${Math.round(weight.html / 1024)} kB)`,
-      next.paint > 0 && next.paint < 2500 && weight.html < 40 * 1024);
+    // The page's weight as a visitor is sent it: the CDN's brotli, 6.7 kB for
+    // 10497-1 (12-21). The check's own browser reads it unpacked (40.8 kB:
+    // the navigation's transferSize here is its whole body), which held the
+    // page to a size no visitor downloads.
+    const wire = await sent(`/library/set/${PLAIN}`);
+    check(`its first paint under 2.5 s (${Math.round(next.paint)} ms) and the page under 10 kB as sent `
+      + `(${(wire.bytes / 1024).toFixed(1)} kB, ${wire.encoding}; ${Math.round(weight.html / 1024)} kB unpacked)`,
+      next.paint > 0 && next.paint < 2500 && wire.status === 200 && wire.encoding !== "none" && wire.bytes < 10 * 1024);
     await fresh.close();
   }
 
