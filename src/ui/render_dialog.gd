@@ -240,6 +240,7 @@ func _ready() -> void:
 			_put_away())
 	get_tree().root.window_input.connect(func(_event: InputEvent) -> void:
 		_touched_ms = Time.get_ticks_msec())
+	get_viewport().size_changed.connect(_on_window_resized)
 	# heroshot: an .hdr dropped on the window while Render is open lights the
 	# model (a browser hands the file over as the desktop does).
 	get_window().files_dropped.connect(func(paths: PackedStringArray) -> void:
@@ -948,27 +949,56 @@ var _head: BoxContainer
 var _notes: Array[Label] = []
 
 
+## The choices' column beside the picture, and the least the picture is
+## wide beside it: with less room the picture stands over the choices.
+const CHOICES_WIDE := 360.0
+const PREVIEW_LEAST := 420.0
+
+
 ## Laid out for the room it opens in, by the test its BwPanel makes a dialog
 ## or a sheet by (in points): at a desk the picture beside the choices; in
 ## a phone's sheet the picture over them and the choices as wide as the
 ## sheet. Side by side in a sheet, the choices' 360 ran off a 390-point
-## phone (uxaudit).
+## phone (uxaudit). In a dialog too narrow for the picture beside them (a
+## tablet held upright, 768 across) the picture is over them as well: its
+## 600 beside the choices' 360 held the dialog 1,016 wide there, its tabs
+## and choices cut off on both sides (dialogs_768, stale3 12-21). A
+## function of the window alone, so laying it out never moves it again.
 func _lay_out_for_room() -> void:
-	var narrow: bool = BwTheme.narrow(get_viewport().get_visible_rect().size.x
-		/ BwTheme.surface_scale_now())
-	_body.vertical = narrow
+	var across: float = get_viewport().get_visible_rect().size.x / BwTheme.surface_scale_now()
+	var narrow: bool = BwTheme.narrow(across)
+	# The picture's room beside the choices: the dialog as wide as it may be
+	# (BwDialog: its width, or the window less 16 a side), less its face's
+	# margins and a scroll bar.
+	var face: StyleBox = BwTheme.surface_theme().get_stylebox(&"panel", &"Dialog")
+	var inside: float = minf(WIDE, across - 32.0) - face.get_margin(SIDE_LEFT) \
+		- face.get_margin(SIDE_RIGHT) - 12.0
+	var beside: float = inside - CHOICES_WIDE - float(_body.get_theme_constant(&"separation"))
+	var over: bool = narrow or beside < PREVIEW_LEAST
+	_body.vertical = over
 	_head.vertical = narrow
 	# The foot upright on a phone: its answers one over another.
 	if _foot != null:
 		_foot.vertical = narrow
 	# The picture as wide as the sheet, a third of it tall: its 600 x 400
-	# held the sheet 600 wide.
-	_preview.custom_minimum_size = Vector2(0, 200) if narrow else Vector2(PREVIEW)
-	_choices.custom_minimum_size.x = 0.0 if narrow else 360.0
-	_queue_box.custom_minimum_size.x = 0.0 if narrow else 360.0
-	_choices.size_flags_vertical = Control.SIZE_EXPAND_FILL if narrow else Control.SIZE_FILL
+	# held the sheet 600 wide. Over the choices in a dialog, taller.
+	if narrow:
+		_preview.custom_minimum_size = Vector2(0, 200)
+	elif over:
+		_preview.custom_minimum_size = Vector2(0, 280)
+	else:
+		_preview.custom_minimum_size = Vector2(minf(PREVIEW.x, beside), PREVIEW.y)
+	_choices.custom_minimum_size.x = 0.0 if over else CHOICES_WIDE
+	_queue_box.custom_minimum_size.x = 0.0 if over else CHOICES_WIDE
+	_choices.size_flags_vertical = Control.SIZE_EXPAND_FILL if over else Control.SIZE_FILL
 	for label: Label in _notes:
-		label.custom_minimum_size.x = 0.0 if narrow else 330.0
+		label.custom_minimum_size.x = 0.0 if over else 330.0
+
+
+## The window resized while it is up (a tablet turned): laid out again.
+func _on_window_resized() -> void:
+	if _is_open:
+		_lay_out_for_room()
 
 
 func _button(into: Control, words: String, action: Callable, tip: String,
