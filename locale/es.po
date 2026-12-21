@@ -21716,6 +21716,18 @@ msgstr "Las piezas, el árbol del modelo y los pasos junto al modelo, o plegados
 msgid "The inspector or the assistant beside the model, or folded to a rail at the window's edge"
 msgstr "El inspector o el asistente junto al modelo, o plegado en una barra en el borde de la ventana"
 
+msgid "The inspector beside the model, or folded to a rail at the window's edge"
+msgstr "El inspector junto al modelo, o plegado en una barra en el borde de la ventana"
+
+msgid "Credit"
+msgstr "Crédito"
+
+msgid "Its LDraw page"
+msgstr "Su página de LDraw"
+
+msgid "Its page"
+msgstr "Su página"
+
 msgid "The timeline under the model, or folded to a bar of the step it is on"
 msgstr "La línea de tiempo bajo el modelo, o plegada en una barra del paso en que está"
 
