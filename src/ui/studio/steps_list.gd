@@ -342,7 +342,10 @@ func _show(steps: Array, key: Array) -> void:
 		elif not step.name.is_empty():
 			row.title += "  ·  " + step.name
 		row.parts = parts
-		row.said = tr_n("%d part", "%d parts", parts) % parts
+		# In English, said in the language as the row draws it: tr_n finds no
+		# plural in the app's own Translation (Language.Words), so "61 parts"
+		# was drawn in every language (polish7's pictures of the Steps page).
+		row.said = Language.count(parts, "%d part", "%d parts") % parts
 		row.tooltip_text = "%s: %s" % [row.title, ", ".join(row.lots.map(func(lot: Array) -> String:
 			return "%d × %s" % [int(lot[2]), str(lot[3])]))] if not row.lots.is_empty() else row.title
 		row.accessibility_name = row.tooltip_text
@@ -738,7 +741,8 @@ class Row extends Button:
 
 	## "Built in 3 steps", for the step that puts a sub-assembly on.
 	func fold_words() -> String:
-		return tr_n("Built in %d step", "Built in %d steps", kids.size()) % kids.size()
+		return TranslationServer.translate(Language.count(kids.size(), "Built in %d step",
+			"Built in %d steps") % kids.size())
 
 	func _draw() -> void:
 		var box: StyleBox = get_theme_stylebox(&"normal")
@@ -761,7 +765,7 @@ class Row extends Button:
 		var room: float = right - x
 		# The step that puts a sub-assembly on says its count on the line under
 		# its name, so "Step 6 · Crank goes in" reads whole in the panel's width.
-		var said_top: String = said if kids.is_empty() else ""
+		var said_top: String = TranslationServer.translate(said) if kids.is_empty() else ""
 		var said_wide: float = font.get_string_size(said_top, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
 		var first: float = tile_at.position.y + font.get_ascent(font_size) + 2.0
 		# A long name cut with an ellipsis before the count, never under it.
@@ -793,7 +797,7 @@ class Row extends Button:
 			var base: float = mid + font.get_ascent(count_size) * 0.5 - 1.0
 			draw_string(font, Vector2(at, base), words, HORIZONTAL_ALIGNMENT_LEFT, maxf(1.0, right - at), count_size, ink)
 			at += font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, count_size).x
-			var count: String = "  ·  " + said
+			var count: String = "  ·  " + TranslationServer.translate(said)
 			draw_string(font, Vector2(at, base), count, HORIZONTAL_ALIGNMENT_LEFT, maxf(1.0, right - at), count_size,
 				faint)
 			at += font.get_string_size(count, HORIZONTAL_ALIGNMENT_LEFT, -1, count_size).x + small * 0.4
