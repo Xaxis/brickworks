@@ -2716,11 +2716,13 @@ func _kept_place() -> int:
 ## booklet is. Nor is the end a place the person chose as often as not: a
 ## shared model to look at, and back from Build, the bar is put there
 ## (Main._view_shared, _build_left), and a set looked at and then made one's
-## own opened at "Step 11 of 11" (APP_UX13 #1). Nothing for a model opened
-## to look at, whose visitor's settings are neither read nor written.
+## own opened at "Step 11 of 11" (APP_UX13 #1). A model opened to look at
+## keeps it for the visit alone: the visitor's settings are neither read nor
+## written (ShellPrefs.frozen), and the steps put away and opened again came
+## back at step 1 (ux15_phone's p15_11).
 func _keep_place() -> void:
 	_keep_due = false
-	if ShellPrefs.frozen or _steps.is_empty() or _order.is_empty() \
+	if _steps.is_empty() or _order.is_empty() \
 			or _step_ends.is_empty() or not (_mode == 0 or _mode == AUTHORS):
 		return
 	var key: String = _kept_key()
