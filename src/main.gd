@@ -4775,9 +4775,11 @@ func _offer_share(name: String) -> void:
 			_bar.say(tr("“%s” is not the model open now: open it, then Share.") % name)
 			return
 		share_it()
-	Notices.post("share_offer", tr("“%s” is saved. Share it with a link?") % name, tr("Share it"),
-		share_act, tr("Anyone can open the link, with no account."), "share")
-	_phone_offer("share_offer", tr("Saved. Tap to share it with a link"), share_act)
+	# In English: the bell's line and the phone's status line say it in the
+	# language in use as they draw it, and in one chosen after (langsweep2).
+	Notices.post("share_offer", "“%s” is saved. Share it with a link?" % name, "Share it",
+		share_act, "Anyone can open the link, with no account.", "share")
+	_phone_offer("share_offer", "Saved. Tap to share it with a link", share_act)
 
 
 ## Whether the studio may keep the person's unnamed build by a name now
@@ -4875,17 +4877,17 @@ var _keep_offer_risk: bool = false
 ## under it.
 func _post_keep_offer() -> void:
 	_keep_offer_risk = StorageKeep.at_risk()
-	Notices.post("keep_offer", tr("Saved on this device. Sign in to keep it on every device"),
-		tr("Sign in"), func() -> void: _account.ask_for("keep"),
-		tr("This browser may clear it when it runs short of space.") if _keep_offer_risk
-		else tr("Building needs no account: nothing here is lost if you never do."), "share",
-		false, false, tr("Download a copy") if _keep_offer_risk else "",
+	Notices.post("keep_offer", "Saved on this device. Sign in to keep it on every device",
+		"Sign in", func() -> void: _account.ask_for("keep"),
+		"This browser may clear it when it runs short of space." if _keep_offer_risk
+		else "Building needs no account: nothing here is lost if you never do.", "share",
+		false, false, "Download a copy" if _keep_offer_risk else "",
 		(func() -> void: await _exports.all_models()) if _keep_offer_risk else Callable())
 	# Posted again when the browser's answer changes (the Download a copy
 	# line): on a phone's status line only the first time.
 	if not _phone_kept_offered:
 		_phone_kept_offered = true
-		_phone_offer("keep_offer", tr("Saved here. Tap to sign in and keep it everywhere"),
+		_phone_offer("keep_offer", "Saved here. Tap to sign in and keep it everywhere",
 			func() -> void: _account.ask_for("keep"))
 
 
@@ -4904,10 +4906,10 @@ func _storage_to_bell() -> void:
 	_storage_belled = true
 	var first: bool = not bool(ShellPrefs.value("storage_warned"))
 	ShellPrefs.put("storage_warned", true)
-	var said: String = tr(StorageKeep.short_warning())
+	var said: String = StorageKeep.short_warning()
 	var download: Callable = func() -> void: await _exports.all_models()
-	Notices.post("storage", said, tr("Download my models"), download, "", "", not first, false, "", Callable(),
-		[[tr("This one for Studio"), func() -> void: await _exports.studio_io()]])
+	Notices.post("storage", said, "Download my models", download, "", "", not first, false, "", Callable(),
+		[["This one for Studio", func() -> void: await _exports.studio_io()]])
 	if first:
 		_phone_offer("storage", said, download)
 
