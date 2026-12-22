@@ -626,9 +626,14 @@ func _brick_near(at: Vector2) -> BrickWorld.Brick:
 
 
 func _centre(control: Control) -> Vector2:
-	# A control in a sheet (an embedded Window) is placed in the sheet: the
-	# sheet's own place added, for a tap on the window it is drawn in.
-	var at: Vector2 = control.get_global_rect().get_center()
+	# Where it is drawn, its canvas layer's place and scale taken in: a sheet
+	# (BwDialog) is a layer drawn by the point (BwTheme.surface_scale), so on
+	# a phone its global rect is in the sheet's units, about half the
+	# window's. Read so, a tap on Go to a step's chip 1 or 25 landed up and
+	# to the left of it, beside the sheet, and the walk stayed at step 35.
+	var at: Vector2 = control.get_global_transform_with_canvas() * (control.size * 0.5)
+	# A control in an embedded Window is placed in it: its place added, for a
+	# tap on the window it is drawn in.
 	var window: Window = control.get_window()
 	while window != null and window != root:
 		at += Vector2(window.position)
