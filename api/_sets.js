@@ -582,7 +582,7 @@ export function setPage({ origin, entry, chrome, held = null, inside = [], next 
   // Open its parts in the studio: the page's way in where LDraw modelled no
   // set to build ([kind] "cta"), else an item of More ("").
   const binHtml = (kind) => `<a${kind ? ` class="${kind}"` : ""} ${studioAttrs(binLink(entry))} data-bin `
-    + `title="${asText(say("Open the studio with this set's parts in its parts bin"))}">${asText(say("Open its parts in the studio"))}</a>`;
+    + `title="${asText(say("Open the studio with this set's parts in its parts browser"))}">${asText(say("Open its parts in the studio"))}</a>`;
   const alt = model ? say("LDraw's 3D model of {name}", { name: entry.name })
     : photo ? say("{name}, LEGO® set {set}", { name: entry.name, set: entry.set })
     : say("Some of the parts of {name}, drawn by Brickworks", { name: entry.name });
