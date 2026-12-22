@@ -5771,6 +5771,7 @@
       "reach": "VERCEL_BYPASS=\u2026 node tools/web/site_check.mjs --url=<deployment> --out=shots/site",
       "area": "web",
       "tests": [
+        "tests/test_site_check_pace.py",
         "tests/test_deploy_reads.py"
       ]
     },

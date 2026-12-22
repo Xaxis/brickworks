@@ -31,6 +31,10 @@ try {
   const after = readFileSync(new URL("../../../supabase/console3b.sql", import.meta.url), "utf8");
   await db.q(after);
   await db.q(after);
+  // storage_usage.sql's admin_usage, counting storage at most every six hours.
+  const kept = readFileSync(new URL("../../../supabase/storage_usage.sql", import.meta.url), "utf8");
+  await db.q(kept);
+  await db.q(kept);
   out.again = "ok";
 
   // The notice: one showing a scope, set in place of the one before, cleared.
@@ -71,6 +75,11 @@ try {
     ('parts', 'sets/card/6081-1.webp', '{"size": 2000}'), ('shared-models', 'AbCdEfGhIj.mpd', '{"size": 500}'),
     ('shared-models', 'odd', '{"size": "lots"}')`);
   out.usage = await db.rpc("admin_usage", {});
+  // A file more: the counts kept, not counted again, until six hours on.
+  await db.q(`insert into storage.objects (bucket_id, name, metadata) values ('avatars', 'a.webp', '{"size": 70}')`);
+  out.usage_kept = await db.rpc("admin_usage", {});
+  await db.q(`update public.storage_usage set read_at = now() - interval '7 hours'`);
+  out.usage_later = await db.rpc("admin_usage", {});
 
   // One account: its sessions and Claudes ended; its rows found by the catalogue.
   const ada = await db.user("ada@example.com");
