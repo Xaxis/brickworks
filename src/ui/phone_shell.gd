@@ -179,6 +179,12 @@ const SIDE := 400.0
 ## 200 points of tabs, search, chips and count (uxaudit5 item 5); the model
 ## beside it has the room the fourth column took.
 const SIDE_PHONE := 344.0
+## The least a phone's panel on its side is, across: two columns of More's
+## tiles or of parts. With the rail in two columns at 130% and 150%, the
+## room the model's least left was a sliver: More 77 points wide on an 844 x
+## 390 phone in German, its tiles 20 points across and "Speichern" broken
+## "Spe|ich" (railsave, 12-22; 41 points at 667 x 375).
+const SIDE_LEAST := 240.0
 ## A rail button on a phone on its side, across: its picture and its word.
 const RAIL_TOOL := 60.0
 ## A rail button's height, at most: the foot row's own, its picture over
@@ -1541,12 +1547,14 @@ static func tile_picture(picture: String) -> Texture2D:
 ## A sheet's width beside the model, in the window's units: a tablet's
 ## [constant SIDE]; a phone on its side's three columns of parts
 ## ([constant SIDE_PHONE]), less where that would leave the model under
-## [constant MODEL_LEAST] beside it and the rail.
+## [constant MODEL_LEAST] beside it and the rail, and never under
+## [constant SIDE_LEAST]: the model gives way to the sheet asked for.
 func side_across() -> float:
 	if not side:
 		return p(SIDE)
 	var room: Vector2 = get_viewport().get_visible_rect().size
-	return minf(p(SIDE_PHONE), room.x - rail_width() - p(MODEL_LEAST))
+	var beside: float = room.x - rail_width()
+	return minf(minf(p(SIDE_PHONE), beside), maxf(p(SIDE_LEAST), beside - p(MODEL_LEAST)))
 
 
 ## The app's own menu, dropped under the mark: the desktop's, so its rows,
