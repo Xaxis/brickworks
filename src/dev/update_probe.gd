@@ -52,7 +52,10 @@ func _run() -> void:
 	# (the page's brickworksGone, oldtabs): said plainly, as the question
 	# with Reload, over the toast; Reload below keeps the model the same.
 	NewerBuild.pretend_gone("index.fonts.bin")
-	await _frames(90)
+	# Main looks once a second (_watch_other_tabs), and a headless frame is
+	# far shorter: waited by the clock.
+	await create_timer(2.5).timeout
+	await _frames(10)
 	var asked: BwDialog = BwDialog.newest()
 	_check("its build gone: the question, saying why, with Reload: \"%s\""
 			% ((offer as UpdateOffer)._detail() if offer != null else ""),

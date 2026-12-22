@@ -1903,6 +1903,13 @@
     },
     {
       "kind": "cli",
+      "label": "oldtabs browser flow",
+      "entry": "tools/web/oldtabs_flow.mjs",
+      "reach": "heavy node tools/web/oldtabs_flow.mjs --export=build/web --port=PORT --out=DIR   (after heavy tools/export.sh web; local only: releases twice on disk under an open tab, its build kept by keep_builds.py then removed: every late file comes, then the question with Reload, and the page back on the new build with the same model)",
+      "area": "web"
+    },
+    {
+      "kind": "cli",
       "label": "list changed check",
       "entry": "tools/web/list_changed_check.mjs",
       "reach": "node tools/web/relay_server.mjs 8790, then node tools/web/list_changed_check.mjs --url=http://127.0.0.1:8790   (with .env sourced)",
