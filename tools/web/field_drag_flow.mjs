@@ -137,17 +137,32 @@ for (const [width, height, size] of [[844, 390, "100%"], [390, 844, "150%"]]) {
     const foot = Math.min(height, Math.max(...kin.map((t) => t.box[1] + t.box[3])));
     return [at.x - at.w / 2, top, at.w, foot - top];
   };
-  // [name] brought onto the screen as a finger brings it: the list in
-  // [holder] dragged up by a gap until the page is told it.
+  // [name] brought wholly onto the screen as a finger brings it: dragged in
+  // the list that cuts it, as the page says which ("list", where it shows),
+  // up while it is under that list's foot and down while above its top; with
+  // no list said, in [holder], up. By a gap in the list where there is one.
+  // Null when it never comes into sight: a tap on a cut row meets nothing.
+  // The drag was always in [holder]: at 844 x 390 Settings' Assistant row
+  // stood cut at the foot of the section list, the drags went to the page
+  // beside it, the list never moved, and the cut row was tapped (stickerai).
   const bring = async (name, holder) => {
-    for (let n = 0; n < 6; n++) {
-      const at = (await controls())[name];
-      if (at && !at.clipped && at.y + (at.h || 0) / 2 <= height) return still(name);
-      const gap = await gapIn(holder);
-      if (!gap) return null;
-      await drag(gap, { x: gap.x, y: gap.y - height * 0.25 });
+    for (let n = 0; n < 8; n++) {
+      const at = await still(name, 5);
+      if (!at) return null;
+      const box = at.list ? [at.list.x - at.list.w / 2, at.list.y - at.list.h / 2, at.list.w, at.list.h] : holder;
+      const top = Math.max(box[1], 0);
+      const foot = Math.min(box[1] + box[3], height);
+      const half = (at.h || 0) / 2;
+      if (!at.clipped && at.y - half >= top - 1 && at.y + half <= foot + 1) return at;
+      const span = Math.max((foot - top) * 0.6, 24);
+      const under = at.y + half > foot;
+      const by = under ? -Math.min(at.y + half - foot + 24, span) : Math.min(top - (at.y - half) + 24, span);
+      const gap = await gapIn(box);
+      const x = gap ? gap.x : box[0] + box[2] / 2;
+      const from = under ? Math.max(foot - 12, top + Math.abs(by)) : Math.min(top + 12, foot - Math.abs(by));
+      await drag({ x, y: from }, { x, y: from + by });
     }
-    return still(name, 5);
+    return null;
   };
   // A list round [field] (named to the page), dragged beside its fields and
   // then by the field: [holder] is the box the list is in, as the audit's
@@ -239,33 +254,19 @@ for (const [width, height, size] of [[844, 390, "100%"], [390, 844, "150%"]]) {
       const name = `phone_tile_${map[row]}`;
       if (!map[row] || !(await where(name, 10))) return false;
       // The tile brought into sight first, as a finger brings it: More's grid
-      // dragged up from its foot. At 150% on a 390 phone the assistant's tile
-      // lies under the grid's foot, and a tap where the page said it was
-      // pressed nothing (stale4's 390_844_assistant.png).
-      const head = await where("phone_sheet_more", 5);
+      // dragged in itself (bring). At 150% on a 390 phone the tile lies under
+      // the grid's foot, and a tap where the page said it was pressed nothing
+      // (stale4's 390_844_assistant.png); dragged from the sheet's foot, under
+      // the grid, the grid never moved (stickerai).
       const panel = await where("phone_panel_more", 5);
-      const top = head ? head.y + head.h / 2 : 0;
-      const bottom = panel ? panel.y + panel.h / 2 : height;
-      let tile = null;
-      for (let n = 0; n < 12 && !tile; n++) {
-        const at = await still(name, 5);
-        if (!at) return false;
-        if (!at.clipped && at.y - at.h / 2 >= top - 1 && at.y + at.h / 2 <= bottom + 1) {
-          tile = at;
-          break;
-        }
-        const span = (bottom - top) * 0.6;
-        const by = at.y - at.h / 2 < top ? Math.min(top - (at.y - at.h / 2) + 24, span)
-          : -Math.min(at.y + at.h / 2 - bottom + 24, span);
-        const from = by > 0 ? top + 12 : bottom - 12;
-        const x = panel ? panel.x : width / 2;
-        await drag({ x, y: from }, { x, y: from + by });
-      }
+      const box = panel ? [panel.x - panel.w / 2, panel.y - panel.h / 2, panel.w, panel.h] : [0, 0, width, height];
+      const tile = await bring(name, box);
       if (!tile) return false;
       await tap(tile);
     }
-    const at = await still(`phone_row_${row}`, 10);
-    if (!at || at.clipped) return false;
+    const at = await where(`phone_row_${row}`, 10)
+      ? await bring(`phone_row_${row}`, [0, 0, width, height]) : null;
+    if (!at) return false;
     await tap(at);
     return true;
   };
@@ -406,11 +407,31 @@ for (const [width, height, size] of [[844, 390, "100%"], [390, 844, "150%"]]) {
     // 390 that is above the bin's own top, the badge scrolled out of sight,
     // and the drag back was measured on another (97 points for 58, stale4).
     const first = shown[shown.length - 1];
-    const up = Math.round(Math.min(foot - shown[0].box[1], height * 0.3));
+    let up = Math.round(Math.min(foot - shown[0].box[1], height * 0.3));
     const on = { x: first.box[0] - 24 * scale, y: centre(first).y };
     await drag(on, { x: on.x, y: on.y - up });
-    // Then the badge with the most room under it: the top one in sight.
-    ({ foot, badges: shown } = await bin());
+    // Then, once the bin rests, the badge with the most room under it: the
+    // top one wholly in sight. At 150% on a 390 phone the bin shows one row,
+    // and after the drag no badge stood wholly in it ("? of 706"): a little
+    // further up by a tile, until one does.
+    const resting = async () => {
+      let was = JSON.stringify((await bin()).badges.map((t) => t.box));
+      for (let n = 0; n < 8; n++) {
+        await page.waitForTimeout(500);
+        const now = JSON.stringify((await bin()).badges.map((t) => t.box));
+        if (now === was) break;
+        was = now;
+      }
+      return bin();
+    };
+    ({ foot, badges: shown } = await resting());
+    for (let n = 0; n < 5 && !(shown.length && foot - (shown[0].box[1] + shown[0].box[3]) - 8 >= 24); n++) {
+      const by = Math.round(24 * scale);
+      const from = { x: on.x, y: Math.min(on.y, foot - 12) };
+      await drag(from, { x: from.x, y: from.y - by });
+      up += by;
+      ({ foot, badges: shown } = await resting());
+    }
     const badge = shown[0];
     const room = badge ? Math.floor(foot - (badge.box[1] + badge.box[3]) - 8) : 0;
     if (check(`the parts: "${text}" wholly above the bin's foot (${badge ? badge.box[1] + badge.box[3] : "?"} of ${Math.round(foot)})`,
@@ -418,9 +439,11 @@ for (const [width, height, size] of [[844, 390, "100%"], [390, 844, "150%"]]) {
       // Less than a row's height, so the badge found after is this one.
       const by = Math.min(60, room, up);
       const at = centre(badge);
+      console.log(`  --    the drag back begins on the badge at ${JSON.stringify(badge.box)}, the bin's foot at ${Math.round(foot)}`);
+      await picture("parts_before_the_badge");
       await drag(at, { x: at.x, y: at.y + by });
       await picture("parts_by_the_badge");
-      const after = near((await bin()).badges, badge, by);
+      const after = near((await resting()).badges, badge, by);
       const went = after ? after.box[1] - badge.box[1] : 0;
       check(`the parts: a drag begun on "${text}" moves the bin with the finger (${went} points; the finger went ${by})`,
         by >= 8 && Math.abs(went - by) <= Math.max(6, by * 0.2));
