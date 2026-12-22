@@ -96,9 +96,11 @@
 				<div class="state empty open-drop" id="open" data-open-file data-open-for="brickify">
 					<span class="state-pic" aria-hidden="true"><svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#file"></use></svg></span>
 					<p><b>Suelta aquí tu modelo 3D</b></p>
-					<div class="actions"><button type="button" class="cta" data-open-pick>Elegir un archivo</button></div>
+					<div class="actions"><button type="button" class="cta" data-open-pick>Elegir un archivo</button>
+						<button type="button" class="cta ghost" data-open-example="/example/fox.obj">Verlo con un ejemplo</button></div>
 					<input type="file" accept=".obj,.stl,.ply,.3mf,.vox,.fbx,.gltf,.glb" hidden data-open-input>
 					<p class="note">Un OBJ, STL, PLY, 3MF, VOX, FBX, glTF o GLB de hasta 32 MB. Se abre en este navegador: el archivo no se sube.</p>
+					<p class="note">El ejemplo es el zorro de los glTF Sample Assets de Khronos, modelado por PixelMannen (CC0).</p>
 					<p class="open-said" role="status" aria-live="polite" data-open-said hidden></p>
 				</div>
 			</div>
