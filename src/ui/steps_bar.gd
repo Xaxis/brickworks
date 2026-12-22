@@ -387,6 +387,14 @@ func _notification(what: int) -> void:
 		_fit_compact.call_deferred()
 	if what == NOTIFICATION_TRANSLATION_CHANGED and _ends != null:
 		_fit_ends.call_deferred()
+	# The step's parts said by name in the last language (its caption's and
+	# the row's tooltip, a phone's strip of their pictures, "4 × Felge 6.4×8,
+	# Hellgrau" under French): said again in this one (langsweep2).
+	if what == NOTIFICATION_TRANSLATION_CHANGED and _caption != null and is_inside_tree():
+		_strip_key = ""
+		if is_visible_in_tree() and not _steps.is_empty() and _mode != 2:
+			_show.call_deferred(_shown)
+		_lay_strip.call_deferred()
 
 
 ## The most of the window's height the desktop's bar takes (_cap_height).

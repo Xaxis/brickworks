@@ -256,17 +256,18 @@ static func chat_words(one: Variant) -> String:
 	if not one is Dictionary:
 		return ""
 	var it: Dictionary = one
-	var said: String = "since %s" % _clock(str(it.get("since", "")))
+	var since: String = _clock(str(it.get("since", "")))
 	var did: String = str(it.get("words", ""))
 	if did.is_empty() and not str(it.get("did", "")).is_empty():
 		did = ConnectorForm.said(str(it["did"]))
-	if not did.is_empty():
-		var at: String = _clock(str(it.get("last", "")))
-		said += ", last: %s %s" % [did.left(1).to_lower() + did.substr(1),
-			at if at == "just now" else "at " + at]
-	else:
-		said += ", nothing done here yet"
-	return said
+	if did.is_empty():
+		return "since %s, nothing done here yet" % since
+	# Each a whole sentence, so each language has one to say: pieces put
+	# together in English were drawn in English (langsweep2).
+	var at: String = _clock(str(it.get("last", "")))
+	did = did.left(1).to_lower() + did.substr(1)
+	return "since %s, last: %s just now" % [since, did] if at == "just now" \
+		else "since %s, last: %s at %s" % [since, did, at]
 
 
 ## The toolbar's line for this tab: [text, colour, tooltip], or ["", …]

@@ -4775,9 +4775,11 @@ func _offer_share(name: String) -> void:
 			_bar.say(tr("“%s” is not the model open now: open it, then Share.") % name)
 			return
 		share_it()
-	Notices.post("share_offer", tr("“%s” is saved. Share it with a link?") % name, tr("Share it"),
-		share_act, tr("Anyone can open the link, with no account."), "share")
-	_phone_offer("share_offer", tr("Saved. Tap to share it with a link"), share_act)
+	# In English: the bell's line and the phone's status line say it in the
+	# language in use as they draw it, and in one chosen after (langsweep2).
+	Notices.post("share_offer", "“%s” is saved. Share it with a link?" % name, "Share it",
+		share_act, "Anyone can open the link, with no account.", "share")
+	_phone_offer("share_offer", "Saved. Tap to share it with a link", share_act)
 
 
 ## Whether the studio may keep the person's unnamed build by a name now
@@ -4875,17 +4877,17 @@ var _keep_offer_risk: bool = false
 ## under it.
 func _post_keep_offer() -> void:
 	_keep_offer_risk = StorageKeep.at_risk()
-	Notices.post("keep_offer", tr("Saved on this device. Sign in to keep it on every device"),
-		tr("Sign in"), func() -> void: _account.ask_for("keep"),
-		tr("This browser may clear it when it runs short of space.") if _keep_offer_risk
-		else tr("Building needs no account: nothing here is lost if you never do."), "share",
-		false, false, tr("Download a copy") if _keep_offer_risk else "",
+	Notices.post("keep_offer", "Saved on this device. Sign in to keep it on every device",
+		"Sign in", func() -> void: _account.ask_for("keep"),
+		"This browser may clear it when it runs short of space." if _keep_offer_risk
+		else "Building needs no account: nothing here is lost if you never do.", "share",
+		false, false, "Download a copy" if _keep_offer_risk else "",
 		(func() -> void: await _exports.all_models()) if _keep_offer_risk else Callable())
 	# Posted again when the browser's answer changes (the Download a copy
 	# line): on a phone's status line only the first time.
 	if not _phone_kept_offered:
 		_phone_kept_offered = true
-		_phone_offer("keep_offer", tr("Saved here. Tap to sign in and keep it everywhere"),
+		_phone_offer("keep_offer", "Saved here. Tap to sign in and keep it everywhere",
 			func() -> void: _account.ask_for("keep"))
 
 
@@ -4904,10 +4906,10 @@ func _storage_to_bell() -> void:
 	_storage_belled = true
 	var first: bool = not bool(ShellPrefs.value("storage_warned"))
 	ShellPrefs.put("storage_warned", true)
-	var said: String = tr(StorageKeep.short_warning())
+	var said: String = StorageKeep.short_warning()
 	var download: Callable = func() -> void: await _exports.all_models()
-	Notices.post("storage", said, tr("Download my models"), download, "", "", not first, false, "", Callable(),
-		[[tr("This one for Studio"), func() -> void: await _exports.studio_io()]])
+	Notices.post("storage", said, "Download my models", download, "", "", not first, false, "", Callable(),
+		[["This one for Studio", func() -> void: await _exports.studio_io()]])
 	if first:
 		_phone_offer("storage", said, download)
 
@@ -15462,27 +15464,29 @@ func _show_rails() -> void:
 	if _left_rail == null:
 		return
 	var simple: bool = _layer == &"simple"
-	var left: Array = [["parts", "brick", tr("Parts")]]
+	# In English: the rail's tabs say their words as they draw them, in the
+	# language chosen after too (langsweep2).
+	var left: Array = [["parts", "brick", "Parts"]]
 	if not simple:
-		left.append(["model", "tree", tr("Model tree")])
-		left.append(["steps", "steps", tr("Steps")])
+		left.append(["model", "tree", "Model tree"])
+		left.append(["steps", "steps", "Steps"])
 	var tools: Array = _tool_items() if _tools_folded and not simple else []
 	if not tools.is_empty():
 		left.append("-")
 		left.append_array(tools)
 	_left_rail.call("set_items", left)
 	_left_rail.visible = _bin_dock.settled_shut() or not tools.is_empty()
-	var right: Array = [["inspector", "sliders", tr("Inspector")]]
+	var right: Array = [["inspector", "sliders", "Inspector"]]
 	# A live session's tab, on the rail as in the column (uxfixJ).
 	if not simple and _together_made != null and bool(_together_made.get("live")) and _together_docks():
-		right.append(["together", "users", tr("Build together")])
+		right.append(["together", "users", "Build together"])
 	# A tool open in the column, its picture on the rail as its tab (uxfixK).
 	if not simple and _tools_lent() and _tool_open():
 		for item: Array in _tool_items():
 			right.append(["tool", item[1], item[2]])
 			break
 	if _chat_dock.visible or (simple and ShellPrefs.assistant_shown()):
-		right.append(["assistant", "sparkle", tr("Assistant")])
+		right.append(["assistant", "sparkle", "Assistant"])
 	_right_rail.call("set_items", right)
 	_right_rail.visible = not simple and (_props_dock == null or _props_dock.settled_shut()) \
 		and (not _chat_dock.visible or _chat_dock.settled_shut())
@@ -15513,9 +15517,9 @@ func _tool_items() -> Array:
 	for one: Array in known:
 		var panel: Control = one[0] as Control
 		if panel != null and panel.visible and _tool_panels.is_ancestor_of(panel):
-			out.append([one[1], one[2], tr(str(one[3]))])
+			out.append([one[1], one[2], str(one[3])])
 	if out.is_empty() and _tool_open():
-		out.append(["tools", "sliders", tr("Tools")])
+		out.append(["tools", "sliders", "Tools"])
 	return out
 
 
@@ -21216,14 +21220,25 @@ func _fit_tool_panel(panel: Control) -> void:
 	# Its words and rows held inside its own edges, and narrower again by
 	# as much as a fit before still left it too wide.
 	var across: float = room - 2.0 * Phone.per_point(get_viewport()) * TouchSizing.GUTTER
-	if panel.has_meta(&"tool_fitted"):
+	var first: bool = not panel.has_meta(&"tool_fitted")
+	if not first:
 		across = minf(across, float(panel.get_meta(&"tool_fitted")) - over)
 	across = maxf(across, room * 0.5)
 	panel.set_meta(&"tool_fitted", across)
 	panel.set_meta(&"tool_fitting", true)
-	(func() -> void:
+	var fit := func() -> void:
+		if not is_instance_valid(panel):
+			return
 		panel.remove_meta(&"tool_fitting")
-		_touch.fit_panel(panel, across)).call_deferred()
+		_touch.fit_panel(panel, across)
+	# Its first fit in the next frame: a panel made as it opens (Pattern…)
+	# has entered the tree twice in this one, made and seated, and its rows
+	# let flow now entered a field a third time (a phone in German, where
+	# the rows are too wide: the settle guard's LAYOUT LOOP, langsweep2).
+	if first:
+		get_tree().process_frame.connect(fit, CONNECT_ONE_SHOT)
+	else:
+		fit.call_deferred()
 
 
 ## A press a tool took (the ruler, Flex, Wall and Roof) is that tool's, the

@@ -334,6 +334,9 @@ func _notification(what: int) -> void:
 		(app.get("_bar") as ModelBar).tabs.show_name()
 		if _more != null and _more.is_open():
 			_fill_more()
+		# The status line, said in the last language when it was laid out
+		# ("Gespeichert. Tippe zum Anmelden …" under French, langsweep2).
+		_lay_strip()
 		if _rail != rail_was:
 			laid_out.emit()
 

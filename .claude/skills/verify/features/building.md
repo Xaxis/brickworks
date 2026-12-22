@@ -2678,6 +2678,19 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   --pictures=DIR` walks in a language for its pictures. Settings › AI drew
   "Who designs", its rows and notes, the keys sheet its gestures ("drag",
   "shift-click") and the why of a command that cannot run in English until it.
+  It also walks the states past a first visit (langsweep2): signed in with no
+  AI, Claude connected before, once and several apps (Account › Your AI's
+  names joined by each language's own "and", `Language.named`), the tab
+  listening with no chat, one and two, the relay out of reach, the notices
+  the studio posts in the bell's list, and Share signed in. And a language
+  chosen live: it starts the app in German, walks everything, chooses
+  French as Settings does and walks again, then Spanish, then English, and
+  fails in each on a word the language before writes and this one never
+  does ("live fr after de"): a panel that said its words once as it was
+  made (tr() handed to a label that says them again as it draws them) kept
+  German in French. Plain words go to controls in English; what is put
+  together is said again on NOTIFICATION_TRANSLATION_CHANGED. `--live=no`
+  walks English alone.
   `languages_probe` reads them all in English, then in each language: 63
   common actions with the status line heard after each, Settings with the
   assistant on and off, the properties with two parts selected and with a

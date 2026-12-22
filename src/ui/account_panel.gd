@@ -530,8 +530,6 @@ func _show_claude() -> void:
 		var client: String = str((one as Dictionary).get("client", "Claude"))
 		if not names.has(client):
 			names.append(client)
-	var connected: String = ", ".join(names.slice(0, names.size() - 1)) + " and " + names[names.size() - 1] \
-		if names.size() > 1 else "".join(names)
 	if lines.is_empty() and connector.had_claude and claude:
 		_claude_state.text = ("Not connected now. Connect Claude opens claude.ai "
 			+ "with Brickworks filled in. " + ConnectorForm.ALREADY)
@@ -540,8 +538,8 @@ func _show_claude() -> void:
 			% name + "Brickworks tab you have open, on your plan with it."
 			if connector.connections_known else "Checking…")
 	else:
-		_claude_state.text = "Connected — %s can build in your open Brickworks tabs.\n" \
-			% connected + "\n".join(lines)
+		_claude_state.text = Language.named("Connected — %s can build in your open Brickworks tabs.",
+			"Connected — %s and %s can build in your open Brickworks tabs.", names) + "\n" + "\n".join(lines)
 	# Always one click to your AI: Connect while it is not connected, and
 	# while Claude is, Open in Claude for the connector's tools and
 	# permissions. Another app is connected again, or as well, with Connect.
@@ -551,7 +549,8 @@ func _show_claude() -> void:
 		if claude and not lines.is_empty() else "Opens claude.ai with Brickworks filled in"
 		if claude else "Adds Brickworks to %s, as Connect your AI in the assistant's column does" % name)
 	_claude_disconnect.visible = not lines.is_empty()
-	_claude_disconnect.text = "Disconnect %s" % connected if not connected.is_empty() else "Disconnect"
+	_claude_disconnect.text = Language.named("Disconnect %s", "Disconnect %s and %s", names) \
+		if not names.is_empty() else "Disconnect"
 
 
 ## A line for each app connected, never one repeated: a connection is told

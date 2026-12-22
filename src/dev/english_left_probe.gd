@@ -22,11 +22,28 @@
 ## the line of code that set it (read from the script stack as the app asked
 ## the TranslationServer for it).
 ##
+## The states a person reaches past a first visit too (langsweep2, 12-22:
+## Account › Your AI connected still said "New chat for this tab", "Or in"
+## and "Claude and Claude Code" in German): signed in with no AI connected,
+## Claude connected once and several apps connected, the tab listening with
+## no chat, one chat and two working in it, the relay out of reach, the
+## notices the app posts in the bell's list, and Share signed in.
+##
+## And a language chosen live (langsweep2: a panel made in German kept its
+## German after French was chosen, its words said once as it was built):
+## the app starts in German and every surface is walked, then French is
+## chosen as Settings chooses it and everything walked again, then Spanish,
+## then English for the verdict above. In French, in Spanish and in English,
+## a word drawn that the language before writes and this one never does
+## (its file's, a colour's name; not English's, not a name's) is one left:
+## one FAIL a language lists each, where it was drawn and by what.
+##
 ##   --missing=FILE    the words left, one a line: words, why, where, code
 ##   --names=FILE      the words read as names, one a line, to look over
 ##   --lang=de,fr,es   walk in each language in turn and picture each surface, no verdict
+##   --live=no         English alone: no start in German, no live change
 ##   --pictures=DIR    each surface pictured (with --lang, the before/after)
-##   --parts=, --only= as uxaudit_probe's
+##   --parts=, --only= as uxaudit_probe's (and "states": the signed-in walk)
 extends "res://src/dev/uxaudit_probe.gd"
 
 
@@ -106,6 +123,20 @@ var _BRACKETED: RegEx = RegEx.create_from_string(r"^(.*) \(([^()]+)\)$")
 ## The end of every part's name from its second word on, as lists shorten
 ## names ("1×2 Log", "Snout, Fangs and Whiskers Pattern"): two words or more.
 var _name_ends: Dictionary = {}
+## The live change: whether it is walked, the language before the one in use
+## while a walk reads what is left of it ("" while none is), and while the
+## first language's walk only makes what it opens.
+var _live: bool = true
+var _left_of: String = ""
+var _making: bool = false
+## Each language's own words: code -> {word: true}, a word of 4 letters or
+## more in its file's translations and its colours' names; English's and the
+## names' words, which no language's are.
+var _words_of: Dictionary = {}
+var _not_one_language: Dictionary = {}
+## What a live walk found left: text -> where, and the failures by language.
+var _left: Dictionary = {}
+var _WORD: RegEx = RegEx.create_from_string(r"\p{L}{4,}")
 
 
 func _initialize() -> void:
@@ -113,6 +144,15 @@ func _initialize() -> void:
 	_recorder.locale = "en"
 	_recorder.known = load("res://locale/de.po") as Translation
 	TranslationServer.add_translation(_recorder)
+	for arg: String in OS.get_cmdline_user_args():
+		if arg == "--live=no" or arg.begins_with("--lang=") or arg.begins_with("--only="):
+			_live = false
+	if _live:
+		# A person whose language is German, as the app starts: every panel
+		# made in German.
+		ShellPrefs.kept_by_a_check = true
+		ShellPrefs.put("language", "de")
+		Language.apply("de")
 	_run.call_deferred()
 
 
@@ -194,8 +234,27 @@ func _run() -> void:
 	print("english_left: a %d x %d window%s, %d parts" % [size.x, size.y,
 		", a phone" if _phone else ", a tablet" if _tablet else "", _bricks_at_start])
 	_names_known()
+	if not "states" in _parts:
+		_parts.append("states")
 	if _lang.is_empty():
+		if _live:
+			_language_words()
+			# Everything made in German, as a person whose language it is
+			# meets it; then each language chosen as Settings chooses it.
+			_making = true
+			await _walk()
+			_making = false
+			for code: String in ["fr", "es", "en"]:
+				_left_of = Language.current()
+				Language.choose(code)
+				await _settle()
+				if code != "en":
+					await _walk()
+					_say_left(code)
+			_left_of = "es"
 		await _walk()
+		if _live:
+			_say_left("en")
 		print("")
 		print("  read %d words drawn over %d of %d surfaces" % [_seen.size(), _opened, _tried])
 		_judge()
@@ -236,6 +295,287 @@ func _walk() -> void:
 			await _simple()
 		if "start" in _parts:
 			await _welcome_back()
+		if "states" in _parts:
+			await _states()
+
+
+## uxaudit's frame, and the left panel's Parts page pictured too: its tabs,
+## chips, tiles and colour, which said their words once as they were made.
+## Brought out first, the timeline put away: a walk before (Simple, the
+## dialogs' timeline) left it folded, and a language's walk after the first
+## read no word of it.
+func _frame_states() -> void:
+	var frame: Node = _main.get("_frame")
+	var left: Node = frame.get("left") if frame != null else null
+	if left != null and not _phone:
+		if _shell.ticked("timeline") == 1:
+			_shell.run("timeline")
+			await _frames(6)
+		_main.call("_rail_chosen", "parts", "left")
+		await _settle()
+	await super()
+	if left != null and not _phone:
+		_main.call("_rail_chosen", "parts", "left")
+		await _settle()
+		await _picture("frame", "left_parts", "The left panel's Parts", null)
+		# After a walk the left column stays put away at 1280 (not chased
+		# here): its words read as it would draw them, shown or not, so a
+		# language chosen live is held to them too.
+		var dock: Node = _main.call("parts_dock")
+		if not (left as Control).is_visible_in_tree() and dock != null and not _making:
+			print("  --   the left panel is put away: its Parts read as it would draw them")
+			_read_hidden(dock, "frame parts (put away)")
+
+
+## Every word under [param node], shown or not, held to the language before
+## ([member _left_of]): for the left panel's Parts while the column is put
+## away. Not read for the English verdict, which is of words drawn: a chip
+## put away under More holds its words said as it was made ("Brick  1,449").
+func _read_hidden(node: Node, where: String) -> void:
+	if _left_of.is_empty():
+		return
+	for found: Node in [node] + node.find_children("*", "", true, false):
+		if not found is Window:
+			_check_left_of(found, where)
+
+
+# -- signed in, Claude connected, the tab listening, notices ------------------------
+
+
+## The account as a person's: signed in (a probe's session, never sent),
+## its AI connected once and several apps, this tab listening with no chat,
+## one and two working in it, the relay out of reach (port 9 answers
+## nothing, so the tab's listening says so as it does), the notices the app
+## posts, Share signed in. Signed out again after.
+func _states() -> void:
+	_main.set("_start_decided", true)
+	var account: Account = _main.get("_account")
+	var connector: Node = _main.get("_connector")
+	var panel: AccountPanel = _main.get("_account_panel")
+	if account == null or connector == null or panel == null:
+		print("  --   states: no account or connector")
+		return
+	_main.call("set_assistant", true)
+	account.state = Account.State.SIGNED_IN
+	account.email = "builder@example.com"
+	account.over_13 = true
+	account.user_id = "00000000-0000-4000-8000-0000c0a5e006"
+	account.set("_access", "probe")
+	account.set("_expires_at", Time.get_unix_time_from_system() + 3600.0)
+	account.changed.emit()
+	await _settle()
+	# The badge's clock would take the chip back off between pictures.
+	for timer: Node in _main.find_children("*", "Timer", true, false):
+		if (timer as Timer).timeout.is_connected(Callable(_main, "_show_badge")):
+			(timer as Timer).stop()
+	var now: int = int(Time.get_unix_time_from_system())
+	connector.call("_take_connections", {"connections": [], "before": false})
+	await _account("signed_in", "Account, signed in, no AI connected", panel)
+	connector.call("_take_connections", {"connections": [], "before": true})
+	await _account("was_connected", "Account, Claude connected before, not now", panel)
+	connector.call("_take_connections", {"connections": [
+		{"id": "a", "client": "Claude", "since": _iso(now - 1800), "last_used": _iso(now - 600)}],
+		"before": true})
+	await _settle()
+	await _account("connected_one", "Account, Claude connected once", panel)
+	connector.call("_take_connections", {"connections": [
+		{"id": "a", "client": "Claude", "since": _iso(now - 1800), "last_used": _iso(now - 1200)},
+		{"id": "b", "client": "Claude Code", "since": _iso(now - 7200), "last_used": _iso(now - 3600)},
+		{"id": "c", "client": "Claude", "since": _iso(now - 10800), "last_used": null},
+		{"id": "d", "client": "ChatGPT", "since": _iso(now - 18000), "last_used": null}],
+		"before": true})
+	await _settle()
+	await _account("connected_apps", "Account, three apps connected", panel)
+	# This tab listening, with no chat, one, then two working in it.
+	connector.set("_on", true)
+	connector.emit_signal("listening", true, str(connector.call("address")))
+	connector.call("_set_chats", [], true)
+	_main.call("_show_badge")
+	await _settle()
+	await _account("listening", "Account, this tab listening, no chat", panel)
+	var at: String = Time.get_datetime_string_from_unix_time(now, false) + "Z"
+	connector.call("_set_chats", [{"chat": "one", "since": at, "last": at, "did": "submit_design",
+		"who": "Claude"}], true)
+	_main.call("_show_badge")
+	await _settle()
+	await _account("one_chat", "Account, one chat working in this tab", panel)
+	await _picture("states", "one_chat_frame", "The studio, one chat working in this tab", null)
+	connector.call("_set_chats", [{"chat": "one", "since": at, "last": at, "did": "submit_design",
+		"who": "Claude"}, {"chat": "two", "since": at, "last": at, "who": "Claude"}], true)
+	_main.call("_show_badge")
+	await _settle()
+	await _account("two_chats", "Account, two chats working in this tab", panel)
+	connector.call("_set_chats", [{"chat": "one", "since": at, "last": at, "who": "Claude"},
+		{"chat": "two", "since": at, "last": at, "who": "ChatGPT"}], true)
+	await _settle()
+	await _account("two_apps_chats", "Account, two apps' chats working in this tab", panel)
+	# The relay out of reach, as the listening says it.
+	connector.emit_signal("trouble", "Could not reach Brickworks' relay; trying again.")
+	await _settle()
+	await _picture("states", "relay_unreachable", "The studio, the relay out of reach", null)
+	await _account("relay_unreachable", "Account, the relay out of reach", panel)
+	connector.call("_set_chats", [], true)
+	connector.set("_on", false)
+	connector.emit_signal("listening", false, str(connector.call("address")))
+	# Share, signed in.
+	await _open("states", "share_signed_in", "Share, signed in", func() -> void: _shell.run("share"))
+	# The notices the app posts, as the bell lists them.
+	await _notices()
+	# Signed out again, as the walk found the app.
+	connector.call("_take_connections", {"connections": [], "before": false})
+	account.state = Account.State.SIGNED_OUT
+	account.email = ""
+	account.set("_access", "")
+	account.changed.emit()
+	await _settle()
+
+
+func _account(name: String, words: String, panel: AccountPanel) -> void:
+	_tried += 1
+	if panel.visible:
+		panel.open()
+		await _frames(6)
+	panel.open()
+	await _settle()
+	if panel.is_visible_in_tree():
+		_opened += 1
+		await _picture("account", name, words, panel)
+	else:
+		print("  --   account %s: not shown" % name)
+	var popover: BwPopover = BwPopover.current()
+	if popover != null:
+		popover.close()
+	if panel.visible:
+		panel.open()
+	await _frames(8)
+
+
+## The notices the studio posts as it would, each by its own call, then the
+## bell's list with them in it, and each dropped after.
+func _notices() -> void:
+	var bar: ModelBar = _bar as ModelBar
+	for one: Array in [["_offer_share", ["Car"]], ["_post_keep_offer", []], ["_storage_to_bell", []],
+			["_say_save_failing", ["the quota is full"]], ["_offer_menu", []], ["_say_passed_over", []],
+			["_deleted_elsewhere", ["Boat"]], ["_tell_behind", ["Car", "Car 2"]]]:
+		if _main.has_method(str(one[0])):
+			_main.callv(str(one[0]), one[1])
+	if bar != null:
+		bar.call("_show_offline", true)
+		bar.show_feed_count(3)
+	await _settle()
+	var bell: Control = _bar.get("bell") if _bar != null else null
+	_tried += 1
+	if bell != null and bell.is_visible_in_tree() and not Notices.items().is_empty():
+		Notices.open_list(bell)
+		await _settle()
+		_opened += 1
+		await _picture("states", "notices", "The bell's list, %d notices" % Notices.items().size(),
+			BwPopover.current())
+		var popover: BwPopover = BwPopover.current()
+		if popover != null:
+			popover.close()
+	else:
+		# A phone's bell is in its top bar's menu: the list read as it is.
+		print("  --   notices: the bell not in sight (%d notices)" % Notices.items().size())
+	for item: Dictionary in Notices.items():
+		Notices.drop(str(item["id"]))
+	if bar != null:
+		bar.call("_show_offline", false)
+		bar.show_feed_count(0)
+	await _settle()
+
+
+static func _iso(unix: int) -> String:
+	return Time.get_datetime_string_from_unix_time(unix, false) + "+00:00"
+
+
+# -- a language chosen live ------------------------------------------------------------
+
+
+## Each language's own words ([member _words_of]) and the words no one
+## language owns ([member _not_one_language]): English's, and the names'.
+func _language_words() -> void:
+	var library: PartLibrary = _main.get("_library")
+	var english: Translation = load("res://locale/de.po") as Translation
+	for text: String in english.get_message_list():
+		_note_words(text, _not_one_language)
+	for name: String in _names:
+		_note_words(name, _not_one_language)
+	for name: String in _plain_names:
+		_note_words(name, _not_one_language)
+	for code: String in ["de", "fr", "es"]:
+		var words: Dictionary = {}
+		var file: Translation = load("res://locale/%s.po" % code) as Translation
+		for said: String in file.get_translated_message_list():
+			_note_words(said, words)
+		for id: int in library.colors:
+			_note_words(PartWords.colour((library.colors[id] as PartLibrary.BrickColor).name, code), words)
+		var at: int = int(PartWords.LANGUAGES[code])
+		for table: Dictionary in [PartWords.KINDS, PartWords.ADJECTIVES]:
+			for key: String in table:
+				_note_words(str((table[key] as Array)[at]), words)
+		for key: String in PartWords.NOUNS:
+			_note_words(str((PartWords.NOUNS[key] as Array)[at + 1]), words)
+		_words_of[code] = words
+
+
+func _note_words(text: String, into: Dictionary) -> void:
+	for word: RegExMatch in _WORD.search_all(text):
+		into[word.get_string().to_lower()] = true
+
+
+## Every word drawn under [param node] now, in the language in use, that the
+## language before ([member _left_of]) writes and this one never does.
+func _read_left(node: Node, where: String) -> void:
+	if node is CanvasItem and not (node as CanvasItem).visible:
+		return
+	if node is Window and node != root and (not (node as Window).visible
+			or Tooltips.is_tooltip(node as Window)):
+		return
+	if node != root:
+		_check_left_of(node, where)
+	for child: Node in node.get_children(true):
+		_read_left(child, where)
+
+
+## [param node]'s words as drawn now, each with a word of the language
+## before noted in [member _left].
+func _check_left_of(node: Node, where: String) -> void:
+	for text: String in _texts_of(node):
+		var drawn: String = text
+		if node.can_auto_translate():
+			var said: String = Language.says(text)
+			drawn = said if not said.is_empty() else text
+		var word: String = _word_left(drawn)
+		if not word.is_empty() and not _left.has(drawn):
+			var path: PackedStringArray = str(node.get_path()).split("/")
+			var at: String = "/".join(path.slice(maxi(0, path.size() - 3)))
+			var script: Script = node.get_script()
+			if script != null:
+				at += " (%s)" % script.resource_path.get_file()
+			_left[drawn] = "%s: %s [\"%s\" is %s's; held \"%s\"]" % [where, at, word, _left_of,
+				text.c_escape().left(80)]
+
+
+func _word_left(drawn: String) -> String:
+	var before: Dictionary = _words_of.get(_left_of, {})
+	var now: Dictionary = _words_of.get(Language.current(), {})
+	for found: RegExMatch in _WORD.search_all(drawn):
+		var word: String = found.get_string().to_lower()
+		if before.has(word) and not now.has(word) and not _not_one_language.has(word):
+			return found.get_string()
+	return ""
+
+
+func _say_left(code: String) -> void:
+	var failed: bool = not _left.is_empty()
+	_failed += 1 if failed else 0
+	print("  %s  live %s after %s: %s" % ["FAIL" if failed else "ok  ", code, _left_of,
+		"no word of %s left" % _left_of if not failed else "%d drawn with %s's words left:" % [_left.size(),
+			_left_of]])
+	for drawn: String in _left:
+		print("        \"%s\"  at %s" % [drawn.c_escape().left(160), _left[drawn]])
+	_left.clear()
 
 
 # -- Settings, with its AI page ------------------------------------------------------
@@ -300,8 +640,11 @@ func _picture(kind: String, name: String, words: String, top: Variant) -> void:
 	await _frames(4)
 	var where: String = "%s %s" % [kind, name]
 	var before: int = _seen.size()
-	_read_under(root, where)
-	if _pictures_wanted:
+	if not _making and not _left_of.is_empty():
+		_read_left(root, where)
+	if not _making and Language.current() == "en":
+		_read_under(root, where)
+	if _pictures_wanted and (not _making or kind == "account" or name in ["nothing_selected", "left_parts"]):
 		await RenderingServer.frame_post_draw
 		var file: String = "%s_%s_%s_%s.png" % [_size_tag(), Language.current(), kind, name]
 		var image: Image = root.get_texture().get_image()
@@ -489,6 +832,16 @@ func _names_known() -> void:
 			_names[provider] = true
 	for name: String in ["Claude", "Claude Code", "BrickLink", "Brickworks", "Rebrickable", "Brickset"]:
 		_names[name] = true
+	# The models another AI offers, by their ids and their names ("GPT-6.1 Sol").
+	for id: String in ProviderSettings.PRESETS:
+		for model: Variant in (ProviderSettings.PRESETS[id] as Dictionary).get("models", []):
+			_names[str(model)] = true
+			_names[ProviderSettings.model_name(str(model))] = true
+	# This tab as the relay knows it, and as its line names it ("probe (“Car”)").
+	var connector: Node = _main.get("_connector")
+	if connector != null:
+		_names[str(connector.call("tab"))] = true
+		_names[str(connector.call("tab_words"))] = true
 	# The assistants' names, but those that are words ("Another app", which
 	# Connect your AI calls by what it is).
 	for one: Dictionary in Assistants.all():

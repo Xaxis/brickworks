@@ -360,6 +360,38 @@ var _only_was: String = ""
 const FETCH_WAIT_MS := 8000
 
 
+## Another language chosen: what the dock put together from words said in
+## the last one (a colour's name, a place's on More, the filter's line)
+## said again in this one. Its plain words are English, said as drawn.
+func _notification(what: int) -> void:
+	if what != NOTIFICATION_TRANSLATION_CHANGED or _swatch == null or library == null:
+		return
+	_show_colour(true)
+	_hand_colour = -1
+	if _hand_colours != null:
+		_show_hand()
+	# Each kind's chip ("Antenne  8" under Spanish) and a menu chip's words.
+	for holder: Node in [_kinds_row, _kinds_flow, _palette_line]:
+		if holder == null:
+			continue
+		for chip: Node in holder.find_children("*", "Button", true, false):
+			if chip.has_meta(&"kind"):
+				var kind: String = str(chip.get_meta(&"kind"))
+				var said: String = kind_said(kind)
+				(chip as Button).text = "%s  %s" % [said, Language.grouped(int(_kind_counts.get(kind, 0)))] \
+					if bool(chip.get_meta(&"counted", false)) else said
+			elif chip.has_meta(&"words"):
+				(chip as Button).text = "%s ▾" % tr(str(chip.get_meta(&"words")))
+				(chip as Control).accessibility_name = tr(str(chip.get_meta(&"words")))
+	if _more_kinds != null:
+		_light_places()
+		_spread_kinds()
+	# The tiles' names, tips and counts, bound again; the line under them.
+	if _grid != null:
+		_grid.relayout(true)
+	_say_status()
+
+
 func _ready() -> void:
 	name = "PartsDock"
 	# Under a finger it is always in a sheet (PhoneShell's Parts sheet), whose
@@ -399,7 +431,7 @@ func _build() -> void:
 	var title := Label.new()
 	title.name = "Title"
 	title.theme_type_variation = &"DockTitle"
-	title.text = tr("Parts")
+	title.text = "Parts"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	head_row.add_child(title)
@@ -409,12 +441,12 @@ func _build() -> void:
 	head_row.add_child(_swatch)
 	_grid_button = _icon_button("AsTiles", "tiles")
 	_grid_button.toggle_mode = true
-	_grid_button.tooltip_text = tr("Show the parts as tiles")
+	_grid_button.tooltip_text = "Show the parts as tiles"
 	_grid_button.pressed.connect(func() -> void: set_as_list(false))
 	head_row.add_child(_grid_button)
 	_list_button = _icon_button("AsList", "list")
 	_list_button.toggle_mode = true
-	_list_button.tooltip_text = tr("Show the parts as a list")
+	_list_button.tooltip_text = "Show the parts as a list"
 	_list_button.pressed.connect(func() -> void: set_as_list(true))
 	head_row.add_child(_list_button)
 
@@ -436,8 +468,8 @@ func _build() -> void:
 	_search.clear_button_enabled = true
 	# Words that fit the field (desk.png): the examples it was given ran
 	# past its end, cut at "slope 45,"; they are its tooltip.
-	_search.placeholder_text = tr("Search parts")
-	_search.tooltip_text = tr("Search parts: 2x4, slope 45, 3001, red")
+	_search.placeholder_text = "Search parts"
+	_search.tooltip_text = "Search parts: 2x4, slope 45, 3001, red"
 	_search.accessibility_name = tr("Search parts")
 	_search.text_changed.connect(_on_typed)
 	_search.text_submitted.connect(func(_text: String) -> void: take_first())
@@ -460,7 +492,7 @@ func _build() -> void:
 		_more_kinds.set_pressed_no_signal(open))
 	search_row.add_child(_filter)
 	_photo_button = _icon_button("Photo", "photo")
-	_photo_button.tooltip_text = tr("Find a part from a photo of it")
+	_photo_button.tooltip_text = "Find a part from a photo of it"
 	_photo_button.accessibility_name = tr("Find a part from a photo")
 	_photo_button.set_anchors_preset(Control.PRESET_RIGHT_WIDE)
 	_photo_button.offset_left = -Look.SEARCH_END
@@ -492,8 +524,8 @@ func _build() -> void:
 		if set_source != null:
 			set_source.call("_take_offer"))
 	set_row.add_child(_set_go)
-	_set_back = _chip("SetBack", tr("All parts"))
-	_set_back.tooltip_text = tr("Every part again, the set let go")
+	_set_back = _chip("SetBack", "All parts")
+	_set_back.tooltip_text = "Every part again, the set let go"
 	_set_back.pressed.connect(func() -> void:
 		if set_source != null:
 			set_source.call("leave_set"))
@@ -506,7 +538,7 @@ func _build() -> void:
 	set_column.add_child(_step_line)
 	_step_back = _icon_button("StepBack", "")
 	_step_back.text = "‹"
-	_step_back.tooltip_text = tr("The step before")
+	_step_back.tooltip_text = "The step before"
 	_step_back.pressed.connect(func() -> void:
 		if set_source != null:
 			set_source.call("turn_step", -1))
@@ -516,13 +548,13 @@ func _build() -> void:
 	_step_line.add_child(_step_words)
 	_step_on = _icon_button("StepOn", "")
 	_step_on.text = "›"
-	_step_on.tooltip_text = tr("The next step")
+	_step_on.tooltip_text = "The next step"
 	_step_on.pressed.connect(func() -> void:
 		if set_source != null:
 			set_source.call("turn_step", 1))
 	_step_line.add_child(_step_on)
-	_step_stop = _chip("StepStop", tr("Stop"))
-	_step_stop.tooltip_text = tr("Stop following the booklet")
+	_step_stop = _chip("StepStop", "Stop")
+	_step_stop.tooltip_text = "Stop following the booklet"
 	_step_stop.pressed.connect(func() -> void:
 		if set_source != null:
 			set_source.call("stop_booklet"))
@@ -545,7 +577,7 @@ func _build() -> void:
 		chip.theme_type_variation = &"Chip"
 		chip.toggle_mode = true
 		chip.focus_mode = Control.FOCUS_ACCESSIBILITY
-		chip.text = tr(str(PLACE_WORDS[place]))
+		chip.text = str(PLACE_WORDS[place])
 		chip.tooltip_text = _place_tip(place)
 		chip.pressed.connect(show_place.bind(place))
 		chip.set_meta(&"place", place)
@@ -588,7 +620,7 @@ func _build() -> void:
 	_more_kinds.theme_type_variation = &"Chip"
 	_more_kinds.toggle_mode = true
 	_more_kinds.focus_mode = Control.FOCUS_ACCESSIBILITY
-	_more_kinds.text = tr("More…")
+	_more_kinds.text = "More…"
 	_more_kinds.toggled.connect(func(open: bool) -> void: _kinds_panel.visible = open)
 	# Under a finger in the strip, after its last whole chip (phone.png); at a
 	# desk after the kinds in the line that wraps.
@@ -603,7 +635,7 @@ func _build() -> void:
 	# Techniques and New first, then every kind of part.
 	var places_head := Label.new()
 	places_head.theme_type_variation = &"SectionHeader"
-	places_head.text = tr("Places")
+	places_head.text = "Places"
 	more_column.add_child(places_head)
 	_more_places = HFlowContainer.new()
 	_more_places.name = "MorePlaces"
@@ -617,7 +649,7 @@ func _build() -> void:
 			twin.theme_type_variation = &"Chip"
 			twin.toggle_mode = true
 			twin.focus_mode = Control.FOCUS_ACCESSIBILITY
-			twin.text = tr(str(PLACE_WORDS[place]))
+			twin.text = str(PLACE_WORDS[place])
 			twin.tooltip_text = _place_tip(place)
 			twin.visible = false
 			twin.pressed.connect(func() -> void:
@@ -632,7 +664,7 @@ func _build() -> void:
 		chip.theme_type_variation = &"Chip"
 		chip.toggle_mode = true
 		chip.focus_mode = Control.FOCUS_ACCESSIBILITY
-		chip.text = tr(str(PLACE_WORDS[place]))
+		chip.text = str(PLACE_WORDS[place])
 		chip.tooltip_text = _place_tip(place)
 		chip.pressed.connect(func() -> void:
 			_kinds_panel.visible = false
@@ -642,7 +674,7 @@ func _build() -> void:
 		_place_chips[place] = chip
 	var kinds_head := Label.new()
 	kinds_head.theme_type_variation = &"SectionHeader"
-	kinds_head.text = tr("Kinds of part")
+	kinds_head.text = "Kinds of part"
 	more_column.add_child(kinds_head)
 	var kinds_scroll := ScrollContainer.new()
 	kinds_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -706,7 +738,7 @@ func _build() -> void:
 	_hand_all.theme_type_variation = &"QuietButton"
 	_hand_all.focus_mode = Control.FOCUS_ACCESSIBILITY
 	_hand_all.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	_hand_all.tooltip_text = tr("Every colour, with the sets each comes in")
+	_hand_all.tooltip_text = "Every colour, with the sets each comes in"
 	_hand_all.pressed.connect(_all_pressed)
 	hand_row.add_child(_hand_all)
 	_hand_colours = GridContainer.new()
@@ -985,6 +1017,7 @@ func _kind_chip(kind: String, counted: bool) -> Button:
 	# here as the language groups it; the tooltip in English, said whole as
 	# it is drawn (reds22).
 	var many: int = int(_kind_counts.get(kind, 0))
+	chip.set_meta(&"counted", counted)
 	chip.text = "%s  %s" % [said, Language.grouped(many)] if counted else said
 	chip.tooltip_text = "%s: %s parts" % [kind, PartsBin._comma(many)]
 	chip.pressed.connect(func() -> void:
@@ -2019,7 +2052,7 @@ func _show_hand() -> void:
 		_hand_chip.tooltip_text = tr("Colour for new parts: %s") % _hand_name.text
 	# The act's one name, as the inspector and the command say it: the count
 	# was the palette's alone ("All 90 colours" beside the picker's "All 320").
-	_hand_all.text = tr("All colours")
+	_hand_all.text = "All colours"
 	for child: Node in _hand_colours.get_children():
 		_hand_colours.remove_child(child)
 		child.queue_free()
@@ -2228,7 +2261,7 @@ func _make_picker() -> void:
 	if field != null:
 		field.tooltip_text = field.placeholder_text
 		field.accessibility_name = field.placeholder_text
-		field.placeholder_text = tr("Search colours")
+		field.placeholder_text = "Search colours"
 	if builder != null:
 		builder.selection_changed.connect(func(_count: int) -> void:
 			if _picker_on:
@@ -2564,21 +2597,23 @@ func _say(line: String, tip: String = "") -> void:
 			_filter.tooltip_text = line
 
 
+## A place chip's tooltip, in English: the chip says it in the language in
+## use as it shows it, and again after another is chosen.
 func _place_tip(place: String) -> String:
 	match place:
 		RECENT:
-			return tr("The parts you took last, newest first")
+			return "The parts you took last, newest first"
 		FAVOURITES:
-			return tr("The parts you keep: right-click a part to add it")
+			return "The parts you keep: right-click a part to add it"
 		PALETTES:
-			return tr("Your own palettes: parts in their colours and sub-assemblies, named and kept for every model")
+			return "Your own palettes: parts in their colours and sub-assemblies, named and kept for every model"
 		FITS:
-			return tr("What fits the selected part, or the part in hand")
+			return "What fits the selected part, or the part in hand"
 		TECHNIQUES:
-			return tr("Worked constructions, each held whole by a click: a window in a wall, a hinge, a turntable")
+			return "Worked constructions, each held whole by a click: a window in a wall, a hinge, a turntable"
 		NEW:
-			return tr("The parts first made in the last two years, the newest first")
-	return tr("Every part")
+			return "The parts first made in the last two years, the newest first"
+	return "Every part"
 
 
 # ---------------------------------------------------------------- taking
@@ -3097,7 +3132,7 @@ func _build_palette_line(into: Container) -> void:
 	_palette_line.add_child(row)
 	_palette_back = _icon_button("PaletteBack", "")
 	_palette_back.text = "‹"
-	_palette_back.tooltip_text = tr("Every palette")
+	_palette_back.tooltip_text = "Every palette"
 	_palette_back.accessibility_name = tr("Every palette")
 	_palette_back.pressed.connect(open_palette.bind(""))
 	row.add_child(_palette_back)
@@ -3108,7 +3143,7 @@ func _build_palette_line(into: Container) -> void:
 	_palette_name.custom_minimum_size.x = 48.0
 	_palette_name.max_length = PartShelf.NAME_MOST
 	_palette_name.accessibility_name = tr("The palette's name")
-	_palette_name.tooltip_text = tr("The palette's name: type over it to rename it")
+	_palette_name.tooltip_text = "The palette's name: type over it to rename it"
 	# The person's own words, drawn as they are in every language.
 	_palette_name.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_palette_name.text_submitted.connect(func(_text: String) -> void:
@@ -3119,27 +3154,29 @@ func _build_palette_line(into: Container) -> void:
 	_palette_name.text_change_rejected.connect(func(_rejected: String) -> void:
 		_say(tr("A name is %d letters at most.") % PartShelf.NAME_MOST))
 	row.add_child(_palette_name)
-	_palette_new = _chip("PaletteNew", tr("New palette"))
-	_palette_new.tooltip_text = tr("A palette of your own, named: fill it with the part in hand or the parts "
+	# In English, each said as it is drawn (a menu chip's words with its ▾
+	# said again when another language is chosen, _notification).
+	_palette_new = _chip("PaletteNew", "New palette")
+	_palette_new.tooltip_text = ("A palette of your own, named: fill it with the part in hand or the parts "
 		+ "selected in the model, each in its colour or as one sub-assembly")
 	_palette_new.pressed.connect(new_palette)
 	row.add_child(_palette_new)
-	_palette_add = _menu_chip("PaletteAdd", tr("Add"),
-		tr("Keep the part in hand, or the parts selected in the model, in this palette"))
+	_palette_add = _menu_chip("PaletteAdd", "Add",
+		"Keep the part in hand, or the parts selected in the model, in this palette")
 	var adding: PopupMenu = _palette_add.get_popup()
-	adding.add_item(tr("The part in hand, in its colour"), PALETTE_ADD_HELD)
-	adding.add_item(tr("The selected parts, each in its colour"), PALETTE_ADD_PARTS)
-	adding.add_item(tr("The selection, as one sub-assembly…"), PALETTE_ADD_ASSEMBLY)
+	adding.add_item("The part in hand, in its colour", PALETTE_ADD_HELD)
+	adding.add_item("The selected parts, each in its colour", PALETTE_ADD_PARTS)
+	adding.add_item("The selection, as one sub-assembly…", PALETTE_ADD_ASSEMBLY)
 	adding.about_to_popup.connect(_ready_palette_add)
 	adding.id_pressed.connect(palette_add)
 	row.add_child(_palette_add)
-	_palette_more = _menu_chip("PaletteMore", tr("More"),
-		tr("Take the one chosen out, rename a sub-assembly, or delete the palette"))
+	_palette_more = _menu_chip("PaletteMore", "More",
+		"Take the one chosen out, rename a sub-assembly, or delete the palette")
 	var more: PopupMenu = _palette_more.get_popup()
-	more.add_item(tr("Take the one chosen out"), PALETTE_TAKE_OUT)
-	more.add_item(tr("Rename the sub-assembly chosen…"), PALETTE_RENAME_ENTRY)
+	more.add_item("Take the one chosen out", PALETTE_TAKE_OUT)
+	more.add_item("Rename the sub-assembly chosen…", PALETTE_RENAME_ENTRY)
 	more.add_separator()
-	more.add_item(tr("Delete this palette…"), PALETTE_DELETE)
+	more.add_item("Delete this palette…", PALETTE_DELETE)
 	more.about_to_popup.connect(_ready_palette_more)
 	more.id_pressed.connect(_on_palette_more)
 	row.add_child(_palette_more)
@@ -3153,9 +3190,10 @@ func _menu_chip(called: String, words: String, tip: String) -> MenuButton:
 	chip.flat = false
 	chip.focus_mode = Control.FOCUS_ACCESSIBILITY
 	chip.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	chip.text = "%s ▾" % words
+	chip.set_meta(&"words", words)
+	chip.text = "%s ▾" % tr(words)
 	chip.tooltip_text = tip
-	chip.accessibility_name = words
+	chip.accessibility_name = tr(words)
 	BwMenu.dress(chip.get_popup())
 	return chip
 

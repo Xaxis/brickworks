@@ -459,13 +459,13 @@ func _build() -> void:
 	# sign until the gallery or a share failed in words of its own).
 	offline_mark = Button.new()
 	offline_mark.name = "offline"
-	offline_mark.text = tr("Offline")
+	offline_mark.text = "Offline"
 	StudioLook.dress_header(offline_mark, &"QuietButton")
 	offline_mark.icon = StudioLook.icon("offline", 16.0, self)
 	FocusGuard.by_keyboard(offline_mark)
 	offline_mark.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	offline_mark.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	offline_mark.tooltip_text = tr(OFFLINE_DETAIL)
+	offline_mark.tooltip_text = OFFLINE_DETAIL
 	offline_mark.accessibility_name = tr("Offline")
 	offline_mark.visible = false
 	offline_mark.pressed.connect(open_notices)
@@ -483,7 +483,7 @@ func _build() -> void:
 	FocusGuard.by_keyboard(bell)
 	bell.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	bell.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	bell.tooltip_text = tr("Notices")
+	bell.tooltip_text = "Notices"
 	bell.accessibility_name = tr("Notices")
 	bell.pressed.connect(open_notices)
 	row.add_child(bell)
@@ -550,8 +550,8 @@ func _show_offline(now: bool) -> void:
 		return
 	offline_mark.visible = now
 	if now:
-		Notices.post("offline", tr(OFFLINE_WORDS), tr("Retry"), func() -> void:
-			Online.check(self), tr(OFFLINE_DETAIL), "refresh")
+		Notices.post("offline", OFFLINE_WORDS, "Retry", func() -> void:
+			Online.check(self), OFFLINE_DETAIL, "refresh")
 	elif Notices.items().any(func(item: Dictionary) -> bool: return str(item["id"]) == "offline"):
 		Notices.drop("offline")
 		_say(tr("Back online."))
@@ -649,9 +649,14 @@ func _studio_button(row: Container, called: String, words: String, picture: Stri
 	return button
 
 
+## Where [method tell_tips] had them, to tell them again in another language.
+var _tips: Callable = Callable()
+
+
 ## The studio bar's tooltips with their keys, once the commands are known
 ## (Shell): [param tip] gives "Undo   Ctrl+Z" for "undo".
 func tell_tips(tip: Callable) -> void:
+	_tips = tip
 	for pair: Array in [[finder, "palette"], [undo_button, "undo"], [redo_button, "redo"],
 			[history_button, "history"], [share_button, "share"], [save_button, "save"]]:
 		var button: Button = pair[0]
@@ -1495,8 +1500,11 @@ func _fold_menus(shown: int) -> void:
 
 func _notification(what: int) -> void:
 	# Other words are other widths: the row is fitted again to them, as
-	# Settings, Language changes them.
+	# Settings, Language changes them. And the tooltips put together from a
+	# command's words and its key, told again in the language chosen.
 	if what == NOTIFICATION_TRANSLATION_CHANGED and brand != null:
+		if _tips.is_valid():
+			tell_tips(_tips)
 		_fit_header.call_deferred()
 
 
@@ -1992,7 +2000,7 @@ func _say_account() -> void:
 	(bell as BellButton).counting = _feed > 0
 	bell.queue_redraw()
 	bell.accessibility_name = bell_words()
-	bell.tooltip_text = tr("Notices") if _feed == 0 else tr("Notices: %s new in your feed") % _count.text
+	bell.tooltip_text = "Notices" if _feed == 0 else "Notices: %s new in your feed" % _count.text
 	_account.accessibility_name = account_words()
 	_place_count.call_deferred()
 	# Signed out it is the door (Account.ask_for, trystudio): building needs

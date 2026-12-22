@@ -104,7 +104,7 @@ var _heard: String = ""
 ## Claude was connected, and has been disconnected since: said until it is
 ## connected again or the tab is switched on. [member _parted_from] is who.
 var _parted: bool = false
-var _parted_from: String = ""
+var _parted_from: PackedStringArray = []
 var _linked: bool = false
 
 const WAITING := Color(0.95, 0.72, 0.25)
@@ -461,14 +461,18 @@ func _settle() -> void:
 	if on and _calls > 0:
 		_tick()
 	elif linked and on:
-		_say("Connected to %s — %s." % [_clients(), "%s reached this tab at %s" % [connector.caller, _heard]
-			if not _heard.is_empty() else "it builds in this tab"], CONNECTED)
+		_say(Language.named("Connected to %s — it builds in this tab.",
+			"Connected to %s and %s — it builds in this tab.", _clients()) if _heard.is_empty()
+			else Language.named("Connected to %s — %s reached this tab at %s.",
+				"Connected to %s and %s — %s reached this tab at %s.", _clients(), [connector.caller, _heard]),
+			CONNECTED)
 	elif linked:
-		_say("%s is connected to your account, but switched off in this tab."
-			% _clients(), OFF)
+		_say(Language.named("%s is connected to your account, but switched off in this tab.",
+			"%s and %s are connected to your account, but switched off in this tab.", _clients()), OFF)
 	elif _parted and not on:
-		_say("Disconnected. %s can no longer reach your Brickworks; connect again any time."
-			% (_parted_from if not _parted_from.is_empty() else "Claude"), OFF)
+		_say(Language.named("Disconnected. %s can no longer reach your Brickworks; connect again any time.",
+			"Disconnected. %s and %s can no longer reach your Brickworks; connect again any time.",
+			_parted_from), OFF)
 	elif on and connector.account != null and connector.account.renewing:
 		_say(Account.waiting_words("%s can reach this tab" % name), WAITING)
 	elif connector.waiting_for_claude():
@@ -526,18 +530,15 @@ func _tick() -> void:
 		% [connector.caller, _calls, seconds / 60, seconds % 60], CONNECTED)
 
 
-## Which AI apps are connected, in words: "Claude", "Claude and ChatGPT".
-func _clients() -> String:
+## Which AI apps are connected, each once: ["Claude", "ChatGPT"]; put in a
+## sentence by Language.named, whose entries say "and" in each language.
+func _clients() -> PackedStringArray:
 	var names := PackedStringArray()
 	for one: Variant in connector.connections:
 		var name: String = str((one as Dictionary).get("client", "Claude"))
 		if not names.has(name):
 			names.append(name)
-	if names.is_empty():
-		return "Claude"
-	if names.size() == 1:
-		return names[0]
-	return ", ".join(names.slice(0, names.size() - 1)) + " and " + names[names.size() - 1]
+	return names
 
 
 func _say(text: String, colour: Color) -> void:
@@ -636,7 +637,7 @@ func _show() -> void:
 	_here.visible = linked or on or connector.used() or _private_box.visible
 	_in_view.visible = on
 	_disconnect.visible = linked
-	_disconnect.text = "Disconnect %s" % _clients()
+	_disconnect.text = Language.named("Disconnect %s", "Disconnect %s and %s", _clients())
 	_new_address.visible = not connector.address().is_empty()
 
 

@@ -417,8 +417,10 @@ func _picker(into: HBoxContainer, kind: String, words: String, picture: String) 
 	button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	# Its keys filled ({rotate_held} is R), and again when they change: the
 	# raw "{rotate_held}" showed here (uxaudit3 item 6).
-	Keymap.tell(button, tr(str(Commands.BAR_ITEMS["@" + kind][1])) if Commands.BAR_ITEMS.has("@" + kind)
-		else tr(words))
+	# In English, its key filled: said in the language in use as it is drawn,
+	# and in the next one chosen.
+	Keymap.tell(button, str(Commands.BAR_ITEMS["@" + kind][1]) if Commands.BAR_ITEMS.has("@" + kind)
+		else words)
 	var row := HBoxContainer.new()
 	row.theme_type_variation = &"PickerRow"
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -475,7 +477,13 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_THEME_CHANGED:
 		_tint()
 	# Other words are other widths: folded again to them (Settings, Language).
+	# And each tool's tooltip, its words, key and what it does put together
+	# in the language before, told again in this one (langsweep2).
 	elif what == NOTIFICATION_TRANSLATION_CHANGED and snap_picker != null:
+		for each: Dictionary in [buttons, _simple_buttons]:
+			for command: String in each:
+				if is_instance_valid(each[command]):
+					_tell(each[command], command)
 		_fit.call_deferred()
 
 
