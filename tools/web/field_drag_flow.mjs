@@ -145,8 +145,8 @@ for (const [width, height, size] of [[844, 390, "100%"], [390, 844, "150%"]]) {
   // The drag was always in [holder]: at 844 x 390 Settings' Assistant row
   // stood cut at the foot of the section list, the drags went to the page
   // beside it, the list never moved, and the cut row was tapped (stickerai).
-  const bring = async (name, holder) => {
-    for (let n = 0; n < 8; n++) {
+  const bring = async (name, holder, tries = 8) => {
+    for (let n = 0; n < tries; n++) {
       const at = await still(name, 5);
       if (!at) return null;
       const box = at.list ? [at.list.x - at.list.w / 2, at.list.y - at.list.h / 2, at.list.w, at.list.h] : holder;
@@ -264,8 +264,11 @@ for (const [width, height, size] of [[844, 390, "100%"], [390, 844, "150%"]]) {
       if (!tile) return false;
       await tap(tile);
     }
+    // A feature's sheet can be long: View's has the cut-away's fourteen rows
+    // and the floor's before Panels (eight drags left the assistant's row
+    // under the foot, stickerai).
     const at = await where(`phone_row_${row}`, 10)
-      ? await bring(`phone_row_${row}`, [0, 0, width, height]) : null;
+      ? await bring(`phone_row_${row}`, [0, 0, width, height], 30) : null;
     if (!at) return false;
     await tap(at);
     return true;
