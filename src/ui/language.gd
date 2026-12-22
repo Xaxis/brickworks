@@ -704,15 +704,19 @@ class Words extends Translation:
 		# the connection. · Just now", is its entry and its when, where the
 		# parts at every join (". " inside the entry too) were found nowhere
 		# (langsweep2).
-		for n: int in range(joins.size() - 1, -1, -1):
-			var before: String = String(_source.get_message(text.substr(0, joins[n].get_start())))
-			if before.is_empty():
-				continue
-			var after_kept: Array = []
-			var after: String = _find(text.substr(joins[n].get_end()), depth + 1, after_kept)
-			if not after.is_empty() and after_kept.is_empty():
-				var between: String = joins[n].get_string()
-				return before + (String.chr(0xA0) + "; " if between == "; " and locale == "fr" else between) + after
+		# Each join looked for itself: ". " is found first in "connection. ·
+		# Just now", and takes the space " · " begins with.
+		for between: String in [" · ", " — ", " › ", "; "]:
+			var at: int = text.rfind(between)
+			while at > 0:
+				var before: String = String(_source.get_message(text.substr(0, at)))
+				var after_kept: Array = []
+				var after: String = _find(text.substr(at + between.length()), depth + 1, after_kept) \
+					if not before.is_empty() else ""
+				if not after.is_empty() and after_kept.is_empty():
+					return before + (String.chr(0xA0) + "; " if between == "; " and locale == "fr" else between) \
+						+ after
+				at = text.rfind(between, at - 1)
 		var out: String = ""
 		var at: int = 0
 		var any: bool = false
