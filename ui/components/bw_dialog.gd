@@ -167,13 +167,27 @@ var _scroll: ScrollContainer = null
 @onready var _buttons: Container = %Buttons
 
 
+## [param host]'s window's room in the units of a dialog or sheet made now:
+## its points, where the app draws the floating surfaces larger
+## (BwTheme.surface_scale). What is put in one is sized in these, never in
+## the window's own units: a phone's browser has 735 of those across 390
+## points, and content sized in them stood 1.9 times too wide (stepsheet).
+static func room_of(host: Node) -> Vector2:
+	return host.get_viewport().get_visible_rect().size / BwTheme.surface_scale_now()
+
+
+## Whether a dialog made now for [param host]'s window is a phone's sheet
+## ([method create]): what lays itself out for a sheet asks this, not
+## BwTheme.narrow of the window's units, which read a 390 phone as wide.
+static func sheet_for(host: Node) -> bool:
+	return BwTheme.narrow(room_of(host).x)
+
+
 ## A dialog for [param host]'s window, or a sheet where that window is a
 ## phone's. Not yet shown: set it up, then [method ask].
 static func create(host: Node, title_words: String, message_words: String = "",
 		primary_words: String = "OK", secondary_words: String = "") -> BwDialog:
-	var narrow: bool = BwTheme.narrow(host.get_viewport().get_visible_rect().size.x
-		/ BwTheme.surface_scale_now())
-	var made: BwDialog = scene(SHEET_PATH if narrow else SCENE_PATH).instantiate() as BwDialog
+	var made: BwDialog = scene(SHEET_PATH if sheet_for(host) else SCENE_PATH).instantiate() as BwDialog
 	made._host = host
 	made.title = title_words
 	made.message = message_words

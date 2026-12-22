@@ -103,10 +103,13 @@ func face() -> Control:
 
 ## The rows' room as tall as they are, to under half the window: a finger's
 ## larger words would leave a few rows in a slot sized for the desktop's.
+## The window's height in the dialog's own units (BwDialog.room_of): in the
+## window's, a phone's sheet drawn by the point was offered 1.9 times its
+## room.
 func _fit_rows() -> void:
 	if _scroll == null or not is_instance_valid(_scroll):
 		return
-	var window: float = get_tree().root.get_visible_rect().size.y if is_inside_tree() else 900.0
+	var window: float = BwDialog.room_of(self).y if is_inside_tree() else 900.0
 	var tall: float = clampf(_rows.get_combined_minimum_size().y, 60.0, window * 0.45)
 	if not is_equal_approx(_scroll.custom_minimum_size.y, tall):
 		_scroll.custom_minimum_size.y = tall

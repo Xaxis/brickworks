@@ -483,8 +483,10 @@ func _open_dialog(made: Dictionary) -> void:
 		Sections.evaluation_words(made), "")
 	dialog.width = 500.0
 	_dialog = dialog
-	# In a row; stacked on a phone, where the three are wider than it.
-	var narrow: bool = BwTheme.narrow(get_viewport().get_visible_rect().size.x)
+	# In a row; stacked on a phone, where the three are wider than it: in a
+	# sheet, asked in its points as the dialog asks (the window's own units,
+	# 735 across a 390-point phone's browser, read a phone as wide).
+	var narrow: bool = BwDialog.sheet_for(self)
 	var row: BoxContainer = VBoxContainer.new() if narrow else HBoxContainer.new()
 	row.theme_type_variation = &"ButtonStack" if narrow else &"ButtonRow"
 	var parts_list: Callable = func() -> void:

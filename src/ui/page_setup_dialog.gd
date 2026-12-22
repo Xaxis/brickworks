@@ -196,8 +196,10 @@ func _build() -> VBoxContainer:
 	# As wide and tall on every tab, so the dialog keeps its size as they turn;
 	# on a phone, where the sheet is the window's width whatever the tab, each
 	# tab its own: the widest tab's 446 stood the sheet past both sides of a
-	# 390 window, its title and × cut (questions_look_probe, 12-06).
-	_tabs.use_hidden_tabs_for_min_size = not BwTheme.narrow(get_viewport().get_visible_rect().size.x)
+	# 390 window, its title and × cut (questions_look_probe, 12-06). Asked as
+	# the dialog chooses a sheet, in points: the window's own units (735
+	# across a 390-point phone's browser) read a phone as wide (sheetsibs).
+	_tabs.use_hidden_tabs_for_min_size = not BwDialog.sheet_for(self)
 	column.add_child(_tabs)
 	var grid: GridContainer = _tab("Page")
 	var cover: GridContainer = _tab("Cover")

@@ -12621,9 +12621,11 @@ func _warm_panels() -> void:
 		await Later.script_in_background(name, null)
 	# Their look: the theme, the dialog's and the sheet's scenes and the
 	# type's everyday glyphs, a step a frame (BwTheme.warm); and on a phone
-	# the sheet's finger-sized theme, read on a worker.
+	# the sheet's finger-sized theme, read on a worker: where a dialog would
+	# be a sheet, in points (the window's units read a phone's browser, 735
+	# across 390 points, as wide, and the first sheet read it then).
 	BwTheme.warm(self)
-	if BwTheme.narrow(get_viewport().get_visible_rect().size.x):
+	if BwDialog.sheet_for(self):
 		ResourceLoader.load_threaded_request(BwTheme.path(BwTheme.dark, true))
 
 
