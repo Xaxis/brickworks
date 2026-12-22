@@ -3564,6 +3564,16 @@ plan with Claude as the client.
   `withWins` adds `won` to a page of cards (`api/share.js` list and
   shelves, `api/people.js` designer page), `challengeLine` the gallery's
   line (`?op=shelves` `challenge`).
+  A test challenge is deleted by `challenge_test_delete(challenge)`
+  (`supabase/challenge_test_delete.sql`, chalclean 2026-12-22, **not
+  applied**: additive, the lead applies it): the service role's alone, it
+  refuses `not_test` (any challenge whose `test` is false) and `none`, and
+  deletes its entries, votes, shortlist, winners, set parts, notice reads
+  and Talk threads (`{deleted, entries, votes, threads}`).
+  `tools/web/session.mjs` `deleteTestChallenges(ids)` calls it with the
+  server's key at the end of challenges_flow, cheers_flow and prompts_flow,
+  which say what is left ("the run's 5 test challenges are gone ...: none
+  left"); before the file is applied they say the challenges stay.
 - `Share your entry and cheers` (cheers, 2026-12-09, growth1's PLAN § 4): once
   entered (`web/challenge.js` `enterDialog`, `web/model-page.js` `enterDialog`)
   the dialog's `.actions` are `[data-share-entry]` Share your entry and Close;

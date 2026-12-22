@@ -307,6 +307,34 @@ export async function deleteAccounts(emails) {
   return Object.assign(left, { retried });
 }
 
+/// A run's own test challenges gone, each with its entries, votes, winners,
+/// notices and Talk thread (supabase/challenge_test_delete.sql, which only
+/// the server's key may call and which refuses any challenge not a test's):
+/// the ids still there after it. Before that file is applied it deletes
+/// none, and the answer says so ([].unapplied), for the run to say rather
+/// than fail: until then nothing could take one down, and 635 piled up.
+export async function deleteTestChallenges(ids) {
+  const p = project();
+  const asked = [...new Set(ids.map(Number).filter((id) => Number.isInteger(id) && id > 0))];
+  if (!p) return Object.assign(asked, { refused: [], unapplied: false });
+  const left = [];
+  const refused = [];
+  let unapplied = false;
+  for (const id of asked) {
+    const reply = await fetch(`${p.url}/rest/v1/rpc/challenge_test_delete`, {
+      method: "POST",
+      headers: { apikey: p.secret, authorization: `Bearer ${p.secret}`, "content-type": "application/json" },
+      body: JSON.stringify({ challenge_id: id }),
+    }).catch(() => null);
+    const said = await reply?.json().catch(() => null);
+    if (reply?.status === 404 && said?.code === "PGRST202") unapplied = true;
+    // Gone already (none) is gone; a real one (not_test) is never the run's.
+    if (said?.refused === "not_test") refused.push(id);
+    if (!reply?.ok || !(said?.deleted === id || said?.refused === "none")) left.push(id);
+  }
+  return Object.assign(left, { refused, unapplied });
+}
+
 async function removed(p, user) {
   const gone = await fetch(`${p.url}/auth/v1/admin/users/${user.id}`, {
     method: "DELETE",

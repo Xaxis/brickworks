@@ -18,7 +18,9 @@
 // else. The challenge is a test one (/admin?tests=1), which only a page
 // asked with tests=1 shows, so no visitor ever sees it; throwaway accounts at
 // Resend test addresses, so every model here is a test model; deleted at the
-// end with their models. Nothing is emailed to anybody.
+// end with their models, and the run's test challenges with everything of
+// them (supabase/challenge_test_delete.sql, with the server's key, as the
+// accounts are). Nothing is emailed to anybody.
 //
 //   1. The owner, on /admin?tests=1 at 1280 and 390 px: sets the challenge
 //      with its three rules; another on the same days is refused, one at a
@@ -88,7 +90,7 @@
 // Pictures in --out.
 import { launch } from "./browser.mjs";
 import { drawn, judged } from "./challenge_page.mjs";
-import { deleteAccounts, mintSession, answerAge, STORAGE_KEY } from "./session.mjs";
+import { deleteAccounts, deleteTestChallenges, mintSession, answerAge, STORAGE_KEY } from "./session.mjs";
 import { mkdirSync, readFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
 import path from "node:path";
@@ -1109,6 +1111,18 @@ try {
     if (id && who[owner]) await api(`/api/share?op=unpublish&id=${id}`, { method: "POST", token: who[owner].access_token }).catch(() => {});
   }
   await browser.close();
+  // The run's five test challenges go too, each with its entries, votes,
+  // winners, notices and Talk thread: before supabase/challenge_test_delete.sql
+  // nothing could delete one, and 635 piled up, five a preview run. Said, so
+  // the pool is seen not to grow by a run's challenges.
+  const mine = [ids.challenge, ids.rounds, ...(ids.year || [])].filter(Boolean);
+  const stay = await deleteTestChallenges(mine);
+  if (stay.unapplied) {
+    console.log(`  --    supabase/challenge_test_delete.sql is not applied: the run's ${mine.length} test challenges stay (${mine.join(", ")})`);
+  } else {
+    check(`the run's ${mine.length} test challenges are gone, their entries, votes and notices with them: ${stay.join(", ") || "none left"}`,
+      !stay.length);
+  }
   // Their models, entries and votes go with them; said, so the checks'
   // pool is seen not to grow by a run's models.
   const left = await deleteAccounts(Object.values(emails));
