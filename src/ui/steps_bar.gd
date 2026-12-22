@@ -2036,15 +2036,39 @@ var _fitted_across: float = -1.0
 ## The bar's width inside its margins, in units: what it is laid in (Simple's
 ## room for it beside the tray on a phone on its side, its holder's "across":
 ## a container grows to the bar's least width, so its size cannot say the
-## room once the bar is wider than it), at most the window's.
+## room once the bar is wider than it), at most the window's. A holder in a
+## row (the studio's model column) is offered the row's width less what the
+## others in it take at the least, whatever it has grown to: at 844 x 390,
+## 150%, German, the five in words grew the model column under the phone's
+## rail, its size then said they fitted, and More was half under the rail.
 func _bar_across() -> float:
 	var wide: float = get_viewport().get_visible_rect().size.x
 	var holder: Control = get_parent() as Control
 	if holder != null and holder.has_meta("across"):
 		wide = minf(wide, float(holder.get_meta("across")))
 	elif holder != null and holder.size.x > 0.0:
-		wide = minf(wide, holder.size.x)
+		wide = minf(wide, minf(holder.size.x, _offered_in_row(holder)))
 	return wide - get_theme_stylebox("panel").get_minimum_size().x
+
+
+## The width [param holder]'s row offers it: the row's (at most the
+## window's) less the least of each other one shown in it and the gaps; no
+## less than nothing. Its own width where it is in no row.
+static func _offered_in_row(holder: Control) -> float:
+	var row := holder.get_parent() as HBoxContainer
+	if row == null:
+		return holder.size.x
+	var left: float = minf(row.size.x, row.get_viewport_rect().size.x)
+	var shown: int = 0
+	for child: Node in row.get_children():
+		var other := child as Control
+		if other == null or not other.visible or other.top_level:
+			continue
+		shown += 1
+		if other != holder:
+			left -= other.get_combined_minimum_size().x
+	left -= float(row.get_theme_constant("separation")) * maxf(shown - 1, 0)
+	return maxf(left, 0.0)
 
 
 ## The five fitted again to the room the bar's holder gives it (Simple's,

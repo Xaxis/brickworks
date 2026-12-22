@@ -20848,8 +20848,13 @@ func _phone_bars_room() -> void:
 	_bar.custom_minimum_size.y = _phone.top_height()
 	_hint_area.custom_minimum_size.y = _phone.foot_height()
 	# A phone on its side has its tools in a rail down the right edge: the
-	# model, the drawers and the panels keep clear of it as of the row.
-	_rail_room.custom_minimum_size.x = _phone.rail_width()
+	# model, the drawers and the panels keep clear of it as of the row. The
+	# timeline's five fitted again to the room it leaves them: a column
+	# grown under the rail is not resized when the rail's room changes.
+	if absf(_rail_room.custom_minimum_size.x - _phone.rail_width()) > 0.5:
+		_rail_room.custom_minimum_size.x = _phone.rail_width()
+		if _steps != null:
+			_steps.fit_room.call_deferred()
 	var rail: float = Phone.px(get_viewport(), Phone.TARGET)
 	_bin_dock.set_phone_rail(rail, float(_phone.foot_height()))
 	_chat_dock.set_phone_rail(rail, float(_phone.foot_height()))
