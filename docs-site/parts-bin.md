@@ -66,6 +66,8 @@ ui:new parts in the bin
 
 ### Keep palettes of your own {#palettes}
 
+![The parts browser with Palettes chosen and the palette Red car open: its name to type over, Add and More on the line under the chips, and the car's parts as tiles, each in its own colour.](/docs/img/parts-bin-palettes.webp "A palette of your own: the car's parts kept in their colours, there in every model.")
+
 A palette is a named set of parts in their colours and whole sub-assemblies, there in every model, as Studio's custom palettes are. **Palettes**, beside **Favourites**, lists yours; **New palette** makes one, its name chosen to type over. Click a palette to open it.
 
 - **Add** keeps the part in hand, the parts selected in the model each in its colour, or the selection as one sub-assembly you name.
