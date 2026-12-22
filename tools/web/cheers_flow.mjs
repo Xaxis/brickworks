@@ -13,7 +13,8 @@
 // challenge is a test one (/admin?tests=1), which only a page asked with
 // tests=1 shows, so no visitor ever sees it; the accounts are throwaway ones
 // at Resend test addresses, deleted at the end with their models, and the
-// challenge is ended. Take the live database's lock (tools/release/live_db.sh
+// challenge is ended and deleted (supabase/challenge_test_delete.sql). Take
+// the live database's lock (tools/release/live_db.sh
 // --alone): /admin's test challenges are one at a time.
 //
 //   1. The test owner sets "Cheers week <rand>" from today, a week; Ada and
@@ -37,7 +38,7 @@
 //
 // Pictures in --out.
 import { launch } from "./browser.mjs";
-import { deleteAccount, mintSession, STORAGE_KEY } from "./session.mjs";
+import { deleteAccount, deleteTestChallenges, mintSession, STORAGE_KEY } from "./session.mjs";
 import { mkdirSync, readFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
 import path from "node:path";
@@ -340,6 +341,13 @@ try {
     if (id && who[owner]) await api(`/api/share?op=unpublish&id=${id}`, { method: "POST", token: who[owner].access_token }).catch(() => {});
   }
   await browser.close();
+  // The run's test challenge goes too, with its entries and cheers
+  // (supabase/challenge_test_delete.sql).
+  if (ids.challenge) {
+    const stay = await deleteTestChallenges([ids.challenge]);
+    if (stay.unapplied) console.log(`  --    supabase/challenge_test_delete.sql is not applied: the run's test challenge stays (${ids.challenge})`);
+    else check(`the run's test challenge is gone: ${stay.join(", ") || "none left"}`, !stay.length);
+  }
   for (const email of [...Object.values(emails), MASTER]) await deleteAccount(email).catch(() => {});
 }
 for (const error of errors) console.log(`  page: ${error}`);
