@@ -8,18 +8,16 @@ tells the site once (POST /api/plans?op=crash, api/_crash.js), which keeps it
 (supabase/app_crashes.sql) for the owner's /admin (Feedback, Crashes) with no
 model, name, address or token in it; tools/web/wasm_frames.py names a
 stack's wasm frames. The API runs against the SQL itself in a Postgres of its
-own (tests/fixtures/crash/api_check.mjs, as test_feedback.py's), when node's
-pg and Postgres are here; the rest runs everywhere.
+own (tests/fixtures/crash/api_check.mjs, as test_feedback.py's), with node's
+pg and Postgres found by tools/pgwhere.mjs; without them it fails (skips
+only on a box set NO_POSTGRES=1). The rest runs everywhere.
 """
 
 from __future__ import annotations
 
 import functools
-import glob
 import json
-import os
 import re
-import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -29,23 +27,13 @@ SQL = (ROOT / "supabase/app_crashes.sql").read_text()
 SHELL = (ROOT / "src/boot/shell.html").read_text()
 API = (ROOT / "api/_crash.js").read_text()
 sys.path.insert(0, str(ROOT / "tools/web"))
-
-
-def _postgres() -> dict | None:
-    pg_module = os.environ.get("PG_MODULE") or "/tmp/pg/node_modules/pg/lib/index.js"
-    pg_bin = os.environ.get("PG_BIN") or next(iter(sorted(glob.glob(os.path.expanduser(
-        "~/Projects/admission.sh/node_modules/.pnpm/@embedded-postgres+linux-x64@*/node_modules/"
-        "@embedded-postgres/linux-x64/native/bin")))), "")
-    if shutil.which("node") is None or not Path(pg_module).exists() or not (Path(pg_bin) / "postgres").exists():
-        return None
-    return {**os.environ, "PG_MODULE": pg_module, "PG_BIN": pg_bin}
+sys.path.insert(0, str(ROOT / "tools"))
+from pgwhere import postgres_env  # noqa: E402
 
 
 @functools.cache
-def api() -> dict | None:
-    env = _postgres()
-    if env is None:
-        return None
+def api() -> dict:
+    env = postgres_env()
     done = subprocess.run(["node", "tests/fixtures/crash/api_check.mjs"], cwd=ROOT, env=env, capture_output=True,
                           text=True, timeout=180)
     assert done.returncode == 0, done.stderr[-3000:]
@@ -66,8 +54,6 @@ def test_the_tables_are_the_servers_alone():
 
 def test_a_crash_is_kept_plain_and_rated():
     said = api()
-    if said is None:
-        return
     assert said["sent"] == {"status": 200, "json": {"id": 1}}
     assert said["no_message"]["status"] == 422 and said["get"]["status"] == 405
     # Three an hour from one place (the first was one of them), then 429; another place goes on.

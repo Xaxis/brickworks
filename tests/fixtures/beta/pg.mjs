@@ -3,10 +3,8 @@
 // startPostgres({also: ["supabase/feedback.sql"]}) gives it more files after
 // beta.sql, in order (tests/fixtures/feedback/, tools/web/feedback_stand_in.mjs).
 //
-//   PG_MODULE=/tmp/pg/node_modules/pg/lib/index.js   node's pg (npm install --prefix /tmp/pg pg@8)
-//   PG_BIN=<a folder with initdb and postgres>        Admission's embedded Postgres has both:
-//     ~/Projects/admission.sh/node_modules/.pnpm/@embedded-postgres+linux-x64@*/node_modules/
-//     @embedded-postgres/linux-x64/native/bin
+// node's pg and Postgres's initdb and postgres are where tools/pgwhere.mjs
+// finds them (PG_MODULE and PG_BIN first); a missing one throws, saying which.
 //   BETA_DB_DIR=<where its data goes>                 the system's temporary folder without it
 //
 // It listens on a socket in a folder of its own, never a port. Supabase's
@@ -18,13 +16,22 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { missing, pgModule, postgresBin } from "../../../tools/pgwhere.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 export const SQL = readFileSync(path.join(here, "../../../supabase/beta.sql"), "utf8");
 
+/// node's pg, the one module every fixture sets its type parsers on.
+export function nodePg() {
+  if (!pgModule()) throw new Error(`no Postgres here: ${missing()}`);
+  return createRequire(import.meta.url)(pgModule());
+}
+
 export async function startPostgres({ also = [] } = {}) {
-  const pg = createRequire(import.meta.url)(process.env.PG_MODULE || "/tmp/pg/node_modules/pg/lib/index.js");
-  const bin = process.env.PG_BIN;
+  const lacks = missing({ server: true });
+  if (lacks) throw new Error(`no Postgres here: ${lacks}`);
+  const pg = nodePg();
+  const bin = postgresBin();
   const lib = path.join(bin, "..", "lib");
   const env = { ...process.env, LD_LIBRARY_PATH: `${lib}${process.env.LD_LIBRARY_PATH ? `:${process.env.LD_LIBRARY_PATH}` : ""}` };
   // The socket's folder is short, under the system's own temporary folder:

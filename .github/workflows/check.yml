@@ -39,6 +39,9 @@ jobs:
           python -m pip install --upgrade pip
           pip install pytest pytest-asyncio numpy scipy
       - name: The offline pipeline
+        # No Postgres here on purpose: its tests skip, by name, instead of failing (tools/pgwhere.py).
+        env:
+          NO_POSTGRES: "1"
         run: python -m pytest tests/ -q
       - name: One version, in VERSION, project.godot and CHANGELOG.md
         run: python tools/release.py version

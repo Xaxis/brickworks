@@ -11,23 +11,24 @@ anybody but the owner, its reads never audited and its writes always, a
 cron run only at the site's own address, and an account deleted only with
 its address typed again.
 
-Both need node's pg (PG_MODULE, or /tmp/pg) and Postgres's initdb and
-postgres (PG_BIN, or Admission's embedded copy); without them those tests
-return, as test_console.py's do. What needs neither runs everywhere.
+Both need node's pg and Postgres, found by tools/pgwhere.mjs; without them
+those tests fail (skip only on a box set NO_POSTGRES=1). What needs neither
+runs everywhere.
 """
 
 from __future__ import annotations
 
 import functools
-import glob
 import json
-import os
 import re
-import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tools"))
+from pgwhere import postgres_env  # noqa: E402
+
 SQL = (ROOT / "supabase/console3.sql").read_text()
 # admin_export again after the review (c3fix): what the live database has.
 SQL_B = (ROOT / "supabase/console3b.sql").read_text()
@@ -38,22 +39,9 @@ FUNCTIONS = {"site_notice", "site_notice_set", "site_notice_clear", "site_notice
              "challenge_admin_entries", "admin_find"}
 
 
-def _postgres() -> dict | None:
-    """node's pg and Postgres's own binaries, as test_console.py finds them; None without."""
-    pg_module = os.environ.get("PG_MODULE") or "/tmp/pg/node_modules/pg/lib/index.js"
-    pg_bin = os.environ.get("PG_BIN") or next(iter(sorted(glob.glob(os.path.expanduser(
-        "~/Projects/admission.sh/node_modules/.pnpm/@embedded-postgres+linux-x64@*/node_modules/"
-        "@embedded-postgres/linux-x64/native/bin")))), "")
-    if shutil.which("node") is None or not Path(pg_module).exists() or not (Path(pg_bin) / "postgres").exists():
-        return None
-    return {**os.environ, "PG_MODULE": pg_module, "PG_BIN": pg_bin}
-
-
 @functools.cache
-def _run(script: str) -> dict | None:
-    env = _postgres()
-    if env is None:
-        return None
+def _run(script: str) -> dict:
+    env = postgres_env()
     done = subprocess.run(["node", f"tests/fixtures/console/{script}"], cwd=ROOT, env=env, capture_output=True,
                           text=True, timeout=240)
     assert done.returncode == 0, done.stderr[-3000:]
@@ -232,8 +220,6 @@ def test_the_train_writes_down_variable_names_and_never_a_value(tmp_path: Path) 
 
 def test_the_database_keeps_and_reads_as_the_console_needs() -> None:
     got = _run("db3_check.mjs")
-    if got is None:
-        return
     assert got["again"] == "ok"
     # One notice a scope: set in place of the one before, cleared, kept as history.
     assert got["none"] is None and got["first"]["was"] is None and got["second"]["was"] == 1
@@ -266,8 +252,6 @@ def test_the_database_keeps_and_reads_as_the_console_needs() -> None:
 
 def test_an_export_is_every_table_of_the_account_with_no_secret() -> None:
     got = _run("db3_check.mjs")
-    if got is None:
-        return
     export = got["export"]
     assert sorted(export["tables"]) == ["model_collection_items", "model_collections", "oauth_grants", "people", "relay_tabs",
                                         "reports", "shared_models"]
@@ -290,8 +274,6 @@ def test_an_export_is_every_table_of_the_account_with_no_secret() -> None:
 
 def test_find_reaches_people_lists_and_reports_and_no_wildcard() -> None:
     got = _run("db3_check.mjs")
-    if got is None:
-        return
     assert [one["handle"] for one in got["find_handle"]["people"]] == ["ada-builds"]
     assert [one["id"] for one in got["find_list"]["lists"]] == ["AdaList001"]
     assert [one["id"] for one in got["find_report"]["reports"]] == [1]
@@ -301,8 +283,6 @@ def test_find_reaches_people_lists_and_reports_and_no_wildcard() -> None:
 
 def test_nothing_is_reachable_but_by_the_server() -> None:
     got = _run("db3_check.mjs")
-    if got is None:
-        return
     for row in got["grants"]:
         assert row["rls"] is True and row["anon"] is False and row["signed_in"] is False and row["server"] is False, row
     assert len(got["functions"]) == 10
@@ -319,8 +299,6 @@ NEW_OPS = ("data", "find", "challenge_view", "switches", "unbar_model", "notice_
 
 def test_every_new_op_is_401_signed_out_and_404_to_anybody_else() -> None:
     got = _run("api3_check.mjs")
-    if got is None:
-        return
     assert got["gate"] == {op: [401, 404] for op in NEW_OPS}
     # Nothing done for them: nothing kept, nobody deleted.
     assert got["audit_after_gate"] == 0 and got["ada_after_gate"] == 1
@@ -328,8 +306,6 @@ def test_every_new_op_is_401_signed_out_and_404_to_anybody_else() -> None:
 
 def test_reads_are_never_audited_and_every_write_is() -> None:
     got = _run("api3_check.mjs")
-    if got is None:
-        return
     assert got["audit_after_reads"] == 0
     assert got["audit"] == [
         "notice_set:setting:notice:400", "notice_set:setting:notice:200", "notice_set:setting:notice:200",
@@ -364,8 +340,6 @@ def test_reads_are_never_audited_and_every_write_is() -> None:
 
 def test_the_switches_name_every_variable_and_never_a_value() -> None:
     got = _run("api3_check.mjs")
-    if got is None:
-        return
     switches = got["switches"]
     assert switches["status"] == 200 and switches["leaks"] == [] and switches["cron_here"] is True
     for name in ("MASTER_EMAIL", "CRON_SECRET", "SUPABASE_SECRET_KEY", "RESEND_API_KEY", "OC_SIGNING_SECRET"):
@@ -380,8 +354,6 @@ def test_the_switches_name_every_variable_and_never_a_value() -> None:
 
 def test_the_notice_is_set_shown_on_its_own_site_and_cleared() -> None:
     got = _run("api3_check.mjs")
-    if got is None:
-        return
     assert got["notice_no_english"]["status"] == 400
     assert got["notice_set"]["status"] == 200 and got["notice_set"]["json"]["languages"] == ["en", "de"]
     # A language the site does not have is dropped, not kept.
@@ -399,8 +371,6 @@ def test_the_notice_is_set_shown_on_its_own_site_and_cleared() -> None:
 def test_the_numbers_a_phone_is_warned_by_are_the_owners_and_their_sites() -> None:
     """phonetruth (api/_phone.js, docs/PHONE.md): set in Switches, read by anybody at /api/plans?op=phone."""
     got = _run("api3_check.mjs")
-    if got is None:
-        return
     measured = {"phone_parts": 10101, "phone_start_s": 40, "phone_nothreads": False}
     assert got["phone_before"] == measured
     # Nobody but the owner, and nothing kept of the attempts.
@@ -432,8 +402,6 @@ def test_the_numbers_a_phone_is_warned_by_are_the_owners_and_their_sites() -> No
 def test_the_engine_iphones_and_ipads_start_is_the_owners_switch_and_its_sites() -> None:
     """nothreads (api/_phone.js, docs/PHONE.md): Switches › Phones, read by every page at /api/plans?op=phone."""
     got = _run("api3_check.mjs")
-    if got is None:
-        return
     # Off until the owner sets it: the threaded engine, as everyone else starts.
     assert got["engine_before"] is False
     assert got["engine_gate"] == [401, 404] and got["engine_audit_gate"] == 0
@@ -467,8 +435,6 @@ def test_the_phone_numbers_read_by_the_pages_are_the_apis_measured_ones() -> Non
 
 def test_run_now_runs_only_a_safe_cron_at_the_sites_own_address() -> None:
     got = _run("api3_check.mjs")
-    if got is None:
-        return
     assert got["run_beta"]["status"] == 409 and "testers" in got["run_beta"]["json"]["error"]
     assert got["run_unknown"] == 400
     # constructor, __proto__, hasOwnProperty, toString: no cron (400), no op (404 by GET and POST), nothing audited.
@@ -492,8 +458,6 @@ def test_run_now_runs_only_a_safe_cron_at_the_sites_own_address() -> None:
 
 def test_an_account_is_exported_signed_out_and_deleted_only_as_typed() -> None:
     got = _run("api3_check.mjs")
-    if got is None:
-        return
     export = got["export"]
     assert export["status"] == 200 and export["email"] == "ada@example.com"
     assert export["tables"] == ["collection_sets", "model_collections", "people", "relay_tabs"] and export["rows"] == 4
@@ -525,8 +489,6 @@ def test_a_console_delete_asks_a_code_of_the_last_five_minutes() -> None:
     # asks the owner to sign in again by code (api/_oc.js stepUp, signin7).
     # Nobody deleted, nothing audited.
     got = _run("api3_check.mjs")
-    if got is None:
-        return
     assert got["delete_stale"]["status"] == 403, got["delete_stale"]
     assert got["delete_stale"]["json"]["fresh"] is False
     assert got["delete_stale_after"] == {"cleo": 1, "audited": 0, "deleted": False}
@@ -534,8 +496,6 @@ def test_a_console_delete_asks_a_code_of_the_last_five_minutes() -> None:
 
 def test_find_and_the_challenge_and_data_reads() -> None:
     got = _run("api3_check.mjs")
-    if got is None:
-        return
     assert got["find"] == {"status": 200, "accounts": ["ada@example.com"], "people": ["ada-builds"], "ready": True}
     # The checks' own accounts only when the console shows the checks'.
     assert got["find_tests"] == ["bob@resend.dev"]
@@ -549,8 +509,6 @@ def test_find_and_the_challenge_and_data_reads() -> None:
 
 def test_moderation_sorts_every_kind_of_report() -> None:
     got = _run("api3_check.mjs")
-    if got is None:
-        return
     assert got["kinds"] == ["model", "comment", "photo", "profile", "list", "takedown", "counter_notice", "model"]
     # Each kind the server says has a row the queue draws; an unknown one is drawn plainly.
     moderation = (ROOT / "web/admin-moderation.js").read_text()

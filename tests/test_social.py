@@ -8,21 +8,24 @@ the inbox's three kinds, rules, drafts, the press, send, schedule, results,
 visits by UTM, disconnect and the by-hand route; every write the mock is
 sent counted after each act, and every answer and log line searched for a
 token. tests/fixtures/social/db_check.mjs applies social.sql twice in a
-Postgres of its own (pg.mjs; skipped without one, as test_console.py's).
+Postgres of its own (pg.mjs, with node's pg and Postgres found by
+tools/pgwhere.mjs; without them it fails, and skips only on a box set
+NO_POSTGRES=1).
 """
 
 from __future__ import annotations
 
 import functools
-import glob
 import json
-import os
 import re
-import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tools"))
+from pgwhere import postgres_env  # noqa: E402
+
 SQL = (ROOT / "supabase/social.sql").read_text()
 SOCIAL = (ROOT / "api/_social.js").read_text()
 REDDIT = (ROOT / "api/_social_reddit.js").read_text()
@@ -38,15 +41,9 @@ def _api() -> dict:
 
 
 @functools.cache
-def _db() -> dict | None:
-    pg_module = os.environ.get("PG_MODULE") or "/tmp/pg/node_modules/pg/lib/index.js"
-    pg_bin = os.environ.get("PG_BIN") or next(iter(sorted(glob.glob(os.path.expanduser(
-        "~/Projects/admission.sh/node_modules/.pnpm/@embedded-postgres+linux-x64@*/node_modules/"
-        "@embedded-postgres/linux-x64/native/bin")))), "")
-    if shutil.which("node") is None or not Path(pg_module).exists() or not (Path(pg_bin) / "postgres").exists():
-        return None
+def _db() -> dict:
     done = subprocess.run(["node", "tests/fixtures/social/db_check.mjs"], cwd=ROOT, capture_output=True, text=True, timeout=240,
-                          env={**os.environ, "PG_MODULE": pg_module, "PG_BIN": pg_bin})
+                          env=postgres_env())
     assert done.returncode == 0, done.stderr[-3000:]
     got = json.loads(done.stdout.strip().splitlines()[-1])
     assert "error" not in got, got.get("error")
@@ -99,8 +96,6 @@ def test_a_scheduled_send_goes_at_its_time_only_as_pressed() -> None:
 def test_the_database_refuses_a_send_past_a_draft_without_a_press() -> None:
     assert _api()["unpressed_row"] == {"status": 400, "said": 'violates check constraint "social_sends_pressed"'}
     got = _db()
-    if got is None:
-        return
     assert got["sent_unpressed"] == got["scheduled_unpressed"] == got["draft_to_sent"] == "social_sends_pressed"
     assert got["draft"] == got["scheduled_pressed"] == "kept"
 
@@ -355,8 +350,6 @@ def test_the_sql_only_adds_and_keeps_every_table_the_servers() -> None:
     # Nothing names an account of the site, so no export reaches it.
     assert "auth.users" not in outside
     got = _db()
-    if got is None:
-        return
     assert got["policies"] == 0 and got["fk_to_users"] == 0
     assert all(one.endswith(":true") for one in got["tables"]) and len(got["tables"]) == 7
     assert all(reach == ["denied", "denied", "ok"] for reach in got["reach"].values()), got["reach"]

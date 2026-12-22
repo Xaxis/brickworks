@@ -48,6 +48,10 @@ if python3 -c 'import pytest' 2>/dev/null; then
 else
   runner=minitest; suite=(python3 tools/minitest.py tests/test_*.py)
 fi
+# The Postgres tests fail without node's pg and a Postgres (tools/pgwhere.py):
+# skipped, they hid four reds from every gate (pgtests, 12-22). Only a box
+# without one on purpose skips them, and the gate says so.
+[ "${NO_POSTGRES:-}" = 1 ] && echo "ci gate: NO_POSTGRES=1: the Postgres tests are skipped, not run"
 pyout=$("${suite[@]}" 2>&1); pystatus=$?
 verdict=$(grep -oE '[0-9]+ passed[^(]*' <<< "$pyout" | tail -1 | sed 's/ *$//')
 # A run is its own verdict line, over every test file (suite_ran.sh), whatever

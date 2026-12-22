@@ -11,47 +11,35 @@ connector and site; api/otp.js's mail_event) runs against that same file
 them audited, Resend's events taken only signed and only Brickworks' own,
 and each section's read.
 
-Both need node's pg (PG_MODULE, or /tmp/pg) and Postgres's initdb and
-postgres (PG_BIN, or Admission's embedded copy); without them those tests
-return, as test_console.py's do. What needs neither runs everywhere.
+Both need node's pg and Postgres, found by tools/pgwhere.mjs; without them
+those tests fail (skip only on a box set NO_POSTGRES=1). What needs neither
+runs everywhere.
 """
 
 from __future__ import annotations
 
 import base64
 import functools
-import glob
 import hashlib
 import hmac
 import json
-import os
 import re
-import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tools"))
+from pgwhere import postgres_env  # noqa: E402
+
 SQL = (ROOT / "supabase/console2.sql").read_text()
 ADMIN = (ROOT / "api/admin.js").read_text()
 OTP = (ROOT / "api/otp.js").read_text()
 
 
-def _postgres() -> dict | None:
-    """node's pg and Postgres's own binaries, as test_console.py finds them; None without."""
-    pg_module = os.environ.get("PG_MODULE") or "/tmp/pg/node_modules/pg/lib/index.js"
-    pg_bin = os.environ.get("PG_BIN") or next(iter(sorted(glob.glob(os.path.expanduser(
-        "~/Projects/admission.sh/node_modules/.pnpm/@embedded-postgres+linux-x64@*/node_modules/"
-        "@embedded-postgres/linux-x64/native/bin")))), "")
-    if shutil.which("node") is None or not Path(pg_module).exists() or not (Path(pg_bin) / "postgres").exists():
-        return None
-    return {**os.environ, "PG_MODULE": pg_module, "PG_BIN": pg_bin}
-
-
 @functools.cache
-def _run(script: str) -> dict | None:
-    env = _postgres()
-    if env is None:
-        return None
+def _run(script: str) -> dict:
+    env = postgres_env()
     done = subprocess.run(["node", f"tests/fixtures/console/{script}"], cwd=ROOT, env=env, capture_output=True,
                           text=True, timeout=180)
     assert done.returncode == 0, done.stderr[-3000:]
@@ -179,8 +167,6 @@ console.log(JSON.stringify(byMonth([
 
 def test_the_database_keeps_and_reads_as_the_console_needs() -> None:
     got = _run("db2_check.mjs")
-    if got is None:
-        return
     assert got["again"] == "ok"
     # An event kept once however often Resend sends it; a type it does not know refused.
     assert got["kept"] == [True, False, True]
@@ -212,16 +198,12 @@ def test_the_database_keeps_and_reads_as_the_console_needs() -> None:
 
 def test_every_new_op_is_401_signed_out_and_404_to_anybody_else_and_never_audited() -> None:
     got = _run("api2_check.mjs")
-    if got is None:
-        return
     assert got["gate"] == {op: [401, 404] for op in ("plans", "mail", "connector", "site")}
     assert got["audit_after_reads"] == 0 and got["audit_after_all"] == 0
 
 
 def test_resends_word_is_taken_signed_and_only_of_brickworks_mail() -> None:
     got = _run("api2_check.mjs")
-    if got is None:
-        return
     assert got["event_no_secret"] == 404
     assert got["event_sent"] == {"status": 200, "json": {"kept": True, "again": False, "type": "sent"}}
     assert got["event_again"]["again"] is True
@@ -237,8 +219,6 @@ def test_resends_word_is_taken_signed_and_only_of_brickworks_mail() -> None:
 
 def test_mail_reads_each_mail_once_with_what_became_of_it() -> None:
     got = _run("api2_check.mjs")
-    if got is None:
-        return
     mail = got["mail"]
     assert mail["status"] == 200 and mail["ready"] is True and mail["webhook"] is True
     assert mail["mails"] == ["em_2:beta:nobody@example.com:bounced:Permanent: General: No such mailbox",
@@ -257,8 +237,6 @@ def test_mail_reads_each_mail_once_with_what_became_of_it() -> None:
 
 def test_connector_says_each_accounts_state_and_its_calls() -> None:
     got = _run("api2_check.mjs")
-    if got is None:
-        return
     assert got["calls_noted"] == [1, 2]
     assert got["connector"]["emails"] == ["ada@example.com"] and got["connector"]["ada_state"] == "tab"
     tests = got["connector_tests"]
@@ -271,8 +249,6 @@ def test_connector_says_each_accounts_state_and_its_calls() -> None:
 
 def test_site_says_the_releases_the_crons_and_the_backend() -> None:
     got = _run("api2_check.mjs")
-    if got is None:
-        return
     site = got["site"]
     assert site["releases"] == ["rel-m2:0123456789ab:three", "rel-m1:abcdef123456:one+two"]
     assert site["share_sweep"] == "failed" and site["share_said"] == {"error": "storage 500"}
@@ -292,8 +268,6 @@ def test_site_says_the_releases_the_crons_and_the_backend() -> None:
 
 def test_plans_ask_nothing_while_billing_is_off_and_read_admission_when_on() -> None:
     got = _run("api2_check.mjs")
-    if got is None:
-        return
     assert got["plans_off"] == {"billing": "off", "plans": None, "customers": None, "asked": 0}
     on = got["plans_on"]
     assert on["billing"] == "test" and on["read"] is True and on["plans"] == ["free", "pro"]

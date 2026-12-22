@@ -7,12 +7,11 @@
 //   PG_MODULE=... PG_BIN=... node tests/fixtures/insights/api_check.mjs
 //
 // Prints one JSON object, each finding by name.
-import { createRequire } from "node:module";
-import { startPostgres } from "../beta/pg.mjs";
+import { nodePg, startPostgres } from "../beta/pg.mjs";
 import { NEEDS } from "../console/needs2.mjs";
 import { SUPABASE_URL, askAdmin, askPlans, world } from "../billing/world.mjs";
 
-createRequire(import.meta.url)(process.env.PG_MODULE || "/tmp/pg/node_modules/pg/lib/index.js").types.setTypeParser(1082, (v) => v);
+nodePg().types.setTypeParser(1082, (v) => v);
 const pg = await startPostgres({ also: [...NEEDS, "supabase/console2.sql", "supabase/social.sql", "supabase/analytics.sql",
   "supabase/analytics2.sql"] });
 const rpc = async (name, args = {}) => {
