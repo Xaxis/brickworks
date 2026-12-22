@@ -24,6 +24,12 @@
 // TabSession.handed_tool, Main._open_handed). Each takes the kinds its tool
 // reads, up to the size it reads in a browser.
 //
+// On a phone or a tablet the chooser is asked for any file (makerpages,
+// 2026-12-22): iOS greys out every file whose kind it does not know (a .io,
+// an .ldr) when the input names only those, so nobody could choose one
+// there. What was chosen is still read by its name below, and refused in
+// words if it is no model.
+//
 // What a check reads (tools/web/open_file_flow.mjs): window.brickworksOpenFile,
 // {state: "choose" | "keeping" | "refused" | "handed", file, id, error}.
 
@@ -64,6 +70,9 @@ const KEPT_MS = 60 * 60 * 1000;
 const DB = "brickworks-handed";
 const STORE = "files";
 
+/// The kinds a phone's chooser is never asked to hide: its pictures.
+const PICTURES = /^(?:\.(?:png|jpe?g|webp|bmp)|image\/(?:png|jpeg|webp|bmp|\*))$/;
+
 const state = window.brickworksOpenFile = { state: "choose", file: "", id: "", error: "" };
 
 const zone = document.querySelector("[data-open-file]");
@@ -78,6 +87,9 @@ function start(zone) {
     said.hidden = !words;
     said.classList.toggle("refused", Boolean(refused));
   };
+  // A touch screen's chooser shows every file (iOS greyed a .io out).
+  const kinds = (input.getAttribute("accept") || "").split(",").map((kind) => kind.trim()).filter(Boolean);
+  if (matchMedia("(pointer: coarse)").matches && kinds.some((kind) => !PICTURES.test(kind))) input.removeAttribute("accept");
   pick?.addEventListener("click", () => input.click());
   input.addEventListener("change", () => {
     if (input.files?.length) take(input.files[0], tell);
