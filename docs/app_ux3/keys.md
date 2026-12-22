@@ -293,6 +293,7 @@ Ctrl-Shift-F.
 | `part_maker` | Make › Part maker | — | — | — | rarely | all | a maker of its own, opened once for what it makes |
 | `print_part` | Make › Print on a part | — | — | — | rarely | all | a maker of its own, opened once for what it makes |
 | `sticker` | Make › Put a sticker on | — | — | — | rarely | all | a maker of its own, opened once for what it makes |
+| `sticker_sheet` | Make › Sticker sheet | — | — | — | rarely | all | opened to print the sheet, once a model has its stickers |
 | `mode_select` | Tools › Select tool | V, Default select mode | — | — | every few minutes | LDCad | under LDCad's keys only: V is LDCad's projection |
 | `mode_pan` | View › Pan tool | — | — | — | a few times a session | Studio, LDCad | under Studio's keys H is Hinge; under LDCad's H hides |
 | `mode_zoom` | View › Zoom tool | — | — | — | a few times a session | LDCad | under LDCad's keys only: Z fits, as LDCad's does |

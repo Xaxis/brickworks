@@ -816,7 +816,7 @@ func _fit_sheet(held: Variant) -> void:
 	if not is_instance_valid(sheet) or not (sheet as BwSheet).is_shown() \
 			or not (sheet as BwSheet).is_ancestor_of(panel):
 		return
-	fit_panel(panel, (sheet as BwSheet).body_across(), true)
+	fit_panel(panel, (sheet as BwSheet).body_across() - _bar_room(panel), true)
 	# And again when a row is laid out anew: a button in it shown, words in it
 	# changed (What I own's Build from my bricks once the collection is read),
 	# which adds nothing for [method _on_added] to hear.
@@ -825,6 +825,21 @@ func _fit_sheet(held: Variant) -> void:
 		if not row.has_meta(SHEET_HEARD):
 			row.set_meta(SHEET_HEARD, true)
 			row.sort_children.connect(_fit_sheet_later.bind(panel))
+
+
+## What a list in [param panel] keeps beside its rows for its scroll bar: a
+## list that scrolls down asks its rows' width and its bar's, so rows fitted
+## to the whole sheet stood a bar past it. Settings › Sound and touch and
+## Settings › AI in German at 150% on a 390 phone asked 232 units of a sheet's
+## 228, and the sheet stood 4 past each side of the window (stickerai). Every
+## such list's bar, shown or not, so the room never turns on its own height.
+static func _bar_room(panel: Control) -> float:
+	var most: float = 0.0
+	for found: Node in panel.find_children("*", "ScrollContainer", true, false):
+		var scroll: ScrollContainer = found
+		if scroll.is_visible_in_tree() and scroll.vertical_scroll_mode != ScrollContainer.SCROLL_MODE_DISABLED:
+			most = maxf(most, scroll.get_v_scroll_bar().get_combined_minimum_size().x)
+	return most
 
 
 ## The panel a sheet holds that [param control] is in ([method fit_sheet]),

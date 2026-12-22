@@ -1102,6 +1102,12 @@ msgstr "Dibujar un estampado en la pieza seleccionada, impreso donde está, o en
 msgid "Click a face of the model, then draw the sticker that goes on it"
 msgstr "Haz clic en una cara del modelo y dibuja la pegatina que va en ella"
 
+msgid "Sticker sheet"
+msgstr "Hoja de pegatinas"
+
+msgid "The model's stickers on one sheet: stick one on again, move or peel it off, and save the sheet as a PDF or PNG at true size to print and cut"
+msgstr "Las pegatinas del modelo en una hoja: volver a poner una, moverla o despegarla, y guardar la hoja en PDF o PNG a tamaño real para imprimir y recortar"
+
 msgid "Swap the part for one of the prints or stickered versions the LEGO Group made of it"
 msgstr "Cambiar la pieza por una de las versiones impresas o con pegatina que fabricó el Grupo LEGO"
 

@@ -7135,6 +7135,7 @@
         "src/dev/provider_loop_probe.gd",
         "src/dev/pubbind_probe.gd",
         "src/dev/reader_probe.gd",
+        "src/dev/settings_fit_probe.gd",
         "src/dev/share_view_probe.gd",
         "src/dev/simplestart3_probe.gd",
         "src/dev/simplestart5_probe.gd",
@@ -7465,6 +7466,7 @@
         "src/dev/provider_loop_probe.gd",
         "src/dev/pubbind_probe.gd",
         "src/dev/reader_probe.gd",
+        "src/dev/settings_fit_probe.gd",
         "src/dev/share_view_probe.gd",
         "src/dev/simplestart3_probe.gd",
         "src/dev/simplestart5_probe.gd",
@@ -7968,6 +7970,7 @@
         "src/dev/provider_loop_probe.gd",
         "src/dev/pubbind_probe.gd",
         "src/dev/reader_probe.gd",
+        "src/dev/settings_fit_probe.gd",
         "src/dev/share_view_probe.gd",
         "src/dev/simplestart3_probe.gd",
         "src/dev/simplestart5_probe.gd",
@@ -8925,6 +8928,7 @@
         "src/dev/provider_loop_probe.gd",
         "src/dev/pubbind_probe.gd",
         "src/dev/reader_probe.gd",
+        "src/dev/settings_fit_probe.gd",
         "src/dev/share_view_probe.gd",
         "src/dev/simplestart3_probe.gd",
         "src/dev/simplestart5_probe.gd",
@@ -9259,7 +9263,9 @@
       "entry": "src/prints/sticker_sheet.gd",
       "reach": "godot --headless --path . --script src/dev/sticker_probe.gd   (writes shots/print_stickers.pdf)",
       "area": "prints",
-      "tests": []
+      "tests": [
+        "src/dev/studio_ui_probe.gd"
+      ]
     },
     {
       "id": "lib:stickers",
@@ -9267,9 +9273,7 @@
       "entry": "src/prints/stickers.gd",
       "reach": "godot --headless --path . --script src/dev/sticker_probe.gd",
       "area": "prints",
-      "tests": [
-        "src/dev/studio_ui_probe.gd"
-      ]
+      "tests": []
     },
     {
       "id": "lib:studio decorations",
@@ -10568,6 +10572,7 @@
         "src/dev/setbin_time_probe.gd",
         "src/dev/setcheck_probe.gd",
         "src/dev/sethub_probe.gd",
+        "src/dev/settings_fit_probe.gd",
         "src/dev/setwalk_probe.gd",
         "src/dev/sgrev2_probe.gd",
         "src/dev/sgrev3_probe.gd",
@@ -11051,6 +11056,7 @@
         "src/dev/provider_loop_probe.gd",
         "src/dev/pubbind_probe.gd",
         "src/dev/reader_probe.gd",
+        "src/dev/settings_fit_probe.gd",
         "src/dev/share_view_probe.gd",
         "src/dev/simplestart3_probe.gd",
         "src/dev/simplestart5_probe.gd",
@@ -12266,6 +12272,7 @@
         "src/dev/library_phone_probe.gd",
         "src/dev/minifig_phone_probe.gd",
         "src/dev/notice_fit_probe.gd",
+        "src/dev/settings_fit_probe.gd",
         "src/dev/sheet_fit_probe.gd",
         "src/dev/studio_words_probe.gd",
         "src/dev/ux12_walk_probe.gd",
@@ -12348,6 +12355,7 @@
         "src/dev/pointat_probe.gd",
         "src/dev/render_probe.gd",
         "src/dev/savereview4_panel_probe.gd",
+        "src/dev/settings_fit_probe.gd",
         "src/dev/sharer_probe.gd",
         "src/dev/smrev_probe.gd",
         "src/dev/stepsbar_probe.gd",
@@ -12435,6 +12443,7 @@
       "tests": [
         "tests/test_announce.py",
         "src/dev/ai_settings_probe.gd",
+        "src/dev/settings_fit_probe.gd",
         "src/dev/sound_settings_probe.gd",
         "src/dev/a11y_motion_probe.gd",
         "src/dev/a11y_names_probe.gd",
@@ -13211,6 +13220,7 @@
       "tests": [
         "tests/test_announce.py",
         "src/dev/ai_settings_probe.gd",
+        "src/dev/settings_fit_probe.gd",
         "src/dev/sound_settings_probe.gd",
         "src/dev/a11y_motion_probe.gd",
         "src/dev/a11y_names_probe.gd",
@@ -15616,6 +15626,7 @@
         "src/dev/pointat_probe.gd",
         "src/dev/render_probe.gd",
         "src/dev/savereview4_panel_probe.gd",
+        "src/dev/settings_fit_probe.gd",
         "src/dev/sharer_probe.gd",
         "src/dev/smrev_probe.gd",
         "src/dev/stepsbar_probe.gd",
@@ -16774,6 +16785,7 @@
         "src/dev/library_phone_probe.gd",
         "src/dev/minifig_phone_probe.gd",
         "src/dev/notice_fit_probe.gd",
+        "src/dev/settings_fit_probe.gd",
         "src/dev/sheet_fit_probe.gd",
         "src/dev/studio_words_probe.gd",
         "src/dev/ux12_walk_probe.gd",
@@ -16998,6 +17010,7 @@
       "tests": [
         "tests/test_announce.py",
         "src/dev/ai_settings_probe.gd",
+        "src/dev/settings_fit_probe.gd",
         "src/dev/sound_settings_probe.gd",
         "src/dev/a11y_motion_probe.gd",
         "src/dev/a11y_names_probe.gd",
@@ -17172,6 +17185,7 @@
       "tests": [
         "tests/test_announce.py",
         "src/dev/ai_settings_probe.gd",
+        "src/dev/settings_fit_probe.gd",
         "src/dev/sound_settings_probe.gd",
         "src/dev/a11y_motion_probe.gd",
         "src/dev/a11y_names_probe.gd",
@@ -17401,6 +17415,7 @@
       "tests": [
         "tests/test_announce.py",
         "src/dev/ai_settings_probe.gd",
+        "src/dev/settings_fit_probe.gd",
         "src/dev/sound_settings_probe.gd",
         "src/dev/a11y_motion_probe.gd",
         "src/dev/a11y_names_probe.gd",

@@ -139,7 +139,10 @@ printed at true size.
 
 In the menus too (2026-10-13): Make, Print on a part… (`print_part`) and
 Put a sticker on… (`sticker`), the bin's Print… and the sheet's Draw a
-sticker. A session does both with the `print_part` tool
+sticker. The sheet itself is Build › Make › Sticker sheet (`sticker_sheet`,
+More › Make on a phone; stickerai 12-22): under the studio's frame the bin and
+its Stickers… are hidden, and nothing else opened it. tools/web/studio_flow.mjs
+and decor_flow.mjs press the menus' rows. A session does both with the `print_part` tool
 (`src/net/app_tools.gd`): `brick=` a part, the picture as `svg=` or
 `picture_url=` (decoded by `PictureFile.decode`; fetched by `AppTools._fetch`,
 in a browser through the site as brickify's `url=` is, brickify.md), and either `area=` for a

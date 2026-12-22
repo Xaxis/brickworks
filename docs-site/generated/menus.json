@@ -1588,6 +1588,12 @@
 							"words": "Put a sticker on…",
 							"key": "",
 							"tip": "Click a face of the model, then draw the sticker that goes on it"
+						},
+						{
+							"name": "sticker_sheet",
+							"words": "Sticker sheet",
+							"key": "",
+							"tip": "The model's stickers on one sheet: stick one on again, move or peel it off, and save the sheet as a PDF or PNG at true size to print and cut"
 						}
 					]
 				}
@@ -2515,6 +2521,7 @@
 		"part_maker": "",
 		"print_part": "",
 		"sticker": "",
+		"sticker_sheet": "",
 		"rotate_held": "R",
 		"tip_held": "T",
 		"mode_select": "V",
