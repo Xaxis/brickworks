@@ -7785,7 +7785,21 @@ plan with Claude as the client.
   beside it (Main.toggle_booklet; on a phone, whose Booklet is the
   timeline's More, the timeline alone at the first step);
   its picture is the corner shop (`tools/site/open_files/corner_shop.io`)
-  a third of the way along its 132 steps, its page drawn.
+  a third of the way along its 132 steps, its page drawn. With no file
+  (makerpages): See it with an example lays a real booklet out in the
+  picture's place (`web/maker-example.js`): the Ice Cream Cart (set 6601,
+  Robert Paciorek's OMR model, CCAL 2.0), made by the studio's own booklet
+  on a local export (`tools/web/booklet_flow.mjs --model`, its PNG pages as
+  `web/example/ice-cream-cart-N.webp`, its PDF as
+  `web/example/ice-cream-cart-instructions.pdf`), Back/Next, arrow keys, a
+  swipe, Save the PDF; "No model yet?" goes to /app. Each act is counted
+  (`maker.instructions_example|file|pdf|studio`, the studio's
+  `studio.booklet_made|pdf`). The siblings (/parts-list, /mosaic-maker,
+  /3d-to-bricks, /open-io) hand their own example (`data-open-example`,
+  `web/example/`) to the studio as a chosen file. On a touch screen the
+  chooser asks for any file (iOS greyed out a .io). Check:
+  `tools/web/makerpages_flow.mjs` on a local export with the site
+  (serve.py --site), 390 and 1440, light and dark.
 - `a parts list to buy page` (`web/parts-list.html`): "pick a brick csv
   upload", "bricklink wanted list to pick a brick". A model opens in its
   tab with its parts list over it (Main._toggle_parts), Buy or export's

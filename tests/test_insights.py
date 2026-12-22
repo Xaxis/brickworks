@@ -662,6 +662,58 @@ def test_a_links_copy_is_counted_step_by_step_from_the_page_to_its_share() -> No
     assert 'push("model.make_own")' in page and 'sessionStorage.setItem("brickworks.acts.carried", "model.make_own")' in page
 
 
+def test_a_tool_pages_acts_are_counted_from_the_page_to_the_booklets_pdf() -> None:
+    # makerpages: ChatGPT sent phones to /instructions-maker and nothing said whether anybody did anything there (no
+    # file chosen, no booklet made, no PDF saved). Each tool page says its acts: its example asked for and a file
+    # chosen (carried to the studio as the page goes on), and on /instructions-maker the example's PDF saved and the
+    # studio gone to with no file; the studio says a booklet made and its PDF saved.
+    tally = (ROOT / "web/tally.js").read_text()
+    page_acts = set(re.findall(r'"([a-z]+\.[a-z_]+)"', re.search(r"const PAGE_ACTS = \[([^\]]+)\]", tally).group(1)))
+    opener = (ROOT / "web/open-file.js").read_text()
+    stems = set(re.findall(r'\b[a-z]+: "([a-z_]+)"', re.search(r"const PAGE_OF = \{([^}]+)\}", opener).group(1))) | {"open"}
+    said = {f"maker.{stem}_{act}" for stem in stems for act in ("example", "file")}
+    said |= {f"maker.{act}" for act in re.findall(r'saidAct\("([a-z_]+)"', (ROOT / "web/maker-example.js").read_text())}
+    assert said == {name for name in page_acts if name.startswith("maker.")}, sorted(said ^ page_acts)
+    assert "saidAct(`${PAGE_OF[tool] || \"open\"}_${act}`, true);\n    location.assign(" in opener
+    # Each example a page hands to the studio is there to fetch.
+    for page in sorted((ROOT / "web").glob("*.html")):
+        for found in re.findall(r'data-open-example="/(example/[^"]+)"', page.read_text()):
+            assert (ROOT / "web" / found).is_file(), (page.name, found)
+    # The studio tells a booklet made and its PDF saved where each happens.
+    main = (ROOT / "src/main.gd").read_text()
+    names = dict(re.findall(r'^const (BOOKLET_(?:MADE|PDF)) := "([^"]+)"$', main, re.M))
+    assert names == {"BOOKLET_MADE": "studio.booklet_made", "BOOKLET_PDF": "studio.booklet_pdf"}, names
+    assert "\tjob.end()\n\tAccount.tell_act(BOOKLET_MADE)\n\t_bar.say(note)\n\treturn note\n" in main
+    assert "\tif ok and pdf:\n\t\tAccount.tell_act(BOOKLET_PDF)\n" in main
+    push = lambda name: f"(window.brickworksActs = window.brickworksActs || []).push({json.dumps(name)})"  # noqa: E731
+    runs = [
+        # The page: the example shown before its counter loaded, its PDF after; a made-up name never.
+        ({"href": "https://brickworks.diy/instructions-maker", "early": [push("maker.instructions_example")],
+          "later": [push("maker.instructions_pdf"), push("maker.made_up")]},
+         ["site:maker.instructions_example:1", "site:maker.instructions_pdf:1"]),
+        # The studio a chosen file went on to: the choice carried and counted as the site's, the booklet made
+        # (said twice, counted once a visit) and its PDF saved the studio's.
+        ({"href": "https://brickworks.diy/app?handed=abcdefgh12&for=steps", "carried": "maker.instructions_file",
+          "later": [push("studio.booklet_made"), push("studio.booklet_made"), push("studio.booklet_pdf")]},
+         ["site:maker.instructions_file:1", "studio:studio.booklet_made:1", "studio:studio.booklet_pdf:1"]),
+    ]
+    for given, wanted in runs:
+        done = subprocess.run(["node", "tests/fixtures/insights/maker_acts_check.mjs", json.dumps(given)], cwd=ROOT,
+                              capture_output=True, text=True, timeout=60, stdin=subprocess.DEVNULL)
+        assert done.returncode == 0, done.stderr[-3000:]
+        got = json.loads(done.stdout.strip().splitlines()[-1])
+        assert got["acts"] == wanted and got["carried"] is None, (given["href"], got)
+    # And kept by the server: the pages' on the site's surface, the booklet's on the studio's.
+    script = ("const m = await import(process.argv[1] + '/api/_analytics.js'); const sets = await m.namesKnown();"
+              "const [surface, ...rest] = process.argv.slice(2);"
+              "console.log(JSON.stringify(rest.filter((n) => !m.nameKnown(sets, surface, 'act', n))))")
+    for surface, asked in (("site", [*sorted(said), "maker.made_up"]), ("studio", [*names.values(), "studio.made_up"])):
+        done = subprocess.run(["node", "--input-type=module", "-e", script, str(ROOT), surface, *asked],
+                              capture_output=True, text=True, timeout=60, stdin=subprocess.DEVNULL)
+        assert done.returncode == 0, done.stderr
+        assert json.loads(done.stdout) == [asked[-1]], (surface, done.stdout)
+
+
 def test_a_field_sent_false_or_null_is_taken_as_absent() -> None:
     if _api() is None:
         return

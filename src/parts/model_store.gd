@@ -352,8 +352,13 @@ func touch() -> void:
 		_unwritten_at = _dirty_at
 	# Whatever marks the model changed moves the moment an unedited save
 	# writes its file at (_kept_now), but the open's own follow-ups
-	# (as_opened).
-	if world != null and _as_opened == 0:
+	# (as_opened) and the studio's own keeping of it by a name
+	# (keeping_by_name): nothing of the model changed, and a booklet, a render
+	# or an export drawn of it meanwhile (still_as_now) was stopped as one
+	# whose model had (bookletfix: a handed cart's PDF, pressed 8 s after the
+	# open, stopped at its first pause). A save's own name check (_kept_now)
+	# still sees the name it was given.
+	if world != null and _as_opened == 0 and not keeping_by_name:
 		world.outside += 1
 	# Told of every change up to now: the watch ([method _hear]) takes up
 	# from here, and does not hear the same change again a frame later. It

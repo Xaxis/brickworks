@@ -1,5 +1,16 @@
 {
  "pages": {
+  "See it with an example": "Mit einem Beispiel ansehen",
+  "The example is Brickworks’ own corner shop, 797 parts, saved as a BrickLink Studio file.": "Das Beispiel ist der Eckladen von Brickworks, 797 Teile, als BrickLink-Studio-Datei gespeichert.",
+  "The example is a picture of a fox, drawn for Brickworks.": "Das Beispiel ist das Bild eines Fuchses, für Brickworks gezeichnet.",
+  "The example is the Fox of Khronos’ glTF Sample Assets, modelled by PixelMannen (CC0).": "Das Beispiel ist der Fuchs aus den glTF Sample Assets von Khronos, modelliert von PixelMannen (CC0).",
+  "No model yet? <a href=\"/app\" data-to-studio>Build one in the studio</a>, free. Once it is built, its booklet is one press away: Booklet in the studio’s tool bar, or on a phone Booklet in its More.": "Noch kein Modell? <a href=\"/app\" data-to-studio>Bau eines im Studio</a>, kostenlos. Steht es, ist seine Bauanleitung nur einen Druck entfernt: Bauanleitung in der Werkzeugleiste des Studios, auf dem Handy Bauanleitung unter Mehr.",
+  "Page 1 of 7": "Seite 1 von 7",
+  "<svg class=\"icon\" aria-hidden=\"true\" focusable=\"false\"><use href=\"/icons.svg#download\"></use></svg>Save the PDF": "<svg class=\"icon\" aria-hidden=\"true\" focusable=\"false\"><use href=\"/icons.svg#download\"></use></svg>PDF speichern",
+  "The Ice Cream Cart, set 6601 of 1985, modelled in LDraw by Robert Paciorek (<a href=\"https://library.ldraw.org/omr\">LDraw’s Official Model Repository</a>, CCAL 2.0), its booklet laid out here by Brickworks as yours would be.": "Der Eiswagen, Set 6601 von 1985, in LDraw modelliert von Robert Paciorek (<a href=\"https://library.ldraw.org/omr\">LDraws Official Model Repository</a>, CCAL 2.0), seine Bauanleitung hier von Brickworks gesetzt, wie es deine würde.",
+  "Back a page": "Eine Seite zurück",
+  "Next page": "Nächste Seite",
+  "The example is the Ice Cream Cart, set 6601 of 1985, modelled in LDraw by Robert Paciorek (LDraw’s Official Model Repository, CCAL 2.0).": "Das Beispiel ist der Eiswagen, Set 6601 von 1985, in LDraw modelliert von Robert Paciorek (LDraws Official Model Repository, CCAL 2.0).",
   "Try yours: <a href=\"/open-io\">open a Studio file</a>, <a href=\"/open-lxf\">an LDD file</a> or <a href=\"/open-ldraw\">an LDraw file</a> in your browser.": "Probier deine aus: <a href=\"/open-io\">Öffne eine Studio-Datei</a>, <a href=\"/open-lxf\">eine LDD-Datei</a> oder <a href=\"/open-ldraw\">eine LDraw-Datei</a> in deinem Browser.",
   "A CAD for LEGO® bricks on Linux, no Wine needed · Brickworks": "Ein CAD für LEGO® Steine unter Linux, ohne Wine · Brickworks",
   "Linux": "Linux",
@@ -1547,6 +1558,11 @@
   "Try yours: <a href=\"/instructions-maker\">make instructions from your model</a>, or <a href=\"/parts-list\">get its parts list to buy</a>, in your browser.": "Probier deins aus: <a href=\"/instructions-maker\">Mach eine Bauanleitung aus deinem Modell</a> oder <a href=\"/parts-list\">hol dir seine Teileliste zum Kaufen</a>, in deinem Browser."
  },
  "scripts": {
+  "The booklet’s cover: the Ice Cream Cart, 36 parts in 8 steps": "Das Deckblatt der Bauanleitung: der Eiswagen, 36 Teile in 8 Schritten",
+  "The booklet’s last page: every part, with its LEGO® element number": "Die letzte Seite der Bauanleitung: jedes Teil mit seiner LEGO® Elementnummer",
+  "Page {n} of the booklet: its steps, each with the parts it adds": "Seite {n} der Bauanleitung: ihre Schritte, jeder mit den Teilen, die er hinzufügt",
+  "Page {n} of {pages}": "Seite {n} von {pages}",
+  "The example could not be fetched. Try again, or choose a file of your own.": "Das Beispiel konnte nicht geladen werden. Versuch es noch einmal, oder wähle eine eigene Datei.",
   "Tell me about challenges and new builds, once a week": "Erzähl mir einmal pro Woche von Wettbewerben und neuen Modellen",
   "At most one email a week. Stop it from any of them, or in Settings.": "Höchstens eine E-Mail pro Woche. Abbestellen in jeder davon oder in den Einstellungen.",
   "{name}: step-by-step instructions": "{name}: Bauanleitung Schritt für Schritt",

@@ -32,7 +32,7 @@
 <link rel="apple-touch-icon" href="/favicon-180.png">
 <meta name="apple-mobile-web-app-title" content="Brickworks">
 <link rel="stylesheet" href="/site.css">
-<script defer src="/de/words.js?v=0f11829fd8"></script>
+<script defer src="/de/words.js?v=a07ed17962"></script>
 <script src="/follow.js" type="module"></script>
 <script src="/open-file.js" type="module"></script>
 </head>
@@ -96,9 +96,11 @@
 				<div class="state empty open-drop" id="open" data-open-file data-open-for="brickify">
 					<span class="state-pic" aria-hidden="true"><svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#file"></use></svg></span>
 					<p><b>Zieh dein 3D-Modell hierher</b></p>
-					<div class="actions"><button type="button" class="cta" data-open-pick>Datei wählen</button></div>
+					<div class="actions"><button type="button" class="cta" data-open-pick>Datei wählen</button>
+						<button type="button" class="cta ghost" data-open-example="/example/fox.obj">Mit einem Beispiel ansehen</button></div>
 					<input type="file" accept=".obj,.stl,.ply,.3mf,.vox,.fbx,.gltf,.glb" hidden data-open-input>
 					<p class="note">Ein OBJ, STL, PLY, 3MF, VOX, FBX, glTF oder GLB bis 32 MB. Es öffnet sich in diesem Browser: Die Datei wird nicht hochgeladen.</p>
+					<p class="note">Das Beispiel ist der Fuchs aus den glTF Sample Assets von Khronos, modelliert von PixelMannen (CC0).</p>
 					<p class="open-said" role="status" aria-live="polite" data-open-said hidden></p>
 				</div>
 			</div>

@@ -163,6 +163,22 @@ async function copyNamed(name, body) {
   if (MODEL.test(String(body?.p_drawn || ""))) await copyModel(body.p_drawn);
   if (name === "talk_ensure" || name === "talk_seed" || name === "talk_threads_of") await copyChallenges();
   if (name === "talk_ensure" || name === "talk_seed") for (const one of await rest("people?handle=eq.brickworks&select=account")) await copyAccount(one.account);
+  if (/^talk(2_list|_threads_of|_board_counts)$/.test(name) && body?.p_tests !== true) await ensureReal();
+}
+
+/// The people's pool's challenge threads, as production has them: there
+/// api/_talk.js houseWrites makes them (talk_ensure), and only there, so a
+/// relay never asks for them. Without them a list of the people's pool here
+/// had no "Winter village", the month's challenge the checks' pool is shown
+/// (talk_flow step 8). Held here once a minute at most, like the
+/// challenges themselves.
+let realAt = 0;
+async function ensureReal() {
+  if (Date.now() - realAt < 60e3) return;
+  realAt = Date.now();
+  await copyChallenges();
+  for (const one of await rest("people?handle=eq.brickworks&select=account")) await copyAccount(one.account);
+  await db.call("talk_ensure", { p_tests: false }).catch((trouble) => console.log(`talk: the people's pool's challenge threads: ${trouble.message}`));
 }
 
 /// [viewer]'s Talk rows since [since], as notification_rows gives them.

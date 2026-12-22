@@ -416,6 +416,19 @@ export function sitePages({ remote = "" } = {}) {
         const form = await until(page, () => !document.getElementById("details").hidden);
         return [[form ? "its form" : "its form (missing)", "#details"]];
       } },
+    // The studio's tool pages (searchpages, filepages), their drop zones and
+    // See it with an example (makerpages); /instructions-maker's example laid
+    // out on the page as a person opens it, its booklet's page and controls.
+    { name: "instructions-maker", path: "/instructions-maker",
+      open: async (page) => {
+        await page.click("[data-example-show]");
+        const shown = await until(page, () => (window.brickworksExample?.drawn || []).includes(1));
+        return [[shown ? "its example" : "its example (missing)", "[data-example]"]];
+      } },
+    { name: "parts-list", path: "/parts-list" },
+    { name: "mosaic-maker", path: "/mosaic-maker" },
+    { name: "3d-to-bricks", path: "/3d-to-bricks" },
+    { name: "open-io", path: "/open-io" },
     { name: "404", path: "/no-such-page-here" },
     // Every component once (web/_kit.html, never published): what no page
     // uses yet is judged as the pages are, its "more" menu open.
