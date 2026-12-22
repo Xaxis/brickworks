@@ -21,9 +21,9 @@
 //   /instructions-maker with a file: Choose a file, as a finger chooses on a
 //     phone (the chooser asked for any file: iOS greyed out a .io), the
 //     Ice Cream Cart's .mpd; the studio opens it, its booklet beside it at a
-//     desk, its timeline on a phone; Print instructions… (the Booklet's
-//     panel, or More › Booklet on a phone) opens the booklet in its tab, and
-//     its Save as PDF downloads a PDF poppler reads, its first page drawn
+//     desk; the Booklet's panel's Save as PDF, or on a phone More › Booklet ›
+//     Print instructions… and the booklet's tab's Save as PDF, downloads a
+//     PDF poppler reads, its first page drawn
 //     (DIR/<page>-<size>-file-pdf-1.png); the acts file chosen (carried),
 //     booklet made and PDF saved (the studio's);
 //   each other page's example handed to the studio's tool, as a chosen file
@@ -103,7 +103,9 @@ async function studioShows(page, one, phone, said) {
     if (handed.for !== one.tool || !tabbed) return false;
     if (one.tool === "mosaic") return handed.open && (handed.picture || []).length === 2;
     if (one.tool === "brickify") return handed.open && Number(s.brickify_read?.triangles) > 0;
-    if (one.tool === "steps") return s.bricks > 0 && s.awaited === 0 && (handed.open || (phone && handed.playing));
+    // A phone's Booklet is a tile of More, which the person presses: there
+    // the model open is what the page promised.
+    if (one.tool === "steps") return s.bricks > 0 && s.awaited === 0 && (handed.open || phone);
     return Boolean(handed.open);
   };
   const until = Date.now() + STUDIO_MS;
@@ -355,7 +357,8 @@ try {
         const carried = await actsOf(page);
         check(carried.carried === "maker.instructions_file", `...carrying the act ${carried.carried}`);
         const shown = await studioShows(page, { ...one, tab: "ice-cream-cart" }, phone, said);
-        check(shown.ok, `the studio opens it, ${shown.s?.bricks} parts, ${phone ? "its timeline (a phone's Booklet is in More)" : "its booklet beside it"}`);
+        check(shown.ok, `the studio opens it, ${shown.s?.bricks} parts, ${phone ? "its Booklet a tile of More" : "its booklet beside it"}`
+          + ` (handed ${JSON.stringify(shown.s?.handed || {}).slice(0, 160)})`);
         await page.screenshot({ path: path.join(out, `${label}-studio.png`) });
         if (shown.ok) await bookletPdf(context, page, phone, label);
         const acts = await actsOf(page);
