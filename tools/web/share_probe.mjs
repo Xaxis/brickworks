@@ -93,7 +93,29 @@ const check = (ok, what) => {
 };
 
 let asked = 0;
-async function call(path, { method = "GET", token, body, raw, headers: more = {}, cached = false } = {}) {
+// A read the API could not answer because the database gave it no answer in
+// time: 502 "could not reach its storage just now. Try again in a minute."
+// (api/share.js, api/_db.js "no answer in 15 s"). A person is told to try
+// again, and is never shown an old copy, so the read is asked once more after
+// a moment and the stall is said in the log. On rel-m520's live run (12-22,
+// 11:23:44-11:24:08Z) the whole database stalled for 25 s: a collection page
+// took 26 s, a set page's settings read got no answer, and the probe's read of
+// its republished model got that 502, which it reported as "(undefined,
+// undefined)", a wrong copy, which it was not. A second 502 still fails.
+let stalls = 0;
+async function call(path, options = {}) {
+  const reply = await ask(path, options);
+  const method = options.method || "GET";
+  if ((method === "GET" || method === "HEAD") && reply.status === 502 && /Try again/.test(reply.json?.error || "")) {
+    stalls += 1;
+    console.log(`  note  ${method} ${path}: 502, the database gave no answer in time ("${reply.json.error}"); asked again in 5 s`);
+    await new Promise((done) => setTimeout(done, 5000));
+    return ask(path, options);
+  }
+  return reply;
+}
+
+async function ask(path, { method = "GET", token, body, raw, headers: more = {}, cached = false } = {}) {
   const headers = { ...more };
   if (bypass) headers["x-vercel-protection-bypass"] = bypass;
   if (token) headers.authorization = `Bearer ${token}`;
@@ -166,6 +188,13 @@ const PICTURE = PIXEL;
 const THUMB = "UklGRhoAAABXRUJQVlA4TA0AAAAvAAAAEAcQERGIiP4HAA==";
 
 const rand = randomBytes(4).toString("hex");
+// A word in what this run's models say of themselves, and no other run's:
+// the gallery's sorts (views, remixes, likes) are judged on a list asked with
+// it, this run's models alone. On page 1 of the whole gallery they stood
+// behind every real model with more: rel-m520's live runs (12-22) failed when
+// the 24th real model reached 3 views and the page holds 24 (no test model
+// had more than 2).
+const SORTED = `wagtail${rand}`;
 const emailA = `delivered+bw-share-a-${rand}@resend.dev`;
 const emailB = `delivered+bw-share-b-${rand}@resend.dev`;
 const emailC = `delivered+bw-share-c-${rand}@resend.dev`;
@@ -368,7 +397,7 @@ async function main() {
     `republished: 200, the same id, 10 parts (${r.status} ${r.json?.id} ${r.json?.parts})`);
   r = await call(`/api/share?id=${id}`);
   check(r.json?.name === "Probe Tower, taller" && r.json?.model === MODEL2 && r.json?.author === null,
-    `the link now has the new model and name, and no author (${r.json?.name}, ${r.json?.author})`);
+    `the link now has the new model and name, and no author (${r.status}, ${r.json?.name}, ${r.json?.author}${r.json?.error ? `, "${r.json.error}"` : ""})`);
   r = await call(`/m/${id}.png`);
   check(r.status === 404, `republished without a picture: the old one is gone (${r.status})`);
   r = await call(`/m/${id}`);
@@ -725,14 +754,15 @@ async function theDirectory(tokenA) {
     `the gallery's kinds are the app's, in its order (${site.length} and ${app.length})`);
 
   // What an owner says, cleaned at the edge.
-  const ABOUT = `A gatehouse with a ${word} on the wall.\u0007\r\n\r\n\r\n\r\nIt <b>opens</b> & "closes".`;
+  const ABOUT = `A gatehouse with a ${word} on the wall, by ${SORTED}.\u0007\r\n\r\n\r\n\r\nIt <b>opens</b> & "closes".`;
+  const SAID = `A gatehouse with a ${word} on the wall, by ${SORTED}.\n\nIt <b>opens</b> & "closes".`;
   let r = await call("/api/share", { method: "POST", token: tokenA, body: {
     name: "Probe Directory Gate", author: "Probe Builder", model: GATE, image: PICTURE, thumb: THUMB,
     listed: true, description: ABOUT, tags: "Castle, Tower!!, tower, <b>gate</b>, x",
     kind: "castle", licence: "cc-by-sa-4.0" } });
   const gate = r.json?.id || "";
   if (gate) published.add(gate);
-  check(r.status === 201 && r.json?.description === `A gatehouse with a ${word} on the wall.\n\nIt <b>opens</b> & "closes".`,
+  check(r.status === 201 && r.json?.description === SAID,
     `published with a description, control characters out and blank lines one (${r.status}) ${JSON.stringify(r.json?.description)}`);
   check(JSON.stringify(r.json?.tags) === JSON.stringify(["castle", "tower", "b gate b"]),
     `tags in lower case, the same one once, the too short left out (${JSON.stringify(r.json?.tags)})`);
@@ -798,7 +828,7 @@ async function theDirectory(tokenA) {
   // Its own steps, and Technic: counted from the file, not said by it.
   const OWN = MODEL.replace("0 Author: Brickworks", "0 Author: Probe Person");
   r = await call("/api/share", { method: "POST", token: tokenF, body: { name: "Probe Own Steps", model: OWN, listed: true,
-    kind: "castle", tags: "castle" } });
+    kind: "castle", tags: "castle", description: `By ${SORTED}.` } });
   const own = r.json?.id || "";
   if (own) published.add(own);
   // Its steps carried by none, and through a sub-model: the app sets them
@@ -808,7 +838,7 @@ async function theDirectory(tokenA) {
   const GEARS = ["0 Probe Gears", "1 71 0 0 0 1 0 0 0 1 0 0 0 1 3743.dat", "1 71 40 0 0 1 0 0 0 1 0 0 0 1 3647.dat",
     "1 71 80 0 0 1 0 0 0 1 0 0 0 1 3648.dat", "1 15 0 -24 0 1 0 0 0 1 0 0 0 1 3001.dat", ""].join("\r\n");
   r = await call("/api/share", { method: "POST", token: tokenF, body: { name: "Probe Gear Train", model: GEARS,
-    listed: true, kind: "mechanism", licence: "all-rights-reserved" } });
+    listed: true, kind: "mechanism", licence: "all-rights-reserved", description: `By ${SORTED}.` } });
   const gears = r.json?.id || "";
   if (gears) published.add(gears);
   check(r.status === 201 && r.json?.technic === true && r.json?.own_steps === false && r.json?.steps === null,
@@ -889,11 +919,17 @@ async function theDirectory(tokenA) {
   check(r.json?.counted === false, "a link that never was: nothing counted");
   r = await look("../x", asPerson);
   check(r.status === 400, `an id that is not one: 400 (${r.status})`);
-  l = await list("&sort=views");
-  const viewed = (l.json?.models || []).map((m) => m.views);
-  check(viewed.every((n, k) => k === 0 || n <= viewed[k - 1])
-    && (l.json?.models || []).find((m) => m.id === own)?.views === 2,
-    `most viewed first, and the one looked at by two people says 2 (${viewed.slice(0, 4).join(", ")})`);
+  // This run's three listed models alone (SORTED): the one looked at twice
+  // first, though the gear train was listed after it (Newest would put it
+  // second).
+  const names = { [gate]: "gate", [own]: "own", [gears]: "gears" };
+  const ours = (l, count) => (l.json?.models || []).map((m) => ({ id: m.id, n: m[count], said: `${names[m.id] || m.id} ${m[count]}` }));
+  const sortedBy = (cards) => cards.every((m, k) => k === 0 || m.n <= cards[k - 1].n);
+  const same = (cards, wanted) => cards.length === wanted.length && wanted.every((id) => cards.some((m) => m.id === id));
+  l = await list(`&q=${SORTED}&sort=views`);
+  let cards = ours(l, "views");
+  check(l.status === 200 && same(cards, [gate, own, gears]) && sortedBy(cards) && cards[0].id === own && cards[0].n === 2,
+    `most viewed first, and the one looked at by two people says 2 (${cards.map((m) => m.said).join(", ")})`);
 
   // A remix, its licence, and the tree on both pages.
   console.log("remixes and licences");
@@ -913,15 +949,18 @@ async function theDirectory(tokenA) {
   if (r.json?.id) published.add(r.json.id);
   const byLink = r.json?.id || "";
   check(r.status === 201, `...shared by link only: allowed (${r.status})`);
-  l = await list("&sort=remixes");
-  const remixed = (l.json?.models || []).map((m) => m.remixes);
-  check(remixed.every((n, k) => k === 0 || n <= remixed[k - 1]) && remixed[0] >= 1
-    && (l.json?.models || []).find((m) => m.id === gate)?.remixes === 1,
-    `most remixed first, the gate's one remix counted (${remixed.slice(0, 4).join(", ")})`);
+  // This run's listed models alone again: the gate and the gear train (its
+  // copy by link is a published remix too) ahead of own, which Newest puts
+  // second.
+  l = await list(`&q=${SORTED}&sort=remixes`);
+  cards = ours(l, "remixes");
+  check(l.status === 200 && same(cards, [gate, own, gears]) && sortedBy(cards) && cards.at(-1).id === own && cards.at(-1).n === 0
+    && cards.find((m) => m.id === gate)?.n === 1,
+    `most remixed first, the gate's one remix counted (${cards.map((m) => m.said).join(", ")})`);
 
   r = await call(`/m/${gate}`);
   const page = r.text;
-  check(r.status === 200 && page.includes(`<p class="description">A gatehouse with a ${word} on the wall.\n\nIt &lt;b&gt;opens&lt;/b&gt; &amp; &quot;closes&quot;.</p>`),
+  check(r.status === 200 && page.includes(`<p class="description">A gatehouse with a ${word} on the wall, by ${SORTED}.\n\nIt &lt;b&gt;opens&lt;/b&gt; &amp; &quot;closes&quot;.</p>`),
     "its page: the description, escaped, its lines kept");
   // A tag is drawn as the kit's pill (site.css .pill.tag), so its link has a
   // class: the check is its address and its words, whatever it is styled as.
@@ -958,7 +997,7 @@ async function theDirectory(tokenA) {
   // Unlisted, the one it came from is no longer named.
   r = await call("/api/share", { method: "POST", token: tokenA, body: { id: gate, name: "Probe Directory Gate",
     author: "Probe Builder", model: GATE, listed: false } });
-  check(r.status === 200 && r.json?.description === `A gatehouse with a ${word} on the wall.\n\nIt <b>opens</b> & "closes".`
+  check(r.status === 200 && r.json?.description === SAID
     && r.json?.licence === "cc-by-sa-4.0" && r.json?.kind === "castle" && r.json?.tags?.length === 3,
     "republished saying nothing about it: what it said is kept");
   r = await call(`/m/${remix}`);
@@ -1045,8 +1084,8 @@ async function thePeople(tokenA, tokenB) {
     if (reply.json?.id) published.add(reply.json.id);
     return reply.json?.id || "";
   };
-  const credited = await publish({ name: "Probe Credited", author: "Probe Maker", listed: true, kind: "castle" });
-  const nameless = await publish({ name: "Probe Nameless", listed: true });
+  const credited = await publish({ name: "Probe Credited", author: "Probe Maker", listed: true, kind: "castle", description: `By ${SORTED}.` });
+  const nameless = await publish({ name: "Probe Nameless", listed: true, description: `By ${SORTED}.` });
   const byLink = await publish({ name: "Probe By Link", author: "Probe Maker" });
   r = await call(`/api/people?op=profile&handle=${handle}&tests=1`);
   const shown = (r.json?.models || []).map((m) => m.id);
@@ -1139,10 +1178,14 @@ async function thePeople(tokenA, tokenB) {
   r = await call(`/m/${credited}`);
   check(r.text.includes('aria-label="Like, 1 like"') && r.text.includes('<span class="n" aria-hidden="true">1</span>'),
     "its page counts it, on its Like");
-  l = await call("/api/share?op=list&page=1&tests=1&sort=likes");
-  const liked = (l.json?.models || []).map((m) => m.likes);
-  check(liked.every((n, k) => k === 0 || n <= liked[k - 1]) && (l.json?.models || []).find((m) => m.id === credited)?.likes === 1,
-    `most liked first (${liked.slice(0, 4).join(", ")})`);
+  // This run's listed models alone (SORTED: these two, and the directory's
+  // own steps and gear train): the liked one first, though the nameless one
+  // was listed after it.
+  l = await call(`/api/share?op=list&page=1&tests=1&q=${SORTED}&sort=likes`);
+  const liked = (l.json?.models || []).map((m) => ({ id: m.id, likes: m.likes }));
+  check(l.status === 200 && liked.every((m, k) => k === 0 || m.likes <= liked[k - 1].likes)
+    && liked[0]?.id === credited && liked[0].likes === 1 && liked.find((m) => m.id === nameless)?.likes === 0,
+    `most liked first (${liked.map((m) => `${m.id === credited ? "credited" : m.id === nameless ? "nameless" : m.id} ${m.likes}`).join(", ")})`);
   r = await call(`/api/people?op=marks&id=${credited}`, { token: tokenA });
   check(r.status === 200 && r.json?.liked === true && r.json?.favourite === false, "what the account did to it: liked, not kept");
 
@@ -1542,6 +1585,7 @@ try {
 } finally {
   await cleanUp();
 }
+if (stalls) console.log(`  note  ${stalls} read(s) asked again after the database gave no answer in time`);
 console.log(failures === 0
   ? `a model can be shared by link, and nothing else can be done with one (${checks} checks)`
   : `${failures} of ${checks} checks FAILED`);

@@ -103,8 +103,9 @@ export async function loadData() {
   const buckets = u?.buckets || [];
   const stored = buckets.reduce((n, one) => n + (Number(one.bytes) || 0), 0);
   $("n-storage").textContent = u?.buckets ? size(stored) : "—";
+  // Storage is counted at most every six hours (supabase/storage_usage.sql).
   say("n-storage-said", u?.buckets ? `${count(buckets.reduce((n, one) => n + (Number(one.files) || 0), 0))} files in ${buckets.length} buckets`
-    : "not read here");
+    + (u.buckets_at ? `, counted ${when(u.buckets_at)}` : "") : "not read here");
   say("usage-said", u ? `Read ${when(u.at)}, from the database itself (supabase/console3.sql admin_usage).` : "");
   $("egress-said").textContent = d.egress?.why || "";
   if (d.egress?.href) {

@@ -304,7 +304,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { AuthError, bearer, isTestAccount, verify } from "./_auth.js";
 import { cronNoted, isCron, sweepHeld } from "./_cron.js";
 import { WIDTHS as CUTOUT_WIDTHS, cutoutWebp, thumbWebp } from "./_cutout.js";
-import { STALE_IF_ERROR, db, dbConfigured, orUnknown, reach, reachStorage } from "./_db.js";
+import { STALE_IF_ERROR, db, dbConfigured, orUnknown, reach, reachStorage, storedFiles } from "./_db.js";
 import { raise } from "./_notify.js";
 import { betaSaid, sayBeta, scopeOf } from "./_settings.js";
 import { originOf } from "./_oauth.js";
@@ -799,21 +799,14 @@ async function deleteFiles(names) {
   }
 }
 
-/// Every file in the three buckets, a page at a time: [{name, updated_at}].
-async function listFiles() {
+/// The files in the three buckets: [{name, updated_at}]. With [ids], those
+/// links' alone, each listed by its own names' start (`${id}.`); without,
+/// every file, paged by name (api/_db.js storedFiles).
+async function listFiles(ids = null) {
+  const starts = ids ? ids.map((id) => `${id}.`) : [""];
   const files = [];
   for (const bucket of [BUCKET, THUMBS, CLIPS]) {
-    for (let offset = 0; ; offset += 1000) {
-      const answer = await reach(`storage list ${bucket}`, 20, `${project()}/storage/v1/object/list/${bucket}`, {
-        method: "POST",
-        headers: storageHeaders({ "content-type": "application/json" }),
-        body: JSON.stringify({ prefix: "", limit: 1000, offset, sortBy: { column: "name", order: "asc" } }),
-      });
-      if (!answer.ok) throw new Error(`storage list ${bucket}: ${answer.status}`);
-      const page = await answer.json();
-      files.push(...page.filter((file) => file.id !== null));
-      if (page.length < 1000) break;
-    }
+    for (const start of starts) files.push(...await storedFiles(bucket, start));
   }
   return files;
 }
@@ -5410,7 +5403,9 @@ async function sweepRun(request, response, started) {
   const photos = String(request.query?.photos || "").split(",").filter((id) => ID.test(id));
   const scoped = only.length > 0 || photos.length > 0;
   const now = Date.now();
-  const files = (await listFiles()).filter((file) => {
+  // A check's sweep lists only what it names: three seeks a link, not
+  // three whole buckets (dbload, 12-22).
+  const files = (await listFiles(scoped ? only : null)).filter((file) => {
     const id = file.name.split(".")[0];
     if (scoped) return only.includes(id);
     return now - Date.parse(file.updated_at || file.created_at || 0) > SWEEP_AGE_MS;

@@ -236,6 +236,19 @@ static func count(n: float, one: String, many: String) -> String:
 	return one if is_equal_approx(absf(n), 1.0) else many
 
 
+## [param names] (apps', people's) in a sentence: [param one], the English
+## for a single name, or [param two], for more, its first place taking all
+## but the last joined by ", ", its second the last; [param rest] fills the
+## places after. Each language says "and" in its entry for [param two] ("%s
+## und %s können …", "%s et %s peuvent …"), never an English " and " put
+## between the names: German drew "Claude and Claude Code kann …" (reds6's
+## picture of Account, langsweep2).
+static func named(one: String, two: String, names: PackedStringArray, rest: Array = []) -> String:
+	if names.size() <= 1:
+		return one % ([("".join(names) if not names.is_empty() else "Claude")] + rest)
+	return two % ([", ".join(names.slice(0, names.size() - 1)), names[names.size() - 1]] + rest)
+
+
 ## [param value] with its thousands grouped as the language in use groups
 ## them (THOUSANDS): "28.548", "28 548". Only for a count drawn beside words
 ## already said in the language, which no translation passes over again (a
@@ -686,6 +699,24 @@ class Words extends Translation:
 		var joins: Array[RegExMatch] = _joins.search_all(text)
 		if joins.is_empty():
 			return ""
+		# A whole entry before a join and what follows it found: a notice's
+		# more, "Your work is kept on this device. Sharing, … come back with
+		# the connection. · Just now", is its entry and its when, where the
+		# parts at every join (". " inside the entry too) were found nowhere
+		# (langsweep2).
+		# Each join looked for itself: ". " is found first in "connection. ·
+		# Just now", and takes the space " · " begins with.
+		for between: String in [" · ", " — ", " › ", "; "]:
+			var at: int = text.rfind(between)
+			while at > 0:
+				var before: String = String(_source.get_message(text.substr(0, at)))
+				var after_kept: Array = []
+				var after: String = _find(text.substr(at + between.length()), depth + 1, after_kept) \
+					if not before.is_empty() else ""
+				if not after.is_empty() and after_kept.is_empty():
+					return before + (String.chr(0xA0) + "; " if between == "; " and locale == "fr" else between) \
+						+ after
+				at = text.rfind(between, at - 1)
 		var out: String = ""
 		var at: int = 0
 		var any: bool = false

@@ -184,8 +184,9 @@ func _lay() -> void:
 		var button := RailIcon.new()
 		button.name = "rail_" + tab
 		button.picture = StringName(one[1])
+		# Its words in English, said as the tooltip shows them.
 		button.tooltip_text = str(one[2])
-		button.accessibility_name = str(one[2])
+		button.accessibility_name = tr(str(one[2]))
 		button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		button.pressed.connect(func() -> void: chosen.emit(tab))
 		_tabs.add_child(button)

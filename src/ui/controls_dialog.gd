@@ -80,6 +80,14 @@ func _ready() -> void:
 	_build()
 
 
+## Another language chosen: Updates' choices, each said in its own sense
+## ("Automatic" here is not the Graphics choice's), said again in it.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and updates_choice != null:
+		for n: int in mini(updates_choice.item_count, Updater.MODES.size()):
+			updates_choice.set_item_text(n, tr(str(Updater.MODE_WORDS[Updater.MODES[n]]), "updates"))
+
+
 func _build() -> void:
 	# A dialog's body (BwPanel): its title and its × are the dialog's.
 	var column := VBoxContainer.new()
@@ -1096,9 +1104,9 @@ var language_choice: OptionButton
 
 
 func _theme(column: VBoxContainer) -> void:
-	var words := PackedStringArray()
-	for said: String in ThemeChoice.WORDS:
-		words.append(tr(said))
+	# In English: each segment says its word as it draws it, in a language
+	# chosen later too.
+	var words := PackedStringArray(ThemeChoice.WORDS)
 	theme_choice = BwSegmented.make(words, ThemeChoice.CHOICES.find(ThemeChoice.chosen()), tr("Theme"))
 	theme_choice.names = PackedStringArray(["theme_system", "theme_light", "theme_dark"])
 	theme_choice.changed.connect(func(index: int) -> void:
@@ -1214,7 +1222,7 @@ var _sound_page: VBoxContainer
 ## Whether sound is on, said by its row's tooltip.
 func _say_sound() -> void:
 	if sound_open != null:
-		sound_open.tooltip_text = tr("Sound and touch: on…") if FeelAudio.on() else tr("Sound and touch: off…")
+		sound_open.tooltip_text = "Sound and touch: on…" if FeelAudio.on() else "Sound and touch: off…"
 
 
 ## The Sound and touch section shown, or General's.
@@ -1318,13 +1326,15 @@ func _updates_page(page: VBoxContainer) -> void:
 
 ## The line under Version: the release and its date, or a development build.
 ## In a browser, the build and when it went out, once version.json is read.
+## In English, said by the line as it draws it (and again in a language
+## chosen after: said here, German stayed German in French, langsweep2).
 static func _build_words() -> String:
 	if BuildInfo.is_release():
-		return TranslationServer.translate("Released %s (%s)") % [
-			str(BuildInfo.stamp().get("date", "")), str(BuildInfo.stamp().get("commit", ""))]
+		return "Released %s (%s)" % [str(BuildInfo.stamp().get("date", "")),
+			str(BuildInfo.stamp().get("commit", ""))]
 	if OS.has_feature("web"):
 		return ""
-	return TranslationServer.translate("Development build")
+	return "Development build"
 
 
 func _say_updates() -> void:
@@ -1571,7 +1581,7 @@ func _read_version() -> void:
 	var when: Variant = JavaScriptBridge.eval(
 		"new Date(%s).toLocaleString(undefined, {dateStyle: 'medium', timeStyle: 'short'})"
 		% JSON.stringify(str(parsed.get("deployed", ""))))
-	_build_said.text = tr("Build %s, out %s.") % [str(parsed.get("commit", "?")),
+	_build_said.text = "Build %s, out %s." % [str(parsed.get("commit", "?")),
 		str(when) if typeof(when) == TYPE_STRING else str(parsed.get("deployed", "?"))]
 	_build_said.visible = true
 

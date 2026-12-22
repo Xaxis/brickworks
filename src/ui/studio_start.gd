@@ -461,8 +461,7 @@ func show_person(person: Variant) -> void:
 	var said: Dictionary = person if person is Dictionary else {}
 	person_name = str(said.get("name", said.get("handle", ""))).strip_edges()
 	if _title != null:
-		_title.text = tr("Welcome back") if person_name.is_empty() \
-			else tr("Welcome back, %s") % person_name
+		_title.text = "Welcome back" if person_name.is_empty() else "Welcome back, %s" % person_name
 
 
 ## The account's links (api/share.js ?op=mine), newest first, for Shared by

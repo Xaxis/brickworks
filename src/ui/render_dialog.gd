@@ -764,11 +764,13 @@ func _build() -> void:
 	# in the Product look; the backdrop's colour becomes the surface's own.
 	_stage = OptionButton.new()
 	_stage.add_theme_font_size_override("font_size", 12)
-	_stage.tooltip_text = tr("Best, Product look: what the model stands on, lit by a light standing near it as in a photograph")
-	_stage.add_item(tr("Seamless backdrop"))
+	# In English, each said as the choice draws it, in a language chosen
+	# after too (said here, German stayed in French: langsweep2).
+	_stage.tooltip_text = "Best, Product look: what the model stands on, lit by a light standing near it as in a photograph"
+	_stage.add_item("Seamless backdrop")
 	_stage.set_item_metadata(0, "")
 	for key: String in StudioRender.STAGES:
-		_stage.add_item(tr(str(StudioRender.STAGES[key][0])))
+		_stage.add_item(str(StudioRender.STAGES[key][0]))
 		_stage.set_item_metadata(_stage.item_count - 1, key)
 	_stage.item_selected.connect(_pick_stage)
 	right.add_child(_stage)

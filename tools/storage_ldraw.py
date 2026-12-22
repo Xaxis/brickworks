@@ -42,27 +42,25 @@ WORKERS = 24
 
 
 def listing(url: str, key: str, folder: str) -> set[str]:
-    """The names already up in [folder] (one level), paged as storage_parts does."""
+    """The names already up in [folder] (one level), paged by cursor as
+    storage_parts does (never by offset)."""
     have: set[str] = set()
-    offset = 0
-    page = 1000
+    cursor = None
     while True:
-        body = json.dumps({"prefix": folder.rstrip("/"), "limit": page,
-                           "offset": offset}).encode()
+        asked = {"prefix": folder, "limit": 1000, "with_delimiter": True}
+        if cursor:
+            asked["cursor"] = cursor
         request = urllib.request.Request(
-            f"{url}/storage/v1/object/list/{BUCKET}", data=body, method="POST",
+            f"{url}/storage/v1/object/list-v2/{BUCKET}", data=json.dumps(asked).encode(), method="POST",
             headers={"apikey": key, "authorization": f"Bearer {key}",
                      "content-type": "application/json"})
         with urllib.request.urlopen(request, timeout=60) as reply:
-            rows = json.load(reply)
-        if not rows:
-            break
-        # A folder comes back as a row with no id.
-        have.update(folder + row["name"] for row in rows if row.get("id"))
-        if len(rows) < page:
-            break
-        offset += page
-    return have
+            page = json.load(reply)
+        # Each a whole name, its folder and all; a folder is not an object.
+        have.update(row["name"] for row in page.get("objects") or [] if row.get("id"))
+        cursor = page.get("nextCursor")
+        if not page.get("hasNext") or not cursor:
+            return have
 
 
 def upload(url: str, key: str, name: str, path: Path) -> str | None:

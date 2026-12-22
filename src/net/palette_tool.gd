@@ -43,7 +43,7 @@ static func definitions() -> Array:
 	return [
 		{
 			"name": "palettes",
-			"description": ("The person's own palettes, as the parts bin's Palettes keeps "
+			"description": ("The person's own palettes, as the parts browser's Palettes keeps "
 				+ "them: each named, of parts in their colours and of sub-assemblies, kept "
 				+ "apart from any model so they are there in every model the person opens, "
 				+ "on this computer (in this browser on the web). With no palette=, every "
@@ -56,7 +56,7 @@ static func definitions() -> Array:
 		},
 		{
 			"name": "edit_palette",
-			"description": ("Make or change one of the person's palettes (the parts bin's "
+			"description": ("Make or change one of the person's palettes (the parts browser's "
 				+ "Palettes), as its New palette, Add and More rows do, or put one of its "
 				+ "sub-assemblies down in the model. palette= its name. action make (a new "
 				+ "palette called palette=; a name taken is refused) or add keeps parts in it, "
@@ -143,7 +143,7 @@ func _listed(input: Dictionary) -> String:
 			+ "in their colours and sub-assemblies, kept for every model they open.")
 	var lines := PackedStringArray()
 	lines.append("%s, kept for every model on this computer (in this browser on the web), "
-		% Counted.of(all.size(), "palette") + "as the bin's Palettes shows them:")
+		% Counted.of(all.size(), "palette") + "as the parts browser's Palettes shows them:")
 	for one: Dictionary in all:
 		lines.append("")
 		lines.append(_held(one, LISTED_MOST))
@@ -283,7 +283,7 @@ func _kept(input: Dictionary, name: String) -> String:
 	lines.append("%s the palette “%s”%s." % ["Made" if making else "Kept in",
 		str(one["name"]), (": " + "; ".join(what)) if not what.is_empty() else ", empty"])
 	lines.append(_held(one, LISTED_MOST))
-	lines.append(("It is in the parts bin's Palettes for every model the person opens on "
+	lines.append(("It is in the parts browser's Palettes for every model the person opens on "
 		+ "this computer (in this browser on the web): a part from it is taken in hand in its "
 		+ "colour, a sub-assembly whole. edit_palette action=place puts a sub-assembly down "
 		+ "here; a part goes in with edit_model's add."))
