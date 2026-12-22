@@ -524,14 +524,7 @@ func _show_claude() -> void:
 		return
 	var name: String = connector.assistant_name()
 	var claude: bool = connector.assistant == Assistants.CLAUDE
-	var lines := PackedStringArray()
-	for one: Variant in connector.connections:
-		var it: Dictionary = one
-		var line: String = "%s, connected %s" % [str(it.get("client", "Claude")),
-			when(str(it.get("since", "")))]
-		if it.get("last_used") != null:
-			line += ", last used %s" % when(str(it.get("last_used", "")))
-		lines.append(line)
+	var lines: PackedStringArray = connection_lines(connector.connections)
 	var names := PackedStringArray()
 	for one: Variant in connector.connections:
 		var client: String = str((one as Dictionary).get("client", "Claude"))
@@ -559,6 +552,52 @@ func _show_claude() -> void:
 		if claude else "Adds Brickworks to %s, as Connect your AI in the assistant's column does" % name)
 	_claude_disconnect.visible = not lines.is_empty()
 	_claude_disconnect.text = "Disconnect %s" % connected if not connected.is_empty() else "Disconnect"
+
+
+## A line for each app connected, never one repeated: a connection is told
+## by its app alone (a grant keeps the app's name, its address and what it
+## called itself, the same for each of one person's Claude connections, and
+## no device), so an app's several are one line, how many and when one was
+## last used ("Claude, 3 connections, last used today at 14:05"). Three
+## grants read as three identical lines before (reds6, 12-22).
+static func connection_lines(connections: Array) -> PackedStringArray:
+	var order := PackedStringArray()
+	var by_app: Dictionary = {}
+	for one: Variant in connections:
+		var it: Dictionary = one
+		var app: String = str(it.get("client", "Claude"))
+		if not by_app.has(app):
+			order.append(app)
+			by_app[app] = []
+		(by_app[app] as Array).append(it)
+	var lines := PackedStringArray()
+	for app: String in order:
+		var its: Array = by_app[app]
+		var used: String = ""
+		for it: Dictionary in its:
+			if it.get("last_used") != null and _later(str(it["last_used"]), used):
+				used = str(it["last_used"])
+		if its.size() == 1:
+			var line: String = "%s, connected %s" % [app, when(str((its[0] as Dictionary).get("since", "")))]
+			lines.append(line + (", last used %s" % when(used) if not used.is_empty() else ""))
+		elif used.is_empty():
+			lines.append(Language.count(its.size(), "%s, %d connection, none used yet",
+				"%s, %d connections, none used yet") % [app, its.size()])
+		else:
+			lines.append(Language.count(its.size(), "%s, %d connection, last used %s",
+				"%s, %d connections, last used %s") % [app, its.size(), when(used)])
+	return lines
+
+
+## Whether ISO time [param iso] is after [param than] ("" is before any). One
+## too short to read is "just now", as [method when] says it.
+static func _later(iso: String, than: String) -> bool:
+	if than.is_empty() or iso.length() < 19:
+		return true
+	if than.length() < 19:
+		return false
+	return Time.get_unix_time_from_datetime_string(iso.substr(0, 19)) \
+		> Time.get_unix_time_from_datetime_string(than.substr(0, 19))
 
 
 ## An ISO time from the deployment, in words: "today at 14:05", or "11 Oct".
