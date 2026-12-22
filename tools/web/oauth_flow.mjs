@@ -462,6 +462,14 @@ try {
     await page.focus("canvas").catch(() => {});
     await page.keyboard.press("Escape");
     for (let n = 0; n < 10 && await accountOpen(); n++) await page.waitForTimeout(500);
+    // Still up: a press outside it, on the status line along the foot, as a
+    // person puts a menu away. The avatar pressed again left it up over the
+    // panel after 9638b1375 too (never_opened_panel_connect.png, stickerai).
+    if (await accountOpen()) {
+      const foot = page.viewportSize();
+      await page.mouse.click(40, foot.height - 10);
+      for (let n = 0; n < 10 && await accountOpen(); n++) await page.waitForTimeout(500);
+    }
     if (await accountOpen()) {
       await click("account");
       for (let n = 0; n < 10 && await accountOpen(); n++) await page.waitForTimeout(500);
