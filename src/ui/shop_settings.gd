@@ -120,6 +120,10 @@ func _ready() -> void:
 	hide_unsold.tooltip_text = "In the colours, leave out a colour the part has not sold in for six months"
 	hide_unsold.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	hide_unsold.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# Its words wrap where the sheet is narrower than they are, as every
+	# Settings switch's (ControlsDialog._switch): 220 of a 390 phone's 228 at
+	# 150%, a scroll bar short of past it (stickerai).
+	hide_unsold.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hide_unsold.button_pressed = bool(ShellPrefs.value("hide_unsold_colours"))
 	hide_unsold.toggled.connect(func(on: bool) -> void:
 		ShellPrefs.put("hide_unsold_colours", on)
