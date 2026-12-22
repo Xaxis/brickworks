@@ -28,14 +28,15 @@
 //      address.
 //   4. Community: three models, with pictures. Open on the all rights
 //      reserved bench opens tab C at ?new=1&copy=LibStubBch: copied into the
-//      person's models as a model page's Open in the studio does, credited
-//      to its designer.
+//      person's models as a model page's Open in the studio does ("Stub
+//      Park Bench, my version", a remix of its link, among File › Open's
+//      cards), credited to its designer.
 //   5. A is as it was: its name, its parts, no credit.
 //   6. The screen at 1400 x 900 and 390 x 844, in the light and dark colour
 //      schemes (the app has one look; the page around it follows the scheme).
 //
 // Pictures in OUT: 1_sets_1400.png, 2_filtered.png, 2b_none.png, 3_tab_set.png,
-// 4_community.png, 5_tab_copy.png, 6_sets_390_dark.png, 7_sets_390_light.png,
+// 4_community.png, 5_tab_copy.png, 5b_your_models.png, 6_sets_390_dark.png, 7_sets_390_light.png,
 // 8_community_390_dark.png, 9_sets_1400_light.png.
 //
 // --whole-library plays nothing (--live until 2026-12-12, which now means
@@ -475,8 +476,27 @@ try {
   await settle(c);
   // Saved under its own name, saying which link it is a copy of
   // (ModelStore.REMIX_META), as Open in the studio on its page saves it.
-  check("...the bench is copied into the person's models, a remix of its link", await until(async () =>
-    String(await stored(c, "models/Stub Park Bench.ldr") || "").includes("0 !BRICKWORKS REMIX LibStubBch"), 180));
+  // The name is the app's (window.brickworksShare.copied.made): "Stub Park
+  // Bench, my version" since d380f50ef (Main._my_version). This check read
+  // the file under the link's own name, and failed every run after it.
+  let made = "";
+  const remixed = await until(async () => {
+    made = String(((await c.evaluate(() => window.brickworksShare || {})).copied || {}).made || "");
+    return made !== "" && String(await stored(c, `models/${made}.ldr`) || "").includes("0 !BRICKWORKS REMIX LibStubBch");
+  }, 180);
+  check(`...the bench is copied into the person's models as "${made}", a remix of its link`,
+    remixed && made.startsWith("Stub Park Bench"));
+  // And it is there in their models, as a person looks: File › Open's
+  // cards (Ctrl+O under the studio's frame), the copy's among them.
+  await c.focus("canvas").catch(() => {});
+  await c.keyboard.press("Control+o");
+  const card = made && await until(async () =>
+    Boolean(await c.evaluate((k) => (window.brickworksControls || {})[k], `open_card:${made}`)), 30);
+  await c.waitForTimeout(1500);
+  await c.screenshot({ path: `${out}/5b_your_models.png` });
+  check(`...and among their models in File › Open: open_card:${made}`, Boolean(card));
+  await c.keyboard.press("Escape");
+  await c.waitForTimeout(1000);
   const cState = await state(c);
   check(`...43 parts, credited: ${JSON.stringify(cState.credit)}`, cState.bricks === 43
     && cState.credit && cState.credit.by === "Cleo Plates" && cState.credit.licence === "All rights reserved");

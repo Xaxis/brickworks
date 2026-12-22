@@ -106,13 +106,13 @@ await page.waitForTimeout(Number(args.load || 15000));
 let note = null;
 for (let attempt = 0; attempt < 3; attempt++) {
   await openFromFile(page, bay, { shots: out });
-  note = await until((s) => /^opened \d+ parts/.test(s.said || ""), 240);
+  note = await until((s) => /^opened \d+ parts/i.test(s.said || ""), 240);
   console.log(`        the status bar: "${note ? note.said : (await state()).said}"`);
   if (note && !/arriving/.test(note.said)) break;
   await page.waitForTimeout(20000);
 }
 ok((await state()).bricks === 6, `bay_2025.io opened through Open… > From a file: ${(await state()).bricks} parts`);
-ok(Boolean(note) && /opened 6 parts/.test(note.said) && !/not shown|left out/.test(note.said),
+ok(Boolean(note) && /opened 6 parts/i.test(note.said) && !/not shown|left out/.test(note.said),
   `and the Part Designer part is built too, none said not shown: "${note ? note.said : ""}"`);
 await page.waitForTimeout(6000);
 await shot("1_bay.png");
@@ -155,7 +155,7 @@ ok(members.info && members.info.total_parts === 6 && members.crlf && members.thu
 // ...and that file in again.
 if (download) {
   await openFromFile(page, exported, { shots: out });
-  const again = await until((s) => /^opened \d+ parts/.test(s.said || "") && s.bricks === 6, 240);
+  const again = await until((s) => /^opened \d+ parts/i.test(s.said || "") && s.bricks === 6, 240);
   ok(Boolean(again), `the exported .io opens again: ${(await state()).bricks} parts, "${(await state()).said}"`);
   await page.waitForTimeout(4000);
   await shot("3_reopened.png");
@@ -169,8 +169,8 @@ ok(Boolean(refused) && (await state()).bricks === 6,
 
 // A Studio file whose parts the library has not got: each from the file.
 await openFromFile(page, whole, { shots: out });
-const wholeSaid = await until((s) => /^opened \d+ parts/.test(s.said || ""), 240);
-ok(Boolean(wholeSaid) && (await state()).bricks === 6 && /^opened 6 parts/.test(wholeSaid.said)
+const wholeSaid = await until((s) => /^opened \d+ parts/i.test(s.said || ""), 240);
+ok(Boolean(wholeSaid) && (await state()).bricks === 6 && /^opened 6 parts/i.test(wholeSaid.said)
   && !/not shown|left out|not in the library/.test(wholeSaid.said),
   `whole_2025.io opens whole, its parts the library has not got from the file: ${(await state()).bricks} parts, "${wholeSaid ? wholeSaid.said : (await state()).said}"`);
 await page.waitForTimeout(6000);

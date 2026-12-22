@@ -1488,6 +1488,13 @@ main > section + section { border-top: 1px solid var(--line); }
 .keep.have > .have-n > b { min-width: 2.2em; text-align: center; font-variant-numeric: tabular-nums; text-decoration: none; }
 .keep.have > .lists { margin-left: auto; padding: 0 var(--s-2); border-color: transparent; }
 .keep.have > .lists[data-in]::after { top: 5px; right: 3px; }
+/* On a touch screen the row is a finger's 44, the count's − and + too:
+   at 36, a phone's stacked Have over Want left each 40 to a finger
+   (a11y, rel-m518). */
+@media (pointer: coarse) {
+	.keep.have > button, .keep.have > .have-n { height: var(--control-h); }
+	.keep.have > .have-n > button { width: var(--control-h); height: 100%; }
+}
 .model .words:has(> .keep.have) { display: flex; flex-direction: column; }
 .model .by .meta { color: var(--ink-faint); }
 /* Its words kept at every width, short ("Have", "Want", web/card.js

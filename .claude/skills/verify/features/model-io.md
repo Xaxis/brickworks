@@ -1596,7 +1596,7 @@ Whether what you built is still there tomorrow, and still means the same thing.
   working model is the set (65 parts) with its credit line; Community shows
   three with pictures, Vehicles, "bench", and Open copies the bench in a
   process with `--copy=LibStubBch` (43 parts, REMIX and CREDIT lines, saved
-  as "Stub Park Bench"). The probe's own model is unchanged. Then 6516-1
+  as "Stub Park Bench, my version", Main._my_version since d380f50ef). The probe's own model is unchanged. Then 6516-1
   opened in place shows "LDraw model by Chris Böhnke, CC BY 4.0" and "Its
   LDraw page" in Properties, kept in the autosave; an unknown id and no
   connection are each said, as is a store with no library in it. Pictures `shots/library_*.png`. Not in the
@@ -1706,7 +1706,11 @@ Whether what you built is still there tomorrow, and still means the same thing.
   with covers, "dragon", Town typed into the theme list, Small; Open on 106-1
   opens tab B at `?new=1&library=omr-106-1` with 65 parts, its credit and the
   Properties link; Community's three with pictures, Open on the bench opens
-  tab C at `?new=1&copy=LibStubBch`, copied and credited; A unchanged.
+  tab C at `?new=1&copy=LibStubBch`, copied and credited: saved under the
+  name the app gives it (`brickworksShare.copied.made`, "Stub Park Bench, my
+  version") with `0 !BRICKWORKS REMIX LibStubBch`, and its card in File ›
+  Open (`5b_your_models.png`; m518lib: the check read the link's own name
+  and failed every run after d380f50ef renamed copies); A unchanged.
   Pictures at 1400 x 900 and 390 x 844, dark and light (the app has one
   look; only the page around it follows the scheme). Passed 26 checks on a
   local export through `relay_server.mjs --static` (2026-10-22, 3ffad545);

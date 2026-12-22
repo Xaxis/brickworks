@@ -24,8 +24,9 @@
 //      puts its settings away.
 //   4. The toolbar's Timeline, and Next until "Step 4 of 9": the picture of
 //      the view holds the red of step 1's brick and the yellow of step 3's.
-//      Then --again times (default 4) the Timeline shut, opened again and
-//      Next pressed three times, each the moment the caption changes, and
+//      Then --again times (default 4) the Timeline shut, opened again (at
+//      the step it was left at), Start, and Next pressed until step 4, each
+//      the moment the caption changes, and
 //      the picture read again. A count raised in place was, now and then,
 //      never drawn in a browser: the caption said "Step 4 of 9 · 4 of 9
 //      bricks" and the view showed the baseplate and the picture alone
@@ -314,7 +315,10 @@ async function run() {
   let note = null;
   for (let attempt = 0; attempt < 3; attempt++) {
     await openFromFile(page, nine, { choosers, shots: out });
-    note = await until((s) => /^opened \d+ parts/.test(s.said || ""), 240);
+    // "Opened 9 parts" since 9283ed7e6 (12-08) said it as a sentence: read
+    // lower case only, it was never seen, and every run opened the model
+    // three times, 240 s each (12 minutes, three tabs of it).
+    note = await until((s) => /^opened \d+ parts/i.test(s.said || ""), 240);
     console.log(`        the status bar: "${note ? note.said : (await state()).said}"`);
     if (note && !/arriving/.test(note.said)) break;
     await page.waitForTimeout(20000);
@@ -340,10 +344,22 @@ async function run() {
   await press("tool_timeline");
   const up = await until((s) => /^Step \d+ of 9/.test((s.timeline || {}).caption || ""), 60);
   console.log(`        the timeline came up: "${await caption()}" (${up ? up.timeline.order : "no timeline"})`);
+  // Each press read once the page is told its step: while the view glides
+  // to a step's parts the app tells the page when it rests, or 2 s on
+  // (Main._tell_page, TELL_MOVING_MS). Read 1.5 s after the press alone, a
+  // glide on slow frames left each read a press behind, and Next went on to
+  // "Step 5 of 9" (rel-m518), each press having moved one step. Each press
+  // and the step it left the timeline at, said.
+  const stepOf = (words) => Number((/^Step (\d+)/.exec(words) || [])[1] || 0);
+  const presses = [];
   for (let n = 0; n < 12 && !/^Step 4 of 9/.test(await caption()); n++) {
-    const at = Number((/^Step (\d+)/.exec(await caption()) || [])[1] || 0);
+    const was = await caption();
+    const at = stepOf(was);
     await press(at > 4 ? "steps_back" : "steps_next");
+    await until((s) => ((s.timeline || {}).caption || "") !== was, 20);
+    presses.push(`${at > 4 ? "Back" : "Next"} ${at}→${stepOf(await caption())}`);
   }
+  console.log(`        the presses: ${presses.join(", ") || "none"}`);
   ok(/^Step 4 of 9/.test(await caption()), `Next to step 4: "${await caption()}"`);
   await stage("3_step_4");
   let seen = await bricksDrawn(`stage_3_step_4_drawn_${tag}.png`);
@@ -354,15 +370,26 @@ async function run() {
     await press("tool_timeline");
     await until((s) => !(s.timeline || {}).caption, 30);
     await press("tool_timeline", 0);
-    await until((s) => /^Step 1 of 9/.test((s.timeline || {}).caption || ""), 60);
+    // Opened again at the step it was left at (the timeline keeps a model's
+    // place, f649ff410): waited for at step 1, each time passed 60 s
+    // waiting and pressed nothing. Start pressed at once, then Next.
+    await until((s) => /^Step \d+ of 9/.test((s.timeline || {}).caption || ""), 60);
+    const steps = [stepOf(await caption())];
+    if (!/^Step 1 of 9 · 1 of/.test(await caption())) {
+      const was = await caption();
+      await press("steps_start", 0);
+      await until((s) => ((s.timeline || {}).caption || "") !== was, 20);
+      steps.push(`Start ${stepOf(await caption())}`);
+    }
     for (let k = 0; k < 6 && !/^Step 4 of 9/.test(await caption()); k++) {
       const was = await caption();
       await press("steps_next", 0);
       await until((s) => ((s.timeline || {}).caption || "") !== was, 20);
+      steps.push(stepOf(await caption()));
     }
     const at = await caption();
     seen = await bricksDrawn(`stage_3_again_${n}_${tag}.png`);
-    console.log(`        opened again ${n}: "${at}", ${seen.red} px red, ${seen.yellow} yellow`);
+    console.log(`        opened again ${n}: "${at}" (Next: ${steps.join("→")}), ${seen.red} px red, ${seen.yellow} yellow`);
     if (/^Step 4 of 9/.test(at) && seen.drawn) drawnAgain++;
   }
   ok(drawnAgain === again, `opened again ${again} times, Next at once to step 4: its bricks drawn ${drawnAgain} times of ${again}`);

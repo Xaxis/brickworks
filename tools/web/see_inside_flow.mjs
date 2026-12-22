@@ -107,13 +107,13 @@ await page.waitForTimeout(Number(args.load || 15000));
 let note = null;
 for (let attempt = 0; attempt < 3; attempt++) {
   await openFromFile(page, lxf, { shots: out });
-  note = await until((s) => /^opened \d+ parts/.test(s.said || ""), 240);
+  note = await until((s) => /^opened \d+ parts/i.test(s.said || ""), 240);
   console.log(`        the status bar: "${note ? note.said : (await state()).said}"`);
   if (note && !/arriving/.test(note.said)) break;
   await page.waitForTimeout(20000);
 }
 ok((await state()).bricks === 16, `49311_test.lxf opened through Open… > From a file: ${(await state()).bricks} parts`);
-ok(Boolean(note) && /opened 16 parts/.test(note.said) && !/left out|not in the library/.test(note.said),
+ok(Boolean(note) && /opened 16 parts/i.test(note.said) && !/left out|not in the library/.test(note.said),
   `and the status bar says so, with nothing left out: "${note ? note.said : ""}"`);
 await page.waitForTimeout(6000);
 await shot("1_lxf.png");

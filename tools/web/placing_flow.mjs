@@ -444,7 +444,7 @@ if (ONLY.includes("balance")) {
     await page.mouse.click(asked.x, asked.y);
     log("balance: the scratch model let go by Don't save");
   }
-  const opened = await until((s) => /^opened \d+ parts/.test(s.said || ""), 240);
+  const opened = await until((s) => /^opened \d+ parts/i.test(s.said || ""), 240);
   log(`balance: "${opened.said}"`);
   await page.waitForTimeout(4000);
   inHand = "";

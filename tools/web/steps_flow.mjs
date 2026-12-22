@@ -101,7 +101,7 @@ await page.waitForTimeout(Number(args.load || 15000));
 let note = null;
 for (let attempt = 0; attempt < 3; attempt++) {
   await openFromFile(page, gatehouse, { shots: out });
-  note = await until((s) => /^opened \d+ parts/.test(s.said || ""), 240);
+  note = await until((s) => /^opened \d+ parts/i.test(s.said || ""), 240);
   console.log(`        the status bar: "${note ? note.said : (await state()).said}"`);
   if (note && !/arriving/.test(note.said)) break;
   await page.waitForTimeout(20000);
