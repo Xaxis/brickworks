@@ -2958,7 +2958,8 @@ func _open_feature(key: String) -> void:
 ## How many tiles across More's grid has: as many of [constant TILE_ACROSS]
 ## as its width holds, three at the least (an upright phone), five at most;
 ## and two where three would cut a tile's word inside it, [param widest]
-## being its tiles' widest word in the window's units. A tile's words wrap
+## being its tiles' widest word in the points the sheet's face is laid out
+## in. A tile's words wrap
 ## at their spaces and a word wider than the tile was broken: "Speicher|n",
 ## "Bauanlei|tung", "Instruccio|nes" at 150% on a 390 phone, 260 points
 ## (wide150, reds5).
@@ -2968,9 +2969,13 @@ func _more_columns(widest: float = 0.0) -> int:
 	# Inside the sheet's face and the column's margins, in points.
 	var inside: float = across / p(1.0) - 32.0
 	var columns: int = clampi(floori((inside + TILE_GAP) / (TILE_ACROSS + TILE_GAP)), 3, 5)
-	# A tile's words in units: the grid inside the margins and the list's
+	# A tile's words in points, as the face lays them out (LaidOut.ACROSS) and
+	# [param widest] is measured: the grid inside the margins and the list's
 	# scroll bar, less the gaps, each tile less its words' inset (add_tile).
-	var grid_wide: float = across - p(32.0) - _more.scroll_bar_wide()
+	# Reckoned in units, the room was 1.23 times what the words had at 150% on
+	# a phone on its side, and three tiles across broke "Setting|s" and
+	# "Accoun|t" by a point (railsave).
+	var grid_wide: float = inside - _more.scroll_bar_wide()
 	while columns > 2 and (grid_wide - TILE_GAP * (columns - 1)) / columns - 12.0 < widest:
 		columns -= 1
 	return columns
