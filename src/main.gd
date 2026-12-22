@@ -10991,9 +10991,16 @@ func _build_ui() -> void:
 		_chat_dock.share_edge(_props_dock)
 	# Rail and column, or neither: Settings, Assistant (AI) (set_assistant).
 	_chat_dock.visible = ShellPrefs.assistant_shown()
-	# Opened, it has its panel.
+	# Opened, it has its panel: once the window is built, as [member _chat]
+	# makes it. Left open from the last visit, or by ?assistant=on, the
+	# column opens as the window is built (_fit_panels), and the panel made
+	# then was bound to no assistant (_assistant is made once built) and made
+	# a connector of its own, which the window then made again over it: the
+	# panel said Connected while the page and Account read an idle second
+	# one, and Claude's calls were answered with no assistant (oauth_flow's
+	# second device, oauthfix). Built, the panel comes with the first frame.
 	_chat_dock.opening.connect(func() -> void:
-		if _chat_made == null:
+		if _chat_made == null and _built:
 			_make_chat())
 	# Comments pinned to parts: drawn over the model, undone as one step.
 	_builder.pins_hook = func(words: String) -> String:
