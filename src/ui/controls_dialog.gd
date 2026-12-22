@@ -363,8 +363,11 @@ func _lay_out_face() -> void:
 		var row: Button = _section_rows[key]
 		row.toggle_mode = not phone
 		row.icon = row.get_theme_icon(&"chevron_right", &"BwIcons") if phone else null
+	# One pattern with the section's English in its place, said whole by the
+	# title as it is drawn: "Settings: " joined to words already translated
+	# was English and German in one line until "%s: %s" happened to take it.
 	var words: String = "Keys and controls" if _face == "keys" else "Settings: AI" if _ai_page.visible \
-		else ("Settings: " + tr(_section_name(section_shown))) if pushed else "Settings"
+		else ("Settings: %s" % _section_name(section_shown)) if pushed else "Settings"
 	_set_title(words)
 
 

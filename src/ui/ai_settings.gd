@@ -548,7 +548,9 @@ func _test() -> void:
 func _show_test() -> void:
 	var found: Dictionary = ProviderSettings.tested(_id, _model,
 		base_field.text if _base_row.visible else "")
-	_test_said.text = (str(found["words"]) + " (tested %s)" % str(found["when"]).get_slice("T", 0)) \
+	# One pattern round what Test found: an English ending joined to it was
+	# left in English in every language (langsweep).
+	_test_said.text = ("%s (tested %s)" % [str(found["words"]), str(found["when"]).get_slice("T", 0)]) \
 		if not found.is_empty() else "Not tested yet: Test asks the model for one tool call and one picture."
 	_say(_test_detail, "")
 
