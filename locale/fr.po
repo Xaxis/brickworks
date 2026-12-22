@@ -1102,6 +1102,12 @@ msgstr "Dessiner un motif imprimé sur la pièce sélectionnée, imprimé là o�
 msgid "Click a face of the model, then draw the sticker that goes on it"
 msgstr "Cliquer sur une face du modèle, puis dessiner l'autocollant qui s'y pose"
 
+msgid "Sticker sheet"
+msgstr "Planche d'autocollants"
+
+msgid "The model's stickers on one sheet: stick one on again, move or peel it off, and save the sheet as a PDF or PNG at true size to print and cut"
+msgstr "Les autocollants du modèle sur une planche : en poser un de nouveau, le déplacer ou le décoller, et enregistrer la planche en PDF ou en PNG à taille réelle, à imprimer et découper"
+
 msgid "Swap the part for one of the prints or stickered versions the LEGO Group made of it"
 msgstr "Remplacer la pièce par l'une des versions imprimées ou à autocollant que le Groupe LEGO en a faites"
 

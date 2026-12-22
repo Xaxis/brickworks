@@ -1102,6 +1102,12 @@ msgstr "Einen Aufdruck auf das ausgewählte Teil zeichnen, an Ort und Stelle ged
 msgid "Click a face of the model, then draw the sticker that goes on it"
 msgstr "Auf eine Fläche des Modells klicken und dann den Aufkleber zeichnen, der darauf kommt"
 
+msgid "Sticker sheet"
+msgstr "Aufkleberbogen"
+
+msgid "The model's stickers on one sheet: stick one on again, move or peel it off, and save the sheet as a PDF or PNG at true size to print and cut"
+msgstr "Die Aufkleber des Modells auf einem Bogen: einen noch einmal anbringen, verschieben oder abziehen, und den Bogen als PDF oder PNG in echter Größe speichern, zum Drucken und Ausschneiden"
+
 msgid "Swap the part for one of the prints or stickered versions the LEGO Group made of it"
 msgstr "Das Teil gegen eine der bedruckten oder beklebten Varianten tauschen, die die LEGO Gruppe davon hergestellt hat"
 

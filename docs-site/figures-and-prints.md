@@ -83,7 +83,7 @@ lib:custom prints
 
 ## Stickers {#stickers}
 
-**Build › Make › Put a sticker on…**, then click a face of the model: the sticker is drawn the same way, sized to that face and the faces level with it ([[Shift]]-click for one face alone), and stuck on. The model's sticker sheet lists its stickers, to **Stick on…**, **Move…** or **Peel off** each, and **Save sheet as PDF** or **PNG (300 dpi)** to print at actual size. It opened from **Stickers…** in the old parts bin; the parts browser does not have that button yet. Your stickers are kept under **My stickers**.
+**Build › Make › Put a sticker on…**, then click a face of the model: the sticker is drawn the same way, sized to that face and the faces level with it ([[Shift]]-click for one face alone), and stuck on. **Build › Make › Sticker sheet** (on a phone, **More › Make › Sticker sheet**) lists the model's stickers, to **Stick on…**, **Move…** or **Peel off** each, and **Save sheet as PDF** or **PNG (300 dpi)** to print at actual size and cut out. Your stickers are kept under **My stickers**.
 
 <!-- covers
 lib:stickers

@@ -306,7 +306,7 @@ const SUBMENUS: Dictionary = {
 	# What makes something new: a figure, a mosaic, a brickified model, the
 	# picture one is built over, a hose, a part, a print.
 	"make": ["minifig", "mosaic", "brickify", "reference", "-", "flex", "reshape_flex", "-",
-		"part_maker", "print_part", "sticker"],
+		"part_maker", "print_part", "sticker", "sticker_sheet"],
 	# The tools the tool bar holds, by their keys, and the part in hand.
 	"tool": ["mode_select", "mode_place", "mode_wall", "mode_roof", "mode_move", "mode_rotate", "mode_hinge",
 		"mode_connect", "-", "mode_paint", "mode_clone", "mode_hide", "mode_delete", "-",

@@ -228,9 +228,11 @@ func _run() -> void:
 	await _key(KEY_ESCAPE)
 
 	print("  a sticker across two 1 x 4 tiles")
-	await _click_control(bin.controls_by_name()["stickers"])
+	# Build › Make › Sticker sheet: the bin's Stickers… is hidden under the
+	# studio's frame (stickerai).
+	(_main.get("_shell") as Shell).run("sticker_sheet")
 	await _frames(6)
-	_check("Stickers… opens the sheet", _studio.sheet.visible)
+	_check("Sticker sheet opens the sheet", _studio.sheet.visible)
 	await _click_control(_studio.sheet.controls_by_name()["sheet_new"])
 	await _frames(4)
 	var tile_top: Vector2 = _camera.unproject_position(Vector3(80, 8, 0))
@@ -284,7 +286,7 @@ func _run() -> void:
 	await _shot("studio_sticker_top")
 
 	print("  the sheet")
-	await _click_control(bin.controls_by_name()["stickers"])
+	(_main.get("_shell") as Shell).run("sticker_sheet")
 	await _frames(10)
 	await _shot("studio_sheet")
 	var pdf: PackedByteArray = _studio.sheet.sheet_bytes("pdf")
