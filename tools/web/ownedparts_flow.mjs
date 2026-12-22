@@ -7,10 +7,11 @@
 //
 //   1. Three throwaway accounts keep collections as people do, on the site's
 //      own ops: Ada owns real sets, some twice (op own); Bo owns loose parts
-//      made from three of the first page's models with no lot in common,
-//      10 pieces or more each (every part of the first, 60% of the second's
-//      pieces, 40% of the third's: op lots); Cy owns a set three times and
-//      loose bricks.
+//      made from three test models Ada shares, with no lot in common, 10
+//      pieces or more each (every part of the first, 60% of the second's
+//      pieces, 40% of the third's: op lots), found in his gallery with
+//      tests=1 and the run's word; Cy owns a set three times and loose
+//      bricks.
 //   2. The cards: each one's gallery page of 24 (op=list&mine=1), every
 //      card's share against a count made here from the raw rows (the
 //      collection's row, the sets' inventories, model_needs' rows: read
@@ -224,8 +225,7 @@ try {
     check(`Ada owns ${set} ×${qty}: ${done.status} ${JSON.stringify(done.body.done || done.body.error)}`, done.status === 200 && done.body.done?.owned === qty);
   }
   // Asked as Bo, so it is the page his cards are judged on below, never the
-  // CDN's older copy a signed-out ask may be given; a model listed since
-  // moves his three on, and they are then found on the pages after (bo3At).
+  // CDN's older copy a signed-out ask may be given.
   const front = await api("/api/share?op=list&page=1&mine=1", { token: who.bo.access_token });
   const firstPage = (front.body.models || []).map((one) => one.id);
   check(`the gallery's first page: ${firstPage.length} cards`, firstPage.length === 24);
@@ -234,33 +234,36 @@ try {
   // 40% of a third's. A share given lot by lot, each rounded up, made a
   // model of mostly single pieces whole at "60%", and a lot two models share
   // counted for both (11-22 and the nightly 11-24 read "every part" for the
-  // 60% one). So the three are gallery models of 10 pieces or more whose
-  // lots no two share, and each is given its share of its pieces exactly:
-  // whole lots in turn, then part of one. The first page alone is whatever
-  // was listed last, and on 12-22 had one such model among its 24 (its
-  // others small, or sharing a lot), so the pages after it are read too, at
-  // most five, and each of the three is judged on the page it is on (bo3At).
+  // 60% one). So the three are models of 10 pieces or more whose lots no two
+  // share, and each is given its share of its pieces exactly: whole lots in
+  // turn, then part of one. They were chosen from the gallery's real pages,
+  // which on 12-22 held two such models in four pages: Ada shares the three
+  // here, test models (only tests=1 lists them), each its own colour of
+  // bricks, kept as the gallery keeps any (model_needs), deleted with her.
   const PART = /^[a-z0-9][a-z0-9._-]{0,40}$/;
   const keyPart = (key) => key.slice(0, key.lastIndexOf("/"));
+  const picture = readFileSync(path.join(root, "web/share.png")).toString("base64");
+  const THREE = [["Whole", [[3001, 4, 8], [3003, 4, 4]]], ["Most", [[3001, 1, 10]]], ["Some", [[3001, 14, 6], [3004, 14, 6]]]];
   const bo3 = [];
-  let read = 1;
-  for (let ids = firstPage; ids.length && bo3.length < 3;) {
-    for (const id of ids) {
-      const lots = needs.get(id) || new Map();
-      const pieces = [...lots.values()].reduce((sum, n) => sum + n, 0);
-      if (pieces < 10 || [...lots.keys()].some((key) => !PART.test(keyPart(key)))) continue;
-      if (bo3.some((other) => [...lots.keys()].some((key) => (needs.get(other) || new Map()).has(key)))) continue;
-      bo3.push(id);
-      if (bo3.length === 3) break;
+  for (const [word, bricks] of THREE) {
+    const name = `Owned parts ${word} ${rand}`;
+    const lines = [`0 ${name}`, `0 Name: ownedparts_${rand}.ldr`, "0 Author: Owned Parts Flow"];
+    let n = 0;
+    for (const [part, colour, count] of bricks) {
+      for (let k = 0; k < count; k += 1, n += 1) lines.push(`1 ${colour} ${(n % 10) * 80} ${-24 * Math.floor(n / 10)} 0 1 0 0 0 1 0 0 0 1 ${part}.dat`);
     }
-    if (bo3.length === 3 || read === 5) break;
-    read += 1;
-    const next = await api(`/api/share?op=list&page=${read}&mine=1`, { token: who.bo.access_token });
-    ids = (next.body.models || []).map((one) => one.id).filter((id) => !needs.has(id));
-    for (const [id, lots] of await needsRaw(ids)) needs.set(id, lots);
+    const shared = await api("/api/share", { method: "POST", token: who.ada.access_token,
+      body: { name, author: "Ada Owned", model: `${lines.join("\r\n")}\r\n`, image: picture, listed: true } });
+    if (shared.status === 201 && shared.body.id) bo3.push(shared.body.id);
+    else console.log(`  --    ${name}: ${shared.status} ${JSON.stringify(shared.body).slice(0, 160)}`);
+    await new Promise((done) => setTimeout(done, 300));
   }
-  check(`three gallery models for Bo, 10 pieces or more, no lot shared, from its first ${read} page(s): ${bo3.join(", ")}`,
-    bo3.length === 3);
+  for (const [id, lots] of await needsRaw(bo3)) needs.set(id, lots);
+  const pieced = bo3.map((id) => [...(needs.get(id) || new Map()).values()].reduce((sum, n) => sum + n, 0));
+  const keys = bo3.flatMap((id) => [...(needs.get(id) || new Map()).keys()]);
+  check(`three test models for Bo, shared by Ada: ${bo3.join(", ")}; ${pieced.join(", ")} pieces as kept, no lot shared`,
+    bo3.length === 3 && pieced.every((count) => count >= 10) && new Set(keys).size === keys.length
+      && keys.every((key) => PART.test(keyPart(key))));
   const loose = new Map();
   const giveOf = (id, share) => {
     const lots = [...(needs.get(id) || new Map())].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
@@ -307,29 +310,23 @@ try {
     check(`${name}: ${pages[name].length} cards, ${wrong} wrong against the raw rows; ${lines} lines as their numbers say, `
       + `${shown} of them with a line (half or more)`, pages[name].length === 24 && wrong === 0 && lines === pages[name].length);
   }
-  const boLine = new Map(findings.cards.filter((one) => one.who === "bo").map((one) => [one.id, one.line]));
-  // Models listed since his three were chosen move them on: each found on
-  // the page after (at most 4 more), its card's numbers as the raw rows say
-  // and its line drawn from them, as on page 1.
-  const bo3At = Object.fromEntries(bo3.filter((id) => boLine.has(id)).map((id) => [id, 1]));
+  // His three as his gallery lists them, asked with tests=1 and the run's
+  // word (only they carry it): each card's numbers as the raw rows say, and
+  // its line drawn from them, as on page 1.
+  const boLine = new Map();
   const boOwn = await ownedRaw(who.bo.id);
-  for (let page = 2; page <= 5 && bo3.some((id) => !boLine.has(id)); page += 1) {
-    const later = await api(`/api/share?op=list&page=${page}&mine=1`, { token: who.bo.access_token });
-    const theirs = await needsRaw((later.body.models || []).filter((card) => bo3.includes(card.id)).map((card) => card.id));
-    for (const card of later.body.models || []) {
-      if (!bo3.includes(card.id) || boLine.has(card.id)) continue;
-      const raw = shareOf(theirs.get(card.id) || new Map(), boOwn);
-      const said = card.owned || {};
-      const line = ownedLine({ have: raw.have, pieces: raw.pieces });
-      boLine.set(card.id, Number(said.pieces) === raw.pieces && Number(said.have) === raw.have && ownedLine(said) === line
-        ? line : `${ownedLine(said)} (raw ${raw.have}/${raw.pieces})`);
-      bo3At[card.id] = page;
-    }
-    if (!later.body.more) break;
+  const his = await api(`/api/share?op=list&page=1&mine=1&tests=1&q=${rand}`, { token: who.bo.access_token });
+  for (const card of his.body.models || []) {
+    if (!bo3.includes(card.id)) continue;
+    const raw = shareOf(needs.get(card.id) || new Map(), boOwn);
+    const said = card.owned || {};
+    const line = ownedLine({ have: raw.have, pieces: raw.pieces });
+    boLine.set(card.id, Number(said.pieces) === raw.pieces && Number(said.have) === raw.have && ownedLine(said) === line
+      ? line : `${ownedLine(said)} (raw ${raw.have}/${raw.pieces})`);
   }
   const boLines = bo3.map((id) => boLine.get(id));
-  check(`Bo's first three: "${boLines[0]}", "${boLines[1]}", "${boLines[2]}" (every part, 60%, under half; `
-    + `on page ${bo3.map((id) => bo3At[id] || "none of 5").join(", ")})`,
+  check(`Bo's three, his gallery searched for the run's word (${his.status}, ${(his.body.models || []).length} cards): `
+    + `"${boLines[0]}", "${boLines[1]}", "${boLines[2]}" (every part, 60%, under half)`,
   /every part/.test(boLines[0]) && /^You have (5|6)\d%$/.test(boLines[1]) && boLines[2] === "");
   const signedOut = await api("/api/share?op=list&page=1");
   check("signed out: no card has a share", (signedOut.body.models || []).every((one) => !one.owned));
@@ -581,7 +578,7 @@ try {
   // Their collections and Cy's list go with the accounts; said, so the
   // checks' pool is seen to keep nothing of the run.
   const left = await deleteAccounts(Object.values(emails)).catch((trouble) => [String(trouble)]);
-  if (who.ada) check(`the run's three accounts are gone, their collections and Cy's list with them: ${left.join(", ") || "none left"}`,
+  if (who.ada) check(`the run's three accounts are gone, their collections, Ada's three models and Cy's list with them: ${left.join(", ") || "none left"}`,
     !left.length);
 }
 writeFileSync(path.join(out, "ownedparts_flow.json"), `${JSON.stringify({ passed, failed, findings }, null, 1)}\n`);
