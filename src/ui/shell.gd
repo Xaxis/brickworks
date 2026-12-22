@@ -1190,13 +1190,9 @@ func _define() -> void:
 		Callable(), "Who is signed in, and Sign out")
 	# The bell's list by its name. A phone's top bar has no bell, so a save
 	# failing or a model renamed elsewhere was said nowhere a phone could read
-	# it: Menu holds it there (app_rows), the list opening under Menu (polish7).
-	_add("notices", "Notices", 0, func() -> void:
-		var phone: Node = app.get("_phone") if app != null else null
-		if phone != null and phone.has_method("open_notices"):
-			phone.call("open_notices")
-		else:
-			bar.open_notices())
+	# it: Menu holds it there (app_rows), the list opening under Menu
+	# (ModelBar.notices_under; polish7). A press, as the bell's own is.
+	_add("notices", "Notices", 0, bar.open_notices)
 	# What is being typed kept first: the working model written as the app
 	# goes has it (ModelBar.end_typing).
 	_add("quit", "Quit", CTRL | KEY_Q, func() -> void:
