@@ -540,6 +540,18 @@ func close(answer: Result) -> void:
 	_animate(false)
 
 
+## Drawn at the surfaces' scale as it enters the window, before what it
+## holds enters with it ([method refit] sizes the rest at _ready): what a
+## row measures as it comes in (LaidOut.offered, LaidOut.hold_a_word) is
+## then the window in this layer's units. Read at the layer's first scale
+## of 1, the timeline's More, opened again at 150% after 100%, kept a German
+## button 252 units wide in a phone's sheet of 228, and the sheet stood past
+## both of the window's sides (stepsheet).
+func _enter_tree() -> void:
+	var k: float = BwTheme.surface_scale_now()
+	scale = Vector2(k, k)
+
+
 func _ready() -> void:
 	_up_frame = Engine.get_process_frames()
 	_root.theme = _theme()

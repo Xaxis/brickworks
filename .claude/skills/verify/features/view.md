@@ -1639,7 +1639,16 @@ picture the assistant is shown.
   Open in Brickworks), and no view cube (two fingers turn and pinch). A tablet
   and the desktop keep their layout. Probe: `ux15_phone_probe` (p15 the
   follower, p18 the studio's timeline; `--phone` at 390 x 844, 430 x 932 and
-  360 x 780; 1280 x 800 for the desktop unchanged).
+  360 x 780; 1280 x 800 for the desktop unchanged). Its sheets (More, Go to
+  a step, Find a step) draw by the point (`BwTheme.surface_scale`), so what
+  the bar puts in them is sized in the sheet's units (`_sheet_room`), never
+  `Phone.per_point`'s; `LaidOut.offered` reads the window in the layer's units;
+  More's buttons wrap at a word where the sheet is narrower than their words
+  (`LaidOut.hold_a_word`). In the window's units More stood about 680 points wide on
+  a 390 phone (stepsheet). Probe: `stepsheet_probe` (390 x 844 and 375 x 667,
+  100% and 150%, en and de; every control inside the window and a fingertip,
+  every word whole; `-- --side` adds 844 x 390, where at 150% in German the
+  row of five still runs under the rail, More half covered).
 - `build steps`: the model split into steps a person could follow in order,
   nothing placed before what holds it. On the timeline (B) a step, forwards or
   back, is a count raised or lowered in each batch (`StepsBar.reveal_upto`,
