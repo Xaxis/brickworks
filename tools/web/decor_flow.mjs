@@ -10,8 +10,8 @@
 //
 // Opens tests/fixtures/prints/scene.ldr through Open… > From a file; Print…
 // with "or print on" 3068b and a photograph through Add a picture… (the
-// page's own file input), covered, saved and clicked down; Stickers… > New
-// sticker…, a click on the two tiles, filled and saved; a click on the white tile,
+// page's own file input), covered, saved and clicked down; Build > Make > Put
+// a sticker on…, a click on the two tiles, filled and saved; a click on the white tile,
 // Properties' Printed versions…, the first print chosen; File > Export >
 // BrickLink Studio model (.io), read with Python's zipfile (CustomParts/
 // holds the sticker and the print with PE_TEX lines, model.ldr the same as
@@ -221,8 +221,10 @@ const tiles = await $.pointAt(4, 2);
 // tiles it is a white part too, and a click there picks it.
 const whiteFound = await $.pointAt(15);
 const viewWas = await $.where("view");
-await $.click("stickers");
-await $.click("sheet_new");
+// Build › Make › Put a sticker on…, which asks for a face as the sheet's New
+// sticker… does: the old bin's Stickers… that opened the sheet is hidden
+// under the studio's frame (the flow stopped at "never showed stickers").
+await menuPath(page, "menu_build", ["Make", "Put"], { shots: out });
 const view = await $.where("view");
 const seam = tiles.length >= 2 ? { x: (tiles[0].x + tiles[1].x) / 2, y: (tiles[0].y + tiles[1].y) / 2 }
   : tiles.length === 1 ? tiles[0] : view;
