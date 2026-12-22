@@ -41,7 +41,7 @@
 // Pictures in --out. Fails, exiting 1, on a count that is wrong, a step
 // that does not happen, or a script error in the console. No model is
 // called and nothing is signed in to.
-import { askApp, caughtUp, clickStill, controlsWith, launch, menuPath, openColumnFor, openFromFile } from "./browser.mjs";
+import { askApp, caughtUp, clickStill, launch, menuPath, openColumnFor, openFromFile } from "./browser.mjs";
 import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { spawn } from "node:child_process";
 import { createServer } from "node:net";
@@ -208,12 +208,16 @@ function press(page, name, ms = 1500) {
 // and the part of that left clear: all of it but the strip of notices over
 // its top, while one shows. The picture is of the frame after the state the
 // flow waited for (caughtUp): 3 s after the app said the nine were open, a
-// picture was still of the first visit's car (rel-m253).
-async function drawn(page, name) {
+// picture was still of the first visit's car (rel-m253). Above [foot] (CSS
+// px) when a bar floats over the view's foot: the cut's bar lies in the
+// view, and its slider's yellow fill under the tower read as one brick more
+// once the knob passed the tower's column (6, 8 and 10 of nine, stale4).
+async function drawn(page, name, { foot = 0 } = {}) {
   const caught = await caughtUp(page);
   const png = await page.screenshot({ path: `${out}/${name}_${tag}.png`, timeout: 180000 });
   const layout = (await askApp(page, "Layout")) || {};
-  const view = layout.view || [0, 0, width, height];
+  const view = [...(layout.view || [0, 0, width, height])];
+  if (foot > view[1]) view[3] = Math.min(view[3], Math.floor(foot - view[1]));
   const notices = (layout.panels || {}).notices;
   const below = notices && notices[1] <= view[1] + 1 ? notices[1] + notices[3] - view[1] : 0;
   const reader = await browser.newPage();
@@ -400,6 +404,10 @@ async function cutAndBooklet() {
       ok(Boolean(on) && on.cut.axis === 1, `the toolbar's cut is on, across the stack (axis ${on ? on.cut.axis : "?"}, at ${on ? Math.round(on.cut.at) : "?"})`);
       await page.waitForTimeout(3000);
       const slider = await where(page, "cut_slider");
+      // The cut's bar, floating over the view's foot: the top of its controls.
+      const told = (await page.evaluate(() => window.brickworksControls || {})) || {};
+      const bar = Object.entries(told).filter(([k]) => /^cut_/.test(k)).map(([, c]) => c.y - (c.h || 0) / 2);
+      const foot = Math.min(slider.y - (slider.h || 0) / 2, ...bar) - 6;
       // From near the foot of its track to near its top, a click a move:
       // each puts the plane higher, so each raises the counts drawn.
       let right = 0;
@@ -410,7 +418,7 @@ async function cutAndBooklet() {
         await page.mouse.click(x, slider.y);
         const moved = await until(page, (s) => s.cut && Math.abs(s.cut.at - before) > 0.5, 30);
         const at = (moved || (await state(page))).cut.at;
-        const seen = await drawn(page, `cut_${n + 1}_at_${Math.round(at)}`);
+        const seen = await drawn(page, `cut_${n + 1}_at_${Math.round(at)}`, { foot });
         // Wholly below the plane, and the one it goes through, which may
         // show too little of itself to count.
         const below = Math.max(0, Math.min(9, Math.floor(at / 24)));
@@ -431,9 +439,11 @@ async function cutAndBooklet() {
 
 // Instructions: step N's picture holds N bricks.
 async function booklet(page, context) {
-  const at = (await controlsWith(page, ["instructions"])).instructions || await where(page, "instructions");
+  // File › Print instructions…: the "instructions" the flow pressed is the
+  // old Toolbar's, made and hidden under the studio's frame, so it waited
+  // 240 s and stopped (stale4), as noai_flow found.
   const opened = context.waitForEvent("page", { timeout: 60000 });
-  await page.mouse.click(at.x, at.y);
+  await menuPath(page, "menu_file", ["Print"], { shots: out });
   const tab = await opened.catch(() => null);
   if (!ok(tab !== null, "Instructions opens the booklet's tab")) return;
   tab.on("pageerror", (e) => errors.push(`booklet: ${String(e).slice(0, 200)}`));
