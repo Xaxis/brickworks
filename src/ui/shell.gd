@@ -1280,6 +1280,15 @@ func _define() -> void:
 	# of the keymap alone had no command to be run by.
 	_add("search_parts", "Search the parts", 0, func() -> void: app.call("search_parts"),
 		Callable(), "Type a part's name or number to find it in the parts")
+	# The person's own palettes in the parts browser (palettes, 12-22): under
+	# the studio's frame nothing else reached them.
+	_add("palettes", "Parts palettes", 0, func() -> void: app.call("palettes", "palettes"), Callable(),
+		"Your own palettes: parts in their colours and sub-assemblies, named and kept for every model")
+	_add("new_palette", "New parts palette", 0, func() -> void: app.call("palettes", "new_palette"),
+		Callable(), "A palette of your own, named: fill it with the part in hand or the parts selected in the model, each in its colour or as one sub-assembly")
+	_add("palette_keep", "Keep the selection in a palette", 0,
+		func() -> void: app.call("palettes", "palette_keep"), selected,
+		"The parts selected, each in its colour, kept in the palette open in the parts, or in a new one")
 	# The column opened first, as / opens it for the search: typed into a
 	# folded one, the name would go to the model as its keys.
 	_add("find_colour", "A colour by name or number", SHIFT | KEY_C, func() -> void:

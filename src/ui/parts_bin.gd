@@ -7118,6 +7118,12 @@ func _all_here(ids: PackedStringArray) -> bool:
 ## assembly of that name at any depth: put down, a sub-assembly from a
 ## palette is one of its own, never another copy of one the model has.
 func _unused_assembly(wanted: String) -> String:
+	return unused_assembly(builder, wanted)
+
+
+## [method _unused_assembly] for [param builder]'s model: the parts
+## browser's palettes put theirs down by it too.
+static func unused_assembly(builder: Builder, wanted: String) -> String:
 	var taken: Dictionary = {}
 	if builder != null and builder.world != null:
 		for brick: BrickWorld.Brick in builder.world.bricks():
@@ -7209,7 +7215,7 @@ func _on_add(id: int) -> void:
 				return
 			var made: String = Carry.made_text(held, library)
 			var palette_id: String = _shelf_open
-			_ask_name("Keep as a sub-assembly", "Keep", _assembly_named(bricks),
+			_ask_name("Keep as a sub-assembly", "Keep", assembly_named(bricks),
 				func(given: String) -> void:
 					if PartShelf.keep_assembly(palette_id, given, ldraw, held.size(),
 							made).is_empty():
@@ -7223,13 +7229,13 @@ func _on_add(id: int) -> void:
 
 
 ## What a selection kept as a sub-assembly is called first: the assembly it
-## all is, when it is one, else "Sub-assembly".
-func _assembly_named(bricks: Array[BrickWorld.Brick]) -> String:
+## all is, when it is one, else "Sub-assembly" (the parts browser's too).
+static func assembly_named(bricks: Array[BrickWorld.Brick]) -> String:
 	var group: String = bricks[0].group if not bricks.is_empty() else ""
 	for brick: BrickWorld.Brick in bricks:
 		if brick.group != group:
-			return tr("Sub-assembly")
-	return group if not group.is_empty() else tr("Sub-assembly")
+			return String(TranslationServer.translate("Sub-assembly"))
+	return group if not group.is_empty() else String(TranslationServer.translate("Sub-assembly"))
 
 
 ## More's rows greyed where they would do nothing.

@@ -19348,6 +19348,22 @@ func search_parts() -> void:
 		parts_finder().call(&"focus_search")
 
 
+## The person's own palettes in the parts browser (Shell's palettes,
+## new_palette, palette_keep): its column or a phone's Parts sheet opened
+## first, as for the search, then [param act] there (PartsDock.palettes_act).
+## Where the bin is what shows, it has its own Palettes chip.
+func palettes(act: String) -> void:
+	if _phone != null and _phone.has_method("open_parts"):
+		_phone.call("open_parts")
+	if _bin == null:
+		return
+	if _phone == null:
+		_bin_dock.set_open(true)
+	var finder: Control = parts_finder()
+	if finder != null and finder.has_method(&"palettes_act"):
+		finder.call(&"palettes_act", act)
+
+
 ## The parts' search a person sees: the browser's (PartsDock) where the
 ## studio's frame holds it in the parts column, else the bin's. Under the
 ## frame the bin's column is made but out of sight under the browser, and

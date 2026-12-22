@@ -13729,6 +13729,27 @@ msgstr "%s, pour tout modèle : choisissez-en une pour l'ouvrir"
 msgid "Empty: select parts in the model, or choose a part in the bin, then Add"
 msgstr "Vide : sélectionnez des pièces dans le modèle, ou choisissez une pièce dans le bac, puis Ajouter"
 
+msgid "Empty: select parts in the model, or take a part, then Add"
+msgstr "Vide : sélectionnez des pièces dans le modèle, ou prenez une pièce, puis Ajouter"
+
+msgid "No palette answers \"%s\""
+msgstr "Aucune palette ne correspond à « %s »"
+
+msgid "Take a part in hand first"
+msgstr "Prenez d'abord une pièce en main"
+
+msgid "Parts palettes"
+msgstr "Palettes de pièces"
+
+msgid "New parts palette"
+msgstr "Nouvelle palette de pièces"
+
+msgid "Keep the selection in a palette"
+msgstr "Garder la sélection dans une palette"
+
+msgid "The parts selected, each in its colour, kept in the palette open in the parts, or in a new one"
+msgstr "Les pièces sélectionnées, chacune dans sa couleur, gardées dans la palette ouverte dans les pièces, ou dans une nouvelle"
+
 msgid "%s: a part is taken in hand in its colour, a sub-assembly held whole"
 msgstr "%s : une pièce se prend en main dans sa couleur, un sous-ensemble se tient entier"
 

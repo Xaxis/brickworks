@@ -102,11 +102,20 @@ const LIKE := "Like this"
 var like_parts: Callable
 ## A part clicked in Like this: the selection swapped for it (PartsBin's).
 var like_swap: Callable
+## The person's own palettes (APP_UX6 palettes), beside Favourites: named
+## sets of parts in their colours and whole sub-assemblies, kept for every
+## model (PartShelf). Under the studio's frame the old bin that had them is
+## out of sight, and nothing else made or opened one (stickerai's audit).
+const PALETTES := "Palettes"
 ## The places, in this order always.
-const PLACES: Array[String] = [ALL, RECENT, FAVOURITES, FITS]
+const PLACES: Array[String] = [ALL, RECENT, FAVOURITES, PALETTES, FITS]
+## Under a finger the strip holds what fits whole and the rest go under
+## More… (_fit_strip): Fits before Palettes there, so a phone's strip keeps
+## the four it had and Palettes is More…'s first where there is no room.
+const FINGER_PLACES: Array[String] = [ALL, RECENT, FAVOURITES, FITS, PALETTES]
 ## How each place is said on its chip.
-const PLACE_WORDS: Dictionary = {ALL: "All", RECENT: "Recent", FAVOURITES: "Favourites", FITS: "Fits",
-	TECHNIQUES: "Techniques", NEW: "New parts"}
+const PLACE_WORDS: Dictionary = {ALL: "All", RECENT: "Recent", FAVOURITES: "Favourites", PALETTES: "Palettes",
+	FITS: "Fits", TECHNIQUES: "Techniques", NEW: "New parts"}
 ## The kinds of part that lead the strip, when the catalogue has them; the
 ## rest follow by how many parts each holds. Never reordered by use. A
 ## person's own first, once they have any (Make a part…, Print…), as the bin
@@ -159,6 +168,10 @@ const COMMANDS: Dictionary = {
 	"search_parts": ["Search parts", "Ctrl+Shift+F"],
 	"favourite_part": ["Favourite", "F"],
 	"show_variants": ["Show variants", "V"],
+	"palettes": ["Parts palettes", ""],
+	"new_palette": ["New parts palette", ""],
+	"palette_keep": ["Keep the selection in a palette", ""],
+	"palette_take_out": ["Take it out of the palette", "Delete"],
 }
 
 var library: PartLibrary
@@ -521,11 +534,12 @@ func _build() -> void:
 	# Under a finger the places lead the kinds' strip, one row of chips across
 	# the sheet (phone.png: All, Bricks, Plates…): two strips took 88 points
 	# of a half sheet, and its first row of tiles was cut.
-	var places: Container = HBoxContainer.new() if by_finger else HFlowContainer.new()
+	# Made out of the tree and moved into the kinds' line below, so a chip
+	# enters the tree once (the settle guard: three times in a frame is a
+	# layout that never settles).
+	var places: Container = HBoxContainer.new()
 	places.name = "Places"
-	if not by_finger:
-		inner.add_child(places)
-	for place: String in PLACES:
+	for place: String in _places_in_order():
 		var chip := Button.new()
 		chip.name = "Place" + place
 		chip.theme_type_variation = &"Chip"
@@ -560,8 +574,15 @@ func _build() -> void:
 		# More… in the strip straight after the last of them (_fit_strip).
 		_kinds_scroll.resized.connect(_fit_strip)
 	else:
-		# The kinds in the same wrapping line, More… after them.
+		# The kinds in the same wrapping line, More… after them, and the places
+		# leading it as a finger's strip has them: in a line of their own, the
+		# fifth (Palettes) wrapped Fits alone onto a second row at 288, a row
+		# of tiles less at 1280 x 720 (palettes).
 		_kinds_row = kinds_line
+		for chip: Node in places.get_children():
+			places.remove_child(chip)
+			_kinds_row.add_child(chip)
+		places.free()
 	_more_kinds = Button.new()
 	_more_kinds.name = "MoreKinds"
 	_more_kinds.theme_type_variation = &"Chip"
@@ -590,7 +611,7 @@ func _build() -> void:
 	# Under a finger the strip's places too, each shown here while the strip
 	# has no room for it whole (_fit_strip).
 	if by_finger:
-		for place: String in PLACES:
+		for place: String in FINGER_PLACES:
 			var twin := Button.new()
 			twin.name = "MorePlace" + place
 			twin.theme_type_variation = &"Chip"
@@ -630,6 +651,9 @@ func _build() -> void:
 	_kinds_flow = HFlowContainer.new()
 	_kinds_flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	kinds_scroll.add_child(_kinds_flow)
+
+	# Palettes' line under the chips while Palettes is shown.
+	_build_palette_line(inner)
 
 	_status = Label.new()
 	_status.name = "Status"
@@ -725,6 +749,11 @@ func _dress() -> void:
 	_hand_of = "-"
 	# The chips' widths are the new theme's.
 	_fit_strip.call_deferred()
+
+
+## The places in the order this dock lays them: a desk's, or a finger's.
+func _places_in_order() -> Array[String]:
+	return FINGER_PLACES if by_finger else PLACES
 
 
 func _icon_button(called: String, _picture: String) -> Button:
@@ -935,6 +964,9 @@ func _fit_touch() -> void:
 	chips.append_array(_kinds_flow.get_children())
 	chips.append_array(_hand_colours.get_children())
 	chips.append_array([_more_kinds, _filter, _hand_all, _set_go, _set_back, _step_back, _step_on, _step_stop])
+	# A palette's line: its way back, New palette, Add and More (palettes).
+	chips.append_array([_palette_back, _palette_new, _palette_add, _palette_more])
+	_palette_name.custom_minimum_size.y = touch
 	for chip: Node in chips:
 		var control := chip as Control
 		if control != null:
@@ -1201,6 +1233,8 @@ func _process(_delta: float) -> void:
 	if holding != _hand_of or held_colour() != _hand_colour:
 		_show_hand()
 	_follow_set()
+	if _place == PALETTES:
+		_watch_palettes()
 	if _waiting_index and library != null and library.search_ready():
 		_waiting_index = false
 		_relist()
@@ -1254,9 +1288,14 @@ func show_place(place: String) -> void:
 	_place = place
 	# Replace…'s Like this lists what could stand in the selection's place,
 	# not the last words typed: "3666" left from a search listed nothing.
-	if place == LIKE and _search != null and not _search.text.is_empty():
+	# Palettes too: what was typed for a part narrowed them to none.
+	if (place == LIKE or place == PALETTES) and _search != null and not _search.text.is_empty():
 		_search.text = ""
 		_query = ""
+	# Palettes chosen lists them, whichever was open, as the bin's did.
+	if place == PALETTES:
+		_palette_open = ""
+		_palette_chosen = ""
 	_light_places()
 	_asked_at = Time.get_ticks_usec()
 	_relist()
@@ -1393,6 +1432,9 @@ func _relist() -> void:
 	_guesses.clear()
 	if _place == TECHNIQUES:
 		_show_techniques(_query)
+		return
+	if _place == PALETTES:
+		_show_palettes(_query)
 		return
 	var asked: String = _without_colour(_query)
 	var needles: PackedStringArray = PartLibrary.in_ldraw_words(asked).split(" ", false)
@@ -2448,6 +2490,9 @@ func _say_status() -> void:
 					"%s constructions: click one to hold it whole") % PartsBin._comma(count)
 			_say(line)
 			return
+		PALETTES:
+			_say_palettes()
+			return
 		NEW:
 			line = "New: %s parts first made since %d" % [PartsBin._comma(count),
 				_new_latest - PartsBin.NEW_YEARS + 1] if count > 0 \
@@ -2525,6 +2570,8 @@ func _place_tip(place: String) -> String:
 			return tr("The parts you took last, newest first")
 		FAVOURITES:
 			return tr("The parts you keep: right-click a part to add it")
+		PALETTES:
+			return tr("Your own palettes: parts in their colours and sub-assemblies, named and kept for every model")
 		FITS:
 			return tr("What fits the selected part, or the part in hand")
 		TECHNIQUES:
@@ -2545,8 +2592,12 @@ func take_first() -> void:
 
 ## The part or construction of [param item] (an entry of the list) taken.
 func _take_item(item: Array, by_keyboard: bool = false) -> void:
+	var kept: Dictionary = item[5] if item.size() > 5 else {}
 	if item[0] != null:
+		_chose_entry(kept)
 		_take(item[0], by_keyboard, Collection.colour_of(str(item[4])) if item.size() > 4 else -1)
+	elif not kept.is_empty():
+		_take_kept(kept, by_keyboard)
 	elif item.size() > 3:
 		_take_technique(str((item[3] as Dictionary)["name"]))
 
@@ -2584,9 +2635,11 @@ func _take(info: PartLibrary.PartInfo, by_keyboard: bool = false, colour: int = 
 ## favourite; under a finger a drag scrolls and a tap takes.
 func _cell_input(cell: Cell, event: InputEvent) -> void:
 	if cell.info == null:
-		# A construction's tile: a click (or a tap) holds it whole.
+		# A construction's tile: a click (or a tap) holds it whole; a
+		# palette's sub-assembly too, and a palette's own tile opens it.
 		var tap := event as InputEventMouseButton
-		if not cell.technique.is_empty() and tap != null and tap.button_index == MOUSE_BUTTON_LEFT:
+		if (not cell.technique.is_empty() or not cell.kept.is_empty()) and tap != null \
+				and tap.button_index == MOUSE_BUTTON_LEFT:
 			cell.accept_event()
 			if tap.pressed:
 				_drag_from = tap.global_position
@@ -2596,7 +2649,10 @@ func _cell_input(cell: Cell, event: InputEvent) -> void:
 				_grid.let_go_finger()
 			elif _drag_from != Vector2.INF and cell.get_global_rect().has_point(tap.global_position):
 				_drag_from = Vector2.INF
-				_take_technique(str(cell.technique["name"]))
+				if not cell.kept.is_empty():
+					_take_kept(cell.kept, false)
+				else:
+					_take_technique(str(cell.technique["name"]))
 		var slid := event as InputEventMouseMotion
 		if by_finger and slid != null and _drag_from != Vector2.INF \
 				and (slid.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0:
@@ -2651,6 +2707,7 @@ func _cell_input(cell: Cell, event: InputEvent) -> void:
 				part_dropped.emit(press.global_position)
 				return
 			if from != Vector2.INF and cell.get_global_rect().has_point(press.global_position):
+				_chose_entry(cell.kept)
 				_take(cell.info, false, cell.set_colour())
 		return
 	var motion := event as InputEventMouseMotion
@@ -2665,6 +2722,7 @@ func _cell_input(cell: Cell, event: InputEvent) -> void:
 		if motion.global_position.distance_to(_drag_from) < DRAG_START:
 			return
 		_drag_part = cell.info.id
+		_chose_entry(cell.kept)
 		_take(cell.info, false, cell.set_colour())
 	part_drag_moved.emit(motion.global_position)
 
@@ -2779,6 +2837,14 @@ func _grid_key(key: InputEventKey) -> bool:
 		KEY_V:
 			if _part_at(at) != null:
 				toggle_versions(_part_at(at).id)
+		KEY_DELETE, KEY_BACKSPACE:
+			# A palette's tile taken out of it, as Take the one chosen out.
+			var kept: Dictionary = _items[at][5] if at >= 0 and at < _items.size() \
+				and (_items[at] as Array).size() > 5 else {}
+			if not kept.has("entry"):
+				return false
+			_chose_entry(kept)
+			take_out_chosen(true)
 		KEY_ESCAPE:
 			focus_search()
 		_:
@@ -2808,6 +2874,8 @@ func run_command(id: String) -> bool:
 			if _part_at(at) == null:
 				return false
 			toggle_versions(_part_at(at).id)
+		"palettes", "new_palette", "palette_keep", "palette_take_out":
+			return palettes_act(id)
 		_:
 			return false
 	return true
@@ -2818,6 +2886,13 @@ func _part_at(at: int) -> PartLibrary.PartInfo:
 	if at < 0 or at >= _items.size():
 		return null
 	return _items[at][0]
+
+
+## Whether the grid lays rows: as a list, or every palette listed (a named
+## collection reads as a row, its picture, its name and what it holds, as
+## the bin's were; as a tile its counts were cut, "12 parts, 1 s…").
+func in_rows() -> bool:
+	return as_list or (_place == PALETTES and _palette_open.is_empty())
 
 
 func set_as_list(list: bool) -> void:
@@ -2919,6 +2994,13 @@ func controls_by_name() -> Dictionary:
 			continue
 		if cell.info != null:
 			out["parts_tile_" + cell.info.id] = cell
+			# A palette's part in its colour, by its key ("palette part 3001/4").
+			if cell.kept.has("entry"):
+				out["palette part " + cell.key] = cell
+		elif cell.kept.has("one"):
+			out["palette " + str((cell.kept["one"] as Dictionary)["name"])] = cell
+		elif cell.kept.has("assembly"):
+			out["sub-assembly " + str((cell.kept["assembly"] as Dictionary)["name"])] = cell
 		else:
 			out["technique " + str(cell.technique["name"])] = cell
 		if pictured < 16:
@@ -2937,6 +3019,7 @@ func controls_by_name() -> Dictionary:
 		out["all parts"] = _place_chips[ALL]
 	out["techniques"] = _place_chips[TECHNIQUES]
 	out["new parts"] = _place_chips[NEW]
+	out.merge(_palette_controls())
 	# Building from a set, by the bin's names for its line (setbin_flow).
 	out["set words"] = _set_words
 	out["set count"] = _set_count
@@ -2959,6 +3042,601 @@ func controls_by_name() -> Dictionary:
 
 func grid() -> Grid:
 	return _grid
+
+
+# ------------------------------------------------------------ palettes
+
+## A person's own palettes (APP_UX6 palettes), as Studio's and LDCad's custom
+## palettes: named, each holding parts in their colours and whole
+## sub-assemblies, kept apart from any model (PartShelf, the file the old bin
+## kept them in), so what was gathered in one model is two presses away in
+## the next: Palettes, then its tile. Listed as the browser's own tiles, each
+## palette drawn by its first entry; one open lists its parts, each taken in
+## hand in its own colour as a set's tile is (a drag, a double-click and a
+## right-click as any part's), and its sub-assemblies, each held whole as a
+## construction is and put down as an assembly of its own name. Filled from
+## what is in front of the person: the part in hand, the parts selected in
+## the model each in its colour, or the selection as one sub-assembly.
+
+## The colour a sub-assembly's picture is asked in: its own colours.
+const ASSEMBLY_COLOUR := 16
+## The sub-model mark (the model tree's), on a sub-assembly's tile.
+const SUBMODEL_MARK := "res://assets/ui/tools/submodel.svg"
+## Add's rows, and More's.
+enum { PALETTE_ADD_HELD, PALETTE_ADD_PARTS, PALETTE_ADD_ASSEMBLY }
+enum { PALETTE_TAKE_OUT, PALETTE_RENAME_ENTRY, PALETTE_DELETE }
+
+## The palette open, by its id; "" lists them all.
+var _palette_open: String = ""
+## Its entry chosen last, by id: what Take out and Rename act on, lit.
+var _palette_chosen: String = ""
+## PartShelf.palettes_revision when they were last listed, and when the file
+## was last looked at for another window's change.
+var _palette_seen: int = -1
+var _palette_looked: int = 0
+## The line under the chips: New palette over the list; an open one's way
+## back, its name to type over, Add and More.
+var _palette_line: PanelContainer
+var _palette_back: Button
+var _palette_name: LineEdit
+var _palette_new: Button
+var _palette_add: MenuButton
+var _palette_more: MenuButton
+## A sub-assembly's name asked (NameQuestion), and a going asked (BwDialog).
+var _palette_asker: NameQuestion
+var _palette_asking: BwDialog
+
+
+func _build_palette_line(into: Container) -> void:
+	_palette_line = PanelContainer.new()
+	_palette_line.name = "PaletteLine"
+	_palette_line.theme_type_variation = &"DockBanner"
+	_palette_line.visible = false
+	into.add_child(_palette_line)
+	var row := HBoxContainer.new()
+	_palette_line.add_child(row)
+	_palette_back = _icon_button("PaletteBack", "")
+	_palette_back.text = "‹"
+	_palette_back.tooltip_text = tr("Every palette")
+	_palette_back.accessibility_name = tr("Every palette")
+	_palette_back.pressed.connect(open_palette.bind(""))
+	row.add_child(_palette_back)
+	_palette_name = LineEdit.new()
+	_palette_name.name = "PaletteName"
+	_palette_name.theme_type_variation = &"Field"
+	_palette_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_palette_name.custom_minimum_size.x = 48.0
+	_palette_name.max_length = PartShelf.NAME_MOST
+	_palette_name.accessibility_name = tr("The palette's name")
+	_palette_name.tooltip_text = tr("The palette's name: type over it to rename it")
+	# The person's own words, drawn as they are in every language.
+	_palette_name.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_palette_name.text_submitted.connect(func(_text: String) -> void:
+		_rename_palette()
+		_palette_name.release_focus())
+	_palette_name.focus_exited.connect(_rename_palette)
+	# Past the most a name keeps is said, never cut without a word.
+	_palette_name.text_change_rejected.connect(func(_rejected: String) -> void:
+		_say(tr("A name is %d letters at most.") % PartShelf.NAME_MOST))
+	row.add_child(_palette_name)
+	_palette_new = _chip("PaletteNew", tr("New palette"))
+	_palette_new.tooltip_text = tr("A palette of your own, named: fill it with the part in hand or the parts "
+		+ "selected in the model, each in its colour or as one sub-assembly")
+	_palette_new.pressed.connect(new_palette)
+	row.add_child(_palette_new)
+	_palette_add = _menu_chip("PaletteAdd", tr("Add"),
+		tr("Keep the part in hand, or the parts selected in the model, in this palette"))
+	var adding: PopupMenu = _palette_add.get_popup()
+	adding.add_item(tr("The part in hand, in its colour"), PALETTE_ADD_HELD)
+	adding.add_item(tr("The selected parts, each in its colour"), PALETTE_ADD_PARTS)
+	adding.add_item(tr("The selection, as one sub-assembly…"), PALETTE_ADD_ASSEMBLY)
+	adding.about_to_popup.connect(_ready_palette_add)
+	adding.id_pressed.connect(palette_add)
+	row.add_child(_palette_add)
+	_palette_more = _menu_chip("PaletteMore", tr("More"),
+		tr("Take the one chosen out, rename a sub-assembly, or delete the palette"))
+	var more: PopupMenu = _palette_more.get_popup()
+	more.add_item(tr("Take the one chosen out"), PALETTE_TAKE_OUT)
+	more.add_item(tr("Rename the sub-assembly chosen…"), PALETTE_RENAME_ENTRY)
+	more.add_separator()
+	more.add_item(tr("Delete this palette…"), PALETTE_DELETE)
+	more.about_to_popup.connect(_ready_palette_more)
+	more.id_pressed.connect(_on_palette_more)
+	row.add_child(_palette_more)
+
+
+## A chip that opens a menu (the menus' look, BwMenu), its words and ▾.
+func _menu_chip(called: String, words: String, tip: String) -> MenuButton:
+	var chip := MenuButton.new()
+	chip.name = called
+	chip.theme_type_variation = &"Chip"
+	chip.flat = false
+	chip.focus_mode = Control.FOCUS_ACCESSIBILITY
+	chip.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	chip.text = "%s ▾" % words
+	chip.tooltip_text = tip
+	chip.accessibility_name = words
+	BwMenu.dress(chip.get_popup())
+	return chip
+
+
+## The line as the place and the palette open say.
+func _show_palette_line() -> void:
+	if _palette_line == null:
+		return
+	var shown: bool = _place == PALETTES
+	if _palette_line.visible != shown:
+		_palette_line.visible = shown
+	var open: bool = not _palette_open.is_empty()
+	for control: Control in [_palette_back, _palette_name, _palette_add, _palette_more]:
+		control.visible = open
+	_palette_new.visible = not open
+	# A palette open is a mode the browser is in, as a set built from is:
+	# its line on the accent's ground (DockBanner). Over the list, New
+	# palette is a chip under the chips, no ground of its own.
+	var role: StringName = &"DockBanner" if open else &""
+	if _palette_line.theme_type_variation != role:
+		_palette_line.theme_type_variation = role
+	if open and not _palette_name.has_focus():
+		_palette_name.text = str(PartShelf.palette(_palette_open).get("name", ""))
+
+
+## Every palette as a tile, or the one open's parts and sub-assemblies,
+## narrowed by [param query].
+func _show_palettes(query: String) -> void:
+	_palette_seen = PartShelf.palettes_revision
+	var open: Dictionary = PartShelf.palette(_palette_open) if not _palette_open.is_empty() else {}
+	if open.is_empty():
+		_palette_open = ""
+	_show_palette_line()
+	var needles: PackedStringArray = PartLibrary.in_ldraw_words(query).split(" ", false)
+	var lower: String = query.strip_edges().to_lower()
+	_found = []
+	_folds.clear()
+	_items.clear()
+	if open.is_empty():
+		for one: Dictionary in PartShelf.palettes():
+			if needles.is_empty() or _palette_answers(one, lower, needles):
+				var entries: Array = one["entries"]
+				if not entries.is_empty() and (entries[0] as Dictionary).has("ldraw"):
+					_offer_assembly(entries[0])
+				_items.append([null, 0, 0, {}, "", {"palette": str(one["id"]), "one": one}])
+	else:
+		for entry: Dictionary in open["entries"]:
+			var entry_id: String = str(entry["id"])
+			if entry.has("ldraw"):
+				if needles.is_empty() or str(entry["name"]).to_lower().contains(lower):
+					_offer_assembly(entry)
+					_items.append([null, 0, 0, {}, "", {"entry": entry_id, "assembly": entry}])
+				continue
+			var info: PartLibrary.PartInfo = _entry_part(entry)
+			if info == null or not needles.is_empty() \
+					and PartLibrary.matched(info, needles) == PartLibrary.NOT_MATCHED:
+				continue
+			_items.append([info, 0, 0, {}, "%s/%d" % [info.id, int(entry["colour"])], {"entry": entry_id}])
+	_grid.show_items(_items, true)
+	_answered()
+
+
+## An entry's part as this build has it, or null: a part made on another
+## computer, or a build older than the part, has none.
+func _entry_part(entry: Dictionary) -> PartLibrary.PartInfo:
+	var info: PartLibrary.PartInfo = library.parts.get(library.resolve(str(entry["part"])))
+	return info if info != null and info.reachable else null
+
+
+## Whether a palette's name, or anything in it, answers what is typed.
+func _palette_answers(one: Dictionary, lower: String, needles: PackedStringArray) -> bool:
+	if str(one["name"]).to_lower().contains(lower):
+		return true
+	for entry: Dictionary in one["entries"]:
+		if entry.has("ldraw"):
+			if str(entry["name"]).to_lower().contains(lower):
+				return true
+			continue
+		var info: PartLibrary.PartInfo = _entry_part(entry)
+		if info != null and PartLibrary.matched(info, needles) != PartLibrary.NOT_MATCHED:
+			return true
+	return false
+
+
+## What a sub-assembly's picture is asked for by: its lines' own, so one kept
+## twice is drawn once (the bin's key, PartsBin._assembly_picture).
+static func assembly_key(entry: Dictionary) -> String:
+	return "palette:" + str(entry["ldraw"]).md5_text()
+
+
+## The sub-model mark at a tile's corner, at [param of]'s density.
+static func assembly_mark(of: Control) -> Texture2D:
+	return Icons.icon_for(SUBMODEL_MARK, 14.0, Icons.density(of)) if ResourceLoader.exists(SUBMODEL_MARK) \
+		else null
+
+
+## A sub-assembly's picture offered to the pictures, drawn whole from its
+## lines once its parts are here.
+func _offer_assembly(entry: Dictionary) -> void:
+	var key: String = assembly_key(entry)
+	if thumbnails == null or _offered.has(key):
+		return
+	_offered[key] = true
+	var ids := PackedStringArray()
+	for item: Dictionary in Carry.from_kept(entry, library):
+		if not ids.has(str(item["part"])):
+			ids.append(str(item["part"]))
+	var lines: Dictionary = entry.duplicate()
+	thumbnails.offer_group(key, ids, func(_colour: int) -> Array: return Carry.from_kept(lines, library))
+
+
+## The palette open's entry with [param entry_id], or none.
+func _palette_entry(entry_id: String) -> Dictionary:
+	for entry: Dictionary in PartShelf.palette(_palette_open).get("entries", []):
+		if str(entry["id"]) == entry_id:
+			return entry
+	return {}
+
+
+## The entry a palette's tile is, chosen: what Take out acts on, lit.
+func _chose_entry(kept: Dictionary) -> void:
+	if kept.has("entry") and _place == PALETTES:
+		_palette_chosen = str(kept["entry"])
+		_grid.light()
+
+
+## The entry chosen last in the palette open, or "".
+func palette_chosen() -> String:
+	return _palette_chosen if _place == PALETTES and not _palette_open.is_empty() else ""
+
+
+## The palette open, by its id, or "" (for a check).
+func palette_open() -> String:
+	return _palette_open
+
+
+## A palette's tile or its sub-assembly's chosen: the palette opened, or the
+## sub-assembly held whole.
+func _take_kept(kept: Dictionary, by_keyboard: bool) -> void:
+	if kept.has("one"):
+		open_palette(str(kept["palette"]))
+		if by_keyboard:
+			_grid.focus_cursor(0)
+	elif kept.has("assembly"):
+		_take_assembly(str(kept["entry"]), by_keyboard)
+
+
+## A palette opened, or with "" every palette listed.
+func open_palette(id: String) -> void:
+	if _place != PALETTES:
+		show_place(PALETTES)
+	_palette_open = id
+	_palette_chosen = ""
+	_show_palette_line()
+	_asked_at = Time.get_ticks_usec()
+	_relist()
+
+
+## A new palette, opened, its name chosen to be typed over.
+func new_palette() -> void:
+	# In the reader's language: once made, the name is the person's.
+	var id: String = PartShelf.make_palette(tr("Palette"))
+	open_palette(id)
+	_palette_name.grab_focus()
+	_palette_name.select_all()
+
+
+func _rename_palette() -> void:
+	if _palette_open.is_empty():
+		return
+	var was: String = str(PartShelf.palette(_palette_open).get("name", ""))
+	if _palette_name.text.strip_edges().is_empty():
+		_palette_name.text = was
+		return
+	if PartShelf.rename_palette(_palette_open, _palette_name.text):
+		_tell("Palette renamed “%s”" % str(PartShelf.palette(_palette_open)["name"]))
+		_relist()
+
+
+## A sub-assembly held whole once its parts' shapes are here (fetched first
+## on the web), put down as an assembly of its own name, a number after it
+## where the model has one so called.
+func _take_assembly(entry_id: String, by_keyboard: bool) -> void:
+	var entry: Dictionary = _palette_entry(entry_id)
+	_palette_chosen = entry_id
+	_grid.light()
+	if entry.is_empty():
+		return
+	var called: String = str(entry["name"])
+	var ids := PackedStringArray()
+	for item: Dictionary in Carry.from_kept(entry, library):
+		if not ids.has(str(item["part"])):
+			ids.append(str(item["part"]))
+	_say(tr("Getting the parts of %s…") % called)
+	for id: String in ids:
+		if not library.is_resident(id) and library.mesh_for(id) == null:
+			library.request_mesh(id, true)
+	for id: String in ids:
+		if not await _part_here(id):
+			_say("“%s” could not be had: its parts did not load" % called)
+			return
+	# Read again now every shape is here: its frame is worked out from them.
+	var parts: Array = Carry.from_kept(entry, library)
+	if parts.is_empty():
+		_say("“%s” could not be had: its parts did not load" % called)
+		return
+	var group: String = PartsBin.unused_assembly(builder, called)
+	for item: Dictionary in parts:
+		item["group"] = group
+		item["unit"] = ""
+	construction_chosen.emit(parts, called)
+	_say(tr("Holding %s, %d parts: click where it goes") % [called, parts.size()])
+	if by_keyboard:
+		var focused: Control = get_viewport().gui_get_focus_owner()
+		if focused != null:
+			focused.release_focus()
+		chose_by_keyboard.emit()
+
+
+## The part in hand: [part, colour], or none.
+func _held_pair() -> Array:
+	var part: String = builder.held_part if builder != null else _lit
+	return [] if part.is_empty() else [part, held_colour()]
+
+
+## The bricks selected in the model, its own parts (not its floor).
+func _selected_bricks() -> Array[BrickWorld.Brick]:
+	var out: Array[BrickWorld.Brick] = []
+	if builder == null or builder.world == null:
+		return out
+	for brick_id: Variant in builder.selection.keys():
+		var brick: BrickWorld.Brick = builder.world.get_brick(int(brick_id))
+		if brick != null and not builder.scenery.has(brick.id):
+			out.append(brick)
+	return out
+
+
+## Add's rows greyed where they would keep nothing, each saying why.
+func _ready_palette_add() -> void:
+	var rows: PopupMenu = _palette_add.get_popup()
+	var none: bool = _selected_bricks().is_empty()
+	rows.set_item_disabled(rows.get_item_index(PALETTE_ADD_HELD), _held_pair().is_empty())
+	rows.set_item_tooltip(rows.get_item_index(PALETTE_ADD_HELD),
+		tr("Take a part in hand first") if _held_pair().is_empty() else "")
+	for id: int in [PALETTE_ADD_PARTS, PALETTE_ADD_ASSEMBLY]:
+		rows.set_item_disabled(rows.get_item_index(id), none)
+		rows.set_item_tooltip(rows.get_item_index(id), tr("Select parts in the model first") if none else "")
+
+
+## Add's row [param id] done for the palette open.
+func palette_add(id: int) -> void:
+	if _palette_open.is_empty():
+		return
+	var palette_id: String = _palette_open
+	var called: String = str(PartShelf.palette(palette_id).get("name", ""))
+	match id:
+		PALETTE_ADD_HELD:
+			var pair: Array = _held_pair()
+			if pair.is_empty():
+				_tell("Take a part in hand first")
+				return
+			var added: int = PartShelf.keep_parts(palette_id, [pair])
+			var info: PartLibrary.PartInfo = library.parts.get(str(pair[0]))
+			var what: String = PartsBin.said_name(info) if info != null else str(pair[0])
+			_tell(("Kept %s in “%s”" if added > 0 else "%s is in “%s” already") % [what, called])
+		PALETTE_ADD_PARTS:
+			var pairs: Array = []
+			for brick: BrickWorld.Brick in _selected_bricks():
+				pairs.append([brick.part_id, brick.color_code])
+			if pairs.is_empty():
+				_tell("Select parts in the model first")
+				return
+			var added: int = PartShelf.keep_parts(palette_id, pairs)
+			_tell("Kept %s in “%s”, each in its colour" % [Counted.of(added, "part"), called] if added > 0
+				else "Every part selected is in “%s” already" % called)
+		PALETTE_ADD_ASSEMBLY:
+			var bricks: Array[BrickWorld.Brick] = _selected_bricks()
+			if bricks.is_empty():
+				_tell("Select parts in the model first")
+				return
+			var ids: Array = bricks.map(func(brick: BrickWorld.Brick) -> int: return brick.id)
+			# As built: a section broken out is kept as it goes in the model.
+			var held: Array = Carry.gather(builder.world, library, ids, false, true)
+			if held.is_empty():
+				return
+			var ldraw: String = Carry.as_ldraw(held)
+			# Too many to read back is said now, not when it is put down.
+			if PartShelf.too_big(ldraw):
+				_tell("%s are more than a sub-assembly can keep: keep part of it" % Counted.of(held.size(), "part"))
+				return
+			var made: String = Carry.made_text(held, library)
+			var named: String = await _ask_palette_name("Keep as a sub-assembly", "Keep",
+				PartsBin.assembly_named(bricks), palette_id)
+			if named.is_empty() or PartShelf.keep_assembly(palette_id, named, ldraw, held.size(), made).is_empty():
+				return
+			var said: String = PartShelf.clean_name(named)
+			_tell("Kept the sub-assembly “%s”, %s, in “%s”" % [said if not said.is_empty() else "Sub-assembly",
+				Counted.of(held.size(), "part"), called])
+	_relist()
+
+
+## More's rows greyed where they would do nothing.
+func _ready_palette_more() -> void:
+	var rows: PopupMenu = _palette_more.get_popup()
+	var chosen: Dictionary = _palette_entry(_palette_chosen)
+	rows.set_item_disabled(rows.get_item_index(PALETTE_TAKE_OUT), chosen.is_empty())
+	rows.set_item_tooltip(rows.get_item_index(PALETTE_TAKE_OUT),
+		tr("Choose a part or a sub-assembly in the palette first") if chosen.is_empty() else "")
+	rows.set_item_disabled(rows.get_item_index(PALETTE_RENAME_ENTRY), not chosen.has("ldraw"))
+	rows.set_item_tooltip(rows.get_item_index(PALETTE_RENAME_ENTRY),
+		"" if chosen.has("ldraw") else tr("Choose a sub-assembly in the palette first"))
+
+
+func _on_palette_more(id: int) -> void:
+	if _palette_open.is_empty():
+		return
+	var palette_id: String = _palette_open
+	var one: Dictionary = PartShelf.palette(palette_id)
+	match id:
+		PALETTE_TAKE_OUT:
+			take_out_chosen()
+		PALETTE_RENAME_ENTRY:
+			var chosen: Dictionary = _palette_entry(_palette_chosen)
+			if not chosen.has("ldraw"):
+				return
+			var entry_id: String = str(chosen["id"])
+			var named: String = await _ask_palette_name("Rename the sub-assembly", "Rename", str(chosen["name"]),
+				palette_id, entry_id)
+			if not named.is_empty() and PartShelf.rename_entry(palette_id, entry_id, named):
+				_relist()
+		PALETTE_DELETE:
+			if await _ask_palette("Delete this palette?",
+					"“%s” and the %s in it go. Models built with them keep their parts." % [str(one["name"]),
+					PartsBin.palette_counts(one)], "Delete"):
+				PartShelf.delete_palette(palette_id)
+				_tell("Deleted the palette “%s”" % str(one["name"]))
+				open_palette("")
+
+
+## The entry chosen taken out of the palette open: a part at once, a
+## sub-assembly (kept nowhere else) asked first. [param by_keys]: the keys
+## stay on the tile that took its place.
+func take_out_chosen(by_keys: bool = false) -> void:
+	var palette_id: String = _palette_open
+	var one: Dictionary = PartShelf.palette(palette_id)
+	var chosen: Dictionary = _palette_entry(_palette_chosen)
+	if chosen.is_empty():
+		_tell("Choose a part or a sub-assembly in the palette first")
+		return
+	var entry_id: String = str(chosen["id"])
+	if chosen.has("ldraw") and not await _ask_palette("Take the sub-assembly out?",
+			"“%s” goes from “%s”. Models built with it keep their parts." % [str(chosen["name"]), str(one["name"])],
+			"Take out"):
+		return
+	if PartShelf.take_out(palette_id, entry_id):
+		_palette_chosen = ""
+		_tell("Took it out of “%s”" % str(one["name"]))
+	var at: int = _grid.cursor
+	_relist()
+	if by_keys and at >= 0 and not _items.is_empty() and is_inside_tree():
+		_grid.focus_cursor(mini(at, _items.size() - 1))
+
+
+## A sub-assembly's name asked (the app's one name question, NameQuestion),
+## [param given] first; another of the palette's sub-assemblies' names said
+## taken as it is typed, [param own_entry] (one being renamed) keeping its
+## own. "" when it is not given.
+func _ask_palette_name(title: String, ok: String, given: String, palette_id: String,
+		own_entry: String = "") -> String:
+	if _palette_asker != null:
+		return ""
+	var asking := NameQuestion.new()
+	for entry: Dictionary in PartShelf.palette(palette_id).get("entries", []):
+		if entry.has("ldraw") and str(entry["id"]) != own_entry:
+			asking.names.append(str(entry["name"]))
+	asking.taken_words = "A sub-assembly in this palette is called “%s” already."
+	asking.refuse = func(name: String) -> String:
+		return (tr("A name is %d letters at most.") % PartShelf.NAME_MOST) \
+			if name.length() > PartShelf.NAME_MOST else ""
+	_palette_asker = asking
+	var named: String = await asking.ask(self, title, "Its name in the palette", given, ok)
+	if _palette_asker == asking:
+		_palette_asker = null
+	return named
+
+
+## A question that cannot be taken back (Delete, Take out): the danger role,
+## the keys on Cancel. True when [param ok] is chosen.
+func _ask_palette(title: String, words: String, ok: String) -> bool:
+	if _palette_asking != null:
+		return false
+	var asked: BwDialog = BwDialog.create(self, title, words, ok, "Cancel")
+	asked.danger = true
+	_palette_asking = asked
+	var said: BwDialog.Result = await asked.ask()
+	if _palette_asking == asked:
+		_palette_asking = null
+	return said == BwDialog.Result.PRIMARY
+
+
+## What was done, on the window's status bar (EditVerbs.say), else the line.
+func _tell(words: String) -> void:
+	if verbs != null and verbs.say.is_valid():
+		verbs.say.call(words)
+	else:
+		_say(words)
+
+
+## Each frame Palettes shows: a change made here or by a session listed, and
+## about once a second another window's change read from the file.
+func _watch_palettes() -> void:
+	# Read (and an entry of this window's that an older copy lost written
+	# back) even while a name is typed; listed again once it is not.
+	var now: int = Time.get_ticks_msec()
+	if now - _palette_looked >= 1000:
+		_palette_looked = now
+		PartShelf.palettes_changed()
+	if PartShelf.palettes_revision != _palette_seen and not (_palette_name != null and _palette_name.has_focus()):
+		_relist()
+
+
+## The line under the chips while Palettes shows.
+func _say_palettes() -> void:
+	if _palette_open.is_empty():
+		var count: int = PartShelf.palettes().size()
+		if count == 0:
+			_say(tr("No palettes yet: New palette makes one, and Add fills it from the model"))
+		elif _items.is_empty():
+			_say(tr("No palette answers \"%s\"") % _query.strip_edges())
+		else:
+			_say("%s, for any model: choose one to open it" % Counted.of(count, "palette"))
+		return
+	var one: Dictionary = PartShelf.palette(_palette_open)
+	if (one.get("entries", []) as Array).is_empty():
+		_say(tr("Empty: select parts in the model, or take a part, then Add"))
+		return
+	# What it holds, as its tile says it; what a click does on hover (a
+	# narrow column cut the whole sentence).
+	_say(PartsBin.palette_counts(one), "%s\n%s" % [
+		tr("%s: a part is taken in hand in its colour, a sub-assembly held whole") % PartsBin.palette_counts(one),
+		tr("Right-click a part to keep it in Favourites too")])
+
+
+## A palette act by its command (Shell, Find a command): "palettes" shows
+## them, "new_palette" makes one, "palette_keep" keeps the parts selected in
+## the palette open (in a new one where none is), each in its colour,
+## "palette_take_out" takes the chosen out.
+func palettes_act(act: String) -> bool:
+	match act:
+		"palettes":
+			show_place(PALETTES)
+		"new_palette":
+			show_place(PALETTES)
+			new_palette()
+		"palette_keep":
+			if _selected_bricks().is_empty():
+				return false
+			if _place != PALETTES or _palette_open.is_empty() or PartShelf.palette(_palette_open).is_empty():
+				show_place(PALETTES)
+				new_palette()
+			palette_add(PALETTE_ADD_PARTS)
+		"palette_take_out":
+			if palette_chosen().is_empty():
+				return false
+			take_out_chosen()
+		_:
+			return false
+	return true
+
+
+## The palettes' controls by name, for a check: the old bin's names.
+func _palette_controls() -> Dictionary:
+	var out: Dictionary = {"palettes": _place_chips.get(PALETTES), "palette new": _palette_new,
+		"palette back": _palette_back, "palette name": _palette_name, "palette add": _palette_add,
+		"palette more": _palette_more}
+	if _palette_asker != null and _palette_asker.field != null:
+		out["name field"] = _palette_asker.field.text_box()
+		out["name ok"] = _palette_asker.dialog.primary_button()
+	if _palette_asking != null:
+		out["ask ok"] = _palette_asking.primary_button()
+	return out
 
 
 # ================================================================ the grid
@@ -2995,6 +3673,10 @@ class Cell extends Button:
 	var info: PartLibrary.PartInfo = null
 	## A construction's (Techniques), where [member info] is null.
 	var technique: Dictionary = {}
+	## The person's own (Palettes): {"entry": id} on a palette's part,
+	## {"entry": id, "assembly": entry} on its sub-assembly, {"palette": id,
+	## "one": palette} on a palette's own tile; empty on any other.
+	var kept: Dictionary = {}
 	## A set's part in its colour ("3001/4"), building from a set; "" else.
 	var key: String = ""
 	var index: int = -1
@@ -3196,9 +3878,15 @@ class Cell extends Button:
 		depth = int(item[2])
 		technique = item[3] if item.size() > 3 else {}
 		key = str(item[4]) if item.size() > 4 else ""
+		kept = item[5] if item.size() > 5 else {}
 		tile.modulate = Color.WHITE
 		if info == null:
-			_bind_technique(colour, thumbs)
+			if kept.has("assembly"):
+				_bind_assembly(thumbs)
+			elif kept.has("one"):
+				_bind_palette(thumbs)
+			else:
+				_bind_technique(colour, thumbs)
 			return
 		if not key.is_empty():
 			colour = Collection.colour_of(key)
@@ -3276,6 +3964,63 @@ class Cell extends Button:
 		accessibility_name = said
 		accessibility_description = "%s. %s" % [techniques.reason(technique), tr_n("%d part", "%d parts", count) % count]
 
+	## A palette's sub-assembly: drawn whole from its lines, its name, how
+	## many parts, and the mark the model tree gives a sub-assembly where a
+	## part's star would be.
+	func _bind_assembly(thumbs: PartThumbnails) -> void:
+		var entry: Dictionary = kept["assembly"]
+		var called: String = str(entry["name"])
+		var count: int = int(entry.get("count", 0))
+		name_label.text = called
+		number_label.text = tr_n("%d part", "%d parts", count) % count
+		badge.visible = false
+		star.texture = PartsDock.assembly_mark(self)
+		_show_kept_picture(entry, thumbs)
+		tooltip_text = "“%s”: a sub-assembly of %s\nChoose it to hold it whole: a click puts it down" % [
+			called, Counted.of(count, "part")]
+		accessibility_name = "%s, a sub-assembly of %s" % [called, Counted.of(count, "part")]
+		accessibility_description = ""
+
+	## A palette's own tile: its first entry's picture, its name and what it
+	## holds; a click opens it.
+	func _bind_palette(thumbs: PartThumbnails) -> void:
+		var one: Dictionary = kept["one"]
+		var called: String = str(one["name"])
+		name_label.text = called
+		number_label.text = PartsBin.palette_counts(one)
+		badge.visible = false
+		star.texture = null
+		var entries: Array = one.get("entries", [])
+		_show_kept_picture(entries.front() if not entries.is_empty() else {}, thumbs)
+		tooltip_text = "“%s”: %s\nChoose it to open it" % [called, PartsBin.palette_counts(one)]
+		accessibility_name = called
+		accessibility_description = PartsBin.palette_counts(one)
+
+	## The picture of a palette's entry: a part in its colour, a sub-assembly
+	## whole (offered to the pictures by the dock as it was listed), or none.
+	func _show_kept_picture(entry: Dictionary, thumbs: PartThumbnails) -> void:
+		tile.sketch = null
+		if entry.has("ldraw"):
+			var whole: String = PartsDock.assembly_key(entry)
+			tile.show_part(whole, PartsDock.ASSEMBLY_COLOUR, false, true)
+			var drawn: ImageTexture = thumbs.peek(whole, PartsDock.ASSEMBLY_COLOUR) if thumbs != null else null
+			if drawn != null:
+				tile.show_picture(drawn, false)
+			return
+		var library: PartLibrary = thumbs.library if thumbs != null else null
+		var part: PartLibrary.PartInfo = library.parts.get(library.resolve(str(entry.get("part", "")))) \
+			if library != null and entry.has("part") else null
+		if part == null:
+			tile.show_part("", 0, false, true)
+			return
+		var colour: int = part.fixed_colour if part.fixed_colour >= 0 else int(entry.get("colour", 16))
+		tile.show_part(part.id, colour, part.decor() != 0, true)
+		var ready: ImageTexture = thumbs.peek(part.id, colour, part.decor() != 0)
+		if ready != null:
+			tile.show_picture(ready, false)
+		else:
+			ThumbTile.sketch_for(tile, thumbs)
+
 
 ## The tiles in sight and a row more, made once and bound again as the list
 ## scrolls: a list of 28,000 parts is a screenful of controls. Its own
@@ -3329,7 +4074,7 @@ class Grid extends Control:
 			return
 		var bar_w: float = _bar.get_combined_minimum_size().x
 		var room: float = maxf(size.x - bar_w - 2.0, 40.0)
-		if dock.as_list:
+		if dock.in_rows():
 			columns = 1
 			cell = Vector2(room, PartsDock.ROW_FINGER if dock.by_finger else PartsDock.ROW_TALL)
 		else:
@@ -3409,13 +4154,15 @@ class Grid extends Control:
 				one = free.pop_back()
 				one.depth = int(_items[at][2])
 				one.short_words = dock.short_tiles()
-				one.lay(cell, dock.as_list)
+				one.lay(cell, dock.in_rows())
 				one.bind(_items[at], at, colour, dock.thumbnails, _star)
-				if not one.key.is_empty():
+				# A set's tile counts what is left; a palette's part in its
+				# colour, keyed alike, counts nothing.
+				if not one.key.is_empty() and one.kept.is_empty():
 					one.show_left(dock.set_left(one.key))
-			elif one.size != cell or one.listed != dock.as_list or one.short_words != dock.short_tiles():
+			elif one.size != cell or one.listed != dock.in_rows() or one.short_words != dock.short_tiles():
 				one.short_words = dock.short_tiles()
-				one.lay(cell, dock.as_list)
+				one.lay(cell, dock.in_rows())
 			var column: int = at % columns
 			var row: int = at / columns
 			one.position = Vector2(column * (cell.x + PartsDock.GAP), row * row_tall - scroll)
@@ -3467,11 +4214,17 @@ class Grid extends Control:
 		_watched = []
 		_place_cells()
 
-	## The tile of the part in hand lit, and no other.
+	## The tile of the part in hand lit, and no other; in a palette open, the
+	## entry chosen last (what Take out acts on), as one part can be there in
+	## several colours.
 	func light() -> void:
 		var held: String = dock.builder.held_part if dock.builder != null else dock._lit
+		var chosen: String = dock.palette_chosen()
 		for one: Cell in _pool:
-			one.set_pressed_no_signal(one.visible and one.info != null and one.info.id == held)
+			var lit: bool = one.info != null and one.info.id == held
+			if one.kept.has("entry"):
+				lit = str(one.kept["entry"]) == chosen
+			one.set_pressed_no_signal(one.visible and lit)
 			one.badge.set_pressed_no_signal(one.info != null and dock._open.has(one.info.id))
 
 	func mark_favourites() -> void:
@@ -3482,7 +4235,7 @@ class Grid extends Control:
 	func visible_cells() -> Array[Cell]:
 		var out: Array[Cell] = []
 		for one: Cell in _pool:
-			if one.visible and (one.info != null or not one.technique.is_empty()):
+			if one.visible and (one.info != null or not one.technique.is_empty() or not one.kept.is_empty()):
 				out.append(one)
 		out.sort_custom(func(a: Cell, b: Cell) -> bool: return a.index < b.index)
 		return out

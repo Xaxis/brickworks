@@ -191,6 +191,12 @@ const WINDOW_ONLY: Dictionary = {
 	"tip_held": "the part in the person's hand; a session gives rot= and face=",
 	"find_colour": "a field the person types a colour's name into, for their next part; a session gives the LDraw colour code (edit_model's color and recolor)",
 	"search_parts": "a field the person types a part's name into, for their next part; a session searches the catalogue with its own search_parts tool",
+	# The person's own palettes shown and filled in the parts browser
+	# (palettes): a session reads and changes the same file with its own
+	# palettes and edit_palette tools.
+	"palettes": "shows the person's own palettes in the parts browser; a session reads them with its own palettes tool",
+	"new_palette": "a palette made and named by the person in the parts browser; a session makes one with edit_palette",
+	"palette_keep": "the person's selection kept in their palette open; a session keeps parts with edit_palette's bricks=",
 	"reseat": "squares up parts a file left between studs; a session's parts are on the lattice already",
 	"settings": "the person's preferences, whether the assistant is in the window among them: theirs to choose, and with it off the connector is off, so no session is there to ask",
 	# buildsound: what building sounds and feels like in the person's hand.

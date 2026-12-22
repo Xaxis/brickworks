@@ -298,7 +298,9 @@ const SUBMENUS: Dictionary = {
 	# The sets a person owns, and the model against them; and what buying the
 	# rest costs (buyparts): Make it cheaper and the keys that price it, which
 	# no menu reached, so "shops" found three stickers (uxaudit8 #5).
-	"collection": ["collection", "collection_build", "collection_need", "-", "make_cheaper", "shop_settings"],
+	# And the person's own parts palettes, kept for every model (palettes).
+	"collection": ["collection", "collection_build", "collection_need", "-", "make_cheaper", "shop_settings",
+		"-", "palettes", "new_palette", "palette_keep"],
 	# A sub-assembly: made, gone into, named, ungrouped.
 	"assembly": ["make_submodel", "enter_assembly", "leave_assembly", "rename_assembly",
 		"make_unique", "-", "leave_submodel"],
