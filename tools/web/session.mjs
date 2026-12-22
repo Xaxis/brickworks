@@ -275,6 +275,38 @@ export async function deleteAccount(email) {
   return user ? removed(p, user) : false;
 }
 
+/// A run's throwaway accounts all gone, whatever the order they were named
+/// in: the addresses still there after it, for the run to say (and as its
+/// .retried, those refused at first).
+///
+/// One account's delete can wait on another's. Until supabase/
+/// talk_reports_gone.sql is applied, a Talk report's reporter cannot be
+/// deleted while the post they reported stands (talk_reports' check refuses
+/// the reporter set to null), so talk_flow's Ann, who reports Bea's reply,
+/// was refused first and stayed with her thread and model: 35 runs' Anns
+/// filled the checks' pool's Latest until the house's threads were on its
+/// page 2 (rel-m522). So a refused account is asked again once the others
+/// are gone, which takes what held it.
+export async function deleteAccounts(emails) {
+  const p = project();
+  if (!p) return [];
+  let left = [...new Set(emails.filter((email) => email && email !== TEST_EMAIL).map((email) => email.toLowerCase()))];
+  const retried = [];
+  for (let round = 0; round < 3 && left.length; round++) {
+    const all = await users(p).catch(() => null);
+    if (!all) continue;
+    const byEmail = new Map(all.map((u) => [(u.email || "").toLowerCase(), u]));
+    const refused = [];
+    for (const email of left) {
+      const user = byEmail.get(email);
+      if (user && !(await removed(p, user))) refused.push(email);
+    }
+    if (round === 0) retried.push(...refused);
+    left = refused;
+  }
+  return Object.assign(left, { retried });
+}
+
 async function removed(p, user) {
   const gone = await fetch(`${p.url}/auth/v1/admin/users/${user.id}`, {
     method: "DELETE",

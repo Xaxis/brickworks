@@ -263,6 +263,21 @@ const stoodIn = process.argv.includes("--trust-stand-in");
 if (stoodIn) standIn();
 const waysStoodIn = process.argv.includes("--ways-stand-in") ? await import("./ways_stand_in.mjs") : null;
 if (waysStoodIn) waysStoodIn.standInWays();
+// A page drawn in one read (supabase/page_draws.sql: page_model,
+// page_talk_thread, page_talk_list, page_profile, page_list) asks the
+// project's own function, which reads the project's tables, never what is
+// held here: with talk held, /talk listed the project's checks' pool and a
+// thread page drew the project's thread of the held one's number (reds8,
+// 12-22: "her post, drawn as hers" never came). While anything is held they
+// answer 404 here, as before the file was applied (api/_db.js drawReads),
+// so each page is drawn by its own reads, which reach what is held.
+if (holding.length || stoodIn || waysStoodIn) {
+  const beyond = globalThis.fetch;
+  const DRAW = /\/rest\/v1\/rpc\/page_(?:model|talk_thread|talk_list|profile|list)$/;
+  globalThis.fetch = (url, init) => (DRAW.test(String(url).split("?")[0])
+    ? Promise.resolve(new Response(JSON.stringify({ message: "held here: drawn by its own reads" }), { status: 404, headers: { "content-type": "application/json" } }))
+    : beyond(url, init));
+}
 const ownerHere = (process.argv.find((a) => a.startsWith("--owner=")) || "").slice(8);
 if (ownerHere) process.env.MASTER_EMAIL = ownerHere;
 const routes = new Map();
