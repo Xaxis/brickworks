@@ -27269,7 +27269,7 @@ func _tools() -> Array:
 						"what to find; with like=, words that narrow its list (\"\" for all)"},
 					"limit": {"type": "integer"},
 					"like": {"type": "string", "description":
-						"a part number (\"3001\"): the parts like it, as the bin's Like this "
+						"a part number (\"3001\"): the parts like it, as the parts browser's Like this "
 						+ "lists them: five of its footprint and kind first (its prints among them), "
 						+ "then the rest of its footprint by use, nearby kinds among them (a 2 x 4 "
 						+ "brick's plate and tile), then its kind in other sizes"},
