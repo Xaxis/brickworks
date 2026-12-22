@@ -1329,7 +1329,7 @@
       "id": "cli:a file's booklet runs nothing in a browser",
       "kind": "cli",
       "entry": "tools/web/booklet_safe_flow.mjs",
-      "reach": "node tools/web/booklet_safe_flow.mjs --url=http://127.0.0.1:PORT/index.html --out=DIR   (a local export served with --parts: a model whose page picture breaks out of its attribute opened, Instructions pressed; no flag set, the good picture shown, the policy first with script-src 'none', script put into the tab refused, Print prints)",
+      "reach": "node tools/web/booklet_safe_flow.mjs --url=http://127.0.0.1:PORT/index.html --out=DIR   (a local export served with --parts: a model whose page picture breaks out of its attribute opened, the tool bar's Booklet and its Print instructions\u2026 pressed (the old bar's Instructions where there is no Booklet); no flag set, the good picture shown, the policy first with script-src 'none', script put into the tab refused, Print prints)",
       "area": "view",
       "tests": []
     },
@@ -5989,6 +5989,14 @@
       "entry": "src/dev/steproom_probe.gd",
       "reach": "tools/probe.sh steproom_probe   (windowed, 390 x 844; PROBE_SIZE=820x1180 or 1280x800 too: 346-2 opened in Simple from a stand-in library, its step bar comes up and nothing of Fit, Save, Share, Undo, Redo, Turn, Copy, Delete and the bin moves, then or three steps on and back; the bar under the row and over none of the layer's buttons, the model's room under the bar; pictures in --pictures=DIR)",
       "area": "building",
+      "tests": []
+    },
+    {
+      "id": "cli:steps and the booklet pressed while a model's parts arrive",
+      "kind": "cli",
+      "entry": "tools/web/stepsload_flow.mjs",
+      "reach": "node tools/web/stepsload_flow.mjs --url=http://127.0.0.1:PORT/index.html --out=DIR [--sizes=1440,390] [--rounds=5] [--what=steps,booklet]   (a local export behind serve.py --parts assets/generated/parts --delay 2500: each round a new signed-out visitor opens the Ice Cream Cart from a file and, its first parts standing and the rest on their way, presses Steps or the Booklet (a desk's tool bar; a phone's More); the timeline comes up counting all 36 parts, the working bar having said \"Waiting for N parts\u2026\", the Booklet's panel beside it at a desk and More's Booklet rows on a phone)",
+      "area": "view",
       "tests": []
     },
     {

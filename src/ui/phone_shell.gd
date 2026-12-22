@@ -1334,8 +1334,9 @@ func _to_step(number: int, inside: int = 0) -> void:
 	var timeline: Node = app.get("_steps")
 	if timeline == null:
 		return
+	# Opened, or the timeline already on its way waited for (Main._open_steps).
 	if not timeline.visible:
-		await app.call("_toggle_steps")
+		await app.call("_open_steps")
 	timeline.call("show_step", number, inside)
 
 
