@@ -2390,8 +2390,10 @@ func keep_by_name(name: String, was: String = ModelStore.UNTITLED) -> bool:
 		return false
 	var s: ModelStore = store
 	var model: int = s.model_now()
-	_call_model(s, name)
+	# The name given as the studio's own keeping too: no change of the model
+	# (ModelStore.touch), so nothing drawn of it meanwhile stops.
 	s.keeping_by_name = true
+	_call_model(s, name)
 	var saved: bool = await _on_save(model)
 	s.keeping_by_name = false
 	return saved
