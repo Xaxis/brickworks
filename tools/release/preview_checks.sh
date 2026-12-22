@@ -1195,10 +1195,10 @@ ORDER="art io steps floor outline knowledge arrival idle cursor share_flow bookl
 NAMES="${*:-$ORDER}"
 # The checks that write the live database, which every preview and the
 # relay share with production: each flow that makes a throwaway account and
-# deletes it after (session.mjs's deleteAccount, or the admin API's users).
-# Each takes a slot of the live database's lock (live_db_lib.sh), a release
-# first, LIVE_DB_SLOTS (3) at once across the machine.
-live() { grep -qE 'deleteAccount\(|auth/v1/admin/users' "${CMD[$1]%% *}" 2>/dev/null; }
+# deletes it after (session.mjs's deleteAccount or deleteAccounts, or the
+# admin API's users). Each takes a slot of the live database's lock
+# (live_db_lib.sh), a release first, LIVE_DB_SLOTS (3) at once across the machine.
+live() { grep -qE 'deleteAccounts?\(|auth/v1/admin/users' "${CMD[$1]%% *}" 2>/dev/null; }
 . "$RELEASE_HERE/live_db_lib.sh"
 # Those that hold all of it, as each reads what any run's accounts change
 # (trainspeed, 2026-11-03):
