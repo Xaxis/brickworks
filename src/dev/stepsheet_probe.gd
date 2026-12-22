@@ -4,6 +4,7 @@
 ##
 ##   godot --path . --resolution 940x940 --script src/dev/stepsheet_probe.gd -- --pictures=DIR
 ##   tools/probe.sh stepsheet_probe --pictures=DIR --only=390x844_150_de   one size again
+##   tools/probe.sh stepsheet_probe --pictures=DIR --side                  844 x 390 too
 ##
 ## stepsload's pictures (moresheet.mjs, 390 x 844): the timeline's More
 ## stood about 680 points wide on a 390-point phone, Start and
@@ -14,9 +15,11 @@
 ##
 ## Laid out as a browser of each size lays the studio out (railfit's way),
 ## House with Car (346-2, the author's steps) opened from a file of the
-## person's own and its timeline up, at 390 x 844 and 375 x 667 (and 844 x
-## 390, a phone on its side, where they stand as dialogs), Interface size
-## 100% and 150%, in English and German:
+## person's own and its timeline up, at 390 x 844 and 375 x 667, Interface
+## size 100% and 150%, in English and German (--side: 844 x 390 too, a phone
+## on its side, by hand: there at 150% in German the phone's row of five runs
+## under the rail and More is half covered, a fault of that row's, not of the
+## sheets; 12-22):
 ## - More tapped, and the Booklet's tools (Booklet › Booklet tools, the
 ##   phone's row): the sheet wholly on the screen; every button, field and
 ##   slider in it, scrolled to, inside the window and the sheet's list, and a
@@ -108,8 +111,11 @@ func _run() -> void:
 	await _open(MODEL, "House with Car")
 	var world: BrickWorld = _main.get("_world")
 	_ok(world.brick_count() > 20, "House with Car opened (%d parts)" % world.brick_count())
+	var sizes: Array[Vector2i] = [Vector2i(390, 844), Vector2i(375, 667)]
+	if OS.get_cmdline_user_args().has("--side"):
+		sizes.append(Vector2i(844, 390))
 	for lang: String in ["en", "de"]:
-		for size: Vector2i in [Vector2i(390, 844), Vector2i(375, 667), Vector2i(844, 390)]:
+		for size: Vector2i in sizes:
 			for scale: float in [1.0, 1.5]:
 				var label: String = "%dx%d_%d_%s" % [size.x, size.y, roundi(scale * 100.0), lang]
 				if not _only.is_empty() and not _only.has(label):

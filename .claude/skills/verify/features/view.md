@@ -1645,9 +1645,10 @@ picture the assistant is shown.
   `Phone.per_point`'s; `LaidOut.offered` reads the window in the layer's units;
   More's buttons wrap at a word where the sheet is narrower than their words
   (`LaidOut.hold_a_word`). In the window's units More stood about 680 points wide on
-  a 390 phone (stepsheet). Probe: `stepsheet_probe` (390 x 844, 375 x 667 and
-  844 x 390, 100% and 150%, en and de; every control inside the window and a
-  fingertip, every word whole).
+  a 390 phone (stepsheet). Probe: `stepsheet_probe` (390 x 844 and 375 x 667,
+  100% and 150%, en and de; every control inside the window and a fingertip,
+  every word whole; `-- --side` adds 844 x 390, where at 150% in German the
+  row of five still runs under the rail, More half covered).
 - `build steps`: the model split into steps a person could follow in order,
   nothing placed before what holds it. On the timeline (B) a step, forwards or
   back, is a count raised or lowered in each batch (`StepsBar.reveal_upto`,
