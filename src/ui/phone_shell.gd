@@ -496,6 +496,19 @@ func _build() -> void:
 	_mark.name = "phone_app_menu"
 	_mark.pressed.connect(_open_app_menu)
 	top_row.add_child(_mark)
+	# Its dot while a notice is unread, as the desk's bell has: the bell's list
+	# is Menu's Notices here (open_notices).
+	var dot := Control.new()
+	dot.name = "phone_menu_dot"
+	dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_pin(dot, 0.0, 0.0, 1.0, 1.0, Rect2())
+	dot.draw.connect(func() -> void:
+		if Notices.unread() > 0:
+			var at := Vector2(dot.size.x - p(9.0), p(8.0))
+			dot.draw_circle(at, p(5.5), BwTokens.colour("panel", BwTheme.dark))
+			dot.draw_circle(at, p(4.0), BwTokens.colour("accent", BwTheme.dark)))
+	_mark.add_child(dot)
+	Notices.board().changed.connect(dot.queue_redraw)
 	if _name.get_parent() != null:
 		_name.get_parent().remove_child(_name)
 	_name.custom_minimum_size = Vector2(p(WIDE_NAME if wide else NAME), p(Phone.TARGET))
@@ -1563,6 +1576,12 @@ func side_across() -> float:
 ## The app's own menu, dropped under the mark: the desktop's, so its rows,
 ## their state and what each runs are the desktop's (Shell.APP_MENU), and
 ## TouchSizing makes its rows a fingertip tall.
+## The bell's list where a phone has no bell: under Menu, by its row Notices
+## (Shell's "notices"), as the desk's opens under its bell.
+func open_notices() -> void:
+	Notices.open_list(_mark)
+
+
 func _open_app_menu() -> void:
 	var menu: PopupMenu = (app.get("_bar") as ModelBar).mark.get_popup()
 	var scale: Vector2 = _mark.get_global_transform_with_canvas().get_scale()

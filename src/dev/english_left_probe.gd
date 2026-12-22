@@ -453,19 +453,33 @@ func _notices() -> void:
 		bar.show_feed_count(3)
 	await _settle()
 	var bell: Control = _bar.get("bell") if _bar != null else null
+	var phone: Node = _main.get("_phone")
 	_tried += 1
-	if bell != null and bell.is_visible_in_tree() and not Notices.items().is_empty():
+	var listed: int = Notices.items().size()
+	if listed > 0 and bell != null and bell.is_visible_in_tree():
 		Notices.open_list(bell)
+	elif listed > 0 and phone != null:
+		# A phone's top bar has no bell: Menu, then its row Notices, as a
+		# finger opens them (polish7: no walk read a phone's list).
+		await _tap(phone.get("_mark") as Control)
 		await _settle()
+		var menu: PopupMenu = (_bar as ModelBar).mark.get_popup()
+		var id: int = (_shell.get("_ids") as Array).find("notices")
+		var row: int = menu.get_item_index(id) if id >= 0 and menu.visible else -1
+		_failed += 0 if row >= 0 else 1
+		print("  %s  a phone's Menu has Notices (%d notices)" % ["ok  " if row >= 0 else "FAIL", listed])
+		if row >= 0:
+			menu.id_pressed.emit(id)
+			menu.hide()
+	await _settle()
+	var shown: BwPopover = BwPopover.current()
+	if shown != null and shown.visible:
 		_opened += 1
-		await _picture("states", "notices", "The bell's list, %d notices" % Notices.items().size(),
-			BwPopover.current())
-		var popover: BwPopover = BwPopover.current()
-		if popover != null:
-			popover.close()
+		await _picture("states", "notices", "The bell's list, %d notices" % listed, shown)
+		shown.close()
 	else:
-		# A phone's bell is in its top bar's menu: the list read as it is.
-		print("  --   notices: the bell not in sight (%d notices)" % Notices.items().size())
+		_failed += 1
+		print("  FAIL notices: the list of %d notices not opened" % listed)
 	for item: Dictionary in Notices.items():
 		Notices.drop(str(item["id"]))
 	if bar != null:

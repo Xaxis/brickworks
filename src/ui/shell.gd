@@ -1188,6 +1188,15 @@ func _define() -> void:
 		"Empty the baseplate. Asks first: it cannot be undone")
 	_add("account", "Account…", 0, func() -> void: bar.account_wanted.emit(),
 		Callable(), "Who is signed in, and Sign out")
+	# The bell's list by its name. A phone's top bar has no bell, so a save
+	# failing or a model renamed elsewhere was said nowhere a phone could read
+	# it: Menu holds it there (app_rows), the list opening under Menu (polish7).
+	_add("notices", "Notices", 0, func() -> void:
+		var phone: Node = app.get("_phone") if app != null else null
+		if phone != null and phone.has_method("open_notices"):
+			phone.call("open_notices")
+		else:
+			bar.open_notices())
 	# What is being typed kept first: the working model written as the app
 	# goes has it (ModelBar.end_typing).
 	_add("quit", "Quit", CTRL | KEY_Q, func() -> void:
@@ -2388,8 +2397,10 @@ func app_rows() -> Array:
 	var out: Array = APP_MENU.duplicate()
 	out.insert(out.find("feedback") + 1, "settings")
 	# Save first (the lead, 12-06): a phone's bar has no tab with the unsaved
-	# dot that is the desk's Save, and More's Save was two taps down.
+	# dot that is the desk's Save, and More's Save was two taps down. Then
+	# the bell's list, which its bar has no bell for (polish7).
 	out.insert(0, "-")
+	out.insert(0, "notices")
 	out.insert(0, "save")
 	return out
 
