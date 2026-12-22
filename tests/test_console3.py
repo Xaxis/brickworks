@@ -252,6 +252,12 @@ def test_the_database_keeps_and_reads_as_the_console_needs() -> None:
     assert got["usage"]["database"] > 0 and got["usage"]["tables"]
     assert got["usage"]["buckets"] == [{"bytes": 3000, "files": 2, "bucket": "parts"},
                                        {"bytes": 500, "files": 2, "bucket": "shared-models"}]
+    # Counted at most every six hours (supabase/storage_usage.sql): every call
+    # scanned storage.objects, 2 s on the live database (dbload, 12-22).
+    assert got["usage"]["buckets_at"]
+    assert got["usage_kept"]["buckets"] == got["usage"]["buckets"]
+    assert got["usage_kept"]["buckets_at"] == got["usage"]["buckets_at"]
+    assert {"bytes": 70, "files": 1, "bucket": "avatars"} in got["usage_later"]["buckets"]
     # Signed out everywhere: ada's sessions, their refresh tokens and her Claude; bob's kept.
     assert got["signed_out"] == {"claudes": 1, "sessions": 2}
     assert got["left"] == {"ada_sessions": 0, "bob_sessions": 1, "refresh_tokens": 1, "ada_claudes": 0}
