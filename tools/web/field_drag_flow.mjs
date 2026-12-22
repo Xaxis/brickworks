@@ -388,7 +388,10 @@ for (const [width, height, size] of [[844, 390, "100%"], [390, 844, "150%"]]) {
     // Wholly in sight: none its list cuts ("seen" is what of a cut one shows).
     const badges = (told ? told.targets : []).filter((t) => isBadge(t) && !t.off && !t.seen
       && t.box[1] >= 0 && t.box[1] + t.box[3] <= foot).sort((a, b) => a.box[1] - b.box[1] || a.box[0] - b.box[0]);
-    return { foot, badges };
+    // And every badge the bin shows any of, cut or whole: where one went is
+    // read off its whole box, cut or not.
+    const all = (told ? told.targets : []).filter((t) => isBadge(t) && !t.off);
+    return { foot, badges, all };
   };
   const centre = (t) => ({ x: t.box[0] + t.box[2] / 2, y: t.box[1] + t.box[3] / 2 });
   let { foot, badges: shown } = await bin();
@@ -439,14 +442,19 @@ for (const [width, height, size] of [[844, 390, "100%"], [390, 844, "150%"]]) {
     const room = badge ? Math.floor(foot - (badge.box[1] + badge.box[3]) - 8) : 0;
     if (check(`the parts: "${text}" wholly above the bin's foot (${badge ? badge.box[1] + badge.box[3] : "?"} of ${Math.round(foot)})`,
       Boolean(badge) && room >= 24)) {
-      // Less than a row's height, so the badge found after is this one.
-      const by = Math.min(60, room, up);
+      // Less than a row's height, so the badge found after is this one, and
+      // long beside the list's slop (it follows a finger once the finger has
+      // gone 8 units, as a phone's list does): 34 points at 150% on a 390
+      // phone, held to the room under the badge, left 21 of them after the
+      // slop, a "0" when the badge went under the bin's edge and out of the
+      // whole ones read (stickerai). The badge may end cut: it is read whole.
+      const by = Math.min(80, up);
       const at = centre(badge);
       console.log(`  --    the drag back begins on the badge at ${JSON.stringify(badge.box)}, the bin's foot at ${Math.round(foot)}`);
       await picture("parts_before_the_badge");
       await drag(at, { x: at.x, y: at.y + by });
       await picture("parts_by_the_badge");
-      const after = near((await resting()).badges, badge, by);
+      const after = near((await resting()).all, badge, by);
       const went = after ? after.box[1] - badge.box[1] : 0;
       check(`the parts: a drag begun on "${text}" moves the bin with the finger (${went} points; the finger went ${by})`,
         by >= 8 && Math.abs(went - by) <= Math.max(6, by * 0.2));
