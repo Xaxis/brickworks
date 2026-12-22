@@ -227,8 +227,21 @@ try {
   const boards = await textOf(visitor, ".talk-board-list dt a");
   check(`one list while small: tabs "${tabs.join(" | ") || "none"}" (All boards first when any), the five boards beside it: ${boards.join(" | ")}`,
     (tabs.length === 0 || /All boards/.test(tabs[0])) && boards.length === 5 && boards.some((one) => /Show and tell/.test(one)));
+  // Never empty: Latest has threads, and the house's are there to be found
+  // on its pages. Not "on page 1": the checks' pool is every run's, and
+  // whatever other runs left there (35 runs' Ann threads, rel-m522) pushes
+  // the house's older threads to page 2 by itself.
   const rows = await textOf(visitor, "#talk-list .talk-row");
-  check(`never empty: ${rows.length} threads on Latest, the house's among them`, rows.length >= 4 && rows.some((one) => /Brickworks started it/.test(one)));
+  const house = [];
+  let pages = 0;
+  for (let at = 1; at <= 20; at++) {
+    const listed = (await api(`/api/people?op=talk&tests=1&page=${at}`)).body;
+    pages = Number(listed.pages) || at;
+    for (const one of listed.threads || []) if (one.by?.handle === "brickworks") house.push(`${one.id} (page ${at})`);
+    if (!listed.more) break;
+  }
+  check(`never empty: ${rows.length} threads on Latest; the house's on its ${pages} page(s): ${house.join(", ") || "none"}`,
+    rows.length >= 1 && house.length >= 1);
   check("what builders say under the models is beside them", (await textOf(visitor, ".talk-aside h2")).some((one) => /On the models/.test(one)));
   await shot(visitor, "1-latest.png");
   const help = await visitor.goto(`${site}/talk/b/help?tests=1`).then(() => textOf(visitor, "#talk-list .talk-row-meta, #talk-list .pill"));
