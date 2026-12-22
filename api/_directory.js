@@ -10,7 +10,6 @@
 import { createHash, createHmac } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { ASSISTANT_TAGS, MADE_WITH, madePublic, motionsHtml, say } from "./_card.js";
-import { STALE_IF_ERROR } from "./_db.js";
 import { SMALL, fold, readQuery, stem } from "./_search.js";
 import { gateOfModel } from "./_showcase.js";
 
@@ -366,8 +365,9 @@ export const PAGE_KEPT = "public, max-age=0, s-maxage=300, stale-while-revalidat
 /// What the CDN may keep of a page every visitor is shown alike for half a
 /// minute (a list's, a page that is not there, a challenge's): asked again
 /// for half a minute more, and its copy standing in for a day while a draw
-/// fails (STALE_IF_ERROR), never the error.
-export const PAGE_SHORT = `public, max-age=0, s-maxage=30, stale-while-revalidate=30, ${STALE_IF_ERROR}`;
+/// fails (a day, as pictures' api/_db.js STALE_IF_ERROR; written out here, which
+/// imports nothing of the database), never the error.
+export const PAGE_SHORT = "public, max-age=0, s-maxage=30, stale-while-revalidate=30, stale-if-error=86400";
 
 /// [response] as a draw that failed ([status], 503 unless said): kept by
 /// nobody, whatever the draw had set before it failed, and asked again in half
