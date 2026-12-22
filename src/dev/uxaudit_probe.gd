@@ -506,7 +506,16 @@ func _put_away_all() -> void:
 func _close(top: Variant) -> void:
 	if not is_instance_valid(top):
 		return
-	if top is Window:
+	# A side column a command brought out (Search the parts' left panel, the
+	# inspector, the assistant), still out after Escape as it is for a person,
+	# is folded as its chevron folds it. Hidden outright it stood open and
+	# unseen with its rail gone too, no way back a person has: after Search
+	# the parts english_left's later desk pictures had no left column at all
+	# (polish7).
+	var dock: SideDock = SideDock.of(top as Node) if top is Node else null
+	if dock != null and _main.has_method("fold_side"):
+		_main.call("fold_side", "left" if dock == _main.get("_bin_dock") else "right")
+	elif top is Window:
 		(top as Window).hide()
 	elif top.has_method("close"):
 		top.call("close")

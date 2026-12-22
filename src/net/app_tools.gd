@@ -141,6 +141,7 @@ const WINDOW_ONLY: Dictionary = {
 	"import_*": "reads a file from the person's disk, picked in a dialog; open_model opens the app's own models",
 	"share": "publishes the model on the web as the person, for anyone with the link and, ticked, in the public gallery: theirs to decide",
 	"account": "signing in is the person's",
+	"notices": "opens the bell's list in the window for the person to read; a session reads its lines in the app's state (notices)",
 	"together": "lets another account build in the person's model, by a link they send: theirs to decide",
 	"challenge": "shows the person the month's challenge's rules over the model; entering is a publish, theirs to decide",
 	"challenge_enter": "publishes the model and enters it in the month's challenge as the person, from Share: theirs to decide",

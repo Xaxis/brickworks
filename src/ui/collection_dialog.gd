@@ -487,7 +487,7 @@ func _loose_row(page: Container) -> void:
 	_search_wait.timeout.connect(func() -> void: search_loose(_loose_search.text))
 	add_child(_search_wait)
 	_button(row, "Photo…", _ask_photo, "collection_loose_photo",
-		"Find the part from a photo of it, as the parts bin's camera does")
+		"Find the part from a photo of it, as the parts browser's camera does")
 	_button(row, "Like this", like_loose, "collection_loose_like",
 		"Parts like the one chosen: its other sizes and kinds")
 	_loose_colour = OptionButton.new()
@@ -2238,7 +2238,7 @@ func _show_chosen() -> void:
 		# picture's room it stood indented by it (uxaudit10 #10).
 		_loose_picture.visible = false
 		var hint: Label = _label("Find a part above, by its number or words, from a photo, or "
-			+ "by choosing it in the parts bin; then how many, and Add.", 11, 0.55)
+			+ "by choosing it in the parts browser; then how many, and Add.", 11, 0.55)
 		hint.clip_text = false
 		hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL

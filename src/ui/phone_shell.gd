@@ -496,6 +496,21 @@ func _build() -> void:
 	_mark.name = "phone_app_menu"
 	_mark.pressed.connect(_open_app_menu)
 	top_row.add_child(_mark)
+	# The bell's list where a phone has no bell: Menu's row Notices (Shell's
+	# "notices") opens it under Menu, and Menu has the bell's dot while a
+	# notice is unread.
+	(app.get("_bar") as ModelBar).notices_under = _mark
+	var dot := Control.new()
+	dot.name = "phone_menu_dot"
+	dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_pin(dot, 0.0, 0.0, 1.0, 1.0, Rect2())
+	dot.draw.connect(func() -> void:
+		if Notices.unread() > 0:
+			var at := Vector2(dot.size.x - p(9.0), p(8.0))
+			dot.draw_circle(at, p(5.5), BwTokens.colour("panel", BwTheme.dark))
+			dot.draw_circle(at, p(4.0), BwTokens.colour("accent", BwTheme.dark)))
+	_mark.add_child(dot)
+	Notices.board().changed.connect(dot.queue_redraw)
 	if _name.get_parent() != null:
 		_name.get_parent().remove_child(_name)
 	_name.custom_minimum_size = Vector2(p(WIDE_NAME if wide else NAME), p(Phone.TARGET))

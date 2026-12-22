@@ -55,6 +55,9 @@ var builders: TogetherFaces
 signal builders_pressed
 ## The notices' bell (Notices), before Account.
 var bell: Button
+## Where the list opens while the bell is out of sight: a phone's Menu, whose
+## row Notices opens it (PhoneShell, polish7); null at a desk.
+var notices_under: Control = null
 ## Offline, before the bell, while Brickworks cannot be reached (Online).
 var offline_mark: Button
 const OFFLINE_WORDS := "You are offline: Brickworks cannot be reached."
@@ -538,7 +541,10 @@ var _builders_told: Array = []
 ## link's trouble said as the studio starts), when a press beside it in its
 ## first moment goes on to what is under it (BwPopover.came_unasked).
 func open_notices(unasked: bool = false) -> void:
-	var opened: BwPopover = Notices.open_list(bell)
+	var under: Control = bell
+	if not bell.is_visible_in_tree() and notices_under != null and notices_under.is_visible_in_tree():
+		under = notices_under
+	var opened: BwPopover = Notices.open_list(under)
 	if unasked and opened != null:
 		opened.came_unasked()
 

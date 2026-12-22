@@ -2690,7 +2690,13 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   made (tr() handed to a label that says them again as it draws them) kept
   German in French. Plain words go to controls in English; what is put
   together is said again on NOTIFICATION_TRANSLATION_CHANGED. `--live=no`
-  walks English alone.
+  walks English alone. Each language's walk fails unless the left panel's
+  Parts is in sight as its rail brings it out (polish7: uxaudit's put-away
+  hid the column Search the parts brought out, and no desk picture after the
+  first walk had it; a column is folded as its chevron folds it now). On a
+  phone, whose top bar has no bell, the notices are read where a phone has
+  them: Menu, then its row Notices (Shell's `notices`, the list under Menu,
+  a dot on Menu while one is new), a FAIL if Menu has no such row.
   `languages_probe` reads them all in English, then in each language: 63
   common actions with the status line heard after each, Settings with the
   assistant on and off, the properties with two parts selected and with a

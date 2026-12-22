@@ -10,7 +10,7 @@ nav: The parts browser
 description: Find any part by name, number, shape or a photo, keep the ones you use, and choose its colour.
 ---
 
-The parts browser, the **Parts** tab down the left of the studio, is where every part comes from; [[/]] goes straight to its search, opening it if it was put away (**View › Panels › Parts bin** shows or hides it). On a phone it is the **Parts** sheet: see [the parts sheet](/docs/phone#parts).
+The parts browser, the **Parts** tab down the left of the studio, is where every part comes from; [[/]] goes straight to its search, opening it if it was put away (**View › Panels › Parts browser** shows or hides it). On a phone it is the **Parts** sheet: see [the parts sheet](/docs/phone#parts).
 
 <!-- covers
 ui:parts bin

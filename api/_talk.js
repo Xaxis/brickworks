@@ -66,7 +66,7 @@
 // the gallery's models is shown beside the threads.
 
 import { bearer, isTestAccount, verify } from "./_auth.js";
-import { db } from "./_db.js";
+import { db, drawReads, withReads } from "./_db.js";
 import { sayBeta } from "./_settings.js";
 import {
   PAGE_KEPT, PAGE_TAGS, SITE_LANGS, STYLES, TESTS_CACHE, forgetPages, keptFor, madeMarked, tagged, Unacceptable, asText, escapeHtml,
@@ -1583,6 +1583,26 @@ function missingHtml(lang) {
 /// GET ?op=talk_page: /talk, /talk/b/<board>, /talk/t/<n> and /talk/new,
 /// in the language asked (/de/talk ...).
 export async function talkPage(request, response, { origin }) {
+  return withReads(await talkPageReads(request.query || {}), () => drawnPage(request, response, { origin }));
+}
+
+/// What a page of Talk reads, in one round trip (supabase/page_draws.sql,
+/// pagedraw): a thread's page, or a list's Latest, as anybody sees them,
+/// whose reads went one after another three to five times. null for any
+/// other page (a search, another sort, a post's link), read as before.
+async function talkPageReads(query) {
+  if (query.new !== undefined || query.post !== undefined) return null;
+  const tests = testsAsked(query);
+  if (query.thread !== undefined) {
+    const thread = whole(query.thread);
+    return thread ? drawReads("page_talk_thread", { p_thread: thread, p_page: whole(query.page) || 1, p_tests: tests }) : null;
+  }
+  const { board, q, sort, page } = listAsked(query);
+  if (q || sort !== "latest" || query.before !== undefined || (board !== null && !BOARDS.includes(board))) return null;
+  return drawReads("page_talk_list", { p_board: board, p_page: page, p_tests: tests });
+}
+
+async function drawnPage(request, response, { origin }) {
   const query = request.query || {};
   const tests = testsAsked(query);
   const lang = langOf(query);

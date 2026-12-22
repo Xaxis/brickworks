@@ -78,7 +78,10 @@ func _ready() -> void:
 	_simple_title = Label.new()
 	_simple_title.name = "SimpleTitle"
 	_simple_title.theme_type_variation = &"PanelTitle"
-	_simple_title.text = tr("Parts")
+	# In English, said as drawn: said once here the tabs kept the language
+	# the studio started in after another was chosen (polish7: "Teile" in
+	# French, unseen while english_left's walk lost the column).
+	_simple_title.text = "Parts"
 	_simple_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_simple_title.size_flags_vertical = Control.SIZE_FILL
 	_simple_title.visible = false
@@ -87,7 +90,7 @@ func _ready() -> void:
 		var tab := Button.new()
 		tab.name = "panel_tab_" + page.to_lower()
 		StudioLook.dress(tab, &"PanelTab")
-		tab.text = tr(page)
+		tab.text = page
 		tab.toggle_mode = true
 		# Tab and the arrows reach it, not a screen reader's alone
 		# (toolcolumn); a click leaves the keys with the model.
