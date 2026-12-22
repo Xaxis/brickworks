@@ -18765,6 +18765,9 @@ msgstr "Neu laden"
 msgid "Load the new version. The model in this tab comes back as it is."
 msgstr "Die neue Version laden. Das Modell in diesem Tab kommt so zurück, wie es ist."
 
+msgid "This tab still runs the version from before, and what you asked for is only in the new one. Reload to go on: the models in your tabs come back as they are."
+msgstr "Dieser Tab läuft noch mit der vorigen Version, und was du angefordert hast, gibt es nur in der neuen. Lade neu, um weiterzumachen: Die Modelle in deinen Tabs kommen so zurück, wie sie sind."
+
 msgid "Keeping this tab's model first…"
 msgstr "Das Modell dieses Tabs wird zuerst aufbewahrt…"
 

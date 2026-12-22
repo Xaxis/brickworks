@@ -18765,6 +18765,9 @@ msgstr "Recargar"
 msgid "Load the new version. The model in this tab comes back as it is."
 msgstr "Cargar la nueva versión. El modelo de esta pestaña vuelve tal como está."
 
+msgid "This tab still runs the version from before, and what you asked for is only in the new one. Reload to go on: the models in your tabs come back as they are."
+msgstr "Esta pestaña aún usa la versión anterior, y lo que pediste solo está en la nueva. Vuelve a cargar para seguir: los modelos de tus pestañas vuelven tal como están."
+
 msgid "Keeping this tab's model first…"
 msgstr "Primero se conserva el modelo de esta pestaña…"
 

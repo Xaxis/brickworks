@@ -48,6 +48,19 @@ func _run() -> void:
 		offer != null and (offer as UpdateOffer).showing()
 			and (offer as UpdateOffer).controls_by_name().has("update_reload"))
 
+	# This tab's build gone from the site, a late file of it answering 404
+	# (the page's brickworksGone, oldtabs): said plainly, as the question
+	# with Reload, over the toast; Reload below keeps the model the same.
+	NewerBuild.pretend_gone("index.fonts.bin")
+	await _frames(90)
+	var asked: BwDialog = BwDialog.newest()
+	_check("its build gone: the question, saying why, with Reload: \"%s\""
+			% ((offer as UpdateOffer)._detail() if offer != null else ""),
+		offer != null and (offer as UpdateOffer).found_gone() and asked != null
+			and (offer as UpdateOffer)._detail().contains("only in the new one")
+			and (offer as UpdateOffer).controls_by_name().get("update_reload") == asked.primary_button())
+	NewerBuild.pretend_gone("")
+
 	var shared: String = ModelStore.saved_path("Update Probe House")
 	DirAccess.remove_absolute(shared)
 	var saved: bool = store.save_as("Update Probe House")
