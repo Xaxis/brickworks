@@ -253,7 +253,7 @@
       "kind": "cli",
       "label": "web build and deploy",
       "entry": "tools/deploy.sh",
-      "reach": "tools/deploy.sh --prod   (says the deployment's file count, refused past 15,000; with build/web-nothreads beside the build (tools/export.sh web makes both, its packs held to the threaded export's byte for byte), that engine alone at /e/<hash>/ beside the threaded one, the packs never twice: tools/web/place_build.py STATIC SHA NOTHREADS refuses one whose packs or page differ; python3 tools/minitest.py tests/test_place_build.py tests/test_deploy_checks.py tests/test_storage_stamp.py tests/test_brotli_cache.py; --no-fit skips the fit check alone, DEPLOY_TIMES=1 says each step's seconds)",
+      "reach": "tools/deploy.sh --prod   (says the deployment's file count, refused past 15,000; with build/web-nothreads beside the build (tools/export.sh web makes both, its packs held to the threaded export's byte for byte), that engine alone at /e/<hash>/ beside the threaded one, the packs never twice: tools/web/place_build.py STATIC SHA NOTHREADS refuses one whose packs or page differ; with the last KEEP_BUILDS (4) live builds carried beside its own for the tabs still running them, outside --unit (tools/web/keep_builds.py: \"earlier builds kept for the tabs still running them: SHA ...\", the root version.json naming them as kept, ~/.cache/brickworks/builds); python3 tools/minitest.py tests/test_place_build.py tests/test_deploy_checks.py tests/test_storage_stamp.py tests/test_brotli_cache.py tests/test_keep_builds.py; --no-fit skips the fit check alone, DEPLOY_TIMES=1 says each step's seconds)",
       "area": "web"
     },
     {
@@ -1899,6 +1899,13 @@
       "label": "reload browser flow",
       "entry": "tools/web/reload_flow.mjs",
       "reach": "BW_BYPASS=$VERCEL_BYPASS node tools/web/reload_flow.mjs --url=<deployment>/app --out=shots/reload   (with .env sourced; --next-deploy waits for a real second deploy at that address)",
+      "area": "web"
+    },
+    {
+      "kind": "cli",
+      "label": "oldtabs browser flow",
+      "entry": "tools/web/oldtabs_flow.mjs",
+      "reach": "heavy node tools/web/oldtabs_flow.mjs --export=build/web --port=PORT --out=DIR   (after heavy tools/export.sh web; local only: releases twice on disk under an open tab, its build kept by keep_builds.py then removed: every late file comes, then the question with Reload, and the page back on the new build with the same model)",
       "area": "web"
     },
     {

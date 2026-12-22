@@ -37,6 +37,38 @@ static func pretend(commit: String) -> void:
 	_live = commit
 
 
+static var _gone: String = ""
+
+
+## The file of this tab's build that found the build gone from the site, or
+## "" while it is there. A release carries the last few live builds beside
+## its own (tools/web/keep_builds.py); a tab older than those asks its build
+## for a file it fetches after its start and gets a 404, with another build
+## live: what was asked for cannot come, and the app says so with a reload
+## (UpdateOffer.gone). Asked of the page (src/boot/shell.html,
+## brickworksGone) until there is one; from then on it stays.
+static func gone() -> String:
+	if _gone.is_empty() and OS.has_feature("web"):
+		var said: Variant = JavaScriptBridge.eval(
+			"window.brickworksGone ? window.brickworksGone() : ''", true)
+		_gone = str(said) if said != null else ""
+	return _gone
+
+
+## Be told this tab's build is gone, [param file] having found it: for a probe.
+static func pretend_gone(file: String) -> void:
+	_gone = file
+
+
+## A file of this tab's build the app fetched itself ([method Origin.build]:
+## the knowledge files, the page tracer) answered [param code]: a 404 asks
+## the page whether the build is gone ([method gone]).
+static func missing(url: String, code: int) -> void:
+	if code == 404 and OS.has_feature("web"):
+		JavaScriptBridge.eval("window.brickworksMissing && window.brickworksMissing(%s, %d)"
+			% [JSON.stringify(url), code], true)
+
+
 ## Whether [param path] may be written now: anything until a newer build is
 ## live, and from then on only this tab's own files (TabSession), which the
 ## reload brings back. The page holds the rest back anyway; refused here,

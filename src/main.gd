@@ -18633,6 +18633,10 @@ func _watch_other_tabs() -> void:
 	# Named as the file's model, the name it was bound under.
 	if _reload_offer != null and not _reload_offer.showing() and _store.saved_elsewhere():
 		_reload_offer.offer(_store.own_name())
+	# And whether this tab's build is gone from the site, a file of it having
+	# answered 404 (NewerBuild.gone): said plainly, with Reload.
+	if _update_offer != null and not _update_offer.found_gone() and not NewerBuild.gone().is_empty():
+		_update_offer.gone(NewerBuild.gone())
 	# And whether a newer build is live than this tab's (the page asks the
 	# site now and then: src/boot/shell.html).
 	if _update_offer != null and not _update_offer.showing():

@@ -76,6 +76,33 @@ func offer(commit: String) -> void:
 
 ## The toast that said it, while it shows.
 var _toast: BwToast
+## This tab's build is gone from the site (NewerBuild.gone): said, once.
+var _gone: bool = false
+
+
+## This tab's build is gone from the site, [param file] having found it
+## (NewerBuild.gone): what the person just asked for is only in the new
+## version and cannot come. Said plainly, as the question with Reload,
+## which keeps every tab's model first; not asked again this visit once
+## answered Not now, and the bell's line keeps Reload. A release carries
+## the last few live builds (tools/web/keep_builds.py), so only a tab
+## older than those meets it (oldtabs, 2026-12-22).
+func gone(file: String) -> void:
+	if _gone or _reloading or file.is_empty():
+		return
+	_gone = true
+	_offered = true
+	_put_off = false
+	if is_instance_valid(_toast):
+		_toast.go()
+	Notices.post("update", tr(_words), tr(_reload_words), reload, "", "download")
+	print("this tab's build is gone from the site (%s): reload offered" % file)
+	_raise()
+
+
+## Whether this tab's build was found gone (the question says why).
+func found_gone() -> bool:
+	return _gone
 
 
 ## Asked, or put off for this visit: either way not asked again.
@@ -115,6 +142,8 @@ func _raise() -> void:
 func _detail() -> String:
 	if _anyway:
 		return tr("This tab's latest changes are not in this browser's storage yet (it may be full): reloading now would lose them.")
+	if _gone:
+		return tr("This tab still runs the version from before, and what you asked for is only in the new one. Reload to go on: the models in your tabs come back as they are.")
 	return tr("Load the new version. The model in this tab comes back as it is.")
 
 
