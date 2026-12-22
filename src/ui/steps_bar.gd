@@ -903,6 +903,16 @@ func _lay_compact(column: VBoxContainer, line: Container, row: Container, back: 
 	_more_box.add_child(_parts_in_more)
 	_more_box.move_child(_parts_in_more, 0)
 	_named["steps_parts_in_more"] = _parts_in_more
+	# Each of the sheet's buttons on one line where the sheet has room for
+	# its words, and wrapped at a word where it has not (LaidOut.hold_a_word):
+	# German's "Mit dem nächsten zusammenführen" is 252 of the sheet's units,
+	# more than a 390 phone's sheet leaves it at 150% (228), and held the
+	# sheet past both of the window's sides (stepsheet).
+	for found: Node in _more_box.find_children("*", "Button", true, false):
+		var wraps: Button = found as Button
+		wraps.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		# No narrower than it was held (the order's 92, its words changing).
+		LaidOut.hold_a_word(wraps, wraps.custom_minimum_size.x, true)
 	_more_button = _button("More", "Play, Start and End, the order, Find, Instructions, "
 		+ "Done and how the booklet prints the step")
 	_more_button.pressed.connect(open_more)
