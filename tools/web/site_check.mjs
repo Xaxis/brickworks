@@ -371,13 +371,29 @@ if (modelId && !listed.some((loc) => loc.endsWith(`/m/${modelId}`))) fail(`sitem
 // warm, in a check that took 612-649 s in every release's battery and
 // live run (rel-m215 to m217); eight at a time, 42 ms each cold and 29 s
 // in all warm, and the whole check 185 s on brickworks.diy (2026-10-30).
+// But a page the CDN answers STALE is drawn again after its answer, out of
+// the readers' sight, so eight readers flying through kept copies set off
+// any number of draws at once: on 2026-12-22 at 11:23:44Z rel-m520's live
+// run set off 51 in one second (each model's page a dozen database reads),
+// the database answered nothing for 15-27 s, and share_probe's read beside
+// it 502'd (bench/results/dbload-2026-12-22). So each STALE answer takes
+// its turn, four a second, about what eight readers waiting on MISSes draw.
+const STALE_GAP_MS = 250;
+let staleNext = 0;
+let stales = 0;
 const unread = [...listed];
 await Promise.all(Array.from({ length: 8 }, async () => {
   for (let loc = unread.shift(); loc; loc = unread.shift()) {
     const r = await get(loc.replace(SITE, "") || "/");
     if (r.status !== 200) fail(`sitemap lists ${loc}, which answers ${r.status}`);
+    if (!/^STALE$/i.test(r.headers.get("x-vercel-cache") || "")) continue;
+    stales += 1;
+    const turn = Math.max(staleNext, Date.now());
+    staleNext = turn + STALE_GAP_MS;
+    if (turn > Date.now()) await new Promise((done) => setTimeout(done, turn - Date.now()));
   }
 }));
+if (stales) console.log(`  (${stales} of the sitemap's pages were stale copies, drawn again at most four a second)`);
 const robots = await get("/robots.txt");
 if (robots.status !== 200 || !/Disallow: \/admin/.test(robots.body) || !/Sitemap: https:\/\/brickworks\.diy\/sitemap\.xml/.test(robots.body)) {
   fail(`robots.txt answered ${robots.status} without Disallow: /admin and the sitemap`);
