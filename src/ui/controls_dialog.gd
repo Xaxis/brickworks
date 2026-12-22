@@ -456,6 +456,9 @@ func _fit_rows(phone: bool) -> void:
 		var control: Control = pair[1]
 		control.custom_minimum_size.x = 0.0 if phone else CONTROL_WIDE
 		words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if phone else TextServer.AUTOWRAP_OFF
+	# Settings › AI's page too (stickerai).
+	if ai != null:
+		ai.fit_rows(phone)
 
 
 ## The bindings, read from the one place they are written down, and those
