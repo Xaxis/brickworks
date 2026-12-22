@@ -226,7 +226,11 @@ static func panel(host: Node, title_words: String, content: Control, wide: float
 	# scrolls_whole) scrolls in the body's under a finger too, its foot
 	# pinned under it: held in a sheet as it was, it stood taller than a
 	# phone, its title above the screen and Brickify below it (searchpages).
-	var whole: bool = content.has_method(&"scrolls_whole") and bool(content.call(&"scrolls_whole"))
+	# Said by its method, or by its meta where it is a plain container (Page
+	# setup's tabs, a section's report: taller than a phone on its side at
+	# 150%, their titles above the window; sheetsibs).
+	var whole: bool = content.has_method(&"scrolls_whole") and bool(content.call(&"scrolls_whole")) \
+		or bool(content.get_meta(&"scrolls_whole", false))
 	if (made is BwSheet or BwTheme.touch or BwTheme.surface_touch) and not whole:
 		made.body().add_child(content)
 		host.get_viewport().add_child(made)

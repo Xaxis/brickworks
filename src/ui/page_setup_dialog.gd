@@ -104,8 +104,18 @@ var _generation: int = -1
 var _shown_page: String = ""
 ## The colours' buttons by what each sets ([constant BookletSheet.COLOURS]).
 var _colours: Dictionary = {}
+## Whether its fields were last made for a phone's sheet (BwDialog.sheet_for).
+var _on_a_sheet: bool = false
 
 const WIDTH := 440
+## A colour's swatch, at a desk.
+const SWATCH := Vector2(56, 28)
+
+
+## A colour's swatch: a fingertip tall where the surfaces are a finger's
+## (a phone's sheet): 28 points was under a finger there (sheetsibs).
+static func _swatch() -> Vector2:
+	return Vector2(SWATCH.x, Phone.TARGET) if BwTheme.touch or BwTheme.surface_touch else SWATCH
 const PAPERS: Array[String] = ["booklet", "a4", "letter", "a5"]
 
 
@@ -199,8 +209,14 @@ func _build() -> VBoxContainer:
 	# 390 window, its title and × cut (questions_look_probe, 12-06). Asked as
 	# the dialog chooses a sheet, in points: the window's own units (735
 	# across a 390-point phone's browser) read a phone as wide (sheetsibs).
-	_tabs.use_hidden_tabs_for_min_size = not BwDialog.sheet_for(self)
+	_on_a_sheet = BwDialog.sheet_for(self)
+	_tabs.use_hidden_tabs_for_min_size = not _on_a_sheet
 	column.add_child(_tabs)
+	# One form with no list of its own: under a finger it scrolls whole, its
+	# foot pinned under it. A phone on its side at 150% has 260 points of
+	# height, and the sheet stood 670 tall, its title above the window
+	# (stepsheet_probe, sheetsibs).
+	column.set_meta(&"scrolls_whole", true)
 	var grid: GridContainer = _tab("Page")
 	var cover: GridContainer = _tab("Cover")
 	var steps: GridContainer = _tab("Steps")
@@ -223,7 +239,7 @@ func _build() -> VBoxContainer:
 
 	_colour = ColorPickerButton.new()
 	_colour.edit_alpha = false
-	_colour.custom_minimum_size = Vector2(56, 28)
+	_colour.custom_minimum_size = _swatch()
 	_colour.tooltip_text = "The colour of every page"
 	_framed(_colour)
 	# Set when the picker closes, not at every colour it passes through.
@@ -231,8 +247,7 @@ func _build() -> VBoxContainer:
 		_apply({"colour": "#" + _colour.color.to_html(false)}))
 	_row(grid, "Page colour", _swatch_row(_colour))
 
-	var behind := HBoxContainer.new()
-	behind.add_theme_constant_override("separation", 6)
+	var behind: Container = _line()
 	_picture = Label.new()
 	_picture.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	behind.add_child(_picture)
@@ -259,8 +274,7 @@ func _build() -> VBoxContainer:
 	_row(cover, "Title", _title)
 	_subtitle = _text_field("subtitle", "None", "A line under the title")
 	_row(cover, "Under the title", _subtitle)
-	var picture := HBoxContainer.new()
-	picture.add_theme_constant_override("separation", 6)
+	var picture: Container = _line()
 	_cover = Label.new()
 	_cover.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	picture.add_child(_cover)
@@ -320,13 +334,13 @@ func _build() -> VBoxContainer:
 	_style.tooltip_text = "A page set up and kept by a name, given to this model whole"
 	_style.item_selected.connect(_pick_style)
 	var styles := GridContainer.new()
-	styles.columns = 2
+	styles.columns = 1 if _on_a_sheet else 2
 	styles.add_theme_constant_override("h_separation", 12)
 	styles.add_theme_constant_override("v_separation", 6)
 	column.add_child(styles)
-	var chosen := HBoxContainer.new()
-	chosen.add_theme_constant_override("separation", 6)
+	var chosen: Container = _line()
 	_style.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_fitted(_style)
 	chosen.add_child(_style)
 	# A list of its own, not the style chosen: choosing one in Style gives
 	# it to this model, which taking one away must not do.
@@ -338,8 +352,10 @@ func _build() -> VBoxContainer:
 		_ask_remove(_remove.get_popup().get_item_text(index)))
 	chosen.add_child(_remove)
 	_row(styles, "Style", chosen)
-	var keep := HBoxContainer.new()
-	keep.theme_type_variation = &"ButtonRow"
+	var keep: Container = _line()
+	if not _on_a_sheet:
+		keep.remove_theme_constant_override("separation")
+		keep.theme_type_variation = &"ButtonRow"
 	_name = LineEdit.new()
 	_name.placeholder_text = "Style name"
 	_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -450,7 +466,9 @@ func _refill() -> void:
 ## A tab of rows, titled [param words].
 func _tab(words: String) -> GridContainer:
 	var grid := GridContainer.new()
-	grid.columns = 2
+	# On a phone's sheet each field under its words, the sheet's width: beside
+	# them, Steps' grid asked 361 points of a 390 phone's 358.
+	grid.columns = 1 if _on_a_sheet else 2
 	grid.add_theme_constant_override("h_separation", 12)
 	grid.add_theme_constant_override("v_separation", 6)
 	var margin := MarginContainer.new()
@@ -491,7 +509,7 @@ func _set_texts() -> void:
 func _colour_field(field: String, tip: String) -> ColorPickerButton:
 	var button := ColorPickerButton.new()
 	button.edit_alpha = false
-	button.custom_minimum_size = Vector2(56, 28)
+	button.custom_minimum_size = _swatch()
 	button.tooltip_text = tip
 	button.popup_closed.connect(func() -> void:
 		_apply({field: "#" + button.color.to_html(false)}))
@@ -522,7 +540,33 @@ func _row(grid: GridContainer, words: String, control: Control) -> void:
 	label.text = words
 	grid.add_child(label)
 	control.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if control is OptionButton:
+		_fitted(control as OptionButton)
 	grid.add_child(control)
+
+
+## A field's parts in a line: on a phone's sheet a flow that goes on to the
+## next line where the sheet is narrower than them (375 x 667 at 150%
+## leaves 218 points, and the picture's Choose… and Remove, the style's name
+## and Save style stood past its side; sheetsibs), beside each other at a desk.
+func _line() -> Container:
+	if not _on_a_sheet:
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 6)
+		return row
+	var flow := HFlowContainer.new()
+	flow.add_theme_constant_override("h_separation", 6)
+	flow.add_theme_constant_override("v_separation", 6)
+	return flow
+
+
+## A choice on a phone's sheet no wider than the sheet, its words wrapped at
+## a word: as wide as its longest choice, Paper's "Anleitung, 269 x 199 mm"
+## and New booklets' stood past a 375 phone's side at 150% (sheetsibs).
+func _fitted(option: OptionButton) -> void:
+	if _on_a_sheet:
+		option.fit_to_longest_item = false
+		option.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
 
 func _spin(bounds: Vector2, step: float, unit: String, tip: String, field: String) -> SpinBox:
@@ -559,7 +603,7 @@ static func _united(spin: SpinBox) -> HBoxContainer:
 static func _swatch_row(button: ColorPickerButton) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.theme_type_variation = &"ButtonRow"
-	button.custom_minimum_size = Vector2(56, 28)
+	button.custom_minimum_size = _swatch()
 	button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	row.add_child(button)
 	var code := Label.new()
