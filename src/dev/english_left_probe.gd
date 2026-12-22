@@ -327,17 +327,16 @@ func _frame_states() -> void:
 			_read_hidden(dock, "frame parts (put away)")
 
 
-## Every word under [param node], shown or not, as [method _picture] reads
-## what is shown: for the left panel's Parts while the column is put away.
+## Every word under [param node], shown or not, held to the language before
+## ([member _left_of]): for the left panel's Parts while the column is put
+## away. Not read for the English verdict, which is of words drawn: a chip
+## put away under More holds its words said as it was made ("Brick  1,449").
 func _read_hidden(node: Node, where: String) -> void:
+	if _left_of.is_empty():
+		return
 	for found: Node in [node] + node.find_children("*", "", true, false):
-		if found is Window:
-			continue
-		if not _left_of.is_empty():
+		if not found is Window:
 			_check_left_of(found, where)
-		if Language.current() == "en" and not _is_data(found):
-			for text: String in _texts_of(found):
-				_heard(text, found, where)
 
 
 # -- signed in, Claude connected, the tab listening, notices ------------------------
