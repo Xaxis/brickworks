@@ -7921,12 +7921,20 @@ static func _tell_boot(call: String) -> void:
 ## the steps are worked out from all of them (as a viewer's are,
 ## _view_shared), so this waits for the last, two minutes at most.
 func _build_from_step_one() -> void:
-	var since: int = Time.get_ticks_msec()
-	while not _store.awaited.is_empty() and Time.get_ticks_msec() - since < 120000:
-		await get_tree().create_timer(0.3).timeout
+	await _until_parts_here()
 	if _steps.is_playing_back() or _steps.is_starting():
 		return
 	await _toggle_steps(false)
+
+
+## The parts of the model just opened still on their way (ModelStore.awaited),
+## waited for, two minutes at most: steps worked out before the last are the
+## first parts' alone, and each one landing cancels steps being worked out
+## (_on_model_changed).
+func _until_parts_here() -> void:
+	var since: int = Time.get_ticks_msec()
+	while not _store.awaited.is_empty() and Time.get_ticks_msec() - since < 120000:
+		await get_tree().create_timer(0.3).timeout
 
 
 ## The mouse in the viewer: a left drag on a part that moves moves it on its
@@ -17486,7 +17494,15 @@ func _open_handed(handed: Dictionary) -> void:
 			# On a phone the Booklet is the timeline's More, rows a person
 			# opens with a press of their own (toggle_booklet): there the
 			# timeline alone, at the first step, the model built step by step.
-			if _world.brick_count() == 0 or _steps.booklet_open():
+			# Once its parts are all here (as a set's Build it waits): on a
+			# phone each part landing cancelled the timeline being worked out,
+			# and none opened; at a desk it was the first 22 of the cart's 36
+			# parts' (bookletfix).
+			var store: ModelStore = _store
+			var model: int = store.model_now()
+			await _until_parts_here()
+			if _store != store or store.model_now() != model or _world.brick_count() == 0 \
+					or _steps.booklet_open():
 				pass
 			elif _steps.booklet_panel != null:
 				await toggle_booklet()
