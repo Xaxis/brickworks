@@ -17,9 +17,13 @@
 ##   godot --path . --resolution 390x844 --script src/dev/ux15_phone_probe.gd -- [--phone] [--pictures=DIR] [--only=p15,p16,p17,p18]
 ##
 ## --phone lays the app out for a phone at a browser's scale, by fingers, as
-## ux12_walk_probe does (run it in a 360x780, 390x844 or 430x932 window).
-## Without it, the desktop's layout: the p15 pictures at 1280 x 800 are the
-## desktop's timeline, which must not change.
+## ux12_walk_probe does (run it in a 360x780, 390x844 or 430x932 window). A
+## window narrower than a phone's (BwTokens.PHONE_WIDTH) is laid out so
+## without it: `tools/probe.sh ux15_phone_probe`, as tools/suite names it,
+## runs this header's 390 x 844, and without --phone that was a desktop's
+## window 390 wide clicked by a mouse, a walk of nobody (12 of its checks
+## failed so from 11-29 to 12-22). Wider, the desktop's layout: the p15
+## pictures at 1280 x 800 are the desktop's timeline, which must not change.
 extends "res://src/dev/ux12_walk_probe.gd"
 
 const LINK := "Ux15Walk01"
@@ -68,6 +72,8 @@ func _run() -> void:
 		elif arg.begins_with("--only="):
 			_ux15_only = arg.trim_prefix("--only=").split(",")
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(_out))
+	if float(DisplayServer.window_get_size().x) < BwTokens.PHONE_WIDTH:
+		_on_phone = true
 	if _on_phone:
 		Phone._on = 1
 		Phone._wide = false
@@ -404,15 +410,21 @@ func _scratch_builder() -> void:
 	await _frames(30)
 	await _step("p16_01_empty", "an empty baseplate")
 	await _phone_parts("brick 2 x 4", "p16_02_parts", "Parts, searched: brick 2 x 4")
-	await _take_first_tile("p16_03_in_hand", "the first tile tapped")
+	await _take_found("p16_03_in_hand", "the first tile tapped")
 	await _put_down(Vector3(0, 0, 0), "p16_04_put_down", "tapped on the baseplate")
-	var placed: int = _world.bricks().size()
+	# The parts put down, the baseplate not among them: counted with it, the
+	# baseplate alone passed as "1 parts" while no part was ever in hand.
+	var placed: int = _world.bricks().filter(func(one: BrickWorld.Brick) -> bool:
+		return not _store.scenery.has(one.id)).size()
 	_check15("a part put down by tapping (%d parts)" % placed, placed >= 1)
-	# What is in hand let go (Select, as the row's hint says), then the part
-	# tapped to select it, as a phone selects.
+	# What is in hand put back (Delete, as the line over the model says: "Tap
+	# to put Brick 2×4 down · Delete puts it back"; the row has no Select),
+	# then the part tapped to select it, as a phone selects. Pressed for a
+	# Select the row no longer has, the part stayed in hand, the tap put a
+	# second one on the first, and nothing was selected to turn or paint.
 	var verbs: EditVerbs = _main.get("_verbs")
 	if _builder.is_carrying() or verbs.shows_ghost():
-		await _tool("select")
+		await _tool("delete")
 		await _frames(10)
 	var brick: BrickWorld.Brick = _newest_brick()
 	if brick != null:
@@ -449,12 +461,16 @@ func _scratch_builder() -> void:
 	await _step("p16_09_undone", "Undo tapped")
 	_check15("Undo takes the colour back (%d)" % (brick.color_code if brick != null else -1),
 		brick != null and brick.color_code == colour_was)
-	# A finger held on the part: its menu.
+	# A finger held on the part: the ring of its actions, its More the part's
+	# sheet.
+	var ring: Dictionary = {}
 	if brick != null:
-		await _hold(_camera.unproject_position(brick.transform.origin), 1.0)
-		await _frames(20)
-	await _step("p16_10_held", "a finger held on the part")
-	_check15("a finger held on a part opens its menu (%s)" % _phone_sheet(), not _phone_sheet().is_empty())
+		ring = await _hold_for_ring(_camera.unproject_position(brick.transform.origin))
+	await _step("p16_10_held", "a finger held on the part: the ring of its actions")
+	var sheet: String = await _ring_more(ring)
+	await _step("p16_10b_actions", "More on the ring: the part's actions")
+	_check15("a finger held on a part opens the ring of its actions (%s), its More the part's (%s)"
+		% [", ".join(ring.keys()), sheet], ring.has("ring_more") and _its_own(sheet))
 	await _close_all()
 	await _tool("more")
 	await _step("p16_11_more", "More, for Save")
@@ -486,17 +502,79 @@ func _tool(what: String) -> void:
 		await _frames(30)
 
 
-## The phone's Parts, searched: the row's Parts tapped, the words typed.
+## The phone's Parts, searched: the row's Parts tapped, the words typed in
+## the parts browser its sheet holds (PhoneShell.browser). The old bin, out
+## of sight since the parts browser took its place (partsdock), was searched
+## here: no tile of it was in sight to tap, and nothing came into the hand.
 func _phone_parts(words: String, shot: String, what: String) -> void:
 	if _phone_sheet() != "Parts":
 		await _tool("parts")
-	var search: LineEdit = _bin.get("_search")
-	search.grab_focus()
-	search.text = words
-	search.text_changed.emit(words)
-	await create_timer(0.6).timeout
+	var browser: Control = _browser()
+	if browser != null:
+		browser.call("search_for", words)
+		for _n: int in 150:
+			if str(browser.get("answered_for")) == words \
+					and not (browser.call("first_found") as PackedStringArray).is_empty():
+				break
+			await _frames(2)
 	await _frames(20)
+	print("UX15 found first: %s" % (", ".join(browser.call("first_found", 3) as PackedStringArray)
+		if browser != null else "no parts browser"))
 	await _step(shot, what)
+
+
+func _browser() -> Control:
+	return _phone.get("browser") as Control if _phone != null else null
+
+
+## The first tile the parts browser found, tapped where it is drawn.
+func _take_found(shot: String, what: String) -> void:
+	var browser: Control = _browser()
+	var tile: Control = (browser.call("grid") as Control).call("cell_at", 0) if browser != null else null
+	if tile != null:
+		await _tap(_centre(tile))
+		await _frames(10)
+	# In hand as a phone holds it: to be put down where a finger taps.
+	var verbs: EditVerbs = _main.get("_verbs")
+	_check15("the first tile tapped takes its part in hand (%s)" % _builder.held_part,
+		_builder.is_carrying() or verbs.shows_ghost())
+	await _step(shot, what)
+
+
+## The ring of the actions while it is drawn, by "ring_" and the item's id.
+func _ring() -> Dictionary:
+	var radial: Variant = _main.get("_radial")
+	if radial == null or not bool(_main.call("radial_up")):
+		return {}
+	return (radial as Node).call("controls_by_name")
+
+
+## A finger held still on [param at] until the ring of the part's actions is
+## drawn (the radial menu, 12-06: before it a hold opened the part's sheet),
+## then lifted, as a person lets go once it is there. The ring's items.
+func _hold_for_ring(at: Vector2) -> Dictionary:
+	_touch(0, at, true)
+	var since: int = Time.get_ticks_msec()
+	while Time.get_ticks_msec() - since < 4000 and _ring().is_empty():
+		await process_frame
+	_touch(0, at, false)
+	await _frames(20)
+	return _ring()
+
+
+## More on the ring tapped: the part's whole sheet (Main._radial_more). The
+## sheet up after.
+func _ring_more(ring: Dictionary) -> String:
+	var more: Variant = ring.get("ring_more")
+	if more is Control and is_instance_valid(more):
+		await _tap(_centre(more as Control))
+		await _frames(30)
+	return _phone_sheet()
+
+
+## Whether [param sheet] is a part's own sheet, not one of the row's.
+func _its_own(sheet: String) -> bool:
+	return not sheet.is_empty() and not sheet in ["Parts", "Colour", "More"]
 
 
 # -- p18: the studio's own timeline -------------------------------------------------
@@ -568,11 +646,14 @@ func _own_version() -> void:
 	var said: String = str(_phone.call("hint")) if _phone != null else ""
 	_check15("a tap takes the part's sub-assembly, and the line says how to change one (%d, %s)" % [took, said],
 		took == 1 or said.contains("Edit inside"))
-	if took > 1 and brick != null:
-		await _hold(_camera.unproject_position(brick.transform.origin), 1.0)
-		await _step("p17_02b_actions", "a finger held on it: its actions")
+	if took > 1 and brick != null and _phone != null:
+		# Held: the ring, and its More the sub-assembly's whole sheet.
+		var ring: Dictionary = await _hold_for_ring(_camera.unproject_position(brick.transform.origin))
+		var sheet: String = await _ring_more(ring)
+		await _step("p17_02b_actions", "a finger held on it: the ring, its More: its actions")
 		var inside: Variant = (_phone.call("controls_by_name") as Dictionary).get("phone_row_enter_assembly")
-		_check15("its actions offer Edit inside", inside is Control and (inside as Control).is_visible_in_tree())
+		_check15("its actions (the ring's More: %s) offer Edit inside" % sheet,
+			inside is Control and (inside as Control).is_visible_in_tree())
 		if inside is Control:
 			await _press_at(_centre(inside as Control))
 			await _frames(30)
@@ -620,9 +701,14 @@ func _brick_near(at: Vector2) -> BrickWorld.Brick:
 
 
 func _centre(control: Control) -> Vector2:
-	# A control in a sheet (an embedded Window) is placed in the sheet: the
-	# sheet's own place added, for a tap on the window it is drawn in.
-	var at: Vector2 = control.get_global_rect().get_center()
+	# Where it is drawn, its canvas layer's place and scale taken in: a sheet
+	# (BwDialog) is a layer drawn by the point (BwTheme.surface_scale), so on
+	# a phone its global rect is in the sheet's units, about half the
+	# window's. Read so, a tap on Go to a step's chip 1 or 25 landed up and
+	# to the left of it, beside the sheet, and the walk stayed at step 35.
+	var at: Vector2 = control.get_global_transform_with_canvas() * (control.size * 0.5)
+	# A control in an embedded Window is placed in it: its place added, for a
+	# tap on the window it is drawn in.
 	var window: Window = control.get_window()
 	while window != null and window != root:
 		at += Vector2(window.position)

@@ -1,10 +1,10 @@
-## The timeline's sheets on a phone held upright: More (by its own More and
-## by the Booklet's tools), Go to a step and Find a step (stepsheet,
-## 2026-12-22).
+## The timeline's sheets on a phone: More (by its own More and by the
+## Booklet's tools), Go to a step and Find a step (stepsheet, 2026-12-22);
+## and the three dialogs that made the same mistake, Page setup, a
+## section's report and Missing and moved parts (sheetsibs, 12-22).
 ##
 ##   godot --path . --resolution 940x940 --script src/dev/stepsheet_probe.gd -- --pictures=DIR
 ##   tools/probe.sh stepsheet_probe --pictures=DIR --only=390x844_150_de   one size again
-##   tools/probe.sh stepsheet_probe --pictures=DIR --side                  844 x 390 too
 ##
 ## stepsload's pictures (moresheet.mjs, 390 x 844): the timeline's More
 ## stood about 680 points wide on a 390-point phone, Start and
@@ -15,17 +15,25 @@
 ##
 ## Laid out as a browser of each size lays the studio out (railfit's way),
 ## House with Car (346-2, the author's steps) opened from a file of the
-## person's own and its timeline up, at 390 x 844 and 375 x 667, Interface
-## size 100% and 150%, in English and German (--side: 844 x 390 too, a phone
-## on its side, by hand: there at 150% in German the phone's row of five runs
-## under the rail and More is half covered, a fault of that row's, not of the
-## sheets; 12-22):
+## person's own and its timeline up, at 390 x 844, 375 x 667 and 844 x 390
+## (a phone on its side, where they stand as dialogs, or as sheets at 150%),
+## Interface size 100% and 150%, in English and German:
+## - The timeline's five (Back, the step's number, Next, Parts, More) each
+##   inside the window and clear of the phone's rail on its side: at 844 x
+##   390, 150%, German, they ran under it and More was half covered, the
+##   model's column grown under the rail by their words (sheetsibs).
 ## - More tapped, and the Booklet's tools (Booklet › Booklet tools, the
 ##   phone's row): the sheet wholly on the screen; every button, field and
 ##   slider in it, scrolled to, inside the window and the sheet's list, and a
 ##   fingertip (44 points) both ways; every word in it whole (a clipped
 ##   button's or label's words fit it) and every label inside the window.
 ## - Go to a step and Find a step, the same.
+## - Booklet › Page setup… and the House's report (the model tree's Evaluate
+##   on a sub-assembly), the same. Each sized its content by the window's
+##   units, which read a 390-point phone's browser (735 units) as wide.
+## - Then 4096-1's QB Truck (moved and alias parts) opened as a person opens
+##   a file: its strip's Review… tapped, Missing and moved parts the same,
+##   its rows' room under half the window in its own units.
 ## A picture of each in --pictures (not --shots or --out: the app's own).
 ## Exits non-zero when a check fails.
 extends SceneTree
@@ -33,6 +41,8 @@ extends SceneTree
 const AppHeader := preload("res://src/ui/app_header.gd")
 
 const MODEL := "res://vendor/omr/files/346-2.mpd"
+## A file with moved and alias parts (movedparts_probe's first).
+const MOVED := "res://vendor/omr/files/4096-1_QB-Truck.mpd"
 const WATCHDOG := 1500.0
 const LEAST := Phone.TARGET - 0.5
 
@@ -111,17 +121,30 @@ func _run() -> void:
 	await _open(MODEL, "House with Car")
 	var world: BrickWorld = _main.get("_world")
 	_ok(world.brick_count() > 20, "House with Car opened (%d parts)" % world.brick_count())
-	var sizes: Array[Vector2i] = [Vector2i(390, 844), Vector2i(375, 667)]
-	if OS.get_cmdline_user_args().has("--side"):
-		sizes.append(Vector2i(844, 390))
+	var labels: Array[String] = []
 	for lang: String in ["en", "de"]:
-		for size: Vector2i in sizes:
+		for size: Vector2i in [Vector2i(390, 844), Vector2i(375, 667), Vector2i(844, 390)]:
 			for scale: float in [1.0, 1.5]:
 				var label: String = "%dx%d_%d_%s" % [size.x, size.y, roundi(scale * 100.0), lang]
 				if not _only.is_empty() and not _only.has(label):
 					continue
+				labels.append(label)
 				await _lay(size, scale, lang)
 				await _sheets(size, scale, lang)
+				await _dialogs(label)
+	# Missing and moved parts, of a file that has them, at each size again.
+	_close_all()
+	await _frames(4)
+	if _steps.is_playing_back():
+		_shell.run("timeline")
+	await _open(MOVED, "QB Truck")
+	var store: ModelStore = _main.get("_store")
+	_ok(not store.moved.is_empty(), "QB Truck opened with moved or alias parts (%d numbers)" % store.moved.size())
+	for label: String in labels:
+		var parts: PackedStringArray = label.split("_")
+		var across: PackedStringArray = parts[0].split("x")
+		await _lay(Vector2i(int(across[0]), int(across[1])), int(parts[1]) / 100.0, parts[2])
+		await _moved(label)
 	await _lay(first, 1.0, "en")
 	_finish()
 
@@ -152,6 +175,23 @@ func _sheets(size: Vector2i, scale: float, lang: String) -> void:
 	await _timeline_up(label)
 	if not _steps.is_playing_back():
 		return
+	# 0. The five clear of the rail a phone on its side has down its right
+	# edge (PhoneShell.rail_width), each inside the window.
+	var clear: Rect2 = root.get_visible_rect()
+	clear.size.x -= _phone.rail_width()
+	var under: Array[String] = []
+	var five: int = 0
+	for name: String in ["steps_back", "steps_at", "steps_next", "steps_parts", "steps_more"]:
+		var one: Control = _steps.controls_by_name().get(name) as Control
+		if one == null or not one.is_visible_in_tree():
+			continue
+		five += 1
+		if not clear.grow(0.5).encloses(_on_screen(one)):
+			under.append("%s %s" % [_said(one), _r(_on_screen(one))])
+	_ok(five >= 3 and under.is_empty(), "%s: the timeline's %d buttons inside the window and clear of the rail %s%s"
+		% [label, five, _r(clear), "" if under.is_empty() else ": " + "; ".join(under)])
+	if not under.is_empty():
+		await _picture("under_" + label)
 	# 1. By the timeline's own More, tapped.
 	var more: Control = _steps.controls_by_name().get("steps_more") as Control
 	_ok(more != null and more.is_visible_in_tree(), "%s: the timeline's More in sight" % label)
@@ -194,6 +234,84 @@ func _sheets(size: Vector2i, scale: float, lang: String) -> void:
 	await _frames(6)
 
 
+## Booklet › Page setup… and a sub-assembly's report, each judged as the
+## timeline's sheets are (sheetsibs).
+func _dialogs(label: String) -> void:
+	_close_all()
+	await _frames(6)
+	# 5. Page setup, as the Booklet menu's row runs it.
+	_ok(_shell.run("booklet_page_setup"), "%s: Booklet, Page setup… can be run" % label)
+	await _frames(30)
+	await _judge(_top_dialog(), "pagesetup_" + label, "Page setup", 4)
+	_close_all()
+	await _frames(6)
+	# 6. The House's report, as the model tree's Evaluate on its row asks it.
+	var house: String = ""
+	var assemblies: Assemblies = _shell.assemblies
+	for brick: BrickWorld.Brick in (_main.get("_world") as BrickWorld).bricks():
+		var path: String = Assemblies.child_of(assemblies.entered, Assemblies.path_of(brick))
+		if path.to_lower().contains("house"):
+			house = path
+			break
+	_ok(not house.is_empty(), "%s: the House is a sub-assembly (%s)" % [label, house])
+	if not house.is_empty():
+		_shell.sections.call("show_evaluation", house)
+		for _n: int in 600:
+			await process_frame
+			if _shell.sections.get("_dialog") != null:
+				break
+		await _frames(20)
+		await _judge(_shell.sections.get("_dialog"), "section_" + label, "the House's report", 3)
+		# Stacked in a sheet, in a row in a dialog: as the dialog chose.
+		var report: BwDialog = _shell.sections.get("_dialog")
+		if report != null:
+			var stacked: bool = report.body().find_children("*", "VBoxContainer", true, false).any(
+				func(box: Node) -> bool: return box.get_node_or_null("section_booklet") != null)
+			_ok(stacked == (report is BwSheet), "%s: the report's three acts %s in a %s" % [label,
+				"stacked" if stacked else "in a row", "sheet" if report is BwSheet else "dialog"])
+	_close_all()
+	await _frames(6)
+
+
+## Missing and moved parts, as a person meets it: the strip over the model
+## the open put up, its Review… tapped (sheetsibs).
+func _moved(label: String) -> void:
+	_close_all()
+	await _frames(6)
+	ShellPrefs.put("moved_said", {})
+	var bar: ModelBar = _main.get("_bar")
+	bar.offer_moved(true, MOVED)
+	await _frames(20)
+	var offer: MovedOffer = _shell.moved_offer
+	var review: Button = offer.get("_review") as Button if offer != null else null
+	var list: Node = _shell.get("_moved")
+	if list == null or list.get("_dialog") == null:
+		if review != null and review.is_visible_in_tree() \
+				and root.get_visible_rect().encloses(_on_screen(review)):
+			await _tap_on(review)
+		else:
+			print("  --    %s: the strip's Review… not in sight; asked as it asks" % label)
+			_shell.call("_review_moved")
+		await _frames(30)
+		list = _shell.get("_moved")
+	await _judge(list.get("_dialog") if list != null else null, "moved_" + label, "Missing and moved parts", 3)
+	var dialog: BwDialog = list.get("_dialog") if list != null else null
+	if dialog != null:
+		var scroll: ScrollContainer = list.get("_scroll")
+		var room: float = BwDialog.room_of(dialog).y
+		_ok(scroll != null and scroll.custom_minimum_size.y <= room * 0.45 + 0.5,
+			"%s: its rows' room %.0f, at most 45%% of the window's %.0f in its units" % [label,
+				scroll.custom_minimum_size.y if scroll != null else -1.0, room])
+	_close_all()
+	await _frames(6)
+
+
+## The question up last, or null.
+func _top_dialog() -> BwDialog:
+	var up: Array = BwDialog.open_now()
+	return up[-1] as BwDialog if not up.is_empty() else null
+
+
 func _timeline_up(label: String) -> void:
 	if not _steps.is_playing_back():
 		_shell.run("timeline")
@@ -213,7 +331,8 @@ func _timeline_up(label: String) -> void:
 func _judge(held: Variant, picture: String, what: String, least: int) -> void:
 	var label: String = picture.substr(picture.find("_") + 1)
 	var sheet: BwDialog = held as BwDialog if is_instance_valid(held) else null
-	_ok(sheet != null and sheet.is_shown(), "%s: %s opens" % [label, what])
+	_ok(sheet != null and sheet.is_shown(), "%s: %s opens (%s, %s)" % [label, what,
+		sheet.title if sheet != null else "none", "a sheet" if sheet is BwSheet else "a dialog"])
 	if sheet == null or not sheet.is_shown():
 		return
 	await _frames(20)

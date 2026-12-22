@@ -30,6 +30,8 @@ var _after: bool = false
 var _shown: Array = []
 var _up_count: int = 0
 var _n: int = 0
+## --only=clear,check_updates,...: those questions alone, by their slugs.
+var _only: PackedStringArray = []
 
 
 func _initialize() -> void:
@@ -46,6 +48,8 @@ func _run() -> void:
 			_pictures = arg.trim_prefix("--pictures=")
 		elif arg == "--light":
 			_light = true
+		elif arg.begins_with("--only="):
+			_only = arg.trim_prefix("--only=").split(",", false)
 	if _pictures.is_empty():
 		_pictures = OS.get_user_data_dir().path_join("questions_look")
 	DirAccess.make_dir_recursive_absolute(_pictures)
@@ -207,8 +211,10 @@ func _sites() -> void:
 ## it is drawn (a second step: a field typed in, a question over a list),
 ## the window pictured, and everything put away.
 func _site(slug: String, label: String, open: Callable, then: Callable = Callable()) -> void:
-	await _close_all()
 	_n += 1
+	if not _only.is_empty() and not _only.has(slug):
+		return
+	await _close_all()
 	var name: String = "%02d_%s" % [_n, slug]
 	print("\n  %s — %s" % [name, label])
 	open.call()

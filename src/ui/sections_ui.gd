@@ -36,6 +36,8 @@ var _drawn_eased: float = 0.0
 var last_evaluation: Dictionary = {}
 ## A section's report while it is up (_open_dialog); null otherwise.
 var _dialog: BwDialog
+## What the report up says (report_text).
+var _words: String = ""
 var _evaluated: PackedInt64Array = PackedInt64Array()
 var _evaluated_name: String = ""
 
@@ -479,14 +481,37 @@ func show_evaluation(path: String = "", number: int = 0) -> void:
 func _open_dialog(made: Dictionary) -> void:
 	if _dialog != null:
 		_dialog.close(BwDialog.Result.DISMISSED)
-	var dialog: BwDialog = BwDialog.create(self, "Section: %s" % str(made["name"]),
-		Sections.evaluation_words(made), "")
-	dialog.width = 500.0
-	_dialog = dialog
-	# In a row; stacked on a phone, where the three are wider than it.
-	var narrow: bool = BwTheme.narrow(get_viewport().get_visible_rect().size.x)
+	var title: String = "Section: %s" % str(made["name"])
+	_words = Sections.evaluation_words(made)
+	# In a row; stacked on a phone, where the three are wider than it: in a
+	# sheet, asked in its points as the dialog asks (the window's own units,
+	# 735 across a 390-point phone's browser, read a phone as wide).
+	var narrow: bool = BwDialog.sheet_for(self)
 	var row: BoxContainer = VBoxContainer.new() if narrow else HBoxContainer.new()
 	row.theme_type_variation = &"ButtonStack" if narrow else &"ButtonRow"
+	var dialog: BwDialog
+	if narrow:
+		# On a phone its words and the three in one column that scrolls whole,
+		# under its title: a phone on its side at 150% has 260 points of
+		# height, and the sheet stood 350 tall, its × above the window
+		# (stepsheet_probe, sheetsibs).
+		var column := VBoxContainer.new()
+		column.theme_type_variation = &"DialogColumn"
+		column.set_meta(&"scrolls_whole", true)
+		var said := Label.new()
+		said.theme_type_variation = &"DialogBody"
+		said.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		said.text = _words
+		column.add_child(said)
+		column.add_child(row)
+		dialog = BwDialog.panel(self, title, column, 500.0)
+		dialog.kept = false
+		dialog.close_on_outside = true
+	else:
+		dialog = BwDialog.create(self, title, _words, "")
+		dialog.width = 500.0
+		dialog.body().add_child(row)
+	_dialog = dialog
 	var parts_list: Callable = func() -> void:
 		shell.bar.say(await write_list("parts", true))
 	var wanted_list: Callable = func() -> void:
@@ -503,7 +528,6 @@ func _open_dialog(made: Dictionary) -> void:
 		pressed.theme_type_variation = &"SecondaryButton"
 		pressed.pressed.connect(button[2])
 		row.add_child(pressed)
-	dialog.body().add_child(row)
 	await dialog.ask()
 	if _dialog == dialog:
 		_dialog = null
@@ -511,7 +535,7 @@ func _open_dialog(made: Dictionary) -> void:
 
 ## Its words while it is up, for a probe: "" when it is not.
 func report_text() -> String:
-	return _dialog.message if _dialog != null else ""
+	return _words if _dialog != null else ""
 
 
 func is_showing() -> bool:
