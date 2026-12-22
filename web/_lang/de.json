@@ -1,6 +1,7 @@
 {
  "pages": {
   "See it with an example": "Mit einem Beispiel ansehen",
+  "The example is Brickworks’ own corner shop, 797 parts, saved as a BrickLink Studio file.": "Das Beispiel ist der Eckladen von Brickworks, 797 Teile, als BrickLink-Studio-Datei gespeichert.",
   "The example is a picture of a fox, drawn for Brickworks.": "Das Beispiel ist das Bild eines Fuchses, für Brickworks gezeichnet.",
   "The example is the Fox of Khronos’ glTF Sample Assets, modelled by PixelMannen (CC0).": "Das Beispiel ist der Fuchs aus den glTF Sample Assets von Khronos, modelliert von PixelMannen (CC0).",
   "No model yet? <a href=\"/app\" data-to-studio>Build one in the studio</a>, free. Once it is built, its booklet is one press away: Booklet in the studio’s tool bar, or on a phone Booklet in its More.": "Noch kein Modell? <a href=\"/app\" data-to-studio>Bau eines im Studio</a>, kostenlos. Steht es, ist seine Bauanleitung nur einen Druck entfernt: Bauanleitung in der Werkzeugleiste des Studios, auf dem Handy Bauanleitung unter Mehr.",
