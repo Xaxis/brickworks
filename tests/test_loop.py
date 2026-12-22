@@ -1,7 +1,9 @@
 """The loop measured on real people (loopmetrics, 2026-11-23; docs/ANALYTICS.md "The loop", /admin › Analytics › Funnels).
 
 tests/fixtures/insights/loop_check.mjs applies supabase/loop_funnel.sql (after
-analytics.sql and analytics2.sql) in a Postgres of its own (pg.mjs), lays down
+analytics.sql and analytics2.sql) in a Postgres of its own (pg.mjs: node's pg
+and Postgres found by tools/pgwhere.mjs; without them these fail, and skip only
+on a box set NO_POSTGRES=1), lays down
 a fixture of known rows and reads the loop, through the function and through
 api/admin.js's ?op=loop. Every number below is counted by hand from the
 fixture's own comments:
@@ -41,19 +43,17 @@ import subprocess
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-from test_insights import _pg_env  # noqa: E402
-
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tools"))
+from pgwhere import postgres_env  # noqa: E402
+
 SQL = (ROOT / "supabase/loop_funnel.sql").read_text()
 LOOP_JS = (ROOT / "api/_loop.js").read_text()
 CONSOLE = (ROOT / "web/admin-analytics.js").read_text()
 
 
-def _run(*extra: str) -> dict | None:
-    env = _pg_env()
-    if env is None:
-        return None
+def _run(*extra: str) -> dict:
+    env = postgres_env()
     done = subprocess.run(["node", "tests/fixtures/insights/loop_check.mjs", *extra], cwd=ROOT, capture_output=True,
                           text=True, timeout=900, env=env, stdin=subprocess.DEVNULL)
     assert done.returncode == 0, done.stderr[-3000:]
@@ -63,12 +63,12 @@ def _run(*extra: str) -> dict | None:
 
 
 @functools.cache
-def _loop() -> dict | None:
+def _loop() -> dict:
     return _run()
 
 
 @functools.cache
-def _loaded() -> dict | None:
+def _loaded() -> dict:
     # A busy site's 90 days laid on top: minutes of inserts, so its own run.
     return _run("--load=500")
 
@@ -84,8 +84,6 @@ def test_the_sql_only_adds_functions() -> None:
     for written in re.findall(r"\b(?:insert into|update|delete from|truncate)\s+(\S+)", SQL, re.I):
         assert written.startswith("pg_temp.loop_"), written
     assert "security definer" in SQL and "set search_path = ''" in SQL
-    if _loop() is None:  # no Postgres here (pg.mjs)
-        return
     assert _loop()["again"] == "ok"
     assert _loop()["tables_after"] == 0
     roles = _loop()["roles"]
@@ -94,8 +92,6 @@ def test_the_sql_only_adds_functions() -> None:
 
 
 def test_each_step_is_the_hand_count() -> None:
-    if _loop() is None:  # no Postgres here (pg.mjs)
-        return
     week = _loop()["week"]
     this = week["this"]
     assert this["people"] == 14 and this["signed_in"] == 10 and this["days"] == 7 and this["kept_days"] == 7
@@ -119,8 +115,6 @@ def test_each_step_is_the_hand_count() -> None:
 
 
 def test_each_steps_names_are_listed_with_their_people() -> None:
-    if _loop() is None:  # no Postgres here (pg.mjs)
-        return
     acts = {(a["step"], a["surface"], a["kind"], a["name"]): a["people"] for a in _loop()["week"]["this"]["acts"]}
     # Every line of api/_loop.js's table, in its order, zero or not.
     assert len(acts) == len(re.findall(r'^\s*\["(?:discovered|opened|changed|shared)", ', LOOP_JS, re.M))
@@ -133,8 +127,6 @@ def test_each_steps_names_are_listed_with_their_people() -> None:
 
 
 def test_the_checks_and_the_owner_are_left_out() -> None:
-    if _loop() is None:  # no Postgres here (pg.mjs)
-        return
     got = _loop()
     # Everyone, the owner too: one person-day more, who opened, changed, discovered.
     assert got["everyone"]["this"]["people"] == 15
@@ -148,8 +140,6 @@ def test_the_checks_and_the_owner_are_left_out() -> None:
 
 
 def test_the_filters_narrow_as_the_consoles_do() -> None:
-    if _loop() is None:  # no Postgres here (pg.mjs)
-        return
     got = _loop()
     assert got["signed_out"]["this"]["people"] == 4 and got["signed_out"]["this"]["steps"]["discovered"] == 3
     assert got["signed_out"]["this"]["signed_in"] == 0
@@ -160,8 +150,6 @@ def test_the_filters_narrow_as_the_consoles_do() -> None:
 
 
 def test_without_the_servers_secret_only_what_needs_no_account_is_read() -> None:
-    if _loop() is None:  # no Postgres here (pg.mjs)
-        return
     got = _loop()["unhashed"]["this"]
     # No hash is joined to an id: the owner cannot be told apart, nothing kept
     # in the social tables is joined, Claude's days are not; the rows' own
@@ -171,8 +159,6 @@ def test_without_the_servers_secret_only_what_needs_no_account_is_read() -> None
 
 
 def test_a_name_not_in_the_table_is_no_step_and_the_range_is_bounded() -> None:
-    if _loop() is None:  # no Postgres here (pg.mjs)
-        return
     got = _loop()
     made_up = got["made_up"]["this"]
     assert [a["name"] for a in made_up["acts"]] == ["/gallery"]
@@ -181,8 +167,6 @@ def test_a_name_not_in_the_table_is_no_step_and_the_range_is_bounded() -> None:
 
 
 def test_the_op_is_the_owners_and_says_what_the_function_says() -> None:
-    if _loop() is None:  # no Postgres here (pg.mjs)
-        return
     got = _loop()
     assert got["api_signed_out"] == 401 and got["api_stranger"] == 404
     api = got["api"]
@@ -200,8 +184,6 @@ def test_the_op_is_the_owners_and_says_what_the_function_says() -> None:
 
 
 def test_it_answers_within_a_second_over_90_days_of_a_busy_site() -> None:
-    if _loaded() is None:  # no Postgres here (pg.mjs)
-        return
     load = _loaded()["load"]
     # docs/ANALYTICS.md's cost: 500 visits a day, about 15,000 rows kept a day.
     assert load["visits"] >= 15000 and load["events"] >= 400000, load
@@ -240,8 +222,6 @@ def test_every_loop_name_is_one_the_counter_keeps() -> None:
 def test_definitions_say_each_steps_rule() -> None:
     # Every step the op answers has its rule in Definitions (the card's
     # drawing is tools/web/loop_card_check.mjs's, in a browser).
-    if _loop() is None:  # no Postgres here (pg.mjs)
-        return
     steps = set(_loop()["week"]["this"]["steps"]) - {"came_back_30"}
     for step in steps | {"built"}:
         assert re.search(rf'\bloop_{step}: \["[^"]+", "[^"]{{20,}}"\]', CONSOLE), step
