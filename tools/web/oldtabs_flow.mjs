@@ -264,6 +264,12 @@ try {
   const why = shown.find((w) => w.includes("only in the new one")) || "";
   await page.screenshot({ path: `${out}/2_gone.png` });
   check(`the app asks, saying why, with Reload: "${why.slice(0, 140)}"`, Boolean(reload) && Boolean(why));
+  // And in a phone's width, then back: the question laid out again.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForTimeout(4000);
+  await page.screenshot({ path: `${out}/2_gone_390.png` });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.waitForTimeout(4000);
   check(`the model still there meanwhile: ${(await state(page)).bricks} parts`, (await state(page)).bricks > 0);
 
   // -- 4 ----------------------------------------------------------------
@@ -272,7 +278,9 @@ try {
   if (reload) {
     const navigated = page.waitForEvent("framenavigated", { timeout: 120000 }).then(() => Date.now()).catch(() => 0);
     const pressedAt = Date.now();
-    await page.mouse.click(reload.x, reload.y);
+    // Where it is now, laid out again at 1280.
+    const at = (await controlAt(page, "update_reload", 30)) || reload;
+    await page.mouse.click(at.x, at.y);
     const went = await navigated;
     check(`Reload reloads the page${went ? ` in ${((went - pressedAt) / 1000).toFixed(1)} s` : ""}`, went > 0);
     const back = await controlAt(page, "model_name", 400);
@@ -288,6 +296,8 @@ try {
     const primitivesNow = await pack(page, "primitives", 60);
     check(`...and LDraw's primitives come now, from ${B}`, Boolean(primitivesNow.written));
     check("...nothing says a build is gone", (await page.evaluate(() => window.brickworksGone())) === "");
+    // Once the opening's build-up has played (the status counts the parts as they come).
+    await page.waitForTimeout(8000);
     await page.screenshot({ path: `${out}/3_reloaded.png` });
   } else {
     check("no Reload to press", false);
