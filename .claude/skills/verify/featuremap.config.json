@@ -8415,7 +8415,7 @@
       "kind": "cli",
       "label": "timelinemore probe",
       "entry": "src/dev/timelinemore_probe.gd",
-      "reach": "tools/probe.sh timelinemore_probe --pictures=DIR; tools/probe.sh timelinemore_phone_probe --pictures=DIR   (the timeline's More and Find a step by real clicks in the studio's frame, 1280 x 800, and by taps on a phone, 390 x 844: House with Car, the pointer over every control of the timeline and the frame over it; Find a step's field, a part typed, a listed step clicked; the follower's Edit steps; More's sheet and Find… in it; Timeline at the foot lit as the timeline is, after its press, Done and B; the rail's More)",
+      "reach": "tools/probe.sh timelinemore_probe --pictures=DIR; tools/probe.sh timelinemore_phone_probe --pictures=DIR   (the timeline's More and Find a step by real clicks in the studio's frame, 1280 x 800, and by taps on a phone, 390 x 844: House with Car, the pointer over every control of the timeline and the frame over it; Find a step's field, a part typed, a listed step clicked; the follower's Edit steps (the step editor, the find put away, its Done back to the follower's line) and, where the steps cannot be changed, its More (the author's rows, Find a step among them); More's sheet and Find… in it; Timeline at the foot lit as the timeline is, after its press, Done and B; the rail's More)",
       "area": "building"
     },
     {

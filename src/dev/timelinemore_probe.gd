@@ -17,8 +17,13 @@
 ## - Desk (1280): Find a step's field clicked takes the keys; a part of the
 ##   model typed lists the steps that place it; a click on one listed goes
 ##   there. The same model as someone else's (a set's version): the
-##   follower's line, its Edit steps (More, where the steps cannot be
-##   changed) clicked opens the author's rows, Find a step among them.
+##   follower's line; its Edit steps clicked is the step editor (its edits
+##   on the strip, the find put away while the steps change: editing a mode
+##   since d4e2fa0f7, 12-07, as docs-site/instructions.md#following has it),
+##   the editor's Done back to the follower's line; where the steps cannot
+##   be changed (the viewer's: Main._enter_view) the same button is More,
+##   clicked it opens the author's rows at rest, Find a step among them, and
+##   clicked again the follower's line.
 ## - Phone (390, --phone): More tapped opens its sheet; Find… in it tapped
 ##   opens the find's sheet ready to type in; a part typed lists its steps; a
 ##   tap on one goes there; its × puts it away.
@@ -153,43 +158,65 @@ func _on_a_desk() -> void:
 	_check("the author's rows are up (%s)" % state["bar"], state["bar"] == "author")
 	await _find_by_click("own")
 
-	print("\n3. the same model as someone else's: the follower's line, More")
+	print("\n3. the same model as someone else's: the follower's line, Edit steps")
 	_check("the timeline still up (%s), Timeline lit" % _steps_said(), _steps.is_playing_back()
 		and timeline.button_pressed)
 	_store.credit = {"name": "A Builder", "by": "a_builder"}
-	await _click_on(timeline)
-	for _n: int in 300:
-		if not _steps.is_playing_back():
-			break
-		await process_frame
-	await _frames(30)
-	_check("Timeline clicked again puts it away, Timeline not lit (%s)" % timeline.button_pressed,
-		not _steps.is_playing_back() and not timeline.button_pressed)
-	await _click_on(timeline)
-	await _steps_up()
-	await _frames(30)
-	_check("...and a click again opens it, lit (%s, %s)" % [_steps_said(), timeline.button_pressed],
-		_steps.is_playing_back() and timeline.button_pressed)
+	await _timeline_again(timeline, "")
 	state = _steps.bar_state()
 	_check("...and again opens the follower's line (%s)" % state["bar"], state["bar"] == "follower")
 	var edit: Button = _steps.controls_by_name().get("steps_edit")
 	var find: Control = _steps.controls_by_name().get("steps_find")
-	_check("its More (\"%s\") is in sight, Find a step not" % (edit.text if edit != null else ""),
-		edit != null and edit.is_visible_in_tree() and not (find != null and find.is_visible_in_tree()))
+	_check("its Edit steps (\"%s\") is in sight, Find a step not" % (edit.text if edit != null else ""),
+		edit != null and edit.is_visible_in_tree() and edit.text == tr("Edit steps")
+		and not (find != null and find.is_visible_in_tree()))
 	await _shot("3_follower")
 	await _reach_all(_steps.controls_by_name(), "the follower's")
+	# A model followed that is the person's to change (a set's Build it, a
+	# gallery model's copy): Edit steps is the step editor, its edits on the
+	# strip and the speed and the find put away while the steps change; the
+	# editor's own Done brings the follower's line back.
 	await _click_on(edit)
 	await _frames(10)
 	state = _steps.bar_state()
-	_check("a click on it opens the author's rows (%s, editing %s)" % [state["bar"], state["editing"]],
-		state["bar"] == "author" and bool(state["editing"]))
+	var named: Dictionary = _steps.controls_by_name()
+	var edits_done: Button = named.get("steps_edit_done")
+	_check("a click on it opens the step editor (%s, editing %s): New step and its Done in sight, the "
+		% [state["bar"], _steps.is_editing_steps()] + "find put away",
+		state["bar"] == "author" and _steps.is_editing_steps()
+		and (named["steps_new"] as Control).is_visible_in_tree()
+		and edits_done != null and edits_done.is_visible_in_tree()
+		and not (named["steps_find"] as Control).is_visible_in_tree())
+	await _shot("3_edit_steps")
+	await _reach_all(named, "the step editor's")
+	await _click_on(edits_done)
+	await _frames(10)
+	state = _steps.bar_state()
+	_check("its Done clicked brings the follower's line back (%s, editing %s)" % [state["bar"],
+		_steps.is_editing_steps()], state["bar"] == "follower" and not _steps.is_editing_steps())
+
+	print("\n3b. the same where the steps cannot be changed (the viewer's): More, Find a step in it")
+	# As Main._enter_view has it before the timeline opens there.
+	_steps.editable = false
+	await _timeline_again(timeline, " (the steps not to be changed)")
+	edit = _steps.controls_by_name().get("steps_edit")
+	_check("the follower's line with More (\"%s\") in sight" % (edit.text if edit != null else ""),
+		_steps.bar_state()["bar"] == "follower" and edit != null and edit.is_visible_in_tree()
+		and edit.text == tr("More"))
+	await _click_on(edit)
+	await _frames(10)
+	state = _steps.bar_state()
+	_check("a click on it opens the author's rows at rest (%s, editing %s, no edits: %s)" % [state["bar"],
+		state["editing"], not _steps.is_editing_steps()], state["bar"] == "author" and bool(state["editing"])
+		and not _steps.is_editing_steps())
 	await _shot("3_more_open")
 	await _find_by_click("followed")
 	edit = _steps.controls_by_name().get("steps_edit")
 	await _click_on(edit)
 	await _frames(10)
 	state = _steps.bar_state()
-	_check("clicked again, back to the follower's line (%s)" % state["bar"], state["bar"] == "follower")
+	_check("More clicked again, back to the follower's line (%s)" % state["bar"], state["bar"] == "follower")
+	_steps.editable = true
 	_store.credit = {}
 
 	print("\n4. Timeline at the foot follows the timeline however it is put away or opened")
@@ -219,6 +246,24 @@ func _on_a_desk() -> void:
 			_shell.ticked("measure") == 1 and rail_more.button_pressed)
 		_shell.run("measure")
 		await _frames(10)
+
+
+## Timeline at the model's foot clicked to put the timeline away, and again
+## to open it, lit as it is up or away.
+func _timeline_again(timeline: Button, why: String) -> void:
+	await _click_on(timeline)
+	for _n: int in 300:
+		if not _steps.is_playing_back():
+			break
+		await process_frame
+	await _frames(30)
+	_check("Timeline clicked again puts it away%s, Timeline not lit (%s)" % [why, timeline.button_pressed],
+		not _steps.is_playing_back() and not timeline.button_pressed)
+	await _click_on(timeline)
+	await _steps_up()
+	await _frames(30)
+	_check("...and a click again opens it, lit (%s, %s)" % [_steps_said(), timeline.button_pressed],
+		_steps.is_playing_back() and timeline.button_pressed)
 
 
 func _press_key(keycode: Key) -> void:
