@@ -219,6 +219,32 @@ for (const [width, height, size] of [[844, 390, "100%"], [390, 844, "150%"]]) {
     }
     return opened;
   };
+  // A command by More: its quick tile, or its feature's tile and then its
+  // row (PhoneShell.state's more_map), as phonewalk_flow's more() goes.
+  const viaMore = async (row) => {
+    const more = await where("phone_more", 5);
+    if (!more) return false;
+    await tap(more);
+    const quick = await where(`phone_quick_${row}`, 3);
+    if (quick) {
+      await tap(quick);
+      return true;
+    }
+    if (!(await controls())[`phone_row_${row}`]) {
+      let map = {};
+      for (let n = 0; n < 40 && !Object.keys(map).length; n++) {
+        map = ((await ask())?.phone || {}).more_map || {};
+        if (!Object.keys(map).length) await page.waitForTimeout(250);
+      }
+      const tile = map[row] ? await where(`phone_tile_${map[row]}`, 10) : null;
+      if (!tile) return false;
+      await tap(tile);
+    }
+    const at = await still(`phone_row_${row}`, 10);
+    if (!at || at.clipped) return false;
+    await tap(at);
+    return true;
+  };
   // One of Settings' sections (panels, 12-06), by its row: on a phone's
   // sheet the list first, the section pushed over it.
   const section = async (id) => {
@@ -270,6 +296,10 @@ for (const [width, height, size] of [[844, 390, "100%"], [390, 844, "150%"]]) {
     if (button) await tap(button);
     key = await still("key_field", 15);
   }
+  // At 150% on a phone held upright the top bar has no room for the
+  // assistant's button (PhoneShell, app_a11y): it is More's then, as a
+  // person finds it there. The flow looked for the button alone (stale4).
+  if (!key && await viaMore("panel_assistant")) key = await still("key_field", 15);
   if (key) key = await bring("key_field", await holderOf(key));
   await picture("assistant");
   if (check("the assistant is open, its key field on the screen", Boolean(key))) {
