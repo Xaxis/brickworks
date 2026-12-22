@@ -537,8 +537,10 @@ func _recent(dock: PartsDock) -> void:
 ## Ctrl+Z takes that step back, the parts staying; Ctrl+Shift+Z makes it
 ## again; E with nothing put down since says so and makes no empty step. The
 ## tile clicked last kept no keys, so B opens the timeline on the two steps
-## just made and Right and Left step it: a tile that kept them walked them
+## just made and Left and Right step it: a tile that kept them walked them
 ## round the parts instead (the CAD task test's browser run, 2026-10-16).
+## B after building by hand opens on the last step, the model as it was left
+## (b760c3e0b, uxaudit14 #6): "1 of 2" here was read before that (reds6).
 func _steps_by_hand(dock: PartsDock) -> void:
 	print("")
 	print("  Next step by hand, then the timeline by its keys")
@@ -592,12 +594,12 @@ func _steps_by_hand(dock: PartsDock) -> void:
 	var on: Callable = func() -> String:
 		return "%d of %d" % [steps.current_step().number if steps.current_step() != null else 0,
 			int(steps.row_state()["cells"])]
-	_check("B opens the timeline on the steps just made (%s)" % on.call(), steps.is_playing_back()
-		and on.call() == "1 of 2")
-	await _key(KEY_RIGHT)
-	_check("Right steps it on (%s)" % on.call(), on.call() == "2 of 2")
+	_check("B opens the timeline on the steps just made, at the last as it was left (%s)" % on.call(),
+		steps.is_playing_back() and on.call() == "2 of 2")
 	await _key(KEY_LEFT)
-	_check("...and Left back (%s)" % on.call(), on.call() == "1 of 2")
+	_check("Left steps it back (%s)" % on.call(), on.call() == "1 of 2")
+	await _key(KEY_RIGHT)
+	_check("...and Right on (%s)" % on.call(), on.call() == "2 of 2")
 	await _shot("steps_by_hand")
 	steps.stop()
 	await _key(KEY_ESCAPE)
