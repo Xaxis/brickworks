@@ -109,6 +109,10 @@ var like_swap: Callable
 const PALETTES := "Palettes"
 ## The places, in this order always.
 const PLACES: Array[String] = [ALL, RECENT, FAVOURITES, PALETTES, FITS]
+## Under a finger the strip holds what fits whole and the rest go under
+## More… (_fit_strip): Fits before Palettes there, so a phone's strip keeps
+## the four it had and Palettes is More…'s first where there is no room.
+const FINGER_PLACES: Array[String] = [ALL, RECENT, FAVOURITES, FITS, PALETTES]
 ## How each place is said on its chip.
 const PLACE_WORDS: Dictionary = {ALL: "All", RECENT: "Recent", FAVOURITES: "Favourites", PALETTES: "Palettes",
 	FITS: "Fits", TECHNIQUES: "Techniques", NEW: "New parts"}
@@ -534,7 +538,7 @@ func _build() -> void:
 	places.name = "Places"
 	if not by_finger:
 		inner.add_child(places)
-	for place: String in PLACES:
+	for place: String in _places_in_order():
 		var chip := Button.new()
 		chip.name = "Place" + place
 		chip.theme_type_variation = &"Chip"
@@ -599,7 +603,7 @@ func _build() -> void:
 	# Under a finger the strip's places too, each shown here while the strip
 	# has no room for it whole (_fit_strip).
 	if by_finger:
-		for place: String in PLACES:
+		for place: String in FINGER_PLACES:
 			var twin := Button.new()
 			twin.name = "MorePlace" + place
 			twin.theme_type_variation = &"Chip"
@@ -737,6 +741,11 @@ func _dress() -> void:
 	_hand_of = "-"
 	# The chips' widths are the new theme's.
 	_fit_strip.call_deferred()
+
+
+## The places in the order this dock lays them: a desk's, or a finger's.
+func _places_in_order() -> Array[String]:
+	return FINGER_PLACES if by_finger else PLACES
 
 
 func _icon_button(called: String, _picture: String) -> Button:

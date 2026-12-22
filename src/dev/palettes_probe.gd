@@ -738,10 +738,11 @@ func _phone_sheet(phone: PhoneShell, theme: String) -> void:
 		return one == null or not one.is_visible_in_tree() or not sheet.encloses(one.get_global_rect()))
 	_check("%s: Castle open, its line whole inside the sheet (%s outside)" % [theme, outside],
 		outside.is_empty() and _part_tiles().size() == 12 and _has_item("sub-assembly Gatepost"))
+	# In points as a phone draws them (phoneparts' measure of its search).
 	var k: float = Phone.per_point(root)
 	var add: Control = _named("palette add")
-	_check("%s: Add a finger's target (%.0f points tall)" % [theme, add.size.y / k if add != null else 0.0],
-		add != null and add.size.y / k >= 43.5)
+	var tall: float = add.get_global_rect().size.y / k if add != null else 0.0
+	_check("%s: Add a finger's target (%.0f points tall)" % [theme, tall], add != null and tall >= 43.5)
 	await _pictures_drawn()
 	await _shot("phone_%s_castle" % theme)
 	var slope: Control = await _in_sight("palette part 3039/4")
