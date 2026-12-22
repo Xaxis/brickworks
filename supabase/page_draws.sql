@@ -1,4 +1,5 @@
--- A model's page read in one round trip (pagedraw, 2026-12-22).
+-- A page's reads in one round trip, a function a page kind (pagedraw,
+-- 2026-12-22): page_model for /m/<id>, page_talk_thread for /talk/t/<n>.
 --
 -- At 11:23:44Z on 12-22, 51 STALE answers from the CDN set off 51 fresh
 -- draws of /m/<id> at once. Each draw asked PostgREST 20-21 times, in seven
@@ -278,3 +279,84 @@ $$;
 
 revoke all on function public.page_model(text, integer) from public, anon, authenticated;
 grant execute on function public.page_model(text, integer) to service_role;
+
+-- A thread's page in Talk as anybody sees it (/talk/t/N, ?page=N), its reads
+-- in one call as page_model's (api/_talk.js talkPage, threadFor): the page,
+-- whether asks are there, the thread's ask and each post's part, whom posts
+-- name, and the faces. Its links' models are asked as before (the page
+-- finds them by this site's hosts, which only the request knows).
+create or replace function public.page_talk_thread(p_thread bigint, p_page integer default 1, p_tests boolean default false)
+returns json
+language plpgsql
+stable
+security invoker
+set search_path = ''
+as $$
+declare
+    reads json[] := '{}';
+    page jsonb;
+    post_ids bigint[];
+    named bigint[];
+    handles text[];
+    answer json;
+begin
+    if p_thread is null or p_thread < 1 then
+        return '[]'::json;
+    end if;
+    page := public.talk2_page(p_thread, coalesce(p_tests, false), null, coalesce(p_page, 1), 20, null);
+    reads := reads || json_build_object('rpc', 'talk2_page', 'args', json_build_object('p_thread', p_thread,
+        'p_tests', coalesce(p_tests, false), 'viewer', null, 'p_page', coalesce(p_page, 1), 'p_per', 20, 'p_post', null), 'answer', page);
+    -- Whether supabase/talk_asks.sql is there (api/_asks.js asksReady).
+    reads := reads || json_build_object('rpc', 'talk_asks_of', 'args', json_build_object('thread_ids', '{}'::bigint[]),
+        'answer', public.talk_asks_of('{}'::bigint[]));
+    -- None: the page asks talk.sql's own as well, which says the same.
+    if page is null then
+        reads := reads || json_build_object('rpc', 'talk_thread_page', 'args', json_build_object('p_thread', p_thread,
+            'p_tests', coalesce(p_tests, false), 'viewer', null),
+            'answer', public.talk_thread_page(p_thread, coalesce(p_tests, false), null));
+    end if;
+    if page is null or jsonb_typeof(page) <> 'object' or jsonb_typeof(page -> 'thread') <> 'object'
+            or (page -> 'thread' ->> 'id') !~ '^[0-9]{1,18}$' then
+        return array_to_json(reads);
+    end if;
+    -- A post that links a challenge: the challenges as the page finds them (api/_talk.js foundFor).
+    if exists (select 1 from jsonb_array_elements(case when jsonb_typeof(page -> 'posts') = 'array' then page -> 'posts'
+                   else '[]'::jsonb end) p where coalesce(p ->> 'body', '') like '%/challenge%') then
+        reads := reads || json_build_object('rpc', 'challenge_list', 'args', json_build_object('tests', coalesce(p_tests, false)),
+            'answer', (select coalesce(json_agg(r), '[]'::json) from public.challenge_list(coalesce(p_tests, false)) r));
+    end if;
+    -- The thread's ask, and each post's part (api/_asks.js withAsks).
+    reads := reads || json_build_object('rpc', 'talk_asks_of', 'args', json_build_object('thread_ids',
+        array[(page -> 'thread' ->> 'id')::bigint]), 'answer', public.talk_asks_of(array[(page -> 'thread' ->> 'id')::bigint]));
+    select array_agg((p ->> 'id')::bigint order by i) into post_ids
+      from jsonb_array_elements(case when jsonb_typeof(page -> 'posts') = 'array' then page -> 'posts' else '[]'::jsonb end)
+           with ordinality as t(p, i)
+     where (p ->> 'id') ~ '^[0-9]{1,18}$';
+    if post_ids is not null then
+        reads := reads || json_build_object('rpc', 'talk_pins_of', 'args', json_build_object('post_ids', post_ids),
+            'answer', public.talk_pins_of(post_ids));
+    end if;
+    -- Whom its posts name (api/_talk.js withMentions): those with an @.
+    select array_agg((p ->> 'id')::bigint order by i) into named
+      from jsonb_array_elements(case when jsonb_typeof(page -> 'posts') = 'array' then page -> 'posts' else '[]'::jsonb end)
+           with ordinality as t(p, i)
+     where (p ->> 'id') ~ '^[0-9]{1,18}$' and coalesce(p ->> 'body', '') like '%@%';
+    if named is not null then
+        reads := reads || json_build_object('rpc', 'talk_mentions_of', 'args', json_build_object('post_ids', named),
+            'answer', public.talk_mentions_of(named));
+    end if;
+    -- The faces of everybody these name (api/_faces.js facesOf).
+    select array_agg(distinct h) into handles
+      from (select jsonb_path_query(to_jsonb(e -> 'answer'), 'lax $.**.handle') #>> '{}' as h from unnest(reads) e) x
+     where h ~ '^[a-z0-9][a-z0-9-]{1,22}[a-z0-9]$';
+    if handles is not null then
+        select coalesce(json_agg(t), '[]'::json) into answer from public.avatars_of(handles) t;
+        reads := reads || json_build_object('rpc', 'avatars_of', 'args', json_build_object('handles', handles), 'answer', answer,
+            'subset', json_build_object('arg', 'handles', 'row', 'handle'));
+    end if;
+    return array_to_json(reads);
+end;
+$$;
+
+revoke all on function public.page_talk_thread(bigint, integer, boolean) from public, anon, authenticated;
+grant execute on function public.page_talk_thread(bigint, integer, boolean) to service_role;

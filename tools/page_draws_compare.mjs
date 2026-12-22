@@ -14,7 +14,9 @@ if (!file || !base || !key) {
   console.error("page_draws_compare: name a dry run's output, with .env sourced");
   process.exit(2);
 }
-const sets = readFileSync(file, "utf8").split("\n").filter((line) => /^ {2}\{"model":/.test(line)).map((line) => JSON.parse(line));
+// Each try row that is a page's reads: {model|thread: which, reads: [...]}.
+const sets = readFileSync(file, "utf8").split("\n").filter((line) => /^ {2}\{"(model|thread)":/.test(line))
+  .map((line) => JSON.parse(line)).map((row) => ({ model: String(row.model ?? `thread ${row.thread}`), reads: row.reads }));
 const ask = async (read) => {
   const headers = { apikey: key, authorization: `Bearer ${key}`, "content-type": "application/json" };
   const answer = read.rpc

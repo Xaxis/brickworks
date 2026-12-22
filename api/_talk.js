@@ -66,7 +66,7 @@
 // the gallery's models is shown beside the threads.
 
 import { bearer, isTestAccount, verify } from "./_auth.js";
-import { db } from "./_db.js";
+import { db, drawReads, withReads } from "./_db.js";
 import { sayBeta } from "./_settings.js";
 import {
   PAGE_KEPT, PAGE_TAGS, SITE_LANGS, STYLES, TESTS_CACHE, forgetPages, keptFor, madeMarked, tagged, Unacceptable, asText, escapeHtml,
@@ -1583,6 +1583,20 @@ function missingHtml(lang) {
 /// GET ?op=talk_page: /talk, /talk/b/<board>, /talk/t/<n> and /talk/new,
 /// in the language asked (/de/talk ...).
 export async function talkPage(request, response, { origin }) {
+  return withReads(await talkPageReads(request.query || {}), () => drawnPage(request, response, { origin }));
+}
+
+/// What a page of Talk reads, in one round trip (supabase/page_draws.sql,
+/// pagedraw): a thread's page as anybody sees it, its reads one after
+/// another four times (the page, its ask and parts, the faces). null for any
+/// other page, whose reads are asked as before.
+async function talkPageReads(query) {
+  const thread = whole(query.thread);
+  if (query.new !== undefined || !thread || query.post !== undefined) return null;
+  return drawReads("page_talk_thread", { p_thread: thread, p_page: whole(query.page) || 1, p_tests: testsAsked(query) });
+}
+
+async function drawnPage(request, response, { origin }) {
   const query = request.query || {};
   const tests = testsAsked(query);
   const lang = langOf(query);

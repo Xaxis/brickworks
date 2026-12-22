@@ -10,9 +10,16 @@
 -- did and says whether each answer is the same.
 select m.id as model, public.page_model(m.id) as reads
   from (values ('oEnn3DevTk'), ('Ly3sqTawCS'), ('aWxeVoBLKr'), ('fshBPgi7wn'), ('qT7YMGiaAy')) m(id);
+-- Talk's threads, a page of each.
+select t.n as thread, public.page_talk_thread(t.n, 1, false) as reads
+  from (values (152::bigint), (17), (16), (15), (10)) t(n);
+-- A thread that is not there.
+select public.page_talk_thread(999999999, 1, false) as no_thread;
 -- A model that is not there: its directory answer alone.
 select public.page_model('noSuchMdl0') as none;
 -- Nobody but the server may ask it.
 select has_function_privilege('anon', 'public.page_model(text, integer)', 'execute') as anon,
        has_function_privilege('authenticated', 'public.page_model(text, integer)', 'execute') as authenticated,
-       has_function_privilege('service_role', 'public.page_model(text, integer)', 'execute') as service_role
+       has_function_privilege('service_role', 'public.page_model(text, integer)', 'execute') as service_role,
+       has_function_privilege('anon', 'public.page_talk_thread(bigint, integer, boolean)', 'execute') as talk_anon,
+       has_function_privilege('service_role', 'public.page_talk_thread(bigint, integer, boolean)', 'execute') as talk_service_role
