@@ -854,6 +854,15 @@ func _lay_compact(column: VBoxContainer, line: Container, row: Container, back: 
 	_caption.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	# A fingertip tall, in the sheet's points, its track down the middle of
+	# that: it was 24 points, under a finger's 44 (stepsheet).
+	_slider.custom_minimum_size.y = Phone.TARGET
+	# How the step is laid out in the booklet said whole, wrapped in the room
+	# its line leaves it: cut with an ellipsis, German's "So angelegt, wie die
+	# Anleitung es wählt" lost its end on a 390 phone (stepsheet).
+	_look_said.clip_text = false
+	_look_said.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
+	_look_said.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	# A step chosen in the sheet puts it away, as a menu goes once a row is
 	# chosen; how the booklet looks, the order and the speed leave it open,
 	# to be set and seen.
