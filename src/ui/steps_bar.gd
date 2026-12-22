@@ -113,6 +113,8 @@ var _edits: Container
 const SLIDER_LEAST := 120.0
 ## Go to a step's chips on a long model come this many at a time.
 const GO_RUN := 50
+## The room between its chips, in the sheet's points.
+const GO_GAP := 6
 ## The most of a step's name its words say, on one line beside the slider
 ## (stepnames): a longer one is cut with an ellipsis, and Name… shows it whole.
 const NAME_SHOWN := 40
@@ -242,7 +244,7 @@ var _more_sheet: BwDialog
 ## Go to a step: the step's number tapped. Each a BwDialog while it is up
 ## (a BwSheet on a phone), closed by its × or a drag down, no OK.
 var _go_sheet: BwDialog
-var _go_grid: GridContainer
+var _go_grid: HFlowContainer
 ## Step number -> its chip, for the steps shown.
 var _go_chips: Dictionary = {}
 ## On a long model, the runs of GO_RUN steps, a chip each, over the grid.
@@ -2422,11 +2424,13 @@ func open_more() -> void:
 		_more_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	# Half the screen, the model above it: sized by what the box asked for,
 	# the sheet was 40 points tall the first time, its rows laid out only
-	# once shown, and held the slider alone (ux15's walk, p18).
-	var room: Vector2 = get_viewport().get_visible_rect().size
-	slide.custom_minimum_size = Vector2(minf(room.x * 0.9, 560.0 * Phone.per_point(get_viewport())),
-		room.y * 0.5)
-	_more_sheet = _sheet_of(slide, "Steps")
+	# once shown, and held the slider alone (ux15's walk, p18). No width: the
+	# sheet's rows wrap at the width the sheet is. Asked 90% of the window
+	# in its units, in a sheet that draws by the point (735 units across 390
+	# points), the sheet stood about 680 points wide on a 390 phone, Start
+	# off its left and Instructions off its right (stepsheet).
+	slide.custom_minimum_size = Vector2(0.0, floorf(_sheet_room().y * 0.5))
+	_more_sheet = _sheet_of(slide, "Steps", 560.0)
 	_more_sheet.answered.connect(func(_said: BwDialog.Result) -> void: _more_sheet = null)
 
 
@@ -2435,14 +2439,23 @@ func _close_more() -> void:
 		_more_sheet.close(BwDialog.Result.DISMISSED)
 
 
+## The window's room in the units of a sheet made now (BwDialog.room_size):
+## a sheet draws by the point (BwTheme.surface_scale), so what is put in it
+## is sized in points, never in this bar's units (Phone.per_point).
+func _sheet_room() -> Vector2:
+	return get_viewport().get_visible_rect().size / BwTheme.surface_scale_now()
+
+
 ## [param content], a part of this bar kept between showings, shown in a
 ## BwDialog titled [param title] (a BwSheet on a phone) with no answers but
 ## its ×, Escape and a drag down; taken back out as the dialog goes, so the
 ## next showing has it again. The engine's grey dialog held it before, with
-## a Close at its foot beside the window's own ×.
-func _sheet_of(content: Control, title: String) -> BwDialog:
+## a Close at its foot beside the window's own ×. [param wide]: its width at
+## most where it stands as a dialog (a phone on its side), in its units; a
+## sheet is the window's width.
+func _sheet_of(content: Control, title: String, wide: float = 440.0) -> BwDialog:
 	var sheet: BwDialog = BwDialog.create(shell if shell != null else self as Node, title, "", "")
-	sheet.width = maxf(sheet.width, content.custom_minimum_size.x + 48.0)
+	sheet.width = wide
 	if content.get_parent() != null:
 		content.get_parent().remove_child(content)
 	var body: VBoxContainer = sheet.body()
@@ -2474,8 +2487,14 @@ func open_go_to() -> void:
 		column.add_child(_go_runs)
 		var slide := ScrollContainer.new()
 		slide.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-		_go_grid = GridContainer.new()
+		# The chips wrap at the width the sheet is, and the list is as tall
+		# as they are laid out, up to half the window (_fit_go_slide). A grid
+		# of columns worked out of the window in this bar's units stood about
+		# 680 points wide on a 390 phone, and four of its 96-point chips a row
+		# off the screen (stepsheet).
+		_go_grid = HFlowContainer.new()
 		_go_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_go_grid.minimum_size_changed.connect(_fit_go_slide)
 		slide.add_child(_go_grid)
 		column.add_child(slide)
 	_go_first.clear()
@@ -2499,9 +2518,9 @@ func _lay_go_runs() -> void:
 	for child: Node in _go_runs.get_children():
 		_go_runs.remove_child(child)
 		child.queue_free()
-	var pt: float = Phone.per_point(get_viewport())
-	_go_runs.add_theme_constant_override("h_separation", roundi(6.0 * pt))
-	_go_runs.add_theme_constant_override("v_separation", roundi(6.0 * pt))
+	# In the sheet's units, a point each (_sheet_room).
+	_go_runs.add_theme_constant_override("h_separation", GO_GAP)
+	_go_runs.add_theme_constant_override("v_separation", GO_GAP)
 	_go_runs.visible = _go_numbers.size() > GO_RUN + GO_RUN / 5
 	if not _go_runs.visible:
 		return
@@ -2512,8 +2531,8 @@ func _lay_go_runs() -> void:
 		run.focus_mode = Control.FOCUS_NONE
 		run.toggle_mode = true
 		run.set_pressed_no_signal(from == _go_from)
-		run.custom_minimum_size = Vector2(0, Phone.TARGET * pt)
-		run.add_theme_font_size_override("font_size", roundi(15.0 * pt))
+		run.custom_minimum_size = Vector2(0, Phone.TARGET)
+		run.add_theme_font_size_override("font_size", 15)
 		run.set_meta(&"for_a_finger", true)
 		var first: int = from
 		run.pressed.connect(func() -> void:
@@ -2529,13 +2548,10 @@ func _lay_go_chips() -> void:
 		_go_grid.remove_child(child)
 		child.queue_free()
 	_go_chips.clear()
-	var pt: float = Phone.per_point(get_viewport())
-	var room: Vector2 = get_viewport().get_visible_rect().size
-	var across: float = minf(room.x * 0.9, 560.0 * pt)
-	var chip_size: float = (Phone.TARGET + 8.0) * pt
-	_go_grid.columns = maxi(1, int(across / (chip_size + 6.0 * pt)))
-	_go_grid.add_theme_constant_override("h_separation", roundi(6.0 * pt))
-	_go_grid.add_theme_constant_override("v_separation", roundi(6.0 * pt))
+	# In the sheet's units, a point each (_sheet_room).
+	var chip_size: float = Phone.TARGET + 8.0
+	_go_grid.add_theme_constant_override("h_separation", GO_GAP)
+	_go_grid.add_theme_constant_override("v_separation", GO_GAP)
 	var lit: Instructions.Step = current_step()
 	var last: int = _steps[-1].number
 	var upto: int = mini(_go_from + GO_RUN, _go_numbers.size()) if _go_runs.visible else _go_numbers.size()
@@ -2548,7 +2564,7 @@ func _lay_go_chips() -> void:
 		chip.toggle_mode = true
 		chip.set_pressed_no_signal(lit != null and lit.number == number)
 		chip.custom_minimum_size = Vector2(chip_size, chip_size)
-		chip.add_theme_font_size_override("font_size", roundi(16.0 * pt))
+		chip.add_theme_font_size_override("font_size", 16)
 		chip.tooltip_text = _steps[index].caption(last)
 		chip.set_meta(&"for_a_finger", true)
 		chip.pressed.connect(func() -> void:
@@ -2558,13 +2574,22 @@ func _lay_go_chips() -> void:
 				_go_sheet.close(BwDialog.Result.PRIMARY))
 		_go_grid.add_child(chip)
 		_go_chips[number] = chip
-	var slide: ScrollContainer = _go_grid.get_parent() as ScrollContainer
-	var rows: int = ceili(float(_go_chips.size()) / _go_grid.columns)
-	slide.custom_minimum_size = Vector2(across, minf(rows * (chip_size + 6.0 * pt), room.y * 0.5))
+	_fit_go_slide()
 	# The step showing in sight.
 	var shown: Variant = _go_chips.get(lit.number if lit != null else -1)
 	if shown is Control:
-		slide.ensure_control_visible.call_deferred(shown)
+		(_go_grid.get_parent() as ScrollContainer).ensure_control_visible.call_deferred(shown)
+
+
+## The go-to list as tall as its chips are laid out at the sheet's width, up
+## to half the window, where it scrolls. Asked again as they wrap anew.
+func _fit_go_slide() -> void:
+	var slide: ScrollContainer = _go_grid.get_parent() as ScrollContainer
+	if slide == null:
+		return
+	var tall: float = minf(_go_grid.get_combined_minimum_size().y, floorf(_sheet_room().y * 0.5))
+	if absf(slide.custom_minimum_size.y - tall) > 0.5:
+		slide.custom_minimum_size = Vector2(0.0, tall)
 
 
 ## The go-to sheet's button for step [param number], while it is open.
@@ -4256,7 +4281,8 @@ func _build_find(row: Container, column: Container) -> void:
 	row.add_child(open)
 	_find_in_row = open
 	_named["steps_find"] = open
-	_find.custom_minimum_size = Vector2(260, 0)
+	# The sheet's width, whatever it is: held 260 points wide at the least, it
+	# stood past a 375 phone's sides at Interface size 150% (stepsheet).
 	_find_box = VBoxContainer.new()
 	_find_box.add_theme_constant_override("separation", 6)
 	_find_box.add_child(_find)
