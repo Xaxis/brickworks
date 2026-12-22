@@ -4611,6 +4611,13 @@
       "area": "building"
     },
     {
+      "kind": "cli",
+      "label": "english left probe",
+      "entry": "src/dev/english_left_probe.gd",
+      "reach": "tools/probe.sh english_left_probe [-- --missing=FILE] [--lang=de,fr,es --pictures=DIR], english_left_phone_probe for a phone at 390 x 844   (every surface uxaudit walks, each word drawn said in de, fr and es or a name; one FAIL a language lists each word left with where it was drawn and the line that set it)",
+      "area": "building"
+    },
+    {
       "kind": "ui",
       "label": "the hover drawn at the device's pace",
       "entry": "src/render/pointer_pace.gd",
