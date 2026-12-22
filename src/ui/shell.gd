@@ -934,7 +934,7 @@ const NEEDS: Dictionary = {
 	"export_all": "No model saved here yet",
 	"show_all": "Nothing is hidden", "unlock": "Nothing is locked",
 	"printed_versions": "Select a part that was printed",
-	"brace": "Select a part View › Stress shows weak",
+	"brace": "Select a part that View › Stress shows weak",
 	"swing": "Select a part on a hinge, clip or turntable",
 	"enter_assembly": "Select a sub-assembly first", "rename_assembly": "Select a sub-assembly first",
 	"leave_assembly": "Go into a sub-assembly first",
