@@ -236,7 +236,31 @@ for (const [width, height, size] of [[844, 390, "100%"], [390, 844, "150%"]]) {
         map = ((await ask())?.phone || {}).more_map || {};
         if (!Object.keys(map).length) await page.waitForTimeout(250);
       }
-      const tile = map[row] ? await where(`phone_tile_${map[row]}`, 10) : null;
+      const name = `phone_tile_${map[row]}`;
+      if (!map[row] || !(await where(name, 10))) return false;
+      // The tile brought into sight first, as a finger brings it: More's grid
+      // dragged up from its foot. At 150% on a 390 phone the assistant's tile
+      // lies under the grid's foot, and a tap where the page said it was
+      // pressed nothing (stale4's 390_844_assistant.png).
+      const head = await where("phone_sheet_more", 5);
+      const panel = await where("phone_panel_more", 5);
+      const top = head ? head.y + head.h / 2 : 0;
+      const bottom = panel ? panel.y + panel.h / 2 : height;
+      let tile = null;
+      for (let n = 0; n < 12 && !tile; n++) {
+        const at = await still(name, 5);
+        if (!at) return false;
+        if (!at.clipped && at.y - at.h / 2 >= top - 1 && at.y + at.h / 2 <= bottom + 1) {
+          tile = at;
+          break;
+        }
+        const span = (bottom - top) * 0.6;
+        const by = at.y - at.h / 2 < top ? Math.min(top - (at.y - at.h / 2) + 24, span)
+          : -Math.min(at.y + at.h / 2 - bottom + 24, span);
+        const from = by > 0 ? top + 12 : bottom - 12;
+        const x = panel ? panel.x : width / 2;
+        await drag({ x, y: from }, { x, y: from + by });
+      }
       if (!tile) return false;
       await tap(tile);
     }
@@ -247,8 +271,12 @@ for (const [width, height, size] of [[844, 390, "100%"], [390, 844, "150%"]]) {
   };
   // One of Settings' sections (panels, 12-06), by its row: on a phone's
   // sheet the list first, the section pushed over it.
+  // The row brought into sight first: at 844 x 390 the list's Assistant
+  // stood cut at its foot, a tap there met nothing, and General stayed
+  // (stale4's 844_390_settings_ai_no_own_key.png).
   const section = async (id) => {
-    const row = await where("settings_section_" + id, 5);
+    const row = await where("settings_section_" + id, 5)
+      ? await bring("settings_section_" + id, await frameOf(/settings/i)) : null;
     if (row) await tap(row);
     await page.waitForTimeout(600);
   };
@@ -341,7 +369,11 @@ for (const [width, height, size] of [[844, 390, "100%"], [390, 844, "150%"]]) {
   const bin = async () => {
     const told = await ask();
     const words = (told ? told.texts : []).find((t) => /^Showing /.test(t.text || ""));
-    const foot = words ? words.box[1] : height;
+    // Else where the Parts sheet ends: at 150% on a 390 phone the line is
+    // folded away, and the screen's foot, 160 points under the sheet's, let
+    // the drag back begin on a row the sheet cuts (stickerai).
+    const panel = (await controls()).phone_panel_parts;
+    const foot = words ? words.box[1] : panel ? panel.y + panel.h / 2 : height;
     // A tile's "+N": a toggle whose count is drawn (PartsDock count_words)
     // and whose text is empty since 24235b27e, so it is a pressable toggle
     // with no words, badge-sized; or, on a build before that, its "+N".
@@ -349,8 +381,9 @@ for (const [width, height, size] of [[844, 390, "100%"], [390, 844, "150%"]]) {
     // tall, and none was found at 390 x 844 (stale4).
     const isBadge = (t) => /^\+\d+$/.test(t.text || "")
       || (t.text === "" && "on" in t && t.box[2] <= 64 * scale && t.box[3] <= 44 * scale);
-    const badges = (told ? told.targets : []).filter((t) => isBadge(t) && !t.off
-      && t.box[1] >= 0 && t.box[1] < foot).sort((a, b) => a.box[1] - b.box[1] || a.box[0] - b.box[0]);
+    // Wholly in sight: none its list cuts ("seen" is what of a cut one shows).
+    const badges = (told ? told.targets : []).filter((t) => isBadge(t) && !t.off && !t.seen
+      && t.box[1] >= 0 && t.box[1] + t.box[3] <= foot).sort((a, b) => a.box[1] - b.box[1] || a.box[0] - b.box[0]);
     return { foot, badges };
   };
   const centre = (t) => ({ x: t.box[0] + t.box[2] / 2, y: t.box[1] + t.box[3] / 2 });
@@ -365,24 +398,25 @@ for (const [width, height, size] of [[844, 390, "100%"], [390, 844, "150%"]]) {
       const off = (t) => Math.abs(t.box[0] - was.box[0]) + Math.abs(t.box[1] - (was.box[1] + dy));
       return list.filter((t) => t.text === text).sort((a, b) => off(a) - off(b))[0];
     };
-    // Up by its tile, beside the "+N", to a third of the way down to the
-    // foot. Begun 12 points above the badge, as it was when "+N" was words:
-    // the toggle's target reaches the tile's top edge, so the finger began
-    // on the search row above the tile, nothing scrolled, and the drag back
-    // by the badge had nowhere to go (0 points, stale4). On the tile's
-    // picture, left of the badge, at its middle.
-    const first = shown[0];
-    const up = Math.round(first.box[1] - foot * 0.35);
-    if (up > 8) {
-      const on = { x: first.box[0] - 24 * scale, y: centre(first).y };
-      await drag(on, { x: on.x, y: on.y - up });
-    }
+    // Up by a tile, beside its "+N", so the bin has somewhere to come back
+    // down to: begun on the lowest tile wholly in sight, at its picture left
+    // of the badge (begun 12 points above a badge, the finger was on the
+    // search row, stale4), up by what lies between the first row and the
+    // foot. It went to a third of the way down the screen before: at 844 x
+    // 390 that is above the bin's own top, the badge scrolled out of sight,
+    // and the drag back was measured on another (97 points for 58, stale4).
+    const first = shown[shown.length - 1];
+    const up = Math.round(Math.min(foot - shown[0].box[1], height * 0.3));
+    const on = { x: first.box[0] - 24 * scale, y: centre(first).y };
+    await drag(on, { x: on.x, y: on.y - up });
+    // Then the badge with the most room under it: the top one in sight.
     ({ foot, badges: shown } = await bin());
-    const badge = near(shown, first, up > 8 ? -up : 0);
+    const badge = shown[0];
     const room = badge ? Math.floor(foot - (badge.box[1] + badge.box[3]) - 8) : 0;
     if (check(`the parts: "${text}" wholly above the bin's foot (${badge ? badge.box[1] + badge.box[3] : "?"} of ${Math.round(foot)})`,
       Boolean(badge) && room >= 24)) {
-      const by = Math.min(Math.round(height * 0.2), room, Math.max(up, 0));
+      // Less than a row's height, so the badge found after is this one.
+      const by = Math.min(60, room, up);
       const at = centre(badge);
       await drag(at, { x: at.x, y: at.y + by });
       await picture("parts_by_the_badge");
