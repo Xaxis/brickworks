@@ -85,15 +85,22 @@ def listing(url: str, key: str) -> set[str]:
     endpoint caps a page well below that — a single unpaged call comes
     back looking like an almost-empty bucket, and every run would then
     re-upload the lot.
+
+    Paged by the name after the last (list-v2's cursor), never by offset:
+    storage.search walks every name before an offset one at a time, so the
+    131st page of the bucket's 130,552 meshes took up to 5.7 s of the live
+    database, and one listing 131 such pages (dbload, 2026-12-22). By
+    cursor a page deep in takes what the first does (0.2 s).
     """
     have: set[str] = set()
-    offset = 0
-    page = 1000
+    cursor = None
     while True:
-        body = json.dumps({"prefix": "", "limit": page, "offset": offset}).encode()
+        asked = {"prefix": "", "limit": 1000, "with_delimiter": True}
+        if cursor:
+            asked["cursor"] = cursor
         request = urllib.request.Request(
-            f"{url}/storage/v1/object/list/{BUCKET}",
-            data=body,
+            f"{url}/storage/v1/object/list-v2/{BUCKET}",
+            data=json.dumps(asked).encode(),
             method="POST",
             headers={
                 "apikey": key,
@@ -102,14 +109,11 @@ def listing(url: str, key: str) -> set[str]:
             },
         )
         with urllib.request.urlopen(request, timeout=60) as reply:
-            rows = json.load(reply)
-        if not rows:
-            break
-        have.update(row["name"] for row in rows)
-        if len(rows) < page:
-            break
-        offset += page
-    return have
+            page = json.load(reply)
+        have.update(row["name"] for row in page.get("objects") or [] if row.get("id"))
+        cursor = page.get("nextCursor")
+        if not page.get("hasNext") or not cursor:
+            return have
 
 
 def stamp_key(url: str, sizes: dict[str, int]) -> str:
