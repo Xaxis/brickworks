@@ -45,7 +45,7 @@
 //
 // Pictures in --out.
 import { launch } from "./browser.mjs";
-import { deleteAccount, mintSession, STORAGE_KEY } from "./session.mjs";
+import { deleteAccounts, mintSession, STORAGE_KEY } from "./session.mjs";
 import { mkdirSync, readFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
 import path from "node:path";
@@ -229,6 +229,23 @@ try {
     return pick?.model?.id === id && pick.chosen === false && Number(pick.week?.score) > 11 ? pick : null;
   };
   const another = (pick) => (pick ? `, another run's ${pick.model.name}, ${pick.week.score} this week over Tower's 11` : "");
+  // A shelf holds eight (api/_directory.js SHELF), by Top builds, out of
+  // every test model in the checks' pool, which fills with other runs'
+  // small, buildable models. So, as a gallery's page is judged: [want] are
+  // on it in their order as far as it reaches, and one of them off it only
+  // when the shelf is full of models scoring at least its own (each card's
+  // builds, remixes and Tested mark, weighed as Top builds says).
+  const SCORES = { tower: 11, wall: 9, hall: 3, shed: 0 };
+  const scoreOf = (one) => 3 * (Number(one?.builds) || 0) + 2 * (Number(one?.remixes) || 0) + (one?.tested === true ? 5 : 0);
+  const shelved = (cards = [], want = []) => {
+    const on = ours(cards.map((one) => one.id));
+    const last = cards.length ? scoreOf(cards[cards.length - 1]) : -1;
+    const sorted = cards.every((one, at) => at === 0 || scoreOf(one) <= scoreOf(cards[at - 1]));
+    return sorted && want.every((key, at) => on[at] === ids[key] || (cards.length >= 8 && last >= SCORES[key]
+      && want.slice(at).every((later) => !on.includes(ids[later]))));
+  };
+  const placesOf = (cards = [], want = []) => want.map((key) => `${key} ${(cards.findIndex((one) => one.id === ids[key]) + 1) || "off"}`)
+    .join(", ");
   check(`builds finished, each on its own device: Tower ${counts.tower}, Wall ${counts.wall}, Hall ${counts.hall}`,
     counts.tower === 2 && counts.wall === 3 && counts.hall === 1);
 
@@ -271,10 +288,16 @@ try {
     || (front.body.pick?.model?.id === ids.tower
     && front.body.pick?.chosen === false && front.body.pick?.week?.builds === 2 && front.body.pick?.week?.tested === true
     && front.body.pick?.week?.score === 11)));
-  const small = ours((front.body.small?.models || []).map((one) => one.id));
-  check(`small builds: under ${front.body.small?.most + 1} parts, Tower then Wall first of ours, and not Hall (${(front.body.small?.models || []).length} on the shelf)`,
-    small[0] === ids.tower && small[1] === ids.wall && !small.includes(ids.hall)
-      && (front.body.small?.models || []).every((one) => one.parts <= 199));
+  const smallShelf = front.body.small?.models || [];
+  const small = ours(smallShelf.map((one) => one.id));
+  check(`small builds: under ${front.body.small?.most + 1} parts, by Top builds, Tower then Wall first of ours or off a full shelf `
+    + `behind ones scoring as much (${placesOf(smallShelf, ["tower", "wall"])}), and not Hall (${smallShelf.length} on the shelf)`,
+  shelved(smallShelf, ["tower", "wall"]) && !small.includes(ids.hall) && smallShelf.every((one) => one.parts <= 199));
+  // The same rule on this run's own models alone, which no other run's crowd out.
+  const ownSmall = await api(`/api/share?op=list&tests=1&sort=top&size=small&q=${rand}`);
+  const ownSmallOrder = (ownSmall.body.models || []).map((one) => named(one.id));
+  check(`...the Small list of this run's own, by Top builds: ${ownSmallOrder.join(", ")} (Hall, 210 parts, not among them)`,
+    ownSmall.status === 200 && ownSmallOrder.join(",") === "tower,wall,shed");
   for (const [who, as] of [["signed out", null], ["signed in", bob]]) {
     for (const [width, height, phone] of [[1280, 900, false], [390, 844, true]]) {
       const made = await context({ as, width, height, phone });
@@ -289,9 +312,11 @@ try {
       check(`${who} at ${width} px: ${who === "signed out" ? "no You can build now, no shares" : `You can build now asks for his collection: "${drawn.readySaid.slice(0, 60)}…"`}`,
         who === "signed out" ? !drawn.ready && drawn.owned === 0
           : drawn.ready && /Tell Brickworks what you own/.test(drawn.readySaid) && drawn.readyModels.length === 0);
-      check(`${who} at ${width} px: the pick is Tower, "${drawn.why}"${another(drawnAbove)}; small builds start ${drawn.small.slice(0, 2).map(named).join(", ")}; nothing sideways`,
+      // Ours on the drawn shelf as the shelf's answer has them (judged above).
+      check(`${who} at ${width} px: the pick is Tower, "${drawn.why}"${another(drawnAbove)}; small builds have of ours `
+        + `${drawn.small.map(named).join(", ") || "none"}, as the shelf says (${small.map(named).join(", ") || "none"}); nothing sideways`,
         drawn.shelves && (Boolean(drawnAbove) || (drawn.pick === ids.tower && drawn.why === "Built twice this week")) && drawn.chosen === "no"
-          && drawn.small[0] === ids.tower && drawn.small[1] === ids.wall && !drawn.small.includes(ids.hall)
+          && drawn.small.join(",") === small.join(",") && shelved(smallShelf, ["tower", "wall"]) && !drawn.small.includes(ids.hall)
           && !(await sideways(page)));
       const tag = `${who === "signed out" ? "out" : "in"}-${width}`;
       await shot(page, `2_front_${tag}.png`, !phone);
@@ -416,9 +441,14 @@ try {
     + `a list without mine=1 has no shares (${(plain.body.models || []).filter((m) => m.owned).length})`,
     nobody.status === 401 && signedOut.status === 401 && (plain.body.models || []).every((m) => !m.owned));
   const shelf = await api("/api/share?op=shelves&tests=1&mine=1", { token: bob.access_token });
-  const readyOurs = ours((shelf.body.ready?.models || []).map((one) => one.id));
-  check(`You can build now, by Top builds: ${readyOurs.slice(0, 2).map(named).join(", ")} first of ours (${(shelf.body.ready?.models || []).length} on the shelf)`,
-    readyOurs[0] === ids.tower && readyOurs[1] === ids.shed);
+  const readyShelf = shelf.body.ready?.models || [];
+  const readyOurs = ours(readyShelf.map((one) => one.id));
+  // Other runs' three-brick models are buildable from his bricks too: ours
+  // in order as far as the shelf reaches (q=: "only what he can build now"
+  // above judges them alone).
+  check(`You can build now, by Top builds: ${readyOurs.slice(0, 2).map(named).join(", ") || "none"} first of ours, or off a full shelf `
+    + `behind ones scoring as much (${placesOf(readyShelf, ["tower", "shed"])}; ${readyShelf.length} on the shelf)`,
+  shelf.status === 200 && shelved(readyShelf, ["tower", "shed"]));
   for (const [width, height, phone] of [[1280, 900, false], [390, 844, true]]) {
     const made = await context({ as: bob, width, height, phone });
     const page = await made.newPage();
@@ -428,10 +458,15 @@ try {
     await page.waitForTimeout(400);
     drawn = await frontDrawn(page);
     drawn.readyModels = ours(drawn.readyModels);
-    check(`Bob at ${width} px: You can build now has ${drawn.readyModels.slice(0, 2).map(named).join(", ")}; "${drawn.readySaid.slice(0, 70)}…"; Tower's card "${(drawn.shares[ids.tower] || "").split(" ").slice(1).join(" ")}"; Parts I own under Sort; nothing sideways`,
-      drawn.ready && drawn.readyModels[0] === ids.tower && drawn.readyModels[1] === ids.shed
+    // Tower's card is read where it is drawn: on the shelf, or in the list
+    // under it; crowded off both, it says nothing to read.
+    check(`Bob at ${width} px: You can build now has of ours ${drawn.readyModels.map(named).join(", ") || "none"}, as the shelf says `
+      + `(${readyOurs.map(named).join(", ") || "none"}); "${drawn.readySaid.slice(0, 70)}…"; Tower's card "${(drawn.shares[ids.tower] || "").split(" ").slice(1).join(" ")}"; Parts I own under Sort; nothing sideways`,
+      drawn.ready && drawn.readyModels.join(",") === readyOurs.join(",") && shelved(readyShelf, ["tower", "shed"])
         && /Every part of these is in your collection/.test(drawn.readySaid) && /1 set of yours has no parts list/.test(drawn.readySaid)
-        && /You have every part/.test(drawn.shares[ids.tower] || "") && drawn.sorts.includes("owned") && !(await sideways(page)));
+        && (ids.tower in drawn.shares ? /You have every part/.test(drawn.shares[ids.tower])
+          : !drawn.readyModels.includes(ids.tower) && !drawn.grid.includes(ids.tower))
+        && drawn.sorts.includes("owned") && !(await sideways(page)));
     await shot(page, `7_build_now-${width}.png`, !phone);
     if (phone) {
       await page.locator("#ready").scrollIntoViewIfNeeded();
@@ -443,8 +478,8 @@ try {
       drawn = await frontDrawn(page);
       // Under half its parts a card says nothing of it (ownedparts): the
       // count is on the card all the same (data-owned), and the order.
-      check(`the page by Parts I own: ${drawn.grid.map((id) => Object.keys(ids).find((key) => ids[key] === id)).join(", ")}; Wall "${drawn.shares[ids.wall] || ""}", Hall "${drawn.shares[ids.hall] || ""}": under half, no line`,
-        drawn.grid.join(",") === [ids.tower, ids.shed, ids.wall, ids.hall].join(",")
+      check(`the page by Parts I own: ${drawn.grid.map((id) => Object.keys(ids).find((key) => ids[key] === id)).join(", ")}; Tower "${(drawn.shares[ids.tower] || "").split(" ").slice(1).join(" ")}"; Wall "${drawn.shares[ids.wall] || ""}", Hall "${drawn.shares[ids.hall] || ""}": under half, no line`,
+        drawn.grid.join(",") === [ids.tower, ids.shed, ids.wall, ids.hall].join(",") && /You have every part/.test(drawn.shares[ids.tower] || "")
           && (drawn.shares[ids.wall] || "").trim() === "1/3" && (drawn.shares[ids.hall] || "").trim() === "5/210");
       await shot(page, "9_parts_i_own.png");
     }
@@ -474,7 +509,10 @@ try {
   }
   if (bob) await api("/api/collection", { method: "DELETE", token: bob.access_token }).catch(() => {});
   await browser.close();
-  for (const email of [adaEmail, bobEmail]) await deleteAccount(email).catch(() => {});
+  // Her five models and their builds, and his collection, go with their
+  // accounts: the checks' pool keeps none of this run's.
+  const left = await deleteAccounts([adaEmail, bobEmail]).catch((trouble) => [String(trouble)]);
+  if (ada || bob) check(`the run's two accounts are gone, her models and his collection with them: ${left.join(", ") || "none left"}`, !left.length);
 }
 for (const error of errors) console.log(`  page: ${error}`);
 check("no page errors", errors.length === 0);

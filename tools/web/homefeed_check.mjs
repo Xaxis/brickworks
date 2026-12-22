@@ -65,7 +65,8 @@
 //
 // Pictures in --out. It passes when it ends "homefeed: all ok".
 import { launch } from "./browser.mjs";
-import { deleteAccount, mintCode, mintSession, STORAGE_KEY } from "./session.mjs";
+import { deleteAccounts, mintCode, mintSession, STORAGE_KEY } from "./session.mjs";
+import { placed } from "./gallery_order.mjs";
 import { mkdirSync, readFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
 import path from "node:path";
@@ -681,7 +682,8 @@ try {
       const button = document.querySelector(`${s} [data-like]`);
       return button?.getAttribute("aria-pressed") === "true" && !button.disabled ? button.querySelector(".n")?.textContent.trim() || "?" : null;
     }, null, 20, sel);
-    const heard = await api(`/api/share?op=list&page=1&sort=newest&mine=1&tests=1`, { token: people.bea.access_token });
+    // Asked by the run's own word (her tower's name), not newest's first page, which other runs' models can fill.
+    const heard = await api(`/api/share?op=list&page=1&sort=newest&mine=1&tests=1&q=${rand}`, { token: people.bea.access_token });
     const there = (heard.body.models || []).find((m) => m.id === modelId);
     check(`   Like: pressed, ${liked} like; the server has it (${there?.liked}, ${there?.likes})`, liked === "1" && there?.liked === true && there?.likes === 1);
     await page.click(`${sel} [data-like]`);
@@ -732,9 +734,19 @@ try {
       && document.querySelector(`#stream > .post.build[data-id="${id}"]`) ? true : null), null, 30, modelId);
     check(`   Follow Ann from her post (${Boolean(followed)}); Following shows her tower (${Boolean(inFollowing)})`, Boolean(followed) && Boolean(inFollowing));
     await page.click("#tab-new");
-    const newest = await until(page, () => (document.documentElement.dataset.feedTab === "new"
-      ? document.querySelector("#stream > .post.build")?.dataset.id || "" : null), null, 30);
-    check(`   New: Ann's tower first (${newest})`, newest === modelId);
+    // Newest first: her tower ahead of every build listed before it, and
+    // behind only one listed after it (another run's, sharing as this one
+    // ran; gallery_order.mjs placed), each build's listed_at the lists' the
+    // tab is made of (web/home-feed.js compose).
+    const newIds = await until(page, () => (document.documentElement.dataset.feedTab === "new"
+      && document.querySelector("#stream > .post.build")
+      ? [...document.querySelectorAll("#stream > .post.build")].map((post) => post.dataset.id) : null), null, 30) || [];
+    const tabLists = await Promise.all(["newest", "top"].map((sort) => api(`/api/share?op=list&page=1&sort=${sort}&tests=1`)));
+    const listedAt = new Map(tabLists.flatMap((one) => one.body.models || []).map((m) => [m.id, m.listed_at]));
+    const upTo = newIds.indexOf(modelId);
+    const stands = placed(newIds.slice(0, upTo < 0 ? newIds.length : upTo + 1)
+      .map((id) => ({ id, listed_at: listedAt.get(id) || null })), modelId);
+    check(`   New: Ann's tower ${stands.said}`, stands.ok);
     await context.close();
 
     // 9. A visitor signs in from a comment and is back where they were.
@@ -792,7 +804,6 @@ try {
       check("9. Ann's tower is in a visitor's feed", false);
     }
     await visitor.context.close();
-    await deleteAccount(emails.cy).catch(() => {});
 
     // 10. Another visitor signs in from a like: the like first, nothing
     // over it, First steps offered after it.
@@ -824,7 +835,6 @@ try {
       check("10. Ann's tower is in a visitor's feed", false);
     }
     await liker.context.close();
-    await deleteAccount(dee).catch(() => {});
 
     // The age question a new account is asked once the sign-in is done
     // (web/sign-in.js askAgeIfAsked, after /api/account answers), answered
@@ -918,7 +928,12 @@ try {
       .catch(() => {});
   }
   await browser.close();
-  for (const who of Object.keys(people)) await deleteAccount(`delivered+bw-feed-${who}-${rand}@resend.dev`).catch(() => {});
+  // All four of the run's accounts here, Cy's and Dee's too: deleted where
+  // each was done with, a throw between left them (bw-feed-cy, -dee).
+  if (args["signed-in"]) {
+    const left = await deleteAccounts(["ann", "bea", "cy", "dee"].map((who) => `delivered+bw-feed-${who}-${rand}@resend.dev`));
+    check(`the run's four accounts are gone, Ann's tower and thread with them: ${left.join(", ") || "none left"}`, !left.length);
+  }
 }
 for (const error of errors) console.log(`  page: ${error}`);
 check("no page errors", errors.length === 0);

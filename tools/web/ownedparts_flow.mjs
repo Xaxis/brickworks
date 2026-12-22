@@ -34,7 +34,7 @@
 // Pictures in --out. Every account is deleted at the end with everything
 // of theirs (their collection, their list).
 import { launch } from "./browser.mjs";
-import { deleteAccount, mintSession, STORAGE_KEY } from "./session.mjs";
+import { deleteAccounts, mintSession, STORAGE_KEY } from "./session.mjs";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
 import path from "node:path";
@@ -223,7 +223,10 @@ try {
     const done = await own(who.ada, set, qty);
     check(`Ada owns ${set} ×${qty}: ${done.status} ${JSON.stringify(done.body.done || done.body.error)}`, done.status === 200 && done.body.done?.owned === qty);
   }
-  const front = await api("/api/share?op=list&page=1");
+  // Asked as Bo, so it is the page his cards are judged on below, never the
+  // CDN's older copy a signed-out ask may be given; a model listed since
+  // moves his three on, and they are then found on the pages after (bo3At).
+  const front = await api("/api/share?op=list&page=1&mine=1", { token: who.bo.access_token });
   const firstPage = (front.body.models || []).map((one) => one.id);
   check(`the gallery's first page: ${firstPage.length} cards`, firstPage.length === 24);
   const needs = await needsRaw(firstPage);
@@ -293,9 +296,29 @@ try {
       + `${shown} of them with a line (half or more)`, pages[name].length === 24 && wrong === 0 && lines === pages[name].length);
   }
   const boLine = new Map(findings.cards.filter((one) => one.who === "bo").map((one) => [one.id, one.line]));
+  // Models listed since his three were chosen move them on: each found on
+  // the page after (at most 4 more), its card's numbers as the raw rows say
+  // and its line drawn from them, as on page 1.
+  const bo3At = Object.fromEntries(bo3.filter((id) => boLine.has(id)).map((id) => [id, 1]));
+  const boOwn = await ownedRaw(who.bo.id);
+  for (let page = 2; page <= 5 && bo3.some((id) => !boLine.has(id)); page += 1) {
+    const later = await api(`/api/share?op=list&page=${page}&mine=1`, { token: who.bo.access_token });
+    const theirs = await needsRaw((later.body.models || []).filter((card) => bo3.includes(card.id)).map((card) => card.id));
+    for (const card of later.body.models || []) {
+      if (!bo3.includes(card.id) || boLine.has(card.id)) continue;
+      const raw = shareOf(theirs.get(card.id) || new Map(), boOwn);
+      const said = card.owned || {};
+      const line = ownedLine({ have: raw.have, pieces: raw.pieces });
+      boLine.set(card.id, Number(said.pieces) === raw.pieces && Number(said.have) === raw.have && ownedLine(said) === line
+        ? line : `${ownedLine(said)} (raw ${raw.have}/${raw.pieces})`);
+      bo3At[card.id] = page;
+    }
+    if (!later.body.more) break;
+  }
   const boLines = bo3.map((id) => boLine.get(id));
-  check(`Bo's first three: "${boLines[0]}", "${boLines[1]}", "${boLines[2]}" (every part, 60%, under half)`,
-    /every part/.test(boLines[0]) && /^You have (5|6)\d%$/.test(boLines[1]) && boLines[2] === "");
+  check(`Bo's first three: "${boLines[0]}", "${boLines[1]}", "${boLines[2]}" (every part, 60%, under half; `
+    + `on page ${bo3.map((id) => bo3At[id] || "none of 5").join(", ")})`,
+  /every part/.test(boLines[0]) && /^You have (5|6)\d%$/.test(boLines[1]) && boLines[2] === "");
   const signedOut = await api("/api/share?op=list&page=1");
   check("signed out: no card has a share", (signedOut.body.models || []).every((one) => !one.owned));
 
@@ -543,7 +566,11 @@ try {
 } finally {
   await browser.close().catch(() => {});
   await client.end().catch(() => {});
-  for (const email of Object.values(emails)) await deleteAccount(email).catch(() => {});
+  // Their collections and Cy's list go with the accounts; said, so the
+  // checks' pool is seen to keep nothing of the run.
+  const left = await deleteAccounts(Object.values(emails)).catch((trouble) => [String(trouble)]);
+  if (who.ada) check(`the run's three accounts are gone, their collections and Cy's list with them: ${left.join(", ") || "none left"}`,
+    !left.length);
 }
 writeFileSync(path.join(out, "ownedparts_flow.json"), `${JSON.stringify({ passed, failed, findings }, null, 1)}\n`);
 for (const error of errors) console.log(`  page: ${error}`);

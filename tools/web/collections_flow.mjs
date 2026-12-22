@@ -16,7 +16,9 @@
 //
 //   1. Ada makes a profile, shares a tower in the gallery and puts it in a
 //      public collection and in a private one.
-//   2. A visitor: /gallery-lists?tests=1 opens on the Lists tab, with
+//   2. A visitor: /gallery-lists?tests=1 searched for the run's word (its
+//      lists' names carry it, and nobody else's: the checks' pool fills the
+//      first page) opens on the Lists tab, with
 //      her public one as a card (its cover a picture of the tower, its name,
 //      Ada and her avatar, 1 model, Follow), and never the private one; the
 //      list with no tests has no test account's; the gallery's tabs and the
@@ -35,7 +37,7 @@
 //
 // Pictures in --out.
 import { launch } from "./browser.mjs";
-import { deleteAccount, mintSession, STORAGE_KEY } from "./session.mjs";
+import { deleteAccounts, mintSession, STORAGE_KEY } from "./session.mjs";
 import { mkdirSync, readFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
 import path from "node:path";
@@ -171,11 +173,15 @@ try {
     const visitor = await context();
     const page = await visitor.newPage();
     listen(page, "visitor");
-    const opened = await page.goto(`${site}/gallery-lists?tests=1`, { waitUntil: "load" });
+    // Searched for this run's word, which her two lists' names and her handle
+    // carry and nobody else's: the checks' pool's other lists fill the first
+    // page however they are ordered, and the private one, wrongly listed,
+    // would be among what it finds.
+    const opened = await page.goto(`${site}/gallery-lists?tests=1&q=${rand}`, { waitUntil: "load" });
     await listed(page);
     const seen = await drawn(page);
     const card = seen.cards.find((one) => one.id === listId);
-    check(`/gallery-lists?tests=1 ${opened.status()}: the ${seen.tab} tab, ${seen.marked} marked, orders ${seen.orders.join(" · ")}, `
+    check(`/gallery-lists?tests=1&q=${rand} ${opened.status()}: the ${seen.tab} tab, ${seen.marked} marked, orders ${seen.orders.join(" · ")}, `
       + `${seen.cards.length} cards`, opened.status() === 200 && seen.tab === "collections" && seen.marked === "Lists"
       && seen.orders.length === 2 && seen.orders[0].endsWith("*"));
     check(`her public one is a card: "${card?.name}", ${card?.who}, "${card?.numbers}", ${card?.pictures.length} picture`
@@ -195,10 +201,12 @@ try {
     check(`the private one never: ${seen.cards.some((one) => one.id === hiddenId) ? "shown" : "not shown"}`,
       !seen.cards.some((one) => one.id === hiddenId) && !(await page.content()).includes(HIDDEN));
     await shot(page, "1_visitor-1280-light.png");
-    const plain = await api("/api/people?op=collections");
+    // Asked for her word, so her list would be what it finds were it shown.
+    const plain = await api(`/api/people?op=collections&q=${rand}`);
     const plainIds = (plain.body.collections || []).map((one) => one.id);
-    check(`the list with no tests ${plain.status}: ${plainIds.includes(listId) ? "lists a test account's" : "no test account's"}`
-      + `, ${plainIds.length} listed`, plain.status === 200 && plain.body.ready === true && !plainIds.includes(listId));
+    check(`the list with no tests, searched for this run's word ${plain.status}: ${plainIds.includes(listId) ? "lists a test account's" : "no test account's"}`
+      + `, ${plainIds.length} listed`, plain.status === 200 && plain.body.ready === true && plain.body.searched === true
+      && !plainIds.includes(listId));
     const gallery = await page.goto(`${site}/gallery`, { waitUntil: "load" });
     const link = await page.evaluate(() => document.querySelector('#tabs a[href="/gallery-lists"]')?.textContent || "");
     const foot = await page.evaluate(() => Boolean(document.querySelector('.site-foot a[href="/gallery-lists"]')));
@@ -213,7 +221,9 @@ try {
     const made = await context({ as: bob, width: 390, height: 844, dark: true });
     const page = await made.newPage();
     listen(page, "Bob");
-    await page.goto(`${site}/gallery-lists?tests=1`, { waitUntil: "load" });
+    // Searched for this run's word, as in 2: Most followed's first page is
+    // other lists' with more followers however many the pool holds.
+    await page.goto(`${site}/gallery-lists?tests=1&q=${rand}`, { waitUntil: "load" });
     await listed(page);
     const button = `#models [data-id="${listId}"] button[data-follow-list]`;
     await until(page, (at) => document.querySelector(at) && !document.querySelector(at).hidden, "Follow for Bob", 30, button);
@@ -241,8 +251,9 @@ try {
       && new URL(location.href).searchParams.get("sort") === "followed", "Most followed", 30);
     const followed = await drawn(page);
     const there = followed.cards.find((one) => one.id === listId);
-    check(`Most followed (${followed.orders.join(" · ")}, ${new URL(page.url()).search}): hers listed, "${there?.numbers}", Following`,
-      followed.orders[1]?.endsWith("*") && Boolean(there) && /1 follower\b/.test(there.numbers));
+    check(`Most followed (${followed.orders.join(" · ")}, ${new URL(page.url()).search}): the search kept, hers listed, "${there?.numbers}", Following`,
+      followed.orders[1]?.endsWith("*") && new URL(page.url()).searchParams.get("q") === rand && Boolean(there)
+      && /1 follower\b/.test(there.numbers));
     await made.close();
   }
 
@@ -269,10 +280,11 @@ try {
   console.log("Ada makes it private");
   const shut = await api("/api/people?op=collection", { method: "POST", token: ada.access_token,
     body: { id: listId, name: LIST, public: false } });
-  const after = await api(`/api/people?op=collections&tests=1&asked=${Date.now()}`);
+  // Searched for this run's word, which found it in 2: gone from what finds it.
+  const after = await api(`/api/people?op=collections&tests=1&q=${rand}&asked=${Date.now()}`);
   const afterIds = (after.body.collections || []).map((one) => one.id);
-  check(`made private (${shut.status}): ${afterIds.includes(listId) ? "still listed" : "gone from the directory"}`,
-    shut.status === 200 && after.status === 200 && after.body.ready === true && !afterIds.includes(listId));
+  check(`made private (${shut.status}): ${afterIds.includes(listId) ? "still listed" : "gone from the directory"}, searched for this run's word`,
+    shut.status === 200 && after.status === 200 && after.body.ready === true && after.body.searched === true && !afterIds.includes(listId));
 
   // --- 6. Every old address lands on Lists (lists2a) ------------------------------
   console.log("every /collections address, and every link to one on the site and the docs, lands on Lists");
@@ -343,7 +355,10 @@ try {
     if (id && ada) await api(`/api/people?op=uncollection&id=${id}`, { method: "POST", token: ada.access_token }).catch(() => {});
   }
   await browser.close();
-  for (const email of [adaEmail, bobEmail]) await deleteAccount(email).catch(() => {});
+  // Her tower and two lists, and his follow, go with their accounts: the
+  // checks' pool keeps none of this run's.
+  const left = await deleteAccounts([adaEmail, bobEmail]).catch((trouble) => [String(trouble)]);
+  if (ada || bob) check(`the run's two accounts are gone, her tower and lists with them: ${left.join(", ") || "none left"}`, !left.length);
 }
 for (const error of errors) console.log(`  page: ${error}`);
 check("no page errors", errors.length === 0);

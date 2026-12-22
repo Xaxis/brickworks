@@ -45,7 +45,7 @@
 //
 // Pictures of every step in --out, light and dark at both widths.
 import { launch } from "./browser.mjs";
-import { deleteAccount, mintSession, STORAGE_KEY } from "./session.mjs";
+import { deleteAccounts, mintSession, STORAGE_KEY } from "./session.mjs";
 import { mkdirSync, readFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
 import path from "node:path";
@@ -475,13 +475,17 @@ try {
     itemsByLink.status === 200 && (itemsByLink.body.items || []).length === 2);
   const profileHtml = await api(`/u/${ADA}?tab=lists&tests=1`);
   const profileJson = await api(`/api/people?op=profile&handle=${ADA}&tests=1`);
-  const everyList = await api("/api/people?op=collections&tests=1");
+  // The directory asked for her handle, the lists of hers it would show: its
+  // first page unasked is the checks' pool's newest, where hers would be
+  // absent however it was listed.
+  const everyList = await api(`/api/people?op=collections&tests=1&q=${ADA}`);
   const searched = await api(`/api/people?op=collections&tests=1&q=${encodeURIComponent(LIST)}`);
   const sitemap = await api("/sitemap.xml");
   const nowhere = {
     profile: profileHtml.status === 200 && !profileHtml.text.includes(listId) && !profileHtml.text.includes(LIST),
     "its profile's answer": profileJson.status === 200 && !JSON.stringify(profileJson.body).includes(listId),
-    directory: everyList.status === 200 && !(everyList.body.collections || []).some((one) => one.id === listId),
+    "directory (asked for her handle)": everyList.status === 200 && everyList.body.searched === true
+      && !(everyList.body.collections || []).some((one) => one.id === listId),
     search: searched.status === 200 && !(searched.body.collections || []).some((one) => one.id === listId),
     sitemap: sitemap.status === 200 && sitemap.text.includes("<urlset") && !sitemap.text.includes(`/c/${listId}`),
   };
@@ -723,7 +727,10 @@ try {
   if (tower && ada) await api(`/api/share?op=unpublish&id=${tower}`, { method: "POST", token: ada.access_token }).catch(() => {});
   if (listId && ada) await api(`/api/people?op=uncollection&id=${listId}`, { method: "POST", token: ada.access_token }).catch(() => {});
   await browser.close().catch(() => {});
-  for (const email of [adaEmail, bobEmail]) await deleteAccount(email).catch(() => {});
+  // Her collection, lists and tower go with their accounts: the checks'
+  // pool keeps none of this run's.
+  const left = await deleteAccounts([adaEmail, bobEmail]).catch((trouble) => [String(trouble)]);
+  if (ada || bob) check(`the run's two accounts are gone, her collection, lists and tower with them: ${left.join(", ") || "none left"}`, !left.length);
 }
 console.log(failed ? `\nlists flow: ${failed} failed (pictures in ${out})` : `\nlists flow: all passed (pictures in ${out})`);
 process.exit(failed ? 1 : 0);
