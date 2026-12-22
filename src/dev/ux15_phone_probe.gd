@@ -17,9 +17,13 @@
 ##   godot --path . --resolution 390x844 --script src/dev/ux15_phone_probe.gd -- [--phone] [--pictures=DIR] [--only=p15,p16,p17,p18]
 ##
 ## --phone lays the app out for a phone at a browser's scale, by fingers, as
-## ux12_walk_probe does (run it in a 360x780, 390x844 or 430x932 window).
-## Without it, the desktop's layout: the p15 pictures at 1280 x 800 are the
-## desktop's timeline, which must not change.
+## ux12_walk_probe does (run it in a 360x780, 390x844 or 430x932 window). A
+## window narrower than a phone's (BwTokens.PHONE_WIDTH) is laid out so
+## without it: `tools/probe.sh ux15_phone_probe`, as tools/suite names it,
+## runs this header's 390 x 844, and without --phone that was a desktop's
+## window 390 wide clicked by a mouse, a walk of nobody (12 of its checks
+## failed so from 11-29 to 12-22). Wider, the desktop's layout: the p15
+## pictures at 1280 x 800 are the desktop's timeline, which must not change.
 extends "res://src/dev/ux12_walk_probe.gd"
 
 const LINK := "Ux15Walk01"
@@ -68,6 +72,8 @@ func _run() -> void:
 		elif arg.begins_with("--only="):
 			_ux15_only = arg.trim_prefix("--only=").split(",")
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(_out))
+	if float(DisplayServer.window_get_size().x) < BwTokens.PHONE_WIDTH:
+		_on_phone = true
 	if _on_phone:
 		Phone._on = 1
 		Phone._wide = false
