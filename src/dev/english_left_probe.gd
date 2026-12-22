@@ -317,26 +317,15 @@ func _frame_states() -> void:
 	if left != null and not _phone:
 		_main.call("_rail_chosen", "parts", "left")
 		await _settle()
+		# Out as its rail brings it, in every language's walk: the walk put
+		# away a column a command brought out by hiding it, and from the second
+		# walk on no desk picture had the parts panel, nor were its words read
+		# (polish7).
+		var shown: bool = (left as Control).is_visible_in_tree()
+		_failed += 0 if shown else 1
+		print("  %s  the left panel's Parts in sight in %s, as its rail brings it out" % [
+			"ok  " if shown else "FAIL", Language.current()])
 		await _picture("frame", "left_parts", "The left panel's Parts", null)
-		# After a walk the left column stays put away at 1280 (not chased
-		# here): its words read as it would draw them, shown or not, so a
-		# language chosen live is held to them too.
-		var dock: Node = _main.call("parts_dock")
-		if not (left as Control).is_visible_in_tree() and dock != null and not _making:
-			print("  --   the left panel is put away: its Parts read as it would draw them")
-			_read_hidden(dock, "frame parts (put away)")
-
-
-## Every word under [param node], shown or not, held to the language before
-## ([member _left_of]): for the left panel's Parts while the column is put
-## away. Not read for the English verdict, which is of words drawn: a chip
-## put away under More holds its words said as it was made ("Brick  1,449").
-func _read_hidden(node: Node, where: String) -> void:
-	if _left_of.is_empty():
-		return
-	for found: Node in [node] + node.find_children("*", "", true, false):
-		if not found is Window:
-			_check_left_of(found, where)
 
 
 # -- signed in, Claude connected, the tab listening, notices ------------------------
