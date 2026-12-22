@@ -304,7 +304,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { AuthError, bearer, isTestAccount, verify } from "./_auth.js";
 import { cronNoted, isCron, sweepHeld } from "./_cron.js";
 import { WIDTHS as CUTOUT_WIDTHS, cutoutWebp, thumbWebp } from "./_cutout.js";
-import { STALE_IF_ERROR, db, dbConfigured, orUnknown, reach, reachStorage, storedFiles } from "./_db.js";
+import { STALE_IF_ERROR, db, dbConfigured, drawReads, orUnknown, reach, reachStorage, storedFiles, withReads } from "./_db.js";
 import { raise } from "./_notify.js";
 import { betaSaid, sayBeta, scopeOf } from "./_settings.js";
 import { originOf } from "./_oauth.js";
@@ -2834,6 +2834,97 @@ async function modelPage(id) {
   return page && typeof page === "object" ? madePublic(page) : null;
 }
 
+/// A model's page (/m/X, /m/X/v/N, /de/m/X), drawn.
+async function modelPageAnswer(request, response, origin, id, asked) {
+  // In German, French or Spanish (/de/m/X); a language the site has no
+  // words in is no page.
+  const lang = String(request.query?.lang || "en");
+  const words = lang === "en" ? null : siteWords(lang);
+  if (lang !== "en" && !words) return html(response, 404, gonePage(origin, id, false));
+  const speak = (draw) => inLanguage(lang, words, draw);
+  const page = await modelPage(id);
+  if (!page) {
+    // Kept the half minute, and filed under its link: this answer is what
+    // the CDN keeps over a copy of the page it had (pagecache), and a
+    // publish at the link takes it out at once.
+    const gone = await missing(id);
+    tagged(response, [PAGE_TAGS.model(id)]);
+    return html(response, gone.status, speak(() => gonePage(origin, id, gone.unpublished, lang)));
+  }
+  const versions = await versionsOf(id, page);
+  const shown = asked === null ? versions[0] : versions.find((one) => one.n === asked);
+  if (!shown) return html(response, 404, speak(() => noVersionPage(origin, id, page, asked, versions[0].n, lang)));
+  // Whose it is: their own pictures lead its strip, and the page leads on
+  // to the rest of their work. The database not answering is no owner.
+  const own = await orUnknown("share", db(`shared_models?id=eq.${id}&select=owner,test,listed,barred`).then((rows) => rows[0] || null));
+  // The collections it is in, with their covers: a test model's own page
+  // counts a test account's too, as it offers test models. Each of these
+  // is beside the model, not it: one not read is null (orUnknown), and
+  // the page says nothing of it.
+  const tests = own?.test === true;
+  // Its clip (unit turntable): the model turning in its link's preview,
+  // named only on the newest version's page and while it is of that
+  // version; none read is none, and the picture card it always had.
+  const [mark, photos, next, { counted, parts }, lists, based, clip, tree, alts, entered, picked] = await Promise.all([
+    orUnknown("share", markOf(db, id, shown.n)),
+    orUnknown("share", photosWhere(`model=eq.${id}`, shownPublicly)), nextOf(origin, id, page, own),
+    countedOf(versionFile(id, shown.n, versions[0].n, "mpd")),
+    listsOf(id, tests).then(async (found) => found && ({ ...found,
+      covers: found.lists.length ? await coversOf(found.lists, tests).catch(() => new Map()) : new Map() })),
+    orUnknown("share", basesOf(id)),
+    shown.n === versions[0].n && !page.library ? orUnknown("share", clipOf(id)) : null,
+    // Where it came from and what was remixed from it, with what each
+    // changed (supabase/remix_changes.sql): null before that, and the
+    // page is as it was.
+    page.library ? null : orUnknown("share", treeOf(id)),
+    orUnknown("share", altRowsOf([id])),
+    // The challenge open now that it is entered in (cheers): its entry
+    // line, Cheer for its Like, and its sheet's words naming it. None
+    // read is none, and the page is as it was.
+    page.library ? null : orUnknown("share", enteredIn(id, tests)),
+    // The owner's note while it is this week's pick (supabase/pick_notes.sql,
+    // oneroom): none before that file, and the page is as it was.
+    page.library ? null : db("rpc/gallery_pick_note_of", { method: "POST", body: { p_model: id } }).catch(() => null)]);
+  page.entered = entered || null;
+  page.picked = picked && typeof picked.note === "string" ? picked : null;
+  // What it is based on, under its remix line and in its structured data.
+  page.based = based || [];
+  page.tree = tree;
+  // And the real set (or the few) its parts all come from, counted when
+  // it was published (api/_alts.js): a line under its credit, or the
+  // share on its designer's own line for that set.
+  altLine(page, alts?.get(id) || null, lang === "en" ? "" : `/${lang}`);
+  await leaveOffBlocked(own, page, next, lists);
+  // The owner's own photos first, as its pictures (docs/SOCIAL.md U4),
+  // then the builds of everybody else, newest first.
+  const ordered = photos && photos.map((photo) => ({ ...photo, own: Boolean(own && photo.account === own.owner) }))
+    .sort((a, b) => Number(b.own) - Number(a.own));
+  // Each person on it with their own picture, where they have one.
+  await withFaces([page, ordered, next]);
+  // Kept minutes (PAGE_KEPT): its comments' answer, never kept, brings
+  // its counts and its newest version (web/model-page.js). Only a model in
+  // the gallery's: one shared by link only, or taken out of the gallery,
+  // is kept nowhere, nor is anything asked with a session (keptFor). Filed
+  // under its link and its account (PAGE_TAGS), so taking it down, out or
+  // its account away takes the page with it (forgetPages). A test model's
+  // page keeps the half minute the checks were written for; asked with
+  // kept=1, the way a real one is kept, for tools/web/pagecache_probe.mjs
+  // to take one down on a preview.
+  const drawn = speak(() => sharePage(origin, id, page, versions, shown, publicMark(mark), ordered, next, counted,
+    lists, parts, lang, words, clipShown(origin, id, clip, versions[0], lang === "en" ? "" : `/${lang}`)));
+  // Drawn without its parts while storage failed: kept by no cache, so the
+  // CDN keeps (and stands in with) the whole page it had (uxaudit8 #8).
+  if (parts?.unread) return html(response, 200, drawn, { cache: "no-store" });
+  const asReal = !tests || request.query?.kept === "1";
+  // Shared by link only: said in the answer too, for a crawler that reads
+  // no page (its meta robots says the same).
+  if (page.listed !== true) response.setHeader("X-Robots-Tag", "noindex");
+  if (!asReal) return html(response, 200, drawn);
+  if (own?.listed !== true || own?.barred === true) return html(response, 200, drawn, { cache: TESTS_CACHE });
+  tagged(response, [PAGE_TAGS.model(id), PAGE_TAGS.account(own.owner)]);
+  return html(response, 200, madeMarked(drawn), { cache: keptFor(request, PAGE_KEPT) });
+}
+
 // ---------------------------------------------------------------------------
 
 async function read(request, response) {
@@ -2930,93 +3021,11 @@ async function read(request, response) {
   }
 
   if (op === "page") {
-    // In German, French or Spanish (/de/m/X); a language the site has no
-    // words in is no page.
-    const lang = String(request.query?.lang || "en");
-    const words = lang === "en" ? null : siteWords(lang);
-    if (lang !== "en" && !words) return html(response, 404, gonePage(origin, id, false));
-    const speak = (draw) => inLanguage(lang, words, draw);
-    const page = await modelPage(id);
-    if (!page) {
-      // Kept the half minute, and filed under its link: this answer is what
-      // the CDN keeps over a copy of the page it had (pagecache), and a
-      // publish at the link takes it out at once.
-      const gone = await missing(id);
-      tagged(response, [PAGE_TAGS.model(id)]);
-      return html(response, gone.status, speak(() => gonePage(origin, id, gone.unpublished, lang)));
-    }
-    const versions = await versionsOf(id, page);
-    const shown = asked === null ? versions[0] : versions.find((one) => one.n === asked);
-    if (!shown) return html(response, 404, speak(() => noVersionPage(origin, id, page, asked, versions[0].n, lang)));
-    // Whose it is: their own pictures lead its strip, and the page leads on
-    // to the rest of their work. The database not answering is no owner.
-    const own = await orUnknown("share", db(`shared_models?id=eq.${id}&select=owner,test,listed,barred`).then((rows) => rows[0] || null));
-    // The collections it is in, with their covers: a test model's own page
-    // counts a test account's too, as it offers test models. Each of these
-    // is beside the model, not it: one not read is null (orUnknown), and
-    // the page says nothing of it.
-    const tests = own?.test === true;
-    // Its clip (unit turntable): the model turning in its link's preview,
-    // named only on the newest version's page and while it is of that
-    // version; none read is none, and the picture card it always had.
-    const [mark, photos, next, { counted, parts }, lists, based, clip, tree, alts, entered, picked] = await Promise.all([
-      orUnknown("share", markOf(db, id, shown.n)),
-      orUnknown("share", photosWhere(`model=eq.${id}`, shownPublicly)), nextOf(origin, id, page, own),
-      countedOf(versionFile(id, shown.n, versions[0].n, "mpd")),
-      listsOf(id, tests).then(async (found) => found && ({ ...found,
-        covers: found.lists.length ? await coversOf(found.lists, tests).catch(() => new Map()) : new Map() })),
-      orUnknown("share", basesOf(id)),
-      shown.n === versions[0].n && !page.library ? orUnknown("share", clipOf(id)) : null,
-      // Where it came from and what was remixed from it, with what each
-      // changed (supabase/remix_changes.sql): null before that, and the
-      // page is as it was.
-      page.library ? null : orUnknown("share", treeOf(id)),
-      orUnknown("share", altRowsOf([id])),
-      // The challenge open now that it is entered in (cheers): its entry
-      // line, Cheer for its Like, and its sheet's words naming it. None
-      // read is none, and the page is as it was.
-      page.library ? null : orUnknown("share", enteredIn(id, tests)),
-      // The owner's note while it is this week's pick (supabase/pick_notes.sql,
-      // oneroom): none before that file, and the page is as it was.
-      page.library ? null : db("rpc/gallery_pick_note_of", { method: "POST", body: { p_model: id } }).catch(() => null)]);
-    page.entered = entered || null;
-    page.picked = picked && typeof picked.note === "string" ? picked : null;
-    // What it is based on, under its remix line and in its structured data.
-    page.based = based || [];
-    page.tree = tree;
-    // And the real set (or the few) its parts all come from, counted when
-    // it was published (api/_alts.js): a line under its credit, or the
-    // share on its designer's own line for that set.
-    altLine(page, alts?.get(id) || null, lang === "en" ? "" : `/${lang}`);
-    await leaveOffBlocked(own, page, next, lists);
-    // The owner's own photos first, as its pictures (docs/SOCIAL.md U4),
-    // then the builds of everybody else, newest first.
-    const ordered = photos && photos.map((photo) => ({ ...photo, own: Boolean(own && photo.account === own.owner) }))
-      .sort((a, b) => Number(b.own) - Number(a.own));
-    // Each person on it with their own picture, where they have one.
-    await withFaces([page, ordered, next]);
-    // Kept minutes (PAGE_KEPT): its comments' answer, never kept, brings
-    // its counts and its newest version (web/model-page.js). Only a model in
-    // the gallery's: one shared by link only, or taken out of the gallery,
-    // is kept nowhere, nor is anything asked with a session (keptFor). Filed
-    // under its link and its account (PAGE_TAGS), so taking it down, out or
-    // its account away takes the page with it (forgetPages). A test model's
-    // page keeps the half minute the checks were written for; asked with
-    // kept=1, the way a real one is kept, for tools/web/pagecache_probe.mjs
-    // to take one down on a preview.
-    const drawn = speak(() => sharePage(origin, id, page, versions, shown, publicMark(mark), ordered, next, counted,
-      lists, parts, lang, words, clipShown(origin, id, clip, versions[0], lang === "en" ? "" : `/${lang}`)));
-    // Drawn without its parts while storage failed: kept by no cache, so the
-    // CDN keeps (and stands in with) the whole page it had (uxaudit8 #8).
-    if (parts?.unread) return html(response, 200, drawn, { cache: "no-store" });
-    const asReal = !tests || request.query?.kept === "1";
-    // Shared by link only: said in the answer too, for a crawler that reads
-    // no page (its meta robots says the same).
-    if (page.listed !== true) response.setHeader("X-Robots-Tag", "noindex");
-    if (!asReal) return html(response, 200, drawn);
-    if (own?.listed !== true || own?.barred === true) return html(response, 200, drawn, { cache: TESTS_CACHE });
-    tagged(response, [PAGE_TAGS.model(id), PAGE_TAGS.account(own.owner)]);
-    return html(response, 200, madeMarked(drawn), { cache: keptFor(request, PAGE_KEPT) });
+    // Every read its draw makes, asked in one round trip
+    // (supabase/page_draws.sql): 20 one after another held the database's
+    // connections through a burst of stale pages (12-22, pagedraw).
+    const reads = ID.test(id) ? await drawReads("page_model", { p_model: id, p_version: asked }) : null;
+    return withReads(reads, () => modelPageAnswer(request, response, origin, id, asked));
   }
 
   const row = await publishedRow(id);

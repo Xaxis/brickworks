@@ -291,7 +291,7 @@ import { noted } from "./_noted.js";
 import { randomBytes } from "node:crypto";
 import { AuthError, bearer, isTestAccount, verify } from "./_auth.js";
 import { billingMode } from "./_billing.js";
-import { STALE_IF_ERROR, db, dbConfigured, dbCount, orUnknown } from "./_db.js";
+import { STALE_IF_ERROR, db, dbConfigured, dbCount, drawReads, orUnknown, withReads } from "./_db.js";
 import { betaSaid, sayBeta } from "./_settings.js";
 import { originOf } from "./_oauth.js";
 import {
@@ -1777,6 +1777,21 @@ async function challengePage(request, response) {
 /// in #designs-mine, so this page, which the CDN keeps, is the same for
 /// everybody.
 async function profilePage(request, response) {
+  return withReads(await profileReads(request.query || {}), () => drawnProfile(request, response));
+}
+
+/// What a person's page reads, in one round trip (supabase/page_draws.sql
+/// page_profile, pagedraw): its Models tab, whose 20-22 reads went one after
+/// another six times. null for another tab, read as before.
+async function profileReads(query) {
+  const handle = String(query.handle || "").toLowerCase();
+  if (!HANDLE.test(handle) || (query.tab !== undefined && query.tab !== "models")) return null;
+  const number = Number(query.page ?? 1);
+  const at = Number.isInteger(number) && number >= 1 && number <= MOST_PAGES ? number : 1;
+  return drawReads("page_profile", { p_handle: handle, p_page: at, p_tests: testsAsked(query) });
+}
+
+async function drawnProfile(request, response) {
   const origin = originOf(request);
   const handle = String(request.query?.handle || "").toLowerCase();
   const tests = testsAsked(request.query);
@@ -2075,6 +2090,21 @@ function moved(request, response) {
 /// as a profile is: what its owner wrote as they wrote it. A wishlist is
 /// a list like this, said to be one.
 async function listPage(request, response) {
+  return withReads(await listReads(request.query || {}), () => drawnList(request, response));
+}
+
+/// What a public list's page reads, in one round trip (supabase/page_draws.sql
+/// page_list, pagedraw), whose 9-10 reads went one after another five times.
+/// null for one opened by its link, read as before.
+async function listReads(query) {
+  const id = String(query.id || "");
+  if (!ID.test(id) || query.link !== undefined) return null;
+  const asked = Number(query.page ?? 1);
+  const at = Number.isInteger(asked) && asked >= 1 && asked <= MOST_PAGES ? asked : 1;
+  return drawReads("page_list", { p_list: id, p_page: at, p_tests: testsAsked(query) });
+}
+
+async function drawnList(request, response) {
   const origin = originOf(request);
   const id = String(request.query?.id || "");
   const tests = testsAsked(request.query);

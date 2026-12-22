@@ -13209,7 +13209,8 @@
       "reach": "godot --path .  (the Rotate or Move tool, a click on a part: rings or arrows on its own, the model's or the view's axes, the tag beside them says which and a click on it goes to the next; drag a ring to turn it, finer further out, an arrow to slide it; a number typed while dragging or straight after makes it exact; Alt-click picks the point it turns about; it stops where a part is in the way; one undo a drag)",
       "area": "building",
       "tests": [
-        "tests/test_bar_words.py"
+        "tests/test_bar_words.py",
+        "tests/test_page_draws.py"
       ]
     },
     {
@@ -13579,7 +13580,8 @@
       "reach": "on a phone or a tablet: More's Measure, then a tap on a stud and a tap on another, each going on the stud's or the connector's middle nearest it within half a fingertip; the Move or Rotate tool, a tap on a part, then an arrow, pane, ring or the trackball dragged by a finger (every target 44 points or more), the tag tapped for the next axes, a second finger putting a drag back  (Measure._finger_point, Handles._finger_input; tools/probe.sh fingertools_probe)",
       "area": "building",
       "tests": [
-        "tests/test_bar_words.py"
+        "tests/test_bar_words.py",
+        "tests/test_page_draws.py"
       ]
     },
     {
