@@ -1522,6 +1522,27 @@
 							"words": "Shops and prices…",
 							"key": "",
 							"tip": "Settings › Shops: your own BrickLink keys, to see what a model's parts cost, in your currency, new or used"
+						},
+						{
+							"line": true
+						},
+						{
+							"name": "palettes",
+							"words": "Parts palettes",
+							"key": "",
+							"tip": "Your own palettes: parts in their colours and sub-assemblies, named and kept for every model"
+						},
+						{
+							"name": "new_palette",
+							"words": "New parts palette",
+							"key": "",
+							"tip": "A palette of your own, named: fill it with the part in hand or the parts selected in the model, each in its colour or as one sub-assembly"
+						},
+						{
+							"name": "palette_keep",
+							"words": "Keep the selection in a palette",
+							"key": "",
+							"tip": "The parts selected, each in its colour, kept in the palette open in the parts, or in a new one"
 						}
 					]
 				},
@@ -2367,6 +2388,9 @@
 		"lock": "L",
 		"unlock": "shift-L",
 		"search_parts": "",
+		"palettes": "",
+		"new_palette": "",
+		"palette_keep": "",
 		"find_colour": "shift-C",
 		"paint": "C",
 		"replace": "alt-R",

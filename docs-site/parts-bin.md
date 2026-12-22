@@ -46,10 +46,11 @@ ui:find a part from a photo
 
 ![The Parts tab as it opens: the search, the chips under it from All to More…, how many parts it shows, and a grid of part tiles with their names and numbers.](/docs/img/parts-bin-shelves.webp "The parts browser's chips and its parts.")
 
-The chips under the search choose what it shows: **All**, **Recent**, **Favourites** and **Fits**, then the everyday kinds of part, *Brick*, *Plate*, *Tile* and the rest. **More…** after them opens **Techniques**, **New parts** and every other kind of part with how many it holds: each kind is in one place, on the chips or under **More…**.
+The chips under the search choose what it shows: **All**, **Recent**, **Favourites**, **Palettes** and **Fits**, then the everyday kinds of part, *Brick*, *Plate*, *Tile* and the rest. **More…** after them opens **Techniques**, **New parts** and every other kind of part with how many it holds: each kind is in one place, on the chips or under **More…**.
 
 - **Recent**: the parts you used last.
 - **Favourites**: right-click a part to keep it here.
+- **Palettes**: your own named sets of parts and sub-assemblies (below).
 - **New parts**: parts first made in the two latest years the catalogue knows, now 2025 and 2026.
 - **Techniques**: worked constructions from real sets, a window in a wall, a row of hinged plates, a SNOT wall, each a tile; a click takes one whole into hand.
 - **Fits** and **Like this**: what fits the part selected or in hand, and parts like it (below).
@@ -65,11 +66,19 @@ ui:new parts in the bin
 
 ### Keep palettes of your own {#palettes}
 
-A palette is a named set of parts in their colours and whole sub-assemblies, there in every model. The parts browser, on a computer and on a phone, does not show palettes yet; your Claude keeps and uses them (below). In the old parts bin the **Palettes** chip held them; **New palette** made one. In an open palette, **Add** keeps the part in hand, the selected parts, or the selection as one sub-assembly; a click takes one back into hand. **More** takes one out, renames it or deletes the palette.
+A palette is a named set of parts in their colours and whole sub-assemblies, there in every model, as Studio's custom palettes are. **Palettes**, beside **Favourites**, lists yours; **New palette** makes one, its name chosen to type over. Click a palette to open it.
+
+- **Add** keeps the part in hand, the parts selected in the model each in its colour, or the selection as one sub-assembly you name.
+- Click a part to take it in hand in its colour, or drag it into the model. Click a sub-assembly to hold it whole; a click in the model puts it down as one assembly of its name.
+- **More** takes out the part or sub-assembly you chose last (or press [[Delete]] on it), renames a sub-assembly, or deletes the palette, asked first. Type over the palette's name to rename it; **‹** goes back to every palette.
+- **Build › My collection** has **Parts palettes**, **New parts palette** and **Keep the selection in a palette**, which keeps the selected parts in the palette open, or in a new one; [Search commands and parts](/docs/menus#find-a-command) finds each by *palette*.
+
+On a phone they are in the **Parts** sheet, on its chips or under **More…**.
 
 Your Claude can make one, on any screen: ask it to keep the parts of what you built as a palette. It asks before it deletes anything.
 
 <!-- covers
+ui:palettes in the parts browser
 lib:a session keeps and uses palettes over mcp
 -->
 
