@@ -461,12 +461,16 @@ func _scratch_builder() -> void:
 	await _step("p16_09_undone", "Undo tapped")
 	_check15("Undo takes the colour back (%d)" % (brick.color_code if brick != null else -1),
 		brick != null and brick.color_code == colour_was)
-	# A finger held on the part: its menu.
+	# A finger held on the part: the ring of its actions, its More the part's
+	# sheet.
+	var ring: Dictionary = {}
 	if brick != null:
-		await _hold(_camera.unproject_position(brick.transform.origin), 1.0)
-		await _frames(20)
-	await _step("p16_10_held", "a finger held on the part")
-	_check15("a finger held on a part opens its menu (%s)" % _phone_sheet(), not _phone_sheet().is_empty())
+		ring = await _hold_for_ring(_camera.unproject_position(brick.transform.origin))
+	await _step("p16_10_held", "a finger held on the part: the ring of its actions")
+	var sheet: String = await _ring_more(ring)
+	await _step("p16_10b_actions", "More on the ring: the part's actions")
+	_check15("a finger held on a part opens the ring of its actions (%s), its More the part's (%s)"
+		% [", ".join(ring.keys()), sheet], ring.has("ring_more") and _its_own(sheet))
 	await _close_all()
 	await _tool("more")
 	await _step("p16_11_more", "More, for Save")
@@ -535,6 +539,42 @@ func _take_found(shot: String, what: String) -> void:
 	_check15("the first tile tapped takes its part in hand (%s)" % _builder.held_part,
 		_builder.is_carrying() or verbs.shows_ghost())
 	await _step(shot, what)
+
+
+## The ring of the actions while it is drawn, by "ring_" and the item's id.
+func _ring() -> Dictionary:
+	var radial: Variant = _main.get("_radial")
+	if radial == null or not bool(_main.call("radial_up")):
+		return {}
+	return (radial as Node).call("controls_by_name")
+
+
+## A finger held still on [param at] until the ring of the part's actions is
+## drawn (the radial menu, 12-06: before it a hold opened the part's sheet),
+## then lifted, as a person lets go once it is there. The ring's items.
+func _hold_for_ring(at: Vector2) -> Dictionary:
+	_touch(0, at, true)
+	var since: int = Time.get_ticks_msec()
+	while Time.get_ticks_msec() - since < 4000 and _ring().is_empty():
+		await process_frame
+	_touch(0, at, false)
+	await _frames(20)
+	return _ring()
+
+
+## More on the ring tapped: the part's whole sheet (Main._radial_more). The
+## sheet up after.
+func _ring_more(ring: Dictionary) -> String:
+	var more: Variant = ring.get("ring_more")
+	if more is Control and is_instance_valid(more):
+		await _tap(_centre(more as Control))
+		await _frames(30)
+	return _phone_sheet()
+
+
+## Whether [param sheet] is a part's own sheet, not one of the row's.
+func _its_own(sheet: String) -> bool:
+	return not sheet.is_empty() and not sheet in ["Parts", "Colour", "More"]
 
 
 # -- p18: the studio's own timeline -------------------------------------------------
@@ -606,11 +646,14 @@ func _own_version() -> void:
 	var said: String = str(_phone.call("hint")) if _phone != null else ""
 	_check15("a tap takes the part's sub-assembly, and the line says how to change one (%d, %s)" % [took, said],
 		took == 1 or said.contains("Edit inside"))
-	if took > 1 and brick != null:
-		await _hold(_camera.unproject_position(brick.transform.origin), 1.0)
-		await _step("p17_02b_actions", "a finger held on it: its actions")
+	if took > 1 and brick != null and _phone != null:
+		# Held: the ring, and its More the sub-assembly's whole sheet.
+		var ring: Dictionary = await _hold_for_ring(_camera.unproject_position(brick.transform.origin))
+		var sheet: String = await _ring_more(ring)
+		await _step("p17_02b_actions", "a finger held on it: the ring, its More: its actions")
 		var inside: Variant = (_phone.call("controls_by_name") as Dictionary).get("phone_row_enter_assembly")
-		_check15("its actions offer Edit inside", inside is Control and (inside as Control).is_visible_in_tree())
+		_check15("its actions (the ring's More: %s) offer Edit inside" % sheet,
+			inside is Control and (inside as Control).is_visible_in_tree())
 		if inside is Control:
 			await _press_at(_centre(inside as Control))
 			await _frames(30)
