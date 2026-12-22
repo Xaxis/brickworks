@@ -301,14 +301,26 @@ func _walk() -> void:
 
 ## uxaudit's frame, and the left panel's Parts page pictured too: its tabs,
 ## chips, tiles and colour, which said their words once as they were made.
+## Brought out first, the timeline put away: a walk before (Simple, the
+## dialogs' timeline) left it folded, and a language's walk after the first
+## read no word of it.
 func _frame_states() -> void:
-	await super()
 	var frame: Node = _main.get("_frame")
 	var left: Node = frame.get("left") if frame != null else null
 	if left != null and not _phone:
+		if _shell.ticked("timeline") == 1:
+			_shell.run("timeline")
+			await _frames(6)
 		_main.call("_rail_chosen", "parts", "left")
-		left.call("choose", "Parts")
 		await _settle()
+	await super()
+	if left != null and not _phone:
+		_main.call("_rail_chosen", "parts", "left")
+		await _settle()
+		var shown: bool = (left as Control).is_visible_in_tree()
+		if not shown:
+			_failed += 1
+			print("  FAIL the left panel's Parts did not come out")
 		await _picture("frame", "left_parts", "The left panel's Parts", null)
 
 
