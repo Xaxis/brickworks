@@ -192,7 +192,10 @@ func _build() -> void:
 		lower.add_child(page)
 		_section_pages[section[0]] = page
 		var row := Button.new()
-		row.text = tr(str(section[1]))
+		# Its English, which the button says in the language as it draws it:
+		# said once here, Settings made in German kept German rows after
+		# French or English was chosen (langsweep).
+		row.text = str(section[1])
 		row.name = "settings_section_" + str(section[0])
 		row.theme_type_variation = &"ListRow"
 		row.toggle_mode = true
