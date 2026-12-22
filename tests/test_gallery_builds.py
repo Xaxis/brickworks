@@ -30,6 +30,27 @@ def node(script: str):
                                      capture_output=True, text=True).stdout)
 
 
+# Storage's list-v2 as Supabase answers it (bench/results/dbload-2026-12-22
+# listv2_prefix.out): the names that start with the prefix, case and all, a
+# page of [limit] after the cursor, and the cursor of the next. Every ask is
+# kept in listsAsked, so a test can say what was listed and how.
+LIST_V2 = r"""
+const listsAsked = [];
+const listV2 = (bucket, files, init) => {
+  const asked = JSON.parse(init.body);
+  listsAsked.push({ bucket, ...asked });
+  const { prefix = "", limit = 100, cursor } = asked;
+  const after = cursor ? Buffer.from(cursor, "base64").toString() : "";
+  const matching = files.filter((f) => f.name.startsWith(prefix) && f.name > after)
+    .sort((a, b) => (a.name < b.name ? -1 : 1));
+  const page = matching.slice(0, limit);
+  const hasNext = matching.length > limit;
+  return new Response(JSON.stringify({ hasNext, folders: [], objects: page,
+    ...(hasNext ? { nextCursor: Buffer.from(page.at(-1).name).toString("base64") } : {}) }), { status: 200 });
+};
+"""
+
+
 def query(**options) -> tuple[str, dict]:
     path = node(f"""
 import {{ buildsQuery }} from "./api/_builds.js";
@@ -355,7 +376,7 @@ def test_the_sweep_deletes_a_photos_files_once_it_is_gone() -> None:
     # sweep never looked at build-photos (streview). It now deletes every
     # file of a photo with no row or taken out, over an hour old, says a
     # failure, and leaves everything else.
-    got = node(r"""
+    got = node(LIST_V2 + r"""
 process.env.SUPABASE_URL = "http://project.test";
 process.env.SUPABASE_SECRET_KEY = "k";
 process.env.SUPABASE_PUBLISHABLE_KEY = "p";
@@ -376,8 +397,8 @@ console.error = (...words) => logged.push(words.join(" "));
 globalThis.fetch = async (url, init = {}) => {
   const where = new URL(url);
   const method = init.method || "GET";
-  if (where.pathname === "/storage/v1/object/list/build-photos") return new Response(JSON.stringify(photos), { status: 200 });
-  if (where.pathname.startsWith("/storage/v1/object/list/")) return new Response("[]", { status: 200 });
+  if (where.pathname === "/storage/v1/object/list-v2/build-photos") return listV2("build-photos", photos, init);
+  if (where.pathname.startsWith("/storage/v1/object/list-v2/")) return listV2("", [], init);
   if (where.pathname === "/storage/v1/object/build-photos" && method === "DELETE") {
     if (!deleting) return new Response("{}", { status: 503 });
     deleted.push(...JSON.parse(init.body).prefixes);
@@ -427,7 +448,7 @@ console.log(JSON.stringify(out));
 
 
 
-SWEEP_HARNESS = r"""
+SWEEP_HARNESS = LIST_V2 + r"""
 process.env.SUPABASE_URL = "http://project.test";
 process.env.SUPABASE_SECRET_KEY = "k";
 process.env.SUPABASE_PUBLISHABLE_KEY = "p";
@@ -436,7 +457,7 @@ const old = new Date(Date.now() - 2 * 3600 * 1000).toISOString();
 const ids = (kind) => Array.from({ length: 12 }, (_, n) => `${kind}${String(n + 1).padStart(5, "0")}`);
 const models = ids("Model"), photos = ids("Photo");
 const listed = (name) => ({ name, id: name, updated_at: old });
-const modelFiles = models.flatMap((id) => [listed(`${id}.mpd`), listed(`${id}.png`)]);
+let modelFiles = models.flatMap((id) => [listed(`${id}.mpd`), listed(`${id}.png`)]);
 const photoFiles = photos.flatMap((id) => [listed(`${id}.jpg`), listed(`${id}.card.jpg`)]);
 // What the rows' reads answer: every row but these, or (null) nothing at all,
 // 200 and empty, as a wrong key under RLS answers.
@@ -451,9 +472,11 @@ const rowsOf = (where) => (missing === null ? [] : asked(where).filter((id) => !
 globalThis.fetch = async (url, init = {}) => {
   const where = new URL(url);
   const method = init.method || "GET";
-  if (where.pathname === "/storage/v1/object/list/shared-models") return new Response(JSON.stringify(modelFiles), { status: 200 });
-  if (where.pathname === "/storage/v1/object/list/build-photos") return new Response(JSON.stringify(photoFiles), { status: 200 });
-  if (where.pathname.startsWith("/storage/v1/object/list/")) return new Response("[]", { status: 200 });
+  if (where.pathname === "/storage/v1/object/list-v2/shared-models") return listV2("shared-models", modelFiles, init);
+  if (where.pathname === "/storage/v1/object/list-v2/build-photos") return listV2("build-photos", photoFiles, init);
+  if (where.pathname.startsWith("/storage/v1/object/list-v2/")) {
+    return listV2(where.pathname.replace("/storage/v1/object/list-v2/", ""), [], init);
+  }
   const bucket = where.pathname.replace("/storage/v1/object/", "");
   if (method === "DELETE" && bucket in deleted) {
     deleted[bucket].push(...JSON.parse(init.body).prefixes);
@@ -551,6 +574,46 @@ console.log(JSON.stringify(out));
     empty = got["empty"]
     assert "would remove 20 of the 20" in empty["body"]["held"], empty["body"]
     assert sorted(empty["taken"]["models"]) == ["Model00001.mpd", "Model00001.png", "Model00002.mpd", "Model00002.png"]
+
+
+def test_a_sweep_lists_by_name_and_a_scoped_one_only_what_it_names() -> None:
+    # storage.search walks every name before an offset one at a time, so a
+    # list paged by growing offsets cost page k k pages; and a check's sweep
+    # of two links listed all three buckets whole (dbload, 12-22). The daily
+    # sweep now pages by the name after the last, and a scoped one asks for
+    # each named link's own names alone.
+    got = node(SWEEP_HARNESS + r"""
+const out = {};
+// 2,500 models' files, past two pages: every one looked at, never an offset.
+modelFiles = Array.from({ length: 2500 }, (_, n) => listed(`Many${String(n).padStart(6, "0")}.mpd`));
+missing = [];
+out.daily = await sweep({});
+out.dailyLists = listsAsked.splice(0);
+modelFiles = models.flatMap((id) => [listed(`${id}.mpd`), listed(`${id}.png`)]);
+missing = null;
+out.scoped = await sweep({ only: "Model00001,Model00002", photos: "Photo00001" });
+out.scopedLists = listsAsked.splice(0);
+out.photosOnly = await sweep({ photos: "Photo00002" });
+out.photosOnlyLists = listsAsked.splice(0);
+console.log(JSON.stringify(out));
+""")
+    daily = got["daily"]
+    assert daily["status"] == 200 and daily["body"]["looked_at"] == 2500, daily["body"]
+    assert daily["body"]["photos"]["looked_at"] == 24, daily["body"]
+    models = [one for one in got["dailyLists"] if one["bucket"] == "shared-models"]
+    assert len(models) == 3 and [bool(one.get("cursor")) for one in models] == [False, True, True], models
+    assert all(one["prefix"] == "" and "offset" not in one for one in got["dailyLists"]), got["dailyLists"]
+
+    scoped = got["scoped"]
+    assert sorted(scoped["body"]["removed"]) == ["Model00001.mpd", "Model00001.png", "Model00002.mpd", "Model00002.png"]
+    assert sorted(scoped["body"]["photos"]["removed"]) == ["Photo00001.card.jpg", "Photo00001.jpg"]
+    asked = sorted((one["bucket"], one["prefix"]) for one in got["scopedLists"])
+    assert asked == sorted([(bucket, f"{id}.") for bucket in ("shared-models", "shared-thumbs", "shared-clips")
+                            for id in ("Model00001", "Model00002")] + [("build-photos", "Photo00001.")]), asked
+
+    # Photos alone: no model's bucket is listed at all.
+    assert [(one["bucket"], one["prefix"]) for one in got["photosOnlyLists"]] == [("build-photos", "Photo00002.")]
+    assert got["photosOnly"]["body"]["looked_at"] == 0
 
 
 def test_how_much_a_sweep_may_take_unasked() -> None:

@@ -36,7 +36,7 @@
 
 import { createHmac, randomBytes } from "node:crypto";
 import { sweepHeld } from "./_cron.js";
-import { db, orUnknown, reach, reachStorage } from "./_db.js";
+import { db, orUnknown, reach, reachStorage, storedFiles } from "./_db.js";
 import { cardSize, photoUrls } from "./_card.js";
 import { PAGE_TAGS, forgetPages } from "./_directory.js";
 import { cardPhoto, cleanPhoto, jpegSize, MAX_PHOTO_BYTES, PhotoTrouble, TYPES } from "./_photo.js";
@@ -181,19 +181,15 @@ export async function signUpload(name) {
 /// A file of PHOTOS: a photo, or its copy for the cards.
 const PHOTO_FILE = /^([A-Za-z0-9]{10})\.(?:card\.)?jpg$/;
 
-/// Every file in PHOTOS: [{name, at}], a thousand a page.
-export async function photosLeft() {
+/// The files in PHOTOS: [{name, at}]. With [ids], those photos' alone, each
+/// listed by its own names' start; without, every file, paged by name
+/// (api/_db.js storedFiles).
+export async function photosLeft(ids = null) {
   const out = [];
-  for (let offset = 0; ; offset += 1000) {
-    const answer = await reach(`storage list ${PHOTOS}`, 20, `${project()}/storage/v1/object/list/${PHOTOS}`, {
-      method: "POST", headers: storageHeaders({ "content-type": "application/json" }),
-      body: JSON.stringify({ prefix: "", limit: 1000, offset, sortBy: { column: "name", order: "asc" } }) });
-    if (answer.status === 400 || answer.status === 404) return out;
-    if (!answer.ok) throw new Error(`storage list ${PHOTOS}: ${answer.status}`);
-    const page = await answer.json();
-    for (const file of page) if (file.id !== null) out.push({ name: file.name, at: file.updated_at || file.created_at });
-    if (page.length < 1000) return out;
+  for (const start of ids ? ids.map((id) => `${id}.`) : [""]) {
+    for (const file of await storedFiles(PHOTOS, start)) out.push({ name: file.name, at: file.updated_at || file.created_at });
   }
+  return out;
 }
 
 /// Of [files] in PHOTOS ({name, at}), those to delete: a photo's or its
@@ -215,7 +211,7 @@ export function photosGone(files, rows, { now, age, only = [] }) {
 /// lets it, and took none. Before builds.sql there are no rows to go by,
 /// and nothing is deleted.
 export async function sweepPhotos({ now, age, only = [] }) {
-  const files = (await photosLeft()).filter((file) => {
+  const files = (await photosLeft(only.length ? only : null)).filter((file) => {
     const id = PHOTO_FILE.exec(file.name)?.[1];
     return id && (!only.length || only.includes(id));
   });

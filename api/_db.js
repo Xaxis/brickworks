@@ -55,6 +55,34 @@ export async function reachStorage(what, seconds, url, init = {}) {
   }
 }
 
+/// The files of Storage's [bucket] whose names start with [start] (the whole
+/// bucket for ""), as storage lists them ({name, id, updated_at, created_at,
+/// metadata}), a thousand a page by the name after the last (list-v2's
+/// cursor). Never by offset: storage.search walks every name before an
+/// offset one at a time, so page k of a listing cost k pages (the parts
+/// bucket's 130,552 names, up to 5.7 s a page; storage.search was the live
+/// database's largest cost, 13,784 s from 11-14 to 12-22). [start] matches
+/// case and all: `${id}.` is exactly one link's files, read by an index seek.
+export async function storedFiles(bucket, start = "") {
+  const base = String(process.env.SUPABASE_URL || "").replace(/\/+$/, "");
+  const key = process.env.SUPABASE_SECRET_KEY;
+  const out = [];
+  for (let cursor = null; ;) {
+    const answer = await reach(`storage list ${bucket}`, 20, `${base}/storage/v1/object/list-v2/${bucket}`, {
+      method: "POST",
+      headers: { apikey: key, authorization: `Bearer ${key}`, "content-type": "application/json" },
+      body: JSON.stringify({ prefix: start, limit: 1000, ...(cursor ? { cursor } : {}) }),
+    });
+    // No such bucket yet (before its .sql): nothing in it.
+    if (answer.status === 400 || answer.status === 404) return out;
+    if (!answer.ok) throw new Error(`storage list ${bucket}: ${answer.status}`);
+    const page = await answer.json();
+    for (const file of page?.objects || []) if (file && file.id !== null) out.push(file);
+    if (!page?.hasNext || !page.nextCursor) return out;
+    cursor = page.nextCursor;
+  }
+}
+
 /// What the CDN may serve of a picture or a file it kept while Brickworks
 /// answers 5xx (Vercel honours stale-if-error): its last good copy for a
 /// day, rather than a broken picture (uxaudit8 #8). A taken-down model
