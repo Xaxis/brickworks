@@ -999,6 +999,19 @@ static func _ghost_piece(holder: Node3D, mesh: ArrayMesh) -> void:
 # -- made once ----------------------------------------------------------------------
 
 
+## Another language chosen: what the bar put together in the last one (each
+## kind's tip and count, the status, Lay's count) said again in this one.
+func _notification(what: int) -> void:
+	if what != NOTIFICATION_TRANSLATION_CHANGED or _rows == null:
+		return
+	for box: Node in _rows.get_children():
+		if box.has_meta(&"kind"):
+			(box as Control).tooltip_text = _kind_tip(str(box.get_meta(&"kind")))
+			(box as Control).accessibility_name = _kind_words(str(box.get_meta(&"kind")), 2)
+	if is_inside_tree() and _builder != null and _lay != null:
+		_show()
+
+
 func _build() -> void:
 	# The system's floating face (Popover, uxaudit), as every surface that
 	# stands beside the model: it drew one of its own, as five others did.
@@ -1011,14 +1024,14 @@ func _build() -> void:
 	var header := HBoxContainer.new()
 	column.add_child(header)
 	_title = Label.new()
-	_title.text = tr("Finish the surfaces")
+	_title.text = "Finish the surfaces"
 	_title.add_theme_font_size_override("font_size", 14)
 	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(_title)
-	_close = BwDialog.close_control(close, tr("Put the bar away"))
+	_close = BwDialog.close_control(close, "Put the bar away")
 	header.add_child(_close)
 	var lead := Label.new()
-	lead.text = tr("What a set designer would finish, drawn on the model. Untick a kind to leave it out.")
+	lead.text = "What a set designer would finish, drawn on the model. Untick a kind to leave it out."
 	lead.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	lead.add_theme_font_size_override("font_size", 12)
 	lead.add_theme_color_override("font_color", Color(1, 1, 1, 0.7))
@@ -1036,6 +1049,7 @@ func _build() -> void:
 		box.add_theme_font_size_override("font_size", 12)
 		box.tooltip_text = _kind_tip(kind)
 		box.accessibility_name = _kind_words(kind, 2)
+		box.set_meta(&"kind", kind)
 		if finger:
 			box.custom_minimum_size = Vector2(0, FINGER)
 		box.toggled.connect(func(on: bool) -> void: set_kind(kind, on))
@@ -1051,8 +1065,8 @@ func _build() -> void:
 	var buttons := HBoxContainer.new()
 	buttons.alignment = BoxContainer.ALIGNMENT_END
 	column.add_child(buttons)
-	_lay = _button(buttons, tr("Lay"), func() -> void: await lay_now(),
-		tr("Put down every ticked kind, as one undo step"))
+	_lay = _button(buttons, "Lay", func() -> void: await lay_now(),
+		"Put down every ticked kind, as one undo step")
 	_lay.name = "finish_lay"
 	if finger:
 		_lay.custom_minimum_size = Vector2(FINGER * 2.0, FINGER)

@@ -15462,27 +15462,29 @@ func _show_rails() -> void:
 	if _left_rail == null:
 		return
 	var simple: bool = _layer == &"simple"
-	var left: Array = [["parts", "brick", tr("Parts")]]
+	# In English: the rail's tabs say their words as they draw them, in the
+	# language chosen after too (langsweep2).
+	var left: Array = [["parts", "brick", "Parts"]]
 	if not simple:
-		left.append(["model", "tree", tr("Model tree")])
-		left.append(["steps", "steps", tr("Steps")])
+		left.append(["model", "tree", "Model tree"])
+		left.append(["steps", "steps", "Steps"])
 	var tools: Array = _tool_items() if _tools_folded and not simple else []
 	if not tools.is_empty():
 		left.append("-")
 		left.append_array(tools)
 	_left_rail.call("set_items", left)
 	_left_rail.visible = _bin_dock.settled_shut() or not tools.is_empty()
-	var right: Array = [["inspector", "sliders", tr("Inspector")]]
+	var right: Array = [["inspector", "sliders", "Inspector"]]
 	# A live session's tab, on the rail as in the column (uxfixJ).
 	if not simple and _together_made != null and bool(_together_made.get("live")) and _together_docks():
-		right.append(["together", "users", tr("Build together")])
+		right.append(["together", "users", "Build together"])
 	# A tool open in the column, its picture on the rail as its tab (uxfixK).
 	if not simple and _tools_lent() and _tool_open():
 		for item: Array in _tool_items():
 			right.append(["tool", item[1], item[2]])
 			break
 	if _chat_dock.visible or (simple and ShellPrefs.assistant_shown()):
-		right.append(["assistant", "sparkle", tr("Assistant")])
+		right.append(["assistant", "sparkle", "Assistant"])
 	_right_rail.call("set_items", right)
 	_right_rail.visible = not simple and (_props_dock == null or _props_dock.settled_shut()) \
 		and (not _chat_dock.visible or _chat_dock.settled_shut())
@@ -15513,9 +15515,9 @@ func _tool_items() -> Array:
 	for one: Array in known:
 		var panel: Control = one[0] as Control
 		if panel != null and panel.visible and _tool_panels.is_ancestor_of(panel):
-			out.append([one[1], one[2], tr(str(one[3]))])
+			out.append([one[1], one[2], str(one[3])])
 	if out.is_empty() and _tool_open():
-		out.append(["tools", "sliders", tr("Tools")])
+		out.append(["tools", "sliders", "Tools"])
 	return out
 
 
