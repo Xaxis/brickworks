@@ -24,7 +24,11 @@ const root = process.argv[2];
 const stub = (source) => "data:text/javascript," + encodeURIComponent(source);
 registerHooks({
   resolve(specifier, context, next) {
+    // The real module's other exports beside the two stood in (its own
+    // declarations shadow the star's): a module of the graph that imports
+    // another (STALE_IF_ERROR, pagecost) still loads.
     if (specifier === "./_db.js") return { url: stub(`
+      export * from ${JSON.stringify(new URL("api/_db.js", "file://" + root + "/").href)};
       export async function db(path, init) {
         const tests = path === "rpc/challenge_open" && init?.body?.tests === true;
         return tests ? { id: 7, title: "Test week", brief: "", starts_on: "2026-11-24", ends_on: "2026-11-30", test: true } : null;

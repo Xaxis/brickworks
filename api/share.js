@@ -310,7 +310,7 @@ import { betaSaid, sayBeta, scopeOf } from "./_settings.js";
 import { originOf } from "./_oauth.js";
 import {
   ASSISTANT_TAGS, KINDS, LICENCES, MADES, MINE_SORTS, MOVES, NOTICE, PAGE_KEPT, PAGE_TAGS, SCORE, SHELF, SIZES, SORTS, STYLES, TESTS_CACHE,
-  forgetPages, keptFor, madeMarked, tagged,
+  forgetPages, keptFor, madeMarked, tagged, unDrawn,
   Unacceptable, WINDOWS, canBuild, cardOf,
   cleanDescription, cleanKind, cleanLicence, cleanTags, count, escapeHtml, isTechnic, kindLabel,
   LDRAW_FROM, listQuery, looksLikePerson, modelHash, modelledByOf, motionsIn, movesHtml, partFacts,
@@ -4320,7 +4320,16 @@ async function rankedRows(query) {
   }
 }
 
+/// The gallery's shelves, their reads in one round trip (supabase/page_shelves.sql,
+/// pagecost): 13 requests to PostgREST a draw, one of them challenge_settle_due's
+/// write, which the function makes first. Before the file, as before. A signed-in
+/// visitor's own shelf and blocks are asked besides it.
 async function shelves(request, response, origin) {
+  const reads = await drawReads("page_shelves", { p_tests: testsAsked(request.query || {}) });
+  return withReads(reads, () => shelvesDrawn(request, response, origin));
+}
+
+async function shelvesDrawn(request, response, origin) {
   const tests = testsAsked(request.query || {});
   const mine = await whoseOwn(request, origin);
   const notYet = (trouble) => (/: 404$/.test(String(trouble?.message || "")) ? null : Promise.reject(trouble));
@@ -5651,7 +5660,9 @@ async function handler(request, response) {
       return response.status(trouble.status).json({ error: trouble.message });
     }
     console.error("share:", trouble.message);
-    return response.status(502).json({ error: "Brickworks could not reach its storage just now. Try again in a minute." });
+    // A page's draw that failed among them: kept by nobody, so the CDN gives
+    // the copy it kept (unDrawn).
+    return unDrawn(response, 502).json({ error: "Brickworks could not reach its storage just now. Try again in a minute." });
   }
 }
 

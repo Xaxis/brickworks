@@ -59,8 +59,8 @@ import { bearer, isTestAccount, verify } from "./_auth.js";
 import { COLOUR_NAMES } from "./_colours.js";
 import { db, orUnknown } from "./_db.js";
 import { withFaces } from "./_faces.js";
-import { PAGE_TAGS, SITE_LANGS, TESTS_CACHE, Unacceptable, cardOf, escapeHtml, forgetPages, inLanguage, siteWords, summary,
-  testsAsked } from "./_directory.js";
+import { PAGE_SHORT, PAGE_TAGS, SITE_LANGS, TESTS_CACHE, Unacceptable, cardOf, escapeHtml, forgetPages, inLanguage, siteWords,
+  summary, testsAsked } from "./_directory.js";
 import { brokenSaid as brokenWords, rulesSaid, say } from "./_card.js";
 import { challengeWords, promptAnswer, promptNow, worded } from "./_prompts.js";
 import { readShard, setHolds, shardOf } from "./_owned.js";
@@ -71,7 +71,7 @@ const ID = /^[A-Za-z0-9]{10}$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 export const WAYS = { hand: "Built by hand", assistant: "Built with the assistant" };
 /// What /challenge's answer may be kept for, asked without a sign-in.
-export const PAGE_CACHE = "public, max-age=0, s-maxage=30, stale-while-revalidate=30";
+export const PAGE_CACHE = PAGE_SHORT;
 
 const missing = (trouble) => /: 404$/.test(String(trouble?.message || ""));
 const n = (value) => Number(value) || 0;
@@ -365,22 +365,32 @@ export function challengeHead(html, origin, page, tests = false, lang = "en", ro
 /// answered that there is no challenge N: the page then answers 404 with
 /// noindex, so a search engine drops an address that names nothing
 /// (seoaudit: it answered 200, a soft 404). A database that did not answer
-/// is never missing.
+/// is never missing: [failed] then, and the page as it is answers 503, kept
+/// by nobody, so the CDN stands in with the page it had (pagecost: a 200 kept
+/// its half minute, the page's own head lost). A function not there yet
+/// (404) is the page as it is, as before.
 export async function challengePageHtml(origin, id, tests, lang = "en") {
   const code = SITE_LANGS.includes(lang) && challengeFile(lang) ? lang : "en";
   const html = challengeFile(code);
-  if (!id) return { html, missing: false };
+  if (!id) return { html, missing: false, failed: false };
   const UNREAD = Symbol("unread");
-  const prompt = await db("rpc/prompt_page_at", { method: "POST", body: { challenge_id: id, tests } }).catch(() => UNREAD);
+  let failed = false;
+  const unread = (trouble) => {
+    if (!missing(trouble)) failed = true;
+    return UNREAD;
+  };
+  const prompt = await db("rpc/prompt_page_at", { method: "POST", body: { challenge_id: id, tests } }).catch(unread);
   const page = prompt !== UNREAD && prompt && prompt.id ? prompt
-    : await db("rpc/challenge_page_at", { method: "POST", body: { challenge_id: id, tests } }).catch(() => UNREAD);
+    : await db("rpc/challenge_page_at", { method: "POST", body: { challenge_id: id, tests } }).catch(unread);
   const found = page !== UNREAD && page && page.id
     ? (code === "en" ? page : worded(page, await challengeWords([page.id]))) : null;
   const rounds = found ? await roundsAsked(found.id).catch(() => null) : null;
-  const missing = !found && prompt !== UNREAD && page !== UNREAD;
+  // (Not named missing: the 404 test above is, and a local of that name
+  // would be read before it is set.)
+  const absent = !found && prompt !== UNREAD && page !== UNREAD;
   const made = inLanguage(code, code === "en" ? null : siteWords(code), () => challengeHead(html, origin, found, tests, code, rounds));
-  return { html: missing ? made.replace(/<meta name="description"/, () => '<meta name="robots" content="noindex">\n<meta name="description"') : made,
-    missing };
+  return { html: absent ? made.replace(/<meta name="description"/, () => '<meta name="robots" content="noindex">\n<meta name="description"') : made,
+    missing: absent, failed };
 }
 
 /// A prompt's picture where it is shared: its stack's once made, else its

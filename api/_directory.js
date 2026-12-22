@@ -353,8 +353,32 @@ export const TESTS_CACHE = "private, no-store";
 /// the newest or to its notice when it is taken down; a Follow button its
 /// followers; Talk its threads (web/talk.js). A page that is not there
 /// (404, 410) keeps the half minute: a link opened before its model was
-/// published is not missing for minutes after.
-export const PAGE_KEPT = "public, max-age=0, s-maxage=300, stale-while-revalidate=86400";
+/// published is not missing for minutes after. And while a draw fails (the
+/// database slow or down: the handler answers 5xx, kept by nobody), the copy
+/// it kept, for a week (pagecost, 12-22): both windows start when the copy
+/// goes stale, so one no longer than the day of asking again would stand in
+/// for nothing that day does not; a page nobody asked for in a day was the
+/// error. A taken-down page leaves by its tags (forgetPages) or as the 404 or
+/// 410 its next draw answers, which no stale copy stands in for.
+export const PAGE_KEPT = "public, max-age=0, s-maxage=300, stale-while-revalidate=86400, stale-if-error=604800";
+
+/// What the CDN may keep of a page every visitor is shown alike for half a
+/// minute (a list's, a page that is not there, a challenge's): asked again
+/// for half a minute more, and its copy standing in for a day while a draw
+/// fails (a day, as pictures' api/_db.js STALE_IF_ERROR; written out here, which
+/// imports nothing of the database), never the error.
+export const PAGE_SHORT = "public, max-age=0, s-maxage=30, stale-while-revalidate=30, stale-if-error=86400";
+
+/// [response] as a draw that failed ([status], 503 unless said): kept by
+/// nobody, whatever the draw had set before it failed, and asked again in half
+/// a minute. The CDN gives the copy it kept instead (PAGE_KEPT's and
+/// PAGE_SHORT's stale-if-error); a visitor it has none for gets this, and a
+/// crawler comes back rather than keeping it.
+export function unDrawn(response, status = 503) {
+  response.setHeader("Cache-Control", "no-store");
+  response.setHeader("Retry-After", "30");
+  return response.status(status);
+}
 
 /// What the CDN may keep of [kept], an answer every visitor is shown alike,
 /// given to [request]: nothing when the request carries a session (an
