@@ -538,7 +538,7 @@ try {
   await tab.waitForTimeout(1500);
   let words = await toastSaid();
   check(`two tabs: this one's + after the other made it 6 says "${words.slice(-90)}", and shows ${await field.inputValue()}; the account ${await ownedNow()}`,
-    /another device: you own 6/.test(words) && (await field.inputValue()) === "6" && (await ownedNow()) === 6);
+    /another device: you have 6 now/.test(words) && (await field.inputValue()) === "6" && (await ownedNow()) === 6);
   // Taken out in the other tab while this page is open.
   await other.reload({ waitUntil: "load" });
   await until(other, () => document.querySelector(".keep-bar [data-keep-main]")?.getAttribute("aria-pressed") === "true", "the other tab, owned");
@@ -550,7 +550,7 @@ try {
   words = await toastSaid();
   const hidden = await tab.evaluate(() => document.querySelector("[data-keep-count]").hidden);
   check(`taken out in the other tab: + here says "${words.slice(-80)}", You own goes (${hidden}); the account ${await ownedNow()}`,
-    /you own none now/.test(words) && hidden && !(await ownedNow()));
+    /another device: you have none now/.test(words) && hidden && !(await ownedNow()));
   // Owned again, then signed out in the other tab while this page is
   // open: this one hears it (web/account.js) and is drawn again signed
   // out, the count gone, and Own asks to sign in; nothing is changed.
