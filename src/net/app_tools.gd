@@ -196,6 +196,8 @@ const WINDOW_ONLY: Dictionary = {
 	# buildsound: what building sounds and feels like in the person's hand.
 	"sound": "the person's own ears: the sounds of their own hand building, on or off; a session's edits make none",
 	"sound_settings": "the person's preferences of sound and a phone's buzz: theirs to choose",
+	# stickerai: the sticker sheet, which only the hidden bin opened.
+	"sticker_sheet": "the model's stickers on a sheet the person prints and cuts out, saved as a file on their computer; a session makes and sticks stickers with print_part",
 	# buyparts' prices, found by name (uxaudit8 #5).
 	"shop_settings": "the person's own BrickLink keys, kept on their device and never seen by a session, and the currency they price in: theirs to set",
 	"make_cheaper": "priced with the person's own BrickLink keys, which stay on their device; a session swaps colours with edit_model recolor and replace_parts",
