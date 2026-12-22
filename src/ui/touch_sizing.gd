@@ -1139,6 +1139,14 @@ static func _flow_rows(root: Node, across: float, squeezed: bool = false) -> boo
 		var row: HBoxContainer = found
 		if row.get_child_count() < 2 or row.get_child(0) is HFlowContainer or not row.get_parent() is Container:
 			continue
+		# A sheet's rows out of sight stay as they are: they are fitted as
+		# they come into sight, when they sort ([method _fit_sheet]). Settings'
+		# hidden key list, built at another width, was flowed row by row in
+		# the frame its sheet opened, and a key moved in and out of the tree
+		# three times in it (the settle guard's LAYOUT LOOP; 844 x 390 at 150%
+		# in German, railsave).
+		if squeezed and not row.is_visible_in_tree():
+			continue
 		if row.get_combined_minimum_size().x <= across and not (squeezed and _squeezes_words(row, across)):
 			continue
 		# Not a row with a grid in it: a grid that takes its columns from the

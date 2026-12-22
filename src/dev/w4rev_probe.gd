@@ -231,7 +231,8 @@ func _case_follow(credited: bool) -> void:
 		var brick: BrickWorld.Brick = _world.get_brick(int(id))
 		stepped["%s %d %s" % [brick.part_id, brick.color_code, str(brick.transform.origin.snapped(Vector3.ONE * 0.01))]] \
 			= brick.step
-	var own: String = _store.saved_path(_store.title)
+	# Where a person's Save writes: the file it was opened from (simplereview4's _open).
+	var own: String = _store.save_target(_store.title)
 	_check("Save in Simple", bool(_main.call("save_model", own)))
 	var saved: String = FileAccess.get_file_as_string(own)
 	_note2("saved:\n    %s" % "\n    ".join(_part_steps(saved)))
@@ -499,7 +500,7 @@ func _case_bytes() -> void:
 		await _to_simple()
 		var steps: StepsBar = _main.get("_steps")
 		var up: bool = await _wait_bar(steps, 900)
-		var own: String = _store.saved_path(_store.title)
+		var own: String = _store.save_target(_store.title)
 		var saved_in_simple: bool = bool(_main.call("save_model", own))
 		var bytes1: PackedByteArray = FileAccess.get_file_as_bytes(own)
 		await _to_full()
