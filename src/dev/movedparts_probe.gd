@@ -542,8 +542,14 @@ func _case_phone() -> void:
 	if not _check("the list shows in a phone's layout", dialog != null and dialog.showing()):
 		return
 	await _frames(20)
-	# Its face, a sheet from the window's foot (BwSheet).
-	var whole: Rect2 = dialog.face().get_global_rect()
+	# Its face, a sheet from the window's foot (BwSheet), where it is drawn:
+	# its layer draws it by the point (BwTheme.surface_scale), so its own
+	# rect is in points and each size here is read through the layer's scale.
+	# Read in its own units and divided by the window's points, every target
+	# read 24 points on pre261 (sheetsibs).
+	var face: Control = dialog.face()
+	var drawn: Transform2D = face.get_global_transform_with_canvas()
+	var whole := Rect2(drawn.origin, face.size * drawn.get_scale())
 	_check("...wholly in the window: %s in %s" % [whole, root.get_visible_rect()],
 		root.get_visible_rect().grow(0.5).encloses(whole))
 	var least: float = INF
@@ -554,7 +560,8 @@ func _case_phone() -> void:
 	controls.merge(offer.controls_by_name())
 	for name: String in controls:
 		var control: Control = controls[name]
-		var size: Vector2 = control.size / Phone.per_point(root)
+		var size: Vector2 = control.size * control.get_global_transform_with_canvas().get_scale() \
+			/ Phone.per_point(root)
 		least = minf(least, minf(size.x, size.y))
 		if size.x < Phone.TARGET - 0.5 or size.y < Phone.TARGET - 0.5:
 			small.append("%s %.0fx%.0f" % [name, size.x, size.y])
