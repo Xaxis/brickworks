@@ -167,8 +167,29 @@ func _redo_full() -> void:
 	await _frames(3)
 
 
+## [param path] opened. A saved model's file (user://models/) is opened by its
+## place there, as the models list opens it, so the model is its own file and
+## a person's Save writes it ([method ModelStore.save_target]). simplep1's
+## open hands the app the file's whole path, a file from outside the models:
+## bound to nothing, so from 629e94284 (12-06) a Save under its name met the
+## saved model holding that name and was refused (railsave, 12-22).
+func _open(path: String) -> bool:
+	if not path.begins_with(ModelStore.SAVE_DIR):
+		return await super(path)
+	_main.call("clear_model")
+	await _frames(3)
+	_main.call("_open", path)
+	for _n: int in 900:
+		await process_frame
+		if _store.awaited.is_empty() and _world.brick_count() > 0 and not _store.laying:
+			break
+	await _frames(30)
+	_builder.clear_selection()
+	return _world.brick_count() > 0
+
+
 ## The model as the file opened from [param text] at user://models/, in Full:
-## the path it was opened from.
+## the path it was opened from, its own file.
 func _open_saved(text: String, file: String) -> String:
 	await _to_full()
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(ModelStore.SAVE_DIR))
@@ -364,7 +385,8 @@ func _case_undo() -> void:
 func _case_unsaved() -> void:
 	var path: String = await _open_saved(FROM_FULL, "sr4_unsaved.mpd")
 	var bytes0: PackedByteArray = FileAccess.get_file_as_bytes(path)
-	var own: String = _store.saved_path(_store.title)
+	# Where a person's Save writes: the file it was opened from.
+	var own: String = _store.save_target(_store.title)
 	_note2("opened %s (%d bytes), the model's own path %s" % [path, bytes0.size(), own])
 	_check("opened: no unsaved work", not _store.has_unsaved_work())
 	# Into Simple and out, nothing done, a look and Fit only.
@@ -427,7 +449,7 @@ func _case_unsaved() -> void:
 ## Full on the same file: a yellow 2 x 2 put on the plate, the same place.
 func _case_same() -> void:
 	await _open_saved(FROM_FULL, "sr4_same.mpd")
-	var own: String = _store.saved_path(_store.title)
+	var own: String = _store.save_target(_store.title)
 	await _to_simple()
 	var put: int = await _put("3003", 14, _base_point(0.3, 0.3))
 	await _seat_done()
