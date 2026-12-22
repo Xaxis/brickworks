@@ -21,7 +21,7 @@
 ##   changed) clicked opens the author's rows, Find a step among them.
 ## - Phone (390, --phone): More tapped opens its sheet; Find… in it tapped
 ##   opens the find's sheet ready to type in; a part typed lists its steps; a
-##   tap on one goes there; Done puts it away.
+##   tap on one goes there; its × puts it away.
 ## Pictures in --pictures=DIR (user://timelinemore unless named).
 ## Exits non-zero when a check fails.
 extends SceneTree
@@ -283,7 +283,9 @@ func _on_a_phone() -> void:
 		return
 	await _tap_on(more)
 	await _frames(20)
-	var sheet: AcceptDialog = _steps.get("_more_sheet")
+	# A BwDialog (a BwSheet on a phone) since f900704e8: the engine's grey
+	# dialog this read until 12-22 ended the probe here with a script error.
+	var sheet: BwDialog = _steps.get("_more_sheet")
 	_check("a tap on More opens its sheet", sheet != null and sheet.visible)
 	await _shot("2_more")
 	if sheet == null or not sheet.visible:
@@ -292,14 +294,14 @@ func _on_a_phone() -> void:
 	# has scrolled out of sight below.
 	await _reach_all(_steps.controls_by_name(), "More's", func(name: String) -> bool:
 		var control: Control = _steps.controls_by_name()[name]
-		return control.get_window() == sheet and _in_its_slide(control))
+		return sheet.is_ancestor_of(control) and _in_its_slide(control))
 	var open: Control = _steps.controls_by_name().get("steps_find")
 	_check("Find… is in More (%s)" % _said(open), open != null and open.is_visible_in_tree())
 	if open == null or not open.is_visible_in_tree():
 		return
 	await _tap_on(open)
 	await _frames(12)
-	var finding: AcceptDialog = _steps.get("_find_sheet")
+	var finding: BwDialog = _steps.get("_find_sheet")
 	var field: LineEdit = _steps.find_field()
 	_check("a tap on Find… opens the find's sheet, ready to type in",
 		finding != null and finding.visible and field.has_focus())
@@ -320,10 +322,12 @@ func _on_a_phone() -> void:
 	await _frames(8)
 	_check("a tap on the last listed (%s) goes there (lit %d)" % [chip.text, _steps.row_state()["lit"]],
 		_steps.row_state()["lit"] == step)
-	var done: Button = finding.get_ok_button()
+	# No Done: its × puts it away (StepsBar._sheet_of).
+	var done: Button = finding.close_button()
 	await _tap_on(done)
-	await _frames(8)
-	_check("Done tapped puts the find's sheet away", not finding.visible)
+	await _frames(20)
+	_check("its × tapped puts the find's sheet away",
+		_steps.get("_find_sheet") == null and (not is_instance_valid(finding) or not finding.visible))
 
 
 # -- reaching ------------------------------------------------------------------
@@ -468,15 +472,11 @@ func _click_on(control: Control) -> void:
 	await _frames(2)
 
 
-## Where [param control] is drawn in the window: a sheet's (an embedded
-## Window's) controls placed in the sheet.
+## Where [param control] is drawn in the window: a sheet's controls drawn by
+## its layer, at the sheet's scale (BwTheme.surface_scale).
 func _on_screen(control: Control) -> Rect2:
-	var rect: Rect2 = control.get_global_rect()
-	var window: Window = control.get_window()
-	while window != null and window != root:
-		rect.position += Vector2(window.position)
-		window = window.get_parent().get_window() if window.get_parent() != null else null
-	return rect
+	var at: Transform2D = control.get_global_transform_with_canvas()
+	return Rect2(at.origin, control.size * at.get_scale())
 
 
 func _as_event(at: Vector2) -> Vector2:
