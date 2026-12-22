@@ -3107,6 +3107,9 @@ func _build_palette_line(into: Container) -> void:
 		_rename_palette()
 		_palette_name.release_focus())
 	_palette_name.focus_exited.connect(_rename_palette)
+	# Past the most a name keeps is said, never cut without a word.
+	_palette_name.text_change_rejected.connect(func(_rejected: String) -> void:
+		_say(tr("A name is %d letters at most.") % PartShelf.NAME_MOST))
 	row.add_child(_palette_name)
 	_palette_new = _chip("PaletteNew", tr("New palette"))
 	_palette_new.tooltip_text = tr("A palette of your own, named: fill it with the part in hand or the parts "
