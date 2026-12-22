@@ -29,12 +29,18 @@ async function connected() {
   if (client) return client;
   if (!pgModule()) throw new Error(`canbuild_stand_in: ${missing()}`);
   const pg = (await import(pgModule())).default;
-  client = new pg.Client({
+  const made = new pg.Client({
     host: process.env.SUPABASE_POOLER || "aws-0-us-east-1.pooler.supabase.com", port: 5432,
     user: `postgres.${process.env.SUPABASE_PROJECT_REF}`, password: process.env.SUPABASE_DB_PASSWORD,
     database: "postgres", ssl: { rejectUnauthorized: false }, statement_timeout: 20000,
   });
-  await client.connect();
+  // A dropped connection is made again at the next ask; unheard, its 'error' ended the relay.
+  made.on("error", (trouble) => {
+    console.error(`canbuild_stand_in: the database's connection was lost: ${trouble.code || trouble.message}`);
+    if (client === made) client = null;
+  });
+  await made.connect();
+  client = made;
   return client;
 }
 

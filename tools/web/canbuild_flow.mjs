@@ -125,12 +125,25 @@ if (!process.env.SUPABASE_DB_PASSWORD) {
 }
 const pg = await importPg("canbuild_flow");
 if (!pg) process.exit(2);
-const client = new pg.Client({ host: process.env.SUPABASE_POOLER || "aws-0-us-east-1.pooler.supabase.com", port: 5432,
-  user: `postgres.${process.env.SUPABASE_PROJECT_REF}`, password: process.env.SUPABASE_DB_PASSWORD, database: "postgres",
-  ssl: { rejectUnauthorized: false } });
-await client.connect();
-await client.query("set default_transaction_read_only = on");
-const rows = async (sql, values = []) => (await client.query(sql, values)).rows;
+// One connection, made again at the next read when the database drops it. A lost connection was an 'error'
+// nothing heard, which ended the flow before it deleted its accounts (pgtests, 12-22: read ETIMEDOUT).
+let client = null;
+async function connection() {
+  if (client) return client;
+  const made = new pg.Client({ host: process.env.SUPABASE_POOLER || "aws-0-us-east-1.pooler.supabase.com", port: 5432,
+    user: `postgres.${process.env.SUPABASE_PROJECT_REF}`, password: process.env.SUPABASE_DB_PASSWORD, database: "postgres",
+    ssl: { rejectUnauthorized: false } });
+  made.on("error", (trouble) => {
+    console.log(`  (the database's connection was lost: ${trouble.code || trouble.message}; made again at the next read)`);
+    if (client === made) client = null;
+  });
+  await made.connect();
+  await made.query("set default_transaction_read_only = on");
+  client = made;
+  return made;
+}
+await connection();
+const rows = async (sql, values = []) => (await (await connection()).query(sql, values)).rows;
 
 const shards = new Map();
 const inventory = (set) => {
@@ -448,7 +461,7 @@ try {
 } finally {
   writeFileSync(path.join(out, "findings.json"), `${JSON.stringify(findings, null, 1)}\n`);
   await browser?.close().catch(() => {});
-  await client.end().catch(() => {});
+  await client?.end().catch(() => {});
   // Ada's collection goes with her account; said, so the checks' pool is
   // seen to keep nothing of the run.
   const left = await deleteAccounts(Object.values(emails)).catch((trouble) => [String(trouble)]);
