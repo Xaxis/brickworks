@@ -3,14 +3,15 @@
 // model's own page, how much of each model they own, Build it one press
 // away, Missing N parts on its page, and the gallery's I can build now.
 //
-//   PG_MODULE=/tmp/pg/node_modules/pg/lib/index.js \
-//     node --env-file=.env tools/web/relay_server.mjs 15761 --hold=owned_shares &
+//   node --env-file=.env tools/web/relay_server.mjs 15761 --live-db &
 //   PG_MODULE=/tmp/pg/node_modules/pg/lib/index.js \
 //     node --env-file=.env tools/web/canbuild_flow.mjs --url=http://127.0.0.1:15761 --out=DIR
 //
-// --hold=owned_shares stands in for supabase/canbuild.sql until it is
-// applied (tools/web/canbuild_stand_in.mjs); on a preview after it is, no
-// hold. Never against brickworks.diy.
+// supabase/canbuild.sql is applied (owned_shares_of in the project, 12-22),
+// so a local relay needs no hold (above, the flow with PG_MODULE for its
+// raw rows), or a preview (tools/release/preview_checks.sh's canbuild). --hold=owned_shares (tools/web/canbuild_stand_in.mjs) is for a
+// tree whose canbuild.sql changes, and its relay needs PG_MODULE too.
+// Never against brickworks.diy.
 //
 //   1. A throwaway account owns three sets of the gallery's own LDraw models
 //      (10183 Hobby Train, 5891 Apple Tree House, 928 Galaxy Explorer), on

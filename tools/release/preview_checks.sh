@@ -93,7 +93,6 @@ declare -A CMD=(
   # local only: cheers_flow.mjs. Only over a local relay whose MASTER_EMAIL is a resend.dev throwaway, which sets its own test challenge: a preview's console is the owner's own (cheers); challenges keeps the blind vote and the rules on previews.
   # local only: sweepfast_flow.mjs. A timing of Simulate's stop check on a local web export of the orrery (sweepfast); sweepfast_probe and showcase_turns hold what it finds on every build.
   # local only: simopen_flow.mjs. A timing of opening Simulate on the orrery on a local web export (simopen); simopen_probe holds the readout under 1 s and no frame past 50 ms on every build.
-  # local only: canbuild_flow.mjs. Over a local relay holding supabase/canbuild.sql (--hold=owned_shares, read-only) until the lead applies it, then a check here like ownedparts (canbuild); ownedparts carries the gallery's lines on previews meanwhile.
   # local only: simplestart_flow.mjs. Its design is answered in the page by a stand-in for api.anthropic.com with a key typed into the shared test account's browser, and it pictures each step on a local export (simplestart6); simplestart5_probe holds Simple's empty plate at four sizes.
   # local only: buildsound_flow.mjs. Run on a local web export's relay with the run's own account (buildsound): no AudioContext before the first press, the bank played on the page after it, a phone's buzz stood in for; feel_audio_probe holds every sound and setting. It takes --url=<preview>/app and BW_BYPASS, for the lead to make it a check after a first preview run.
   # local only: app_face_flow.mjs. It answers who the test account is and that person's pictures in the page itself (the deployment's me, ?op=avatar), so it proves the web build fetches and draws a face, on a local export (avatar); avatar_probe holds the rest. It takes --url=<preview>/app too.
@@ -289,6 +288,12 @@ declare -A CMD=(
   # taken out elsewhere, signed out); 1280 and 390 in both themes, no API
   # ask a card. Deleted after with everything of theirs.
   [ownedparts]="tools/web/ownedparts_flow.mjs --url=$P --out=$S/${TAG}_ownedparts"
+  # "You have 87%" on every model (canbuild): a throwaway collector of three
+  # sets, op=owned and I can build now against a count from the raw rows
+  # (read only), the home feed's posts, the gallery's cards and a model's
+  # Missing N parts at 1280 and 390 in both themes; signed out, nothing.
+  # supabase/canbuild.sql is applied (owned_shares_of, 12-22), so no hold.
+  [canbuild]="tools/web/canbuild_flow.mjs --url=$P --out=$S/${TAG}_canbuild"
   # Notifications apart from the feed (docs/SOCIAL.md U7): your avatar in
   # the header with what is new, its menu (Menu at 390 px); a comment, a
   # photo and ten likes on a throwaway designer's model as one group with
