@@ -29,7 +29,7 @@
 //
 // Pictures in --out.
 import { launch } from "./browser.mjs";
-import { deleteAccount, mintSession, STORAGE_KEY } from "./session.mjs";
+import { deleteAccounts, mintSession, STORAGE_KEY } from "./session.mjs";
 import { mkdirSync, readFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
 import path from "node:path";
@@ -265,8 +265,11 @@ try {
     !pageBlocked.remix && !pageBlocked.list);
   // Latest on Brickworks (the feed's rail, First steps): nothing of Bob's
   // for Ada, kept for her alone; Cy's has his newest.
+  // Latest is the pool's 8 newest, so Ada's absence means something only
+  // beside Cy's holding Bob's newest: both asked at the same moment, so a
+  // model another run lists between them cannot pass one and not the other.
   const latestOf = async (who) => (await api("/api/people?op=latest&mine=1&tests=1", { token: who.access_token })).body;
-  const [adaLatest, cyLatest] = [await latestOf(ada), await latestOf(cy)];
+  const [adaLatest, cyLatest] = await Promise.all([latestOf(ada), latestOf(cy)]);
   const bobsIn = (said) => [...(said.models || []).filter((one) => one.by?.handle === BOB || [shedId, remixId].includes(one.id))
     .map((one) => one.id), ...(said.designers || []).filter((one) => one.handle === BOB).map((one) => `@${one.handle}`),
   ...(said.photos || []).filter((one) => one.by?.handle === BOB).map((one) => one.id)];
@@ -465,7 +468,11 @@ try {
     if (id && who) await api(`/api/share?op=unpublish&id=${id}`, { method: "POST", token: who.access_token }).catch(() => {});
   }
   await browser.close();
-  for (const email of Object.values(emails)) await deleteAccount(email).catch(() => {});
+  // Their models, comments, lists and the block go with the accounts; said,
+  // so the checks' pool is seen to keep nothing of the run.
+  const left = await deleteAccounts(Object.values(emails)).catch((trouble) => [String(trouble)]);
+  if (people.ada) check(`the run's three accounts are gone, their models and comments with them: ${left.join(", ") || "none left"}`,
+    !left.length);
 }
 for (const error of errors) console.log(`  page: ${error}`);
 check("no page errors", errors.length === 0);

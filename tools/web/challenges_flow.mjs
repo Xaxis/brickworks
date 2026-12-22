@@ -88,7 +88,7 @@
 // Pictures in --out.
 import { launch } from "./browser.mjs";
 import { drawn, judged } from "./challenge_page.mjs";
-import { deleteAccount, mintSession, answerAge, STORAGE_KEY } from "./session.mjs";
+import { deleteAccounts, mintSession, answerAge, STORAGE_KEY } from "./session.mjs";
 import { mkdirSync, readFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
 import path from "node:path";
@@ -874,12 +874,17 @@ try {
     await shot(page, "10_designer_won-390.png");
     await visitor.close();
   }
-  const list = await api("/api/share?op=list&tests=1&sort=newest");
+  // The gallery searched for the run's own word, which the house and the
+  // shed carry in their names: newest's first page alone is any run's, and
+  // a visitor's would leave the house off it whether it showed tests or not.
+  const list = await api(`/api/share?op=list&tests=1&sort=newest&q=${rand}`);
   const card = (list.body.models || []).find((one) => one.id === ids.house);
-  check(`the house's card in the gallery: ${JSON.stringify(card?.won?.map((one) => one.title))}`,
+  check(`the house's card in the gallery, found by the run's word: ${JSON.stringify(card?.won?.map((one) => one.title))}`,
     Boolean(card) && card.won?.length === 1 && card.won[0].title === TITLE && card.won[0].way === "hand");
-  const visitorList = await api("/api/share?op=list&sort=newest");
-  check("a visitor's gallery has no test model, and no win of a test challenge", !(visitorList.body.models || []).some((one) => one.id === ids.house));
+  const visitorList = await api(`/api/share?op=list&sort=newest&q=${rand}`);
+  check(`a visitor's gallery searched for the run's word has no test model, and no win of a test challenge: `
+    + `${visitorList.status}, ${(visitorList.body.models || []).length} found`,
+  visitorList.status === 200 && Array.isArray(visitorList.body.models) && !visitorList.body.models.some((one) => one.id === ids.house));
   {
     // Its own link preview (docs/SOCIAL.md section 7, item 3): /challenge?id=N
     // is the page with this challenge's title, words, address and its first
@@ -1104,7 +1109,10 @@ try {
     if (id && who[owner]) await api(`/api/share?op=unpublish&id=${id}`, { method: "POST", token: who[owner].access_token }).catch(() => {});
   }
   await browser.close();
-  for (const email of Object.values(emails)) await deleteAccount(email).catch(() => {});
+  // Their models, entries and votes go with them; said, so the checks'
+  // pool is seen not to grow by a run's models.
+  const left = await deleteAccounts(Object.values(emails));
+  check(`the run's four accounts are gone, their models with them: ${left.join(", ") || "none left"}`, !left.length);
 }
 for (const error of errors) console.log(`  page: ${error}`);
 check("no page errors", errors.length === 0);

@@ -223,7 +223,17 @@ async function makeAda() {
   const scored = (one) => (Number(weight.builds) || 0) * (Number(one.builds) || 0)
     + (Number(weight.remixes) || 0) * (Number(one.remixes) || 0) + (one.tested === true ? Number(weight.tested) || 0 : 0);
   const sixth = (Array.isArray(top.models) ? top.models : []).map(scored).sort((a, b) => b - a)[5] || 0;
-  const builds = Math.floor(sixth / Math.max(1, Number(weight.builds) || 1)) + 1;
+  // And over the first of the designers to follow (Top builds over every
+  // test model, api/_follows.js designersFrom), so she heads the feed's rail
+  // and First steps' three however many designers other runs left in the
+  // checks' pool: with a fixed count she was put out of them by any model
+  // built more (the note at preview_checks.sh's ALONE_DB).
+  const latest = (await api(`/api/people?op=latest${T ? "&tests=1" : ""}`)).body || {};
+  const first = Math.max(0, ...(Array.isArray(latest.designers) ? latest.designers : []).map((one) => Number(one?.score) || 0));
+  // A finished build's weight, as the list says it (api/_directory.js SCORE.builds, 3).
+  const per = Math.max(1, Number(weight.builds) || 3);
+  const builds = Math.max(Math.floor(sixth / per), Math.floor(first / per)) + 1;
+  console.log(`  --    the sixth castle scores ${sixth}, the first designer to follow ${first}: her castle built ${builds} times`);
   let counted = 0;
   for (let n = 0; castle && n < builds; n++) {
     const built = await api(`/api/share?op=built&id=${castle}`, { method: "POST", body: { device: randomBytes(16).toString("hex") },
@@ -328,8 +338,25 @@ try {
     drawn = await atStep(page, "start", label);
     const castles = await page.evaluate(() => [...document.querySelectorAll("dialog.first-steps .models .model")]
       .map((card) => card.querySelector("a.open")?.getAttribute("href") || ""));
-    check(`...step 3: ${drawn.designers.join(", ")} to follow, ${drawn.models.length} models (${drawn.models.slice(0, 3).join(", ")}), `
-      + `See your feed → ${drawn.feed}`, drawn.count === "First steps · 3 of 3" && drawn.designers.includes(designer)
+    // Ada heads the designers to follow (makeAda), and a kind chosen puts
+    // first those with most of its models in Top builds' list of it
+    // (web/first-steps.js suggestionsFor): she is among the three, or out
+    // only behind three who each have more castles there than she has. Then
+    // the first of them is followed in her place.
+    const castlesBy = new Map();
+    if (!standIn) {
+      const listed = await api(`/api/share?op=list&sort=top&kind=castle${T ? "&tests=1" : ""}`);
+      for (const one of Array.isArray(listed.body.models) ? listed.body.models : []) {
+        if (one?.by?.handle) castlesBy.set(one.by.handle, (castlesBy.get(one.by.handle) || 0) + 1);
+      }
+    }
+    const suggested = drawn.designers.includes(designer);
+    const behind = !suggested && drawn.designers.length === 3
+      && drawn.designers.every((one) => (castlesBy.get(one) || 0) > (castlesBy.get(designer) || 0));
+    const followed = suggested ? designer : drawn.designers[0];
+    check(`...step 3: ${drawn.designers.join(", ")} to follow (${designer} among them ${suggested}, or out only behind three with more `
+      + `castles: ${behind}), ${drawn.models.length} models (${drawn.models.slice(0, 3).join(", ")}), `
+      + `See your feed → ${drawn.feed}`, drawn.count === "First steps · 3 of 3" && (suggested || (!standIn && behind))
       && drawn.designers.length <= 3 && drawn.models.length >= 1 && drawn.models.length <= 6 && drawn.feed === `/feed${T}` && !drawn.tooWide);
     if (standIn) {
       check(`...six models, the castles first: ${drawn.models.join(", ")}`, drawn.models.length === 6
@@ -346,7 +373,8 @@ try {
         && [...first].sort().join() === [...want].sort().join() && drawn.models.includes(castle) && castles.length > 0);
     }
     await shots(page, `2_start-${width}`, theme);
-    const follow = `dialog.first-steps .person-row[data-handle="${designer}"] button[data-follow]`;
+    if (followed !== designer) console.log(`  --    ${followed} followed in Ada's place`);
+    const follow = `dialog.first-steps .person-row[data-handle="${followed}"] button[data-follow]`;
     await page.click(follow);
     // Drawn at once, and pressed again once the server answers (site275):
     // the feed is opened after that.
@@ -359,10 +387,10 @@ try {
     await until(page, () => document.documentElement.dataset.feed === "ready" && document.querySelectorAll("#rows .feed-row").length > 0,
       `the feed, filled (${label})`);
     const feed = await feedDrawn(page);
-    const theirs = feed.rows.filter((one) => one.who === `/u/${designer}`);
-    check(`...See your feed: ${feed.rows.length} posts, ${theirs.length} of them ${designer}'s with their card, no Latest`,
+    const theirs = feed.rows.filter((one) => one.who === `/u/${followed}`);
+    check(`...See your feed: ${feed.rows.length} posts, ${theirs.length} of them ${followed}'s with their card, no Latest`,
       theirs.length > 0 && theirs.every((one) => one.card) && !feed.latestShown && (!standIn || theirs.length === 7)
-      && (standIn || theirs.some((one) => one.card === castle)) && !(await sideways(page)));
+      && (standIn || followed !== designer || theirs.some((one) => one.card === castle)) && !(await sideways(page)));
     await shots(page, `2_feed-${width}`, theme);
     await browserOf.close();
   }
@@ -495,7 +523,13 @@ try {
   check(`no script errors or refused requests (${errors.length})`, errors.length === 0);
   for (const one of errors.slice(0, 5)) console.log(`        ${one}`);
   if (castle && ada) await api(`/api/share?op=unpublish&id=${castle}`, { method: "POST", token: ada.access_token }).catch(() => {});
-  for (const email of accounts) await session.deleteAccount(email).catch(() => {});
+  // Her castle, its builds and her tower, and Bob's and Cy's follows, go
+  // with their accounts: the checks' pool keeps none of this run's.
+  if (accounts.length) {
+    const left = await session.deleteAccounts(accounts).catch((trouble) => [String(trouble)]);
+    check(`the run's ${accounts.length} accounts are gone, Ada's models and their builds with them: ${left.join(", ") || "none left"}`,
+      !left.length);
+  }
   await browser.close();
 }
 console.log(failed ? `first steps: ${failed} FAILED`

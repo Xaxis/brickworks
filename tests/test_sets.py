@@ -294,7 +294,7 @@ console.log(JSON.stringify({ falcon: page("10179-1", { inside: [[S.catalogSet("4
                      r'<div class="menu-list">(.*?)</div></details>', bar, re.S).group(1)
     assert re.findall(r"data-(keep-more|version|bin|design)\b", menu) == ["keep-more", "version", "bin", "design"]
     assert ">Add to a list</span></button>" in menu and ">Open its parts in the studio</a>" in menu
-    assert 'title="Open the studio with this set&#39;s parts in its parts bin"' in menu or "this set's parts in its parts bin" in menu
+    assert 'title="Open the studio with this set&#39;s parts in its parts browser"' in menu or "this set's parts in its parts browser" in menu
     assert "credited to whoever modelled it: change it, publish it, and it is listed on this page" in menu
     assert 'href="/library/omr-10179-1">a page of its own' in falcon and "/library/omr-10179-1_B" in falcon
     # Who modelled it heads its credit, linked to LDraw's page of it (sitebold), by the

@@ -53,7 +53,7 @@
 // (jump290). --size=WxH for another touch screen (a tablet: 820x1180),
 // --slow=N for its CPU slowed N times, as a busy phone's.
 import { clickStill, launch } from "./browser.mjs";
-import { answerAge, deleteAccount, mintSession, STORAGE_KEY } from "./session.mjs";
+import { answerAge, deleteAccounts, mintSession, STORAGE_KEY } from "./session.mjs";
 import { placed } from "./gallery_order.mjs";
 import { cardSize } from "../../web/card.js";
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -468,6 +468,20 @@ try {
   });
   await visitor.goto(`${site}/gallery?tests=1&sort=builds`, { waitUntil: "load" });
   await until(visitor, () => document.documentElement.dataset.gallery === "ready", "the gallery", 60);
+  // Most built is the whole pool's order: every model built more than once
+  // stands ahead of it, so it may be on a later page. Show more, a page a
+  // press, until its card is drawn (at most 8); placed() then judges the
+  // order over every page shown.
+  let presses = 0;
+  for (; presses < 8; presses += 1) {
+    if (await visitor.evaluate((one) => Boolean(document.querySelector(`#models .model[data-id="${one}"]`)), id)) break;
+    const more = visitor.locator('[data-pager="models"] [data-pager-go="more"]');
+    if (!(await more.isVisible().catch(() => false))) break;
+    const before = await visitor.evaluate(() => document.querySelectorAll("#models .model").length);
+    await more.click({ timeout: 5000 }).catch(() => {});
+    await until(visitor, (n) => document.querySelectorAll("#models .model").length > n, "the next page of Most built", 30, before)
+      .catch(() => {});
+  }
   const card = await visitor.evaluate((one) => {
     // The list's cards, not the front's shelves above it (the pick, small builds).
     const mine = document.querySelector(`#models .model[data-id="${one}"]`);
@@ -484,7 +498,8 @@ try {
   // later, while the release runs two at once (preview_checks.sh), may be
   // ahead of it.
   const stands = placed(card.cards.map((one) => ({ ...one, listed_at: listed.get(one.id) || null })), id, { by: "builds" });
-  check(`its card says "${card.said}", and Most built puts it ${stands.said}`, /1 built/.test(card.said) && stands.ok
+  check(`its card says "${card.said}", and Most built puts it ${stands.said}`
+    + `${presses ? ` (page ${presses + 1}, after ${presses} Show more)` : ""}`, /1 built/.test(card.said) && stands.ok
     && card.sorts.includes("Most built"));
   await shot(visitor, "2_gallery_most_built.png");
   const desk = await api(null, `/api/share?op=built&id=${id}`, { device: randomBytes(16).toString("hex") }, "POST",
@@ -674,7 +689,10 @@ try {
 } finally {
   if (id && ownerToken) await api(ownerToken, `/api/share?op=unpublish&id=${id}`, {}).catch(() => {});
   await browser.close();
-  for (const one of [owner, builder, young]) await deleteAccount(one).catch(() => {});
+  // The model, its builds and photos go with the accounts; said, so the
+  // checks' pool is seen to keep nothing of the run.
+  const left = await deleteAccounts([owner, builder, young]).catch((trouble) => [String(trouble)]);
+  if (ownerToken) check(`the run's three accounts are gone, the model and its photos with them: ${left.join(", ") || "none left"}`, !left.length);
 }
 for (const error of errors) console.log(`  page: ${error}`);
 check("no page errors", errors.length === 0);

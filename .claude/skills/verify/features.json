@@ -2211,8 +2211,8 @@
       "reach": "BW_BYPASS=$VERCEL_BYPASS node --env-file=.env tools/web/challenges_flow.mjs --url=<preview> --out=DIR   (MASTER_EMAIL; or a local relay_server.mjs --hold=challenges until challenges.sql is applied)",
       "area": "web",
       "tests": [
-        "tests/test_challenges.py",
-        "tests/test_release_train.py"
+        "tests/test_release_train.py",
+        "tests/test_challenges.py"
       ]
     },
     {
