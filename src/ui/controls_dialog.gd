@@ -322,6 +322,8 @@ var account_settings: Button
 const NAV_WIDE := 168.0
 ## A control's width beside its label in a section's row.
 const CONTROL_WIDE := 200.0
+## The same in a dialog with less room than it would like (_fit_rows).
+const CONTROL_NARROW := 140.0
 
 
 ## [param id]'s section shown: at a desk beside the list, its row chosen; on
@@ -351,7 +353,7 @@ func _lay_out_face() -> void:
 	var phone: bool = _on_phone()
 	_settings_face.vertical = phone
 	var pushed: bool = phone and not section_shown.is_empty()
-	_fit_rows(phone or _cramped())
+	_fit_rows(phone, _cramped())
 	_nav_scroll.visible = not phone or section_shown.is_empty()
 	_nav.custom_minimum_size.x = 0.0 if phone else NAV_WIDE
 	_pages.visible = not phone or pushed
@@ -463,16 +465,20 @@ var _setting_rows: Array[Array] = []
 ## words wrapping beside it: at Interface size 150% a 390 phone's sheet is
 ## 260 units across, and the label and a control 200 wide held Settings 59
 ## units past either side of it, Done off the screen (app_a11y, rel-m396).
-## At a desk the controls line up, CONTROL_WIDE each.
-func _fit_rows(phone: bool) -> void:
+## At a desk the controls line up, CONTROL_WIDE each; in a dialog with less
+## room than it would like ([param cramped], [method _cramped]) they line up
+## CONTROL_NARROW each, their words wrapping beside them. With none at all
+## there, the floor's choice shrank to its arrow beside a label that took
+## the row, its value unread (844 x 390 at 150%, stickerai).
+func _fit_rows(phone: bool, cramped: bool = false) -> void:
 	for pair: Array in _setting_rows:
 		var words: Label = pair[0]
 		var control: Control = pair[1]
-		control.custom_minimum_size.x = 0.0 if phone else CONTROL_WIDE
-		words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if phone else TextServer.AUTOWRAP_OFF
+		control.custom_minimum_size.x = 0.0 if phone else CONTROL_NARROW if cramped else CONTROL_WIDE
+		words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if phone or cramped else TextServer.AUTOWRAP_OFF
 	# Settings › AI's page too (stickerai).
 	if ai != null:
-		ai.fit_rows(phone)
+		ai.fit_rows(phone or cramped)
 
 
 ## The bindings, read from the one place they are written down, and those

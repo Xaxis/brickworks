@@ -225,6 +225,16 @@ func _inside(what: String, picture: String) -> void:
 				" “%s”" % (control as Button).text.left(18) if control is Button
 				else " “%s”" % (control as Label).text.left(18) if control is Label else "",
 				rect.position.x, rect.end.x, control.get_combined_minimum_size().x])
+	# Every choice wide enough to read what is chosen: fitted into a cramped
+	# dialog with no least of its own, the floor's shrank to its arrow (stickerai).
+	var narrow: Array[String] = []
+	for found: Node in held.body().find_children("*", "OptionButton", true, false):
+		var choice: OptionButton = found
+		if choice.is_visible_in_tree() and choice.size.x < 80.0:
+			narrow.append("%s %.0f" % [choice.accessibility_name if not choice.accessibility_name.is_empty()
+				else str(choice.name), choice.size.x])
+	_check("%s: every choice at least 80 units wide%s" % [what, "" if narrow.is_empty()
+		else ": not " + ", ".join(narrow)], narrow.is_empty())
 	# The face as the window has it: a sheet's layer is drawn by the point.
 	var drawn: Rect2 = face.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, face.size)
 	_check("%s: its face inside the window (%.0f to %.0f of %.0f)" % [what, drawn.position.x,
