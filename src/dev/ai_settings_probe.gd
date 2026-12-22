@@ -428,8 +428,15 @@ func _no_key_anywhere() -> void:
 				found.append(path)
 	var logs: Array = Array(DirAccess.get_files_at("user://logs")) if DirAccess.dir_exists_absolute(
 		"user://logs") else []
+	# The log is looked in where the run writes one. tools/probe.sh turns
+	# Godot's file log off for every run in a checkout (override.cfg, 12-07:
+	# logs filled the disk), so under it there is none, and asking for one
+	# failed this line on every run since (stickerai). A person's app keeps its
+	# log: the exports leave override.cfg out.
+	var logging: bool = bool(ProjectSettings.get_setting("debug/file_logging/enable_file_logging.pc", true))
 	_check("in none of the %d files the app wrote, its log (%s) included: %s"
-		% [looked, ", ".join(logs), str(found)], found.is_empty() and looked > 3 and not logs.is_empty())
+		% [looked, ", ".join(logs) if logging else "none: file logging is off in this run", str(found)],
+		found.is_empty() and looked > 3 and (not logs.is_empty() or not logging))
 
 
 func _pick(model: String) -> void:

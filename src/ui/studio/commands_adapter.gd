@@ -17,6 +17,16 @@ func words(name: String) -> String:
 	return TranslationServer.translate(str(command.words)).trim_suffix("…")
 
 
+## Its words on the bar in English, for a control that says them in the
+## language as it draws them (BwToolButton): said here as well, the bar held
+## the language it was made in after another was chosen (langsweep).
+func bar_english(name: String) -> String:
+	var command: Variant = shell.command(name) if shell != null else null
+	if command == null:
+		return name
+	return str(command.bar_label()).trim_suffix(" tool")
+
+
 ## Its words on a button with a fingertip's room: the registry's short words
 ## where it has them (Commands.SHORT), else its words without " tool".
 func label(name: String) -> String:

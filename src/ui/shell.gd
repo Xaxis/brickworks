@@ -643,7 +643,8 @@ const FIRST_USE: Dictionary = {
 	"share": [&"SharePanel", "_share_panel"], "simulate": [&"SimulatePanel", "_simulate"],
 	"hidden_colours": [&"HiddenColoursPanel", "_hidden_colours"],
 	"printed_versions": [&"PrintStudio", "_studio"], "print_part": [&"PrintStudio", "_studio"],
-	"sticker": [&"PrintStudio", "_studio"], "part_maker": [&"ElementDialog", "_elements"],
+	"sticker": [&"PrintStudio", "_studio"], "sticker_sheet": [&"PrintStudio", "_studio"],
+	"part_maker": [&"ElementDialog", "_elements"],
 	"parts_list": [&"InventoryPanel", "_inventory"], "minifig": [&"MinifigDialog", "_figures"],
 	"settings": [&"ControlsDialog", "_controls"], "keys": [&"ControlsDialog", "_controls"],
 	"sound_settings": [&"ControlsDialog", "_controls"], "shop_settings": [&"ControlsDialog", "_controls"],
@@ -826,6 +827,7 @@ const DOING: Dictionary = {
 	"step_prev": "Moving to the previous step…", "step_next": "Moving to the next step…",
 	"pattern": "Making the pattern…", "hidden_colours": "Opening Colour the hidden parts…",
 	"printed_versions": "Opening Printed versions…", "sticker": "Opening stickers…",
+	"sticker_sheet": "Opening the sticker sheet…",
 	"part_maker": "Opening Make a part…", "sound_settings": "Opening Sound and touch…",
 	"ask_claude": "Asking Claude…", "brace": "Asking Claude to brace it…",
 	"panel_assistant": "Opening the assistant…", "connector": "Opening Connect your AI…",
@@ -932,7 +934,7 @@ const NEEDS: Dictionary = {
 	"export_all": "No model saved here yet",
 	"show_all": "Nothing is hidden", "unlock": "Nothing is locked",
 	"printed_versions": "Select a part that was printed",
-	"brace": "Select a part View › Stress shows weak",
+	"brace": "Select a part that View › Stress shows weak",
 	"swing": "Select a part on a hinge, clip or turntable",
 	"enter_assembly": "Select a sub-assembly first", "rename_assembly": "Select a sub-assembly first",
 	"leave_assembly": "Go into a sub-assembly first",
@@ -1278,6 +1280,15 @@ func _define() -> void:
 	# of the keymap alone had no command to be run by.
 	_add("search_parts", "Search the parts", 0, func() -> void: app.call("search_parts"),
 		Callable(), "Type a part's name or number to find it in the parts")
+	# The person's own palettes in the parts browser (palettes, 12-22): under
+	# the studio's frame nothing else reached them.
+	_add("palettes", "Parts palettes", 0, func() -> void: app.call("palettes", "palettes"), Callable(),
+		"Your own palettes: parts in their colours and sub-assemblies, named and kept for every model")
+	_add("new_palette", "New parts palette", 0, func() -> void: app.call("palettes", "new_palette"),
+		Callable(), "A palette of your own, named: fill it with the part in hand or the parts selected in the model, each in its colour or as one sub-assembly")
+	_add("palette_keep", "Keep the selection in a palette", 0,
+		func() -> void: app.call("palettes", "palette_keep"), selected,
+		"The parts selected, each in its colour, kept in the palette open in the parts, or in a new one")
 	# The column opened first, as / opens it for the search: typed into a
 	# folded one, the name would go to the model as its keys.
 	_add("find_colour", "A colour by name or number", SHIFT | KEY_C, func() -> void:
@@ -1766,6 +1777,14 @@ func _define() -> void:
 		var studio: Node = await app.call("_studio_ready")
 		studio.sticker(), Callable(),
 		"Click a face of the model, then draw the sticker that goes on it")
+	# The model's sticker sheet (StickerSheetDialog), which only the old
+	# bin's Stickers… opened: under the studio's frame that bin is hidden, so
+	# a person could put a sticker on and never print the sheet (stickerai).
+	# No "…": it opens its panel and asks nothing first.
+	_add("sticker_sheet", "Sticker sheet", 0, func() -> void:
+		var studio: Node = await app.call("_studio_ready")
+		studio.open_sheet(), Callable(),
+		"The model's stickers on one sheet: stick one on again, move or peel it off, and save the sheet as a PDF or PNG at true size to print and cut")
 	# What R does (EditVerbs' key, the phone's Turn): the part in hand, or the
 	# selection where it stands by the turn step. Its menu row turned only the
 	# hand, which with a part selected and none held turned nothing seen, so

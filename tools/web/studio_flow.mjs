@@ -7,12 +7,12 @@
 //   node tools/web/studio_flow.mjs --url=http://127.0.0.1:8147/index.html --out=…   (a local export)
 //
 // Opens tests/fixtures/prints/scene.ldr through Open… > From a file (the
-// page's own file picker, answered by Playwright); presses the bin's
-// Print…, types 3068b into "or print on", brings a photograph in through
+// page's own file picker, answered by Playwright); presses Build > Make >
+// Print on a part…, types 3068b into "or print on", brings a photograph in through
 // Add a picture…, covers the tile with it, saves it and clicks it down;
 // prints web/icon.svg on 3037's slope with its background cleared in LEGO
-// inks; presses Stickers… > New sticker…, clicks the two tiles in the middle
-// of the view, draws a sign and saves it; saves the sheet as a PDF and
+// inks; presses Build > Make > Put a sticker on…, clicks the two tiles in the middle
+// of the view, draws a sign and saves it; opens Build > Make > Sticker sheet, saves it as a PDF and
 // measures it with tools/sticker_sheet_check.py; exports the model (File >
 // Export > LDraw model), and in a second, empty browser opens it and
 // photographs it. It fails if a
@@ -241,9 +241,10 @@ for (const [x, y] of [[900, 800], [1000, 790], [820, 810]]) {
 ok((await count()) > bricks, `the printed slope clicked down too: ${await count()} parts`);
 await page.keyboard.press("Escape");
 
-// A sticker across the two tiles, which are in the middle of the view.
-await $.click("stickers");
-await $.click("sheet_new");
+// A sticker across the two tiles, which are in the middle of the view: Build ›
+// Make › Put a sticker on…, which asks for a face as the sheet's New sticker…
+// does. The old bin's Stickers… is hidden under the studio's frame (stickerai).
+await menuPath(page, "menu_build", ["Make", "Put"], { shots: out });
 const view = await $.where("view");
 await page.mouse.click(view.x, view.y);
 await page.waitForTimeout(2000);
@@ -266,8 +267,8 @@ ok(await $.until(async () => (await $.custom()).some((id) => /^bw-st-/.test(id) 
 await page.waitForTimeout(5000);
 await $.shot("5_model.png");
 
-// The sheet, downloaded and measured.
-await $.click("stickers");
+// The sheet, by Build › Make › Sticker sheet, downloaded and measured.
+await menuPath(page, "menu_build", ["Make", "Sticker"], { shots: out });
 await page.waitForTimeout(3000);
 await $.shot("6_sheet.png");
 const pdf_at = await $.where("sheet_pdf");

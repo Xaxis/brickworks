@@ -205,7 +205,7 @@ func _group(row: HBoxContainer, names: Array[String], into: Dictionary) -> Contr
 		button.custom_minimum_size = TOOL_FINGER if finger else TOOL
 		button.picture = StudioLook.icon(_picture(command), PICTURE_FINGER if finger else PICTURE, self)
 		button.toggle_mode = commands.ticked(command) >= 0
-		button.set_meta("words", commands.label(command))
+		button.set_meta("words", commands.bar_english(command))
 		# The dictionary itself, not one equal to it: both start empty.
 		var simple_one: bool = is_same(into, _simple_buttons)
 		# A word helps where the tools are few and what they make is not
@@ -562,7 +562,11 @@ func _apply_folds() -> void:
 		for command: String in each:
 			var button: BwToolButton = each[command]
 			var beside: bool = bool(button.get_meta("beside", false)) and worded == 1
-			var word: String = tr(str(button.get_meta("words", ""))) if beside else ""
+			# Its English: the button says it in the language as it draws it
+			# (BwToolButton._words). Said here first, it held the German of the
+			# moment, which nothing said again: Schritte, Stabilität and
+			# Bauanleitung stood in the French and Spanish bars (langsweep).
+			var word: String = str(button.get_meta("words", "")) if beside else ""
 			if button.word != word:
 				button.word = word
 			var least: Vector2 = square

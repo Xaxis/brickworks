@@ -401,8 +401,12 @@ try {
     chose = textOf(await claude(second, "tools/call", { name: "select_tab", arguments: { tab: there.tab } })).slice(0, 80);
     across = await claude(second, "tools/call", { name: "search_parts", arguments: { query: "brick 1 x 2" } });
   }
-  check(textOf(across).includes("3004"), `its calls go to one of the account's open tabs${chose ? `, this one chosen (${JSON.stringify(chose)})` : ""}`
-    + ` (${JSON.stringify(textOf(across).slice(0, 140))})`);
+  // Its answer read whole: the tab's line and the method said once lead it,
+  // and the parts come last (stickerai's run showed the lead alone).
+  const acrossText = textOf(across);
+  check(acrossText.includes("3004"), `its calls go to one of the account's open tabs${chose ? `, this one chosen (${JSON.stringify(chose)})` : ""}`
+    + ` (${JSON.stringify(acrossText.slice(0, 60))}${acrossText.includes("3004") ? ""
+      : ` ... ${JSON.stringify(acrossText.slice(-240))}`})`);
   await device.close();
 
   console.log("\nAccount, and Disconnect Claude");
@@ -449,21 +453,26 @@ try {
   await page.bringToFront();
   await page.waitForTimeout(1000);
   await shot("10b_connect_again");
-  // Account is a menu since 0ad8ec5ce, with no Done: Escape shuts it, as a
-  // person's would, before the assistant's panel under it is pressed; left
-  // open, the press landed on the menu (never_opened_panel_connect.png).
-  // The keys reach the app where its canvas has the focus: back from the
-  // form's tab it had none, Escape went nowhere and the menu stayed over the
-  // panel (never_opened_panel_connect.png, stale4). Else its own button
-  // again, as a person shuts a menu by what opened it.
+  // Account is a menu since 0ad8ec5ce, with no Done: the face that opened it
+  // puts it away again, as a person shuts a menu by what opened it, before
+  // the assistant's panel under it is pressed. Until oauthfix the menu, its
+  // Claude lines measured a word a line, stood as tall as the window over
+  // that face, the press landed on the menu, and it stayed up over the panel
+  // (never_opened_panel_connect.png, stale4 and stickerai). Still up, Escape
+  // and a press beside it, so the panel's lines are read all the same.
   const accountOpen = () => page.evaluate(() => Boolean((window.brickworksControls || {}).account_connect_claude));
-  if (await where("account_done", 4)) await click("account_done");
-  else {
+  await click("account_done");
+  for (let n = 0; n < 10 && await accountOpen(); n++) await page.waitForTimeout(500);
+  const putAway = !(await accountOpen());
+  if (!putAway) await shot("menu_still_up");
+  check(putAway, "...and the face that opened Account's menu puts it away, pressed again");
+  if (!putAway) {
     await page.focus("canvas").catch(() => {});
     await page.keyboard.press("Escape");
     for (let n = 0; n < 10 && await accountOpen(); n++) await page.waitForTimeout(500);
     if (await accountOpen()) {
-      await click("account");
+      const foot = page.viewportSize();
+      await page.mouse.click(40, foot.height - 10);
       for (let n = 0; n < 10 && await accountOpen(); n++) await page.waitForTimeout(500);
     }
   }

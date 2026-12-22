@@ -42,6 +42,26 @@
    "alt": "The Parts tab with its colours pulled up over the parts: the colour in use, All colours pressed, the search for a colour, and Brick 2×4's own colours named, each with how many sets it comes in.",
    "caption": "Drag the line over the colours up and they become every colour, in the panel.",
    "features": ["ui:colour picker", "ui:parts bin"]
+  },
+  {
+   "id": "parts-bin-palettes",
+   "source": "app",
+   "setup": [
+    {"frames": 60},
+    {"select": "all"},
+    {"run": "palette_keep"},
+    {"frames": 30},
+    {"type": "Red car", "after": 10},
+    {"key": "Enter"},
+    {"run": "select_none"},
+    {"frames": 120}
+   ],
+   "settle": 60,
+   "crop": "_parts_dock",
+   "pad": 0,
+   "alt": "The parts browser with Palettes chosen and the palette Red car open: its name to type over, Add and More on the line under the chips, and the car's parts as tiles, each in its own colour.",
+   "caption": "A palette of your own: the car's parts kept in their colours, there in every model.",
+   "features": ["ui:palettes in the parts browser"]
   }
  ]
 }

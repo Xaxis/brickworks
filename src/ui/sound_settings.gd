@@ -136,6 +136,11 @@ func _switch(into: Control, words: String, why: String) -> CheckButton:
 	made.tooltip_text = why
 	made.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	made.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# Its words wrap where the sheet is narrower than they are, as Settings'
+	# own switches' do (ControlsDialog._switch): in German at 150% on a 390
+	# phone "Undo and redo"'s held the page 222 units wide, and a bar past
+	# the sheet (stickerai).
+	made.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	into.add_child(made)
 	return made
 

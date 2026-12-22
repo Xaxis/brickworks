@@ -87,6 +87,8 @@ var _base_entered: Variant = null
 ## How asking for the list went, when it is not simply there.
 var _list_said: String = ""
 var _tester: ModelTest
+## The lines indented under the rows' controls ([method _indented]).
+var _indents: Array[MarginContainer] = []
 ## True while the controls are being set from what is kept, so setting them
 ## keeps nothing.
 var _showing: bool = false
@@ -546,7 +548,9 @@ func _test() -> void:
 func _show_test() -> void:
 	var found: Dictionary = ProviderSettings.tested(_id, _model,
 		base_field.text if _base_row.visible else "")
-	_test_said.text = (str(found["words"]) + " (tested %s)" % str(found["when"]).get_slice("T", 0)) \
+	# One pattern round what Test found: an English ending joined to it was
+	# left in English in every language (langsweep).
+	_test_said.text = ("%s (tested %s)" % [str(found["words"]), str(found["when"]).get_slice("T", 0)]) \
 		if not found.is_empty() else "Not tested yet: Test asks the model for one tool call and one picture."
 	_say(_test_detail, "")
 
@@ -589,10 +593,31 @@ func _row(name: String, control: Control) -> HBoxContainer:
 
 func _indented(control: Control) -> MarginContainer:
 	var margin := MarginContainer.new()
-	margin.add_theme_constant_override("margin_left", int(LABEL_WIDE) + 8)
+	_indent(margin, false)
 	control.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	margin.add_child(control)
+	_indents.append(margin)
 	return margin
+
+
+## The name column's width before [param margin]'s line at a desk, none on a
+## phone ([method fit_rows]).
+static func _indent(margin: MarginContainer, phone: bool) -> void:
+	margin.add_theme_constant_override("margin_left", 0 if phone else int(LABEL_WIDE) + 8)
+
+
+## Laid out for a phone's sheet, or for a desk ([method ControlsDialog._fit_rows],
+## as its own rows are): on a phone the lines under a row's control start at
+## the page's edge. A desk's indent, the name column's width, is a margin, and
+## nothing narrows a margin: on a 390 phone at Interface size 150% the sheet
+## is 228 units across, and 108 of them before Remember on this device and
+## Forget the key, the model list, Test and Design with it held the page
+## 100 units wider than the sheet. Settings stood past both edges of the
+## window, its title and Show cut off (stale4's field_drag, stickerai). The
+## rows themselves flow there, each name over its control (TouchSizing).
+func fit_rows(phone: bool) -> void:
+	for margin: MarginContainer in _indents:
+		_indent(margin, phone)
 
 
 func _field(name: String, placeholder: String) -> LineEdit:

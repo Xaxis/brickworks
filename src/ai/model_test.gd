@@ -46,13 +46,15 @@ func run(provider: Provider) -> Dictionary:
 
 
 ## The line the panel shows for what Test found.
+## Each a whole sentence of its own, so that each language says it whole
+## (marks joined to an English ending stayed English in German, langsweep).
 static func summary(tools: bool, pictures: bool) -> String:
-	var marks: String = "tools %s, pictures %s" % [mark(tools), mark(pictures)]
+	var marks: Array = [mark(tools), mark(pictures)]
 	if not tools:
-		return marks + ": this model cannot design here, since a design is all tool calls"
+		return "tools %s, pictures %s: this model cannot design here, since a design is all tool calls" % marks
 	if not pictures:
-		return marks + ": fresh eyes and view_model won't work with this model"
-	return marks + ": this model can design here"
+		return "tools %s, pictures %s: fresh eyes and view_model won't work with this model" % marks
+	return "tools %s, pictures %s: this model can design here" % marks
 
 
 ## A tick or a cross, where the font draws them. The app's font has neither,
@@ -76,8 +78,8 @@ func _tools(provider: Provider) -> Dictionary:
 	for call: Dictionary in reply.calls:
 		if str(call.get("name", "")) == TOOL:
 			return {"answered": true, "works": true, "said": ""}
-	return {"answered": true, "works": false, "said": "Asked to call a tool, it answered in words%s."
-		% (": \"%s\"" % reply.text.left(80) if not reply.text.is_empty() else "")}
+	return {"answered": true, "works": false, "said": "Asked to call a tool, it answered in words."
+		if reply.text.is_empty() else "Asked to call a tool, it answered in words: “%s”." % reply.text.left(80)}
 
 
 func _pictures(provider: Provider) -> Dictionary:
@@ -99,7 +101,7 @@ func _pictures(provider: Provider) -> Dictionary:
 	var named: Array = names.filter(func(one: String) -> bool: return words.has(one))
 	if named == [colour]:
 		return {"answered": true, "works": true, "said": ""}
-	return {"answered": true, "works": false, "said": "Shown a %s square, it said \"%s\"."
+	return {"answered": true, "works": false, "said": "Shown a %s square, it said “%s”."
 		% [colour, reply.text.left(60)]}
 
 

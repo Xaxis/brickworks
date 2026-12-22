@@ -3,7 +3,7 @@
 Finding one of 28,000 parts by the words a builder would type, and getting its
 geometry in front of them.
 
-<!-- covers: lib:part search, ui:parts bin, ui:parts browser, cli:partsdock probe, cli:dockfill probe, ui:colour picker, cli:allcolours probe, ui:palette, lib:mesh fetch, cli:fetchparts browser flow, ui:recent and favourite parts, ui:techniques in the bin, ui:new parts in the bin, cli:binrow probe, ui:rare colours in the bin, cli:rarity probe, ui:find a part from a photo, cli:dialog look probe, cli:picker folder probe, ui:the app's dialogs and menus, ui:where a chooser opens, cli:contrast probe, ui:buttons seen and read, lib:the web's catalogue as columns -->
+<!-- covers: lib:part search, ui:parts bin, ui:parts browser, cli:partsdock probe, cli:dockfill probe, ui:colour picker, cli:allcolours probe, ui:palette, lib:mesh fetch, cli:fetchparts browser flow, ui:recent and favourite parts, ui:palettes in the parts browser, ui:techniques in the bin, ui:new parts in the bin, cli:binrow probe, ui:rare colours in the bin, cli:rarity probe, ui:find a part from a photo, cli:dialog look probe, cli:picker folder probe, ui:the app's dialogs and menus, ui:where a chooser opens, cli:contrast probe, ui:buttons seen and read, lib:the web's catalogue as columns -->
 
 ## Sub-features
 
@@ -53,8 +53,9 @@ geometry in front of them.
   in its colour. A double-click on a tile with parts selected swaps them for
   it (`_double_clicked`: `Verbs.replace`, under Fits `PartFits.put_on`), and
   "Only parts made in it" in the colour popover keeps the list to the colour
-  (`_only_made`, `PartsBin._kept_of`). Still the bin's alone under the
-  studio's frame: own palettes (Claude's palette tool has them), the Prints
+  (`_only_made`, `PartsBin._kept_of`). Palettes are the browser's too
+  (palettes, 12-22; `palettes in the parts browser` below). Still the bin's
+  alone under the studio's frame: the Prints
   toggle (the browser folds prints under their part instead), the sticker
   sheet's button, and a model's own sub-assembly named in the search.
   On a phone or a tablet (phoneparts 2026-12-07) the Parts sheet holds the
@@ -827,6 +828,26 @@ geometry in front of them.
   model with G) goes to the front of Recent, 24 kept; right-click any part to
   keep it in Favourites, marked with a star. Kept in `user://part_shelf.cfg`,
   never under a probe (`PartShelf.keeps`), which points it at a file of its own.
+- `palettes in the parts browser` (`PartsDock` "Palettes", palettes 12-22): under
+  the studio's frame the bin below is out of sight, so the browser holds them,
+  a place beside Favourites (`PLACES`), on a phone's strip or under More…
+  (`_place_twins`). Chosen it lists every palette as a row (`in_rows`: its first
+  entry's picture, its name, "12 parts, 1 sub-assembly"), New palette on the
+  line under the chips; a palette open is a mode on the accent's ground
+  (`DockBanner`): ‹, its name to type over, *Add ▾* and *More ▾* (`_menu_chip`,
+  menus dressed by `BwMenu`), the same rows and words as the bin's. Its parts
+  are the browser's own tiles keyed part/colour with the entry in `Cell.kept`
+  (a click takes the part in its colour, a drag, a double-click and a
+  right-click as any tile's); a sub-assembly is a tile with the sub-model mark
+  (`_bind_assembly`, its picture `assembly_key`, the bin's), held whole by a
+  click (`_take_assembly`, named by `PartsBin.unused_assembly`). The chosen
+  entry is lit (`palette_chosen`); Delete or Backspace on a tile takes it out.
+  Commands (Build › My collection; Find a command): `palettes`, `new_palette`,
+  `palette_keep` (the selected parts into the palette open, or a new one),
+  through `Main.palettes` and `PartsDock.palettes_act`. Another window's change
+  is read once a second while Palettes shows (`_watch_palettes`).
+  `palettes_probe` (1280 x 720 and 1440 x 900 through the frame; `--phone` at
+  390 x 844 for the Parts sheet).
 - `palettes` (`PartShelf` palettes, the bin's *Palettes*; APP_UX6 palettes):
   Studio's custom palettes. *Palettes* sits after Favourites, its count on it;
   chosen it lists the person's palettes (a row each: a picture of its first
@@ -863,7 +884,8 @@ geometry in front of them.
   read is kept beside it (`palettes.cfg.unreadable`) before a change writes
   over it. A session reads and changes the same palettes through the same
   file (`palettes` and `edit_palette`, `PaletteTool`; see mcp.md).
-  `palettes_probe` (1280 x 720, PROBE_SIZE=1400x900 too).
+  `palettes_probe` drives the browser's (above) since 12-22; the bin's is the
+  same file and words, shown where the bin is.
 - `techniques in the bin` (`src/ai/techniques.gd`, the bin's Techniques):
   *Techniques* sits after Recent, Favourites and Palettes, the assistant's worked
   constructions (`Techniques.all()`, 91 on 2026-10-24) under their
@@ -1057,7 +1079,7 @@ tools/probe.sh dockfill_probe --pictures=DIR   # the old bin's Techniques, photo
 PROBE_SIZE=1280x720 tools/probe.sh partsdock_probe --pictures=DIR --place  # mounted where the parts column is: dark, light, a search, versions, a list; 60 rows scrolled with pictures under 16.7 ms; 3001 dragged and clicked from the dock and from the bin, Save's bytes the same; a tile clicked first in Recent (PartShelf.recent), the Recent chip listing it first (reds19, handbuild's)
 PROBE_SIZE=390x844 tools/probe.sh partsdock_probe --pictures=DIR --phone  # as the phone's Parts sheet
 godot --path . --resolution 1280x860 --script src/dev/bin_techniques_probe.gd  # Techniques: window in a wall onto a wall, three more; shots/bin_techniques/
-tools/probe.sh palettes_probe                  # Palettes: Castle made by New palette and Add, 12 parts in their colours and Gatepost whole; in the file and in the app started again; another model opens it in 2 presses, a part in hand in its colour, Gatepost put down whole as one assembly, one undo; Favourites unchanged; two windows' changes merged; a later build's entries and words kept, a damaged file kept beside it; Techniques/Palettes never list a search's tiles; shots/palettes/ (PROBE_SIZE=1400x900 too)
+tools/probe.sh palettes_probe                  # Palettes in the parts browser under the frame: Castle made by New palette and Add, 12 parts in their colours and Gatepost whole; in the file and in the app started again; another model opens it in 2 presses, a part in hand in its colour, Gatepost put down whole as one assembly, one undo; Favourites unchanged; More's Take out, Delete on a tile, New parts palette renamed and deleted (asked), Keep the selection in a palette; two windows' changes merged; a later build's entries and words kept, a damaged file kept beside it; shots/palettes/ or --pictures=DIR (PROBE_SIZE=1440x900 too; PROBE_SIZE=390x844 -- --phone for the Parts sheet)
 godot --headless --path . --script src/dev/technique_search_probe.gd  # 18 queries, each's construction in the first three rows; titles as words
 godot --headless --path . --script src/dev/photo_search_stub_probe.gd  # the camera with Brickognize stubbed on 9061: told first, nothing sent, every failure in words
 godot --path . --resolution 1280x860 --script src/dev/photo_search_probe.gd -- --keep  # Brickognize live: 5 parts drawn by ModelShot, at least 4 right in the first three

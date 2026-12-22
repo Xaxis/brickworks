@@ -748,6 +748,13 @@
     },
     {
       "kind": "ui",
+      "label": "palettes in the parts browser",
+      "entry": "src/ui/parts_dock.gd",
+      "reach": "PROBE_SIZE=1440x900 tools/probe.sh palettes_probe -- --pictures=DIR; PROBE_SIZE=1280x720 tools/probe.sh palettes_probe; PROBE_SIZE=390x844 tools/probe.sh palettes_probe -- --phone --pictures=DIR   (the browser's Palettes beside Favourites under the studio's frame: New palette named by typing, Add the part in hand, the selected parts each in its colour or the selection as one named sub-assembly; kept in user://palettes.cfg and read by the app started again; another model opens it in 2 presses, a part in hand in its colour, the sub-assembly put down whole as one assembly, one undo; More's Take the one chosen out, Delete on a tile, a rename by typing, Delete this palette asked first; Build > My collection's Parts palettes, New parts palette, Keep the selection in a palette; two windows merged; a phone's Parts sheet lists and opens it, its line inside the sheet; pictures dark and light)",
+      "area": "parts"
+    },
+    {
+      "kind": "ui",
       "label": "techniques in the bin",
       "entry": "src/ai/techniques.gd",
       "reach": "godot --path .  (Techniques beside Recent and Favourites in the parts bin; a row held whole, R turns it, a click puts it down)",
@@ -8977,6 +8984,13 @@
       "entry": "tools/web/loadbar_flow.mjs",
       "reach": "heavy node tools/web/loadbar_flow.mjs --url=http://127.0.0.1:PORT [--profiles=starlink,slow,cable] [--cases=cold,warm,sw,starved] [--windows=desk,phone] [--frames] [--label=L] [--out=DIR]   (against serve.py DIR PORT --compressed --cached --site web --app /b/<sha>/index.html of a place_build.py folder; each load on a held line reads #laid against time, window.brickworksBar's onProgress calls and where the total came from, the engine's files and the mark's video by CDP; FAIL when the count showed no part before the screen lifted, went back, or read every part before it lifted; starved holds the video until the end; --frames pictures 25/50/75% on the slow phone's cold load)",
       "area": "web"
+    },
+    {
+      "kind": "cli",
+      "label": "english left probe",
+      "entry": "src/dev/english_left_probe.gd",
+      "reach": "tools/probe.sh english_left_probe [-- --missing=FILE] [--lang=de,fr,es --pictures=DIR], english_left_phone_probe for a phone at 390 x 844   (every surface uxaudit walks, each word drawn said in de, fr and es or a name; one FAIL a language lists each word left with where it was drawn and the line that set it)",
+      "area": "building"
     }
   ]
 }

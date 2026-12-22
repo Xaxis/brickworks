@@ -4010,7 +4010,11 @@ class Sheet extends Control:
 	static func say_why(control: Control, why: String, phone: PhoneShell) -> void:
 		if why.is_empty():
 			return
-		control.tooltip_text = "%s: %s" % [control.tr(control.tooltip_text), control.tr(why)] \
+		# Its words and why on lines of their own, each said as it is drawn:
+		# joined by ": " and said once, in the language of the moment, they
+		# stayed in it after another was chosen, and drew English in every
+		# language where " › " cut the joined line wrong (langsweep).
+		control.tooltip_text = "%s\n%s" % [control.tooltip_text, why] \
 			if not control.tooltip_text.is_empty() else why
 		control.accessibility_description = why
 		control.set_meta("why", why)

@@ -191,11 +191,19 @@ const WINDOW_ONLY: Dictionary = {
 	"tip_held": "the part in the person's hand; a session gives rot= and face=",
 	"find_colour": "a field the person types a colour's name into, for their next part; a session gives the LDraw colour code (edit_model's color and recolor)",
 	"search_parts": "a field the person types a part's name into, for their next part; a session searches the catalogue with its own search_parts tool",
+	# The person's own palettes shown and filled in the parts browser
+	# (palettes): a session reads and changes the same file with its own
+	# palettes and edit_palette tools.
+	"palettes": "shows the person's own palettes in the parts browser; a session reads them with its own palettes tool",
+	"new_palette": "a palette made and named by the person in the parts browser; a session makes one with edit_palette",
+	"palette_keep": "the person's selection kept in their palette open; a session keeps parts with edit_palette's bricks=",
 	"reseat": "squares up parts a file left between studs; a session's parts are on the lattice already",
 	"settings": "the person's preferences, whether the assistant is in the window among them: theirs to choose, and with it off the connector is off, so no session is there to ask",
 	# buildsound: what building sounds and feels like in the person's hand.
 	"sound": "the person's own ears: the sounds of their own hand building, on or off; a session's edits make none",
 	"sound_settings": "the person's preferences of sound and a phone's buzz: theirs to choose",
+	# stickerai: the sticker sheet, which only the hidden bin opened.
+	"sticker_sheet": "the model's stickers on a sheet the person prints and cuts out, saved as a file on their computer; a session makes and sticks stickers with print_part",
 	# buyparts' prices, found by name (uxaudit8 #5).
 	"shop_settings": "the person's own BrickLink keys, kept on their device and never seen by a session, and the currency they price in: theirs to set",
 	"make_cheaper": "priced with the person's own BrickLink keys, which stay on their device; a session swaps colours with edit_model recolor and replace_parts",

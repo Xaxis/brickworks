@@ -10991,9 +10991,16 @@ func _build_ui() -> void:
 		_chat_dock.share_edge(_props_dock)
 	# Rail and column, or neither: Settings, Assistant (AI) (set_assistant).
 	_chat_dock.visible = ShellPrefs.assistant_shown()
-	# Opened, it has its panel.
+	# Opened, it has its panel: once the window is built, as [member _chat]
+	# makes it. Left open from the last visit, or by ?assistant=on, the
+	# column opens as the window is built (_fit_panels), and the panel made
+	# then was bound to no assistant (_assistant is made once built) and made
+	# a connector of its own, which the window then made again over it: the
+	# panel said Connected while the page and Account read an idle second
+	# one, and Claude's calls were answered with no assistant (oauth_flow's
+	# second device, oauthfix). Built, the panel comes with the first frame.
 	_chat_dock.opening.connect(func() -> void:
-		if _chat_made == null:
+		if _chat_made == null and _built:
 			_make_chat())
 	# Comments pinned to parts: drawn over the model, undone as one step.
 	_builder.pins_hook = func(words: String) -> String:
@@ -19341,6 +19348,22 @@ func search_parts() -> void:
 		parts_finder().call(&"focus_search")
 
 
+## The person's own palettes in the parts browser (Shell's palettes,
+## new_palette, palette_keep): its column or a phone's Parts sheet opened
+## first, as for the search, then [param act] there (PartsDock.palettes_act).
+## Where the bin is what shows, it has its own Palettes chip.
+func palettes(act: String) -> void:
+	if _phone != null and _phone.has_method("open_parts"):
+		_phone.call("open_parts")
+	if _bin == null:
+		return
+	if _phone == null:
+		_bin_dock.set_open(true)
+	var finder: Control = parts_finder()
+	if finder != null and finder.has_method(&"palettes_act"):
+		finder.call(&"palettes_act", act)
+
+
 ## The parts' search a person sees: the browser's (PartsDock) where the
 ## studio's frame holds it in the parts column, else the bin's. Under the
 ## frame the bin's column is made but out of sight under the browser, and
@@ -21388,7 +21411,11 @@ func _phone_audit(to_window: Transform2D, per_css: float) -> Dictionary:
 	var typing: Array = []
 	var focus: Control = _touch.typed_field() if _touch != null else null
 	if focus != null:
-		var field: Rect2 = focus.get_global_rect()
+		# Where it is drawn, as every target's box is: a sheet's layer is drawn
+		# by the point, and its bare rect put Settings › AI's key field at
+		# [13,356,111,36] on a 390 phone at 150%, where it is drawn 203 points
+		# wide, so a check never found the field it tapped typed in (stickerai).
+		var field: Rect2 = drawn_rect(focus)
 		if focus.get_viewport() != get_viewport():
 			field.position += Vector2((focus.get_viewport() as Window).position)
 		typing = box_of.call(field)

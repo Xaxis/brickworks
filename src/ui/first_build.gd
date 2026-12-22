@@ -1602,13 +1602,14 @@ func cards() -> Array:
 	out.append([_end_title(), _end_words()])
 	# Put it in the village's lines (village): going, and in, a founder or not.
 	out.append([_end_title(), atr("Putting your house in the village…")])
-	out.append([atr("Your house is in the village"), atr("Your house is no. %d in the village, beside everyone else's first house.") % 128
-		+ " " + atr("You are founding builder no. %d.") % 100])
-	# The name on the plot asked, and the house said by it once given.
-	out.append([atr("Your house is in the village"), atr("Your house is no. %d in the village, beside everyone else's first house.") % 128
-		+ " " + atr("You are founding builder no. %d.") % 100 + " " + atr("Whose name goes on its plot?")])
-	out.append([atr("Your house is in the village"), atr("Your house is no. %d in the village, by %s.") % [128, "Alexandra Wolkenstein"]
-		+ " " + atr("You are founding builder no. %d.") % 100])
+	# Each sentence on its own, as _in_words says each in the language before
+	# joining them: joined here in English, "no. 128" read as a sentence's end
+	# and no language could say the line, which languages_probe failed
+	# (langsweep).
+	for said: String in [atr("Your house is no. %d in the village, beside everyone else's first house.") % 128,
+			atr("You are founding builder no. %d.") % 100, atr("Whose name goes on its plot?"),
+			atr("Your house is no. %d in the village, by %s.") % [128, "Alexandra Wolkenstein"]]:
+		out.append([atr("Your house is in the village"), said])
 	# Skip's question, and the line after it.
 	out.append([_title_for(0), atr(ASKED)])
 	out.append(["", atr(ENDED)])

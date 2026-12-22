@@ -192,7 +192,10 @@ func _build() -> void:
 		lower.add_child(page)
 		_section_pages[section[0]] = page
 		var row := Button.new()
-		row.text = tr(str(section[1]))
+		# Its English, which the button says in the language as it draws it:
+		# said once here, Settings made in German kept German rows after
+		# French or English was chosen (langsweep).
+		row.text = str(section[1])
 		row.name = "settings_section_" + str(section[0])
 		row.theme_type_variation = &"ListRow"
 		row.toggle_mode = true
@@ -322,6 +325,9 @@ var account_settings: Button
 const NAV_WIDE := 168.0
 ## A control's width beside its label in a section's row.
 const CONTROL_WIDE := 200.0
+## The same on a phone's sheet and in a dialog with less room than it would
+## like (_fit_rows).
+const CONTROL_NARROW := 140.0
 
 
 ## [param id]'s section shown: at a desk beside the list, its row chosen; on
@@ -351,7 +357,7 @@ func _lay_out_face() -> void:
 	var phone: bool = _on_phone()
 	_settings_face.vertical = phone
 	var pushed: bool = phone and not section_shown.is_empty()
-	_fit_rows(phone)
+	_fit_rows(phone, _cramped())
 	_nav_scroll.visible = not phone or section_shown.is_empty()
 	_nav.custom_minimum_size.x = 0.0 if phone else NAV_WIDE
 	_pages.visible = not phone or pushed
@@ -360,8 +366,11 @@ func _lay_out_face() -> void:
 		var row: Button = _section_rows[key]
 		row.toggle_mode = not phone
 		row.icon = row.get_theme_icon(&"chevron_right", &"BwIcons") if phone else null
+	# One pattern with the section's English in its place, said whole by the
+	# title as it is drawn: "Settings: " joined to words already translated
+	# was English and German in one line until "%s: %s" happened to take it.
 	var words: String = "Keys and controls" if _face == "keys" else "Settings: AI" if _ai_page.visible \
-		else ("Settings: " + tr(_section_name(section_shown))) if pushed else "Settings"
+		else ("Settings: %s" % _section_name(section_shown)) if pushed else "Settings"
 	_set_title(words)
 
 
@@ -369,6 +378,20 @@ func _lay_out_face() -> void:
 func _on_phone() -> bool:
 	var held: BwPanel = BwPanel.of(self)
 	return held != null and held.on_phone()
+
+
+## Whether the dialog it is in has less room than it would like (BwDialog's
+## width, held 32 units in from the window's edges, as BwDialog._lay_out holds
+## it): a phone on its side at Interface size 150%, 692 units across. Its rows
+## then fit as a phone's sheet's do, each control no wider than it needs and
+## its words wrapped: kept at a desk's 200, General stood 10 units past each
+## edge of an 844 x 390 phone, 36 in German (settings_fit_probe, stickerai).
+## The window's room decides it, never the dialog's own width.
+func _cramped() -> bool:
+	var held: BwPanel = BwPanel.of(self)
+	if held == null or held.dialog == null or held.on_phone():
+		return false
+	return held.dialog.room_size().x - 32.0 < held.dialog.width
 
 
 func _set_title(words: String) -> void:
@@ -449,13 +472,21 @@ var _setting_rows: Array[Array] = []
 ## words wrapping beside it: at Interface size 150% a 390 phone's sheet is
 ## 260 units across, and the label and a control 200 wide held Settings 59
 ## units past either side of it, Done off the screen (app_a11y, rel-m396).
-## At a desk the controls line up, CONTROL_WIDE each.
-func _fit_rows(phone: bool) -> void:
+## At a desk the controls line up, CONTROL_WIDE each; on a phone's sheet and
+## in a dialog with less room than it would like ([param cramped], [method
+## _cramped]) CONTROL_NARROW each, their words wrapping beside them. With no
+## least at all, the floor's two choices shrank to their arrows beside labels
+## that took the row, their values unread, on a 390 phone at 150% and at 844 x
+## 390 (settings_fit_probe's "every choice at least 80 units wide", stickerai).
+func _fit_rows(phone: bool, cramped: bool = false) -> void:
 	for pair: Array in _setting_rows:
 		var words: Label = pair[0]
 		var control: Control = pair[1]
-		control.custom_minimum_size.x = 0.0 if phone else CONTROL_WIDE
-		words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if phone else TextServer.AUTOWRAP_OFF
+		control.custom_minimum_size.x = CONTROL_NARROW if phone or cramped else CONTROL_WIDE
+		words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if phone or cramped else TextServer.AUTOWRAP_OFF
+	# Settings › AI's page too (stickerai).
+	if ai != null:
+		ai.fit_rows(phone or cramped)
 
 
 ## The bindings, read from the one place they are written down, and those

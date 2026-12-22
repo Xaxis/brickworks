@@ -1,7 +1,10 @@
 ## Does the person's Claude keep and use palettes (APP_UX7 #8, mcppalettes)?
 ## Each tool called as the connector and the desktop's MCP port call it
-## (CommandSocket.answer_rpc, tools/call), the bin looked at as a person
-## looks at it.
+## (CommandSocket.answer_rpc, tools/call), the parts browser looked at as a
+## person looks at it: the studio frame's (PartsDock), the parts column out as
+## its rail brings it. The old bin that had Palettes first is out of sight
+## under the frame; until reds6 (12-22) this read its hidden chip, failed
+## there and stopped making the palettes the later checks compare.
 ##
 ##   ~/.claude/claude-core/bin/gpu godot --path . --resolution 1280x720 \
 ##       --script src/dev/mcppalettes_probe.gd
@@ -13,10 +16,10 @@
 ##      that it changes;
 ##   2. Castle made in 1 call: edit_palette make, twelve parts of the model
 ##      each in its colour and the four of a gatepost as the sub-assembly
-##      Gatepost. The bin's Palettes chip counts it at once (it said
-##      "Palettes 0" beside it), and two presses show it: twelve tiles in
-##      their colours and Gatepost. The same twelve and gatepost kept through
-##      the bin's own New palette and Add rows: the two palettes' entries the
+##      Gatepost. Two presses show it in the browser, Palettes and then
+##      Castle's tile: twelve tiles in their colours and Gatepost. The same
+##      twelve and gatepost kept through the browser's own New palette and
+##      Add rows: the two palettes' entries the
 ##      same, byte for byte in the file, but for each entry's id and the time
 ##      its name was given (a palette's and an entry's own, by design);
 ##   3. read-only: palettes lists Castle in 1 call, the model and the file the
@@ -28,7 +31,7 @@
 ##      refused with nothing changed; while the person's question is about one
 ##      part, placing refused and a palette of it made; one undo takes it all
 ##      back;
-##   5. a part taken out, and the bin follows; the sub-assembly taken out and
+##   5. a part taken out, and the browser follows; the sub-assembly taken out and
 ##      the palette deleted only with agreed=true; a name taken, and parts the
 ##      model has not, refused with the file as it was.
 ## Written to run on a build without the tools (pre261): there it fails, it
@@ -50,12 +53,17 @@ const LDU := 0.01
 var _failures: int = 0
 var _main: Node
 var _socket: CommandSocket
-var _bin: PartsBin
-var _builder: Builder
-var _world: BrickWorld
+var _dock: PartsDock
 var _library: PartLibrary
-var _camera: CadCamera
-var _store: ModelStore
+## Main's, read each time: a tab's own (redprobes3, 12-09).
+var _builder: Builder:
+	get: return _main.get("_builder")
+var _world: BrickWorld:
+	get: return _main.get("_world")
+var _camera: CadCamera:
+	get: return _main.get("_camera")
+var _store: ModelStore:
+	get: return _main.get("_store")
 var _next: int = 0
 var _calls: int = 0
 var _tag: String = ""
@@ -116,30 +124,32 @@ func _finish(code: int) -> void:
 	quit(code)
 
 
+## The app as a person opens it, under the studio's frame with the parts
+## column out (palettes_probe's).
 func _open_app() -> void:
 	_main = load("res://src/main.tscn").instantiate()
 	root.add_child(_main)
-	await _until(func() -> bool:
-		var bin: PartsBin = _main.get("_bin")
-		return bin != null and int(bin.get("_offerable")) > 0, 1200)
-	await _frames(60)
-	var playback: BuildPlayback = _main.get("_playback")
-	if playback != null:
-		playback.stop()
-	_bin = _main.get("_bin")
-	_builder = _main.get("_builder")
-	_world = _main.get("_world")
+	await _until(func() -> bool: return bool(_main.get("_built")), 1800)
+	await _frames(30)
+	var playback: Variant = _main.get("_playback")
+	if playback is BuildPlayback:
+		(playback as BuildPlayback).stop()
+	await SignInHelper.put_away_first_screen(_main)
+	if _main.call("controls_layer") != &"full":
+		_main.call("use_controls", &"full")
 	_library = _main.get("_library")
-	_camera = _main.get("_camera")
-	_store = _main.get("_store")
+	await _until(func() -> bool: return _library.search_ready() and not _library.parts.is_empty(), 900)
 	_store.keeps = false
 	_socket = CommandSocket.new()
 	_socket.assistant = _main.get("_assistant")
 	_socket.app = _main
 	_main.add_child(_socket)
-	(_main.get("_bin_dock") as SideDock).set_open(true)
-	await create_timer(SideDock.SLIDE_SECONDS * 2.0).timeout
-	await _frames(30)
+	_dock = _main.call("parts_dock")
+	# The parts column out, as its rail brings it (at 1280 the columns take turns).
+	_main.call("_rail_chosen", "parts", "left")
+	await _frames(20)
+	await create_timer(0.4).timeout
+	await _frames(10)
 
 
 # -- 1. what a session is told ---------------------------------------------------------
@@ -165,7 +175,7 @@ func _listed() -> void:
 		and takes.has("assembly") and takes.has("assembly_bricks") and takes.has("at"))
 
 
-# -- 2. made in one call, as the bin makes one -------------------------------------------
+# -- 2. made in one call, as the browser makes one ---------------------------------------
 
 
 ## Castle: twelve parts in their colours and a gatepost, from the model in 1
@@ -200,35 +210,30 @@ func _made_in_one_call() -> Array:
 	_check("...and says so: \"%s\"" % said.get_slice("\n", 0),
 		said.begins_with("Made the palette “Castle”: 12 parts, each in its colour; the sub-assembly “Gatepost”, 4 parts, whole."))
 
-	# The chip counts it before the bin's Palettes is opened.
-	# Where the shelves show their names alone (binrow), there is no count.
+	# The parts browser, as a person opens it: Palettes, then Castle's tile.
 	var chip: Button = _named("palettes")
-	var wanted: String = "Palettes" if bool(_bin.get("_shelves_short")) else "Palettes 1"
-	var counted: bool = await _until(func() -> bool: return chip.text == wanted, 10)
-	_check("the bin's Palettes chip counts it at once: \"%s\"" % chip.text, counted)
-	# The bin, as a person opens it: Palettes, then Castle.
-	await _click(chip.get_global_rect().get_center())
-	var row: Button = _bin.controls_by_name().get("palette row Castle")
-	_check("the bin's Palettes lists Castle", row != null)
-	if row != null:
-		await _click(row.get_global_rect().get_center())
+	_check("the parts browser is in sight, Palettes on it (%s)" % [_dock.get_global_rect()],
+		_dock.is_visible_in_tree() and chip != null and chip.is_visible_in_tree())
+	await _press(chip)
+	var row: Control = await _in_sight("palette Castle")
+	_check("...pressed, it lists Castle", row != null and row.is_visible_in_tree())
+	await _press(row)
 	var tiles: Array = _part_tiles()
-	var cell: Button = _bin.controls_by_name().get("sub-assembly Gatepost")
-	_check("...and opened shows its twelve in their colours (%d) and Gatepost" % tiles.size(),
-		_same_pairs(tiles, PARTS) and cell != null)
+	_check("...and Castle's tile opens its twelve in their colours (%d) and Gatepost" % tiles.size(),
+		_same_pairs(tiles, PARTS) and _has_item("sub-assembly Gatepost"))
 	await _pictures_drawn()
 	await _shot("castle_made_by_claude")
 
-	# The same kept through the bin's own rows, for the file to be compared.
-	await _click(_named("palette back").get_global_rect().get_center())
-	await _click(_named("palette new").get_global_rect().get_center())
+	# The same kept through the browser's own line, for the file to be compared.
+	await _press(_named("palette back"))
+	await _press(_named("palette new"))
 	await _type_keys("Castle by hand")
 	await _key(KEY_ENTER)
 	_select(twelve)
 	await _from_add(ADD_PARTS)
 	_select(post)
 	await _from_add(ADD_ASSEMBLY)
-	var asked: LineEdit = _bin.controls_by_name().get("name field")
+	var asked: LineEdit = _named("name field")
 	if asked != null and asked.is_visible_in_tree():
 		await _type_keys("Gatepost")
 		await _key(KEY_ENTER)
@@ -237,13 +242,13 @@ func _made_in_one_call() -> Array:
 	var by_hand: Dictionary = _file_palette("Castle by hand")
 	var mine: String = _entries_as_kept(by_claude)
 	var theirs: String = _entries_as_kept(by_hand)
-	_check("in the file, Claude's Castle is the bin's own, byte for byte but each entry's id "
+	_check("in the file, Claude's Castle is the browser's own, byte for byte but each entry's id "
 		+ "and when it was named (%d and %d bytes)" % [mine.length(), theirs.length()],
 		not by_hand.is_empty() and (by_hand.get("entries", []) as Array).size() == 13
 		and mine == theirs)
 	if mine != theirs:
 		print("    Claude's: " + mine.left(400).replace("\n", " "))
-		print("    the bin's: " + theirs.left(400).replace("\n", " "))
+		print("    the browser's: " + theirs.left(400).replace("\n", " "))
 	return shape
 
 
@@ -353,11 +358,12 @@ func _placed(post_shape: Array) -> void:
 func _changed_and_refused() -> void:
 	print("")
 	print("── 5. taken out, renamed, deleted; refusals ──")
-	# Castle open in the bin: it follows a session's change.
-	await _click(_named("palette back").get_global_rect().get_center())
-	var row: Button = _bin.controls_by_name().get("palette row Castle")
-	if row != null:
-		await _click(row.get_global_rect().get_center())
+	# Castle open in the browser: it follows a session's change.
+	await _press(_named("palette back"))
+	var row: Control = await _in_sight("palette Castle")
+	await _press(row)
+	_check("Castle open in the parts browser (%d tiles)" % _part_tiles().size(),
+		_dock.palette_open() == str(_palette_named("Castle").get("id", "")) and _part_tiles().size() == 12)
 	var out: String = await _call("edit_palette", {"action": "take_out", "palette": "Castle",
 		"parts": [{"part": "3001", "color": 4}]})
 	_print(out.get_slice("\n", 0))
@@ -366,7 +372,7 @@ func _changed_and_refused() -> void:
 		(_palette_named("Castle").get("entries", []) as Array).size() == 12
 		and _pairs_of(_palette_named("Castle")).size() == 11)
 	await _until_seconds(func() -> bool: return _part_tiles().size() == 11, 3.0)
-	_check("...and the bin shows 11 tiles within 3 s (%d)" % _part_tiles().size(),
+	_check("...and the browser shows 11 tiles within 3 s (%d)" % _part_tiles().size(),
 		_part_tiles().size() == 11)
 	await _shot("castle_after_take_out")
 
@@ -457,26 +463,65 @@ static func _entries_as_kept(one: Dictionary) -> String:
 	return var_to_str(out)
 
 
+## What the browser lists: each item [PartInfo or null, ..., key, kept].
+func _items() -> Array:
+	return _dock.get("_items")
+
+
+## The parts of the palette open, as listed: [[part, colour], ...].
 func _part_tiles() -> Array:
 	var out: Array = []
-	for child: Node in (_bin.get("_grid") as GridContainer).get_children():
-		var key: String = str(child.get_meta("key", ""))
-		if child.has_meta("part") and child.has_meta("entry") and key.contains("/"):
+	for item: Array in _items():
+		if item[0] != null and item.size() > 5 and (item[5] as Dictionary).has("entry"):
+			var key: String = str(item[4])
 			out.append([key.get_slice("/", 0), int(key.get_slice("/", 1))])
 	return out
 
 
+## Whether the browser lists what its control would be called by
+## ("sub-assembly Gatepost", "palette Castle").
+func _has_item(name: String) -> bool:
+	return _index_of(name) >= 0
+
+
+func _index_of(name: String) -> int:
+	var items: Array = _items()
+	for n: int in items.size():
+		var item: Array = items[n]
+		var kept: Dictionary = item[5] if item.size() > 5 else {}
+		var called: String = ""
+		if item[0] != null and kept.has("entry"):
+			called = "palette part " + str(item[4])
+		elif kept.has("assembly"):
+			called = "sub-assembly " + str((kept["assembly"] as Dictionary)["name"])
+		elif kept.has("one"):
+			called = "palette " + str((kept["one"] as Dictionary)["name"])
+		if called == name:
+			return n
+	return -1
+
+
+## The tile [param name] names, scrolled into the browser's sight, as a
+## person scrolls to it; null where it is not listed.
+func _in_sight(name: String) -> Control:
+	var at: int = _index_of(name)
+	if at < 0:
+		return null
+	(_dock.grid() as Control).call("reveal", at)
+	await _frames(4)
+	return _named(name)
+
+
 func _named(name: String) -> Control:
-	return _bin.controls_by_name().get(name)
+	return _dock.controls_by_name().get(name)
 
 
+## Each tile's picture in sight drawn, a few seconds at most.
 func _pictures_drawn() -> void:
 	await _until(func() -> bool:
-		for child: Node in (_bin.get("_grid") as GridContainer).get_children():
-			if not child.has_meta("tile"):
-				continue
-			var tile: ThumbTile = child.get_meta("tile")
-			if tile.state != ThumbTile.State.READY or tile.texture == null:
+		for cell: Control in (_dock.grid() as Control).call("visible_cells"):
+			var tile: ThumbTile = cell.get("tile")
+			if not tile.part_id.is_empty() and (tile.state != ThumbTile.State.READY or tile.texture == null):
 				return false
 		return true, 600)
 
@@ -484,7 +529,7 @@ func _pictures_drawn() -> void:
 ## Add pressed, and its row chosen, as a person chooses it.
 func _from_add(row: int) -> void:
 	var add: MenuButton = _named("palette add")
-	await _click(add.get_global_rect().get_center())
+	await _press(add)
 	var popup: PopupMenu = add.get_popup()
 	popup.id_pressed.emit(row)
 	popup.hide()
@@ -609,15 +654,25 @@ func _type_keys(text: String) -> void:
 	await _frames(3)
 
 
+## A press at the middle of [param control].
+func _press(control: Control) -> void:
+	if control == null:
+		_check("a control to press", false)
+		return
+	await _click(control.get_global_rect().get_center())
+
+
 func _click(at: Vector2) -> void:
 	await _move(at)
 	for down: bool in [true, false]:
 		var event := InputEventMouseButton.new()
 		event.button_index = MOUSE_BUTTON_LEFT
 		event.pressed = down
-		event.position = _as_event(at).floor()
+		event.button_mask = MOUSE_BUTTON_MASK_LEFT if down else 0
+		event.position = _as_event(at)
 		event.global_position = event.position
 		Input.parse_input_event(event)
+		Input.flush_buffered_events()
 		await _frames(2)
 	await _frames(6)
 
@@ -626,7 +681,9 @@ func _move(at: Vector2) -> void:
 	var event := InputEventMouseMotion.new()
 	event.position = _as_event(at)
 	event.global_position = event.position
+	Input.warp_mouse(event.position)
 	Input.parse_input_event(event)
+	Input.flush_buffered_events()
 	await _frames(3)
 
 
@@ -642,9 +699,7 @@ func _key(code: Key) -> void:
 
 
 func _as_event(at: Vector2) -> Vector2:
-	var rect: Vector2 = root.get_visible_rect().size
-	var window := Vector2(DisplayServer.window_get_size())
-	return at * (window / rect)
+	return root.get_final_transform() * at
 
 
 func _until(done: Callable, most: int = 600) -> bool:

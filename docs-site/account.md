@@ -23,7 +23,7 @@ It is a menu under your picture, as on the site:
 - **Your models**, which opens **File › Open** with the models kept here; rest the pointer on it to see where they are kept: on this device and with your account, and whether the browser has agreed not to clear them;
 - **Settings**;
 - while the [beta](/docs/beta) is open, join or leave the beta testers in one press;
-- with the assistant on (**Tools › Settings…**, **Assistant**), **Your AI**: the AI apps connected to your account, since when and when last used, with **Connect** (**Open in Claude** once Claude is connected) and **Disconnect**; once connected, this tab's name to say to your AI, its chats, and **New chat for this tab** ([the connector](/docs/connector#tabs)). With the assistant off, nothing here speaks of AI;
+- with the assistant on (**Tools › Settings…**, **Assistant**), **Your AI**: the AI apps connected to your account, one line each, since when and when last used (an app connected more than once says how many times, "Claude, 3 connections, last used today at 14:05"), with **Connect** (**Open in Claude** once Claude is connected) and **Disconnect**; once connected, this tab's name to say to your AI, its chats, and **New chat for this tab** ([the connector](/docs/connector#tabs)). With the assistant off, nothing here speaks of AI;
 - **Sign out** at its foot, which signs this device out and keeps your models on it. A click beside
   the menu, your picture again or **Esc** closes it. Signing out, a part you were moving goes back
   where it stood, as **Esc** puts it back, so whoever signs in next does not find a move half made.

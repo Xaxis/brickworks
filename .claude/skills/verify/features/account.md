@@ -149,10 +149,16 @@ account that switched it on.
   Claude stays connected to the account), and for the owner on the web a link
   to the admin page. Its tooltip on the bar names the address. A **Claude**
   section (since 2026-10-11): which of Claude's apps are connected, since when
-  and last used (`AccountPanel.when`: "today at 14:05", "11 Oct"), with
+  and last used (`AccountPanel.when`: "today at 14:05", "11 Oct"), one line an
+  app, never repeated (`AccountPanel.connection_lines`, reds6 12-22: a grant
+  carries no device, so an app's several fold to "Claude, 3 connections, last
+  used today at 14:05", or "none used yet"; one connection reads "Claude,
+  connected …, last used …"), with
   **Disconnect Claude** (`account_disconnect_claude`), which ends every
   connection at once; or "Not connected" and Connect Claude
-  (`account_connect_claude`). Asked again each time the panel opens.
+  (`account_connect_claude`). Asked again each time the panel opens. Its lines
+  checked, in English and German, by `tools/probe.sh account_lines_probe
+  --pictures=DIR` (1280x720 window).
 - `POST /api/otp` (`api/otp.js`): rate limited in Postgres
   (`may_ask_for_code`: 4 per address and 20 per network address in 15 minutes,
   failing closed — 503 if the limiter cannot be asked, 429 if refused). Mints
