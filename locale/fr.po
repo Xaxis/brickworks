@@ -5075,6 +5075,16 @@ msgstr "%s, connecté %s"
 msgid "%s, connected %s, last used %s"
 msgstr "%s, connecté %s, dernière utilisation %s"
 
+msgid "%s, %d connection, last used %s"
+msgid_plural "%s, %d connections, last used %s"
+msgstr[0] "%s, %d connexion, dernière utilisation %s"
+msgstr[1] "%s, %d connexions, dernière utilisation %s"
+
+msgid "%s, %d connection, none used yet"
+msgid_plural "%s, %d connections, none used yet"
+msgstr[0] "%s, %d connexion, pas encore utilisée"
+msgstr[1] "%s, %d connexions, aucune encore utilisée"
+
 msgid "Not connected. Connect Claude once and it can build in any Brickworks tab you have open, on your Claude plan."
 msgstr "Non connecté. Connectez Claude une fois et il pourra construire dans n'importe quel onglet Brickworks ouvert, avec votre abonnement Claude."
 
