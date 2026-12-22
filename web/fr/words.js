@@ -2396,6 +2396,7 @@ self.brickworksWords = Object.assign(self.brickworksWords || {}, { "fr": {
 "The desktop app is for computers. On this tablet, the studio runs in your browser.": "L’application de bureau est faite pour les ordinateurs. Sur cette tablette, le studio tourne dans votre navigateur.",
 "The desktop app is on its way.": "L’application de bureau est en route.",
 "The email address in its Author line is left out.": "L’adresse e-mail de sa ligne Author est retirée.",
+"The example could not be fetched. Try again, or choose a file of your own.": "L’exemple n’a pas pu être chargé. Réessayez, ou choisissez un fichier à vous.",
 "The fan vote has not opened yet: it opens once the judges have chosen their shortlist.": "Le vote du public n’est pas encore ouvert : il ouvre une fois que le jury a choisi sa sélection.",
 "The fan vote: everyone signed in and 13 or over has one vote in each group, for the shortlist. Votes stay hidden until it ends.": "Le vote du public : toute personne connectée de 13 ans ou plus a une voix dans chaque groupe, pour la sélection. Les votes restent cachés jusqu’à la fin.",
 "The fan vote: everyone signed in and 13 or over has one vote, for the shortlist. Votes stay hidden until it ends.": "Le vote du public : toute personne connectée de 13 ans ou plus a une voix, pour la sélection. Les votes restent cachés jusqu’à la fin.",

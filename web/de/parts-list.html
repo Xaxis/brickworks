@@ -32,7 +32,7 @@
 <link rel="apple-touch-icon" href="/favicon-180.png">
 <meta name="apple-mobile-web-app-title" content="Brickworks">
 <link rel="stylesheet" href="/site.css">
-<script defer src="/de/words.js?v=b7da71f3bf"></script>
+<script defer src="/de/words.js?v=a07ed17962"></script>
 <script src="/follow.js" type="module"></script>
 <script src="/open-file.js" type="module"></script>
 </head>
@@ -96,9 +96,11 @@
 				<div class="state empty open-drop" id="open" data-open-file data-open-for="parts">
 					<span class="state-pic" aria-hidden="true"><svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#library"></use></svg></span>
 					<p><b>Zieh dein Modell hierher</b></p>
-					<div class="actions"><button type="button" class="cta" data-open-pick>Datei wählen</button></div>
+					<div class="actions"><button type="button" class="cta" data-open-pick>Datei wählen</button>
+						<button type="button" class="cta ghost" data-open-example="/example/ice-cream-cart.mpd">Mit einem Beispiel ansehen</button></div>
 					<input type="file" accept=".io,.lxf,.lxfml,.ldr,.mpd,.dat" hidden data-open-input>
 					<p class="note">Eine BrickLink Studio-Datei (<code>.io</code>), eine LEGO® Digital Designer-Datei (<code>.lxf</code>) oder eine LDraw-Datei (<code>.ldr</code> oder <code>.mpd</code>), bis 16 MB. Sie öffnet sich in diesem Browser: Die Datei wird nicht hochgeladen.</p>
+					<p class="note">Das Beispiel ist der Eiswagen, Set 6601 von 1985, in LDraw modelliert von Robert Paciorek (LDraws Official Model Repository, CCAL 2.0).</p>
 					<p class="open-said" role="status" aria-live="polite" data-open-said hidden></p>
 				</div>
 			</div>

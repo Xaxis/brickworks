@@ -24,8 +24,12 @@
 // TabSession.handed_tool, Main._open_handed). Each takes the kinds its tool
 // reads, up to the size it reads in a browser.
 //
-// On a phone or a tablet the chooser is asked for any file (makerpages,
-// 2026-12-22): iOS greys out
+// A visitor with no file of their own (makerpages, 2026-12-22): a page's
+// "See it with an example" ([data-open-example], the example's address)
+// hands the page's own example to the studio as a chosen file is handed.
+// /instructions-maker's example is laid out on the page (web/maker-example.js).
+//
+// On a phone or a tablet the chooser is asked for any file: iOS greys out
 // every file whose kind it does not know (a .io, an .ldr) when the input
 // names only those, so nobody could choose one there. What was chosen is
 // still read by its name below, and refused in words if it is no model.
@@ -113,6 +117,23 @@ function start(zone) {
   input.addEventListener("change", () => {
     if (input.files?.length) take(input.files[0], tell);
     input.value = "";
+  });
+  // The page's own example, handed as a chosen file is.
+  const example = zone.querySelector("[data-open-example]");
+  example?.addEventListener("click", async () => {
+    if (state.state === "keeping" || state.state === "handed") return;
+    const at = example.dataset.openExample;
+    const name = at.split("/").pop();
+    tell(say("Opening {file} in the studio…", { file: name }));
+    try {
+      const reply = await fetch(at);
+      if (!reply.ok) throw new Error(`${reply.status}`);
+      await take(new File([await reply.blob()], name), tell, "example");
+    } catch (trouble) {
+      state.state = "refused";
+      state.error = String(trouble?.message || trouble);
+      tell(say("The example could not be fetched. Try again, or choose a file of your own."), true);
+    }
   });
   // A file dropped anywhere on the page is this one's, never the browser's
   // to open in place of the page.
