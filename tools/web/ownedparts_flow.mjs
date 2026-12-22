@@ -234,21 +234,33 @@ try {
   // 40% of a third's. A share given lot by lot, each rounded up, made a
   // model of mostly single pieces whole at "60%", and a lot two models share
   // counted for both (11-22 and the nightly 11-24 read "every part" for the
-  // 60% one). So the three are front-page models of 10 pieces or more whose
+  // 60% one). So the three are gallery models of 10 pieces or more whose
   // lots no two share, and each is given its share of its pieces exactly:
-  // whole lots in turn, then part of one.
+  // whole lots in turn, then part of one. The first page alone is whatever
+  // was listed last, and on 12-22 had one such model among its 24 (its
+  // others small, or sharing a lot), so the pages after it are read too, at
+  // most five, and each of the three is judged on the page it is on (bo3At).
   const PART = /^[a-z0-9][a-z0-9._-]{0,40}$/;
   const keyPart = (key) => key.slice(0, key.lastIndexOf("/"));
   const bo3 = [];
-  for (const id of firstPage) {
-    const lots = needs.get(id) || new Map();
-    const pieces = [...lots.values()].reduce((sum, n) => sum + n, 0);
-    if (pieces < 10 || [...lots.keys()].some((key) => !PART.test(keyPart(key)))) continue;
-    if (bo3.some((other) => [...lots.keys()].some((key) => (needs.get(other) || new Map()).has(key)))) continue;
-    bo3.push(id);
-    if (bo3.length === 3) break;
+  let read = 1;
+  for (let ids = firstPage; ids.length && bo3.length < 3;) {
+    for (const id of ids) {
+      const lots = needs.get(id) || new Map();
+      const pieces = [...lots.values()].reduce((sum, n) => sum + n, 0);
+      if (pieces < 10 || [...lots.keys()].some((key) => !PART.test(keyPart(key)))) continue;
+      if (bo3.some((other) => [...lots.keys()].some((key) => (needs.get(other) || new Map()).has(key)))) continue;
+      bo3.push(id);
+      if (bo3.length === 3) break;
+    }
+    if (bo3.length === 3 || read === 5) break;
+    read += 1;
+    const next = await api(`/api/share?op=list&page=${read}&mine=1`, { token: who.bo.access_token });
+    ids = (next.body.models || []).map((one) => one.id).filter((id) => !needs.has(id));
+    for (const [id, lots] of await needsRaw(ids)) needs.set(id, lots);
   }
-  check(`three front-page models for Bo, 10 pieces or more, no lot shared: ${bo3.join(", ")}`, bo3.length === 3);
+  check(`three gallery models for Bo, 10 pieces or more, no lot shared, from its first ${read} page(s): ${bo3.join(", ")}`,
+    bo3.length === 3);
   const loose = new Map();
   const giveOf = (id, share) => {
     const lots = [...(needs.get(id) || new Map())].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
