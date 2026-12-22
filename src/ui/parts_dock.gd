@@ -573,8 +573,16 @@ func _build() -> void:
 		# More… in the strip straight after the last of them (_fit_strip).
 		_kinds_scroll.resized.connect(_fit_strip)
 	else:
-		# The kinds in the same wrapping line, More… after them.
+		# The kinds in the same wrapping line, More… after them, and the places
+		# leading it as a finger's strip has them: in a line of their own, the
+		# fifth (Palettes) wrapped Fits alone onto a second row at 288, a row
+		# of tiles less at 1280 x 720 (palettes).
 		_kinds_row = kinds_line
+		for chip: Node in places.get_children():
+			places.remove_child(chip)
+			_kinds_row.add_child(chip)
+		inner.remove_child(places)
+		places.free()
 	_more_kinds = Button.new()
 	_more_kinds.name = "MoreKinds"
 	_more_kinds.theme_type_variation = &"Chip"
