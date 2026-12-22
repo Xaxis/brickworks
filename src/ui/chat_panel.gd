@@ -966,9 +966,14 @@ func _show_for_key(has_key: bool) -> void:
 		var kept: Dictionary = ProviderSettings.chosen()
 		var id: String = str(kept["provider"])
 		var key: String = ProviderSettings.load_key(id)
-		_which_key.text = "%s · %s%s" % [str(ProviderSettings.PRESETS[id]["name"]),
-			str(kept["model"]), " · your key %s" % ProviderSettings.fingerprint(key)
-			if not key.is_empty() else ""]
+		# A server on this computer before its model is chosen has none: no
+		# " ·" left at the line's end ("Ollama (this computer) ·").
+		var said := PackedStringArray([str(ProviderSettings.PRESETS[id]["name"])])
+		if not str(kept["model"]).is_empty():
+			said.append(str(kept["model"]))
+		if not key.is_empty():
+			said.append("your key %s" % ProviderSettings.fingerprint(key))
+		_which_key.text = " · ".join(said)
 		var why: String = ProviderSettings.not_ready()
 		_send.disabled = _working or not why.is_empty()
 		_status.text = why

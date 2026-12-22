@@ -354,14 +354,14 @@ func _states() -> void:
 	await _settle()
 	await _account("listening", "Account, this tab listening, no chat", panel)
 	var at: String = Time.get_datetime_string_from_unix_time(now, false) + "Z"
-	connector.call("_set_chats", [{"chat": "one", "since": at, "last": at, "did": "add_part", "who": "Claude"}],
-		true)
+	connector.call("_set_chats", [{"chat": "one", "since": at, "last": at, "did": "submit_design",
+		"who": "Claude"}], true)
 	_main.call("_show_badge")
 	await _settle()
 	await _account("one_chat", "Account, one chat working in this tab", panel)
 	await _picture("states", "one_chat_frame", "The studio, one chat working in this tab", null)
-	connector.call("_set_chats", [{"chat": "one", "since": at, "last": at, "did": "add_part", "who": "Claude"},
-		{"chat": "two", "since": at, "last": at, "who": "Claude"}], true)
+	connector.call("_set_chats", [{"chat": "one", "since": at, "last": at, "did": "submit_design",
+		"who": "Claude"}, {"chat": "two", "since": at, "last": at, "who": "Claude"}], true)
 	_main.call("_show_badge")
 	await _settle()
 	await _account("two_chats", "Account, two chats working in this tab", panel)
@@ -786,6 +786,16 @@ func _names_known() -> void:
 			_names[provider] = true
 	for name: String in ["Claude", "Claude Code", "BrickLink", "Brickworks", "Rebrickable", "Brickset"]:
 		_names[name] = true
+	# The models another AI offers, by their ids and their names ("GPT-6.1 Sol").
+	for id: String in ProviderSettings.PRESETS:
+		for model: Variant in (ProviderSettings.PRESETS[id] as Dictionary).get("models", []):
+			_names[str(model)] = true
+			_names[ProviderSettings.model_name(str(model))] = true
+	# This tab as the relay knows it, and as its line names it ("probe (“Car”)").
+	var connector: Node = _main.get("_connector")
+	if connector != null:
+		_names[str(connector.call("tab"))] = true
+		_names[str(connector.call("tab_words"))] = true
 	# The assistants' names, but those that are words ("Another app", which
 	# Connect your AI calls by what it is).
 	for one: Dictionary in Assistants.all():
