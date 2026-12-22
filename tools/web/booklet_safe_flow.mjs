@@ -13,8 +13,9 @@
 // designer's: a good PNG, and one whose data breaks out of the attribute to
 // set a harmless flag; and whose page is set up with a picture behind it
 // (pagesetup) whose data breaks out of the stylesheet's url() to do the
-// same. It opens the model (Open > From a file), presses Instructions and
-// reads the tab. Fails if the flag is set, if the picture behind the pages
+// same. It opens the model (Open > From a file), presses the tool bar's
+// Booklet and its panel's Print instructions… (the old bar's Instructions
+// where there is no Booklet), and reads the tab. Fails if the flag is set, if the picture behind the pages
 // is drawn, if the good picture is not shown or any picture does not
 // decode, if the booklet's
 // security policy is not the first thing in it, if script put into the tab
@@ -77,9 +78,15 @@ page.on("pageerror", (e) => errors.push(`app: ${String(e).slice(0, 200)}`));
 
 try {
   await page.goto(first, { waitUntil: "domcontentloaded", timeout: 120000 });
+  // The studio's tool bar names its Booklet "booklet" (stepsbar); the old bar,
+  // Instructions. Under the frame Instructions is a menu row, no control of
+  // that name, and rel-m523 waited for one that never came.
   const until = Date.now() + 300000;
-  while (!(await page.evaluate(() => (window.brickworksControls || {}).instructions))) {
-    if (Date.now() > until) throw new Error("the Instructions button never appeared");
+  while (!(await page.evaluate(() => {
+    const named = window.brickworksControls || {};
+    return named.booklet || named.instructions;
+  }))) {
+    if (Date.now() > until) throw new Error("neither the Booklet nor Instructions ever appeared");
     await page.waitForTimeout(1000);
   }
   await page.waitForTimeout(Number(args.load || 20000));
@@ -95,14 +102,25 @@ try {
   }
   check(`the crafted model opens (${parts} parts)`, parts === 2 && !waiting);
 
-  const at = (await controlsWith(page, ["instructions"])).instructions;
+  // As a person reaches it: the tool bar's Booklet opens its panel beside the
+  // model, Print instructions… in it (booklet_print, stepsbar 12-07); the old
+  // bar's Instructions where there is no Booklet.
+  let at = (await controlsWith(page, ["booklet", "instructions"], 10000, { any: true })).booklet;
+  if (at) {
+    await page.mouse.click(at.x, at.y);
+    at = (await controlsWith(page, ["booklet_print"], 120000)).booklet_print;
+    check("the tool bar's Booklet opens its panel, Print instructions… in it", Boolean(at));
+  } else {
+    at = (await controlsWith(page, ["instructions"])).instructions;
+  }
+  if (!at) throw new Error("no Print instructions… to press");
   // The booklet in a tab of its own, as the Booklet's More › Open in a new tab
   // gives it: Print prints it from the app's window now (bookletws, uxaudit5 #1).
   await page.evaluate(() => { window.brickworksBookletTab = true; });
   const opened = context.waitForEvent("page", { timeout: 30000 });
   await page.mouse.click(at.x, at.y);
   const tab = await opened.catch(() => null);
-  check("pressing Instructions opens a tab", tab !== null);
+  check("pressing Print instructions… opens a tab", tab !== null);
   if (tab) {
     tab.on("pageerror", (e) => errors.push(`booklet: ${String(e).slice(0, 200)}`));
     const started = Date.now();

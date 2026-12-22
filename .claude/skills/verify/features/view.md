@@ -2995,8 +2995,10 @@ picture the assistant is shown.
   ```
   writes a two-step model whose page carries a good PNG and a picture whose
   data ends its attribute to set a flag, and a picture behind the pages
-  whose data ends its `url()` and the stylesheet, opens it, presses
-  Instructions and reads the tab: no flag, nothing behind the pages, the
+  whose data ends its `url()` and the stylesheet, opens it, presses the
+  tool bar's Booklet and its panel's Print instructions… (under the frame
+  Instructions is a menu row, no control: rel-m523 waited for one) and
+  reads the tab: no flag, nothing behind the pages, the
   good picture shown and every picture decoded,
   the policy first, script put into the tab afterwards refused (the policy
   honoured in a document.write tab), Print prints. Red on 04e44b6d (the flag
