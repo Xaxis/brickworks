@@ -5,6 +5,8 @@
 // the only way in to them. Shared by the relay (api/mcp.js) and the
 // connector's sign-in (api/oauth.js); deploy.sh puts a copy beside each.
 
+import { AsyncLocalStorage } from "node:async_hooks";
+
 export function dbConfigured() {
   return Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_SECRET_KEY);
 }
@@ -103,11 +105,95 @@ export function orUnknown(where, read) {
   });
 }
 
+// ---------------------------------------------------------------------------
+// A page's reads in one round trip (pagedraw, 2026-12-22).
+//
+// At 11:23:44Z on 12-22, 51 stale model pages were drawn again at once, each
+// with 20 PostgREST requests in seven waves one after another; 59 requests
+// then waited 15-28 s for a connection. A page kind's own function
+// (supabase/page_draws.sql) answers every read its draw makes in one call,
+// each as {rpc, args, answer} or {get, answer}: the request as db() is asked
+// it, and what PostgREST would have answered. The draw runs as before inside
+// withReads, and db() answers a read that is among them from them; one that
+// is not (a read the page gained later, a page that is gone) is asked as
+// before, so a function behind its page costs round trips, never a wrong page.
+
+const drawing = new AsyncLocalStorage();
+
+/// How long a read of a page's draw waits: a stuck draw gives up in seconds
+/// (the CDN goes on serving the copy it kept), never holding a connection 15.
+export const DRAW_SECONDS = 5;
+
+/// [value] as JSON with each object's keys in order: a body as the function
+/// writes it and as a page writes it are the same key.
+function inOrder(value) {
+  if (Array.isArray(value)) return `[${value.map(inOrder).join(",")}]`;
+  if (value && typeof value === "object") {
+    return `{${Object.keys(value).sort().filter((name) => value[name] !== undefined)
+      .map((name) => `${JSON.stringify(name)}:${inOrder(value[name])}`).join(",")}}`;
+  }
+  return JSON.stringify(value ?? null);
+}
+
+const readKey = (method, path, body) => `${method} ${path}${body === undefined ? "" : ` ${inOrder(body)}`}`;
+
+/// What [drawn] holds for this request, a copy (a page changes what it is
+/// given in place), or undefined. A read marked subset ({arg, row}) answers a
+/// call asking for some of its [arg], with the rows whose [row] is one of them.
+function keptRead(drawn, method, path, body) {
+  const key = readKey(method, path, body);
+  if (drawn.kept.has(key)) return structuredClone(drawn.kept.get(key));
+  const part = method === "POST" ? drawn.subsets.get(path) : null;
+  const asked = part && body && Array.isArray(body[part.subset.arg]) ? body[part.subset.arg].map(String) : null;
+  if (!asked || !Array.isArray(part.answer) || !asked.every((one) => part.of.has(one))) return undefined;
+  return structuredClone(part.answer.filter((row) => asked.includes(String(row?.[part.subset.row]))));
+}
+
+/// [draw] run with [reads] (a page kind's function's answer) answering the
+/// reads it makes; with none (null: before its function, or a page that has
+/// none), as before, each read asked in its turn. Every read asked in it,
+/// kept or not, gives up after DRAW_SECONDS. What it asked that was not
+/// among them is logged by name, never with a value.
+export async function withReads(reads, draw) {
+  const drawn = { kept: new Map(), subsets: new Map(), missed: new Set() };
+  for (const read of Array.isArray(reads) ? reads : []) {
+    if (read?.rpc && read.subset && Array.isArray(read.args?.[read.subset.arg])) {
+      drawn.subsets.set(`rpc/${read.rpc}`, { ...read, of: new Set(read.args[read.subset.arg].map(String)) });
+    } else if (read?.rpc) drawn.kept.set(readKey("POST", `rpc/${read.rpc}`, read.args ?? {}), read.answer);
+    else if (read?.get) drawn.kept.set(readKey("GET", read.get), read.answer);
+  }
+  try {
+    return await drawing.run(drawn, draw);
+  } finally {
+    if (Array.isArray(reads) && drawn.missed.size) console.error(`reads: asked besides its function: ${[...drawn.missed].join(", ")}`);
+  }
+}
+
+/// A page kind's function's answer ([name], [args]), for withReads: null
+/// before its file is applied, and the page is drawn as before. One that
+/// does not answer in DRAW_SECONDS throws: the draw fails in seconds.
+export async function drawReads(name, args) {
+  try {
+    const reads = await db(`rpc/${name}`, { method: "POST", body: args, seconds: DRAW_SECONDS });
+    return Array.isArray(reads) ? reads : null;
+  } catch (trouble) {
+    if (/: 404$/.test(String(trouble?.message || ""))) return null;
+    throw trouble;
+  }
+}
+
 /// One PostgREST request. Throws on anything but a success, naming the
 /// table and the status and nothing else (no row ever ends up in a log).
 /// Given up after [seconds]: a read in the way of every call (the session
 /// behind a token, api/_auth.js) gives up sooner than one asked for itself.
 export async function db(path, { method = "GET", body, prefer, seconds = 15 } = {}) {
+  const drawn = drawing.getStore();
+  if (drawn && !prefer) {
+    const kept = keptRead(drawn, method, path, body);
+    if (kept !== undefined) return kept;
+    drawn.missed.add(`${method} ${path.split("?")[0]}`);
+    seconds = Math.min(seconds, DRAW_SECONDS);
+  }
   const base = String(process.env.SUPABASE_URL || "").replace(/\/+$/, "");
   const key = process.env.SUPABASE_SECRET_KEY;
   const headers = {
