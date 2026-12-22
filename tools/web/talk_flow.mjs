@@ -47,7 +47,7 @@
 //
 // Prints "talk: all ok".
 import { launch } from "./browser.mjs";
-import { deleteAccount, mintSession, STORAGE_KEY } from "./session.mjs";
+import { deleteAccount, deleteAccounts, mintSession, STORAGE_KEY } from "./session.mjs";
 import { mkdirSync, readFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
 import path from "node:path";
@@ -515,7 +515,15 @@ try {
 } finally {
   if (modelId && people.ann) await api(`/api/share?op=unpublish&id=${modelId}`, { method: "POST", token: people.ann.access_token }).catch(() => {});
   await browser.close();
-  for (const email of Object.values(emails)) await deleteAccount(email).catch(() => {});
+  // Everything the run made goes with its accounts (its model, thread and
+  // posts with Ann's): asked in any order, a refused one again once the
+  // others are gone (session.mjs deleteAccounts), and said, so the checks'
+  // pool stops growing by a thread and a model each run.
+  const left = await deleteAccounts(Object.values(emails));
+  // Until supabase/talk_reports_gone.sql is applied, Ann (who reported
+  // Bea's reply) is refused until Bea's reply has gone with Bea.
+  if (left.retried.length) console.log(`  note  refused at first, then asked again: ${left.retried.join(", ")}`);
+  if (people.ann) check(`the run's four accounts are gone, Ann's thread and model with them: ${left.join(", ") || "none left"}`, !left.length);
   if (consoleWho) await deleteAccount(consoleEmail).catch(() => {});
 }
 for (const error of errors) console.log(`  page: ${error}`);
