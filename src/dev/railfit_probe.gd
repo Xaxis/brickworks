@@ -197,7 +197,10 @@ func _rail(size: Vector2i, scale: float, lang: String) -> void:
 	var bad: Array[String] = []
 	_ok(_phone.side, "%s: laid out as a phone on its side" % label)
 	for what: String in TOOLS:
-		var button: Button = named.get("phone_" + what) as Button
+		# Each draws its own picture and word (BwToolButton, lookrules2 12-07):
+		# its Button text and icon stay empty, and read here they said every
+		# picture was 0 points and no word was shown (railsave, 12-22).
+		var button: BwToolButton = named.get("phone_" + what) as BwToolButton
 		if button == null or not button.is_visible_in_tree():
 			bad.append("%s not shown" % what)
 			continue
@@ -213,43 +216,47 @@ func _rail(size: Vector2i, scale: float, lang: String) -> void:
 		# units (Icons.icon_for): at 932 x 430, 23.3 points. A shrunk
 		# picture is under it; under 23 points fails whatever the rounding.
 		var full: float = float(maxi(1, roundi(float(_phone.call("p", 24.0))))) / k
-		var high: float = float(button.icon.get_height()) / k if button.icon != null else 0.0
+		var picture: Texture2D = button.picture
+		var high: float = float(picture.get_height()) / k if picture != null else 0.0
 		sizes.append("%.1f" % high)
 		if high < maxf(full - 0.05, 23.0):
 			bad.append("%s's picture %.1f points (%.1f at 100%%)" % [what, high, full])
 		var face: StyleBox = button.get_theme_stylebox("normal")
-		var top: float = face.get_margin(SIDE_TOP)
-		var icon_high: float = float(button.icon.get_height()) if button.icon != null else 0.0
-		var icon_wide: float = float(button.icon.get_width()) if button.icon != null else 0.0
-		var gap: float = float(button.get_theme_constant("h_separation"))
-		var beside: bool = button.icon_alignment == HORIZONTAL_ALIGNMENT_LEFT
-		if not button.text.is_empty():
+		# Where the button draws its picture, in its own units.
+		var art: Rect2 = button.picture_rect()
+		if picture != null and not Rect2(Vector2.ZERO, button.size).grow(0.5).encloses(art):
+			bad.append("%s's picture drawn off its button %s in %s" % [what, _r(art), _r(Rect2(Vector2.ZERO, button.size))])
+		var beside: bool = button.lay == BwToolButton.Lay.BESIDE
+		# The word as it draws it, in the language shown; "" where the rail
+		# drops its words (_share_row).
+		var said: String = button.atr(button.word) if not button.word.is_empty() else ""
+		if not said.is_empty():
 			words += 1
 			var font: Font = button.get_theme_font("font")
 			var font_size: int = button.get_theme_font_size("font_size")
-			var line: float = font.get_height(font_size)
-			var wide: float = font.get_string_size(button.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
-			# Beside its picture the word has the face's height and what
-			# the picture leaves across; over it, what the picture leaves
-			# down and the face's width.
-			var room_down: float = button.size.y - face.get_minimum_size().y - (0.0 if beside else icon_high)
-			var room_across: float = button.size.x - face.get_minimum_size().x - (icon_wide + gap if beside else 0.0)
-			if room_down < line - 0.5:
-				bad.append("%s's word has %.1f of the %.1f it needs down" % [what, room_down, line])
+			var wide: float = font.get_string_size(said, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+			# Beside its picture the word has what the picture leaves across;
+			# over it, the face's width. Down, the picture, the gap and the
+			# word's capitals as it lays them (BwToolButton.needs).
+			var room_across: float = button.size.x - face.get_minimum_size().x \
+				- (art.size.x + button.gap if beside else 0.0)
+			var needs: Vector2 = button.needs()
+			if needs.y > button.size.y + 0.5:
+				bad.append("%s's picture and word need %.1f down, the button is %.1f" % [what, needs.y, button.size.y])
 			if wide > room_across + 0.5:
-				bad.append("%s's word \"%s\" %.0f wide in %.0f" % [what, button.text, wide, room_across])
-			# Colour's swatch, drawn over the button (RowPicture): inside the
-			# picture's place, so clear of the word beside or under it.
+				bad.append("%s's word \"%s\" %.0f wide in %.0f" % [what, said, wide, room_across])
+			# Colour's swatch, drawn over the button (RowPicture) round the
+			# picture's middle: clear of the word beside or under it.
 			if what == "colour":
-				var swatch: float = 9.5 * icon_high / 24.0
+				var swatch: float = 9.5 * art.size.y / 24.0
 				if beside:
-					var word_left: float = face.get_margin(SIDE_LEFT) + icon_wide + gap
-					var disc_right: float = face.get_margin(SIDE_LEFT) + icon_wide * 0.5 + swatch
+					var word_left: float = art.end.x + button.gap
+					var disc_right: float = art.get_center().x + swatch
 					if disc_right > word_left + 0.5:
 						bad.append("Colour's swatch reaches %.1f across, its word starts at %.1f" % [disc_right, word_left])
 				else:
-					var word_top: float = top + icon_high + (room_down - line) * 0.5
-					var disc_foot: float = top + icon_high * 0.5 + swatch
+					var word_top: float = art.end.y + button.gap
+					var disc_foot: float = art.get_center().y + swatch
 					if disc_foot > word_top + 0.5:
 						bad.append("Colour's swatch reaches %.1f, its word starts at %.1f" % [disc_foot, word_top])
 	for i: int in rects.size():
@@ -284,25 +291,29 @@ func _more(size: Vector2i, scale: float, lang: String) -> void:
 	var account: Button = named.get("phone_sheet_more_account") as Button
 	_ok(sheet != null and screen.grow(0.5).encloses(sheet.get_global_rect()),
 		"%s: More wholly on the screen %s" % [label, _r(sheet.get_global_rect()) if sheet != null else "(none)"])
-	# Settings and Account rows of More's list, as a menu's last rows
-	# (phonelook2), brought into sight by a finger's drag where the list is
-	# taller than the sheet.
+	# Settings and Account tiles of More's grid (bd58e69a0, 12-09), its last
+	# ones, brought into sight by a finger's drag where the grid is taller
+	# than the sheet: by the list that scrolls them, however deep in it.
 	for row: Button in [settings, account]:
-		var list: ScrollContainer = row.get_parent().get_parent() as ScrollContainer if row != null else null
+		var list: Node = row.get_parent() if row != null else null
+		while list != null and not list is ScrollContainer:
+			list = list.get_parent()
 		if list != null:
-			list.ensure_control_visible(row)
+			(list as ScrollContainer).ensure_control_visible(row)
 	await _frames(6)
 	var shown: bool = settings != null and settings.is_visible_in_tree()
 	var at: Rect2 = settings.get_global_rect() if shown else Rect2()
 	_ok(shown and screen.grow(0.5).encloses(at) and sheet.get_global_rect().grow(0.5).encloses(at)
 		and at.size.y / k >= LEAST and at.size.x / k >= LEAST,
 		"%s: Settings a row of More, on the screen once scrolled to: %s \"%s\" %s" % [label,
-			"yes" if shown else "no", settings.text if shown else "", _r(at)])
+			"yes" if shown else "no", _tile_words(settings) if shown else "", _r(at)])
 	var account_shown: bool = account != null and account.is_visible_in_tree()
 	if account_shown:
-		_ok(screen.grow(0.5).encloses(account.get_global_rect()) and account.get_global_rect().size.y / k >= LEAST,
-			"%s: Account the row under it, on the screen: \"%s\" %s" % [label, account.text,
-				_r(account.get_global_rect())])
+		var account_at: Rect2 = account.get_global_rect()
+		_ok(screen.grow(0.5).encloses(account_at) and account_at.size.y / k >= LEAST
+			and account_at.size.x / k >= LEAST and not _tile_words(account).is_empty(),
+			"%s: Account the row under it, on the screen: \"%s\" %s" % [label, _tile_words(account),
+				_r(account_at)])
 	else:
 		print("  --    %s: no Account row (signed out of a window without accounts)" % label)
 	# More's title whole or not drawn: never a cut word ("Meh", "Mor").
@@ -317,13 +328,23 @@ func _more(size: Vector2i, scale: float, lang: String) -> void:
 		_ok(not drawn or title_wide <= title.size.x + 0.5,
 			"%s: More's title \"%s\" whole (%.0f in %.0f) or not drawn: %s" % [label, title_words,
 				title_wide, title.size.x, "drawn" if drawn else "not drawn"])
-	# The words in the head whole: the title cut is allowed, a button's not.
+	# A tile's words whole: each word on one line of its Label, never broken
+	# inside it ("Spe|ich", "Ope|n": More 77 points wide at 150%, railsave),
+	# in the two lines it shows.
 	for button: Button in [settings, account]:
 		if button != null and button.is_visible_in_tree():
-			var font: Font = button.get_theme_font("font")
-			var wide: float = font.get_string_size(button.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
-				button.get_theme_font_size("font_size")).x
-			_ok(wide <= button.size.x + 0.5, "%s: \"%s\" whole on its button" % [label, button.text])
+			var words: Label = button.find_child("Words", true, false) as Label
+			var said: String = _tile_words(button)
+			var widest: float = 0.0
+			if words != null:
+				var font: Font = words.get_theme_font("font")
+				var font_size: int = words.get_theme_font_size("font_size")
+				for word: String in said.split(" ", false):
+					widest = maxf(widest, font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x)
+			_ok(words != null and not said.is_empty() and widest <= words.size.x + 0.5
+				and words.get_line_count() <= words.max_lines_visible,
+				"%s: \"%s\" whole on its tile (widest word %.0f in %.0f, %d lines)" % [label, said, widest,
+					words.size.x if words != null else 0.0, words.get_line_count() if words != null else 0])
 	await _picture("more_" + label)
 	if shown:
 		settings.pressed.emit()
@@ -336,6 +357,13 @@ func _more(size: Vector2i, scale: float, lang: String) -> void:
 		await _frames(10)
 	_close_sheets()
 	await _frames(5)
+
+
+## The words a tile of More draws, in the language shown: its Label's
+## (PhoneShell.Sheet.add_tile), the tile's own text being empty.
+func _tile_words(tile: Button) -> String:
+	var words: Label = tile.find_child("Words", true, false) as Label if tile != null else null
+	return words.atr(words.text) if words != null else ""
 
 
 func _sheet(title: String) -> Control:
