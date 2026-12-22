@@ -20,6 +20,9 @@ select coalesce(b.board, 'all') as list, public.page_talk_list(b.board, 1, false
 select h.handle as profile, public.page_profile(h.handle, h.page, false) as reads
   from (values ('brickworks', 1), ('brickmanbill', 1), ('brickmanbill', 2)) h(handle, page);
 select public.page_profile('nobody-has-this', 1, false) as no_profile;
+-- The public list in the sitemap, its first page and its second.
+select l.id as list_page, public.page_list(l.id, l.page, false) as reads
+  from (values ('yLjjURDRpc', 1), ('yLjjURDRpc', 2)) l(id, page);
 -- A thread that is not there.
 select public.page_talk_thread(999999999, 1, false) as no_thread;
 -- A model that is not there: its directory answer alone.

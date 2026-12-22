@@ -1,6 +1,7 @@
 -- A page's reads in one round trip, a function a page kind (pagedraw,
 -- 2026-12-22): page_model for /m/<id>, page_talk_thread for /talk/t/<n>,
--- page_talk_list for /talk and its boards, page_profile for /u/<handle>.
+-- page_talk_list for /talk and its boards, page_profile for /u/<handle>,
+-- page_list for /c/<id>.
 --
 -- At 11:23:44Z on 12-22, 51 STALE answers from the CDN set off 51 fresh
 -- draws of /m/<id> at once. Each draw asked PostgREST 20-21 times, in seven
@@ -649,3 +650,96 @@ $$;
 
 revoke all on function public.page_profile(text, integer, boolean) from public, anon, authenticated;
 grant execute on function public.page_profile(text, integer, boolean) to service_role;
+
+-- A public list's page (/c/<id>, ?page=N), its reads in one call
+-- (api/people.js listPage; api/_mylists.js listShown, itemsOf; api/_lists.js
+-- coversOf, listFollowsOf): the list, whether its owner is out of the
+-- gallery, whose it is, what is in it and the page's cards, its cover's
+-- pictures, its follows, and the faces. One opened by its link is read as
+-- before.
+create or replace function public.page_list(p_list text, p_page integer default 1, p_tests boolean default false)
+returns json
+language plpgsql
+stable
+security invoker
+set search_path = ''
+as $$
+declare
+    reads json[] := '{}';
+    tests boolean := coalesce(p_tests, false);
+    list json;
+    owner_id uuid;
+    barred json;
+    items jsonb;
+    shown_models text[];
+    cover_models text[];
+    handles text[];
+    answer json;
+    id_pattern constant text := '^[A-Za-z0-9]{10}$';
+begin
+    if p_list is null or p_list !~ id_pattern then
+        return '[]'::json;
+    end if;
+    select coalesce(json_agg(t), '[]'::json) into list
+      from (select c.id, c.owner, c.name, c.description, c.public, c.kind, c.sort, c.cover, c.taken_down_at, c.updated_at
+              from public.model_collections c where c.id = p_list) t;
+    reads := reads || json_build_object('get', 'model_collections?id=eq.' || p_list
+        || '&select=id,owner,name,description,public,kind,sort,cover,taken_down_at,updated_at', 'answer', list);
+    if json_array_length(list) = 0 or (list -> 0 ->> 'public') is distinct from 'true' then
+        return array_to_json(reads);
+    end if;
+    owner_id := (list -> 0 ->> 'owner')::uuid;
+    select coalesce(json_agg(t), '[]'::json) into barred
+      from (select b.account from public.barred_accounts b where b.account = owner_id) t;
+    reads := reads || json_build_object('get', 'barred_accounts?account=eq.' || owner_id || '&select=account', 'answer', barred);
+    if json_array_length(barred) > 0 then
+        return array_to_json(reads);
+    end if;
+    select coalesce(json_agg(t), '[]'::json) into answer
+      from (select p.handle, p.name from public.people p where p.account = owner_id) t;
+    reads := reads || json_build_object('get', 'people?account=eq.' || owner_id || '&select=handle,name', 'answer', answer);
+
+    -- What is in it, and the page's cards (itemsOf): its models of the page.
+    items := public.list_items(p_list, false, tests);
+    reads := reads || json_build_object('rpc', 'list_items', 'args', json_build_object('list', p_list, 'private', false, 'tests', tests),
+        'answer', items);
+    select array_agg(e ->> 'key' order by i) into shown_models
+      from jsonb_array_elements(case when jsonb_typeof(items) = 'array' then items else '[]'::jsonb end) with ordinality as t(e, i)
+     where i > (greatest(coalesce(p_page, 1), 1) - 1) * 24 and i <= greatest(coalesce(p_page, 1), 1) * 24
+       and e ->> 'kind' = 'model' and (e ->> 'key') ~ id_pattern;
+    if shown_models is not null then
+        reads := reads || json_build_object('rpc', 'list_model_cards', 'args', json_build_object('list', p_list, 'models', shown_models,
+            'private', false, 'tests', tests),
+            'answer', (select coalesce(json_agg(r), '[]'::json) from public.list_model_cards(p_list, shown_models, false, tests) r));
+    end if;
+    -- Its cover's pictures (coversOf): the first twelve put in, its models as the gallery shows them.
+    select array_agg(x.id order by x.first) into cover_models
+      from (select e ->> 'key' as id, min(i) as first
+              from jsonb_array_elements(case when jsonb_typeof(items) = 'array' then items else '[]'::jsonb end) with ordinality as t(e, i)
+             where i <= 12 and e ->> 'kind' = 'model' and (e ->> 'key') ~ id_pattern group by 1) x;
+    if cover_models is not null then
+        select coalesce(json_agg(t), '[]'::json) into answer
+          from (select m.id, m.has_image, m.has_thumb, m.updated_at, m.test from public.shared_models m
+                 where m.id = any (cover_models) and m.published is true and m.listed is true and m.barred is false) t;
+        reads := reads || json_build_object('get', 'shared_models?id=in.(' || array_to_string(cover_models, ',')
+            || ')&published=is.true&listed=is.true&barred=is.false&select=id,has_image,has_thumb,updated_at,test', 'answer', answer);
+    end if;
+    -- Its follows.
+    reads := reads || json_build_object('rpc', 'list_follow_state', 'args', json_build_object('asker', null, 'list', p_list),
+        'answer', public.list_follow_state(null, p_list));
+
+    -- The faces of everybody these name (api/_faces.js facesOf).
+    select array_agg(distinct h) into handles
+      from (select jsonb_path_query(to_jsonb(e -> 'answer'), 'lax $.**.handle') #>> '{}' as h from unnest(reads) e) x
+     where h ~ '^[a-z0-9][a-z0-9-]{1,22}[a-z0-9]$';
+    if handles is not null then
+        select coalesce(json_agg(t), '[]'::json) into answer from public.avatars_of(handles) t;
+        reads := reads || json_build_object('rpc', 'avatars_of', 'args', json_build_object('handles', handles), 'answer', answer,
+            'subset', json_build_object('arg', 'handles', 'row', 'handle'));
+    end if;
+    return array_to_json(reads);
+end;
+$$;
+
+revoke all on function public.page_list(text, integer, boolean) from public, anon, authenticated;
+grant execute on function public.page_list(text, integer, boolean) to service_role;

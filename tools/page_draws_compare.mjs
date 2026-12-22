@@ -14,10 +14,12 @@ if (!file || !base || !key) {
   console.error("page_draws_compare: name a dry run's output, with .env sourced");
   process.exit(2);
 }
-// Each try row that is a page's reads: {model|thread|list|profile: which, reads: [...]}.
-const sets = readFileSync(file, "utf8").split("\n").filter((line) => /^ {2}\{"(model|thread|list|profile)":/.test(line))
-  .map((line) => JSON.parse(line)).map((row) => ({ model: String(row.model ?? (row.thread ? `thread ${row.thread}`
-    : row.list ? `list ${row.list}` : `profile ${row.profile}`)), reads: row.reads }));
+// Each try row that is a page's reads, {<kind>: which, reads: [...]}, named by its first column.
+const sets = readFileSync(file, "utf8").split("\n").filter((line) => /^ {2}\{"[a-z_]+":[^,]+,"reads":\[/.test(line))
+  .map((line) => JSON.parse(line)).map((row) => {
+    const [kind, which] = Object.entries(row)[0];
+    return { model: `${kind} ${which}`, reads: row.reads };
+  });
 const ask = async (read) => {
   const headers = { apikey: key, authorization: `Bearer ${key}`, "content-type": "application/json" };
   const answer = read.rpc

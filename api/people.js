@@ -2090,6 +2090,21 @@ function moved(request, response) {
 /// as a profile is: what its owner wrote as they wrote it. A wishlist is
 /// a list like this, said to be one.
 async function listPage(request, response) {
+  return withReads(await listReads(request.query || {}), () => drawnList(request, response));
+}
+
+/// What a public list's page reads, in one round trip (supabase/page_draws.sql
+/// page_list, pagedraw), whose 9-10 reads went one after another five times.
+/// null for one opened by its link, read as before.
+async function listReads(query) {
+  const id = String(query.id || "");
+  if (!ID.test(id) || query.link !== undefined) return null;
+  const asked = Number(query.page ?? 1);
+  const at = Number.isInteger(asked) && asked >= 1 && asked <= MOST_PAGES ? asked : 1;
+  return drawReads("page_list", { p_list: id, p_page: at, p_tests: testsAsked(query) });
+}
+
+async function drawnList(request, response) {
   const origin = originOf(request);
   const id = String(request.query?.id || "");
   const tests = testsAsked(request.query);
