@@ -534,10 +534,11 @@ func _build() -> void:
 	# Under a finger the places lead the kinds' strip, one row of chips across
 	# the sheet (phone.png: All, Bricks, Plates…): two strips took 88 points
 	# of a half sheet, and its first row of tiles was cut.
-	var places: Container = HBoxContainer.new() if by_finger else HFlowContainer.new()
+	# Made out of the tree and moved into the kinds' line below, so a chip
+	# enters the tree once (the settle guard: three times in a frame is a
+	# layout that never settles).
+	var places: Container = HBoxContainer.new()
 	places.name = "Places"
-	if not by_finger:
-		inner.add_child(places)
 	for place: String in _places_in_order():
 		var chip := Button.new()
 		chip.name = "Place" + place
@@ -581,7 +582,6 @@ func _build() -> void:
 		for chip: Node in places.get_children():
 			places.remove_child(chip)
 			_kinds_row.add_child(chip)
-		inner.remove_child(places)
 		places.free()
 	_more_kinds = Button.new()
 	_more_kinds.name = "MoreKinds"
