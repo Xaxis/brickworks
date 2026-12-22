@@ -75,6 +75,10 @@ func panel_rect() -> Rect2:
 ## Sized and placed again to what it holds now: content whose height is
 ## known only once it has its width (a notice's line, NoticeRows) was
 ## measured before it had it, and the panel kept that first, taller size.
+## Its own each time what it holds asks for another size (_ready): Account's
+## menu, its Claude lines made new while it was shut, was measured a word a
+## line, as tall as the window, pushed up over the face that opened it and
+## blank to the foot, so the face pressed again pressed the menu (oauthfix).
 func refit() -> void:
 	if not _closing:
 		_place()
@@ -100,6 +104,9 @@ func _ready() -> void:
 		_column.add_child(_content)
 	_root.gui_input.connect(_on_outside)
 	_place()
+	# Fitted again once what it holds is laid out at its width, and whenever
+	# it changes while open (a line longer or gone): once a frame at most.
+	_panel.minimum_size_changed.connect(refit, CONNECT_DEFERRED)
 	_first_focus.call_deferred()
 	_animate(true)
 
@@ -183,8 +190,19 @@ func _place() -> void:
 	var room_above: float = at.position.y - GAP - EDGE
 	_above = want.y > room_below and (want.y <= room_above or room_above > room_below)
 	var y: float = at.position.y - GAP - want.y if _above else below
-	y = clampf(y, EDGE, maxf(window.y - want.y - EDGE, EDGE))
-	_panel.position = Vector2(x, y)
+	_rest_y = clampf(y, EDGE, maxf(window.y - want.y - EDGE, EDGE))
+	_panel.position = Vector2(x, _rest_y + _drop)
+
+
+## Where it rests ([method _place]), and how far from there the opening's and
+## closing's drop has it now: placed again mid-drop, it lands where it was
+## placed, not where it was first.
+var _rest_y: float = 0.0
+var _drop: float = 0.0:
+	set(by):
+		_drop = by
+		if _panel != null:
+			_panel.position.y = _rest_y + by
 
 
 func _first_focus() -> void:
@@ -253,13 +271,12 @@ func _animate(opening: bool) -> void:
 	var seconds: float = BwTheme.duration("open" if opening else "close")
 	# From its control: down from under it, up from above it.
 	var drop: float = 4.0 * (1.0 if _above else -1.0)
-	var resting: float = _panel.position.y
 	if opening:
 		_panel.modulate.a = 0.0
-		_panel.position.y = resting + drop
+		_drop = drop
 	_tween = BwTheme.tween(self)
 	BwTheme.eased(_tween, _panel, ^"modulate:a", 1.0 if opening else 0.0, seconds)
-	BwTheme.eased(_tween, _panel, ^"position:y", resting if opening else resting + drop, seconds)
+	BwTheme.eased(_tween, self, ^"_drop", 0.0 if opening else drop, seconds)
 	if not opening:
 		_tween.chain().tween_callback(queue_free)
 	_tween.custom_step(1.0 / 60.0 if seconds > 0.0 else 1.0)
