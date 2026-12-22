@@ -4,6 +4,8 @@
 ##   godot --path . --resolution 1280x800 --script src/dev/timelinemore_probe.gd
 ##   tools/probe.sh timelinemore_probe --pictures=DIR
 ##   tools/probe.sh timelinemore_phone_probe --pictures=DIR      a phone's, 390 x 844
+##   PROBE_SIZE=1440x900 tools/probe.sh timelinemore_probe --light --pictures=DIR
+##                                                   a desk's in the light theme
 ##
 ## The questions unit found the timeline's More and Find a step opening
 ## nothing in the new frame (studioshell, ngint). Here, as a person does it,
@@ -27,7 +29,8 @@
 ## - Phone (390, --phone): More tapped opens its sheet; Find… in it tapped
 ##   opens the find's sheet ready to type in; a part typed lists its steps; a
 ##   tap on one goes there; its × puts it away.
-## Pictures in --pictures=DIR (user://timelinemore unless named).
+## Pictures in --pictures=DIR (user://timelinemore unless named); --light
+## lays the app in the light theme first, the pictures named so.
 ## Exits non-zero when a check fails.
 extends SceneTree
 
@@ -41,6 +44,7 @@ var _steps: StepsBar
 var _store: ModelStore
 var _world: BrickWorld
 var _phone: bool = false
+var _light: bool = false
 var _pictures: String = "user://timelinemore"
 var _size: String = ""
 
@@ -70,6 +74,7 @@ func _run() -> void:
 		if argument.begins_with("--pictures="):
 			_pictures = argument.trim_prefix("--pictures=")
 	_phone = OS.get_cmdline_user_args().has("--phone") or _on_a_phone_wanted()
+	_light = OS.get_cmdline_user_args().has("--light")
 	create_timer(WATCHDOG).timeout.connect(func() -> void:
 		print("timelinemore_probe: FAILED, not finished in %d s" % int(WATCHDOG))
 		quit(1))
@@ -106,6 +111,8 @@ func _run() -> void:
 			ShellPrefs.interface_size(), true)
 	if _main.call("controls_layer") != &"full":
 		_main.call("use_controls", &"full")
+	if _light:
+		BwTheme.set_dark(self, false)
 	await _frames(40)
 	_store = _main.get("_store")
 	_store.keeps = false
@@ -113,9 +120,9 @@ func _run() -> void:
 	_world = _main.get("_world")
 	_steps = _main.get("_steps")
 	var window := Vector2i(DisplayServer.window_get_size())
-	_size = "%dx%d" % [window.x, window.y]
-	print("timelinemore_probe: a %s window, %s" % [_size, "laid out for a phone" if _phone
-		else "the desk's studio frame"])
+	_size = "%dx%d%s" % [window.x, window.y, "_light" if _light else ""]
+	print("timelinemore_probe: a %s window, %s, %s" % [_size, "laid out for a phone" if _phone
+		else "the desk's studio frame", "light" if not BwTheme.dark else "dark"])
 	await _open(MODEL, "House with Car")
 	_check("House with Car opened (%d parts)" % _world.brick_count(), _world.brick_count() > 20)
 	if _phone:
