@@ -1510,6 +1510,13 @@
       "area": "view"
     },
     {
+      "kind": "cli",
+      "label": "steps and the booklet pressed while a model's parts arrive",
+      "entry": "tools/web/stepsload_flow.mjs",
+      "reach": "node tools/web/stepsload_flow.mjs --url=http://127.0.0.1:PORT/index.html --out=DIR [--sizes=1440,390] [--rounds=5] [--what=steps,booklet]   (a local export behind serve.py --parts assets/generated/parts --delay 2500: each round a new signed-out visitor opens the Ice Cream Cart from a file and, its first parts standing and the rest on their way, presses Steps or the Booklet (a desk's tool bar; a phone's More); the timeline comes up counting all 36 parts, the working bar having said \"Waiting for N parts…\", the Booklet's panel beside it at a desk and More's Booklet rows on a phone)",
+      "area": "view"
+    },
+    {
       "kind": "ui",
       "label": "floor",
       "entry": "src/render/floor_layer.gd",

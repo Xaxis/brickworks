@@ -81,8 +81,9 @@ func mount(column: Control) -> void:
 		var steps: Node = app.get("_steps")
 		if steps == null:
 			return
+		# Opened, or the timeline already on its way waited for (Main._open_steps).
 		if not steps.visible:
-			await app.call("_toggle_steps")
+			await app.call("_open_steps")
 		steps.call("show_step", number, inside)
 
 
