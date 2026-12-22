@@ -148,7 +148,7 @@ func _build() -> void:
 
 	var lead := Label.new()
 	lead.text = ("A new element at any size, drawn as an LDraw part: it goes "
-		+ "in the parts bin under Custom, clutches like the real thing, and "
+		+ "in the parts browser under Custom, clutches like the real thing, and "
 		+ "travels inside any model you save with it.")
 	lead.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	lead.theme_type_variation = &"DialogBody"

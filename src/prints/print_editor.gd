@@ -317,7 +317,7 @@ func _build() -> void:
 	_other.placeholder_text = "or print on: 3068b…"
 	_other.custom_minimum_size = Vector2(150, 0)
 	_other.tooltip_text = ("Print on another part instead: a tile (3068b), a slope (3039), "
-		+ "any part by its number. It goes in the parts bin under My prints")
+		+ "any part by its number. It goes in the parts browser under My prints")
 	_other.text_submitted.connect(func(text: String) -> void: _print_on(text))
 	header.add_child(_other)
 	_button(header, "Print on it", func() -> void: _print_on(_other.text),

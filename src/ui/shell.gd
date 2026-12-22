@@ -1586,7 +1586,8 @@ func _define() -> void:
 	_add("focus_model", "Focus the model", CTRL | KEY_BACKSLASH, func() -> void: app.call("focus_model"),
 		folds, "Every panel folded to its rail, the model in the whole window; again to bring them back")
 	_ticked("focus_model", func() -> bool: return bool(folds.call()) and bool(app.call("focused")))
-	_add("panel_parts", "Parts bin", 0, func() -> void:
+	# The parts browser, as the docs and Claude's tools call it (polish7).
+	_add("panel_parts", "Parts browser", 0, func() -> void:
 		(app.get("_bin_dock") as SideDock).toggle())
 	_ticked("panel_parts", func() -> bool: return (app.get("_bin_dock") as SideDock).is_open())
 	_add("panel_assistant", "Assistant", 0, func() -> void:
