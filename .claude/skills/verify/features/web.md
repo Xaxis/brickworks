@@ -39,7 +39,19 @@ plan with Claude as the client.
   `site_check.mjs` HEADs `/e/<hash>/index.js` and `index.wasm` (200,
   immutable, `Content-Encoding: br`, the app's policy, COEP); the page's
   `<script src="/e/...">`; `python3 tools/minitest.py tests/test_place_build.py`
-  (5 passed). With
+  (5 passed). A release also carries the last `KEEP_BUILDS` (4) builds that
+  were live, as brotli (~21 MB each), so a studio open across it still finds
+  what it fetches after its start under its own `/b/<sha>/` (oldtabs,
+  2026-12-22: every earlier sha answered 404 and an open tab broke at its next
+  late pack). `tools/web/keep_builds.py` reads the live `/version.json`
+  (`commit`, and `kept`, the builds it carries), takes each from
+  `~/.cache/brickworks/builds` (every non-unit deploy leaves its own there) or
+  once from the live site, and writes `kept` into the new `/version.json`;
+  generic routes send `/b/<any>/` and `/e/<any>/` brotli. Never in `--unit`.
+  Proves it: the deploy log's "earlier builds kept for the tabs still running
+  them: SHA ..."; `curl -H 'Accept-Encoding: br' -I <deployment>/b/<earlier
+  sha>/index.fonts.bin` answers 200 br; `tests/test_keep_builds.py`. A tab
+  older than those meets its build gone: see `newer build banner`. With
   `--prod` it ends only once brickworks.diy/app names the new sha: the domain
   lagged `vercel promote` by up to a minute, twice, and checks run on "done"
   measured the previous build. It first runs `tools/storage_parts.py`, which
