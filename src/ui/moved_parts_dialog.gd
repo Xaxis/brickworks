@@ -56,19 +56,25 @@ func open(unasked: bool = false) -> void:
 	var column := VBoxContainer.new()
 	column.theme_type_variation = &"DialogColumn"
 	dialog.body().add_child(column)
+	_scroll = ScrollContainer.new()
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	column.add_child(_scroll)
+	# The note scrolls with the rows: over them, on a phone on its side at
+	# 150% (260 points of height) it took the rows' room (sheetsibs).
+	var held := VBoxContainer.new()
+	held.theme_type_variation = &"DialogColumn"
+	held.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_scroll.add_child(held)
 	_note = Label.new()
 	_note.theme_type_variation = &"DialogBody"
 	_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_note.custom_minimum_size.x = 120.0
-	column.add_child(_note)
-	_scroll = ScrollContainer.new()
-	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	column.add_child(_scroll)
+	held.add_child(_note)
 	_rows = VBoxContainer.new()
 	_rows.theme_type_variation = &"PopoverColumn"
 	_rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_scroll.add_child(_rows)
-	_rows.minimum_size_changed.connect(_fit_rows, CONNECT_DEFERRED)
+	held.add_child(_rows)
+	held.minimum_size_changed.connect(_fit_rows, CONNECT_DEFERRED)
 	fill()
 	if _checks.is_empty() and _searches.is_empty():
 		dialog.free()
@@ -105,12 +111,19 @@ func face() -> Control:
 ## larger words would leave a few rows in a slot sized for the desktop's.
 ## The window's height in the dialog's own units (BwDialog.room_of): in the
 ## window's, a phone's sheet drawn by the point was offered 1.9 times its
-## room.
+## room. Never more than the dialog's title and answers leave it in the
+## window (BwDialog._fit_height keeps 32 clear): a phone on its side at 150%
+## has 260 points of height.
 func _fit_rows() -> void:
-	if _scroll == null or not is_instance_valid(_scroll):
+	if _scroll == null or not is_instance_valid(_scroll) or _scroll.get_child_count() == 0:
 		return
 	var window: float = BwDialog.room_of(self).y if is_inside_tree() else 900.0
-	var tall: float = clampf(_rows.get_combined_minimum_size().y, 60.0, window * 0.45)
+	var most: float = window * 0.45
+	var panel: Control = face()
+	if panel != null and panel.is_inside_tree():
+		most = minf(most, window - 32.0 - (panel.get_combined_minimum_size().y - _scroll.custom_minimum_size.y))
+	var natural: float = (_scroll.get_child(0) as Control).get_combined_minimum_size().y
+	var tall: float = clampf(natural, minf(60.0, most), maxf(most, 0.0))
 	if not is_equal_approx(_scroll.custom_minimum_size.y, tall):
 		_scroll.custom_minimum_size.y = tall
 
