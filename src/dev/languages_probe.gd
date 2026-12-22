@@ -500,6 +500,9 @@ func _gather() -> void:
 	await _frames(4)
 
 	var first: FirstBuild = _shell.first_build
+	# The name a person gave their plot, which its card says as it is
+	# ("… in the village, by Alexandra Wolkenstein.").
+	_names["Alexandra Wolkenstein"] = true
 	for card: Array in first.cards():
 		_add("first build and tour", str(card[0]), first)
 		_add("first build and tour", str(card[1]), first)
@@ -1502,7 +1505,10 @@ func _german_tooltips() -> void:
 			continue
 		await _frames(4)
 		shown += 1
-		var rect := Rect2(Vector2(tip.position), Vector2(tip.size))
+		# Its face, the panel it draws, as Tooltips places it (ce9579dc9): its
+		# window reaches past that by its shadow's room, past the window's edge
+		# beside a tool at the left, and failed this on every run (langsweep).
+		var rect: Rect2 = BwMenu.face_of(tip)
 		worst = maxf(worst, rect.size.x)
 		if rect.size.x > Tooltips.WIDEST + 40.0 or not room.grow(1.0).encloses(rect):
 			wrong.append("%s [%d, %d, %d, %d]" % [tool.name, rect.position.x, rect.position.y,
