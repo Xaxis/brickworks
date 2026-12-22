@@ -3295,6 +3295,8 @@ class Grid extends Control:
 	var _fling: float = 0.0
 	var _finger_last: Vector2 = Vector2.INF
 	var _finger_at: int = 0
+	## Where a finger came down on a tile's "+N" ([method _on_badge_input]).
+	var _badge_from: Vector2 = Vector2.INF
 
 	func _init() -> void:
 		clip_contents = true
@@ -3381,6 +3383,7 @@ class Grid extends Control:
 			# (phone_flow: "its +N a fingertip").
 			made.finger_badge = dock.by_finger
 			made.gui_input.connect(_on_cell_input.bind(made))
+			made.badge.gui_input.connect(_on_badge_input.bind(made))
 			made.badge.pressed.connect(func() -> void:
 				if made.info != null:
 					dock.toggle_versions(made.info.id))
@@ -3569,6 +3572,35 @@ class Grid extends Control:
 		_finger_at = now
 		_fling = lerpf(_fling, moved / dt, 0.5)
 		scroll_by(moved)
+
+	## A finger's drag begun on a tile's "+N" moves the tiles, as one begun on
+	## the tile does, and lets go of the "+N"'s press, so its lift shows no
+	## versions. The "+N" is a button of its own over the tile: it took the
+	## finger's press, the tile never heard the drag, and the parts stood still
+	## under a finger that went 52 points (field_drag at 844 x 390, stickerai;
+	## uifix had mended it in the old bin, b5b61a887). Its tap stays its own.
+	func _on_badge_input(event: InputEvent, one: Cell) -> void:
+		if not dock.by_finger:
+			return
+		var press := event as InputEventMouseButton
+		if press != null and press.button_index == MOUSE_BUTTON_LEFT:
+			if press.pressed:
+				_badge_from = press.global_position
+				scrolled_by_finger = false
+			else:
+				_badge_from = Vector2.INF
+				if scrolled_by_finger:
+					scrolled_by_finger = false
+					let_go_finger()
+			return
+		var motion := event as InputEventMouseMotion
+		if motion == null or _badge_from == Vector2.INF \
+				or (motion.button_mask & MOUSE_BUTTON_MASK_LEFT) == 0:
+			return
+		var was: bool = scrolled_by_finger
+		finger_scroll(motion, _badge_from)
+		if scrolled_by_finger and not was:
+			one.badge.notification(NOTIFICATION_SCROLL_BEGIN)
 
 	func let_go_finger() -> void:
 		_finger_last = Vector2.INF
