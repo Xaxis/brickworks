@@ -410,15 +410,21 @@ func _scratch_builder() -> void:
 	await _frames(30)
 	await _step("p16_01_empty", "an empty baseplate")
 	await _phone_parts("brick 2 x 4", "p16_02_parts", "Parts, searched: brick 2 x 4")
-	await _take_first_tile("p16_03_in_hand", "the first tile tapped")
+	await _take_found("p16_03_in_hand", "the first tile tapped")
 	await _put_down(Vector3(0, 0, 0), "p16_04_put_down", "tapped on the baseplate")
-	var placed: int = _world.bricks().size()
+	# The parts put down, the baseplate not among them: counted with it, the
+	# baseplate alone passed as "1 parts" while no part was ever in hand.
+	var placed: int = _world.bricks().filter(func(one: BrickWorld.Brick) -> bool:
+		return not _store.scenery.has(one.id)).size()
 	_check15("a part put down by tapping (%d parts)" % placed, placed >= 1)
-	# What is in hand let go (Select, as the row's hint says), then the part
-	# tapped to select it, as a phone selects.
+	# What is in hand put back (Delete, as the line over the model says: "Tap
+	# to put Brick 2×4 down · Delete puts it back"; the row has no Select),
+	# then the part tapped to select it, as a phone selects. Pressed for a
+	# Select the row no longer has, the part stayed in hand, the tap put a
+	# second one on the first, and nothing was selected to turn or paint.
 	var verbs: EditVerbs = _main.get("_verbs")
 	if _builder.is_carrying() or verbs.shows_ghost():
-		await _tool("select")
+		await _tool("delete")
 		await _frames(10)
 	var brick: BrickWorld.Brick = _newest_brick()
 	if brick != null:
@@ -492,16 +498,42 @@ func _tool(what: String) -> void:
 		await _frames(30)
 
 
-## The phone's Parts, searched: the row's Parts tapped, the words typed.
+## The phone's Parts, searched: the row's Parts tapped, the words typed in
+## the parts browser its sheet holds (PhoneShell.browser). The old bin, out
+## of sight since the parts browser took its place (partsdock), was searched
+## here: no tile of it was in sight to tap, and nothing came into the hand.
 func _phone_parts(words: String, shot: String, what: String) -> void:
 	if _phone_sheet() != "Parts":
 		await _tool("parts")
-	var search: LineEdit = _bin.get("_search")
-	search.grab_focus()
-	search.text = words
-	search.text_changed.emit(words)
-	await create_timer(0.6).timeout
+	var browser: Control = _browser()
+	if browser != null:
+		browser.call("search_for", words)
+		for _n: int in 150:
+			if str(browser.get("answered_for")) == words \
+					and not (browser.call("first_found") as PackedStringArray).is_empty():
+				break
+			await _frames(2)
 	await _frames(20)
+	print("UX15 found first: %s" % (", ".join(browser.call("first_found", 3) as PackedStringArray)
+		if browser != null else "no parts browser"))
+	await _step(shot, what)
+
+
+func _browser() -> Control:
+	return _phone.get("browser") as Control if _phone != null else null
+
+
+## The first tile the parts browser found, tapped where it is drawn.
+func _take_found(shot: String, what: String) -> void:
+	var browser: Control = _browser()
+	var tile: Control = (browser.call("grid") as Control).call("cell_at", 0) if browser != null else null
+	if tile != null:
+		await _tap(_centre(tile))
+		await _frames(10)
+	# In hand as a phone holds it: to be put down where a finger taps.
+	var verbs: EditVerbs = _main.get("_verbs")
+	_check15("the first tile tapped takes its part in hand (%s)" % _builder.held_part,
+		_builder.is_carrying() or verbs.shows_ghost())
 	await _step(shot, what)
 
 
