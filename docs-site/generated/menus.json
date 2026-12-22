@@ -968,7 +968,7 @@
 						},
 						{
 							"name": "panel_parts",
-							"words": "Parts bin",
+							"words": "Parts browser",
 							"key": "",
 							"tip": ""
 						},
@@ -2358,6 +2358,7 @@
 		"challenge_enter": "",
 		"clear": "",
 		"account": "",
+		"notices": "",
 		"quit": "Ctrl-Q",
 		"close_tab": "Ctrl-W",
 		"new_tab": "Ctrl-T",

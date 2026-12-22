@@ -317,26 +317,15 @@ func _frame_states() -> void:
 	if left != null and not _phone:
 		_main.call("_rail_chosen", "parts", "left")
 		await _settle()
+		# Out as its rail brings it, in every language's walk: the walk put
+		# away a column a command brought out by hiding it, and from the second
+		# walk on no desk picture had the parts panel, nor were its words read
+		# (polish7).
+		var shown: bool = (left as Control).is_visible_in_tree()
+		_failed += 0 if shown else 1
+		print("  %s  the left panel's Parts in sight in %s, as its rail brings it out" % [
+			"ok  " if shown else "FAIL", Language.current()])
 		await _picture("frame", "left_parts", "The left panel's Parts", null)
-		# After a walk the left column stays put away at 1280 (not chased
-		# here): its words read as it would draw them, shown or not, so a
-		# language chosen live is held to them too.
-		var dock: Node = _main.call("parts_dock")
-		if not (left as Control).is_visible_in_tree() and dock != null and not _making:
-			print("  --   the left panel is put away: its Parts read as it would draw them")
-			_read_hidden(dock, "frame parts (put away)")
-
-
-## Every word under [param node], shown or not, held to the language before
-## ([member _left_of]): for the left panel's Parts while the column is put
-## away. Not read for the English verdict, which is of words drawn: a chip
-## put away under More holds its words said as it was made ("Brick  1,449").
-func _read_hidden(node: Node, where: String) -> void:
-	if _left_of.is_empty():
-		return
-	for found: Node in [node] + node.find_children("*", "", true, false):
-		if not found is Window:
-			_check_left_of(found, where)
 
 
 # -- signed in, Claude connected, the tab listening, notices ------------------------
@@ -464,19 +453,33 @@ func _notices() -> void:
 		bar.show_feed_count(3)
 	await _settle()
 	var bell: Control = _bar.get("bell") if _bar != null else null
+	var phone: Node = _main.get("_phone")
 	_tried += 1
-	if bell != null and bell.is_visible_in_tree() and not Notices.items().is_empty():
+	var listed: int = Notices.items().size()
+	if listed > 0 and bell != null and bell.is_visible_in_tree():
 		Notices.open_list(bell)
+	elif listed > 0 and phone != null:
+		# A phone's top bar has no bell: Menu, then its row Notices, as a
+		# finger opens them (polish7: no walk read a phone's list).
+		await _tap(phone.get("_mark") as Control)
 		await _settle()
+		var menu: PopupMenu = (_bar as ModelBar).mark.get_popup()
+		var id: int = (_shell.get("_ids") as Array).find("notices")
+		var row: int = menu.get_item_index(id) if id >= 0 and menu.visible else -1
+		_failed += 0 if row >= 0 else 1
+		print("  %s  a phone's Menu has Notices (%d notices)" % ["ok  " if row >= 0 else "FAIL", listed])
+		if row >= 0:
+			menu.id_pressed.emit(id)
+			menu.hide()
+	await _settle()
+	var shown: BwPopover = BwPopover.current()
+	if shown != null and shown.visible:
 		_opened += 1
-		await _picture("states", "notices", "The bell's list, %d notices" % Notices.items().size(),
-			BwPopover.current())
-		var popover: BwPopover = BwPopover.current()
-		if popover != null:
-			popover.close()
+		await _picture("states", "notices", "The bell's list, %d notices" % listed, shown)
+		shown.close()
 	else:
-		# A phone's bell is in its top bar's menu: the list read as it is.
-		print("  --   notices: the bell not in sight (%d notices)" % Notices.items().size())
+		_failed += 1
+		print("  FAIL notices: the list of %d notices not opened" % listed)
 	for item: Dictionary in Notices.items():
 		Notices.drop(str(item["id"]))
 	if bar != null:

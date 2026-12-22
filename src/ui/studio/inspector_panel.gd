@@ -125,7 +125,10 @@ func _ready() -> void:
 	var title := Label.new()
 	title.name = "Title"
 	title.theme_type_variation = &"PanelTitle"
-	title.text = tr("Inspector")
+	# In English, drawn in the language, as the Model head (reds5): its tabs
+	# and their tips said once here stayed German after French was chosen
+	# (polish7, english_left's walk once the left column came back).
+	title.text = "Inspector"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	head_row.add_child(title)
@@ -142,10 +145,10 @@ func _ready() -> void:
 		var tab := Button.new()
 		tab.name = "panel_tab_" + page.to_lower()
 		StudioLook.dress(tab, &"PanelTab")
-		tab.text = tr(page)
+		tab.text = page
 		tab.toggle_mode = true
-		tab.tooltip_text = tr("What is selected, or the model's facts") if page == "Inspector" \
-			else tr("Who is building with you, and the chat")
+		tab.tooltip_text = "What is selected, or the model's facts" if page == "Inspector" \
+			else "Who is building with you, and the chat"
 		FocusGuard.by_keyboard(tab)
 		tab.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		tab.pressed.connect(func() -> void:
@@ -213,7 +216,7 @@ func _ready() -> void:
 	body.add_child(_picked)
 	var picked_label := Label.new()
 	picked_label.theme_type_variation = &"PanelNote"
-	picked_label.text = tr("Size")
+	picked_label.text = "Size"
 	_picked.add_child(picked_label)
 	_picked_size = Label.new()
 	_picked_size.name = "selection_size"
@@ -301,7 +304,7 @@ func _ready() -> void:
 	for fact: String in ["Parts", "Size", "Weight", "Stands"]:
 		var label := Label.new()
 		label.theme_type_variation = &"PanelNote"
-		label.text = tr(fact)
+		label.text = fact
 		_facts.add_child(label)
 		var value := Label.new()
 		value.name = "fact_" + fact.to_lower()
@@ -318,7 +321,7 @@ func _ready() -> void:
 	# inspector's row having no place here (stale3, library_flow).
 	var credit_label := Label.new()
 	credit_label.theme_type_variation = &"PanelNote"
-	credit_label.text = tr("Credit")
+	credit_label.text = "Credit"
 	credit_label.visible = false
 	_facts.add_child(credit_label)
 	_credit = VBoxContainer.new()

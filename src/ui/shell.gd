@@ -1188,6 +1188,11 @@ func _define() -> void:
 		"Empty the baseplate. Asks first: it cannot be undone")
 	_add("account", "Account…", 0, func() -> void: bar.account_wanted.emit(),
 		Callable(), "Who is signed in, and Sign out")
+	# The bell's list by its name. A phone's top bar has no bell, so a save
+	# failing or a model renamed elsewhere was said nowhere a phone could read
+	# it: Menu holds it there (app_rows), the list opening under Menu
+	# (ModelBar.notices_under; polish7). A press, as the bell's own is.
+	_add("notices", "Notices", 0, bar.open_notices)
 	# What is being typed kept first: the working model written as the app
 	# goes has it (ModelBar.end_typing).
 	_add("quit", "Quit", CTRL | KEY_Q, func() -> void:
@@ -1586,7 +1591,8 @@ func _define() -> void:
 	_add("focus_model", "Focus the model", CTRL | KEY_BACKSLASH, func() -> void: app.call("focus_model"),
 		folds, "Every panel folded to its rail, the model in the whole window; again to bring them back")
 	_ticked("focus_model", func() -> bool: return bool(folds.call()) and bool(app.call("focused")))
-	_add("panel_parts", "Parts bin", 0, func() -> void:
+	# The parts browser, as the docs and Claude's tools call it (polish7).
+	_add("panel_parts", "Parts browser", 0, func() -> void:
 		(app.get("_bin_dock") as SideDock).toggle())
 	_ticked("panel_parts", func() -> bool: return (app.get("_bin_dock") as SideDock).is_open())
 	_add("panel_assistant", "Assistant", 0, func() -> void:
@@ -2387,8 +2393,10 @@ func app_rows() -> Array:
 	var out: Array = APP_MENU.duplicate()
 	out.insert(out.find("feedback") + 1, "settings")
 	# Save first (the lead, 12-06): a phone's bar has no tab with the unsaved
-	# dot that is the desk's Save, and More's Save was two taps down.
+	# dot that is the desk's Save, and More's Save was two taps down. Then
+	# the bell's list, which its bar has no bell for (polish7).
 	out.insert(0, "-")
+	out.insert(0, "notices")
 	out.insert(0, "save")
 	return out
 

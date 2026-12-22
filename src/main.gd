@@ -10720,7 +10720,7 @@ func _build_ui() -> void:
 	_bin_dock.title = "Parts"
 	_bin_dock.icon = "parts"
 	_bin_dock.holds = "the model tree, the properties and the colours" if _phone != null \
-		else "the parts bin and the colours"
+		else "the parts browser and the colours"
 	# On a desktop's width the studio's frame holds the parts browser
 	# (PartsDock, partsdock) in the left column, in the parts slot; the bin's
 	# column stays made under it, out of sight, for what still reads the bin.
@@ -12336,7 +12336,7 @@ func _make_elements() -> void:
 			_parts_dock.call("show_made", part_id)
 		_on_part_chosen(part_id)
 		var info: PartLibrary.PartInfo = _library.parts.get(part_id)
-		_bar.say("Made %s — it is in the parts bin under Custom" % (
+		_bar.say("Made %s — it is in the parts browser under Custom" % (
 			PartWords.english(info.name) if info != null else part_id)))
 
 

@@ -165,9 +165,9 @@ func _on_made(ids: Array, slot: String) -> void:
 		_face = null
 		sheet.refresh()
 	elif _replacing != 0 and _in_place(id):
-		said.emit("Printed it where it stands: %s, in the parts bin under My prints too" % id)
+		said.emit("Printed it where it stands: %s, in the parts browser under My prints too" % id)
 	else:
-		said.emit("Made %s: it is in the parts bin under %s" % [id,
+		said.emit("Made %s: it is in the parts browser under %s" % [id,
 			library.parts[id].category if library.parts.has(id) else "My prints"])
 	made.emit(id)
 

@@ -1139,8 +1139,8 @@ func _on_made(ids: Array, slot: String) -> void:
 	if ids.is_empty():
 		return
 	if slot.is_empty():
-		# Not for the figure: a tile or a slope, in the parts bin.
-		_summary.text = "Made %s: it is in the parts bin under Custom." % ", ".join(ids)
+		# Not for the figure: a tile or a slope, in the parts browser.
+		_summary.text = "Made %s: it is in the parts browser under Custom." % ", ".join(ids)
 		return
 	var chosen: String = str(ids[0])
 	for id: Variant in ids:
