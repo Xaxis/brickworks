@@ -4320,7 +4320,16 @@ async function rankedRows(query) {
   }
 }
 
+/// The gallery's shelves, their reads in one round trip (supabase/page_shelves.sql,
+/// pagecost): 13 requests to PostgREST a draw, one of them challenge_settle_due's
+/// write, which the function makes first. Before the file, as before. A signed-in
+/// visitor's own shelf and blocks are asked besides it.
 async function shelves(request, response, origin) {
+  const reads = await drawReads("page_shelves", { p_tests: testsAsked(request.query || {}) });
+  return withReads(reads, () => shelvesDrawn(request, response, origin));
+}
+
+async function shelvesDrawn(request, response, origin) {
   const tests = testsAsked(request.query || {});
   const mine = await whoseOwn(request, origin);
   const notYet = (trouble) => (/: 404$/.test(String(trouble?.message || "")) ? null : Promise.reject(trouble));
