@@ -183,7 +183,7 @@ const SIDE_PHONE := 344.0
 ## tiles or of parts. With the rail in two columns at 130% and 150%, the
 ## room the model's least left was a sliver: More 77 points wide on an 844 x
 ## 390 phone in German, its tiles 20 points across and "Speichern" broken
-## "Spe|ich" (railsave, 12-22; 41 points at 667 x 375).
+## inside the word (railsave, 12-22; 41 points at 667 x 375).
 const SIDE_LEAST := 240.0
 ## A rail button on a phone on its side, across: its picture and its word.
 const RAIL_TOOL := 60.0
