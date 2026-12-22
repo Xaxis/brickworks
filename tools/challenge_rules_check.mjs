@@ -5,9 +5,9 @@
 // (src/net/challenge_rules.gd), and its tick must be the site's answer.
 //
 //   set -a; . ./.env; set +a
-//   PG_MODULE=/tmp/pg/node_modules/pg/lib/index.js node tools/challenge_rules_check.mjs --out=DIR
+//   node tools/challenge_rules_check.mjs --out=DIR        (node's pg where tools/pgwhere.mjs finds it)
 //   tools/probe.sh challenge_rules_probe --fixtures=DIR
-//   PG_MODULE=... node tools/challenge_rules_check.mjs --out=DIR --studio=DIR/studio
+//   node tools/challenge_rules_check.mjs --out=DIR --studio=DIR/studio
 //
 // With --studio, the probe's own: each model's text as the studio would
 // publish it and the Tested finding sent with it (DIR/studio/written/,
@@ -50,6 +50,7 @@ import { readFileSync } from "node:fs";
 import { checkModel } from "../api/share.js";
 import { keyed, ownedFacts } from "../api/_owned.js";
 import { checkTested } from "../api/_tested.js";
+import { importPg } from "./pgwhere.mjs";
 
 const out = (process.argv.find((a) => a.startsWith("--out=")) || "").slice(6);
 const studioAt = (process.argv.find((a) => a.startsWith("--studio=")) || "").slice(9);
@@ -59,14 +60,15 @@ if (!out) {
 }
 const SUPABASE = String(process.env.SUPABASE_URL || "").replace(/\/+$/, "");
 const SECRET = process.env.SUPABASE_SECRET_KEY || "";
-if (!SUPABASE || !SECRET || !process.env.PG_MODULE) {
-  console.error("challenge_rules_check: needs SUPABASE_URL, SUPABASE_SECRET_KEY and PG_MODULE");
+if (!SUPABASE || !SECRET) {
+  console.error("challenge_rules_check: needs SUPABASE_URL and SUPABASE_SECRET_KEY");
   process.exit(2);
 }
+const pg = await importPg("challenge_rules_check");
+if (!pg) process.exit(2);
 const MODELS = 30;
 mkdirSync(join(out, "models"), { recursive: true });
 
-const pg = (await import(process.env.PG_MODULE)).default;
 const client = new pg.Client({ host: process.env.SUPABASE_POOLER || "aws-0-us-east-1.pooler.supabase.com", port: 5432,
   user: `postgres.${process.env.SUPABASE_PROJECT_REF}`, password: process.env.SUPABASE_DB_PASSWORD, database: "postgres",
   ssl: { rejectUnauthorized: false } });

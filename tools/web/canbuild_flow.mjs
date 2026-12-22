@@ -4,13 +4,13 @@
 // away, Missing N parts on its page, and the gallery's I can build now.
 //
 //   node --env-file=.env tools/web/relay_server.mjs 15761 --live-db &
-//   PG_MODULE=/tmp/pg/node_modules/pg/lib/index.js \
-//     node --env-file=.env tools/web/canbuild_flow.mjs --url=http://127.0.0.1:15761 --out=DIR
+//   node --env-file=.env tools/web/canbuild_flow.mjs --url=http://127.0.0.1:15761 --out=DIR
 //
 // supabase/canbuild.sql is applied (owned_shares_of in the project, 12-22),
-// so a local relay needs no hold (above, the flow with PG_MODULE for its
-// raw rows), or a preview (tools/release/preview_checks.sh's canbuild). --hold=owned_shares (tools/web/canbuild_stand_in.mjs) is for a
-// tree whose canbuild.sql changes, and its relay needs PG_MODULE too.
+// so a local relay needs no hold (above, the flow reading its raw rows with
+// node's pg, where tools/pgwhere.mjs finds it), or a preview
+// (tools/release/preview_checks.sh's canbuild). --hold=owned_shares (tools/web/canbuild_stand_in.mjs) is for a
+// tree whose canbuild.sql changes, and its relay needs pg too.
 // Never against brickworks.diy.
 //
 //   1. A throwaway account owns three sets of the gallery's own LDraw models
@@ -33,10 +33,11 @@
 // Pictures in --out. The account is deleted at the end with its collection.
 import { launch } from "./browser.mjs";
 import { deleteAccounts, mintSession, STORAGE_KEY } from "./session.mjs";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { importPg } from "../pgwhere.mjs";
 import { builtCount, ownedKey, shardOf } from "../../api/_owned.js";
 import { ownedLine } from "../../web/card.js";
 
@@ -118,12 +119,12 @@ async function everyPage(listed, token, bound = 10) {
 }
 
 // The raw rows, read only, through the database's own connection.
-const pgModule = process.env.PG_MODULE || "/tmp/pg/node_modules/pg/lib/index.js";
-if (!existsSync(pgModule) || !process.env.SUPABASE_DB_PASSWORD) {
-  console.log("canbuild_flow: needs pg (PG_MODULE, npm install --prefix /tmp/pg pg@8) and .env's SUPABASE_DB_PASSWORD");
+if (!process.env.SUPABASE_DB_PASSWORD) {
+  console.log("canbuild_flow: needs .env's SUPABASE_DB_PASSWORD");
   process.exit(2);
 }
-const pg = (await import(pgModule)).default;
+const pg = await importPg("canbuild_flow");
+if (!pg) process.exit(2);
 const client = new pg.Client({ host: process.env.SUPABASE_POOLER || "aws-0-us-east-1.pooler.supabase.com", port: 5432,
   user: `postgres.${process.env.SUPABASE_PROJECT_REF}`, password: process.env.SUPABASE_DB_PASSWORD, database: "postgres",
   ssl: { rejectUnauthorized: false } });

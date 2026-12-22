@@ -3,7 +3,7 @@
 //
 //   set -a; . ./.env; set +a
 //   BW_BYPASS=$VERCEL_BYPASS node tools/web/guestkeep_flow.mjs --url=<a preview> --out=DIR [--id=<model id>]
-//   PG_MODULE=/tmp/pg/node_modules/pg/lib/index.js ... also counts by read-only SQL
+//   with node's pg where tools/pgwhere.mjs finds it, it also counts by read-only SQL
 //
 // The studio opens for everyone (trystudio, 2026-12-09): a stranger builds
 // signed out and their models are saved on the device, and an account is
@@ -22,7 +22,7 @@
 //   3. The copy goes up to the account (CloudModels' first look after the
 //      sign-in): the app says the account has it, GET /api/models lists
 //      it, and the account's rows rise by one, to exactly the copy
-//      (read-only SQL too, with PG_MODULE; for this account alone).
+//      (read-only SQL too, where pg is; for this account alone).
 //      File › Open still lists it.
 //   4. Browser H, nothing stored, signed in as the same account: the copy
 //      comes to it from the account, and File › Open lists it.
@@ -33,6 +33,7 @@ import { clickStill, framesDrawn, launch } from "./browser.mjs";
 import { canSignIn, deleteAccount, mintCode, mintSession, signInContext } from "./session.mjs";
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { pgModule } from "../pgwhere.mjs";
 
 const args = Object.fromEntries(process.argv.slice(2).map((a) => {
   const [k, ...rest] = a.replace(/^--/, "").split("=");
@@ -109,8 +110,8 @@ async function listed() {
 // The account's models counted by SQL in a read-only transaction, where the
 // pg module is at hand: a count for this account only, nothing else read.
 async function sqlCount() {
-  if (!process.env.PG_MODULE || !process.env.SUPABASE_DB_PASSWORD) return null;
-  const pg = (await import(process.env.PG_MODULE)).default;
+  if (!pgModule() || !process.env.SUPABASE_DB_PASSWORD) return null;
+  const pg = (await import(pgModule())).default;
   const client = new pg.Client({
     host: process.env.SUPABASE_POOLER || "aws-0-us-east-1.pooler.supabase.com", port: 5432,
     user: `postgres.${process.env.SUPABASE_PROJECT_REF}`, password: process.env.SUPABASE_DB_PASSWORD,

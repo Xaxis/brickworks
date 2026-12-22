@@ -1,9 +1,9 @@
 // Apply one supabase/*.sql file to the live project, as a migration, and
 // say exactly what is there afterwards.
 //
-//   npm install --prefix /tmp/pg pg@8          once; pg is not a dependency here
+//   node's pg where tools/pgwhere.mjs finds it (it says how to install it when it is not)
 //   set -a; . ./.env; set +a
-//   PG_MODULE=/tmp/pg/node_modules/pg/lib/index.js node tools/apply_sql.mjs supabase/collection.sql
+//   node tools/apply_sql.mjs supabase/collection.sql
 //   ... --look                                  read only: what exists, change nothing
 //   ... --dry [--try=FILE]                      the file run in a transaction that is
 //                                               rolled back: what it would make, and FILE's
@@ -40,6 +40,7 @@
 
 import { readFileSync } from "node:fs";
 import { basename } from "node:path";
+import { importPg } from "./pgwhere.mjs";
 
 const file = process.argv.find((a) => !a.startsWith("--") && a.endsWith(".sql"));
 const lookOnly = process.argv.includes("--look");
@@ -63,7 +64,8 @@ if (!ref || !password) {
   console.error("apply_sql: no SUPABASE_PROJECT_REF / SUPABASE_DB_PASSWORD — source .env");
   process.exit(2);
 }
-const pg = (await import(process.env.PG_MODULE || "pg")).default;
+const pg = await importPg("apply_sql");
+if (!pg) process.exit(2);
 const client = new pg.Client({
   host: process.env.SUPABASE_POOLER || "aws-0-us-east-1.pooler.supabase.com",
   port: 5432,

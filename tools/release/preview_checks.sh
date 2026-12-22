@@ -287,7 +287,9 @@ declare -A CMD=(
   # list less the raw rows, its BrickLink XML and Pick a Brick list read
   # back; You own on a set's page and its attacks (100, -1, x, two tabs,
   # taken out elsewhere, signed out); 1280 and 390 in both themes, no API
-  # ask a card. Deleted after with everything of theirs.
+  # ask a card. Deleted after with everything of theirs. Both read the raw
+  # rows with node's pg where tools/pgwhere.mjs finds it, as the tests do,
+  # and say so when it is not there (rel-m525's looked only in /tmp/pg).
   [ownedparts]="tools/web/ownedparts_flow.mjs --url=$P --out=$S/${TAG}_ownedparts"
   # "You have 87%" on every model (canbuild): a throwaway collector of three
   # sets, op=owned and I can build now against a count from the raw rows
