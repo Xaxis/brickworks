@@ -3866,10 +3866,12 @@ func _prune() -> void:
 		_pick(ids)
 
 
-## Turn: the brick chosen a quarter about up, where it stands. Where there
-## is no room to turn, what is in the way is lit and it stays as it was (the
-## studio's turn takes it into hand instead, and a newcomer's next colour
-## then painted nothing: appwalk's proposal 2).
+## Turn: the brick chosen a quarter about up, where it stands, or slid a
+## stud or so along its turned length where its neighbours leave it no room
+## to turn in place (Builder.turn_selection_fitting). Where there is no room
+## at all, what is in the way is lit and it stays as it was (the studio's
+## turn takes it into hand instead, and a newcomer's next colour then painted
+## nothing: appwalk's proposal 2).
 func turn_selected() -> int:
 	var builder: Builder = DocumentManager.active_doc(app).builder
 	var verbs: EditVerbs = app.get("_verbs")
@@ -3877,7 +3879,7 @@ func turn_selected() -> int:
 	if builder == null or ids.is_empty() or builder.is_carrying():
 		return 0
 	_pick(ids)
-	var turned: int = builder.turn_selection_by(90.0)
+	var turned: int = builder.turn_selection_fitting(1)
 	if turned == 0:
 		verbs.call("_flash", builder.refused_by)
 		_say_why(atr("No room to turn it there"))

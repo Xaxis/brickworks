@@ -179,6 +179,12 @@ const SIDE := 400.0
 ## 200 points of tabs, search, chips and count (uxaudit5 item 5); the model
 ## beside it has the room the fourth column took.
 const SIDE_PHONE := 344.0
+## The least a phone's panel on its side is, across: two columns of More's
+## tiles or of parts. With the rail in two columns at 130% and 150%, the
+## room the model's least left was a sliver: More 77 points wide on an 844 x
+## 390 phone in German, its tiles 20 points across and "Speichern" broken
+## inside the word (railsave, 12-22; 41 points at 667 x 375).
+const SIDE_LEAST := 240.0
 ## A rail button on a phone on its side, across: its picture and its word.
 const RAIL_TOOL := 60.0
 ## A rail button's height, at most: the foot row's own, its picture over
@@ -506,7 +512,13 @@ func _build() -> void:
 	_dirty.name = "phone_unsaved"
 	_dirty.texture = StudioLook.theme().get_icon(&"dot", &"BwIcons")
 	_dirty.self_modulate = BwTokens.colour("accent", BwTheme.dark)
-	_dirty.custom_minimum_size = Vector2(p(12), p(12))
+	# Its slot is Save's fingertip square less the gaps either side, the dot
+	# drawn 12 points in its middle: Save then reaches the name's end and the
+	# chevron's start and lies over neither. In a 12-point slot it covered the
+	# name's last 16 points, so a tap at the name's end saved, and the chevron
+	# lay over its right side (devicewalk on an iPad side by side, padfix).
+	var row_gap: int = top_row.get_theme_constant("separation")
+	_dirty.custom_minimum_size = Vector2(maxf(p(12), p(Phone.TARGET) - 2.0 * row_gap), p(12))
 	_dirty.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_dirty.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_dirty.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -1535,12 +1547,14 @@ static func tile_picture(picture: String) -> Texture2D:
 ## A sheet's width beside the model, in the window's units: a tablet's
 ## [constant SIDE]; a phone on its side's three columns of parts
 ## ([constant SIDE_PHONE]), less where that would leave the model under
-## [constant MODEL_LEAST] beside it and the rail.
+## [constant MODEL_LEAST] beside it and the rail, and never under
+## [constant SIDE_LEAST]: the model gives way to the sheet asked for.
 func side_across() -> float:
 	if not side:
 		return p(SIDE)
 	var room: Vector2 = get_viewport().get_visible_rect().size
-	return minf(p(SIDE_PHONE), room.x - rail_width() - p(MODEL_LEAST))
+	var beside: float = room.x - rail_width()
+	return minf(minf(p(SIDE_PHONE), beside), maxf(p(SIDE_LEAST), beside - p(MODEL_LEAST)))
 
 
 ## The app's own menu, dropped under the mark: the desktop's, so its rows,
@@ -2944,7 +2958,8 @@ func _open_feature(key: String) -> void:
 ## How many tiles across More's grid has: as many of [constant TILE_ACROSS]
 ## as its width holds, three at the least (an upright phone), five at most;
 ## and two where three would cut a tile's word inside it, [param widest]
-## being its tiles' widest word in the window's units. A tile's words wrap
+## being its tiles' widest word in the points the sheet's face is laid out
+## in. A tile's words wrap
 ## at their spaces and a word wider than the tile was broken: "Speicher|n",
 ## "Bauanlei|tung", "Instruccio|nes" at 150% on a 390 phone, 260 points
 ## (wide150, reds5).
@@ -2954,9 +2969,13 @@ func _more_columns(widest: float = 0.0) -> int:
 	# Inside the sheet's face and the column's margins, in points.
 	var inside: float = across / p(1.0) - 32.0
 	var columns: int = clampi(floori((inside + TILE_GAP) / (TILE_ACROSS + TILE_GAP)), 3, 5)
-	# A tile's words in units: the grid inside the margins and the list's
+	# A tile's words in points, as the face lays them out (LaidOut.ACROSS) and
+	# [param widest] is measured: the grid inside the margins and the list's
 	# scroll bar, less the gaps, each tile less its words' inset (add_tile).
-	var grid_wide: float = across - p(32.0) - _more.scroll_bar_wide()
+	# Reckoned in units, the room was 1.23 times what the words had at 150% on
+	# a phone on its side, and three tiles across broke "Setting|s" and
+	# "Accoun|t" by a point (railsave).
+	var grid_wide: float = inside - _more.scroll_bar_wide()
 	while columns > 2 and (grid_wide - TILE_GAP * (columns - 1)) / columns - 12.0 < widest:
 		columns -= 1
 	return columns

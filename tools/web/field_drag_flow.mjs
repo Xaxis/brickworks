@@ -219,6 +219,32 @@ for (const [width, height, size] of [[844, 390, "100%"], [390, 844, "150%"]]) {
     }
     return opened;
   };
+  // A command by More: its quick tile, or its feature's tile and then its
+  // row (PhoneShell.state's more_map), as phonewalk_flow's more() goes.
+  const viaMore = async (row) => {
+    const more = await where("phone_more", 5);
+    if (!more) return false;
+    await tap(more);
+    const quick = await where(`phone_quick_${row}`, 3);
+    if (quick) {
+      await tap(quick);
+      return true;
+    }
+    if (!(await controls())[`phone_row_${row}`]) {
+      let map = {};
+      for (let n = 0; n < 40 && !Object.keys(map).length; n++) {
+        map = ((await ask())?.phone || {}).more_map || {};
+        if (!Object.keys(map).length) await page.waitForTimeout(250);
+      }
+      const tile = map[row] ? await where(`phone_tile_${map[row]}`, 10) : null;
+      if (!tile) return false;
+      await tap(tile);
+    }
+    const at = await still(`phone_row_${row}`, 10);
+    if (!at || at.clipped) return false;
+    await tap(at);
+    return true;
+  };
   // One of Settings' sections (panels, 12-06), by its row: on a phone's
   // sheet the list first, the section pushed over it.
   const section = async (id) => {
@@ -270,6 +296,10 @@ for (const [width, height, size] of [[844, 390, "100%"], [390, 844, "150%"]]) {
     if (button) await tap(button);
     key = await still("key_field", 15);
   }
+  // At 150% on a phone held upright the top bar has no room for the
+  // assistant's button (PhoneShell, app_a11y): it is More's then, as a
+  // person finds it there. The flow looked for the button alone (stale4).
+  if (!key && await viaMore("panel_assistant")) key = await still("key_field", 15);
   if (key) key = await bring("key_field", await holderOf(key));
   await picture("assistant");
   if (check("the assistant is open, its key field on the screen", Boolean(key))) {
@@ -288,6 +318,7 @@ for (const [width, height, size] of [[844, 390, "100%"], [390, 844, "150%"]]) {
     const box = await frameOf(/settings/i);
     box.dialog = true;
     const who = await bring("ai_who_key", box);
+    if (!who) await picture("settings_ai_no_own_key");
     if (check("Settings, AI: \"another AI on your own key\" on the screen", Boolean(who))) {
       await tap(who);
       await picture("settings_ai");
@@ -306,6 +337,7 @@ for (const [width, height, size] of [[844, 390, "100%"], [390, 844, "150%"]]) {
   await page.waitForTimeout(Number(args.load || 8000));
   await tap(await still("phone_parts"));
   await page.waitForTimeout(2500);
+  const scale = parseFloat(size) / 100;
   const bin = async () => {
     const told = await ask();
     const words = (told ? told.texts : []).find((t) => /^Showing /.test(t.text || ""));
@@ -313,8 +345,10 @@ for (const [width, height, size] of [[844, 390, "100%"], [390, 844, "150%"]]) {
     // A tile's "+N": a toggle whose count is drawn (PartsDock count_words)
     // and whose text is empty since 24235b27e, so it is a pressable toggle
     // with no words, badge-sized; or, on a build before that, its "+N".
+    // Badge-sized at this Interface size: at 150% its target is 66 points
+    // tall, and none was found at 390 x 844 (stale4).
     const isBadge = (t) => /^\+\d+$/.test(t.text || "")
-      || (t.text === "" && "on" in t && t.box[2] <= 64 && t.box[3] <= 44);
+      || (t.text === "" && "on" in t && t.box[2] <= 64 * scale && t.box[3] <= 44 * scale);
     const badges = (told ? told.targets : []).filter((t) => isBadge(t) && !t.off
       && t.box[1] >= 0 && t.box[1] < foot).sort((a, b) => a.box[1] - b.box[1] || a.box[0] - b.box[0]);
     return { foot, badges };
@@ -331,11 +365,16 @@ for (const [width, height, size] of [[844, 390, "100%"], [390, 844, "150%"]]) {
       const off = (t) => Math.abs(t.box[0] - was.box[0]) + Math.abs(t.box[1] - (was.box[1] + dy));
       return list.filter((t) => t.text === text).sort((a, b) => off(a) - off(b))[0];
     };
-    // Up by its tile, above the "+N", to a third of the way down to the foot.
+    // Up by its tile, beside the "+N", to a third of the way down to the
+    // foot. Begun 12 points above the badge, as it was when "+N" was words:
+    // the toggle's target reaches the tile's top edge, so the finger began
+    // on the search row above the tile, nothing scrolled, and the drag back
+    // by the badge had nowhere to go (0 points, stale4). On the tile's
+    // picture, left of the badge, at its middle.
     const first = shown[0];
     const up = Math.round(first.box[1] - foot * 0.35);
     if (up > 8) {
-      const on = { x: centre(first).x, y: first.box[1] - 12 };
+      const on = { x: first.box[0] - 24 * scale, y: centre(first).y };
       await drag(on, { x: on.x, y: on.y - up });
     }
     ({ foot, badges: shown } = await bin());

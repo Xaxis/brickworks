@@ -391,8 +391,18 @@ try {
     `the app in that browser opens signed in, from the session the sign-in page kept, and listens by itself, nothing pressed: "${there.status}"`
     + ` (signed in: ${signedThere === email ? "as the account" : signedThere ? "as another" : "no"}; on ${there.on}; connected ${JSON.stringify(there.connected || null)})`);
   await device.screenshot({ path: `${out}/8b_second_device.png`, timeout: 120000 }).catch(() => {});
-  const across = await claude(second, "tools/call", { name: "search_parts", arguments: { query: "brick 1 x 2" } });
-  check(textOf(across).includes("3004"), `its calls go to one of the account's open tabs (${JSON.stringify(textOf(across).slice(0, 140))})`);
+  let across = await claude(second, "tools/call", { name: "search_parts", arguments: { query: "brick 1 x 2" } });
+  // A new chat with two of the account's tabs open is asked which tab it is
+  // for, and does nothing until it chooses (api/mcp.js chooseFirst, "Two
+  // chats, two tabs"): this browser's tab, as the person there would say.
+  // The flow sent the call alone and read the question as a failure (stale4).
+  let chose = "";
+  if (/has not chosen one/.test(textOf(across)) && there.tab) {
+    chose = textOf(await claude(second, "tools/call", { name: "select_tab", arguments: { tab: there.tab } })).slice(0, 80);
+    across = await claude(second, "tools/call", { name: "search_parts", arguments: { query: "brick 1 x 2" } });
+  }
+  check(textOf(across).includes("3004"), `its calls go to one of the account's open tabs${chose ? `, this one chosen (${JSON.stringify(chose)})` : ""}`
+    + ` (${JSON.stringify(textOf(across).slice(0, 140))})`);
   await device.close();
 
   console.log("\nAccount, and Disconnect Claude");
@@ -442,11 +452,19 @@ try {
   // Account is a menu since 0ad8ec5ce, with no Done: Escape shuts it, as a
   // person's would, before the assistant's panel under it is pressed; left
   // open, the press landed on the menu (never_opened_panel_connect.png).
+  // The keys reach the app where its canvas has the focus: back from the
+  // form's tab it had none, Escape went nowhere and the menu stayed over the
+  // panel (never_opened_panel_connect.png, stale4). Else its own button
+  // again, as a person shuts a menu by what opened it.
+  const accountOpen = () => page.evaluate(() => Boolean((window.brickworksControls || {}).account_connect_claude));
   if (await where("account_done", 4)) await click("account_done");
   else {
+    await page.focus("canvas").catch(() => {});
     await page.keyboard.press("Escape");
-    for (let n = 0; n < 20 && (await page.evaluate(() => (window.brickworksControls || {}).account_connect_claude)); n++) {
-      await page.waitForTimeout(500);
+    for (let n = 0; n < 10 && await accountOpen(); n++) await page.waitForTimeout(500);
+    if (await accountOpen()) {
+      await click("account");
+      for (let n = 0; n < 10 && await accountOpen(); n++) await page.waitForTimeout(500);
     }
   }
   const offered = context.waitForEvent("page", { timeout: 30000 });

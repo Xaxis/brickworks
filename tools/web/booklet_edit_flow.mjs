@@ -371,9 +371,12 @@ try {
   for (const [op, to] of [["later", 5], ["earlier", 3]]) {
     // In Edit steps' "…", and by name in Search commands (Ctrl+K), as here.
     await run(op === "later" ? "Step later" : "Step earlier");
-    const moved = await until((s) => /put step 4 (later|earlier)|cannot go/.test(s.said || ""), 30);
+    // The bar says "Put step 4 later; it is step 5 now" since 9283ed7e6 (a
+    // sentence): read in lower case alone, a move that happened read as
+    // refused, and the earlier pass moved the step back.
+    const moved = await until((s) => /put step 4 (later|earlier)|cannot go/i.test(s.said || ""), 30);
     const words = moved ? moved.said : (await state()).said;
-    if (/put step 4/.test(words || "")) {
+    if (/put step 4/i.test(words || "")) {
       carried = to;
       how = `${op} ("${words}")`;
       break;
