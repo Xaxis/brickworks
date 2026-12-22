@@ -1,5 +1,5 @@
-## Is every page of Settings as narrow as a phone's sheet at Interface size
-## 150%, in English and in German? (stickerai, 12-22: stale4's field_drag
+## Is every page of Settings as narrow as a phone's sheet (a dialog on a
+## phone on its side) at Interface size 150%, in English and in German? (stickerai, 12-22: stale4's field_drag
 ## pictured Settings › AI on a 390 x 844 phone at 150% laid wider than the
 ## window, its title, rows and Show cut on both sides, and a tap on its key
 ## field typed nothing in.)
@@ -15,7 +15,8 @@
 ## sections, and the AI page (Assistant › AI) with Claude and with "Another
 ## AI, on your own API key" chosen: on each, once settled, every control drawn
 ## in the sheet stands inside the sheet's face, edge to edge, and the face
-## inside the window. Pictures: DIR/<lang>_<page>.png.
+## inside the window. On a phone on its side (844 x 390) Settings is a dialog
+## over the studio, judged the same way. Pictures: DIR/<lang>_<page>.png.
 extends SceneTree
 
 const AppHeader := preload("res://src/ui/app_header.gd")
@@ -84,7 +85,10 @@ func _run() -> void:
 	_shell.run("settings")
 	await _frames(60)
 	var dialog: Node = _main.get("_controls")
-	_check("Settings opens in a sheet", _sheet() != null and dialog != null)
+	# A sheet on a phone held upright; a dialog over the studio on a phone on
+	# its side, which is wider than a phone's sheet is laid out for (BwDialog.create).
+	_check("Settings opens in a %s" % ("sheet" if not _sideways() else "dialog"),
+		_held() != null and dialog != null and (_held() is BwSheet) == not _sideways())
 	if dialog == null:
 		quit(1)
 		return
@@ -110,7 +114,7 @@ func _run() -> void:
 			languages.item_selected.emit(index)
 			await _frames(60)
 		# Settings again, as the language's change may have drawn it anew.
-		if _sheet() == null:
+		if _held() == null:
 			_shell.run("settings")
 			await _frames(60)
 		_check("%s: the language is %s" % [lang, Language.current()], Language.current() == lang)
@@ -145,30 +149,58 @@ func _run() -> void:
 	quit(1 if _failures > 0 else 0)
 
 
-## The phone's sheet that is up, or null.
-func _sheet() -> BwSheet:
+## Whether the window is a phone on its side: Settings is a dialog there.
+func _sideways() -> bool:
+	var size: Vector2i = DisplayServer.window_get_size()
+	return size.x > size.y
+
+
+## The dialog that holds Settings and is up (a phone's sheet, or a dialog on
+## its side), or null.
+func _held() -> BwDialog:
+	var controls: Node = _main.get("_controls")
 	for dialog: BwDialog in BwDialog.open_now():
-		if dialog is BwSheet and dialog.is_shown():
-			return dialog as BwSheet
+		if dialog.is_shown() and controls != null and dialog.is_ancestor_of(controls):
+			return dialog
 	return null
 
 
-## Every control drawn in the sheet up now inside its face, and the face
-## inside the window, pictured (sheet_fit_probe's measure).
+## Every control drawn in the sheet or dialog up now inside its face, and the
+## face inside the window, pictured (sheet_fit_probe's measure). Where what it
+## holds asks more than a sheet has, the controls that ask most are named.
 func _inside(what: String, picture: String) -> void:
-	var sheet: BwSheet = _sheet()
-	if sheet == null:
-		_check("%s is in a sheet" % what, false)
+	var held: BwDialog = _held()
+	if held == null:
+		_check("%s is in a %s" % [what, "dialog" if _sideways() else "sheet"], false)
 		return
-	var face: Control = sheet.get_node(^"%Panel")
-	# How wide what it holds asks to be, beside the room the sheet has for
-	# it, in the sheet's own units: the cause when it stands past the window.
-	print("    %s: what the sheet holds asks %.0f across, the sheet has %.0f" % [what,
-		sheet.body().get_combined_minimum_size().x, sheet.body_across()])
+	var face: Control = held.get_node(^"%Panel")
+	# How wide what it holds asks to be, beside the room it has, in its own
+	# units: the cause when it stands past the window.
+	var asks: float = held.body().get_combined_minimum_size().x
+	var room: float = (held as BwSheet).body_across() if held is BwSheet else held.body().size.x
+	print("    %s: what the %s holds asks %.0f across, it has %.0f" % [what,
+		"sheet" if held is BwSheet else "dialog", asks, room])
+	if asks > room + 0.5:
+		var wide: Array = []
+		for found: Node in held.body().find_children("*", "Control", true, false):
+			var one: Control = found
+			if one.is_visible_in_tree() and one.get_combined_minimum_size().x > room * 0.85:
+				var depth: int = 0
+				var up: Node = one
+				while up != held:
+					depth += 1
+					up = up.get_parent()
+				wide.append([depth, "%s%s %.0f" % [one.get_class(),
+					" “%s”" % (one as Button).text.left(24) if one is Button
+					else " “%s”" % (one as Label).text.left(24) if one is Label else " " + str(one.name),
+					one.get_combined_minimum_size().x]])
+		wide.sort_custom(func(a: Array, b: Array) -> bool: return int(a[0]) > int(b[0]))
+		print("    the widest, innermost first: %s" % "; ".join(wide.slice(0, 8).map(
+			func(one: Array) -> String: return str(one[1]))))
 	var window: Rect2 = root.get_visible_rect().grow(0.5)
 	var bounds: Rect2 = face.get_global_rect().grow(0.5)
 	var out: Array[String] = []
-	var walk: Array[Node] = [sheet.body()]
+	var walk: Array[Node] = [held.body()]
 	while not walk.is_empty():
 		var node: Node = walk.pop_back()
 		var scroll := node as ScrollContainer
@@ -182,7 +214,7 @@ func _inside(what: String, picture: String) -> void:
 			continue
 		var rect: Rect2 = control.get_global_rect()
 		var up: Node = control.get_parent()
-		while rect.has_area() and up != null and up != sheet:
+		while rect.has_area() and up != null and up != held:
 			if up is Control and (up as Control).clip_contents:
 				rect = rect.intersection((up as Control).get_global_rect())
 			up = up.get_parent()
@@ -193,11 +225,11 @@ func _inside(what: String, picture: String) -> void:
 				" “%s”" % (control as Button).text.left(18) if control is Button
 				else " “%s”" % (control as Label).text.left(18) if control is Label else "",
 				rect.position.x, rect.end.x, control.get_combined_minimum_size().x])
-	# The face as the window has it: the sheet's layer is drawn by the point.
+	# The face as the window has it: a sheet's layer is drawn by the point.
 	var drawn: Rect2 = face.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, face.size)
-	_check("%s: the sheet inside the window (%.0f to %.0f of %.0f)" % [what, drawn.position.x,
+	_check("%s: its face inside the window (%.0f to %.0f of %.0f)" % [what, drawn.position.x,
 		drawn.end.x, window.size.x - 1.0], window.encloses(drawn))
-	_check("%s: everything inside its sheet, %.0f to %.0f%s" % [what, bounds.position.x + 0.5,
+	_check("%s: everything inside its face, %.0f to %.0f%s" % [what, bounds.position.x + 0.5,
 		bounds.end.x - 0.5, "" if out.is_empty() else "; %d past it: %s" % [out.size(),
 		"; ".join(out.slice(0, 8))]], out.is_empty())
 	await _picture(picture)
