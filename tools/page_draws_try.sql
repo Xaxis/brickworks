@@ -13,6 +13,9 @@ select m.id as model, public.page_model(m.id) as reads
 -- Talk's threads, a page of each.
 select t.n as thread, public.page_talk_thread(t.n, 1, false) as reads
   from (values (152::bigint), (17), (16), (15), (10)) t(n);
+-- Talk's lists: all its threads, and each board's.
+select coalesce(b.board, 'all') as list, public.page_talk_list(b.board, 1, false) as reads
+  from (values (null::text), ('show'), ('help'), ('ideas'), ('challenges'), ('news')) b(board);
 -- A thread that is not there.
 select public.page_talk_thread(999999999, 1, false) as no_thread;
 -- A model that is not there: its directory answer alone.

@@ -1,5 +1,6 @@
 -- A page's reads in one round trip, a function a page kind (pagedraw,
--- 2026-12-22): page_model for /m/<id>, page_talk_thread for /talk/t/<n>.
+-- 2026-12-22): page_model for /m/<id>, page_talk_thread for /talk/t/<n>,
+-- page_talk_list for /talk and its boards.
 --
 -- At 11:23:44Z on 12-22, 51 STALE answers from the CDN set off 51 fresh
 -- draws of /m/<id> at once. Each draw asked PostgREST 20-21 times, in seven
@@ -360,3 +361,105 @@ $$;
 
 revoke all on function public.page_talk_thread(bigint, integer, boolean) from public, anon, authenticated;
 grant execute on function public.page_talk_thread(bigint, integer, boolean) to service_role;
+
+-- A list of Talk's threads as anybody sees it (/talk, /talk/b/<board>, Latest,
+-- ?page=N), its reads in one call (api/_talk.js talkPage, listFor): the
+-- threads, the boards' counts, what is being talked about, the newest models,
+-- the challenges' pictures where a thread is about one, the asks of threads
+-- with no picture and their models, and the faces. A model a thread only
+-- links is asked as before (found by this site's hosts).
+create or replace function public.page_talk_list(p_board text default null, p_page integer default 1, p_tests boolean default false)
+returns json
+language plpgsql
+stable
+security invoker
+set search_path = ''
+as $$
+declare
+    reads json[] := '{}';
+    tests boolean := coalesce(p_tests, false);
+    listed jsonb;
+    threads jsonb;
+    challenge_ids numeric[];
+    open_page jsonb;
+    bare bigint[];
+    asks jsonb;
+    asked_models text[];
+    handles text[];
+    answer json;
+begin
+    listed := public.talk2_list(p_board, tests, null, 'latest', coalesce(p_page, 1), 30, null, null);
+    reads := reads || json_build_object('rpc', 'talk2_list', 'args', json_build_object('p_board', p_board, 'p_tests', tests,
+        'viewer', null, 'p_sort', 'latest', 'p_page', coalesce(p_page, 1), 'p_per', 30, 'p_q', null, 'p_in', null), 'answer', listed);
+    reads := reads || json_build_object('rpc', 'talk_board_counts', 'args', json_build_object('p_tests', tests),
+        'answer', public.talk_board_counts(tests));
+    reads := reads || json_build_object('rpc', 'talk_talking', 'args', json_build_object('p_tests', tests, 'viewer', null, 'p_limit', 8),
+        'answer', public.talk_talking(tests, null, 8));
+    select coalesce(json_agg(t), '[]'::json) into answer
+      from (select m.id, m.name, m.author, m.modelled_by, m.has_image, m.has_thumb, m.updated_at from public.shared_models m
+             where m.listed is true and m.published is true and m.barred is false and m.test is not distinct from tests
+             order by m.listed_at desc limit 4) t;
+    reads := reads || json_build_object('get', 'shared_models?listed=is.true&published=is.true&barred=is.false&test=is.' || tests::text
+        || '&order=listed_at.desc&limit=4&select=id,name,author,modelled_by,has_image,has_thumb,updated_at', 'answer', answer);
+    if listed is null or jsonb_typeof(listed) <> 'object' then
+        return array_to_json(reads);
+    end if;
+    threads := case when jsonb_typeof(listed -> 'threads') = 'array' then listed -> 'threads' else '[]'::jsonb end;
+
+    -- The challenges the threads are about, their pictures (api/_challenges.js challengeCards).
+    select array_agg(distinct (t -> 'challenge' ->> 'id')::numeric) into challenge_ids
+      from jsonb_array_elements(threads) t
+     where (t -> 'challenge' ->> 'id') ~ '^[0-9]{1,18}$' and (t -> 'challenge' ->> 'id')::numeric <> 0;
+    if challenge_ids is not null then
+        reads := reads || json_build_object('rpc', 'challenge_past', 'args', json_build_object('tests', tests),
+            'answer', (select coalesce(json_agg(r), '[]'::json) from public.challenge_past(tests) r));
+        open_page := public.challenge_page(tests);
+        reads := reads || json_build_object('rpc', 'challenge_page', 'args', json_build_object('tests', tests), 'answer', open_page);
+        if (open_page ->> 'id') ~ '^[0-9]{1,18}$' and (open_page ->> 'id')::numeric = any (challenge_ids) then
+            reads := reads || json_build_object('rpc', 'challenge_rounds_of', 'args', json_build_object('challenge_id', open_page -> 'id'),
+                'answer', public.challenge_rounds_of((open_page ->> 'id')::bigint));
+        end if;
+    end if;
+
+    -- Whether asks are there (api/_asks.js asksReady), the asks of the threads
+    -- with no picture of their own, and the models they ask about
+    -- (api/_talk.js linkedModels).
+    reads := reads || json_build_object('rpc', 'talk_asks_of', 'args', json_build_object('thread_ids', '{}'::bigint[]),
+        'answer', public.talk_asks_of('{}'::bigint[]));
+    select array_agg((t ->> 'id')::bigint order by i) into bare
+      from (select t, i from jsonb_array_elements(threads) with ordinality as x(t, i)
+             where coalesce(t -> 'model' ->> 'id', '') in ('', '0', 'false') and coalesce(t -> 'photo' ->> 'id', '') in ('', '0', 'false')
+               and coalesce(t -> 'challenge' ->> 'id', '') in ('', '0', 'false')
+               and (t ->> 'id') ~ '^[0-9]{1,15}$' and (t ->> 'id')::bigint > 0
+             order by i limit 60) y;
+    if bare is not null then
+        asks := public.talk_asks_of(bare);
+        reads := reads || json_build_object('rpc', 'talk_asks_of', 'args', json_build_object('thread_ids', bare), 'answer', asks);
+        select array_agg(x.model order by x.first) into asked_models
+          from (select a -> 'ask' ->> 'model' as model, min(i) as first
+                  from jsonb_array_elements(case when jsonb_typeof(asks) = 'array' then asks else '[]'::jsonb end) with ordinality as t(a, i)
+                 where (a -> 'ask' ->> 'model') ~ '^[A-Za-z0-9]{10}$' group by 1 order by 2 limit 40) x;
+        if asked_models is not null then
+            select coalesce(json_agg(t), '[]'::json) into answer
+              from (select m.id, m.has_image, m.has_thumb, m.updated_at from public.shared_models m
+                     where m.id = any (asked_models) and m.published is true and m.barred is false) t;
+            reads := reads || json_build_object('get', 'shared_models?id=in.(' || array_to_string(asked_models, ',')
+                || ')&published=is.true&barred=is.false&select=id,has_image,has_thumb,updated_at', 'answer', answer);
+        end if;
+    end if;
+
+    -- The faces of everybody these name (api/_faces.js facesOf).
+    select array_agg(distinct h) into handles
+      from (select jsonb_path_query(to_jsonb(e -> 'answer'), 'lax $.**.handle') #>> '{}' as h from unnest(reads) e) x
+     where h ~ '^[a-z0-9][a-z0-9-]{1,22}[a-z0-9]$';
+    if handles is not null then
+        select coalesce(json_agg(t), '[]'::json) into answer from public.avatars_of(handles) t;
+        reads := reads || json_build_object('rpc', 'avatars_of', 'args', json_build_object('handles', handles), 'answer', answer,
+            'subset', json_build_object('arg', 'handles', 'row', 'handle'));
+    end if;
+    return array_to_json(reads);
+end;
+$$;
+
+revoke all on function public.page_talk_list(text, integer, boolean) from public, anon, authenticated;
+grant execute on function public.page_talk_list(text, integer, boolean) to service_role;

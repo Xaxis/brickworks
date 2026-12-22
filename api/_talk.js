@@ -1587,13 +1587,19 @@ export async function talkPage(request, response, { origin }) {
 }
 
 /// What a page of Talk reads, in one round trip (supabase/page_draws.sql,
-/// pagedraw): a thread's page as anybody sees it, its reads one after
-/// another four times (the page, its ask and parts, the faces). null for any
-/// other page, whose reads are asked as before.
+/// pagedraw): a thread's page, or a list's Latest, as anybody sees them,
+/// whose reads went one after another three to five times. null for any
+/// other page (a search, another sort, a post's link), read as before.
 async function talkPageReads(query) {
-  const thread = whole(query.thread);
-  if (query.new !== undefined || !thread || query.post !== undefined) return null;
-  return drawReads("page_talk_thread", { p_thread: thread, p_page: whole(query.page) || 1, p_tests: testsAsked(query) });
+  if (query.new !== undefined || query.post !== undefined) return null;
+  const tests = testsAsked(query);
+  if (query.thread !== undefined) {
+    const thread = whole(query.thread);
+    return thread ? drawReads("page_talk_thread", { p_thread: thread, p_page: whole(query.page) || 1, p_tests: tests }) : null;
+  }
+  const { board, q, sort, page } = listAsked(query);
+  if (q || sort !== "latest" || query.before !== undefined || (board !== null && !BOARDS.includes(board))) return null;
+  return drawReads("page_talk_list", { p_board: board, p_page: page, p_tests: tests });
 }
 
 async function drawnPage(request, response, { origin }) {
