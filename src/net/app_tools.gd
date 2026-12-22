@@ -441,12 +441,12 @@ says yes.
 (q, kind, size, technic, instructions, sort); open=<id> reads one as a \
 reference — its size, parts, credit, licence and picture. Read-only. Credit \
 its builder and keep to its licence in anything made from it.
- - palettes, read-only: the person's own palettes, as the parts bin's \
+ - palettes, read-only: the person's own palettes, as the parts browser's \
 Palettes keeps them for every model: parts in their colours and \
 sub-assemblies. edit_palette makes one (make), keeps more in it (add: \
 bricks= parts of the model, parts= by number and colour, from= the model or \
 the selection, assembly= a sub-assembly whole), take_out, rename and delete \
-as the bin's rows do, and place puts a kept sub-assembly down in the model \
+as the browser's rows do, and place puts a kept sub-assembly down in the model \
 whole, at= where its low corner goes, one undo step.
  - job: what takes long on a big model (render_model, animate_model's \
 rendering, render_motion, export_model's studio, picture and instructions, make_art, \
@@ -530,7 +530,7 @@ func definitions() -> Array:
 				+ "and the first step from from= that places it, with every other one. Brickognize "
 				+ "may keep the photo and train on it, and it is for personal, non-commercial use: "
 				+ "tell the person so and give agreed=true once they agree, unless they already "
-				+ "have in the parts bin."),
+				+ "have in the parts browser."),
 			"input_schema": {"type": "object", "additionalProperties": false, "properties": {
 				"op": {"type": "string", "enum": ["list", "to", "next", "prev", "new", "earlier",
 					"later", "merge", "delete", "name", "plan"]},
@@ -8881,8 +8881,8 @@ func _own_swap(input: Dictionary, finder: RefCounted, by: Builder.Intent, put_ba
 	var short: int = 0
 	for lot: RefCounted in lots:
 		short += int(lot.call("short"))
-	said.append(("Against the person's collection (mine=true, as submit_design mine=true and the bin's "
-		+ "My bricks count it): %s.") % Later.script(&"OwnSwap").share_words(before))
+	said.append(("Against the person's collection (mine=true, as submit_design mine=true and the parts "
+		+ "browser's My bricks count it): %s.") % Later.script(&"OwnSwap").share_words(before))
 	if lots.is_empty():
 		said.append("Every piece is theirs: nothing to swap.")
 		return "\n".join(said) + hand
