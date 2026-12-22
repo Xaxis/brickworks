@@ -2138,10 +2138,78 @@ func hinge_angle() -> Variant:
 ## About a stud, so that every stud of every part lands on another stud.
 ## Nothing could turn a part once it was down: the only way to face a
 ## finished window the other way was to take it apart and build it again.
-func turn_selection(quarter_turns: int) -> int:
+## [param slide] moves it as well, in the same step (turn_selection_fitting).
+func turn_selection(quarter_turns: int, slide: Vector3 = Vector3.ZERO) -> int:
 	var alive: PackedInt64Array = _moving_selection()
 	if alive.is_empty() or posmod(quarter_turns, 4) == 0:
 		return 0
+	var around: Transform3D = Transform3D(Basis.IDENTITY, slide) * _quarter_around(alive, quarter_turns)
+	var turned: int = _reposition(func(at: Transform3D) -> Transform3D:
+		return _tidy(around * at, BrickLattice.is_square_to_grid(at.basis)),
+		"turned %s" % _many(alive.size()))
+	# Kept only where a quarter turn could go round it too: a stud centre or
+	# corner both ways, and not slid.
+	var pivot: Vector3 = _quarter_pivot
+	if turned > 0 and slide.is_zero_approx() and is_zero_approx(fposmod(pivot.x - pivot.z, BrickLattice.STUD)):
+		_turned_about = pivot
+		_turned_last = _turn_state(alive)
+	elif turned > 0:
+		_turned_last = ""
+	return turned
+
+
+## A quarter turn that finds room, as a person turns a brick between two
+## others (Simple's Turn): about its middle as [method turn_selection], or,
+## where that runs into something, slid a whole stud at a time along its
+## turned length, nearest first, while it still spans the whole of where it
+## stood. A 2 x 4 end to end with one wall and a stud of another in front
+## of its middle turned nowhere on an iPad (devicewalk, padfix), though the
+## row behind it was free. Refused, lighting what was in the way of the plain
+## turn, only where no such place is free.
+func turn_selection_fitting(quarter_turns: int) -> int:
+	var turned: int = turn_selection(quarter_turns)
+	if turned > 0 or posmod(quarter_turns, 2) == 0:
+		return turned
+	var alive: PackedInt64Array = _moving_selection()
+	if alive.is_empty():
+		return 0
+	var blocked_by: PackedInt64Array = refused_by
+	var kept: Array = _refused_kept
+	var was: AABB = _bounds_of(alive, Transform3D.IDENTITY)
+	var then: AABB = _bounds_of(alive, _quarter_around(alive, quarter_turns))
+	# Its turned length runs along x or z; slid along it, it must still
+	# reach across the old place's whole width that way.
+	var along_x: bool = then.size.x > then.size.z
+	var axis: Vector3 = Vector3.RIGHT if along_x else Vector3.BACK
+	var lo: float = (was.position.x - then.position.x) if along_x else (was.position.z - then.position.z)
+	var hi: float = (was.end.x - then.end.x) if along_x else (was.end.z - then.end.z)
+	# Slides k (in studs) with then + k inside lo..hi's reach: then's start
+	# at or before was's, its end at or after was's.
+	var least: int = ceili((hi - 0.5) / BrickLattice.STUD)
+	var most: int = floori((lo + 0.5) / BrickLattice.STUD)
+	var slides: Array[int] = []
+	for k: int in range(least, most + 1):
+		if k != 0:
+			slides.append(k)
+	slides.sort_custom(func(a: int, b: int) -> bool:
+		return absi(a) < absi(b) or absi(a) == absi(b) and a > b)
+	for k: int in slides:
+		turned = turn_selection(quarter_turns, axis * (k * BrickLattice.STUD))
+		if turned > 0:
+			return turned
+	refused_by = blocked_by
+	_refused_kept = kept
+	return 0
+
+
+## What turn_selection turns the selection about last: the stud nearest
+## its middle, or the one it went round last time.
+var _quarter_pivot: Vector3 = Vector3.ZERO
+
+
+## The selection [param alive]'s quarter turn about its pivot (and that
+## pivot in [member _quarter_pivot]).
+func _quarter_around(alive: PackedInt64Array, quarter_turns: int) -> Transform3D:
 	var bricks: Array = []
 	for brick_id: int in alive:
 		bricks.append(world.get_brick(brick_id))
@@ -2159,20 +2227,10 @@ func turn_selection(quarter_turns: int) -> int:
 			snappedf(middle.z, BrickLattice.STUD * 0.5))
 	if _turned_last == _turn_state(alive):
 		pivot = _turned_about
-	var around: Transform3D = Transform3D(Basis.IDENTITY, pivot) \
+	_quarter_pivot = pivot
+	return Transform3D(Basis.IDENTITY, pivot) \
 		* Transform3D(Basis(Vector3.UP, quarter_turns * PI * 0.5), Vector3.ZERO) \
 		* Transform3D(Basis.IDENTITY, -pivot)
-	var turned: int = _reposition(func(at: Transform3D) -> Transform3D:
-		return _tidy(around * at, BrickLattice.is_square_to_grid(at.basis)),
-		"turned %s" % _many(alive.size()))
-	# Kept only where a quarter turn could go round it too: a stud centre or
-	# corner both ways.
-	if turned > 0 and is_zero_approx(fposmod(pivot.x - pivot.z, BrickLattice.STUD)):
-		_turned_about = pivot
-		_turned_last = _turn_state(alive)
-	elif turned > 0:
-		_turned_last = ""
-	return turned
 
 
 ## Turn the selection about the vertical by any angle, as one step: the

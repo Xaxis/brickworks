@@ -265,9 +265,10 @@ static func _dress_switch_button(button: Button, pt: float, finger: bool) -> voi
 ## Simple | Full drawn by the theme of the moment's roles, light or dark: a
 ## track (SegmentedTrack) with the chosen side raised (AppSegment), as the
 ## studio's bar draws it (studio3, ModelBar._dress_framed). [param tall] each
-## side's height (0: the size scale's small control), [param words] its words'
-## size (0: the theme's). dress_switch's own dark stood on a tablet's light
-## bar (polish6).
+## side's height (0: the size scale's small control), and a finger's switch's
+## least width too, [param words] its words' size (0: the theme's).
+## dress_switch's own dark stood on a tablet's light bar (polish6). "Full"
+## alone was 38 points wide on an iPhone SE, under a fingertip (padfix).
 static func theme_switch(frame: PanelContainer, tall: float = 0.0, words: int = 0) -> void:
 	frame.remove_theme_stylebox_override("panel")
 	StudioLook.dress_header(frame, &"SegmentedTrack")
@@ -288,7 +289,8 @@ static func theme_switch(frame: PanelContainer, tall: float = 0.0, words: int = 
 			button.add_theme_font_size_override("font_size", words)
 		button.end_bulk_theme_override()
 		button.theme_type_variation = &"AppSegment"
-		button.custom_minimum_size = Vector2(0, tall if tall > 0.0 else float(BwTokens.CONTROL_SMALL))
+		button.custom_minimum_size = Vector2(tall, tall) if tall > 0.0 \
+			else Vector2(0, float(BwTokens.CONTROL_SMALL))
 
 
 ## The switch's width in points, as dress_switch draws it, in the words it

@@ -506,7 +506,13 @@ func _build() -> void:
 	_dirty.name = "phone_unsaved"
 	_dirty.texture = StudioLook.theme().get_icon(&"dot", &"BwIcons")
 	_dirty.self_modulate = BwTokens.colour("accent", BwTheme.dark)
-	_dirty.custom_minimum_size = Vector2(p(12), p(12))
+	# Its slot is Save's fingertip square less the gaps either side, the dot
+	# drawn 12 points in its middle: Save then reaches the name's end and the
+	# chevron's start and lies over neither. In a 12-point slot it covered the
+	# name's last 16 points, so a tap at the name's end saved, and the chevron
+	# lay over its right side (devicewalk on an iPad side by side, padfix).
+	var row_gap: int = top_row.get_theme_constant("separation")
+	_dirty.custom_minimum_size = Vector2(maxf(p(12), p(Phone.TARGET) - 2.0 * row_gap), p(12))
 	_dirty.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_dirty.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_dirty.size_flags_vertical = Control.SIZE_SHRINK_CENTER
