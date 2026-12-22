@@ -351,7 +351,7 @@ func _lay_out_face() -> void:
 	var phone: bool = _on_phone()
 	_settings_face.vertical = phone
 	var pushed: bool = phone and not section_shown.is_empty()
-	_fit_rows(phone)
+	_fit_rows(phone or _cramped())
 	_nav_scroll.visible = not phone or section_shown.is_empty()
 	_nav.custom_minimum_size.x = 0.0 if phone else NAV_WIDE
 	_pages.visible = not phone or pushed
@@ -369,6 +369,20 @@ func _lay_out_face() -> void:
 func _on_phone() -> bool:
 	var held: BwPanel = BwPanel.of(self)
 	return held != null and held.on_phone()
+
+
+## Whether the dialog it is in has less room than it would like (BwDialog's
+## width, held 32 units in from the window's edges, as BwDialog._lay_out holds
+## it): a phone on its side at Interface size 150%, 692 units across. Its rows
+## then fit as a phone's sheet's do, each control no wider than it needs and
+## its words wrapped: kept at a desk's 200, General stood 10 units past each
+## edge of an 844 x 390 phone, 36 in German (settings_fit_probe, stickerai).
+## The window's room decides it, never the dialog's own width.
+func _cramped() -> bool:
+	var held: BwPanel = BwPanel.of(self)
+	if held == null or held.dialog == null or held.on_phone():
+		return false
+	return held.dialog.room_size().x - 32.0 < held.dialog.width
 
 
 func _set_title(words: String) -> void:
