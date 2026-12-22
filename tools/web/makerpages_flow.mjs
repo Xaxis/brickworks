@@ -6,6 +6,10 @@
 //   python3 tools/web/serve.py build/web PORT --parts assets/generated/parts --delay 0 --site SITE --compressed
 //   node tools/web/makerpages_flow.mjs --url=http://127.0.0.1:PORT --out=DIR [--sizes=1440,390]
 //     [--pages=instructions-maker,parts-list,mosaic-maker,3d-to-bricks,open-io] [--themes=light,dark]
+//     [--rounds=N]   the file chosen N times at each size, each a new visitor,
+//                    its Save as PDF pressed at once
+//     [--late=M]     and M more, pressed 8 s after its parts are all here
+//                    (the moment the studio's own keeping by a name falls in)
 //
 // A person's browser (navigator.webdriver false), signed out, counting told
 // No, so each act the page says stays where the page put it: the page's
@@ -21,11 +25,14 @@
 //   /instructions-maker with a file: Choose a file, as a finger chooses on a
 //     phone (the chooser asked for any file: iOS greyed out a .io), the
 //     Ice Cream Cart's .mpd; the studio opens it, its booklet beside it at a
-//     desk; the Booklet's panel's Save as PDF, or on a phone More › Booklet ›
-//     Print instructions… and the booklet's tab's Save as PDF, downloads a
-//     PDF poppler reads, its first page drawn
-//     (DIR/<page>-<size>-file-pdf-1.png); the acts file chosen (carried),
-//     booklet made and PDF saved (the studio's);
+//     desk, on a phone the timeline alone, playing (DIR/<page>-390-file-
+//     timeline.png); at once, its parts landing or not, the Booklet's panel's
+//     Save as PDF, or on a phone More › Booklet › Print instructions… and the
+//     booklet's tab's Save as PDF, downloads the whole booklet's PDF (7 pages
+//     by poppler), its first page drawn (DIR/<page>-<size>-file-pdf-1.png),
+//     never stopped as a model changed that nobody changed; the acts file
+//     chosen (carried), booklet made and PDF saved (the studio's); the
+//     studio's console in DIR/<label>-console.txt;
 //   each other page's example handed to the studio's tool, as a chosen file
 //     is (web/open-file.js), opened there, the act carried.
 // Pictures of each in DIR. Exits 1 on any FAIL.
@@ -47,6 +54,8 @@ const out = path.resolve(String(args.out || "shots/makerpages"));
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "../..");
 const sizes = String(args.sizes || "1440,390").split(",").map((size) => size.split("x").map(Number));
 const themes = String(args.themes || "light,dark").split(",");
+const rounds = Math.max(1, Number(args.rounds) || 1);
+const late = Math.max(0, Number(args.late) || 0);
 mkdirSync(out, { recursive: true });
 
 /// Each page, its tool (data-open-for) and its example (web/example/), and
@@ -94,18 +103,20 @@ function pdfRead(file, png) {
 }
 
 /// The studio, once it shows what the page handed it: the file in its tab,
-/// or in its tool's panel (a phone's steps: the timeline).
-async function studioShows(page, one, phone, said) {
+/// or in its tool's panel (a phone's steps: the timeline, playing). [early]:
+/// as soon as the panel is up, its parts still landing or not (a person's
+/// Save as PDF can come at any moment after the open).
+async function studioShows(page, one, phone, said, early = false) {
   const shown = (s) => {
     const handed = s?.handed || {};
-    const tabbed = !one.tab || ((s?.tabs?.titles || [])[s?.tabs?.shown] === one.tab && s.bricks > 0 && s.awaited === 0);
+    const tabbed = !one.tab || ((s?.tabs?.titles || [])[s?.tabs?.shown] === one.tab && s.bricks > 0 && (early || s.awaited === 0));
     if (!one.tool) return tabbed;
     if (handed.for !== one.tool || !tabbed) return false;
     if (one.tool === "mosaic") return handed.open && (handed.picture || []).length === 2;
     if (one.tool === "brickify") return handed.open && Number(s.brickify_read?.triangles) > 0;
-    // A phone's Booklet is a tile of More, which the person presses: there
-    // the model open is what the page promised.
-    if (one.tool === "steps") return s.bricks > 0 && s.awaited === 0 && (handed.open || phone);
+    // A desk's Booklet beside the model, the timeline under it; a phone's
+    // timeline alone, at the first step, the Booklet in its More.
+    if (one.tool === "steps") return s.bricks > 0 && (phone ? handed.playing : handed.open && handed.playing);
     return Boolean(handed.open);
   };
   const until = Date.now() + STUDIO_MS;
@@ -129,20 +140,34 @@ async function pdfDownloaded(download, label, pages = 0) {
     `...which downloads ${download.suggestedFilename()}, ${bytes.length} bytes, ${read.pages} pages by poppler, its first drawn${read.error ? ` (${read.error})` : ""}`);
 }
 
-/// The studio's booklet as a PDF, as a person saves it: at a desk the
-/// Booklet's panel's Save as PDF (beside it since the file was handed); on a
-/// phone More › Booklet › Print instructions…, its tab, and the tab's Save as
-/// PDF. Pressed again once when the studio stopped it ("Instructions stopped:
-/// the model changed": a guest's model kept by its name at its first pause).
-async function bookletPdf(context, page, phone, label) {
-  await page.waitForTimeout(8000);
-  for (let round = 1; round <= 2; round++) {
-    const went = phone ? await viaTab(context, page, label) : await viaPanel(page, label);
-    if (went !== "changed") return;
-    console.log("  --    the studio said the model changed while the booklet was drawn: pressed again");
-    await page.waitForTimeout(5000);
+/// The studio's booklet as a PDF, as a person saves it, pressed the moment
+/// it is there: at a desk the Booklet's panel's Save as PDF (beside it since
+/// the file was handed); on a phone More › Booklet › Print instructions…, its
+/// tab, and the tab's Save as PDF. Nobody changed the model, so a booklet the
+/// studio stops saying it changed is a FAIL: the studio's own keeping of the
+/// model by its name at its first pause did that (bookletfix).
+/// [late]: pressed 8 s after the parts are all here instead, as makerpages
+/// pressed it, so the studio's keeping falls while it is drawn. Said: when the
+/// studio kept the model by its name (brickworks:kept), against the press
+/// and the PDF.
+async function bookletPdf(context, page, phone, label, late = false) {
+  if (late) {
+    for (let n = 0; n < 240 && (await page.evaluate(() => window.brickworksState?.awaited ?? 1).catch(() => 1)) > 0; n++) {
+      await page.waitForTimeout(500);
+    }
+    await page.waitForTimeout(8000);
   }
-  fail("the booklet stopped twice: the model changed");
+  const now = () => page.evaluate(() => Math.round(performance.now())).catch(() => -1);
+  const pressed = await now();
+  const went = phone ? await viaTab(context, page, label) : await viaPanel(page, label);
+  const ended = await now();
+  const kept = await page.evaluate(() => window.flowKept || []).catch(() => []);
+  const s = (ms) => (ms / 1000).toFixed(1);
+  const inside = kept.filter((at) => at > pressed && at < ended);
+  console.log(`  --    pressed ${late ? "8 s after its parts were all here" : "at once"}, at ${s(pressed)} s; ended at ${s(ended)} s;`
+    + ` the studio kept the model by its name ${kept.length ? `at ${kept.map(s).join(", ")} s` : "not yet"}`
+    + `${inside.length ? ", while the booklet was drawn" : ""}`);
+  if (went === "changed") fail("the studio stopped the booklet, saying the model changed, and nobody changed it");
 }
 
 /// "changed" when the studio stopped the booklet because the model changed.
@@ -161,7 +186,8 @@ async function viaPanel(page, label) {
   })()]);
   if (got.changed) return "changed";
   if (got.e) return fail(`...which downloads nothing (${String(got.e).split("\n")[0].slice(0, 120)})`);
-  await pdfDownloaded(got.d, label);
+  // Whole: the cart's every step, as the booklet of it all lays them out.
+  await pdfDownloaded(got.d, label, PAGES);
   return "done";
 }
 
@@ -201,7 +227,7 @@ async function viaTab(context, page, label) {
     await page.waitForTimeout(1000);
   }
   if (closed || tab.isClosed()) return (await stoppedOf(page)) ? "changed" : fail("the booklet's tab closed before it was whole");
-  check(pages > 0, `...whole, ${pages} pages`);
+  check(pages === PAGES, `...whole, ${pages} pages`);
   await tab.screenshot({ path: path.join(out, `${label}-booklet-tab.png`) }).catch(() => {});
   const downloaded = page.waitForEvent("download", { timeout: 300000 });
   await tab.click("#save-pdf");
@@ -339,10 +365,16 @@ try {
         await context.close();
       }
       if (!one.onPage) continue;
-      // With a file: chosen as a finger chooses it, opened, its booklet's PDF.
-      const label = `${one.page}-${width}-file`;
-      console.log(`${one.page} at ${width}: a file chosen`);
+      // With a file: chosen as a finger chooses it, opened, its booklet's PDF,
+      // [rounds] times, each a new visitor's.
+      for (let round = 1; round <= rounds + late; round++) {
+      const label = `${one.page}-${width}-file${rounds + late > 1 ? `-${round}` : ""}`;
+      console.log(`${one.page} at ${width}: a file chosen${rounds + late > 1 ? ` (${round} of ${rounds + late})` : ""}`);
       const context = await browser.newContext({ viewport: view, deviceScaleFactor: 1, isMobile: phone, hasTouch: phone, colorScheme: "light" });
+      await context.addInitScript(() => {
+        window.flowKept = [];
+        addEventListener("brickworks:kept", () => window.flowKept.push(Math.round(performance.now())));
+      });
       const page = await context.newPage();
       const said = [];
       page.on("console", (message) => said.push(message.text()));
@@ -358,11 +390,12 @@ try {
         await inStudio(page);
         const carried = await actsOf(page);
         check(carried.carried === "maker.instructions_file", `...carrying the act ${carried.carried}`);
-        const shown = await studioShows(page, { ...one, tab: "ice-cream-cart" }, phone, said);
-        check(shown.ok, `the studio opens it, ${shown.s?.bricks} parts, ${phone ? "its Booklet a tile of More" : "its booklet beside it"}`
+        const shown = await studioShows(page, { ...one, tab: "ice-cream-cart" }, phone, said, true);
+        check(shown.ok, `the studio opens it, ${shown.s?.bricks} parts${shown.s?.awaited ? ` (${shown.s.awaited} on their way)` : ""}, `
+          + `${phone ? "the timeline alone, playing, its Booklet in More" : "its booklet beside it, the timeline under it"}`
           + ` (handed ${JSON.stringify(shown.s?.handed || {}).slice(0, 160)})`);
-        await page.screenshot({ path: path.join(out, `${label}-studio.png`) });
-        if (shown.ok) await bookletPdf(context, page, phone, label);
+        await page.screenshot({ path: path.join(out, `${label}-${phone ? "timeline" : "studio"}.png`) });
+        if (shown.ok) await bookletPdf(context, page, phone, label, round > rounds);
         const acts = await actsOf(page);
         check(acts.acts.includes("studio.booklet_made") && acts.acts.includes("studio.booklet_pdf"),
           `the studio says its acts: ${acts.acts.join(", ")}`);
@@ -370,7 +403,9 @@ try {
         fail(`${label}: ${String(error).split("\n")[0].slice(0, 300)}`);
         await page.screenshot({ path: path.join(out, `${label}-failed.png`) }).catch(() => {});
       }
+      writeFileSync(path.join(out, `${label}-console.txt`), said.join("\n") + "\n");
       await context.close();
+      }
     }
   }
 } finally {
