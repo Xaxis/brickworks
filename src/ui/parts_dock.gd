@@ -370,9 +370,26 @@ func _notification(what: int) -> void:
 	_hand_colour = -1
 	if _hand_colours != null:
 		_show_hand()
+	# Each kind's chip ("Antenne  8" under Spanish) and a menu chip's words.
+	for holder: Node in [_kinds_row, _kinds_flow, _palette_line]:
+		if holder == null:
+			continue
+		for chip: Node in holder.find_children("*", "Button", true, false):
+			if chip.has_meta(&"kind"):
+				var kind: String = str(chip.get_meta(&"kind"))
+				var said: String = kind_said(kind)
+				(chip as Button).text = "%s  %s" % [said, Language.grouped(int(_kind_counts.get(kind, 0)))] \
+					if bool(chip.get_meta(&"counted", false)) else said
+			elif chip.has_meta(&"words"):
+				(chip as Button).text = "%s ▾" % tr(str(chip.get_meta(&"words")))
+				(chip as Control).accessibility_name = tr(str(chip.get_meta(&"words")))
 	if _more_kinds != null:
 		_light_places()
 		_spread_kinds()
+	# The tiles' names, tips and counts, bound again; the line under them.
+	if _grid != null:
+		_grid.relayout(true)
+	_say_status()
 
 
 func _ready() -> void:
@@ -1000,6 +1017,7 @@ func _kind_chip(kind: String, counted: bool) -> Button:
 	# here as the language groups it; the tooltip in English, said whole as
 	# it is drawn (reds22).
 	var many: int = int(_kind_counts.get(kind, 0))
+	chip.set_meta(&"counted", counted)
 	chip.text = "%s  %s" % [said, Language.grouped(many)] if counted else said
 	chip.tooltip_text = "%s: %s parts" % [kind, PartsBin._comma(many)]
 	chip.pressed.connect(func() -> void:
@@ -3114,7 +3132,7 @@ func _build_palette_line(into: Container) -> void:
 	_palette_line.add_child(row)
 	_palette_back = _icon_button("PaletteBack", "")
 	_palette_back.text = "‹"
-	_palette_back.tooltip_text = tr("Every palette")
+	_palette_back.tooltip_text = "Every palette"
 	_palette_back.accessibility_name = tr("Every palette")
 	_palette_back.pressed.connect(open_palette.bind(""))
 	row.add_child(_palette_back)
@@ -3125,7 +3143,7 @@ func _build_palette_line(into: Container) -> void:
 	_palette_name.custom_minimum_size.x = 48.0
 	_palette_name.max_length = PartShelf.NAME_MOST
 	_palette_name.accessibility_name = tr("The palette's name")
-	_palette_name.tooltip_text = tr("The palette's name: type over it to rename it")
+	_palette_name.tooltip_text = "The palette's name: type over it to rename it"
 	# The person's own words, drawn as they are in every language.
 	_palette_name.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_palette_name.text_submitted.connect(func(_text: String) -> void:
@@ -3136,27 +3154,29 @@ func _build_palette_line(into: Container) -> void:
 	_palette_name.text_change_rejected.connect(func(_rejected: String) -> void:
 		_say(tr("A name is %d letters at most.") % PartShelf.NAME_MOST))
 	row.add_child(_palette_name)
-	_palette_new = _chip("PaletteNew", tr("New palette"))
-	_palette_new.tooltip_text = tr("A palette of your own, named: fill it with the part in hand or the parts "
+	# In English, each said as it is drawn (a menu chip's words with its ▾
+	# said again when another language is chosen, _notification).
+	_palette_new = _chip("PaletteNew", "New palette")
+	_palette_new.tooltip_text = ("A palette of your own, named: fill it with the part in hand or the parts "
 		+ "selected in the model, each in its colour or as one sub-assembly")
 	_palette_new.pressed.connect(new_palette)
 	row.add_child(_palette_new)
-	_palette_add = _menu_chip("PaletteAdd", tr("Add"),
-		tr("Keep the part in hand, or the parts selected in the model, in this palette"))
+	_palette_add = _menu_chip("PaletteAdd", "Add",
+		"Keep the part in hand, or the parts selected in the model, in this palette")
 	var adding: PopupMenu = _palette_add.get_popup()
-	adding.add_item(tr("The part in hand, in its colour"), PALETTE_ADD_HELD)
-	adding.add_item(tr("The selected parts, each in its colour"), PALETTE_ADD_PARTS)
-	adding.add_item(tr("The selection, as one sub-assembly…"), PALETTE_ADD_ASSEMBLY)
+	adding.add_item("The part in hand, in its colour", PALETTE_ADD_HELD)
+	adding.add_item("The selected parts, each in its colour", PALETTE_ADD_PARTS)
+	adding.add_item("The selection, as one sub-assembly…", PALETTE_ADD_ASSEMBLY)
 	adding.about_to_popup.connect(_ready_palette_add)
 	adding.id_pressed.connect(palette_add)
 	row.add_child(_palette_add)
-	_palette_more = _menu_chip("PaletteMore", tr("More"),
-		tr("Take the one chosen out, rename a sub-assembly, or delete the palette"))
+	_palette_more = _menu_chip("PaletteMore", "More",
+		"Take the one chosen out, rename a sub-assembly, or delete the palette")
 	var more: PopupMenu = _palette_more.get_popup()
-	more.add_item(tr("Take the one chosen out"), PALETTE_TAKE_OUT)
-	more.add_item(tr("Rename the sub-assembly chosen…"), PALETTE_RENAME_ENTRY)
+	more.add_item("Take the one chosen out", PALETTE_TAKE_OUT)
+	more.add_item("Rename the sub-assembly chosen…", PALETTE_RENAME_ENTRY)
 	more.add_separator()
-	more.add_item(tr("Delete this palette…"), PALETTE_DELETE)
+	more.add_item("Delete this palette…", PALETTE_DELETE)
 	more.about_to_popup.connect(_ready_palette_more)
 	more.id_pressed.connect(_on_palette_more)
 	row.add_child(_palette_more)
@@ -3170,9 +3190,10 @@ func _menu_chip(called: String, words: String, tip: String) -> MenuButton:
 	chip.flat = false
 	chip.focus_mode = Control.FOCUS_ACCESSIBILITY
 	chip.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	chip.text = "%s ▾" % words
+	chip.set_meta(&"words", words)
+	chip.text = "%s ▾" % tr(words)
 	chip.tooltip_text = tip
-	chip.accessibility_name = words
+	chip.accessibility_name = tr(words)
 	BwMenu.dress(chip.get_popup())
 	return chip
 
