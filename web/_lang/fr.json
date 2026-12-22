@@ -1,5 +1,16 @@
 {
  "pages": {
+  "See it with an example": "Voir avec un exemple",
+  "The example is Brickworks’ own corner shop, 797 parts, saved as a BrickLink Studio file.": "L’exemple est la boutique d’angle de Brickworks, 797 pièces, enregistrée en fichier BrickLink Studio.",
+  "The example is a picture of a fox, drawn for Brickworks.": "L’exemple est l’image d’un renard, dessinée pour Brickworks.",
+  "The example is the Fox of Khronos’ glTF Sample Assets, modelled by PixelMannen (CC0).": "L’exemple est le renard des glTF Sample Assets de Khronos, modélisé par PixelMannen (CC0).",
+  "No model yet? <a href=\"/app\" data-to-studio>Build one in the studio</a>, free. Once it is built, its booklet is one press away: Booklet in the studio’s tool bar, or on a phone Booklet in its More.": "Pas encore de modèle ? <a href=\"/app\" data-to-studio>Construisez-en un dans le studio</a>, gratuitement. Une fois construit, son livret est à un appui : Instructions dans la barre d’outils du studio, ou sur un téléphone Instructions dans son Plus.",
+  "Page 1 of 7": "Page 1 sur 7",
+  "<svg class=\"icon\" aria-hidden=\"true\" focusable=\"false\"><use href=\"/icons.svg#download\"></use></svg>Save the PDF": "<svg class=\"icon\" aria-hidden=\"true\" focusable=\"false\"><use href=\"/icons.svg#download\"></use></svg>Enregistrer le PDF",
+  "The Ice Cream Cart, set 6601 of 1985, modelled in LDraw by Robert Paciorek (<a href=\"https://library.ldraw.org/omr\">LDraw’s Official Model Repository</a>, CCAL 2.0), its booklet laid out here by Brickworks as yours would be.": "Le chariot de glaces, set 6601 de 1985, modélisé dans LDraw par Robert Paciorek (<a href=\"https://library.ldraw.org/omr\">l’Official Model Repository de LDraw</a>, CCAL 2.0), son livret mis en page ici par Brickworks comme le vôtre le serait.",
+  "Back a page": "Page précédente",
+  "Next page": "Page suivante",
+  "The example is the Ice Cream Cart, set 6601 of 1985, modelled in LDraw by Robert Paciorek (LDraw’s Official Model Repository, CCAL 2.0).": "L’exemple est le chariot de glaces, set 6601 de 1985, modélisé dans LDraw par Robert Paciorek (l’Official Model Repository de LDraw, CCAL 2.0).",
   "Try yours: <a href=\"/open-io\">open a Studio file</a>, <a href=\"/open-lxf\">an LDD file</a> or <a href=\"/open-ldraw\">an LDraw file</a> in your browser.": "Essayez avec les vôtres : <a href=\"/open-io\">ouvrez un fichier Studio</a>, <a href=\"/open-lxf\">un fichier LDD</a> ou <a href=\"/open-ldraw\">un fichier LDraw</a> dans votre navigateur.",
   "A CAD for LEGO® bricks on Linux, no Wine needed · Brickworks": "Une CAO pour briques LEGO® sous Linux, sans Wine · Brickworks",
   "Linux": "Linux",
@@ -1547,6 +1558,11 @@
   "Try yours: <a href=\"/instructions-maker\">make instructions from your model</a>, or <a href=\"/parts-list\">get its parts list to buy</a>, in your browser.": "Essayez avec le vôtre : <a href=\"/instructions-maker\">faites les instructions de votre modèle</a>, ou <a href=\"/parts-list\">obtenez sa liste des pièces à acheter</a>, dans votre navigateur."
  },
  "scripts": {
+  "The booklet’s cover: the Ice Cream Cart, 36 parts in 8 steps": "La couverture du livret : le chariot de glaces, 36 pièces en 8 étapes",
+  "The booklet’s last page: every part, with its LEGO® element number": "La dernière page du livret : chaque pièce, avec son numéro d’élément LEGO®",
+  "Page {n} of the booklet: its steps, each with the parts it adds": "Page {n} du livret : ses étapes, chacune avec les pièces qu’elle ajoute",
+  "Page {n} of {pages}": "Page {n} sur {pages}",
+  "The example could not be fetched. Try again, or choose a file of your own.": "L’exemple n’a pas pu être chargé. Réessayez, ou choisissez un fichier à vous.",
   "Tell me about challenges and new builds, once a week": "Me parler des défis et des nouvelles créations, une fois par semaine",
   "At most one email a week. Stop it from any of them, or in Settings.": "Un e-mail par semaine au plus. Arrêtez-les depuis n’importe lequel, ou dans les Réglages.",
   "{name}: step-by-step instructions": "{name} : instructions étape par étape",

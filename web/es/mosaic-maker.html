@@ -32,7 +32,7 @@
 <link rel="apple-touch-icon" href="/favicon-180.png">
 <meta name="apple-mobile-web-app-title" content="Brickworks">
 <link rel="stylesheet" href="/site.css">
-<script defer src="/es/words.js?v=05a135b287"></script>
+<script defer src="/es/words.js?v=28d36d6abe"></script>
 <script src="/follow.js" type="module"></script>
 <script src="/open-file.js" type="module"></script>
 </head>
@@ -96,9 +96,11 @@
 				<div class="state empty open-drop" id="open" data-open-file data-open-for="mosaic">
 					<span class="state-pic" aria-hidden="true"><svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#camera"></use></svg></span>
 					<p><b>Suelta aquí tu imagen</b></p>
-					<div class="actions"><button type="button" class="cta" data-open-pick>Elegir una imagen</button></div>
+					<div class="actions"><button type="button" class="cta" data-open-pick>Elegir una imagen</button>
+						<button type="button" class="cta ghost" data-open-example="/example/fox.webp">Verlo con un ejemplo</button></div>
 					<input type="file" accept="image/png,image/jpeg,image/webp,image/bmp,.png,.jpg,.jpeg,.webp,.bmp" hidden data-open-input>
 					<p class="note">Un PNG, JPEG, WebP o BMP de hasta 24 MB. Se abre en este navegador: la imagen no se sube.</p>
+					<p class="note">El ejemplo es la imagen de un zorro, dibujada para Brickworks.</p>
 					<p class="open-said" role="status" aria-live="polite" data-open-said hidden></p>
 				</div>
 			</div>

@@ -20,7 +20,7 @@ Build steps are the order a model goes together in. From them Brickworks lays ou
 
 A model from Studio, LDCad or LeoCAD already has its author's steps, so you can go straight to step 2.
 
-From the site too, with nothing open yet: drop the model on [Make building instructions from your model](/instructions-maker), and the studio opens it in a tab of its own with its **Booklet** beside it, with no account.
+From the site too, with nothing open yet: drop the model on [Make building instructions from your model](/instructions-maker), and the studio opens it in a tab of its own with its **Booklet** beside it, with no account. With no model to hand, its **See it with an example** lays a real booklet out right there, a small set's, to page through and save as a PDF; on a phone, a model's **Booklet** is under the studio's **More**.
 
 ![A page of a building instructions booklet made by Brickworks.](/img/booklet-720.webp "A booklet page: each step's picture and the parts it adds.")
 

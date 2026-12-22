@@ -32,7 +32,7 @@
 <link rel="apple-touch-icon" href="/favicon-180.png">
 <meta name="apple-mobile-web-app-title" content="Brickworks">
 <link rel="stylesheet" href="/site.css">
-<script defer src="/es/words.js?v=05a135b287"></script>
+<script defer src="/es/words.js?v=28d36d6abe"></script>
 <script src="/follow.js" type="module"></script>
 <script src="/open-file.js" type="module"></script>
 </head>
@@ -96,9 +96,11 @@
 				<div class="state empty open-drop" id="open" data-open-file data-open-for="parts">
 					<span class="state-pic" aria-hidden="true"><svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#library"></use></svg></span>
 					<p><b>Suelta aquí tu modelo</b></p>
-					<div class="actions"><button type="button" class="cta" data-open-pick>Elegir un archivo</button></div>
+					<div class="actions"><button type="button" class="cta" data-open-pick>Elegir un archivo</button>
+						<button type="button" class="cta ghost" data-open-example="/example/ice-cream-cart.mpd">Verlo con un ejemplo</button></div>
 					<input type="file" accept=".io,.lxf,.lxfml,.ldr,.mpd,.dat" hidden data-open-input>
 					<p class="note">Un <code>.io</code> de BrickLink Studio, un <code>.lxf</code> de LEGO® Digital Designer, o un <code>.ldr</code> o <code>.mpd</code> de LDraw, de hasta 16 MB. Se abre en este navegador: el archivo no se sube.</p>
+					<p class="note">El ejemplo es el carrito de helados, set 6601 de 1985, modelado en LDraw por Robert Paciorek (el Official Model Repository de LDraw, CCAL 2.0).</p>
 					<p class="open-said" role="status" aria-live="polite" data-open-said hidden></p>
 				</div>
 			</div>

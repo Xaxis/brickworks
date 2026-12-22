@@ -24,6 +24,19 @@
 // TabSession.handed_tool, Main._open_handed). Each takes the kinds its tool
 // reads, up to the size it reads in a browser.
 //
+// A visitor with no file of their own (makerpages, 2026-12-22): a page's
+// "See it with an example" ([data-open-example], the example's address)
+// hands the page's own example to the studio as a chosen file is handed.
+// /instructions-maker's example is laid out on the page (web/maker-example.js).
+//
+// On a phone or a tablet the chooser is asked for any file: iOS greys out
+// every file whose kind it does not know (a .io, an .ldr) when the input
+// names only those, so nobody could choose one there. What was chosen is
+// still read by its name below, and refused in words if it is no model.
+//
+// Each act is counted as the page's (web/tally.js PAGE_ACTS): a file chosen
+// and the example asked for, by the tool's page ("maker.instructions_file").
+//
 // What a check reads (tools/web/open_file_flow.mjs): window.brickworksOpenFile,
 // {state: "choose" | "keeping" | "refused" | "handed", file, id, error}.
 
@@ -64,7 +77,26 @@ const KEPT_MS = 60 * 60 * 1000;
 const DB = "brickworks-handed";
 const STORE = "files";
 
+/// Each tool's page as its acts name it (web/tally.js PAGE_ACTS): the pages
+/// with no tool (/open-io, /open-lxf, /open-ldraw, /linux) are "open".
+const PAGE_OF = { steps: "instructions", parts: "parts_list", mosaic: "mosaic", brickify: "brickify" };
+/// The kinds a phone's chooser is never asked to hide: its pictures.
+const PICTURES = /^(?:\.(?:png|jpe?g|webp|bmp)|image\/(?:png|jpeg|webp|bmp|\*))$/;
+
 const state = window.brickworksOpenFile = { state: "choose", file: "", id: "", error: "" };
+
+/// "maker.[act]" counted as this page's act (web/tally.js PAGE_ACTS). Said
+/// as the page goes on ([leaving]) before the counter has loaded here, it
+/// is carried in the tab to the next page's counter (the studio's), as a
+/// model page's Make your own version is.
+export function saidAct(act, leaving = false) {
+  const name = `maker.${act}`;
+  if (leaving && !window.brickworksTallying) {
+    try { sessionStorage.setItem("brickworks.acts.carried", name); } catch { /* not counted */ }
+    return;
+  }
+  (window.brickworksActs ||= []).push(name);
+}
 
 const zone = document.querySelector("[data-open-file]");
 if (zone) start(zone);
@@ -78,10 +110,30 @@ function start(zone) {
     said.hidden = !words;
     said.classList.toggle("refused", Boolean(refused));
   };
+  // A touch screen's chooser shows every file (iOS greyed a .io out).
+  const kinds = (input.getAttribute("accept") || "").split(",").map((kind) => kind.trim()).filter(Boolean);
+  if (matchMedia("(pointer: coarse)").matches && kinds.some((kind) => !PICTURES.test(kind))) input.removeAttribute("accept");
   pick?.addEventListener("click", () => input.click());
   input.addEventListener("change", () => {
     if (input.files?.length) take(input.files[0], tell);
     input.value = "";
+  });
+  // The page's own example, handed as a chosen file is.
+  const example = zone.querySelector("[data-open-example]");
+  example?.addEventListener("click", async () => {
+    if (state.state === "keeping" || state.state === "handed") return;
+    const at = example.dataset.openExample;
+    const name = at.split("/").pop();
+    tell(say("Opening {file} in the studio…", { file: name }));
+    try {
+      const reply = await fetch(at);
+      if (!reply.ok) throw new Error(`${reply.status}`);
+      await take(new File([await reply.blob()], name), tell, "example");
+    } catch (trouble) {
+      state.state = "refused";
+      state.error = String(trouble?.message || trouble);
+      tell(say("The example could not be fetched. Try again, or choose a file of your own."), true);
+    }
   });
   // A file dropped anywhere on the page is this one's, never the browser's
   // to open in place of the page.
@@ -121,7 +173,9 @@ function start(zone) {
   });
 }
 
-async function take(file, tell) {
+/// [file] kept and handed to the studio, the page going on there; [act]
+/// what is counted when it is: a file chosen or dropped, or the example.
+async function take(file, tell, act = "file") {
   if (state.state === "keeping" || state.state === "handed") return;
   const name = String(file.name || "");
   const ext = (name.match(/\.([^./\\]+)$/) || ["", ""])[1].toLowerCase();
@@ -150,6 +204,7 @@ async function take(file, tell) {
     const id = await keep(file, ext === "dat" ? `${name.slice(0, -4)}.ldr` : name);
     state.id = id;
     state.state = "handed";
+    saidAct(`${PAGE_OF[tool] || "open"}_${act}`, true);
     location.assign(appAt(TOOLS[tool] ? `handed=${id}&for=${tool}` : `handed=${id}`));
   } catch (trouble) {
     state.state = "refused";

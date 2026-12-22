@@ -26,6 +26,12 @@
   corner_shop.io by StudioIo.pack) dropped on this page in the studio of a
   local export, light theme, taken by tools/web/open_file_flow.mjs --pictures
   (searchpages).
+  Without a file (makerpages, 2026-12-22: ChatGPT sent 8 of 11 landings here
+  in 21 days, 7 of them phones, and none chose a file): See it with an
+  example lays a real booklet out in place of the picture, a library model's
+  (web/maker-example.js, web/example/), its pages to flip and its PDF to
+  save; and "No model yet?" goes to the studio (a phone's first screen there
+  offers Start in Simple) with where its booklet is said in words.
 -->
 <html lang="en">
 <head>
@@ -61,6 +67,7 @@
 <link rel="stylesheet" href="/site.css">
 <script src="/follow.js" type="module"></script>
 <script src="/open-file.js" type="module"></script>
+<script src="/maker-example.js" type="module"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -122,13 +129,29 @@
 				<div class="state empty open-drop" id="open" data-open-file data-open-for="steps">
 					<span class="state-pic" aria-hidden="true"><svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#book"></use></svg></span>
 					<p><b>Drop your model here</b></p>
-					<div class="actions"><button type="button" class="cta" data-open-pick>Choose a file</button></div>
+					<div class="actions"><button type="button" class="cta" data-open-pick>Choose a file</button>
+						<button type="button" class="cta ghost" data-example-show aria-controls="example" aria-expanded="false">See it with an example</button></div>
 					<input type="file" accept=".io,.lxf,.lxfml,.ldr,.mpd,.dat" hidden data-open-input>
 					<p class="note">A BrickLink Studio <code>.io</code>, a LEGO® Digital Designer <code>.lxf</code>, or an LDraw <code>.ldr</code> or <code>.mpd</code>, of up to 16 MB. It opens in this browser: the file is not uploaded.</p>
 					<p class="open-said" role="status" aria-live="polite" data-open-said hidden></p>
 				</div>
+				<p class="open-own">No model yet? <a href="/app" data-to-studio>Build one in the studio</a>, free. Once it is built, its booklet is one press away: Booklet in the studio’s tool bar, or on a phone Booklet in its More.</p>
 			</div>
-			<figure class="shot">
+			<figure class="shot booklet-example" id="example" data-example data-pages="7" hidden>
+				<div class="example-page">
+					<img data-example-page width="1200" height="888" decoding="async" alt="">
+				</div>
+				<figcaption>
+					<div class="example-bar">
+						<button type="button" class="icon-btn" data-example-back aria-label="Back a page"><svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#back"></use></svg></button>
+						<span class="example-n" data-example-n aria-live="polite">Page 1 of 7</span>
+						<button type="button" class="icon-btn" data-example-next aria-label="Next page"><svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#next"></use></svg></button>
+						<a class="cta ghost" href="/example/ice-cream-cart-instructions.pdf" download="ice-cream-cart-instructions.pdf" data-example-pdf><svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#download"></use></svg>Save the PDF</a>
+					</div>
+					<p class="note">The Ice Cream Cart, set 6601 of 1985, modelled in LDraw by Robert Paciorek (<a href="https://library.ldraw.org/omr">LDraw’s Official Model Repository</a>, CCAL 2.0), its booklet laid out here by Brickworks as yours would be.</p>
+				</figcaption>
+			</figure>
+			<figure class="shot" data-example-instead>
 				<img src="/img/instructions-maker-1200.webp"
 					srcset="/img/instructions-maker-640.webp 640w, /img/instructions-maker-1200.webp 1200w"
 					sizes="(min-width: 1180px) 620px, (min-width: 900px) 54vw, calc(100vw - 32px)"

@@ -13144,12 +13144,18 @@ func _export_booklet(to: String = "", job: Working.Job = null, skip: Variant = n
 	if BookletSheet.of(_world).missing:
 		note += "; the picture behind its pages is missing from the model's file: Page setup… chooses it again"
 	job.end()
+	Account.tell_act(BOOKLET_MADE)
 	_bar.say(note)
 	return note
 
 
 ## The last booklet drawn, still there to be read (BookletOut).
 var _booklet_out: Node = null
+## What the page's counter is told of a booklet (web/tally.js STUDIO_ACTS): one
+## drawn to its end, and its PDF saved. A visit that landed on /instructions-maker
+## with a file reads file chosen -> booklet made -> PDF saved (makerpages).
+const BOOKLET_MADE := "studio.booklet_made"
+const BOOKLET_PDF := "studio.booklet_pdf"
 ## Said when the model a booklet was drawn of changed while it drew: another
 ## opened over it, or an edit, an undo, a session's or a friend's change.
 ## Nothing of it is written.
@@ -13248,6 +13254,8 @@ func save_booklet_as(kind: String, to: String = "") -> String:
 			ok = _into_place(part, written, ok)
 	job.end()
 	_booklet_writing = false
+	if ok and pdf:
+		Account.tell_act(BOOKLET_PDF)
 	var seconds: float = (Time.get_ticks_msec() - started) / 1000.0
 	if web:
 		DirAccess.remove_absolute(part)
