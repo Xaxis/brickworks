@@ -1,6 +1,6 @@
 -- A page's reads in one round trip, a function a page kind (pagedraw,
 -- 2026-12-22): page_model for /m/<id>, page_talk_thread for /talk/t/<n>,
--- page_talk_list for /talk and its boards.
+-- page_talk_list for /talk and its boards, page_profile for /u/<handle>.
 --
 -- At 11:23:44Z on 12-22, 51 STALE answers from the CDN set off 51 fresh
 -- draws of /m/<id> at once. Each draw asked PostgREST 20-21 times, in seven
@@ -463,3 +463,189 @@ $$;
 
 revoke all on function public.page_talk_list(text, integer, boolean) from public, anon, authenticated;
 grant execute on function public.page_talk_list(text, integer, boolean) to service_role;
+
+-- A person's page (/u/<handle>, its Models tab, ?page=N), its reads in one
+-- call (api/people.js profilePage): who they are and whether they may be
+-- shown, their models, what their page says, their builds' photos and those
+-- models' names, follows, what they designed, won and earned, what they chose
+-- to show (links, banner, pins, likes, sets), the week's pick's note, their
+-- lists' sets, what their models and pins won, and the faces. The sets they
+-- show and another tab's cards are asked as before.
+create or replace function public.page_profile(p_handle text, p_page integer default 1, p_tests boolean default false)
+returns json
+language plpgsql
+stable
+security invoker
+set search_path = ''
+as $$
+declare
+    reads json[] := '{}';
+    tests boolean := coalesce(p_tests, false);
+    person json;
+    who uuid;
+    may boolean;
+    rows_now jsonb;
+    photos json;
+    built_models text[];
+    shows json;
+    pins text[];
+    banner text;
+    wanted text[];
+    shown jsonb;
+    pinned text[];
+    one_pin text;
+    about jsonb;
+    lists text[];
+    model_ids text[];
+    choice json;
+    handles text[];
+    answer json;
+    id_pattern constant text := '^[A-Za-z0-9]{10}$';
+begin
+    if p_handle is null or p_handle !~ '^[a-z0-9][a-z0-9-]{1,22}[a-z0-9]$' then
+        return '[]'::json;
+    end if;
+    -- Who they are, and whether they may be shown (api/people.js personOf).
+    select coalesce(json_agg(t), '[]'::json) into person
+      from (select p.account, p.handle, p.name, p.bio, p.created_at from public.people p where p.handle = p_handle) t;
+    reads := reads || json_build_object('get', 'people?handle=eq.' || p_handle || '&select=account,handle,name,bio,created_at',
+        'answer', person);
+    if json_array_length(person) = 0 then
+        return array_to_json(reads);
+    end if;
+    who := (person -> 0 ->> 'account')::uuid;
+    may := public.shown_publicly(who);
+    reads := reads || json_build_object('rpc', 'shown_publicly', 'args', json_build_object('account', who), 'answer', to_json(may));
+    if may is not true then
+        return array_to_json(reads);
+    end if;
+
+    -- Their models, a page of the Models tab (api/people.js models).
+    select coalesce(jsonb_agg(r), '[]'::jsonb) into rows_now
+      from public.directory_models(jsonb_build_object('owner', who, 'tests', tests, 'sort', 'top', 'size', 25,
+            'skip', (greatest(coalesce(p_page, 1), 1) - 1) * 24)) r;
+    reads := reads || json_build_object('rpc', 'directory_models', 'args', json_build_object('query', json_build_object('owner', who,
+        'tests', tests, 'sort', 'top', 'size', 25, 'skip', (greatest(coalesce(p_page, 1), 1) - 1) * 24)), 'answer', rows_now::json);
+    -- What their models won (api/_challenges.js withWins): the cards shown.
+    select array_agg(x.id order by x.first) into model_ids
+      from (select r ->> 'id' as id, min(i) as first from jsonb_array_elements(rows_now) with ordinality as t(r, i)
+             where i <= 24 and (r ->> 'id') ~ id_pattern group by 1) x;
+    if model_ids is not null then
+        reads := reads || json_build_object('rpc', 'challenge_wins', 'args', json_build_object('models', model_ids, 'tests', tests),
+            'answer', (select coalesce(json_agg(r), '[]'::json) from public.challenge_wins(models => model_ids, tests => tests) r));
+    end if;
+
+    -- What their page says (profile_page), and their lists' sets (api/_mylists.js setCounts).
+    about := public.profile_page(wanted => p_handle, tests => tests);
+    reads := reads || json_build_object('rpc', 'profile_page', 'args', json_build_object('wanted', p_handle, 'tests', tests),
+        'answer', about);
+    select array_agg(x.id order by x.i) into lists
+      from (select l ->> 'id' as id, i from jsonb_array_elements(case when jsonb_typeof(about -> 'collections') = 'array'
+                then about -> 'collections' else '[]'::jsonb end) with ordinality as t(l, i) where (l ->> 'id') ~ id_pattern) x;
+    if lists is not null then
+        select coalesce(json_agg(t), '[]'::json) into answer
+          from (select s.collection from public.collection_sets s where s.collection = any (lists) order by s.collection, s.set_num) t;
+        reads := reads || json_build_object('all', 'collection_sets?collection=in.(' || array_to_string(lists, ',')
+            || ')&select=collection&order=collection,set_num', 'answer', answer);
+    end if;
+
+    -- Their builds' photos, and the models they are of (api/people.js builtBy, api/_builds.js photosWhere).
+    select coalesce(json_agg(t), '[]'::json) into photos
+      from (select b.id, b.model, b.account, b.words, b.width, b.height, b.at, b.hidden_at
+              from public.build_photos b where b.account = who and b.removed_at is null order by b.at desc limit 48) t;
+    reads := reads || json_build_object('get', 'build_photos?account=eq.' || who
+        || '&removed_at=is.null&select=id,model,account,words,width,height,at,hidden_at&order=at.desc&limit=48', 'answer', photos);
+    if exists (select 1 from json_array_elements(photos) e where e ->> 'hidden_at' is null) then
+        select coalesce(json_agg(t), '[]'::json) into answer
+          from (select p.account, p.handle, p.name from public.people p where p.account = who) t;
+        reads := reads || json_build_object('get', 'people?account=in.(' || who || ')&select=account,handle,name', 'answer', answer);
+        select array_agg(x.model order by x.first) into built_models
+          from (select e ->> 'model' as model, min(i) as first
+                  from (select e, i from json_array_elements(photos) with ordinality as t(e, i)
+                         where e ->> 'hidden_at' is null order by i limit 24) y group by 1) x;
+        select coalesce(json_agg(t), '[]'::json) into answer
+          from (select m.id, m.name, m.test from public.shared_models m
+                 where m.id = any (built_models) and m.published is true and m.barred is false and m.listed is true) t;
+        reads := reads || json_build_object('get', 'shared_models?id=in.(' || array_to_string(built_models, ',')
+            || ')&published=is.true&barred=is.false&listed=is.true&select=id,name,test', 'answer', answer);
+    end if;
+
+    -- Follows, what they designed, won and earned, and the week's pick's note.
+    reads := reads || json_build_object('rpc', 'follow_state', 'args', json_build_object('asker', null, 'wanted', p_handle),
+        'answer', public.follow_state(null, p_handle));
+    reads := reads || json_build_object('rpc', 'follow_list', 'args', json_build_object('wanted', p_handle),
+        'answer', public.follow_list(p_handle));
+    reads := reads || json_build_object('rpc', 'designer_page', 'args', json_build_object('wanted', p_handle, 'tests', tests),
+        'answer', public.designer_page(p_handle, tests));
+    reads := reads || json_build_object('rpc', 'challenge_wins', 'args', json_build_object('owner', who, 'tests', tests),
+        'answer', (select coalesce(json_agg(r), '[]'::json) from public.challenge_wins(owner => who, tests => tests) r));
+    reads := reads || json_build_object('rpc', 'achievement_levels', 'args', json_build_object('account', who, 'tests', tests),
+        'answer', public.achievement_levels(who, tests));
+    select coalesce(json_agg(t), '[]'::json) into answer from (select f.no from public.founders f where f.account = who) t;
+    reads := reads || json_build_object('get', 'founders?account=eq.' || who || '&select=no', 'answer', answer);
+    reads := reads || json_build_object('rpc', 'gallery_pick_note_now', 'args', '{}'::json, 'answer', public.gallery_pick_note_now());
+
+    -- Whether they show what they liked, and how many (api/_avatars.js likesChoiceOf, likesCount).
+    select coalesce(json_agg(t), '[]'::json) into choice
+      from (select c.shows_likes from public.profile_choices c where c.account = who) t;
+    reads := reads || json_build_object('get', 'profile_choices?account=eq.' || who || '&select=shows_likes', 'answer', choice);
+    if (choice -> 0 ->> 'shows_likes') = 'true' then
+        reads := reads || json_build_object('rpc', 'profile_likes_count', 'args', json_build_object('whose', who, 'tests', tests),
+            'answer', to_json(public.profile_likes_count(who, tests)));
+    end if;
+
+    -- What they chose to show: links, banner and pins, and whether their sets
+    -- (api/people.js showsOf, showcaseOf, ownShown; api/_mylists.js ownedShown).
+    select coalesce(json_agg(t), '[]'::json) into answer
+      from (select s.owned from public.profile_shows s where s.account = who) t;
+    reads := reads || json_build_object('get', 'profile_shows?account=eq.' || who || '&select=owned', 'answer', answer);
+    select coalesce(json_agg(t), '[]'::json) into shows
+      from (select s.links, s.banner, s.pins from public.profile_shows s where s.account = who) t;
+    reads := reads || json_build_object('get', 'profile_shows?account=eq.' || who || '&select=links,banner,pins', 'answer', shows);
+    select array_agg(x.pin order by x.i) into pins
+      from (select p #>> '{}' as pin, i from json_array_elements(case when json_typeof(shows -> 0 -> 'pins') = 'array'
+                then shows -> 0 -> 'pins' else '[]'::json end) with ordinality as t(p, i)) x where x.pin ~ id_pattern;
+    banner := case when coalesce(shows -> 0 ->> 'banner', '') ~ id_pattern then shows -> 0 ->> 'banner' end;
+    select array_agg(x.id order by x.first) into wanted
+      from (select u.id, min(u.i) as first from unnest(coalesce(pins, '{}') || case when banner is null then '{}'::text[] else array[banner] end)
+                with ordinality as u(id, i) group by 1) x;
+    if wanted is not null then
+        select coalesce(jsonb_agg(t), '[]'::jsonb) into shown
+          from (select m.id, m.has_image, m.test from public.shared_models m
+                 where m.id = any (wanted) and m.owner = who and m.published is true and m.listed is true and m.barred is false
+                   and m.author is not null) t;
+        reads := reads || json_build_object('get', 'shared_models?id=in.(' || array_to_string(wanted, ',') || ')&owner=eq.' || who
+            || '&published=is.true&listed=is.true&barred=is.false&author=not.is.null&select=id,has_image,test', 'answer', shown::json);
+        select array_agg(p order by i) into pinned
+          from unnest(coalesce(pins, '{}')) with ordinality as u(p, i)
+         where exists (select 1 from jsonb_array_elements(shown) s where s ->> 'id' = p and (tests or (s ->> 'test') is distinct from 'true'));
+        if pinned is not null then
+            foreach one_pin in array pinned loop
+                reads := reads || json_build_object('rpc', 'directory_model', 'args', json_build_object('model_id', one_pin),
+                    'answer', public.directory_model(one_pin));
+            end loop;
+            select array_agg(x.id order by x.first) into model_ids
+              from (select u.id, min(u.i) as first from unnest(pinned) with ordinality as u(id, i)
+                     where exists (select 1 from public.directory_model(u.id) d where d ->> 'id' = u.id) group by 1) x;
+            if model_ids is not null then
+                reads := reads || json_build_object('rpc', 'challenge_wins', 'args', json_build_object('models', model_ids, 'tests', tests),
+                    'answer', (select coalesce(json_agg(r), '[]'::json) from public.challenge_wins(models => model_ids, tests => tests) r));
+            end if;
+        end if;
+    end if;
+
+    -- The faces of everybody these name (api/_faces.js facesOf).
+    select array_agg(distinct h) into handles
+      from (select jsonb_path_query(to_jsonb(e -> 'answer'), 'lax $.**.handle') #>> '{}' as h from unnest(reads) e) x
+     where h ~ '^[a-z0-9][a-z0-9-]{1,22}[a-z0-9]$';
+    if handles is not null then
+        select coalesce(json_agg(t), '[]'::json) into answer from public.avatars_of(handles) t;
+        reads := reads || json_build_object('rpc', 'avatars_of', 'args', json_build_object('handles', handles), 'answer', answer,
+            'subset', json_build_object('arg', 'handles', 'row', 'handle'));
+    end if;
+    return array_to_json(reads);
+end;
+$$;
+
+revoke all on function public.page_profile(text, integer, boolean) from public, anon, authenticated;
+grant execute on function public.page_profile(text, integer, boolean) to service_role;

@@ -14,15 +14,15 @@ if (!file || !base || !key) {
   console.error("page_draws_compare: name a dry run's output, with .env sourced");
   process.exit(2);
 }
-// Each try row that is a page's reads: {model|thread|list: which, reads: [...]}.
-const sets = readFileSync(file, "utf8").split("\n").filter((line) => /^ {2}\{"(model|thread|list)":/.test(line))
-  .map((line) => JSON.parse(line)).map((row) => ({ model: String(row.model ?? (row.thread ? `thread ${row.thread}` : `list ${row.list}`)),
-    reads: row.reads }));
+// Each try row that is a page's reads: {model|thread|list|profile: which, reads: [...]}.
+const sets = readFileSync(file, "utf8").split("\n").filter((line) => /^ {2}\{"(model|thread|list|profile)":/.test(line))
+  .map((line) => JSON.parse(line)).map((row) => ({ model: String(row.model ?? (row.thread ? `thread ${row.thread}`
+    : row.list ? `list ${row.list}` : `profile ${row.profile}`)), reads: row.reads }));
 const ask = async (read) => {
   const headers = { apikey: key, authorization: `Bearer ${key}`, "content-type": "application/json" };
   const answer = read.rpc
     ? await fetch(`${base}/rest/v1/rpc/${read.rpc}`, { method: "POST", headers, body: JSON.stringify(read.args) })
-    : await fetch(`${base}/rest/v1/${read.get}`, { headers });
+    : await fetch(`${base}/rest/v1/${read.get ?? read.all}`, { headers });
   const text = await answer.text();
   return { status: answer.status, value: text ? JSON.parse(text) : null };
 };
@@ -38,7 +38,8 @@ for (const { model, reads } of sets) {
   };
   await Promise.all([worker(), worker(), worker(), worker()]);
   for (const { read, got } of results) {
-    const what = read.rpc ? `rpc ${read.rpc} ${JSON.stringify(read.args).slice(0, 60)}` : `get ${read.get.split("&select")[0]}`;
+    const what = read.rpc ? `rpc ${read.rpc} ${JSON.stringify(read.args).slice(0, 60)}`
+      : read.get ? `get ${read.get.split("&select")[0]}` : `all ${read.all.split("&select")[0]}`;
     const exact = got.status < 300 && JSON.stringify(got.value) === JSON.stringify(read.answer);
     const asSet = got.status < 300 && JSON.stringify(sorted(got.value)) === JSON.stringify(sorted(read.answer));
     if (exact) same += 1; else differ += 1;

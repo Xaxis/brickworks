@@ -112,7 +112,8 @@ export function orUnknown(where, read) {
 // with 20 PostgREST requests in seven waves one after another; 59 requests
 // then waited 15-28 s for a connection. A page kind's own function
 // (supabase/page_draws.sql) answers every read its draw makes in one call,
-// each as {rpc, args, answer} or {get, answer}: the request as db() is asked
+// each as {rpc, args, answer}, {get, answer} or {all, answer} (dbAll's every
+// row): the request as db() is asked
 // it, and what PostgREST would have answered. The draw runs as before inside
 // withReads, and db() answers a read that is among them from them; one that
 // is not (a read the page gained later, a page that is gone) is asked as
@@ -161,6 +162,7 @@ export async function withReads(reads, draw) {
       drawn.subsets.set(`rpc/${read.rpc}`, { ...read, of: new Set(read.args[read.subset.arg].map(String)) });
     } else if (read?.rpc) drawn.kept.set(readKey("POST", `rpc/${read.rpc}`, read.args ?? {}), read.answer);
     else if (read?.get) drawn.kept.set(readKey("GET", read.get), read.answer);
+    else if (read?.all) drawn.kept.set(readKey("ALL", read.all), read.answer);
   }
   try {
     return await drawing.run(drawn, draw);
@@ -250,6 +252,10 @@ export async function dbAll(path, order) {
   const key = process.env.SUPABASE_SECRET_KEY;
   const what = `database GET ${path.split("?")[0]}`;
   const joined = `${path}${path.includes("?") ? "&" : "?"}order=${order}`;
+  // Among a page's reads ({all}: every row, in its order).
+  const drawn = drawing.getStore();
+  if (drawn?.kept.has(readKey("ALL", joined))) return structuredClone(drawn.kept.get(readKey("ALL", joined)));
+  if (drawn) drawn.missed.add(`ALL ${path.split("?")[0]}`);
   const rows = [];
   let total = Infinity;
   while (rows.length < total) {

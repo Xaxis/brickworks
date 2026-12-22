@@ -16,6 +16,10 @@ select t.n as thread, public.page_talk_thread(t.n, 1, false) as reads
 -- Talk's lists: all its threads, and each board's.
 select coalesce(b.board, 'all') as list, public.page_talk_list(b.board, 1, false) as reads
   from (values (null::text), ('show'), ('help'), ('ideas'), ('challenges'), ('news')) b(board);
+-- People's pages: the two in the sitemap, the second page of one, and a handle nobody has.
+select h.handle as profile, public.page_profile(h.handle, h.page, false) as reads
+  from (values ('brickworks', 1), ('brickmanbill', 1), ('brickmanbill', 2)) h(handle, page);
+select public.page_profile('nobody-has-this', 1, false) as no_profile;
 -- A thread that is not there.
 select public.page_talk_thread(999999999, 1, false) as no_thread;
 -- A model that is not there: its directory answer alone.
