@@ -1,7 +1,7 @@
 // Decorated parts in a real browser, as a person adds them by hand: a picture
 // from a file printed on a 2 x 2 tile, a sticker stuck across two 1 x 4
 // tiles, the plain white 2 x 2 swapped for a printed version the LEGO Group
-// made of it (Properties > Printed versions…), the model taken out as a
+// made of it (Build > Change parts > Printed versions…), the model taken out as a
 // BrickLink Studio .io and brought back in a browser that has never seen it,
 // and a Studio file's own print, sticker and Part Designer decal opened.
 //
@@ -12,7 +12,7 @@
 // with "or print on" 3068b and a photograph through Add a picture… (the
 // page's own file input), covered, saved and clicked down; Build > Make > Put
 // a sticker on…, a click on the two tiles, filled and saved; a click on the white tile,
-// Properties' Printed versions…, the first print chosen; File > Export >
+// Build > Change parts > Printed versions…, the first print chosen; File > Export >
 // BrickLink Studio model (.io), read with Python's zipfile (CustomParts/
 // holds the sticker and the print with PE_TEX lines, model.ldr the same as
 // TEXMAP); then in a second, empty browser that .io and
@@ -21,7 +21,7 @@
 // Studio's form, a model does not come back with its decorated parts
 // (window.brickworksState.custom and .parts), or a script error reaches the
 // console.
-import { clickStill, controlsWith, exportFromFile, launch, menuPath, openColumnFor, openFromFile } from "./browser.mjs";
+import { clickStill, exportFromFile, launch, menuPath, openColumnFor, openFromFile } from "./browser.mjs";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { resolve } from "node:path";
@@ -248,7 +248,7 @@ await $.shot("2_sticker.png");
 
 // 3. A tile swapped for a printed version: the plain white 2 x 2 to the left
 // of the two tiles the sticker covers (a click on those picks the sticker),
-// then Properties' Printed versions…. Where it is drawn is where the scene's
+// then Build > Change parts > Printed versions…. Where it is drawn is where the scene's
 // view puts it; a few points round there, the first that picks a part with
 // versions. A window under 1600 across shows one column beside the model,
 // and with the parts open the selection gets a short card under the bin
@@ -268,15 +268,20 @@ for (const aim of [...white, ...[[-206, 50], [-196, 44], [-216, 56], [-190, 60],
   await page.mouse.click(at ? at.x + aim[0] : aim.x, at ? at.y + aim[1] : aim.y);
   await page.waitForTimeout(2500);
   if ((await $.state()).selected !== 1) continue;
-  await openColumnFor(page, "prop_versions");
-  if ((await controlsWith(page, ["prop_versions"], 8000)).prop_versions) {
+  // Build › Change parts › Printed versions…: the studio's frame's
+  // Properties has no Printed versions…, the old Inspector's prop_versions
+  // is hidden (the flow stopped at "never showed prop_versions", stale4),
+  // and the row does nothing unless the part picked was printed.
+  await menuPath(page, "menu_build", ["Change", "Printed"], { shots: out });
+  if (await $.until(async () => Boolean((await $.controls()).version_1), 20, "versions")) {
     picked = true;
     break;
   }
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(1000);
 }
-ok(picked, "a click on a tile picks it, and Properties offers its printed versions");
+ok(picked, "a click on a tile picks it, and Build › Change parts › Printed versions… offers its prints");
 const versionsBefore = new Set(await $.parts());
-await $.click("prop_versions");
 ok(await $.until(async () => Boolean((await $.controls()).version_1), 120, "versions"),
   "Printed versions… shows the prints the LEGO Group made of it");
 await page.waitForTimeout(6000);
