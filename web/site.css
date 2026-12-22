@@ -2847,7 +2847,7 @@ details[open] > .menu-list { animation: drop var(--motion-open) var(--ease); }
 @media (width >= 900px) { .file-lists { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .file-lists ul { margin: var(--s-3) 0 0; padding-left: 1.2em; color: var(--ink-soft); }
 .file-lists li { margin: 0 0 var(--s-2); }
-.file-lists h2 { margin: 0; font-size: var(--t-h3); }
+.file-lists h2 { margin: 0; }
 .file-part { margin-top: var(--section); }
 .file-part > h2 { margin: 0 0 var(--s-5); }
 .file-others { display: flex; flex-wrap: wrap; gap: var(--s-2); margin: 0; padding: 0; list-style: none; }
