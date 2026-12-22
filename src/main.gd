@@ -21388,7 +21388,11 @@ func _phone_audit(to_window: Transform2D, per_css: float) -> Dictionary:
 	var typing: Array = []
 	var focus: Control = _touch.typed_field() if _touch != null else null
 	if focus != null:
-		var field: Rect2 = focus.get_global_rect()
+		# Where it is drawn, as every target's box is: a sheet's layer is drawn
+		# by the point, and its bare rect put Settings › AI's key field at
+		# [13,356,111,36] on a 390 phone at 150%, where it is drawn 203 points
+		# wide, so a check never found the field it tapped typed in (stickerai).
+		var field: Rect2 = drawn_rect(focus)
 		if focus.get_viewport() != get_viewport():
 			field.position += Vector2((focus.get_viewport() as Window).position)
 		typing = box_of.call(field)
