@@ -32,9 +32,10 @@
 <link rel="apple-touch-icon" href="/favicon-180.png">
 <meta name="apple-mobile-web-app-title" content="Brickworks">
 <link rel="stylesheet" href="/site.css">
-<script defer src="/de/words.js?v=0f11829fd8"></script>
+<script defer src="/de/words.js?v=b7da71f3bf"></script>
 <script src="/follow.js" type="module"></script>
 <script src="/open-file.js" type="module"></script>
+<script src="/maker-example.js" type="module"></script>
 </head>
 <body>
 <a class="skip" href="#main">Zum Inhalt springen</a>
@@ -96,13 +97,29 @@
 				<div class="state empty open-drop" id="open" data-open-file data-open-for="steps">
 					<span class="state-pic" aria-hidden="true"><svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#book"></use></svg></span>
 					<p><b>Zieh dein Modell hierher</b></p>
-					<div class="actions"><button type="button" class="cta" data-open-pick>Datei wählen</button></div>
+					<div class="actions"><button type="button" class="cta" data-open-pick>Datei wählen</button>
+						<button type="button" class="cta ghost" data-example-show aria-controls="example" aria-expanded="false">Mit einem Beispiel ansehen</button></div>
 					<input type="file" accept=".io,.lxf,.lxfml,.ldr,.mpd,.dat" hidden data-open-input>
 					<p class="note">Eine BrickLink Studio-Datei (<code>.io</code>), eine LEGO® Digital Designer-Datei (<code>.lxf</code>) oder eine LDraw-Datei (<code>.ldr</code> oder <code>.mpd</code>), bis 16 MB. Sie öffnet sich in diesem Browser: Die Datei wird nicht hochgeladen.</p>
 					<p class="open-said" role="status" aria-live="polite" data-open-said hidden></p>
 				</div>
+				<p class="open-own">Noch kein Modell? <a href="/app?lang=de" data-to-studio>Bau eines im Studio</a>, kostenlos. Steht es, ist seine Bauanleitung nur einen Druck entfernt: Bauanleitung in der Werkzeugleiste des Studios, auf dem Handy Bauanleitung unter Mehr.</p>
 			</div>
-			<figure class="shot">
+			<figure class="shot booklet-example" id="example" data-example data-pages="7" hidden>
+				<div class="example-page">
+					<img data-example-page width="1200" height="888" decoding="async" alt="">
+				</div>
+				<figcaption>
+					<div class="example-bar">
+						<button type="button" class="icon-btn" data-example-back aria-label="Eine Seite zurück"><svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#back"></use></svg></button>
+						<span class="example-n" data-example-n aria-live="polite">Seite 1 von 7</span>
+						<button type="button" class="icon-btn" data-example-next aria-label="Nächste Seite"><svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#next"></use></svg></button>
+						<a class="cta ghost" href="/example/ice-cream-cart-instructions.pdf" download="ice-cream-cart-instructions.pdf" data-example-pdf><svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#download"></use></svg>PDF speichern</a>
+					</div>
+					<p class="note">Der Eiswagen, Set 6601 von 1985, in LDraw modelliert von Robert Paciorek (<a href="https://library.ldraw.org/omr">LDraws Official Model Repository</a>, CCAL 2.0), seine Bauanleitung hier von Brickworks gesetzt, wie es deine würde.</p>
+				</figcaption>
+			</figure>
+			<figure class="shot" data-example-instead>
 				<img src="/img/instructions-maker-1200.webp"
 					srcset="/img/instructions-maker-640.webp 640w, /img/instructions-maker-1200.webp 1200w"
 					sizes="(min-width: 1180px) 620px, (min-width: 900px) 54vw, calc(100vw - 32px)"

@@ -2851,6 +2851,17 @@ details[open] > .menu-list { animation: drop var(--motion-open) var(--ease); }
 .file-part { margin-top: var(--section); }
 .file-part > h2 { margin: 0 0 var(--s-5); }
 .file-others { display: flex; flex-wrap: wrap; gap: var(--s-2); margin: 0; padding: 0; list-style: none; }
+/* No file of one's own (makerpages): the way into the studio said under the
+   drop zone, and See it with an example's booklet in the picture's place, a
+   page at a time, the whole page in view (a booklet's page is 269 x 199 mm). */
+.open-own { margin: var(--s-4) 0 0; color: var(--ink-soft); }
+.file-hero .booklet-example[hidden], .file-hero .shot[hidden] { display: none; }
+.file-hero .booklet-example .example-page { background: var(--bg-soft); touch-action: pan-y pinch-zoom; user-select: none; }
+.file-hero .booklet-example img { aspect-ratio: 1200 / 888; object-fit: contain; -webkit-user-drag: none; }
+.example-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
+.example-n { min-width: 9ch; text-align: center; font-variant-numeric: tabular-nums; color: var(--ink); }
+.example-bar .cta { margin-left: auto; }
+.booklet-example .note { margin: var(--s-2) 0 0; }
 
 /* A list page's body (listkit): the whole page's width, its list
    (.list-main) from the page's left edge and from 900 px its aside

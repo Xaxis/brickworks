@@ -328,7 +328,14 @@ const KIT_ACTS = ["share.kit_legomoc", "share.kit_lego", "share.kit_instagram", 
 // And Make your own version, pressed on a model's page (loop2,
 // web/model-page.js): pressed before this has loaded there, it is carried to
 // the next page in the tab (CARRIED) and counted as the site's from there.
-const PAGE_ACTS = ["together.invite_open", "together.invite_join", "share.entry", "model.make_own"];
+// And the pages for a tool of the studio's (makerpages, web/open-file.js
+// saidAct, web/maker-example.js): an example shown or handed, a file chosen,
+// and on /instructions-maker the example's PDF saved and the studio gone to
+// with no file; each said as the page goes on is carried (CARRIED).
+const PAGE_ACTS = ["together.invite_open", "together.invite_join", "share.entry", "model.make_own",
+  "maker.instructions_example", "maker.instructions_file", "maker.instructions_pdf", "maker.instructions_studio",
+  "maker.parts_list_example", "maker.parts_list_file", "maker.mosaic_example", "maker.mosaic_file",
+  "maker.brickify_example", "maker.brickify_file", "maker.open_example", "maker.open_file"];
 const CARRIED = "brickworks.acts.carried";
 // The person a shared link reaches, in the studio (loop2): the link's copy on
 // the plate as theirs, its first change, that change kept (by the studio at a
@@ -340,8 +347,12 @@ const CARRIED = "brickworks.acts.carried";
 // And a guest's one ask to keep their build with an account (guestask,
 // src/ui/keep_ask.gd): shown, pressed, put away by Not now, and a sign-up
 // that came from it, so the funnel reads the ask's rate (q14).
+// And a booklet drawn to its end and its PDF saved (makerpages, Main
+// BOOKLET_MADE, BOOKLET_PDF): a visit that landed on /instructions-maker
+// reads file chosen -> booklet made -> PDF saved.
 const STUDIO_ACTS = ["studio.copy_opened", "studio.copy_changed", "studio.copy_kept", "studio.copy_shared",
-  "studio.keep_ask_shown", "studio.keep_ask_pressed", "studio.keep_ask_not_now", "studio.keep_ask_signed_up"];
+  "studio.keep_ask_shown", "studio.keep_ask_pressed", "studio.keep_ask_not_now", "studio.keep_ask_signed_up",
+  "studio.booklet_made", "studio.booklet_pdf"];
 
 /// The page's own fetch, watched for writes to the site's API: their name
 /// and op, whether they went, never what they sent or got; and the bearer

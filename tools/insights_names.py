@@ -87,9 +87,10 @@ def copy_acts() -> set[str]:
     """The acts the studio says itself (web/tally.js STUDIO_ACTS): a link's
     copy, step by step (loop2), and a guest's one ask to keep their build
     with an account, shown, pressed, put away and a sign-up from it
-    (guestask, src/ui/keep_ask.gd)."""
+    (guestask, src/ui/keep_ask.gd), and a booklet made and its PDF saved
+    (makerpages, Main.BOOKLET_MADE and BOOKLET_PDF)."""
     found = re.search(r"const STUDIO_ACTS = \[(.+?)\];", tally_js(), re.S)
-    return set(re.findall(r'"(studio\.(?:copy|keep_ask)_[a-z_]+)"', found.group(1))) if found else set()
+    return set(re.findall(r'"(studio\.(?:copy|keep_ask|booklet)_[a-z_]+)"', found.group(1))) if found else set()
 
 
 def acts() -> set[str]:

@@ -32,9 +32,10 @@
 <link rel="apple-touch-icon" href="/favicon-180.png">
 <meta name="apple-mobile-web-app-title" content="Brickworks">
 <link rel="stylesheet" href="/site.css">
-<script defer src="/es/words.js?v=05a135b287"></script>
+<script defer src="/es/words.js?v=625e19573e"></script>
 <script src="/follow.js" type="module"></script>
 <script src="/open-file.js" type="module"></script>
+<script src="/maker-example.js" type="module"></script>
 </head>
 <body>
 <a class="skip" href="#main">Ir al contenido</a>
@@ -96,13 +97,29 @@
 				<div class="state empty open-drop" id="open" data-open-file data-open-for="steps">
 					<span class="state-pic" aria-hidden="true"><svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#book"></use></svg></span>
 					<p><b>Suelta aquí tu modelo</b></p>
-					<div class="actions"><button type="button" class="cta" data-open-pick>Elegir un archivo</button></div>
+					<div class="actions"><button type="button" class="cta" data-open-pick>Elegir un archivo</button>
+						<button type="button" class="cta ghost" data-example-show aria-controls="example" aria-expanded="false">Verlo con un ejemplo</button></div>
 					<input type="file" accept=".io,.lxf,.lxfml,.ldr,.mpd,.dat" hidden data-open-input>
 					<p class="note">Un <code>.io</code> de BrickLink Studio, un <code>.lxf</code> de LEGO® Digital Designer, o un <code>.ldr</code> o <code>.mpd</code> de LDraw, de hasta 16 MB. Se abre en este navegador: el archivo no se sube.</p>
 					<p class="open-said" role="status" aria-live="polite" data-open-said hidden></p>
 				</div>
+				<p class="open-own">¿Aún no tienes modelo? <a href="/app?lang=es" data-to-studio>Construye uno en el estudio</a>, gratis. Una vez construido, su cuadernillo está a un toque: Instrucciones en la barra de herramientas del estudio, o en un móvil Instrucciones en su Más.</p>
 			</div>
-			<figure class="shot">
+			<figure class="shot booklet-example" id="example" data-example data-pages="7" hidden>
+				<div class="example-page">
+					<img data-example-page width="1200" height="888" decoding="async" alt="">
+				</div>
+				<figcaption>
+					<div class="example-bar">
+						<button type="button" class="icon-btn" data-example-back aria-label="Página anterior"><svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#back"></use></svg></button>
+						<span class="example-n" data-example-n aria-live="polite">Página 1 de 7</span>
+						<button type="button" class="icon-btn" data-example-next aria-label="Página siguiente"><svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#next"></use></svg></button>
+						<a class="cta ghost" href="/example/ice-cream-cart-instructions.pdf" download="ice-cream-cart-instructions.pdf" data-example-pdf><svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#download"></use></svg>Guardar el PDF</a>
+					</div>
+					<p class="note">El carrito de helados, set 6601 de 1985, modelado en LDraw por Robert Paciorek (<a href="https://library.ldraw.org/omr">el Official Model Repository de LDraw</a>, CCAL 2.0), su cuadernillo maquetado aquí por Brickworks como lo sería el tuyo.</p>
+				</figcaption>
+			</figure>
+			<figure class="shot" data-example-instead>
 				<img src="/img/instructions-maker-1200.webp"
 					srcset="/img/instructions-maker-640.webp 640w, /img/instructions-maker-1200.webp 1200w"
 					sizes="(min-width: 1180px) 620px, (min-width: 900px) 54vw, calc(100vw - 32px)"

@@ -1,5 +1,12 @@
 {
  "pages": {
+  "See it with an example": "Verlo con un ejemplo",
+  "No model yet? <a href=\"/app\" data-to-studio>Build one in the studio</a>, free. Once it is built, its booklet is one press away: Booklet in the studio’s tool bar, or on a phone Booklet in its More.": "¿Aún no tienes modelo? <a href=\"/app\" data-to-studio>Construye uno en el estudio</a>, gratis. Una vez construido, su cuadernillo está a un toque: Instrucciones en la barra de herramientas del estudio, o en un móvil Instrucciones en su Más.",
+  "Page 1 of 7": "Página 1 de 7",
+  "<svg class=\"icon\" aria-hidden=\"true\" focusable=\"false\"><use href=\"/icons.svg#download\"></use></svg>Save the PDF": "<svg class=\"icon\" aria-hidden=\"true\" focusable=\"false\"><use href=\"/icons.svg#download\"></use></svg>Guardar el PDF",
+  "The Ice Cream Cart, set 6601 of 1985, modelled in LDraw by Robert Paciorek (<a href=\"https://library.ldraw.org/omr\">LDraw’s Official Model Repository</a>, CCAL 2.0), its booklet laid out here by Brickworks as yours would be.": "El carrito de helados, set 6601 de 1985, modelado en LDraw por Robert Paciorek (<a href=\"https://library.ldraw.org/omr\">el Official Model Repository de LDraw</a>, CCAL 2.0), su cuadernillo maquetado aquí por Brickworks como lo sería el tuyo.",
+  "Back a page": "Página anterior",
+  "Next page": "Página siguiente",
   "Try yours: <a href=\"/open-io\">open a Studio file</a>, <a href=\"/open-lxf\">an LDD file</a> or <a href=\"/open-ldraw\">an LDraw file</a> in your browser.": "Prueba con los tuyos: <a href=\"/open-io\">abre un archivo de Studio</a>, <a href=\"/open-lxf\">uno de LDD</a> o <a href=\"/open-ldraw\">uno de LDraw</a> en tu navegador.",
   "A CAD for LEGO® bricks on Linux, no Wine needed · Brickworks": "Un CAD para ladrillos LEGO® en Linux, sin Wine · Brickworks",
   "Linux": "Linux",
@@ -1547,6 +1554,10 @@
   "Try yours: <a href=\"/instructions-maker\">make instructions from your model</a>, or <a href=\"/parts-list\">get its parts list to buy</a>, in your browser.": "Prueba con el tuyo: <a href=\"/instructions-maker\">haz las instrucciones de tu modelo</a>, o <a href=\"/parts-list\">consigue su lista de piezas para comprarlo</a>, en tu navegador."
  },
  "scripts": {
+  "The booklet’s cover: the Ice Cream Cart, 36 parts in 8 steps": "La portada del cuadernillo: el carrito de helados, 36 piezas en 8 pasos",
+  "The booklet’s last page: every part, with its LEGO® element number": "La última página del cuadernillo: cada pieza, con su número de elemento LEGO®",
+  "Page {n} of the booklet: its steps, each with the parts it adds": "Página {n} del cuadernillo: sus pasos, cada uno con las piezas que añade",
+  "Page {n} of {pages}": "Página {n} de {pages}",
   "Tell me about challenges and new builds, once a week": "Cuéntame de los desafíos y las nuevas construcciones, una vez por semana",
   "At most one email a week. Stop it from any of them, or in Settings.": "Como mucho un correo por semana. Cancélalo desde cualquiera de ellos o en Ajustes.",
   "{name}: step-by-step instructions": "{name}: instrucciones paso a paso",
