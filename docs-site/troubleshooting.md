@@ -21,6 +21,8 @@ ui:404 page
 
 Press **Reload** when it suits you, in the line at the window's foot or in the bell's list at the top, which keeps it. The model in that tab comes back as it is, under its name. Until then the tab keeps working, but it saves nothing to your saved models, so it can never write over what a tab on the new version keeps. Save again after the reload.
 
+A tab left open across several new versions can ask for something its version no longer has on the site: another language, the booklet's type, Studio's light. Then it asks you to reload, and says why. Press **Reload**: the models in your tabs come back as they are.
+
 ## It says "Brickworks stopped while starting" {#stopped}
 
 <!-- covers
