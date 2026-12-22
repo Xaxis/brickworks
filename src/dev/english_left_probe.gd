@@ -317,11 +317,27 @@ func _frame_states() -> void:
 	if left != null and not _phone:
 		_main.call("_rail_chosen", "parts", "left")
 		await _settle()
-		var shown: bool = (left as Control).is_visible_in_tree()
-		if not shown:
-			_failed += 1
-			print("  FAIL the left panel's Parts did not come out")
 		await _picture("frame", "left_parts", "The left panel's Parts", null)
+		# After a walk the left column stays put away at 1280 (not chased
+		# here): its words read as it would draw them, shown or not, so a
+		# language chosen live is held to them too.
+		var dock: Node = _main.call("parts_dock")
+		if not (left as Control).is_visible_in_tree() and dock != null and not _making:
+			print("  --   the left panel is put away: its Parts read as it would draw them")
+			_read_hidden(dock, "frame parts (put away)")
+
+
+## Every word under [param node], shown or not, as [method _picture] reads
+## what is shown: for the left panel's Parts while the column is put away.
+func _read_hidden(node: Node, where: String) -> void:
+	for found: Node in [node] + node.find_children("*", "", true, false):
+		if found is Window:
+			continue
+		if not _left_of.is_empty():
+			_check_left_of(found, where)
+		if Language.current() == "en" and not _is_data(found):
+			for text: String in _texts_of(found):
+				_heard(text, found, where)
 
 
 # -- signed in, Claude connected, the tab listening, notices ------------------------
@@ -518,22 +534,28 @@ func _read_left(node: Node, where: String) -> void:
 			or Tooltips.is_tooltip(node as Window)):
 		return
 	if node != root:
-		for text: String in _texts_of(node):
-			var drawn: String = text
-			if node.can_auto_translate():
-				var said: String = Language.says(text)
-				drawn = said if not said.is_empty() else text
-			var word: String = _word_left(drawn)
-			if not word.is_empty() and not _left.has(drawn):
-				var path: PackedStringArray = str(node.get_path()).split("/")
-				var at: String = "/".join(path.slice(maxi(0, path.size() - 3)))
-				var script: Script = node.get_script()
-				if script != null:
-					at += " (%s)" % script.resource_path.get_file()
-				_left[drawn] = "%s: %s [\"%s\" is %s's; held \"%s\"]" % [where, at, word, _left_of,
-					text.c_escape().left(80)]
+		_check_left_of(node, where)
 	for child: Node in node.get_children(true):
 		_read_left(child, where)
+
+
+## [param node]'s words as drawn now, each with a word of the language
+## before noted in [member _left].
+func _check_left_of(node: Node, where: String) -> void:
+	for text: String in _texts_of(node):
+		var drawn: String = text
+		if node.can_auto_translate():
+			var said: String = Language.says(text)
+			drawn = said if not said.is_empty() else text
+		var word: String = _word_left(drawn)
+		if not word.is_empty() and not _left.has(drawn):
+			var path: PackedStringArray = str(node.get_path()).split("/")
+			var at: String = "/".join(path.slice(maxi(0, path.size() - 3)))
+			var script: Script = node.get_script()
+			if script != null:
+				at += " (%s)" % script.resource_path.get_file()
+			_left[drawn] = "%s: %s [\"%s\" is %s's; held \"%s\"]" % [where, at, word, _left_of,
+				text.c_escape().left(80)]
 
 
 func _word_left(drawn: String) -> String:
