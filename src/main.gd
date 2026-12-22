@@ -21218,14 +21218,25 @@ func _fit_tool_panel(panel: Control) -> void:
 	# Its words and rows held inside its own edges, and narrower again by
 	# as much as a fit before still left it too wide.
 	var across: float = room - 2.0 * Phone.per_point(get_viewport()) * TouchSizing.GUTTER
-	if panel.has_meta(&"tool_fitted"):
+	var first: bool = not panel.has_meta(&"tool_fitted")
+	if not first:
 		across = minf(across, float(panel.get_meta(&"tool_fitted")) - over)
 	across = maxf(across, room * 0.5)
 	panel.set_meta(&"tool_fitted", across)
 	panel.set_meta(&"tool_fitting", true)
-	(func() -> void:
+	var fit := func() -> void:
+		if not is_instance_valid(panel):
+			return
 		panel.remove_meta(&"tool_fitting")
-		_touch.fit_panel(panel, across)).call_deferred()
+		_touch.fit_panel(panel, across)
+	# Its first fit in the next frame: a panel made as it opens (Pattern…)
+	# has entered the tree twice in this one, made and seated, and its rows
+	# let flow now entered a field a third time (a phone in German, where
+	# the rows are too wide: the settle guard's LAYOUT LOOP, langsweep2).
+	if first:
+		get_tree().process_frame.connect(fit, CONNECT_ONE_SHOT)
+	else:
+		fit.call_deferred()
 
 
 ## A press a tool took (the ruler, Flex, Wall and Roof) is that tool's, the
