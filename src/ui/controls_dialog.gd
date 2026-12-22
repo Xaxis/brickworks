@@ -192,7 +192,10 @@ func _build() -> void:
 		lower.add_child(page)
 		_section_pages[section[0]] = page
 		var row := Button.new()
-		row.text = tr(str(section[1]))
+		# Its English, which the button says in the language as it draws it:
+		# said once here, Settings made in German kept German rows after
+		# French or English was chosen (langsweep).
+		row.text = str(section[1])
 		row.name = "settings_section_" + str(section[0])
 		row.theme_type_variation = &"ListRow"
 		row.toggle_mode = true
@@ -363,8 +366,11 @@ func _lay_out_face() -> void:
 		var row: Button = _section_rows[key]
 		row.toggle_mode = not phone
 		row.icon = row.get_theme_icon(&"chevron_right", &"BwIcons") if phone else null
+	# One pattern with the section's English in its place, said whole by the
+	# title as it is drawn: "Settings: " joined to words already translated
+	# was English and German in one line until "%s: %s" happened to take it.
 	var words: String = "Keys and controls" if _face == "keys" else "Settings: AI" if _ai_page.visible \
-		else ("Settings: " + tr(_section_name(section_shown))) if pushed else "Settings"
+		else ("Settings: %s" % _section_name(section_shown)) if pushed else "Settings"
 	_set_title(words)
 
 

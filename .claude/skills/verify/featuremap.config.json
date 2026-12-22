@@ -8984,6 +8984,13 @@
       "entry": "tools/web/loadbar_flow.mjs",
       "reach": "heavy node tools/web/loadbar_flow.mjs --url=http://127.0.0.1:PORT [--profiles=starlink,slow,cable] [--cases=cold,warm,sw,starved] [--windows=desk,phone] [--frames] [--label=L] [--out=DIR]   (against serve.py DIR PORT --compressed --cached --site web --app /b/<sha>/index.html of a place_build.py folder; each load on a held line reads #laid against time, window.brickworksBar's onProgress calls and where the total came from, the engine's files and the mark's video by CDP; FAIL when the count showed no part before the screen lifted, went back, or read every part before it lifted; starved holds the video until the end; --frames pictures 25/50/75% on the slow phone's cold load)",
       "area": "web"
+    },
+    {
+      "kind": "cli",
+      "label": "english left probe",
+      "entry": "src/dev/english_left_probe.gd",
+      "reach": "tools/probe.sh english_left_probe [-- --missing=FILE] [--lang=de,fr,es --pictures=DIR], english_left_phone_probe for a phone at 390 x 844   (every surface uxaudit walks, each word drawn said in de, fr and es or a name; one FAIL a language lists each word left with where it was drawn and the line that set it)",
+      "area": "building"
     }
   ]
 }
