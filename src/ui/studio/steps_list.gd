@@ -120,6 +120,13 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_VISIBILITY_CHANGED and _list != null:
 		set_process(is_visible_in_tree())
 		_ask_soon()
+	elif what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready() and _list != null:
+		# A step's title, count and tip are put together in the language of
+		# the moment: made again in the one chosen ("Étape 1: …" stayed French
+		# under Spanish and English, polish7), now or as the list next shows.
+		_remake = true
+		if is_visible_in_tree():
+			_refresh.call_deferred()
 
 
 ## The rows' pictures asked for once they are laid out, a frame on: asked
