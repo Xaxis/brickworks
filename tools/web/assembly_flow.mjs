@@ -8,7 +8,7 @@
 // Every step is a click or a key on what the page says is where
 // (window.brickworksControls), and every result is read back off the app
 // (window.brickworksState.tree: each sub-assembly's path and its parts).
-import { askApp, clickStill, framesDrawn, launch, menuPath, openColumnFor } from "./browser.mjs";
+import { askApp, clickStill, framesDrawn, launch, openColumnFor } from "./browser.mjs";
 import { mkdirSync, writeFileSync } from "node:fs";
 
 const args = Object.fromEntries(process.argv.slice(2).map((a) => {
@@ -242,14 +242,19 @@ const saved = await tree();
 // rows went stale when the list gained "From the library…" and "Rename or
 // delete…" above the saves (10-22).
 // New where it stands now: the tab renamed "Kit car" moved the bar's + from
-// where it was first read. Open by File › Open…: the studio's frame tells
-// only New on its bar, never "open".
+// where it was first read. Open by its key, Ctrl+O, as File › Open… shows it:
+// the studio's frame tells only New on its bar, never "open", and "Open"
+// typed into File went to Open recent (it begins so too), whose submenu has
+// no cards: the flow waited 400 s for "open_card:Kit car" (stale4). As
+// library_flow and openFromFile open it.
 await clickStill(page, "new", { find: controlAt, act: click });
 await wait(1500);
 for (let n = 0; n < 10 && (await state()).bricks > 0; n++) await key("Enter", 1500);
 check(`a new model is empty (${(await state()).bricks})`, (await state()).bricks === 0);
-await menuPath(page, "menu_file", ["Open"], { shots: out });
+await page.focus("canvas").catch(() => {});
+await key("Control+o", 1500);
 await framesDrawn(page);
+await shot("open_dialog");
 await clickStill(page, "open_card:Kit car", { find: controlAt, act: click });
 await wait(4000);
 now = await until((s) => s.bricks > 0, 20);
