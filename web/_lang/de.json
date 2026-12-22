@@ -1,6 +1,7 @@
 {
  "pages": {
   "See it with an example": "Mit einem Beispiel ansehen",
+  "The example is a picture of a fox, drawn for Brickworks.": "Das Beispiel ist das Bild eines Fuchses, für Brickworks gezeichnet.",
   "No model yet? <a href=\"/app\" data-to-studio>Build one in the studio</a>, free. Once it is built, its booklet is one press away: Booklet in the studio’s tool bar, or on a phone Booklet in its More.": "Noch kein Modell? <a href=\"/app\" data-to-studio>Bau eines im Studio</a>, kostenlos. Steht es, ist seine Bauanleitung nur einen Druck entfernt: Bauanleitung in der Werkzeugleiste des Studios, auf dem Handy Bauanleitung unter Mehr.",
   "Page 1 of 7": "Seite 1 von 7",
   "<svg class=\"icon\" aria-hidden=\"true\" focusable=\"false\"><use href=\"/icons.svg#download\"></use></svg>Save the PDF": "<svg class=\"icon\" aria-hidden=\"true\" focusable=\"false\"><use href=\"/icons.svg#download\"></use></svg>PDF speichern",
