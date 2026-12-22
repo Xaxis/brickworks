@@ -43,7 +43,10 @@ func _run() -> void:
 		offer != null and not (offer as UpdateOffer).showing())
 
 	NewerBuild.pretend("probe-newer")
-	await _frames(90)
+	# Main looks once a second (_watch_other_tabs), and ninety headless frames
+	# were less than that at a light load: waited by the clock.
+	await create_timer(2.5).timeout
+	await _frames(10)
 	_check("a newer build live: \"Brickworks has been updated\", with Reload, above the model",
 		offer != null and (offer as UpdateOffer).showing()
 			and (offer as UpdateOffer).controls_by_name().has("update_reload"))
@@ -52,8 +55,6 @@ func _run() -> void:
 	# (the page's brickworksGone, oldtabs): said plainly, as the question
 	# with Reload, over the toast; Reload below keeps the model the same.
 	NewerBuild.pretend_gone("index.fonts.bin")
-	# Main looks once a second (_watch_other_tabs), and a headless frame is
-	# far shorter: waited by the clock.
 	await create_timer(2.5).timeout
 	await _frames(10)
 	var asked: BwDialog = BwDialog.newest()
