@@ -299,6 +299,19 @@ func _walk() -> void:
 			await _states()
 
 
+## uxaudit's frame, and the left panel's Parts page pictured too: its tabs,
+## chips, tiles and colour, which said their words once as they were made.
+func _frame_states() -> void:
+	await super()
+	var frame: Node = _main.get("_frame")
+	var left: Node = frame.get("left") if frame != null else null
+	if left != null and not _phone:
+		_main.call("_rail_chosen", "parts", "left")
+		left.call("choose", "Parts")
+		await _settle()
+		await _picture("frame", "left_parts", "The left panel's Parts", null)
+
+
 # -- signed in, Claude connected, the tab listening, notices ------------------------
 
 
@@ -598,7 +611,7 @@ func _picture(kind: String, name: String, words: String, top: Variant) -> void:
 		_read_left(root, where)
 	if not _making and Language.current() == "en":
 		_read_under(root, where)
-	if _pictures_wanted and (not _making or kind == "account" or name == "nothing_selected"):
+	if _pictures_wanted and (not _making or kind == "account" or name in ["nothing_selected", "left_parts"]):
 		await RenderingServer.frame_post_draw
 		var file: String = "%s_%s_%s_%s.png" % [_size_tag(), Language.current(), kind, name]
 		var image: Image = root.get_texture().get_image()
