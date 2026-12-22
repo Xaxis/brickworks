@@ -69,7 +69,8 @@ import { bearer, isTestAccount, verify } from "./_auth.js";
 import { db, drawReads, withReads } from "./_db.js";
 import { sayBeta } from "./_settings.js";
 import {
-  PAGE_KEPT, PAGE_TAGS, SITE_LANGS, STYLES, TESTS_CACHE, forgetPages, keptFor, madeMarked, tagged, Unacceptable, asText, escapeHtml,
+  PAGE_KEPT, PAGE_SHORT, PAGE_TAGS, SITE_LANGS, STYLES, TESTS_CACHE, forgetPages, keptFor, madeMarked, tagged, Unacceptable, asText,
+  escapeHtml,
   inLanguage, sayHtml, siteChrome, siteWords, summary, testsAsked, visitorKey, wordsScript,
 } from "./_directory.js";
 import { namesTrouble } from "./_names.js";
@@ -100,7 +101,7 @@ export const SORTS = ["latest", "new", "top", "unanswered"];
 export const PERIODS = ["week", "month", "year"];
 const NOT_THERE = /: 404$/;
 const NOT_YET = "Talk is not open on Brickworks yet.";
-const SHARED_CACHE = "public, max-age=0, s-maxage=30, stale-while-revalidate=30";
+const SHARED_CACHE = PAGE_SHORT;
 const SITE_HOSTS = new Set(["brickworks.diy", "www.brickworks.diy"]);
 const MODEL = /^[A-Za-z0-9]{10}$/;
 const PHOTO = /^[A-Za-z0-9]{12}$/;

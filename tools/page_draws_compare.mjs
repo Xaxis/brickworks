@@ -30,9 +30,14 @@ const ask = async (read) => {
 };
 const sorted = (value) => (Array.isArray(value) ? value.map(sorted) : value && typeof value === "object"
   ? Object.fromEntries(Object.keys(value).sort().map((name) => [name, sorted(value[name])])) : value);
+// A function's read that writes (page_shelves' challenge_settle_due, pagecost): never asked
+// again here, which would make the write on the live database; said so.
+const WRITES = new Set(["challenge_settle_due"]);
 let same = 0;
 let differ = 0;
-for (const { model, reads } of sets) {
+for (const { model, reads: all } of sets) {
+  const reads = all.filter((read) => !WRITES.has(read.rpc));
+  for (const read of all.filter((one) => WRITES.has(one.rpc))) console.log(`NOT ASKED (it writes) ${model} rpc ${read.rpc}`);
   const queue = [...reads];
   const results = [];
   const worker = async () => {

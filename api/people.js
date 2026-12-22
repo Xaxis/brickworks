@@ -295,8 +295,8 @@ import { STALE_IF_ERROR, db, dbConfigured, dbCount, drawReads, orUnknown, withRe
 import { betaSaid, sayBeta } from "./_settings.js";
 import { originOf } from "./_oauth.js";
 import {
-  PAGE_KEPT, PAGE_TAGS, SITE_LANGS, STYLES, TESTS_CACHE, keptFor, madeMarked, tagged, Unacceptable, asText, cardOf, escapeHtml,
-  inLanguage, sayHtml, siteChrome,
+  PAGE_KEPT, PAGE_SHORT, PAGE_TAGS, SITE_LANGS, STYLES, TESTS_CACHE, keptFor, madeMarked, tagged, unDrawn, Unacceptable, asText,
+  cardOf, escapeHtml, inLanguage, sayHtml, siteChrome,
   siteWords, studioAttrs, summary, testsAsked, visitorKey, wordsScript,
 } from "./_directory.js";
 import { handleTrouble, namesTrouble } from "./_names.js";
@@ -1440,8 +1440,7 @@ function html(response, status, body, { tests = false, unlisted = false, kept = 
     response.setHeader("Cache-Control", "private, no-store");
     response.setHeader("X-Robots-Tag", "noindex, nofollow");
   } else {
-    response.setHeader("Cache-Control", tests ? TESTS_CACHE : long ? keptFor(kept.request, PAGE_KEPT)
-      : "public, max-age=0, s-maxage=30, stale-while-revalidate=30");
+    response.setHeader("Cache-Control", tests ? TESTS_CACHE : long ? keptFor(kept.request, PAGE_KEPT) : PAGE_SHORT);
   }
   return response.status(status).end(body);
 }
@@ -1759,9 +1758,13 @@ async function challengePage(request, response) {
   const origin = originOf(request);
   const tests = testsAsked(request.query);
   const id = /^[1-9][0-9]{0,15}$/.test(String(request.query?.id || "")) ? Number(request.query.id) : null;
-  const { html, missing } = await challengePageHtml(origin, id, tests, String(request.query?.lang || "en"));
+  const { html, missing, failed } = await challengePageHtml(origin, id, tests, String(request.query?.lang || "en"));
   const body = sayBeta(html, response.betaSaid);
   response.setHeader("Content-Type", "text/html; charset=utf-8");
+  // Its reads failed: the page as it is, which fetches the challenge itself,
+  // as an error the CDN stands in for with the page it kept (PAGE_CACHE's
+  // stale-if-error), and keeps nowhere.
+  if (failed) return unDrawn(response).end(body);
   response.setHeader("Cache-Control", tests ? TESTS_CACHE : PAGE_CACHE);
   return response.status(missing ? 404 : 200).end(body);
 }
@@ -2394,7 +2397,9 @@ async function handler(request, response) {
         ? { error: trouble.message, code: trouble.code } : { error: trouble.message });
     }
     console.error("people:", trouble.message);
-    return response.status(502).json({ error: "Brickworks could not reach its storage just now. Try again in a minute." });
+    // A page's draw that failed among them: kept by nobody, so the CDN gives
+    // the copy it kept (unDrawn).
+    return unDrawn(response, 502).json({ error: "Brickworks could not reach its storage just now. Try again in a minute." });
   }
 }
 

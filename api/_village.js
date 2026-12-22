@@ -41,7 +41,7 @@
 // public (a house here, a model in the gallery, an entry, a post in Talk)
 // carry "Founding builder · no. N" for good.
 
-import { db } from "./_db.js";
+import { STALE_IF_ERROR, db } from "./_db.js";
 import { isTestAccount } from "./_auth.js";
 import { publicTrouble } from "./_trust.js";
 import { placedOf, partsTable, sceneTable } from "./_parts.js";
@@ -356,7 +356,9 @@ export async function founderOf(account) {
 // drawModel, pngOf, paletteOf.
 
 const NO_STORE = "no-store";
-const KEPT = "public, max-age=0, s-maxage=120, stale-while-revalidate=600";
+// While a draw fails, the copy kept for a day (STALE_IF_ERROR), as every
+// kept page (pagecost).
+const KEPT = `public, max-age=0, s-maxage=120, stale-while-revalidate=600, ${STALE_IF_ERROR}`;
 
 /// POST ?op=village_place {model}: the signed-in account's published model
 /// [model] is its house, placed. Refused (422) when it is over its plot, with

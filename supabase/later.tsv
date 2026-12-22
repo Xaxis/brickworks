@@ -139,3 +139,4 @@ notification_prefs.sql	notification_done	responses_reach.sql	|follows-[0-9]{4}
 notification_prefs.sql	notification_prefs_of	responses_reach.sql	notification_here_default(viewer)
 notification_prefs.sql	notification_choose	responses_reach.sql	notification_here_default(viewer)
 console3.sql	admin_usage	storage_usage.sql	public.storage_usage
+page_draws.sql	page_model	page_foot.sql	scored as materialized

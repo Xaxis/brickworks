@@ -1955,9 +1955,18 @@ func _steps_in_simple() -> void:
 		_steps_home = _steps.get_parent()
 		_steps_home_at = _steps.get_index()
 		_steps.reparent(slot, false)
-	if _steps.is_playing_back() or _steps.is_starting():
+	if _steps.is_playing_back() or _steps_coming():
 		return
-	var model: int = _world.generation()
+	var world: BrickWorld = _world
+	var model: int = world.generation()
+	# From every part of a set still arriving, as Full's timeline waits
+	# (_steps_wait_for_parts): worked out before the last landed, they were
+	# the first parts' alone (stepsload).
+	if not _store.awaited.is_empty():
+		await _until_parts_here()
+		if _world != world or world.generation() != model or _layer != &"simple" \
+				or _steps.is_playing_back() or _steps_coming() or not _follows_steps():
+			return
 	_steps_put_off = false
 	var began: bool = await _steps.start(_world, _library, _store.scenery, true)
 	if _world.generation() != model:
@@ -7469,8 +7478,7 @@ func _first_add() -> void:
 
 
 func _first_build_it() -> void:
-	if not _steps.is_playing_back() and not _steps.is_starting():
-		await _toggle_steps()
+	await _open_steps()
 	if _steps.is_playing_back():
 		_steps.to_start()
 
@@ -16148,20 +16156,28 @@ func _show_found(ids: PackedInt64Array, what: String) -> void:
 func _toggle_steps(resume: bool = true) -> void:
 	if _playback != null and _playback.is_playing():
 		_playback.stop()
-	# Pressed again while the steps are still being worked out: never mind.
+	# Pressed again while the steps wait for the model's parts or are still
+	# being worked out: never mind.
+	if _steps_wait != 0:
+		_steps_wait = 0
+		return
 	if _steps.is_starting():
 		_steps.cancel_start()
 		return
 	if _steps.is_playing_back():
 		_steps.stop()
 		return
-	if _world.brick_count() == 0:
+	if _world.brick_count() == 0 and _store.awaited.is_empty():
 		return
 	# Simple shows the whole model, its timeline put away with Full's
 	# controls (use_controls): a key opening it there hid steps behind a bar
 	# nobody could see.
 	if _layer == &"simple":
 		return
+	if not _store.awaited.is_empty():
+		if not await _steps_wait_for_parts() or _world.brick_count() == 0 \
+				or _layer == &"simple" or _steps_coming() or _steps.is_playing_back():
+			return
 	await _steps.start(_world, _library, _store.scenery, resume)
 	# Opened on a step on the way (the first, or where it was left), framed
 	# on it as a step pressed to is: the corner shop's step 1 was a lone 1×1
@@ -16170,13 +16186,78 @@ func _toggle_steps(resume: bool = true) -> void:
 		_frame_step()
 
 
+## The timeline asked for (Timeline, the Booklet, a step pressed to) while
+## the parts of the model just opened are still on their way
+## (ModelStore.awaited): waited for, as a set's Build it and a handed model's
+## steps wait (_until_parts_here), so the steps count the whole model.
+## Worked out at once, they were the first parts' alone ("1 of 22 parts" of
+## the Ice Cream Cart's 36), and each part landing while they were worked out
+## called them off (_on_model_changed) (stepsload). Said on the working bar,
+## "Waiting for 14 parts…", its Cancel or the same press again ending it.
+## Whether the steps go on: every part here, or two minutes gone, on the
+## model pressed on.
+func _steps_wait_for_parts() -> bool:
+	var store: ModelStore = _store
+	var model: int = store.model_now()
+	var since: int = Time.get_ticks_msec()
+	_steps_waits += 1
+	var wait: int = _steps_waits
+	_steps_wait = wait
+	var job: Working.Job = null
+	while _steps_wait == wait and _store == store and store.model_now() == model \
+			and not store.awaited.is_empty() and Time.get_ticks_msec() - since < 120000:
+		var left: int = store.awaited.size()
+		var words: String = "Waiting for %d part…" % left if left == 1 \
+			else "Waiting for %d parts…" % left
+		# Begun at once: Working.attend says a command that goes on with no
+		# job of its own as "Working on…", over this.
+		if job == null:
+			job = Working.begin(words, 0, true)
+		elif job.cancelled:
+			_steps_wait = 0
+			break
+		job.say(words)
+		await get_tree().create_timer(0.3).timeout
+	if job != null:
+		job.end()
+	var going: bool = _steps_wait == wait and _store == store and store.model_now() == model
+	if _steps_wait == wait:
+		_steps_wait = 0
+	return going
+
+
+## The press waiting for the parts now (_steps_wait_for_parts), by its
+## number, or 0; and how many have waited.
+var _steps_wait: int = 0
+var _steps_waits: int = 0
+
+
+## Whether the timeline is on its way: waiting for the model's parts, or its
+## steps being worked out.
+func _steps_coming() -> bool:
+	return _steps_wait != 0 or _steps.is_starting()
+
+
+## The timeline up for a press that wants it there (the Booklet, a set's
+## first build): opened, or the one on its way waited for, never called off
+## as a second press of Timeline calls it off. Whether this press opened it.
+func _open_steps() -> bool:
+	if _steps.is_playing_back():
+		return false
+	if _steps_coming():
+		while _steps_coming():
+			await get_tree().process_frame
+		return false
+	await _toggle_steps()
+	return _steps.is_playing_back()
+
+
 ## The tool bar's Booklet (stepsbar): how each step prints, in its panel
 ## beside the model, with the timeline its tools are for; again, put away.
 ## On a phone, the timeline's More, where its rows are.
 func toggle_booklet() -> void:
 	if _steps.booklet_panel == null:
-		if not _steps.is_playing_back():
-			await _toggle_steps()
+		await _open_steps()
 		if _steps.is_playing_back():
 			_steps.open_more()
 		return
@@ -16198,9 +16279,7 @@ func toggle_booklet() -> void:
 	Later.script_in_background(&"PageEditor", null)
 	# Opened here, the timeline is the Booklet's to shut again as it closes
 	# (uxaudit7 #3: closed, it left the corner shop cut at step 16).
-	var opening: bool = not _steps.is_playing_back()
-	if opening:
-		await _toggle_steps()
+	var opening: bool = await _open_steps()
 	if _steps.is_playing_back():
 		_steps.show_booklet(true, opening)
 

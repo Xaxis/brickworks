@@ -12338,6 +12338,11 @@ msgstr "Tu parte está construida"
 msgid "Waiting for %s: %d of %d"
 msgstr "Esperando a %s: %d de %d"
 
+msgid "Waiting for %d part…"
+msgid_plural "Waiting for %d parts…"
+msgstr[0] "Esperando %d pieza…"
+msgstr[1] "Esperando %d piezas…"
+
 msgid "Waiting for %d others"
 msgstr "Esperando a otros %d"
 
