@@ -230,22 +230,9 @@ func _on_a_desk() -> void:
 	await _frames(30)
 	_check("B opens it again, Timeline lit (%s, %s)" % [_steps_said(), timeline.button_pressed],
 		_steps.is_playing_back() and timeline.button_pressed)
-
-	print("\n5. the rail's More")
-	var rail_more: Button = foot.get("tool_more")
-	await _click_on(rail_more)
-	await _frames(10)
-	var measure: Button = (frame.call("controls_by_name") as Dictionary).get("tool_measure")
-	_check("a click on the rail's More opens its tools, Measure among them",
-		measure != null and measure.is_visible_in_tree())
-	if measure != null:
-		await _reach(measure, "Measure in More's tools")
-		await _click_on(measure)
-		await _frames(10)
-		_check("Measure clicked there is on, the rail's More lit (%s)" % rail_more.button_pressed,
-			_shell.ticked("measure") == 1 and rail_more.button_pressed)
-		_shell.run("measure")
-		await _frames(10)
+	# The rail's More, with Measure in it, that this asked of next went with
+	# the rail (the tool bar, 12-07): the bar's More, under 720 across, is
+	# toolbar_probe's, and Measure is Tools › Measure (U).
 
 
 ## Timeline at the model's foot clicked to put the timeline away, and again
