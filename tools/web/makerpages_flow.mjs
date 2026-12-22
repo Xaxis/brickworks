@@ -167,17 +167,19 @@ async function viaPanel(page, label) {
 
 async function viaTab(context, page, label) {
   await page.evaluate(() => { window.brickworksBookletTab = true; });
-  const opened = context.waitForEvent("page", { timeout: 60000 });
-  // A phone's Booklet is a tile of More, its commands rows under it.
+  const opened = context.waitForEvent("page", { timeout: 60000 }).catch(() => null);
+  // A phone's Booklet is a tile of More, its commands rows under it: More's
+  // map names, for each command, the tile it is under (Print instructions…
+  // is the Booklet's).
   {
     await clickStill(page, "phone_more", { seconds: 60, after: 1500 });
     let map = {};
-    for (let n = 0; n < 40 && !map.booklet; n++) {
+    for (let n = 0; n < 40 && !map.instructions; n++) {
       map = ((await askApp(page, "Phone").catch(() => null)) || {}).phone?.more_map || {};
-      if (!map.booklet) await page.waitForTimeout(250);
+      if (!map.instructions) await page.waitForTimeout(250);
     }
-    if (!map.booklet) throw new Error(`More names no Booklet tile: ${JSON.stringify(Object.keys(map))}`);
-    await clickStill(page, `phone_tile_${map.booklet}`, { seconds: 30, after: 1500 });
+    if (!map.instructions) throw new Error(`More names no tile for Print instructions…: ${JSON.stringify(Object.keys(map))}`);
+    await clickStill(page, `phone_tile_${map.instructions}`, { seconds: 30, after: 1500 });
     await page.screenshot({ path: path.join(out, `${label}-booklet-rows.png`) });
     const rows = Object.keys(await page.evaluate(() => window.brickworksControls || {})).filter((name) => name.startsWith("phone_row_"));
     console.log(`  --    Booklet's rows: ${rows.join(", ")}`);
