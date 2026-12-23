@@ -307,6 +307,11 @@ html, body {
    to hold them, so nothing lies over anything else. */
 #boot.stopped .status { height: auto; }
 #boot.stopped .tip { display: none; }
+/* A file of the start that did not come (fetchFailed), or has stalled
+   (stallTick): its words and Reload take their own room under the count. */
+#boot.failed .status, #boot.slow .status { height: auto; }
+#boot.failed .tip { display: none; }
+.slow-line { font-size: 13px; color: var(--ink-soft); text-wrap: balance; }
 /* The mark small then, so the words, the buttons and the Details' first
    lines are in one window: a screenshot of it is the whole report. */
 #boot.stopped { --u: min(12px, calc((100vw - 32px) / 14), 1.8vh); gap: 14px; }
@@ -493,11 +498,31 @@ const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
 // loader's fetch and WebKit never did: every iPhone, iPad and Mac Safari
 // fetched the pack and the wasm twice, 9 MB more over the wire, and kept the
 // unused copies in the page's own memory (iphonemem, 2026-11-29).
+// Each answer to these files (the loader asks again, four times in all, when
+// one fails) is kept by the file's name in window.brickworksEngineHeard: how
+// many asks, the last answer's status, and its trouble ("HTTP 404", a
+// network error), so a start that failed can say what did not come and why
+// (fetchFailed, below; loadsilent, 2026-12-23).
 const brickworksAhead = (function () {
 	const coming = {};
+	const watched = {};
+	const fetched = window.brickworksEngineHeard = {};
 	const fetchAsWas = window.fetch;
 	function href(address) {
 		try { return new URL(address, location.href).href; } catch (e) { return ""; }
+	}
+	function watch(at, asked) {
+		const name = at.split("?")[0].split("/").pop();
+		const one = fetched[name] = fetched[name] || { asks: 0, status: 0, trouble: "" };
+		one.asks += 1;
+		asked.then(function (answer) {
+			one.status = answer.status;
+			one.trouble = answer.ok ? "" : "HTTP " + answer.status;
+		}, function (trouble) {
+			one.status = 0;
+			one.trouble = String(trouble);
+		});
+		return asked;
 	}
 	window.fetch = function (input, init) {
 		if (typeof input === "string" && init === undefined) {
@@ -507,13 +532,15 @@ const brickworksAhead = (function () {
 				delete coming[at];
 				return ahead;
 			}
+			if (at && watched[at]) return watch(at, fetchAsWas.apply(this, arguments));
 		}
 		return fetchAsWas.apply(this, arguments);
 	};
 	return function (address) {
 		const at = href(address);
 		if (at && !coming[at]) {
-			coming[at] = fetchAsWas.call(window, at);
+			watched[at] = true;
+			coming[at] = watch(at, fetchAsWas.call(window, at));
 			// Failed before the loader asks: it is told so then, and tries again.
 			coming[at].catch(function () {});
 		}
@@ -562,8 +589,12 @@ const brickworksEngine = (function () {
 		const script = document.createElement("script");
 		script.src = chosen.at + ".js";
 		script.async = false;
-		// Gone wrong too: the page then says what it would have without it.
-		script.onload = script.onerror = function () { loaded(chosen); };
+		// Gone wrong too: the page then says what did not come (fetchFailed).
+		script.onload = function () { loaded(chosen); };
+		script.onerror = function () {
+			chosen.scriptFailed = true;
+			loaded(chosen);
+		};
 		document.head.appendChild(script);
 	}
 	if (!chosen.shared && other) {
@@ -1284,7 +1315,14 @@ const loaderSays = (function () {
 			"Brickworks: your model is in another tab": "Brickworks: Dein Modell ist in einem anderen Tab",
 			"Your model is open in another Brickworks tab in this browser. Switch to that tab to go on with it; this one can close.": "Dein Modell ist in einem anderen Brickworks-Tab dieses Browsers geöffnet. Wechsle zu diesem Tab, um weiterzumachen; diesen hier kannst du schließen.",
 			"● Your model is here": "● Dein Modell ist hier",
-			"Brickworks could not fetch its parts catalogue ({why}). Reload the page to try again.": "Brickworks konnte seinen Teilekatalog nicht laden ({why}). Lade die Seite neu, um es noch einmal zu versuchen.",
+			"The studio's engine did not come.": "Die Engine des Studios ist nicht angekommen.",
+			"The studio's own files did not come.": "Die eigenen Dateien des Studios sind nicht angekommen.",
+			"The parts catalogue did not come.": "Der Teilekatalog ist nicht angekommen.",
+			"The site did not have it (404).": "Die Website hatte die Datei nicht (404).",
+			"The site answered with an error ({status}).": "Die Website hat mit einem Fehler geantwortet ({status}).",
+			"The connection failed or cut it short.": "Die Verbindung ist fehlgeschlagen oder wurde unterbrochen.",
+			"Reload to try again.": "Lade neu, um es noch einmal zu versuchen.",
+			"This is taking longer than it should: nothing has come for {n} s. Still waiting.": "Das dauert länger, als es sollte: Seit {n} s ist nichts angekommen. Es wird weiter gewartet.",
 			"Brickworks was updated while this page was loading. Reload the page to start the new version.": "Brickworks wurde aktualisiert, während diese Seite geladen hat. Lade die Seite neu, um die neue Version zu starten.",
 			"This browser can't draw the studio in 3D: it has no WebGL 2. Turn on hardware acceleration in its settings or update it, or open Brickworks in another browser or on a computer. A model's page still shows its picture and its parts.": "Dieser Browser kann das Studio nicht in 3D zeichnen: Ihm fehlt WebGL 2. Schalte in seinen Einstellungen die Hardwarebeschleunigung ein oder aktualisiere ihn, oder öffne Brickworks in einem anderen Browser oder an einem Computer. Die Seite eines Modells zeigt weiterhin sein Bild und seine Teile.",
 			"First visit on this phone: about {n} s to go. Later visits start sooner.": "Erster Besuch auf diesem Handy: noch etwa {n} s. Spätere Besuche starten schneller.",
@@ -1372,7 +1410,14 @@ const loaderSays = (function () {
 			"Brickworks: your model is in another tab": "Brickworks : votre modèle est dans un autre onglet",
 			"Your model is open in another Brickworks tab in this browser. Switch to that tab to go on with it; this one can close.": "Votre modèle est ouvert dans un autre onglet Brickworks de ce navigateur. Passez à cet onglet pour continuer ; celui-ci peut être fermé.",
 			"● Your model is here": "● Votre modèle est ici",
-			"Brickworks could not fetch its parts catalogue ({why}). Reload the page to try again.": "Brickworks n’a pas pu charger son catalogue de pièces ({why}). Rechargez la page pour réessayer.",
+			"The studio's engine did not come.": "Le moteur du studio n’est pas arrivé.",
+			"The studio's own files did not come.": "Les fichiers du studio ne sont pas arrivés.",
+			"The parts catalogue did not come.": "Le catalogue de pièces n’est pas arrivé.",
+			"The site did not have it (404).": "Le site n’avait pas le fichier (404).",
+			"The site answered with an error ({status}).": "Le site a répondu par une erreur ({status}).",
+			"The connection failed or cut it short.": "La connexion a échoué ou a été coupée.",
+			"Reload to try again.": "Rechargez pour réessayer.",
+			"This is taking longer than it should: nothing has come for {n} s. Still waiting.": "Cela prend plus de temps que prévu : rien n’est arrivé depuis {n} s. L’attente continue.",
 			"Brickworks was updated while this page was loading. Reload the page to start the new version.": "Brickworks a été mis à jour pendant le chargement de cette page. Rechargez la page pour lancer la nouvelle version.",
 			"This browser can't draw the studio in 3D: it has no WebGL 2. Turn on hardware acceleration in its settings or update it, or open Brickworks in another browser or on a computer. A model's page still shows its picture and its parts.": "Ce navigateur ne peut pas afficher le studio en 3D : il n’a pas WebGL 2. Activez l’accélération matérielle dans ses réglages ou mettez-le à jour, ou ouvrez Brickworks dans un autre navigateur ou sur un ordinateur. La page d’un modèle montre toujours son image et ses pièces.",
 			"First visit on this phone: about {n} s to go. Later visits start sooner.": "Première visite sur ce téléphone : encore environ {n} s. Les visites suivantes démarrent plus vite.",
@@ -1460,7 +1505,14 @@ const loaderSays = (function () {
 			"Brickworks: your model is in another tab": "Brickworks: tu modelo está en otra pestaña",
 			"Your model is open in another Brickworks tab in this browser. Switch to that tab to go on with it; this one can close.": "Tu modelo está abierto en otra pestaña de Brickworks en este navegador. Cambia a esa pestaña para seguir; esta se puede cerrar.",
 			"● Your model is here": "● Tu modelo está aquí",
-			"Brickworks could not fetch its parts catalogue ({why}). Reload the page to try again.": "Brickworks no pudo cargar su catálogo de piezas ({why}). Vuelve a cargar la página para intentarlo de nuevo.",
+			"The studio's engine did not come.": "El motor del estudio no llegó.",
+			"The studio's own files did not come.": "Los archivos propios del estudio no llegaron.",
+			"The parts catalogue did not come.": "El catálogo de piezas no llegó.",
+			"The site did not have it (404).": "El sitio no tenía el archivo (404).",
+			"The site answered with an error ({status}).": "El sitio respondió con un error ({status}).",
+			"The connection failed or cut it short.": "La conexión falló o se cortó.",
+			"Reload to try again.": "Vuelve a cargar para intentarlo de nuevo.",
+			"This is taking longer than it should: nothing has come for {n} s. Still waiting.": "Esto tarda más de lo que debería: no ha llegado nada en {n} s. Seguimos esperando.",
 			"Brickworks was updated while this page was loading. Reload the page to start the new version.": "Brickworks se actualizó mientras se cargaba esta página. Vuelve a cargar la página para iniciar la nueva versión.",
 			"This browser can't draw the studio in 3D: it has no WebGL 2. Turn on hardware acceleration in its settings or update it, or open Brickworks in another browser or on a computer. A model's page still shows its picture and its parts.": "Este navegador no puede mostrar el estudio en 3D: no tiene WebGL 2. Activa la aceleración por hardware en su configuración o actualízalo, o abre Brickworks en otro navegador o en un ordenador. La página de un modelo sigue mostrando su imagen y sus piezas.",
 			"First visit on this phone: about {n} s to go. Later visits start sooner.": "Primera visita en este teléfono: faltan unos {n} s. Las próximas visitas empiezan antes.",
@@ -2209,8 +2261,178 @@ brickworksEngine.ready.then(function (chosen) {
 		failed = true;
 		bootTips.stop(true);
 		bootWall.hold();
+		stallStop();
 		say(text, true);
 	}
+
+	// Whether this page may count: not where the browser or the person said
+	// no (web/counting.js's cheap no: Do Not Track, GPC, a No kept, a driven
+	// browser that did not ask; web/theme.js says it the same). Then
+	// web/tally.js is fetched, and it asks counting.js itself.
+	function mayCount() {
+		const kept = function (key) { try { return localStorage.getItem(key); } catch (e) { return null; } };
+		const dnt = String(navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack || "");
+		return !(dnt === "1" || dnt === "yes" || navigator.globalPrivacyControl === true || kept("brickworks.counting") === "no"
+			|| (navigator.webdriver === true && kept("brickworks.counting.check") !== "1"));
+	}
+
+	// -- A file of the start that did not come (loadsilent, 2026-12-23) --
+	//
+	// The engine's own files (its script, its wasm, the pack its scripts
+	// are in) and the parts catalogue the app waits for (index.data.pck):
+	// one that answered 404 or another error, failed on the network, or
+	// came cut short, after the loader's own tries (four, a second apart;
+	// the catalogue's, 2, 4 and 6 s apart), is said here: what did not
+	// come, why, and Reload. Before, a wasm that never came left the page at
+	// "Fetching parts…" with no other word (tools/web/engine_js_fix.py
+	// settle: Godot's loader heard none of it). Never the stop screen,
+	// which is for the engine's traps, and nothing is reported: where
+	// counting is allowed the start is counted as a stage of its own,
+	// studio_failed_<what>_<threads|nothreads> (web/tally.js), with when.
+	// A 404 from a build no longer on the site is said as the update it is.
+	// window.brickworksLoadFailed says what was said.
+	const FETCH_WHAT = {
+		engine: "The studio's engine did not come.",
+		files: "The studio's own files did not come.",
+		data: "The parts catalogue did not come.",
+	};
+	function fetchWhy(status) {
+		if (status === 404) return loaderSays("The site did not have it (404).");
+		if (status > 0) return loaderSays("The site answered with an error ({status}).", { status: status });
+		return loaderSays("The connection failed or cut it short.");
+	}
+	function fetchFailed(what, address, trouble) {
+		if (failed || window.brickworksLoadFailed) return;
+		const file = String(address || "").split("?")[0].split("/").pop();
+		const heard = (window.brickworksEngineHeard || {})[file] || {};
+		const said = String(trouble || heard.trouble || "");
+		// The status of an answer that was not 2xx: the trouble's own, else the
+		// loader's last answer's. One that came 200 and was cut short is the
+		// connection's.
+		const statusOf = function (text) { return Number((/HTTP (\d{3})\b/.exec(String(text || "")) || [])[1]) || 0; };
+		const status = statusOf(said) || statusOf(heard.trouble);
+		const record = window.brickworksLoadFailed = { what: what, file: file, status: status, trouble: said.slice(0, 200),
+			at: Math.round(performance.now()), threads: Boolean(chosen.threads), gone: false, said: "", counted: false };
+		const tell = function (gone) {
+			record.gone = gone;
+			record.said = gone ? loaderSays("Brickworks was updated while this page was loading. Reload the page to start the new version.")
+				: [loaderSays(FETCH_WHAT[what]), fetchWhy(status), loaderSays("Reload to try again.")].join(" ");
+			boot.classList.add("failed");
+			fail(record.said);
+			if (!document.getElementById("load_reload")) {
+				const button = document.createElement("button");
+				button.type = "button";
+				button.id = "load_reload";
+				button.className = "again";
+				button.textContent = loaderSays("Reload");
+				button.addEventListener("click", function () { location.reload(); });
+				note.after(button);
+			}
+			record.name = "studio_failed_" + (gone ? "gone" : what) + "_" + (record.threads ? "threads" : "nothreads");
+			if (mayCount()) {
+				record.counted = true;
+				import("/tally.js").catch(function () {});
+			}
+		};
+		// Said at once, as what did not come; a 404 then asks whether this
+		// tab's build has left the site, and says the update if it has.
+		tell(false);
+		if (status === 404) {
+			buildGone(address).then(function (isGone) {
+				if (!isGone) return;
+				record.gone = true;
+				record.said = loaderSays("Brickworks was updated while this page was loading. Reload the page to start the new version.");
+				record.name = "studio_failed_gone_" + (record.threads ? "threads" : "nothreads");
+				say(record.said, true);
+			});
+		}
+	}
+
+	// -- A file of the start that has stalled ---------------------------
+	//
+	// Nothing of what the start waits for has come for STALL_MS, its
+	// connection open: said under the count, "This is taking longer than it
+	// should", with Reload, and the start goes on waiting; taken back as soon
+	// as a byte comes. What it waits for: the engine's files (their bytes as
+	// the loader counts them), then the parts catalogue, and the late code
+	// when the address opens a model (their bytes as the page's worker counts
+	// them). Time the page's thread was held (the engine's start, seconds in
+	// one task) is not counted: nothing could have been heard then.
+	// 15 s: the median person's whole start is 14.3 s (studio_ui p50,
+	// bench/results/loadfail-2026-12-23 q6; p90 35 s), so 15 s with no byte at
+	// all is a start that would have been over, and the slowest line we
+	// measure (slow 3G, 0.4 Mbps, ~265 s to the Welcome: speed1) still
+	// brings bytes every second. window.brickworksStall says what it saw.
+	const STALL_MS = 15000;
+	const STALL_TICK_MS = 1000;
+	const stall = window.brickworksStall = { said: false, times: 0, waiting: "", most: 0, ms: STALL_MS };
+	let stallSince = performance.now();
+	let stallLast = performance.now();
+	let stallTicking = 0;
+	let filesIn = false;
+	let stallLine = null;
+	let stallButton = null;
+	function stallMoved() {
+		stallSince = performance.now();
+		if (stall.said) stallUnsay();
+	}
+	// What the start waits for now, "" when nothing it fetches.
+	function stallWaiting() {
+		if (!filesIn) return "engine";
+		const waitingOn = function (name) {
+			const state = packs[name];
+			return Boolean(state && state.asked && !state.came && !state.gave_up);
+		};
+		if (waitingOn("data") && !(window.brickworksBoot || {}).data) return "data";
+		if ((forSet || forShared) && waitingOn("code")) return "code";
+		return "";
+	}
+	function stallUnsay() {
+		stall.said = false;
+		boot.classList.remove("slow");
+		if (stallLine) stallLine.hidden = true;
+		if (stallButton) stallButton.hidden = true;
+	}
+	function stallSay(seconds) {
+		if (!stallLine) {
+			stallLine = document.createElement("div");
+			stallLine.id = "slow_line";
+			stallLine.className = "slow-line";
+			stallLine.setAttribute("role", "status");
+			stallButton = document.createElement("button");
+			stallButton.type = "button";
+			stallButton.id = "slow_reload";
+			stallButton.className = "again";
+			stallButton.textContent = loaderSays("Reload");
+			stallButton.addEventListener("click", function () { location.reload(); });
+			note.after(stallLine, stallButton);
+		}
+		if (!stall.said) stall.times += 1;
+		stall.said = true;
+		stall.most = Math.max(stall.most, seconds);
+		boot.classList.add("slow");
+		stallLine.textContent = loaderSays("This is taking longer than it should: nothing has come for {n} s. Still waiting.", { n: seconds });
+		stallLine.hidden = false;
+		stallButton.hidden = false;
+	}
+	function stallTick() {
+		const now = performance.now();
+		const held = now - stallLast - STALL_TICK_MS;
+		stallLast = now;
+		if (held > 250) stallSince += held;
+		stall.waiting = stallWaiting();
+		if (!stall.waiting) {
+			stallMoved();
+			return;
+		}
+		if (now - stallSince >= STALL_MS) stallSay(Math.floor((now - stallSince) / 1000));
+	}
+	function stallStop() {
+		if (stallTicking) clearInterval(stallTicking);
+		stallTicking = 0;
+		stallUnsay();
+	}
+	stallTicking = setInterval(stallTick, STALL_TICK_MS);
 
 	// Godot passes anything after "--" to the project, which is how the
 	// app takes --model= and friends. Carry the query string through so a
@@ -2322,6 +2544,12 @@ brickworksEngine.ready.then(function (chosen) {
 		console.error(...parts);
 	};
 
+	// The engine's script did not come (its <script> failed, above): there
+	// is no engine to start, so nothing below can run.
+	if (chosen.scriptFailed || typeof Engine !== "function") {
+		fetchFailed("engine", chosen.at + ".js", "");
+		return;
+	}
 	const missing = Engine.getMissingFeatures({ threads: chosen.threads });
 	if (missing.length) {
 		// Without WebGL 2 the studio cannot draw at all, whatever comes: said
@@ -3201,7 +3429,11 @@ brickworksEngine.ready.then(function (chosen) {
 	// length), or 2 when it failed, so the page's thread can take them while
 	// it holds itself, when no message of ours can reach it (the late code
 	// asked for at once, brickworksCodeNow).
-	const FETCH_IN_A_WORKER = "onmessage = function (event) {"
+	// Each file's bytes so far are told each second while they come ({ at,
+	// got }), counted on a clone of its answer as the engine's wasm is
+	// counted (tools/web/engine_js_fix.py hand_over), so the page knows the
+	// start's files are moving (stallTick; loadsilent).
+	const FETCH_IN_A_WORKER ="onmessage = function (event) {"
 		+ " var each = event.data.each || event.data, shared = event.data.shared || null, n = 0;"
 		+ " function tell(at, state, bytes) { if (!shared || shared.at !== at) return;"
 		+ " var ctl = new Int32Array(shared.ctl);"
@@ -3210,7 +3442,13 @@ brickworksEngine.ready.then(function (chosen) {
 		+ " else state = 2; Atomics.store(ctl, 0, state); }"
 		+ " (function next() { if (n >= each.length) return; var at = n++;"
 		+ " fetch(each[at]).then(function (answer) {"
-		+ " if (!answer.ok) throw new Error('HTTP ' + answer.status); return answer.arrayBuffer(); })"
+		+ " if (!answer.ok) throw new Error('HTTP ' + answer.status);"
+		+ " try { var counted = answer.clone().body.getReader(), got = 0, told = 0;"
+		+ " (function count() { counted.read().then(function (part) { if (part.done) return;"
+		+ " got += part.value.length; var now = Date.now();"
+		+ " if (now - told >= 1000) { told = now; postMessage({ at: at, got: got }); } count(); }, function () {}); })();"
+		+ " } catch (e) {}"
+		+ " return answer.arrayBuffer(); })"
 		+ ".then(function (bytes) { tell(at, 1, bytes); postMessage({ at: at, bytes: bytes }, [bytes]); },"
 		+ " function (trouble) { tell(at, 2, null); postMessage({ at: at, trouble: String(trouble) }); })"
 		+ ".then(next); })(); };";
@@ -3252,6 +3490,12 @@ brickworksEngine.ready.then(function (chosen) {
 		};
 		worker.onmessage = function (event) {
 			const reply = event.data;
+			// Its bytes so far, each second while they come: the start's
+			// files are moving (stallTick).
+			if (typeof reply.got === "number") {
+				stallMoved();
+				return;
+			}
 			if (reply.bytes instanceof ArrayBuffer) settled[reply.at].resolve(reply.bytes);
 			else settled[reply.at].reject(new Error(String(reply.trouble)));
 			left -= 1;
@@ -3338,8 +3582,8 @@ brickworksEngine.ready.then(function (chosen) {
 				state.gave_up = true;
 				state.gone = isGone;
 				if (name === "data") {
-					fail(isGone ? loaderSays("Brickworks was updated while this page was loading. Reload the page to start the new version.")
-						: loaderSays("Brickworks could not fetch its parts catalogue ({why}). Reload the page to try again.", { why: state.failed }));
+					eta.stop();
+					fetchFailed("data", GODOT_CONFIG.executable + PACKS.data, state.failed);
 				}
 			});
 		});
@@ -3584,10 +3828,17 @@ brickworksEngine.ready.then(function (chosen) {
 		// address of their bytes that the next release with the same engine
 		// shares, so a return after a release does not fetch it again
 		// (tools/web/place_build.py); a local export has them beside the page.
+		// Each failure of the engine's own files said as the file it was
+		// (startFile): its wasm (init: its fetch, or its module compiled from a
+		// body cut short) or the pack (preloadFile).
+		const wasm = (GODOT_CONFIG.engine || engine.config.executable) + ".wasm";
 		return Promise.all([
-			engine.init(GODOT_CONFIG.engine || engine.config.executable),
-			engine.preloadFile(pack, pack),
+			engine.init(GODOT_CONFIG.engine || engine.config.executable).catch(function (trouble) {
+				throw startFile(trouble, "engine", wasm);
+			}),
+			engine.preloadFile(pack, pack).catch(function (trouble) { throw startFile(trouble, "files", pack); }),
 		]).then(function () {
+			filesIn = true;
 			return Promise.all([dataInTime(pack), wordsInTime(), handedInTime()]);
 		}).then(function () {
 			// A model a page handed the studio (?handed=, above), where
@@ -3635,6 +3886,23 @@ brickworksEngine.ready.then(function (chosen) {
 			if (packs.data) packs.data.handed = bytes ? "with the engine's" : "after its start";
 			return engine.start().then(function () { trapForCheck("start"); });
 		});
+	}
+	// [trouble] from the start's own [address], said as the file [what] that
+	// did not come when it is one: an answer that was not 2xx or never came
+	// (the page's record of the loader's asks, brickworksEngineHeard), the
+	// loader's "Failed loading file", a network error (TypeError), or a module
+	// that could not be compiled from what came (CompileError). Anything else
+	// (the memory refused, a trap) as it was.
+	function startFile(trouble, what, address) {
+		const file = String(address).split("?")[0].split("/").pop();
+		const heard = (window.brickworksEngineHeard || {})[file] || {};
+		const name = String((trouble && trouble.name) || "");
+		const fetchy = Boolean(heard.trouble) || /Failed loading file/.test(String((trouble && trouble.message) || trouble))
+			|| name === "TypeError" || name === "CompileError";
+		if (!fetchy) return trouble;
+		const said = trouble instanceof Error ? trouble : new Error(String(trouble));
+		try { said.startFile = { what: what, address: address }; } catch (e) {}
+		return said;
 	}
 	// The visitor's language, asked for as the page opened, waited for once the
 	// engine's own files are here, WORDS_WAIT_MS at most: a fifth of a MB
@@ -3870,6 +4138,13 @@ brickworksEngine.ready.then(function (chosen) {
 	}
 	function trapped(error, said) {
 		if (!isTrap(error, said)) return false;
+		// The start failed already as a file of it did not come (fetchFailed:
+		// the app goes on without the parts catalogue it gave up on): what
+		// follows from that is not a second failure to show or report.
+		if (window.brickworksLoadFailed) {
+			console.error("after the start failed for a file that did not come:", error || said);
+			return true;
+		}
 		if (trapSaid) return true;
 		trapSaid = true;
 		// "RuntimeError: null function", as the console says it.
@@ -4166,6 +4441,7 @@ brickworksEngine.ready.then(function (chosen) {
 				bar.from = total > 0 ? "loader" : whole > 0 ? "build" : "none";
 				bar.total = whole;
 				heard(current, whole);
+				stallMoved();
 				eta.progress(current, whole);
 				if (whole > 0) downloaded = Math.max(downloaded, Math.min(total > 0 ? 1 : 0.99, current / whole));
 				if (total > 0 && current >= total) {
@@ -4182,6 +4458,7 @@ brickworksEngine.ready.then(function (chosen) {
 		writeLater();
 		onceUp(function () {
 			eta.up();
+			stallStop();
 			running = false;
 			downloaded = 1;
 			render(1, true);
@@ -4194,11 +4471,7 @@ brickworksEngine.ready.then(function (chosen) {
 			// no (web/counting.js's cheap no: Do Not Track, GPC, a No kept, a
 			// driven browser that did not ask; web/theme.js says it the same).
 			setTimeout(function () {
-				var kept = function (key) { try { return localStorage.getItem(key); } catch (e) { return null; } };
-				var dnt = String(navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack || "");
-				if (dnt === "1" || dnt === "yes" || navigator.globalPrivacyControl === true || kept("brickworks.counting") === "no"
-					|| (navigator.webdriver === true && kept("brickworks.counting.check") !== "1")) return;
-				import("/tally.js").catch(function () {});
+				if (mayCount()) import("/tally.js").catch(function () {});
 			}, 2000);
 			// The canvas wants focus or the first keystroke goes nowhere.
 			setTimeout(function () { GODOT_CONFIG.canvas.focus(); }, 700);
@@ -4208,8 +4481,13 @@ brickworksEngine.ready.then(function (chosen) {
 		eta.stop();
 		// A wasm trap in the engine's own start goes to the stop screen
 		// (trapped, above); any other failure keeps its own words.
+		// A file of the engine's that did not come says which, and why
+		// (fetchFailed).
 		if (!memoryRefused(String((error && error.message) || error)) && !refusalSaid
-			&& !trapped(error, String(error))) fail(String(error));
+			&& !trapped(error, String(error))) {
+			if (error && error.startFile) fetchFailed(error.startFile.what, error.startFile.address, String(error));
+			else fail(String(error));
+		}
 		console.error(error);
 	});
 });

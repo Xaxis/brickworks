@@ -448,6 +448,15 @@ function watchStudio() {
   }
   const navigation = performance.getEntriesByType("navigation")[0];
   if (navigation) one("load", "studio_ttfb", navigation.responseStart);
+  // A start that failed as a file of it did not come (src/boot/shell.html
+  // fetchFailed, loadsilent): its own stage, what did not come and which
+  // engine (studio_failed_<engine|files|data|gone>_<threads|nothreads>), when,
+  // failed. The studio never came, so nothing more of it is watched.
+  const failed = window.brickworksLoadFailed;
+  if (failed && typeof failed.name === "string") {
+    one("load", failed.name, failed.at, false);
+    return () => {};
+  }
   one("milestone", "studio", since);
   let tool = "";
   let toolSince = performance.now();

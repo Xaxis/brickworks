@@ -26,13 +26,36 @@
 //   2. start, GPC, German (390 x 844): the same screen in German.
 //   3. start, counting allowed: sent once on its own, no Send this report.
 //   4. up, counting allowed: "Brickworks stopped", sent once, Details.
-//   5. a start that fails with no trap (the hook's "plain", a TypeError): its
-//      own words, no stop screen, nothing sent.
+//   5. the engine's wasm refused: its own words, no stop screen, nothing sent.
+//   6. a start that fails with no trap and no file (the hook's "plain", a
+//      TypeError): its own words, no stop screen, nothing sent.
 //
-//   tools/web/serve.py build/web 17831 --parts assets/generated/parts --delay 0
-//   node tools/web/starttrap_flow.mjs --url=http://127.0.0.1:17831 --out=DIR [--cases=1,2]
+// A file of the start that does not come (loadsilent, 2026-12-23). Case 5 sat
+// at "Fetching parts…" for 174 s with no other word: Godot's loader never
+// told the page (tools/web/engine_js_fix.py settle). Now each says what did
+// not come, why, and Reload, within seconds; never the stop screen, no report;
+// counted as a stage of its own (studio_failed_*) where counting is allowed,
+// and nothing at all fetched or sent where it is told no.
+//   7. the wasm answers 404, threads, English (1280 x 800), counted: the words,
+//      Reload, its stage in the tally's beacon.
+//   8. the wasm fails on the network, no threads (the page not isolated), in
+//      German (390 x 844), GPC: the words, Reload, nothing fetched or sent.
+//   9. the pack comes cut short each time (this flow's proxy), threads.
+//  10. the wasm stalls a quarter in for 25 s, then comes: "This is taking
+//      longer than it should" with Reload, never a failure, taken back once
+//      bytes come, and the start goes on.
+//  11. the parts catalogue answers 404, no threads, in Spanish: its words.
+//
+// Cases 8 to 11 go through this flow's own proxy (--proxy-port, the next port
+// up by default), which cuts a file short or holds it (a route cannot) and,
+// for no threads, takes the page's isolation off. Served as deployed, the
+// engine without threads beside (tools/web/place_build.py; else the page has
+// none to choose and 8 and 11 run with threads, and say so):
+//   tools/web/serve.py STATIC 17831 --parts assets/generated/parts --delay 0 --site web --app /b/SHA/index.html
+//   node tools/web/starttrap_flow.mjs --url=http://127.0.0.1:17831 --page=/app --out=DIR [--cases=1,2]
 import { launch, START_MS } from "./browser.mjs";
 import { mkdirSync, writeFileSync } from "node:fs";
+import http from "node:http";
 import path from "node:path";
 
 const args = Object.fromEntries(process.argv.slice(2).map((a) => {
@@ -40,10 +63,10 @@ const args = Object.fromEntries(process.argv.slice(2).map((a) => {
   return [k, rest.join("=") || true];
 }));
 const site = String(args.url || "http://127.0.0.1:17831").replace(/\/+$/, "").replace(/\/(app|index\.html)$/, "");
-const page0 = /\/\/(127\.0\.0\.1|localhost)[:/]/.test(site) ? "/index.html" : "/app";
+const page0 = args.page ? String(args.page) : /\/\/(127\.0\.0\.1|localhost)[:/]/.test(site) ? "/index.html" : "/app";
 const out = path.resolve(String(args.out || "shots/starttrap"));
 mkdirSync(out, { recursive: true });
-const cases = new Set(String(args.cases || "1,2,3,4,5").split(",").map(Number));
+const cases = new Set(String(args.cases || "1,2,3,4,5,6,7,8,9,10,11").split(",").map(Number));
 if (/(^|\.)brickworks\.diy$/i.test(new URL(site).hostname)) throw new Error("starttrap_flow: never on brickworks.diy");
 const t0 = Date.now();
 
@@ -59,10 +82,60 @@ const browser = await launch({ signedOut: true, counted: true });
 const SECRET = "eyJhbGciOiJIUzI1NiJ9.trapgapsecretpayload.signature";
 const EMAIL = "trapgap-person@example.com";
 
-/// A page whose engine will trap [when], GPC on or off, the reports it sends kept in [reports].
-async function trapPage({ when, gpc, width, height }) {
-  const context = await browser.newContext({ viewport: { width, height } });
-  await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: site });
+// The proxy for cases 8 to 11: every request passed to the site as it came (no
+// compression asked, so a body's bytes are the file's), except [fault.file],
+// which is cut short ("cut": its length said whole, half of it sent, the
+// connection dropped) or held a quarter in until [fault.release] ("stall");
+// and with [fault.threads] false the page's isolation headers taken off, so it
+// starts the engine without threads (src/boot/shell.html brickworksEngine).
+const fault = { file: "", kind: "", release: null, threads: true, served: 0 };
+const upstream = new URL(site);
+const proxyPort = Number(args["proxy-port"] || Number(upstream.port) + 1);
+const proxied = `http://127.0.0.1:${proxyPort}`;
+const proxy = http.createServer((req, res) => {
+  const headers = { ...req.headers, host: upstream.host };
+  delete headers["accept-encoding"];
+  const up = http.request({ host: upstream.hostname, port: upstream.port, path: req.url, method: req.method, headers }, (answer) => {
+    const said = { ...answer.headers };
+    if (!fault.threads) {
+      delete said["cross-origin-opener-policy"];
+      delete said["cross-origin-embedder-policy"];
+    }
+    const name = req.url.split("?")[0].split("/").pop();
+    if (fault.file && name === fault.file && answer.statusCode === 200) {
+      const parts = [];
+      answer.on("data", (part) => parts.push(part));
+      answer.on("end", async () => {
+        const body = Buffer.concat(parts);
+        said["content-length"] = String(body.length);
+        delete said["transfer-encoding"];
+        delete said["content-encoding"];
+        fault.served += 1;
+        res.writeHead(200, said);
+        if (fault.kind === "cut") {
+          res.write(body.subarray(0, body.length >> 1), () => setTimeout(() => res.socket?.destroy(), 100));
+        } else {
+          res.write(body.subarray(0, body.length >> 2));
+          await fault.release;
+          res.end(body.subarray(body.length >> 2));
+        }
+      });
+      return;
+    }
+    res.writeHead(answer.statusCode || 502, said);
+    answer.pipe(res);
+  });
+  up.on("error", () => res.destroy());
+  req.pipe(up);
+});
+await new Promise((resolve) => proxy.listen(proxyPort, "127.0.0.1", resolve));
+
+/// A page whose engine will trap [when], GPC on or off, the reports it sends kept in [reports], the
+/// counter's beacons in [beacons]; at [origin] (the site, or the proxy).
+async function trapPage({ when, gpc, width, height, origin = site }) {
+  // A clock where counting needs no yes first (web/counting.js asksFirst), so "counted" is the browser's say.
+  const context = await browser.newContext({ viewport: { width, height }, timezoneId: "America/New_York" });
+  await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin });
   await context.addInitScript(([trap, privacy, secret, email]) => {
     if (trap) window.brickworksTrapTest = trap;
     if (privacy) {
@@ -81,10 +154,92 @@ async function trapPage({ when, gpc, width, height }) {
     reports.push(route.request().postData() || "");
     await route.fulfill({ status: 200, contentType: "application/json", body: '{"id":0}' });
   });
+  const beacons = [];
+  const asked = [];
+  await context.route("**/api/plans?op=tally", async (route) => {
+    beacons.push(route.request().postData() || "");
+    await route.fulfill({ status: 200, contentType: "application/json", body: '{"ok":true}' });
+  });
   const page = await context.newPage();
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e).slice(0, 200)));
-  return { context, page, reports, errors };
+  page.on("request", (request) => { if (/\/tally\.js(\?|$)/.test(request.url())) asked.push(request.url()); });
+  return { context, page, reports, errors, beacons, asked };
+}
+
+/// The page's own record of a start that failed as a file did not come, and of a stall.
+const loadState = (page) => page.evaluate(() => {
+  const shown = (id) => { const el = document.getElementById(id); return Boolean(el && el.offsetParent !== null && !el.hidden); };
+  const boot = document.getElementById("boot");
+  return {
+    note: document.getElementById("note").textContent,
+    bad: document.getElementById("note").classList.contains("bad"),
+    reload: shown("load_reload"), reloadWords: (document.getElementById("load_reload") || {}).textContent || "",
+    trapReload: shown("trap_reload"), report: shown("trap_report"), stopped: boot.classList.contains("stopped"),
+    slow: shown("slow_line"), slowWords: (document.getElementById("slow_line") || {}).textContent || "",
+    slowReload: shown("slow_reload"),
+    failed: window.brickworksLoadFailed ? { ...window.brickworksLoadFailed } : null,
+    stall: window.brickworksStall ? { ...window.brickworksStall } : null,
+    threads: window.brickworksEngine ? window.brickworksEngine.threads : null,
+    other: Boolean(window.brickworksEngine && window.brickworksEngine.at && /\/e\//.test(window.brickworksEngine.at)),
+    marks: Object.keys(window.brickworksBoot || {}),
+    up: boot.classList.contains("done"),
+    sent: String(window.brickworksCrashSent),
+  };
+});
+
+/// The rows of [beacons] (the counter's posts) for kind "load".
+function loadRows(beacons) {
+  const rows = [];
+  for (const body of beacons) {
+    try { rows.push(...(JSON.parse(body).e || []).filter((row) => row[1] === "load")); } catch {}
+  }
+  return rows;
+}
+
+/// One case of a file that does not come: the page at [origin], [setup] routing or faulting it, then the
+/// failure's words awaited [most] ms and checked against [words]; [counted]: its stage in a beacon.
+async function noFile({ label, origin = site, gpc, width = 1280, height = 800, lang = "", setup, words, name, counted, shot,
+  most = 90000, threads = true }) {
+  const { context, page, reports, errors, beacons, asked } = await trapPage({ when: "", gpc, width, height, origin });
+  if (setup) await setup(context);
+  const t = Date.now();
+  await page.goto(`${origin}${page0}${lang ? `?lang=${lang}` : ""}`, { waitUntil: "domcontentloaded", timeout: 180000 });
+  let now = null;
+  for (const end = Date.now() + most; Date.now() < end;) {
+    now = await loadState(page).catch(() => null);
+    if (now && now.bad) break;
+    await page.waitForTimeout(250);
+  }
+  const took = Math.round((Date.now() - t) / 100) / 10;
+  await page.waitForTimeout(1500);
+  now = await loadState(page);
+  await page.screenshot({ path: path.join(out, shot) });
+  check(`${label}: its own words, within seconds`, now.bad && words.test(now.note), `${now.note} [${took} s]`);
+  check(`${label}: Reload, and not the stop screen`, now.reload && now.reloadWords.length > 0 && !now.trapReload && !now.report
+    && !now.stopped, `reload ${now.reload} "${now.reloadWords}", trap ${now.trapReload}, stopped ${now.stopped}`);
+  check(`${label}: the engine ${threads ? "with" : "without"} threads`, now.threads === threads, `threads ${now.threads}`);
+  check(`${label}: the page's record names its stage`, now.failed && now.failed.name === name, JSON.stringify(now.failed));
+  if (counted) {
+    let rows = [];
+    for (const end = Date.now() + 30000; Date.now() < end;) {
+      rows = loadRows(beacons);
+      if (rows.some((row) => row[2] === name)) break;
+      await page.waitForTimeout(1000);
+    }
+    const row = rows.find((one) => one[2] === name) || null;
+    check(`${label}: counted as its own stage, failed, with when`, Boolean(row) && row[0] === "studio" && row[5] === false
+      && Number.isFinite(row[4]) && !loadRows(beacons).some((one) => one[2] === "studio_ui"),
+      JSON.stringify(row) + ` of ${beacons.length} beacons`);
+    check(`${label}: no report sent`, reports.length === 0, `${reports.length}`);
+  } else {
+    await page.waitForTimeout(18000);
+    check(`${label}: nothing fetched or sent (told no)`, reports.length === 0 && beacons.length === 0 && asked.length === 0
+      && now.failed && now.failed.counted === false, `${reports.length} reports, ${beacons.length} beacons, ${asked.length} tally.js`);
+  }
+  check(`${label}: no page error`, errors.length === 0, errors.join(" | "));
+  await context.close();
+  return now;
 }
 
 const screen = (page) => page.evaluate(() => {
@@ -226,22 +381,116 @@ try {
     await context.close();
   }
   if (cases.has(5)) {
-    console.log("\n== 5. another start failure keeps its own words");
+    console.log("\n== 5. the engine's wasm refused");
+    const { context, page, reports } = await trapPage({ when: "", gpc: false, width: 1280, height: 800 });
+    await context.route("**/index.wasm", (route) => route.abort("connectionrefused"));
+    const t = Date.now();
+    await page.goto(`${site}${page0}`, { waitUntil: "domcontentloaded", timeout: 180000 });
+    const now = await waitFor(page, (s) => s.bad, 60000);
+    const took = Math.round((Date.now() - t) / 100) / 10;
+    await page.waitForTimeout(3000);
+    const after = await screen(page);
+    await page.screenshot({ path: path.join(out, "5_wasm_refused.png") });
+    check("5: the engine's wasm refused: its own words, no stop screen, nothing sent",
+      after.bad && /^The studio's engine did not come\. The connection failed or cut it short\. Reload to try again\.$/.test(after.note)
+        && !after.report && !after.reload && reports.length === 0 && took < 30, `${now.note || after.note} [${took} s]`);
+    await context.close();
+  }
+  if (cases.has(6)) {
+    console.log("\n== 6. another start failure keeps its own words");
     const { context, page, reports } = await trapPage({ when: "plain", gpc: false, width: 1280, height: 800 });
     await page.goto(`${site}${page0}`, { waitUntil: "domcontentloaded", timeout: 180000 });
     const now = await waitFor(page, (s) => s.bad, START_MS);
     await page.waitForTimeout(3000);
     const after = await screen(page);
-    await page.screenshot({ path: path.join(out, "5_other_failure.png") });
-    check("5: a start that fails with no trap: its own words, no stop screen, nothing sent",
+    const state = await loadState(page);
+    await page.screenshot({ path: path.join(out, "6_other_failure.png") });
+    check("6: a start that fails with no trap and no file: its own words, no stop screen, nothing sent",
       after.bad && /^TypeError: a start that failed with no trap/.test(after.note) && !after.report && !after.reload
-        && reports.length === 0, `${now.note || after.note}`);
+        && !state.reload && !state.failed && reports.length === 0, `${now.note || after.note}`);
     await context.close();
+  }
+  if (cases.has(7)) {
+    console.log("\n== 7. the wasm answers 404, threads, English, counted");
+    await noFile({ label: "7", gpc: false, shot: "7_wasm_404_en.png", counted: true, name: "studio_failed_engine_threads",
+      words: /^The studio's engine did not come\. The site did not have it \(404\)\. Reload to try again\.$/,
+      setup: (context) => context.route("**/index.wasm", (route) => route.fulfill({ status: 404, body: "not here" })) });
+  }
+  if (cases.has(8)) {
+    console.log("\n== 8. the wasm fails on the network, no threads, German, GPC");
+    fault.threads = false;
+    await noFile({ label: "8", origin: proxied, gpc: true, width: 390, height: 844, lang: "de", shot: "8_wasm_network_de_390.png",
+      threads: false, name: "studio_failed_engine_nothreads",
+      words: /^Die Engine des Studios ist nicht angekommen\. Die Verbindung ist fehlgeschlagen oder wurde unterbrochen\. Lade neu, um es noch einmal zu versuchen\.$/,
+      setup: (context) => context.route("**/index.wasm", (route) => route.abort("failed")) });
+    fault.threads = true;
+  }
+  if (cases.has(9)) {
+    console.log("\n== 9. the pack comes cut short, threads");
+    Object.assign(fault, { file: "index.pck", kind: "cut", served: 0 });
+    await noFile({ label: "9", origin: proxied, gpc: false, shot: "9_pack_cut_en.png", counted: true, name: "studio_failed_files_threads",
+      words: /^The studio's own files did not come\. The connection failed or cut it short\. Reload to try again\.$/ });
+    check("9: the proxy cut it short each time the loader asked (4)", fault.served >= 4, `${fault.served}`);
+    Object.assign(fault, { file: "", kind: "" });
+  }
+  if (cases.has(10)) {
+    console.log("\n== 10. the wasm stalls a quarter in, then comes");
+    let release = () => {};
+    Object.assign(fault, { file: "index.wasm", kind: "stall", served: 0, release: new Promise((resolve) => { release = resolve; }) });
+    const { context, page, reports, errors } = await trapPage({ when: "", gpc: false, width: 1280, height: 800, origin: proxied });
+    await page.goto(`${proxied}${page0}`, { waitUntil: "domcontentloaded", timeout: 180000 });
+    let now = null;
+    const t = Date.now();
+    for (const end = Date.now() + 45000; Date.now() < end;) {
+      now = await loadState(page).catch(() => null);
+      if (now && (now.slow || now.bad)) break;
+      await page.waitForTimeout(500);
+    }
+    const saidAt = Math.round((Date.now() - t) / 1000);
+    await page.waitForTimeout(3000);
+    now = await loadState(page);
+    await page.screenshot({ path: path.join(out, "10_stalled_en.png") });
+    check("10: stalled: This is taking longer than it should, with Reload, still waiting",
+      now.slow && /^This is taking longer than it should: nothing has come for \d+ s\. Still waiting\.$/.test(now.slowWords)
+        && now.slowReload && !now.bad && !now.failed && !now.stopped, `${now.slowWords} [${saidAt} s] bad ${now.bad}`);
+    check("10: said after the stall time (15 s), not before", saidAt >= 14 && now.stall && now.stall.ms === 15000,
+      `${saidAt} s, ${JSON.stringify(now.stall)}`);
+    release();
+    let after = null;
+    for (const end = Date.now() + 30000; Date.now() < end;) {
+      after = await loadState(page).catch(() => null);
+      if (after && !after.slow) break;
+      await page.waitForTimeout(500);
+    }
+    check("10: the bytes came: the words taken back, Reload gone", after && !after.slow && !after.slowReload && !after.bad,
+      `${after && after.slowWords} slow ${after && after.slow}`);
+    for (const end = Date.now() + START_MS; Date.now() < end;) {
+      after = await loadState(page).catch(() => null);
+      if (after && (after.bad || after.marks.includes("compiled"))) break;
+      await page.waitForTimeout(1000);
+    }
+    await page.screenshot({ path: path.join(out, "10_after.png") });
+    check("10: and the start went on (the scripts compiled), never failed", after && !after.bad && after.marks.includes("compiled")
+      && !after.failed && reports.length === 0, `${after && after.note}; marks ${after && after.marks.join(",")}`);
+    check("10: no page error", errors.length === 0, errors.join(" | "));
+    Object.assign(fault, { file: "", kind: "", release: null });
+    await context.close();
+  }
+  if (cases.has(11)) {
+    console.log("\n== 11. the parts catalogue answers 404, no threads, Spanish");
+    fault.threads = false;
+    await noFile({ label: "11", origin: proxied, gpc: false, lang: "es", shot: "11_data_404_es.png", counted: true,
+      threads: false, name: "studio_failed_data_nothreads", most: START_MS,
+      words: /^El catálogo de piezas no llegó\. El sitio no tenía el archivo \(404\)\. Vuelve a cargar para intentarlo de nuevo\.$/,
+      setup: (context) => context.route("**/index.data.pck", (route) => route.fulfill({ status: 404, body: "not here" })) });
+    fault.threads = true;
   }
 } catch (trouble) {
   check("the flow ran to its end", false, String(trouble).split("\n")[0]);
 } finally {
   await browser.close().catch(() => {});
+  proxy.close();
+  proxy.closeAllConnections?.();
 }
 console.log(`\nstarttrap: ${failed} FAIL  [${Math.round((Date.now() - t0) / 1000)}s]`);
 process.exit(failed ? 1 : 0);
