@@ -5746,6 +5746,13 @@
     },
     {
       "kind": "cli",
+      "label": "sitepress browser flow",
+      "entry": "tools/web/sitepress_flow.mjs",
+      "reach": "env -u PARTS_URL -u SUPABASE_URL heavy node tools/web/sitepress_flow.mjs --port=17820 --out=DIR   (no .env, local only: its own relay of the stand-in site with the real tally route, its insights_take kept in memory; a counted person's browser at 1280 and 390, in English and German, presses a set's page's and the home's named controls and its out-links; each visit's kept rows hold each press as many times as made and no other; three presses alone send no beacon in 16 s; a navigation no slower counted than with counting off; ends sitepress: all ok)",
+      "area": "web"
+    },
+    {
+      "kind": "cli",
       "label": "deployment variables written down",
       "entry": "tools/release/env_names.sh",
       "reach": "tools/release/env_names.sh   (ship.sh, after release_live.sh: vercel env ls's names and environments, never a value, into site_env for /admin#switches; never fails a ship)",

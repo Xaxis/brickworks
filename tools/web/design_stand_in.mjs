@@ -3016,7 +3016,7 @@ const PICTURE_OF = {
 const PICTURE_FILES = [...new Set(Object.values(PICTURE_OF))].sort();
 const pictureBytes = new Map();
 /// The picture for a model's or a set's [id], as bytes (WebP).
-function pictureOf(id) {
+export function pictureOf(id) {
   let name = PICTURE_OF[id];
   if (!name) {
     let sum = 0;
@@ -3045,8 +3045,8 @@ function docsBuilt(web) {
 /// page for anything there is nothing at in it). The changelog filled as
 /// tools/site.py fills it (and its changelog.json), and the docs (/docs, /docs/<page>, and each
 /// in a language at /de/docs/<page>: its frame in the language) as tools/docs_site.py builds them.
-function staticFile(web, pathname) {
-  const lang = /^\/(de|fr|es)(?=\/|$)/.exec(pathname)?.[1] || "";
+export function staticFile(web, pathname) {
+  const lang =/^\/(de|fr|es)(?=\/|$)/.exec(pathname)?.[1] || "";
   const rest = pathname.slice(lang ? lang.length + 1 : 0).replace(/\/$/, "") || "/";
   if (/^\/docs(?:\/[\w-]+)?$/.test(rest)) {
     const file = path.join(docsBuilt(web), lang, rest === "/docs" ? "docs.html" : `${rest.slice(1)}.html`);
@@ -3098,7 +3098,7 @@ function avatarFile(url) {
 // the model's own picture here too, not the server's cut of the database's
 // one-pixel stand-in, which drew every model page's picture as an empty
 // frame (personfixC, 12-12).
-const isPicture = (url) => /^\/m\/[A-Za-z0-9]{10}(\/v\/\d+)?(\.cutout)?\.(png|webp)$/.test(url.pathname)
+export const isPicture = (url) => /^\/m\/[A-Za-z0-9]{10}(\/v\/\d+)?(\.cutout)?\.(png|webp)$/.test(url.pathname)
   // A set's own picture (api/share.js catalog_photo), or its flat lay.
   || /^\/library\/set\/[A-Za-z0-9][A-Za-z0-9.-]{0,29}\.(webp|jpg)$/.test(url.pathname);
 /// A photo's card copy (?size=card), as against the whole kept photo.

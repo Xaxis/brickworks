@@ -44,9 +44,9 @@
 <a class="skip" href="#main">Ir al contenido</a>
 <header class="site-head">
 	<div class="wrap bar">
-		<a class="mark" href="/es"><span class="chip" aria-hidden="true"></span>Brickworks</a>
+		<a class="mark" href="/es" data-press="top_home"><span class="chip" aria-hidden="true"></span>Brickworks</a>
 		<form class="site-search" role="search" action="/search" method="get" data-site-search>
-			<a class="site-search-open" href="/es/search" aria-label="Buscar" aria-expanded="false"><svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#search"></use></svg></a>
+			<a class="site-search-open" href="/es/search" data-press="top_search" aria-label="Buscar" aria-expanded="false"><svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#search"></use></svg></a>
 			<label class="search">
 				<svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#search"></use></svg>
 				<span class="visually-hidden">Buscar en Brickworks</span>
@@ -59,24 +59,24 @@
 			<div class="site-search-list" id="site-search-list" role="listbox" aria-label="Lo que encuentra la búsqueda" hidden></div>
 		</form>
 		<nav class="nav" aria-label="Principal">
-			<a href="/es/gallery">Galería</a>
-			<a href="/es/talk">Foro</a>
-			<a href="/es/challenge">Desafíos</a>
-			<a href="/es/docs">Documentación</a>
-			<a class="cta" href="/app?lang=es">Abrir el estudio</a>
-			<a class="cta ghost" href="/es/profile?sign-in" data-account>Iniciar sesión</a>
+			<a href="/es/gallery" data-press="top_gallery">Galería</a>
+			<a href="/es/talk" data-press="top_talk">Foro</a>
+			<a href="/es/challenge" data-press="top_challenges">Desafíos</a>
+			<a href="/es/docs" data-press="top_docs">Documentación</a>
+			<a class="cta" href="/app?lang=es" data-press="top_studio">Abrir el estudio</a>
+			<a class="cta ghost" href="/es/profile?sign-in" data-account data-press="top_sign_in">Iniciar sesión</a>
 		</nav>
 		<details class="menu">
-			<summary class="icon-btn" aria-label="Menú"><svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#menu"></use></svg></summary>
+			<summary class="icon-btn" aria-label="Menú" data-press="top_menu"><svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#menu"></use></svg></summary>
 			<div class="menu-list">
 				<nav aria-label="Menú">
-					<a href="/es/gallery">Galería</a>
-					<a href="/es/talk">Foro</a>
-					<a href="/es/challenge">Desafíos</a>
-					<a href="/es/docs">Documentación</a>
-					<a href="/es/plans">Planes</a>
-					<a href="/es/download">Aplicación de escritorio</a>
-					<a href="/es/profile?sign-in" data-account>Iniciar sesión</a>
+					<a href="/es/gallery" data-press="menu_gallery">Galería</a>
+					<a href="/es/talk" data-press="menu_talk">Foro</a>
+					<a href="/es/challenge" data-press="menu_challenges">Desafíos</a>
+					<a href="/es/docs" data-press="menu_docs">Documentación</a>
+					<a href="/es/plans" data-press="menu_plans">Planes</a>
+					<a href="/es/download" data-press="menu_desktop">Aplicación de escritorio</a>
+					<a href="/es/profile?sign-in" data-account data-press="menu_sign_in">Iniciar sesión</a>
 				</nav>
 				<div class="theme-choice"><span aria-hidden="true">Tema</span>
 					<div class="segmented" role="group" aria-label="Tema">
@@ -119,6 +119,7 @@
 		<article class="prose legal-text">
 			<h2 id="counted">Qué se cuenta</h2>
 			<p>En el sitio: qué tipos de página se abren (la página de un modelo, un perfil, un reto, nunca cuál), de dónde vino la visita (el sitio que enlazó aquí y la etiqueta de campaña del enlace), el inicio de sesión y acciones como un me gusta, un comentario, un seguimiento o una participación, solo por su nombre.</p>
+			<p>Qué botones y enlaces de las páginas del sitio se pulsan, solo por su nombre, y si un enlace fuera del sitio llevaba a lego.com, Rebrickable, BrickLink u otro lugar, nunca su dirección.</p>
 			<p>En el estudio: qué herramientas, paneles, diálogos y botones se usan y durante cuánto tiempo, qué comandos se ejecutan desde la paleta de comandos, que se colocó una pieza y se guardó un modelo (cuántos, nunca cuáles), cuánto tardaron la primera pieza y el primer guardado, cuánto duraron Simular, Renderizar, las instrucciones y Construir juntos y si funcionaron, y lo último que se hizo antes de salir.</p>
 			<p>En todas partes: cuánto tardan en cargar las páginas y el estudio y con qué fluidez se dibujan, dónde ocurrió un error (un archivo y una línea, nunca su texto), el tipo de dispositivo, navegador y sistema, y el idioma del sitio. Para las llamadas a herramientas de tu Claude: qué herramienta, si funcionó y cuánto tardó, nunca de qué cuenta.</p>
 			<p>Una visita es un número aleatorio que se guarda en la pestaña hasta que se cierra, o hasta que pasa 30 minutos sin uso. Con la sesión iniciada, tu cuenta se guarda con tus visitas como un código hecho a partir de ella con una clave secreta, para saber cuántos constructores vuelven, nunca quiénes son.</p>

@@ -453,9 +453,9 @@
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-head">
 	<div class="wrap bar">
-		<a class="mark" href="/" aria-current="page"><span class="chip" aria-hidden="true"></span>Brickworks</a>
+		<a class="mark" href="/" aria-current="page" data-press="top_home"><span class="chip" aria-hidden="true"></span>Brickworks</a>
 		<form class="site-search" role="search" action="/search" method="get" data-site-search>
-			<a class="site-search-open" href="/search" aria-label="Search" aria-expanded="false"><svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#search"></use></svg></a>
+			<a class="site-search-open" href="/search" data-press="top_search" aria-label="Search" aria-expanded="false"><svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#search"></use></svg></a>
 			<label class="search">
 				<svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#search"></use></svg>
 				<span class="visually-hidden">Search Brickworks</span>
@@ -468,24 +468,24 @@
 			<div class="site-search-list" id="site-search-list" role="listbox" aria-label="What the search finds" hidden></div>
 		</form>
 		<nav class="nav" aria-label="Main">
-			<a href="/gallery">Gallery</a>
-			<a href="/talk">Talk</a>
-			<a href="/challenge">Challenges</a>
-			<a href="/docs">Docs</a>
-			<a class="cta" href="/app">Open the studio</a>
-			<a class="cta ghost" href="/profile?sign-in" data-account>Sign in</a>
+			<a href="/gallery" data-press="top_gallery">Gallery</a>
+			<a href="/talk" data-press="top_talk">Talk</a>
+			<a href="/challenge" data-press="top_challenges">Challenges</a>
+			<a href="/docs" data-press="top_docs">Docs</a>
+			<a class="cta" href="/app" data-press="top_studio">Open the studio</a>
+			<a class="cta ghost" href="/profile?sign-in" data-account data-press="top_sign_in">Sign in</a>
 		</nav>
 		<details class="menu">
-			<summary class="icon-btn" aria-label="Menu"><svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#menu"></use></svg></summary>
+			<summary class="icon-btn" aria-label="Menu" data-press="top_menu"><svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#menu"></use></svg></summary>
 			<div class="menu-list">
 				<nav aria-label="Menu">
-					<a href="/gallery">Gallery</a>
-					<a href="/talk">Talk</a>
-					<a href="/challenge">Challenges</a>
-					<a href="/docs">Docs</a>
-					<a href="/plans">Plans</a>
-					<a href="/download">Desktop app</a>
-					<a href="/profile?sign-in" data-account>Sign in</a>
+					<a href="/gallery" data-press="menu_gallery">Gallery</a>
+					<a href="/talk" data-press="menu_talk">Talk</a>
+					<a href="/challenge" data-press="menu_challenges">Challenges</a>
+					<a href="/docs" data-press="menu_docs">Docs</a>
+					<a href="/plans" data-press="menu_plans">Plans</a>
+					<a href="/download" data-press="menu_desktop">Desktop app</a>
+					<a href="/profile?sign-in" data-account data-press="menu_sign_in">Sign in</a>
 				</nav>
 				<div class="theme-choice"><span aria-hidden="true">Theme</span>
 					<div class="segmented" role="group" aria-label="Theme">
@@ -526,10 +526,10 @@
 						</label>
 						<div class="find-list" id="find-list" role="listbox" aria-label="What the search finds" hidden></div>
 					</form>
-					<a class="cta start" href="/app">Open the studio <span class="arrow" aria-hidden="true">→</span></a>
-					<a class="cta ghost see" href="/gallery">See the gallery</a>
-					<a class="cta mine" href="/app?share" id="share-build">Share a build <span class="arrow" aria-hidden="true">→</span></a>
-					<a class="cta ghost mine" href="/share-model">Upload a model file</a>
+					<a class="cta start" href="/app" data-press="home_studio">Open the studio <span class="arrow" aria-hidden="true">→</span></a>
+					<a class="cta ghost see" href="/gallery" data-press="home_gallery">See the gallery</a>
+					<a class="cta mine" href="/app?share" id="share-build" data-press="home_share">Share a build <span class="arrow" aria-hidden="true">→</span></a>
+					<a class="cta ghost mine" href="/share-model" data-press="home_upload">Upload a model file</a>
 				</div>
 				<!-- How much it holds, as the catalogue says it (tests/test_home_counts.py):
 				     LDraw's parts (docs-site/ldraw-library.md), every set and every
@@ -573,11 +573,11 @@
 			     (tools/site/home_cards.py), a row of five on a laptop and a row to
 			     swipe on a phone (the scroller). Signed out only. -->
 			<ul class="home-cards scroller" aria-label="What Brickworks does">
-				<li><a class="pic-card" href="/docs/render"><img src="/img/home/render-480.webp" srcset="/img/home/render-240.webp 240w, /img/home/render-480.webp 480w" sizes="(width >= 900px) 19vw, 160px" width="480" height="300" alt="" loading="lazy" decoding="async" fetchpriority="low"><span>Renders like a photo</span></a></li>
-				<li><a class="pic-card" href="/instructions-maker"><img src="/img/home/booklet-480.webp" srcset="/img/home/booklet-240.webp 240w, /img/home/booklet-480.webp 480w" sizes="(width >= 900px) 19vw, 160px" width="480" height="300" alt="" loading="lazy" decoding="async" fetchpriority="low"><span>Instructions like the box’s</span></a></li>
-				<li><a class="pic-card" href="/library"><picture><source media="(prefers-color-scheme: light)" data-take="light" srcset="/img/home/sets-light-240.webp 240w, /img/home/sets-light-480.webp 480w" sizes="(width >= 900px) 19vw, 160px" width="480" height="300"><img src="/img/home/sets-480.webp" srcset="/img/home/sets-240.webp 240w, /img/home/sets-480.webp 480w" sizes="(width >= 900px) 19vw, 160px" width="480" height="300" alt="" loading="lazy" decoding="async" fetchpriority="low"></picture><span>Every real set, in 3D</span></a></li>
-				<li><a class="pic-card" href="/docs/collection"><picture><source media="(prefers-color-scheme: light)" data-take="light" srcset="/img/home/collection-light-240.webp 240w, /img/home/collection-light-480.webp 480w" sizes="(width >= 900px) 19vw, 160px" width="480" height="300"><img src="/img/home/collection-480.webp" srcset="/img/home/collection-240.webp 240w, /img/home/collection-480.webp 480w" sizes="(width >= 900px) 19vw, 160px" width="480" height="300" alt="" loading="lazy" decoding="async" fetchpriority="low"></picture><span>What can I build?</span></a></li>
-				<li><a class="pic-card" href="/docs/build-together"><picture><source media="(prefers-color-scheme: light)" data-take="light" srcset="/img/home/together-light-240.webp 240w, /img/home/together-light-480.webp 480w" sizes="(width >= 900px) 19vw, 160px" width="480" height="300"><img src="/img/home/together-480.webp" srcset="/img/home/together-240.webp 240w, /img/home/together-480.webp 480w" sizes="(width >= 900px) 19vw, 160px" width="480" height="300" alt="" loading="lazy" decoding="async" fetchpriority="low"></picture><span>Build together, live</span></a></li>
+				<li><a class="pic-card" href="/docs/render" data-press="home_card_render"><img src="/img/home/render-480.webp" srcset="/img/home/render-240.webp 240w, /img/home/render-480.webp 480w" sizes="(width >= 900px) 19vw, 160px" width="480" height="300" alt="" loading="lazy" decoding="async" fetchpriority="low"><span>Renders like a photo</span></a></li>
+				<li><a class="pic-card" href="/instructions-maker" data-press="home_card_booklet"><img src="/img/home/booklet-480.webp" srcset="/img/home/booklet-240.webp 240w, /img/home/booklet-480.webp 480w" sizes="(width >= 900px) 19vw, 160px" width="480" height="300" alt="" loading="lazy" decoding="async" fetchpriority="low"><span>Instructions like the box’s</span></a></li>
+				<li><a class="pic-card" href="/library" data-press="home_card_sets"><picture><source media="(prefers-color-scheme: light)" data-take="light" srcset="/img/home/sets-light-240.webp 240w, /img/home/sets-light-480.webp 480w" sizes="(width >= 900px) 19vw, 160px" width="480" height="300"><img src="/img/home/sets-480.webp" srcset="/img/home/sets-240.webp 240w, /img/home/sets-480.webp 480w" sizes="(width >= 900px) 19vw, 160px" width="480" height="300" alt="" loading="lazy" decoding="async" fetchpriority="low"></picture><span>Every real set, in 3D</span></a></li>
+				<li><a class="pic-card" href="/docs/collection" data-press="home_card_collection"><picture><source media="(prefers-color-scheme: light)" data-take="light" srcset="/img/home/collection-light-240.webp 240w, /img/home/collection-light-480.webp 480w" sizes="(width >= 900px) 19vw, 160px" width="480" height="300"><img src="/img/home/collection-480.webp" srcset="/img/home/collection-240.webp 240w, /img/home/collection-480.webp 480w" sizes="(width >= 900px) 19vw, 160px" width="480" height="300" alt="" loading="lazy" decoding="async" fetchpriority="low"></picture><span>What can I build?</span></a></li>
+				<li><a class="pic-card" href="/docs/build-together" data-press="home_card_together"><picture><source media="(prefers-color-scheme: light)" data-take="light" srcset="/img/home/together-light-240.webp 240w, /img/home/together-light-480.webp 480w" sizes="(width >= 900px) 19vw, 160px" width="480" height="300"><img src="/img/home/together-480.webp" srcset="/img/home/together-240.webp 240w, /img/home/together-480.webp 480w" sizes="(width >= 900px) 19vw, 160px" width="480" height="300" alt="" loading="lazy" decoding="async" fetchpriority="low"></picture><span>Build together, live</span></a></li>
 			</ul>
 			<!-- The person on the first screen (uxaudit16 #6): the newest
 			     model a builder shared, by name (web/home-feed.js
@@ -622,11 +622,11 @@
 			<div class="feed-head">
 				<h2 id="feed-h">What builders are making</h2>
 				<div class="tabs" role="tablist" aria-label="The feed" id="feed-tabs">
-					<button type="button" role="tab" id="tab-foryou" aria-selected="true" aria-controls="stream" data-tab="foryou">For you</button>
-					<button type="button" role="tab" id="tab-following" aria-selected="false" aria-controls="stream" tabindex="-1" data-tab="following">Following</button>
-					<button type="button" role="tab" id="tab-new" aria-selected="false" aria-controls="stream" tabindex="-1" data-tab="new">New</button>
+					<button type="button" role="tab" id="tab-foryou" aria-selected="true" aria-controls="stream" data-tab="foryou" data-press="home_feed_foryou">For you</button>
+					<button type="button" role="tab" id="tab-following" aria-selected="false" aria-controls="stream" tabindex="-1" data-tab="following" data-press="home_feed_following">Following</button>
+					<button type="button" role="tab" id="tab-new" aria-selected="false" aria-controls="stream" tabindex="-1" data-tab="new" data-press="home_feed_new">New</button>
 				</div>
-				<a id="feed-all" href="/gallery">See the gallery</a>
+				<a id="feed-all" href="/gallery" data-press="home_feed_all">See the gallery</a>
 			</div>
 			<!-- Building now (web/live-now.js, buildlive): builds open to
 			     watchers this moment, first; nothing while there are none. -->
@@ -638,7 +638,7 @@
 				<div class="post skeleton" aria-hidden="true"><div class="post-head"><span class="bone round"></span><span class="bone short"></span></div><div class="post-pic"></div><div class="post-words"><span class="post-title"><span class="bone line wide"></span><span class="bone line"></span></span><span class="post-made"><span class="bone line short"></span></span><span class="post-acts"><span class="bone round"></span><span class="bone round"></span><span class="bone button"></span><span class="bone round"></span></span></div></div>
 			<!--/feed--></div>
 			<p class="stream-said" id="stream-said" role="status"></p>
-			<p class="stream-more"><button type="button" class="cta ghost" id="feed-more" hidden>Show more</button></p>
+			<p class="stream-more"><button type="button" class="cta ghost" id="feed-more" data-press="home_feed_more" hidden>Show more</button></p>
 		</div>
 	</section>
 
@@ -693,7 +693,7 @@
 					<h2 class="title" id="why-h">A CAD for LEGO® models, <em>in your browser</em></h2>
 					<p>Every LDraw part, joined where the real ones join. Check that it stands, print its booklet and share it with other builders.</p>
 				</div>
-				<a href="/compare">How it compares with Studio</a>
+				<a href="/compare" data-press="home_compare">How it compares with Studio</a>
 			</div>
 			<figure class="shot studio-shot">
 				<div class="window" aria-hidden="true"><i></i><i></i><i></i><span>brickworks.diy/app</span></div>
@@ -725,22 +725,22 @@
 				     stays, with its words, when they cannot all come. -->
 				<li class="tile" id="sets">
 					<span class="pic sets" id="sets-models"><span class="glyph" aria-hidden="true"><svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#library"></use></svg></span></span>
-					<div class="words"><h3>Real sets, ready to open</h3><p>Every LEGO® set has a page with its parts. Those the LDraw community has modelled open whole.</p><a class="more" href="/library">Browse the sets</a></div>
+					<div class="words"><h3>Real sets, ready to open</h3><p>Every LEGO® set has a page with its parts. Those the LDraw community has modelled open whole.</p><a class="more" href="/library" data-press="home_more_sets">Browse the sets</a></div>
 				</li>
 				<li class="tile flat">
 					<span class="glyph" aria-hidden="true"><svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#devices"></use></svg></span>
-					<div class="words"><h3>Free, in any browser</h3><p>The whole builder runs in any browser, a phone’s too, with nothing to install. <span data-desktop="none">A desktop app for Windows, macOS and Linux is coming soon.</span><span data-desktop="linux" hidden>The desktop app is out for Linux, and macOS and Windows follow once they are signed.</span></p><a class="more" href="/app">Open the studio</a></div>
+					<div class="words"><h3>Free, in any browser</h3><p>The whole builder runs in any browser, a phone’s too, with nothing to install. <span data-desktop="none">A desktop app for Windows, macOS and Linux is coming soon.</span><span data-desktop="linux" hidden>The desktop app is out for Linux, and macOS and Windows follow once they are signed.</span></p><a class="more" href="/app" data-press="home_more_studio">Open the studio</a></div>
 				</li>
 				<!-- Build together (onecta, 2026-12-06): live co-editing, which
 				     BrickLink Studio took out of every version on 1 December,
 				     named where a visitor reads what the studio does. -->
 				<li class="tile flat" id="together">
 					<span class="glyph" aria-hidden="true"><svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#people"></use></svg></span>
-					<div class="words"><h3>Build together, live, by a link</h3><p>Send a link, and friends build the same model with you at the same moment, each in their own browser. Each sees the others’ parts go down as they place them, and Undo takes back only your own.</p><a class="more" href="/docs/build-together">How building together works</a></div>
+					<div class="words"><h3>Build together, live, by a link</h3><p>Send a link, and friends build the same model with you at the same moment, each in their own browser. Each sees the others’ parts go down as they place them, and Undo takes back only your own.</p><a class="more" href="/docs/build-together" data-press="home_more_together">How building together works</a></div>
 				</li>
 				<li class="tile flat">
 					<span class="glyph" aria-hidden="true"><svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#spark"></use></svg></span>
-					<div class="words"><h3>Your own AI, if you want it</h3><p>Off until you turn it on. Then the AI you use, Claude or another, can build from a sentence or answer a question, held to the same checks.</p><a class="more" href="/docs/ai">How the assistant works</a></div>
+					<div class="words"><h3>Your own AI, if you want it</h3><p>Off until you turn it on. Then the AI you use, Claude or another, can build from a sentence or answer a question, held to the same checks.</p><a class="more" href="/docs/ai" data-press="home_more_ai">How the assistant works</a></div>
 				</li>
 			</ul>
 		</div>
@@ -756,8 +756,8 @@
 				     page that opens it. -->
 				<p class="lede">Start from one brick, a real set, <a href="/mosaic-maker">a photo</a>, <a href="/3d-to-bricks">a 3D model</a> or your own <a href="/open-io">Studio</a>, <a href="/open-lxf">LDD</a> or <a href="/open-ldraw">LDraw</a> file.</p>
 				<div class="actions center">
-					<a class="cta big" href="/app">Open the studio <span class="arrow" aria-hidden="true">→</span></a>
-					<a class="cta ghost big" href="/gallery">Explore the gallery</a>
+					<a class="cta big" href="/app" data-press="home_end_studio">Open the studio <span class="arrow" aria-hidden="true">→</span></a>
+					<a class="cta ghost big" href="/gallery" data-press="home_end_gallery">Explore the gallery</a>
 				</div>
 				<p class="note">Free for personal and educational use. Pro keeps every model you make and adds a licence to sell what you make. <a href="/plans">See the plans</a></p>
 			</div>

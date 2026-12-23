@@ -79,6 +79,7 @@ beacon is one request with at most 80 rows.
 | view | site | the page's template: `/m/:id`, `/m/:id/steps`, `/u/:handle`, `/c/:id`, `/library/set/:n`, `/library/fig/:fig`, `/library/:id/steps`, else its canonical path, else `/other`; the same for each language's copy, its language its own field. A crawler drawing the page (Googlebot, bingbot...) is never counted | each page |
 | act | site | an API write: `people.like`, `people.comment`, `people.follow`, `people.challenge_entry`, `account.signed_in`…; failed when it answered 400 or more | each |
 | act | site, studio | the person a shared link reaches (loop2): `model.make_own` (Make your own version pressed on a model's page), then in the studio `studio.copy_opened` (the link's copy on the plate as theirs), `studio.copy_changed` (its first change), `studio.copy_kept` (that change kept, by the studio at a pause or a Save) and `studio.copy_shared` (their own version published, with an account or none); a visit that landed on `/m/:id` reads link → copy → changed → kept → shared | once a visit each |
+| press | site | a control a page names, by its `data-press` (the same in every language): a set's page's `set_view_3d`, `set_build_it`, `set_steps`, `set_have`, `set_want`, `set_more`, `set_add_list`, `set_own_version`, `set_open_parts`, `set_design`, its tabs (`set_tab_asks`…), crumbs and facts; the parts bar's `parts_bricklink_wanted`, `parts_brickowl`, `parts_more_lists`, `parts_xml`, `parts_csv`; the top bar's `top_studio`, `top_sign_in`, `top_search`, `top_gallery`, `top_talk`, `top_challenges`, `top_docs`, `top_menu` (and Menu's `menu_*`); the home's `home_*`, the feed's `post_*`, `try_*`, `thread_*`; the gallery's tabs `gallery_tab_*`, a card's `card_set`, `card_model`, `card_build`, `card_open`; `lib_theme`, `lib_year_set`; a model's page's `model_*`; the steps page's `steps_*`; `/faq`'s questions `faq_*`; `/3d-to-bricks`'s `bricks_*`; `/download`'s `download_*`. A link off the site by where it goes, never its address: `out_lego`, `out_rebrickable`, `out_bricklink`, `out_other`. A press is one click (a finger, a pointer, Enter on a link, Enter or Space on a button) or a middle click on a link; heard from the page's first moment (web/follow.js), carried to the next page's counter if the page goes first, and sent with a beacon that goes anyway (a page's first, an act's, the leave beacon): never a request of its own | each press |
 | load | site | `site_lcp`, `site_inp`, `site_cls` (×1000), `site_fcp`, `site_ttfb` | 1 visit in 4 |
 | load | studio | each start mark (`studio_compiled`… `studio_ui`) and `studio_ttfb` | each start |
 | milestone | studio | `studio`, `first_part`, `first_save`: ms after the studio came up | once a visit |
@@ -215,8 +216,11 @@ studio's first is 1.9 kB with 92 (its view, its start's timings and the
 controls it shows, which are kept once a name, not once a visit), later
 ones a few hundred bytes. On a studio of 3,000 controls the largest is
 2.0 kB, and no turn of the counter takes over 6 ms
-(tests/fixtures/insights/frame_check.mjs). At 500 visits a day, a third of
-them in the studio:
+(tests/fixtures/insights/frame_check.mjs). A site page's press (sitepress,
+2026-12-23) adds no call: it waits for a beacon the page sends anyway (its
+first at 15 s, an act's, the one a navigation or a hidden tab sends), as
+one more row of a few dozen bytes in it, and a press alone never makes the
+15-second tick send. At 500 visits a day, a third of them in the studio:
 
 | | A day | Why |
 |---|---|---|

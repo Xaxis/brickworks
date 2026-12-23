@@ -4930,6 +4930,7 @@
         "tests/test_desktop_claims.py",
         "tests/test_pagecache.py",
         "tests/test_site_lang.py",
+        "tests/test_site_presses.py",
         "tests/test_site_shots.py",
         "src/dev/simplesave_probe.gd",
         "tests/test_announce.py",
@@ -5811,6 +5812,14 @@
       "entry": "src/dev/sitehair_probe.gd",
       "reach": "BRICKWORKS_API=http://127.0.0.1:PORT BW_PROBE_TOKEN=T BW_PROBE_USER=U godot --headless --path . --script src/dev/sitehair_probe.gd   (a relay of this checkout and a throwaway's token: saved signed in it is kept, signed out it is not and is asked about, a carried one never sent, a remake replaces, a refused one not sent again, the refusals' words in de/fr/es; without a token SKIPPED, BW_MOULD_OUT=FILE writes the mould's text)",
       "area": "minifig",
+      "tests": []
+    },
+    {
+      "id": "cli:sitepress browser flow",
+      "kind": "cli",
+      "entry": "tools/web/sitepress_flow.mjs",
+      "reach": "env -u PARTS_URL -u SUPABASE_URL heavy node tools/web/sitepress_flow.mjs --port=17820 --out=DIR   (no .env, local only: its own relay of the stand-in site with the real tally route, its insights_take kept in memory; a counted person's browser at 1280 and 390, in English and German, presses a set's page's and the home's named controls and its out-links; each visit's kept rows hold each press as many times as made and no other; three presses alone send no beacon in 16 s; a navigation no slower counted than with counting off; ends sitepress: all ok)",
+      "area": "web",
       "tests": []
     },
     {
@@ -12887,6 +12896,7 @@
       "area": "web",
       "tests": [
         "tests/test_site_contrast.py",
+        "tests/test_site_presses.py",
         "tests/test_site_shots.py",
         "src/dev/simplesave_probe.gd",
         "tests/test_announce.py",
@@ -13370,6 +13380,7 @@
       "reach": "<deployment>/ any page (web/_shell.html's manifest, apple-touch-icon and title lines; the server's pages through api/_directory.js siteChrome): Chromium finds it installable (tools/web/homescreen_flow.mjs install, at 390 and 1280); offered from a second visit at the window's foot (web/push.js: Install or No thanks, kept, a toast with Settings and Undo; on an iPhone or iPad, Share then Add to Home Screen, OK); never on /settings, /offline, installed, or under the owner's notice; Settings \u203a Notifications' Install Brickworks while the browser offers it",
       "area": "web",
       "tests": [
+        "tests/test_site_presses.py",
         "tests/test_site_shots.py",
         "src/dev/simplesave_probe.gd",
         "tests/test_announce.py",

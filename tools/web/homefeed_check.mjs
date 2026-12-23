@@ -281,7 +281,7 @@ try {
   // Its ways into the studio carry the model in data-app, their href the
   // studio's bare one, so a crawler never opens a studio (crawlcut).
   check(`1. served: ${posts.length} posts in the page (${posts.join(", ")}), each build linked for a crawler, no studio linked with a model`,
-    posts.length >= 4 && builds.length >= 2 && builds.every((id) => feed.includes(`<a href="/m/${id}">`)
+    posts.length >= 4 && builds.length >= 2 && builds.every((id) => feed.includes(`<a href="/m/${id}" data-press="post_title">`)
       && feed.includes(`data-app="/app?copy=${id}"`) && /data-verb="(?:build|open)"/.test(feed))
     && !/href="\/app\?(?:[^"]*&amp;)?(?:view|copy|new|library|parts)=/.test(feed));
   check(`   one picture asked for at once, the rest lazy: ${(feed.match(/loading="eager"/g) || []).length} eager, `

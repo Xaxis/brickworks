@@ -1091,7 +1091,8 @@ export function cardHtml(model, { earned = false, like = false, eager = false, k
       ? `<img ${thumbAttrs(picture, { sizes })} alt="${name}" width="1200" height="630" ${eager
         ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"'} decoding="async">`
       : escapeHtml(say("No picture"))}${marks.length ? `<div class="marks">${marks.join("")}</div>` : ""}${kept}</div>`
-    + `<div class="words"><a class="open" href="${escapeHtml(set ? setPageOf(model, id) : `${langAt()}/m/${id}`)}"><b title="${name}">${name}</b></a>`
+    + `<div class="words"><a class="open" href="${escapeHtml(set ? setPageOf(model, id) : `${langAt()}/m/${id}`)}" `
+    + `data-press="${set ? "card_set" : "card_model"}"><b title="${name}">${name}</b></a>`
     + `<span class="by">${who}${Number(model.parts) > 0 ? `<span class="parts">${escapeHtml(counted(model.parts, "part"))}</span>` : ""}`
     + `${tallies ? `<small class="acts">${tallies}</small>` : ""}</span>`
     + `${picked ? picked.under : ""}${lines.join("")}${picked ? picked.go : goHtml(model)}${doing}</div></article>`;
@@ -1118,8 +1119,9 @@ const MODEL_ID = /^[A-Za-z0-9]{10}$/;
 export function goLink(model, { primary = false } = {}) {
   const id = String(model?.id ?? "");
   if (!MODEL_ID.test(id)) return "";
+  // Named for a press by its verb (web/tally.js): card_build or card_open.
   const link = (href, title, words, verb) => `<a class="cta${primary ? "" : " ghost small"}" ${studioAttrs(href)} `
-    + `data-verb="${verb}" title="${escapeHtml(title)}">${escapeHtml(words)}</a>`;
+    + `data-verb="${verb}" data-press="${verb === "build" ? "card_build" : "card_open"}" title="${escapeHtml(title)}">${escapeHtml(words)}</a>`;
   return Number(model.steps) > 1
     ? link(appAt(`view=${id}&build`), say("Build it with real bricks, one step at a time from step 1: no account needed"), say("Build it"), "build")
     : link(appAt(`copy=${id}`), say("Copy it into your own models, to change and make yours"), say("Open in the studio"), "open");

@@ -8,14 +8,15 @@
 import { asText, escapeHtml } from "./_directory.js";
 import { number } from "./_card.js";
 
-/// [tabs]: [{ key, name, n, also }] in order (name the words to show, n a
+/// [tabs]: [{ key, name, n, also, press }] in order (name the words to show, n a
 /// count or nothing, also a key it answers to as well, as Overview does
-/// #about); [label] what the row is, for a screen reader; [id] the row's.
+/// #about, press its name when pressed: web/tally.js, a literal that
+/// tools/insights_names.py reads); [label] what the row is, for a screen reader; [id] the row's.
 export function tabsHtml(tabs, { label, id = "page-tabs", extra = "" } = {}) {
   const shown = tabs.filter(Boolean);
   return `<div class="tabs obj-tabs${extra ? ` ${extra}` : ""}" id="${id}" role="tablist" aria-label="${asText(label)}">`
     + shown.map((tab, at) => `<a href="#${tab.key}" role="tab" id="tab-${tab.key}" aria-controls="${tab.key}" data-tab="${tab.key}"`
-      + `${tab.also ? ` data-also="${escapeHtml(tab.also)}"` : ""} aria-selected="${at === 0}">${asText(tab.name)}`
+      + `${tab.also ? ` data-also="${escapeHtml(tab.also)}"` : ""}${tab.press ? ` data-press="${escapeHtml(tab.press)}"` : ""} aria-selected="${at === 0}">${asText(tab.name)}`
       + (Number(tab.n) ? ` <span class="n">${escapeHtml(number(Number(tab.n)))}</span>` : "") + "</a>").join("")
     + "</div>";
 }
