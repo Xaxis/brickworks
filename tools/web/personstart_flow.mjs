@@ -247,38 +247,49 @@ async function acrossRelease() {
   const leftTitles = left.titles || [];
   heard.keep();
   check(`the build before left two tabs (${leftTitles.join(" | ")})`, leftTitles.length === 2, JSON.stringify(left).slice(0, 300));
-  // A site page, the new build in this browser's cache as a return visit has it, then Open the studio.
-  try {
-    await page.goto(`${site}/library`, { waitUntil: "load", timeout: 120000 });
-  } catch (trouble) {
-    console.log(`  (site page: ${String(trouble).split("\n")[0]})`);
-  }
-  // The new build in this browser's cache, as a return visit has it: its
-  // engine and pack from the cache, the page waits for the data pack
-  // (shell.html dataInTime) and hands it over with the engine, so the app's
-  // whole start, Main._ready and the parts of one's own it builds again,
-  // runs inside the engine's start. (Asked only once the engine's files are
-  // in, the data pack never beat the engine without the cache.)
-  const fetched = await page.evaluate(async () => {
-    const html = await (await fetch("/app")).text();
-    const build = (/"executable":"([^"]+)"/.exec(html) || [])[1] || "";
-    const names = build ? [".pck", ".data.pck", ".code.bin"].map((end) => build + end) : [];
-    for (const m of html.matchAll(/"engine":"([^"]+)"/g)) names.push(`${m[1]}.js`, `${m[1]}.wasm`);
-    const got = await Promise.all(names.map((n) => fetch(n).then((r) => r.arrayBuffer().then(() => r.status))));
-    return { build, got: got.filter((s) => s === 200).length, of: names.length };
-  }).catch((e) => ({ failed: String(e).slice(0, 200) }));
-  check(`the new build (${fetched.build || "?"}) in the browser's cache`, fetched.of > 0 && fetched.got === fetched.of, JSON.stringify(fetched));
-  const link = page.locator('header a[href^="/app"]').first();
-  await link.hover().catch(() => {});
-  await page.waitForTimeout(800);
+  // A site page, the new build in this browser's cache as a return visit has
+  // it, then Open the studio: its engine and pack from the cache, the page
+  // waits for the data pack (shell.html dataInTime, a second at most) and
+  // hands it over with the engine, so the app's whole start, Main._ready and
+  // the parts of one's own it builds again, runs inside the engine's start.
+  // On a loaded box the pack's message sometimes misses that second: then the
+  // start ran after the engine's and proves nothing here, so it is said and
+  // pressed again from the site page, three times at most. (Asked only once
+  // the engine's files are in, the pack never beats the engine uncached.)
   const errorsBefore = heard.errors.length;
-  await link.click({ timeout: 30000 }).catch((e) => console.log(`  (Open the studio: ${String(e).split("\n")[0]})`));
-  await page.waitForURL(/\/app/, { timeout: 30000 }).catch(() => {});
-  const came = await up(page, heard, 20000);
+  let came = false;
+  let data = null;
+  for (let tries = 1; tries <= 3; tries++) {
+    try {
+      await page.goto(`${site}/library`, { waitUntil: "load", timeout: 120000 });
+    } catch (trouble) {
+      console.log(`  (site page: ${String(trouble).split("\n")[0]})`);
+    }
+    const fetched = await page.evaluate(async () => {
+      const html = await (await fetch("/app")).text();
+      const build = (/"executable":"([^"]+)"/.exec(html) || [])[1] || "";
+      const names = build ? [".pck", ".data.pck", ".code.bin"].map((end) => build + end) : [];
+      for (const m of html.matchAll(/"engine":"([^"]+)"/g)) names.push(`${m[1]}.js`, `${m[1]}.wasm`);
+      const got = await Promise.all(names.map((n) => fetch(n).then((r) => r.arrayBuffer().then(() => r.status))));
+      return { build, got: got.filter((s) => s === 200).length, of: names.length };
+    }).catch((e) => ({ failed: String(e).slice(0, 200) }));
+    if (tries === 1) {
+      check(`the new build (${fetched.build || "?"}) in the browser's cache`, fetched.of > 0 && fetched.got === fetched.of,
+        JSON.stringify(fetched));
+    }
+    notCome.length = 0;
+    const link = page.locator('header a[href^="/app"]').first();
+    await link.hover().catch(() => {});
+    await page.waitForTimeout(800);
+    await link.click({ timeout: 30000 }).catch((e) => console.log(`  (Open the studio: ${String(e).split("\n")[0]})`));
+    await page.waitForURL(/\/app/, { timeout: 30000 }).catch(() => {});
+    came = await up(page, heard, 20000);
+    data = await page.evaluate(() => ((window.brickworksPacks || {}).data) || null).catch(() => null);
+    const code = await page.evaluate(() => ((window.brickworksPacks || {}).code) || null).catch(() => null);
+    console.log(`  --    try ${tries}: the data pack ${data ? data.handed : "?"}; the late code ${JSON.stringify(code)}`);
+    if (!came || heard.errors.length > errorsBefore || (data && data.handed === "with the engine's")) break;
+  }
   const crash = await page.evaluate(() => window.brickworksCrash || null).catch(() => null);
-  const data = await page.evaluate(() => ((window.brickworksPacks || {}).data) || null).catch(() => null);
-  const code = await page.evaluate(() => ((window.brickworksPacks || {}).code) || null).catch(() => null);
-  console.log(`  --    the late code: ${JSON.stringify(code)}`);
   const back = await tabs();
   const backTitles = back.titles || [];
   await page.screenshot({ path: path.join(out, "across_release.png"), timeout: 60000 }).catch(() => {});
