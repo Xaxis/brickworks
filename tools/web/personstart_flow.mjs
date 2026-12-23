@@ -192,7 +192,8 @@ async function visit(page, heard, label, address, { first = false, signedIn = fa
 // trap, never without code it asked for, and every tab as it was left.
 const acrossEmail = `delivered+bw-personstart4-${randomBytes(4).toString("hex")}@resend.dev`;
 let acrossAccount = null;
-const OWN_PARTS = fileURLToPath(new URL("../../tests/fixtures/flow_models/own_parts.ldr", import.meta.url));
+// Beside the prints' scene, not among flow_models (published by other flows, each read by test_flow_models).
+const OWN_PARTS = fileURLToPath(new URL("../../tests/fixtures/prints/own_parts.ldr", import.meta.url));
 const BIG = fileURLToPath(new URL("../../tests/fixtures/flow_models/share_steps_300.ldr", import.meta.url));
 /// The late code asked for and refused (WebPacks.code_for).
 const NOT_COME = /is in the code that comes after the start, and it did not come/;
