@@ -71,7 +71,7 @@ function envHas(s, names) {
 }
 
 function envHow(s) {
-  return s.env ? s.env.how : "the site's variables could not be read";
+  return s.env ? s.env.how : "the site's variables (not read)";
 }
 
 /// What releases.json offers: {offered: Set, latest: {system: {version, date}}} or null.
@@ -130,7 +130,7 @@ function signingItem({ id, system, title, why, names, alt, steps, values, doc })
       if (n.done_at && (!keys || Date.parse(n.done_at) > Date.parse(keys.at))) {
         return status("lead", "You said it is done: the lead reads the box's .env again (tools/launch_facts.py) and builds signed.", "your word", n.done_at);
       }
-      if (!keys) return status("unknown", "The box's facts have not been written yet: the lead runs tools/launch_facts.py.", "launch_facts is empty");
+      if (!keys) return status("unknown", "The box's facts have not been written yet: the lead runs tools/launch_facts.py.", "launch_facts (nothing written yet)");
       return status("you", `Make the account and put its ${alt ? "six names (or the one command)" : "five names"} in the box's .env: the steps are below.`,
         `the box's .env, by name: ${keys.present.size ? [...keys.present].filter((name) => names.includes(name)).join(", ") || "none of them" : "none of them"}`, keys.at);
     },
@@ -219,7 +219,7 @@ export const ITEMS = [
     why: "Keeps all seven packages working, so macOS and Windows can go out the day signing is in place.",
     read(s) {
       const f = fact(s, "desktop.nightly");
-      if (!f) return status("unknown", "The box's facts have not been written yet: the lead runs tools/launch_facts.py.", "launch_facts is empty");
+      if (!f) return status("unknown", "The box's facts have not been written yet: the lead runs tools/launch_facts.py.", "launch_facts (nothing written yet)");
       const line = String(f.value?.line || "");
       const ran = Date.parse(f.value?.ran_at || f.at);
       // "0.0.1223 of 78e1f4bb6 78e1f4bb6: READY desk-0.0.1223 in 85 min: ...; build/desktop-nightly/..." said once, without its folder.
@@ -313,7 +313,7 @@ export const ITEMS = [
     links: [{ href: "#plans", said: "Plans" }, { href: DOC("PLANS.md"), said: "docs/PLANS.md" }],
     read(s, n) {
       const mode = s.billing || null;
-      const how = mode ? `plans are ${mode} here (BRICKWORKS_BILLING)` : "plans' mode could not be read";
+      const how = mode ? `BRICKWORKS_BILLING here (plans ${mode})` : "BRICKWORKS_BILLING (not read)";
       if (mode === "live") return status("done", "Plans are live: people can buy Pro.", how);
       if (n.chose === "sell") {
         return status("lead", "You chose to sell: the lead lines up counsel's review (Legal) and Admission's live prices, and asks your yes on the exact prices before any goes live.", `${how}; your choice`, n.chose_at);
@@ -343,8 +343,8 @@ export const ITEMS = [
     read(s, n) {
       if (n.done_at) return status("done", "You said counsel has reviewed it: put what they said in a note.", "your word", n.done_at);
       const pro = notesOf(s, "pro", ["parked", "sell"]);
-      if (pro.chose === "sell" || s.billing === "live") return status("you", "Book counsel's review of commercial use (For counsel, questions 6 and 7), then press I've done my part.", "Pro: your choice to sell", pro.chose_at);
-      return status("parked", "Needed only before Pro goes on sale.", "Pro is parked");
+      if (pro.chose === "sell" || s.billing === "live") return status("you", "Book counsel's review of commercial use (For counsel, questions 6 and 7), then press I've done my part.", "your choice on Pro (sell)", pro.chose_at);
+      return status("parked", "Needed only before Pro goes on sale.", "the Pro step (parked)");
     },
   },
   {
@@ -372,7 +372,7 @@ export const ITEMS = [
     why: "A launch brings traffic; the guard turns on the surge rule past 150k requests or 6 GB an hour, and alerts past $6 a day.",
     read(s) {
       const f = fact(s, "cost.guard");
-      if (!f) return status("unknown", "The box's facts have not been written yet: the lead runs tools/launch_facts.py.", "launch_facts is empty");
+      if (!f) return status("unknown", "The box's facts have not been written yet: the lead runs tools/launch_facts.py.", "launch_facts (nothing written yet)");
       const v = f.value || {};
       const last = Date.parse(v.last_run || "");
       const day = v.today_usd !== undefined && v.today_usd !== null ? `$${Number(v.today_usd).toFixed(2)} today (Los Angeles ${v.day || "day"}), $${Number(v.cycle_usd || 0).toFixed(2)} this cycle` : "today's cost not read yet";
@@ -436,7 +436,7 @@ export const ITEMS = [
     choices: [{ id: "approve", said: "Post it as drafted" }, { id: "hold", said: "Not yet" }],
     read(s, n) {
       const plan = fact(s, "launch.plan");
-      if (!plan) return status("todo", "The lead drafts where (the communities and posts) and when, for your yes. Nothing is posted without it.", "no draft yet");
+      if (!plan) return status("todo", "The lead drafts where (the communities and posts) and when, for your yes. Nothing is posted without it.", "the lead's drafts (none yet)");
       if (n.chose === "approve" && Date.parse(n.chose_at) >= Date.parse(plan.at)) return status("lead", "You said yes: the lead posts it as drafted, on its day.", "your choice", n.chose_at);
       return status("you", `Read the draft (${plan.value?.where || "the lead's draft"}) and say yes, or what to change.`, "the lead's draft", plan.at);
     },

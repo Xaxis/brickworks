@@ -461,6 +461,8 @@
   .launch-item .facts dd > :not(button), .launch-item .facts code { min-width: 0; overflow-wrap: anywhere; }
   .launch-item > .note:empty { display: none; }
   .launch-item .acts-row { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; }
+  /* A choice's words wrap inside its pill on a phone rather than run past the card. */
+  .launch-item .acts-row button.pill { max-width: 100%; height: auto; white-space: normal; text-align: start; }
   .launch-item details > summary { width: fit-content; }
   .launch-item details[open] > summary { margin-bottom: var(--s-2); }
   .launch-item details textarea { width: 100%; }
