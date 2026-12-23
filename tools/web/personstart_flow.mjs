@@ -269,9 +269,12 @@ async function acrossRelease() {
     const fetched = await page.evaluate(async () => {
       const html = await (await fetch("/app")).text();
       const build = (/"executable":"([^"]+)"/.exec(html) || [])[1] || "";
-      const names = build ? [".pck", ".data.pck", ".code.bin"].map((end) => build + end) : [];
-      for (const m of html.matchAll(/"engine":"([^"]+)"/g)) names.push(`${m[1]}.js`, `${m[1]}.wasm`);
-      const got = await Promise.all(names.map((n) => fetch(n).then((r) => r.arrayBuffer().then(() => r.status))));
+      // The two packs alone, the data pack last: a context's cache is in memory
+      // and small, and with the engine and the late code too the data pack was
+      // let go again before the press (it came 15 s after it was asked).
+      const names = build ? [".pck", ".data.pck"].map((end) => build + end) : [];
+      const got = [];
+      for (const n of names) got.push(await fetch(n).then((r) => r.arrayBuffer().then(() => r.status)));
       return { build, got: got.filter((s) => s === 200).length, of: names.length };
     }).catch((e) => ({ failed: String(e).slice(0, 200) }));
     if (tries === 1) {
