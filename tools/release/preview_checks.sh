@@ -781,7 +781,11 @@ declare -A CMD=(
   # made: the app read navigator.webdriver. Since personmode every flow's
   # browser is a person's (tools/web/browser.mjs), and a flow about something
   # else asks for the quiet start by name (launch({ quiet: true }),
-  # ?check=quiet). In STANDARD_CHECKS.
+  # ?check=quiet). In STANDARD_CHECKS. Its part 4 (restoretrap, 2026-12-23):
+  # tabs written by the build before (this preview's /b/<kept[0]>/), one a
+  # model with parts of its own, then a site page's Open the studio onto this
+  # build: the owner's start trapped there, the late code refused inside the
+  # engine's start.
   [personstart]="tools/web/personstart_flow.mjs --url=$P $B --out=$S/${TAG}_personstart"
   # Its signed-out part on brickworks.diy after a ship (ship.sh): no account.
   # --live of its own: it is only ever run there (tools/web/live_guard.mjs).

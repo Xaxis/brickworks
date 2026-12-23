@@ -106,6 +106,8 @@ static func add(library: PartLibrary, text: String, id: String, keep: bool = tru
 		others: Dictionary = {}, built: RefCounted = null) -> Dictionary:
 	if built == null:
 		built = _built(library, text, id, others)
+	if built == null:
+		return {"id": id, "problem": "the code that builds it did not come"}
 	if not built.problem.is_empty():
 		return {"id": id, "problem": built.problem}
 	var base: String = PartPrints.base_in(text)
@@ -469,7 +471,28 @@ static func one_line(words: String) -> String:
 	return out.strip_edges()
 
 
-## A part built from its LDraw text, as [method add] builds it.
+## PartForge, which builds a part from its text: late code on the web
+## (Later), null only where that code did not come (WebPacks.code_for says
+## so). Asked for through here, and a part it cannot build is said not to
+## build: never a call into a null script, which a release engine runs as
+## "null function" where a debug run only says so. A start with parts of
+## the person's own kept (load_all) asked for it inside the engine's start,
+## where the page refused the late code, and every PartForge call after was
+## into null (restoretrap, 2026-12-23: the owner's loading screen).
+static func _forge() -> GDScript:
+	return Later.script(&"PartForge")
+
+
+## The files of LDraw's own [param text] is drawn from that are not here
+## (PartForge.unreached): none to fetch when the forge did not come, whose
+## build then says it did not ([method _built]).
+static func _unreached(text: String, sources: Dictionary = {}) -> PackedStringArray:
+	var forge: GDScript = _forge()
+	return forge.unreached(text, sources) if forge != null else PackedStringArray()
+
+
+## A part built from its LDraw text, as [method add] builds it; null when
+## the forge did not come ([method _forge]).
 static func _built(library: PartLibrary, text: String, id: String,
 		others: Dictionary) -> RefCounted:
 	# A print drawn here carries pictures (PartPrints): from the model file
@@ -481,6 +504,9 @@ static func _built(library: PartLibrary, text: String, id: String,
 			pictures[name.to_lower()] = others[name]
 		else:
 			sources[name] = others[name]
+	# A print's too (PartPrints.build forges its shape).
+	if _forge() == null:
+		return null
 	var built: RefCounted
 	if PartPrints.has_pictures(text):
 		for name: String in PartPrints.pictures_named(text):
@@ -491,9 +517,9 @@ static func _built(library: PartLibrary, text: String, id: String,
 				pictures[name] = pictures[name.to_lower()]
 		built = PartPrints.build(text, id, pictures, library, sources)
 	elif is_skin_text(text):
-		built = Later.script(&"PartForge").build_skin(text, id, sources)
+		built = _forge().build_skin(text, id, sources)
 	else:
-		built = Later.script(&"PartForge").build(text, id, sources)
+		built = _forge().build(text, id, sources)
 	return built
 
 
@@ -544,7 +570,7 @@ static func load_all(library: PartLibrary) -> int:
 	var later: Dictionary = {}
 	if not texts.is_empty() and fetches():
 		for file_name: String in texts.keys():
-			if not Later.script(&"PartForge").unreached(texts[file_name], sources.get(file_name, {})).is_empty():
+			if not _unreached(texts[file_name], sources.get(file_name, {})).is_empty():
 				later[file_name] = texts[file_name]
 				texts.erase(file_name)
 	if not later.is_empty():
@@ -582,7 +608,7 @@ static func _load_later(library: PartLibrary, texts: Dictionary,
 	await _fetch_until(library, func() -> PackedStringArray:
 		var named: Dictionary = {}
 		for file_name: String in texts:
-			for key: String in Later.script(&"PartForge").unreached(texts[file_name], sources.get(file_name, {})):
+			for key: String in _unreached(texts[file_name], sources.get(file_name, {})):
 				named[key] = true
 		return PackedStringArray(named.keys()))
 	for file_name: String in texts:
@@ -1042,7 +1068,7 @@ static func unreached_by(library: PartLibrary, model: LdrModel) -> PackedStringA
 			carried[name] = model.embedded_parts[name]
 		carried.merge(model.embedded_sources)
 		for file_name: String in wanted:
-			for key: String in Later.script(&"PartForge").unreached(model.embedded_parts[file_name], carried):
+			for key: String in _unreached(model.embedded_parts[file_name], carried):
 				found[key] = true
 	if not model.generated.is_empty():
 		var sources: Dictionary = model.section_texts.duplicate()
@@ -1061,7 +1087,7 @@ static func unreached_by(library: PartLibrary, model: LdrModel) -> PackedStringA
 			var made_of: Dictionary = model.skin_texts[body]
 			if made_of.is_empty():
 				continue
-			made_of["unreached"] = Later.script(&"PartForge").unreached(str(made_of["text"]), sources)
+			made_of["unreached"] = _unreached(str(made_of["text"]), sources)
 			for name: String in made_of["unreached"]:
 				found[name] = true
 	return PackedStringArray(found.keys())
@@ -1228,7 +1254,8 @@ static func _fetch_each(tree: SceneTree, root: String, keys: PackedStringArray,
 				if not _took(key, int(got[0]), int(got[1]), got[2], got[3]):
 					return
 				arrived[0] = int(arrived[0]) + 1
-				for named: String in Later.script(&"PartForge").unreached(Later.script(&"PartForge").fetched(key)):
+				var forge: GDScript = _forge()
+				for named: String in _unreached(forge.fetched(key)) if forge != null else PackedStringArray():
 					if not asked.has(named) and not _unfetched.has(named):
 						asked[named] = true
 						todo.append(named)
@@ -1399,7 +1426,7 @@ static func begin_skins(library: PartLibrary, model: LdrModel,
 		if not (library.parts.has(id) and library.custom_source(id) == text):
 			# Found already where the web looked before it opened (unreached_by).
 			var unreached: PackedStringArray = made_of["unreached"] if made_of.has("unreached") \
-				else Later.script(&"PartForge").unreached(text, sources)
+				else _unreached(text, sources)
 			made_of["unreached"] = unreached
 			if not unreached.is_empty():
 				problems.append(_with_why("%s (flexible): it uses files this build does not have: %s"
@@ -1409,7 +1436,10 @@ static func begin_skins(library: PartLibrary, model: LdrModel,
 			# (PartForge.build_skin): it is read on another thread.
 			var given: Dictionary = sources.duplicate()
 			var built: Array = entry["built"]
-			var forge: GDScript = Later.script(&"PartForge")
+			var forge: GDScript = _forge()
+			if forge == null:
+				problems.append(_with_why("%s (flexible): the code that builds it did not come" % sub.name))
+				continue
 			var build: Callable = func() -> void:
 				built[0] = forge.build_skin(text, id, given, true, false)
 			if OS.has_feature("web") and not OS.has_feature("threads"):
@@ -1724,8 +1754,11 @@ static func _build_begun(texts: Dictionary, others: Dictionary) -> Array:
 	made.resize(plain.size())
 	var writing := Mutex.new()
 	# The forge run once here first: every worker starting it at once, the
-	# first time it ran, crashed the app (WorkerTasks.first_here).
-	var forge: GDScript = Later.script(&"PartForge")
+	# first time it ran, crashed the app (WorkerTasks.first_here). None come:
+	# each is built here and said not to build (add).
+	var forge: GDScript = _forge()
+	if forge == null:
+		return []
 	WorkerTasks.first_here("the forge", Callable(forge, &"warm"))
 	var task: int = WorkerTasks.add_group(func(n: int) -> void:
 		var result: RefCounted = forge.build(texts[plain[n]],
