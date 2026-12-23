@@ -96,6 +96,9 @@ def test_the_trap_screen_is_said_in_every_language():
         assert SHELL.count(f'"{said}":') == 3, said
     # A trap is heard from the window, the page's own error and a promise's.
     assert "trapped(event.error, event.message);" in SHELL and "trapped(event.reason, \"\");" in SHELL
+    # And from the start's own promise, whose rejection the start handles (trapgap: the owner's Brave start
+    # trapped in the engine's main() and the loader only wrote "RuntimeError: null function").
+    assert "&& !trapped(error, String(error))) fail(String(error));" in SHELL
     # Start without reopening: a new tab's session, nothing the address opened.
     assert 'here.searchParams.set("new", "");' in SHELL
     # Never sent where the page's counting is told no, nor by a driven browser that did not ask.

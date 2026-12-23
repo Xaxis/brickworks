@@ -3763,14 +3763,28 @@ brickworksEngine.ready.then(function (chosen) {
 	// page's counting is told no (Do Not Track, GPC, a No kept) nor from a
 	// driven browser, unless it asks (brickworks.crash.check); what would go
 	// is window.brickworksCrash either way.
+	//
+	// A trap in the start itself (trapgap, 2026-12-23: the owner on Brave,
+	// "RuntimeError: null function" at the loader's step 39) is no window
+	// error: the engine's main() runs inside startGame's promise, whose
+	// rejection the start hears (startEngine's catch, below), so it comes
+	// here from there too; before, the loader only wrote the error's words
+	// and nothing was offered or told.
 	const WASM_TRAP = /null function|unreachable|table index is out of bounds|memory access out of bounds|function signature mismatch|divide by zero|integer overflow|Aborted\(/i;
 	let trapSaid = false;
-	function trapped(error, said) {
+	function isTrap(error, said) {
 		const message = String((error && error.message) || said || "");
 		const wasm = typeof WebAssembly === "object" && typeof WebAssembly.RuntimeError === "function"
 			&& error instanceof WebAssembly.RuntimeError;
-		if (trapSaid || !(wasm || (WASM_TRAP.test(message) && /RuntimeError/.test(String(said || message))))) return false;
+		return wasm || (WASM_TRAP.test(message) && /RuntimeError/.test(String(said || message)));
+	}
+	function trapped(error, said) {
+		if (!isTrap(error, said)) return false;
+		if (trapSaid) return true;
 		trapSaid = true;
+		// "RuntimeError: null function", as the console says it.
+		const message = error && error.message ? (error.name ? error.name + ": " : "") + error.message
+			: String(said || "").replace(/^Uncaught /, "");
 		const up = boot.classList.contains("done");
 		try { crashTold(error, message, up); } catch (e) {}
 		trapScreen(up);
@@ -3975,7 +3989,10 @@ brickworksEngine.ready.then(function (chosen) {
 		});
 	}, function (error) {
 		eta.stop();
-		if (!memoryRefused(String((error && error.message) || error)) && !refusalSaid) fail(String(error));
+		// A wasm trap in the engine's own start goes to the stop screen
+		// (trapped, above); any other failure keeps its own words.
+		if (!memoryRefused(String((error && error.message) || error)) && !refusalSaid
+			&& !trapped(error, String(error))) fail(String(error));
 		console.error(error);
 	});
 });
