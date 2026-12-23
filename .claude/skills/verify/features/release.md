@@ -273,7 +273,9 @@ that offers each system its own build. The cycle and its cadence are
   Proven at load 41-57 (desknightly, 12-23): 0.20.6 beside itself passed
   every model at 0.97-1.00 times (single pairs up to 1.35), and 0.20.6 with
   its thumbnailer made to wait 1.2 s first failed three of four models at
-  1.34-1.43 times (the car 1.23), so the check failed.
+  1.34-1.43 times (the car 1.23), so the check failed. The nightly that
+  followed (0.0.1223, 12-23, the first READY since 12-06) drew every model
+  in 3.1 to 3.5 s at load 61-67 and passed at 0.98-1.02 times 0.20.6's.
   The .deb's smoke runs it (`thumbnails_linux`) against `release.py previous
   --kind=deb`. Given an AppImage,
   it runs its `--install-desktop` in a clean home, asks once in GNOME's
