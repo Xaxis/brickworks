@@ -5158,7 +5158,11 @@ plan with Claude as the client.
   `/library/<id>`, `sharePage` with `model.library` (`setModel`), crediting
   every modeller its file names (`authorsIn`) with LDraw's page and its CC
   BY licence, Open in Brickworks `/app?new=1&library=<id>` as the app's
-  Library opens one, Share without an embed, its parts; its pictures
+  Library opens one, Share without an embed, its parts (the shops' lists
+  as a model's: `/library/<id>/parts.xml`, `.csv` and `parts-pab.csv`,
+  each routed to `?op=set_parts`; the Pick a Brick one was linked and
+  unrouted, a 404, until pagerend; `tests/test_library_site.py` asks every
+  shop link a set's or a model's page draws for its route); its pictures
   `/library/<id>.webp` (a card's), `.cutout.webp` (its page's) and
   `.cover.webp` (the Library's cover, for a link's preview), from the
   store's `library/cards/`, `library/pages/` and `library/covers/`. Linked
@@ -5237,8 +5241,11 @@ plan with Claude as the client.
   (`?theme=X&page=N`); on page 1 "Every <theme> set, by year", every set of
   the theme with parts as a link; the themes again under it. Another
   question (`&size=`, `&q=`...) keeps the theme page's canonical; an
-  unknown theme or a page past the last is a 404 with noindex; kept by the
-  CDN a day. `/sitemaps/themes.xml` (named in the index) lists every top
+  unknown theme or a page past the last is a 404 with noindex, said from
+  the catalogue before the store is read (unless `&model=3d`); the page and
+  those 404s kept by the CDN a day. The last page's pager names no page
+  after it (Show more hidden with no href, no rel="next": pagerend, crawlers
+  had asked the page after ~600 times a day). `/sitemaps/themes.xml` (named in the index) lists every top
   theme's page in four languages. Proof: `tests/test_library_hubs.py`;
   on a served site (tools/site.py + library_themes.mjs + relay --static)
   `tools/web/seo_audit.mjs` says "within three clicks of the home: 500 of
@@ -6535,7 +6542,9 @@ plan with Claude as the client.
   database): page 1's count, Show more and numbers, nothing by itself at
   the foot; Show more from the keyboard (48 cards, `?page=2`, the keyboard
   on card 25, "24 more ..."); a press while page 3 is held 1.5 s kept
-  (skeletons meanwhile, #81); `?page=3` opened afresh with Show earlier;
+  (skeletons meanwhile, #81); `?page=3` opened afresh with Show earlier,
+  and Show more and Next naming page 4 only where there is one (on the
+  last page Show more has no href: `web/pager.js`, pagerend);
   Back from card 31 with an unload listener (no back-forward cache) puts
   the pages and the card back within 100 px; page 1's number a real link;
   at 390 one row of numbers, Previous and Next as arrows.

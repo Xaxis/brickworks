@@ -501,7 +501,10 @@ const COPY = new RegExp(`^/(?:${readdirSync(new URL("../../web/_lang/", import.m
   .filter((name) => name.endsWith(".json")).map((name) => name.slice(0, -5)).join("|")})(?=/)`);
 for (const page of [...PAGES.map((p) => p.path), "/no-such-page"]) {
   const html = pageHtml[page] || (await get(page)).body;
-  const hrefs = [...html.matchAll(/<a\b[^>]*href="([^"]+)"/g)].map((m) => m[1]);
+  // Each address as a browser or a crawler reads it, &amp; an &: read as
+  // written, a theme's ?theme=X&amp;page=3 asked for page 1, which is
+  // there, and the 404 crawlers met behind it went unseen (pagerend).
+  const hrefs = [...html.matchAll(/<a\b[^>]*href="([^"]+)"/g)].map((m) => m[1].replace(/&amp;/g, "&"));
   const pictures = [...html.matchAll(/<img\b[^>]*\ssrc="([^"]+)"/g)].map((m) => m[1]);
   for (const set of html.matchAll(/srcset="([^"]+)"/g)) {
     for (const item of set[1].split(",")) pictures.push(item.trim().split(/\s+/)[0]);

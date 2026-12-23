@@ -133,6 +133,7 @@
         "tests/test_home_shelf.py",
         "tests/test_late_tickets.py",
         "tests/test_library.py",
+        "tests/test_library_hubs.py",
         "tests/test_library_site.py",
         "tests/test_live_smoke.py",
         "tests/test_model_page.py",

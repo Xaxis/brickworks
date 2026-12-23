@@ -3473,8 +3473,15 @@ async function libraryHub(request, response, origin, lang = "en") {
   const query = request.query || {};
   const asked = askSets(query);
   const shell = libraryShell(lang);
-  const none = () => html(response, 404, gonePage(origin, "", false, lang));
-  if (!catalogue || !shell || (lang !== "en" && !words) || !isTheme(catalogue.sets, asked.theme)) return none();
+  const none = (cache = SHARED_CACHE) => html(response, 404, gonePage(origin, "", false, lang), { cache });
+  if (!catalogue || !shell || (lang !== "en" && !words)) return none();
+  // No such theme, or a page past its last: the catalogue alone says so
+  // (but where only sets LDraw has in 3D are asked, which its shelf says),
+  // with no read of the store, and the CDN keeps the 404 as long as the
+  // catalogue's pages, which change only with a deployment: a crawler asks
+  // the same address again and again (12-23: ~600 a day, every one a call).
+  if (!isTheme(catalogue.sets, asked.theme)) return none(CATALOG_CACHE);
+  if (asked.page > 1 && !asked.model && asked.page > searchCatalog(catalogue.sets, asked).pages) return none(CATALOG_CACHE);
   const by = modelsBySet(await librarySets().catch(() => []));
   const found = searchCatalog(catalogue.sets, asked, by);
   if (asked.page > found.pages) return none();
