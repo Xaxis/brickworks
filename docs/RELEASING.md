@@ -9,6 +9,66 @@ public repository of builds only, and the site's download page offers it.
 
 Everything below is `tools/release.py`; `--help` lists its commands.
 
+## Releasing the desktop app: where it stands
+
+**Offered today:** Linux only (AppImage, .deb, tar.xz), since 2026-12-13;
+the newest is 0.20.6 (19 December). macOS and Windows are built with every
+release and checked on real machines (0.20.4 passed on Apple silicon,
+Intel, Windows and Ubuntu runners), and the download page says they are
+coming: they wait only for signing, below.
+
+**Automatic, nobody runs it:**
+
+- A weekly build of every package: the systemd user timer
+  `brickworks-desktop-nightly.timer`, Sundays at 03:30 box time (a Sunday
+  the machine is off is skipped, not made up), runs `desktop.sh nightly`
+  on origin/pre261 as `0.0.MDD`: all seven packages built, checked, the
+  Linux ones smoked, the Mac and Windows ones read back, uploaded nowhere.
+  It writes one line to `build/desktop-nightly/status` and keeps the last
+  three builds. Nothing tells anyone: `tools/release/desktop.sh status`
+  reads it.
+- Inside one `desktop.sh` run: the version commit, the three builds, the
+  checksums, the signed update feed, the download page's manifest, the
+  editor's Best, the saved-file probe, every Linux smoke, both read-backs
+  and, for a release, the update chain from the last one, to one `READY`
+  or `NOT READY`.
+- Signing, a system at a time, once its whole set of keys is in `.env`.
+- Installed copies read the update feed of the latest release and offer or
+  install a newer version themselves (Automatic, Ask, Off).
+
+**What the lead runs, each release** (the steps under "Cutting one"):
+
+1. `tools/release/desktop.sh X --ref=<commit on main> --notes=FILE` to
+   `READY`, about an hour on a busy box.
+2. A person's walk of the built packages before anything is uploaded
+   (0.20.0's walk found lost work that every smoke had passed).
+3. When `tools/release/releases_repo/release.yml` has changed on main since
+   it was last copied, copy it into Xaxis/brickworks-releases by hand: that
+   repository's workflow does not follow main by itself.
+4. `GHA_OWNER_ASKED=1 tools/release/real_systems.sh X --go`: the draft
+   uploaded and the releases repository's workflow run on real Macs,
+   Windows and Ubuntu (a public repository, so free; a dispatch is still
+   the owner's say, which the variable records).
+5. `tools/release.py publish --systems=linux --target=<build.json's commit>`.
+6. The "Release X" commit: the version commit's VERSION, project.godot and
+   CHANGELOG.md, `web/releases.json`, and the download page's New in lines
+   (`web/download.html` `data-highlights`, with de/fr/es), shipped by the
+   next web train; then step 7's live checks.
+
+**What waits on the owner:**
+
+- **macOS:** the Apple Developer Program ($99 a year), a Developer ID
+  Application certificate and an App Store Connect API key: the five names
+  `APPLE_SIGN_P12`, `APPLE_SIGN_P12_PASSWORD`, `APPLE_NOTARY_KEY`,
+  `APPLE_NOTARY_KEY_ID`, `APPLE_NOTARY_ISSUER` in `.env` (docs/SIGNING.md).
+- **Windows:** Azure Trusted Signing ($9.99 a month, Basic) and its identity
+  check: the six names `AZURE_TENANT_ID`, `AZURE_CLIENT_ID`,
+  `AZURE_CLIENT_SECRET`, `AZURE_SIGNING_ENDPOINT`, `AZURE_SIGNING_ACCOUNT`,
+  `AZURE_SIGNING_PROFILE` (or a `WINDOWS_SIGN_COMMAND` for a certificate on
+  a token).
+- Then the choice to offer macOS and Windows: a release published without
+  `--systems` is every system's, and the download page follows.
+
 ## The cadence
 
 - **A release every week that something a person would notice has landed**,
