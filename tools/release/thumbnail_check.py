@@ -5,6 +5,7 @@
   thumbnail_check.py --root=DIR --out=DIR [MODEL...]     files dpkg-deb -x laid out
   thumbnail_check.py --installed --out=DIR [MODEL...]    the package installed in /
   thumbnail_check.py IMAGE.AppImage --out=DIR [MODEL...]
+  ... --against=PUBLISHED.deb     a .deb or --root's time judged beside it on a busy machine
 
 An AppImage adds itself to a clean home's apps menu (--install-desktop, as
 Settings' Add to apps menu does), which writes a thumbnailer entry in
@@ -27,7 +28,9 @@ would not have had. --installed uses the system's bwrap and must have a
 working one.
 
 Each model must come back drawn, at most 256 px a side, in 3 s or less from
-asking, the model filling part of it on a clear ground; a .lxf is not
+asking (on a machine with more work than cores: no slower than PUBLISHED's
+asked at the same moments, by SLOWER), the model filling part of it on a
+clear ground; a .lxf is not
 offered to the thumbnailer (the type's icon stays); a car with three parts no
 library has is still drawn; a file of nothing but such parts is not (the
 icon stays); and nothing is left in the person's home (the runner gives the
@@ -160,25 +163,59 @@ def fastest(first: int, again) -> list[int]:
     return tries
 
 
-# A picture this late is a thumbnailer that hangs, however busy the machine.
+# With no published package to pair it with, a picture this late on a busy
+# machine is a thumbnailer that hangs.
 HANG_MS = 5000
+# Same-moment pairs, as every timing check here is judged under load
+# (load_check's start_abba, kinefast's pairs): the package and the last
+# published release's .deb asked for the same model at the same moment,
+# PAIRS times, and the package judged by the median of its time over the
+# published one's. The box's load stretches both alike; a thumbnailer made
+# slower does not stretch the published one.
+PAIRS = 3
+SLOWER = 1.25
 
 
-def in_time(wall_ms: int, load: float, cores: int) -> tuple[bool, str]:
+def paired(ask_ours, ask_theirs, pairs: int = PAIRS) -> list[tuple[int, int]]:
+    """[pairs] asks of each at once, two threads started together: each
+    (ours ms, theirs ms); a pair where either drew no picture is left out.
+    ask_*(n) -> ms, or None for no picture."""
+    import concurrent.futures
+    said = []
+    with concurrent.futures.ThreadPoolExecutor(2) as pool:
+        for n in range(pairs):
+            ours, theirs = pool.submit(ask_ours, n), pool.submit(ask_theirs, n)
+            if ours.result() is not None and theirs.result() is not None:
+                said.append((ours.result(), theirs.result()))
+    return said
+
+
+def in_time(wall_ms: int, load: float, cores: int, pairs: list[tuple[int, int]] | None = None,
+            against: str = "") -> tuple[bool, str]:
     """Whether a picture came in time, and what decided it when MOST_MS did
     not. On a machine with more work than cores a wall clock measures the
     queue for a core, and so does CPU time, each core shared: 12-13's nightly
     drew every model in 3.5 to 3.8 s at load 66 on 24 cores, all three tries,
     and desktopback's 0.20.0 in 3.5 to 3.7 s at load 57, at 3.5 to 4.0 s of
-    the thumbnailer's own CPU, where an idle machine drew them in 2. There
-    only a hang (HANG_MS) fails it, and MOST_MS is a quiet machine's: a
-    person's, or the release workflow's stock Ubuntu."""
+    the thumbnailer's own CPU, where an idle machine drew them in 2. MOST_MS
+    is a quiet machine's: a person's, or the release workflow's stock Ubuntu.
+    There [pairs], the package beside [against] at the same moments, decide:
+    at most SLOWER times its time, whatever the load. With none, only a hang
+    (HANG_MS) fails it, so a slow thumbnailer passes a busy machine."""
     if wall_ms <= MOST_MS:
         return True, ""
     if load <= cores:
         return False, ""
-    return wall_ms <= HANG_MS, "; at load %.0f on %d cores only a hang fails it (over %d)" % (
-        load, cores, HANG_MS)
+    if pairs:
+        ratios = sorted(ours / max(theirs, 1) for ours, theirs in pairs)
+        ratio = ratios[len(ratios) // 2]
+        return ratio <= SLOWER, ("; at load %.0f on %d cores judged beside %s asked at the same "
+                                 "moments: %s ms against its %s, %.2f times its time (at most %.2f)" % (
+                                     load, cores, against or "the published release",
+                                     ", ".join(str(o) for o, _ in pairs),
+                                     ", ".join(str(t) for _, t in pairs), ratio, SLOWER))
+    return wall_ms <= HANG_MS, ("; at load %.0f on %d cores, with no published release to pair "
+                                "it with, only a hang fails it (over %d)" % (load, cores, HANG_MS))
 
 
 def outside_sandbox(trace: Path, root: Path, model: Path, tools: tuple[str, ...] = ()) -> list[str]:
@@ -236,6 +273,8 @@ def main(argv: list[str]) -> int:
     out = next((Path(a.split("=", 1)[1]) for a in options if a.startswith("--out=")), None)
     root_given = next((Path(a.split("=", 1)[1]) for a in options if a.startswith("--root=")), None)
     installed = "--installed" in options
+    against = next((Path(a.split("=", 1)[1]).resolve() for a in options
+                    if a.startswith("--against=")), None)
     if out is None:
         raise SystemExit(__doc__)
     out = out.resolve()
@@ -303,6 +342,23 @@ def main(argv: list[str]) -> int:
         if standin is not None and built:
             env["BWRAP_STANDIN_VIEW"] = str(view)
             env["BWRAP_STANDIN_ALSO"] = str(root / "usr") if root is not None else ""
+        # The published release's .deb beside it, in a root and a home of
+        # its own, for the same-moment pairs a busy machine is judged by.
+        theirs: dict[str, str] | None = None
+        if against is not None and root is not None and image is None:
+            theirs_root = work / "against"
+            ok, said = install(against, theirs_root)
+            if ok:
+                subprocess.run(["update-mime-database", str(theirs_root / "usr" / "share" / "mime")],
+                               capture_output=True)
+                (work / "against-home").mkdir()
+                theirs = factory_env(work / "against-home", theirs_root, standin)
+                if standin is not None and built:
+                    theirs["BWRAP_STANDIN_VIEW"] = str(view)
+                    theirs["BWRAP_STANDIN_ALSO"] = str(theirs_root / "usr")
+            check(None, "%s beside it, for a busy machine's same-moment pairs: %s" % (
+                against.name, "installed in a root of its own" if ok else
+                "could not be installed, so only a hang fails a late picture (%s)" % said[-300:]))
         added: set[Path] = set()
         if image is not None:
             ok, said = add_to_menu(image, home)
@@ -365,7 +421,19 @@ def main(argv: list[str]) -> int:
                                                        "" if made.get("picture") else
                                                        ", no: %s" % made.get("error")))
             tries = made.get("tries", [made["ms"]])
-            ok, why = in_time(made["ms"], os.getloadavg()[0], os.cpu_count() or 1)
+            load, cores = os.getloadavg()[0], os.cpu_count() or 1
+            pairs = None
+            if made["ms"] > MOST_MS and load > cores and theirs is not None and image is None:
+                folder = work / ("pairs-%s" % model.stem)
+                def ours(n: int, model: Path = model, folder: Path = folder) -> int | None:
+                    redo = ask(env, folder / ("ours-%d" % n), [model])[0]
+                    return redo["ms"] if redo.get("picture") else None
+                def published(n: int, model: Path = model, folder: Path = folder) -> int | None:
+                    redo = ask(theirs, folder / ("theirs-%d" % n), [model])[0]
+                    return redo["ms"] if redo.get("picture") else None
+                pairs = paired(ours, published)
+                made["pairs"] = pairs
+            ok, why = in_time(made["ms"], load, cores, pairs, against.name if against else "")
             if image is not None:
                 # The drawing is the .deb's, timed in its smoke; the AppImage
                 # adds its mount and squashfs reads, 0.6 to 0.8 s at once
@@ -375,7 +443,7 @@ def main(argv: list[str]) -> int:
             check(ok, "%s: %d ms from asking to the picture (at most %d)%s%s"
                   % (model.name, made["ms"], MOST_MS, "" if len(tries) == 1 else
                      ", the fastest of %s ms at load %.0f" % (
-                         ", ".join(str(t) for t in tries), os.getloadavg()[0]), why))
+                         ", ".join(str(t) for t in tries), load), why))
             check(max(size) == LARGE, "%s: %d x %d px" % (model.name, size[0], size[1]))
             check(made.get("filled", 0) > 0.08 and made.get("alpha"),
                   "%s: the model fills %.0f%% of it, on a clear ground"

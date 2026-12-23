@@ -197,8 +197,9 @@ that offers each system its own build. The cycle and its cadence are
   the editor's Best) and AppImage smokes, `readback --system=windows` and,
   for a release, `update-chain` (`release.py previous` then
   `tools/update_check.py run --old <0.19.0 AppImage> --new <this AppImage>`)
-  at once, then the .deb's alone (its thumbnails are timed: 3 s, and only a
-  hang over 5 s fails one when the load is over the core count, `in_time`);
+  at once, then the .deb's alone (its thumbnails are timed: 3 s on a quiet
+  machine; over the core count's load, beside the published release's .deb
+  asked at the same moments, at most 1.25 times its time, `in_time`);
   then `dist/VERSION/summary.txt` with a line per step, a line per system and
   `READY desk-VERSION` (exit 0) or `NOT READY` with the failed steps. No
   `gh`, push, publish, curl or deploy in it (tests/test_release.py).
@@ -265,7 +266,16 @@ that offers each system its own build. The cycle and its cadence are
   `--installed` uses the system's bwrap on a package installed in /, for a
   runner that can make the namespaces, and fails if GNOME's factory is
   missing rather than check nothing; the release workflow's Ubuntu run does
-  that. The .deb's smoke runs it (`thumbnails_linux`). Given an AppImage,
+  that. `--against=PUBLISHED.deb` installs that one beside it: on a machine
+  with more work than cores a model over 3 s is asked of both at once three
+  times (`paired`) and fails at a median of more than 1.25 times the
+  published one's time (`in_time`; tests/test_thumbnail_check.py pins it).
+  Proven at load 41-57 (desknightly, 12-23): 0.20.6 beside itself passed
+  every model at 0.97-1.00 times (single pairs up to 1.35), and 0.20.6 with
+  its thumbnailer made to wait 1.2 s first failed three of four models at
+  1.34-1.43 times (the car 1.23), so the check failed.
+  The .deb's smoke runs it (`thumbnails_linux`) against `release.py previous
+  --kind=deb`. Given an AppImage,
   it runs its `--install-desktop` in a clean home, asks once in GNOME's
   sandbox (said, not judged: the AppImage is not in it) and makes every other
   check with no sandbox (`SNAP_NAME` set, which turns GNOME's factory's off),

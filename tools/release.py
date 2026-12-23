@@ -3490,6 +3490,15 @@ def thumbnails_linux(root: Path, models: list[Path],
     # Not "thumbnails": GNOME's factory draws nothing in a folder of that name.
     out = root / "thumbnail check"
     given = [str(image)] if image is not None else ["--root=%s" % (root / "root"), "--trace"]
+    if image is None:
+        # The published release's .deb, which a busy machine's thumbnail times
+        # are judged beside, asked at the same moments (thumbnail_check.in_time):
+        # 12-13's nightly drew every model in 3.5 to 3.8 s at load 66, over the
+        # quiet machine's 3 s, and failed on the box, not the package.
+        try:
+            given.append("--against=%s" % previous("deb"))
+        except (Failed, OSError, KeyError, ValueError) as error:
+            say("  --    no published .deb to judge a busy machine's times beside: %s" % error)
     done = subprocess.run([sys.executable, str(ROOT / "tools" / "release" / "thumbnail_check.py"),
                            "--out=%s" % out] + given + [str(model) for model in models],
                           capture_output=True, text=True, timeout=900)

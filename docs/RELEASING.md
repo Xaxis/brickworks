@@ -161,12 +161,18 @@ What `desktop.sh` does, in that worktree, with that commit's own tools:
   failed L1 and L2 on packages that keep both). Then the .deb on its own, its models double-clicked with gio and
   drawn by GNOME's thumbnailer within 3 s each. A model over the bar is
   asked twice more and judged by its fastest ask (`thumbnail_check.py`,
-  AGAIN). When the machine has more work than cores only a hang, over 5 s,
-  fails it (`in_time`): 12-13's nightly drew every model in 3.5 to 3.8 s on
-  all three tries at load 66 on 24 cores, and 0.20.0's took 3.5 to 4.0 s of
-  the thumbnailer's own CPU at load 57, so neither clock measures the
-  package there. The 3 s is a quiet machine's: the release workflow's
-  stock Ubuntu draws through the real sandbox (`--installed`).
+  AGAIN). When the machine has more work than cores neither clock measures
+  the package (12-13's nightly drew every model in 3.5 to 3.8 s on all
+  three tries at load 66 on 24 cores, and 0.20.0's took 3.5 to 4.0 s of the
+  thumbnailer's own CPU at load 57), so it is judged as every timing check
+  here is under load, in same-moment pairs: the last published release's
+  .deb (`release.py previous --kind=deb`, fetched once) installed beside it
+  and both asked for the model at once, three times, and the package fails
+  only at more than 1.25 times the published one's time (median pair;
+  `in_time`, `paired`). The load stretches both alike, a slower
+  thumbnailer only the package. With no published .deb to hand, only a
+  hang, over 5 s, fails it. The 3 s is a quiet machine's: the release
+  workflow's stock Ubuntu draws through the real sandbox (`--installed`).
 - **macOS and Windows, read back.** Nothing of theirs runs on this machine:
   no Mac app, and nothing of Windows' (the owner, 12-10: no Wine, no other
   vendor's program). `release.py readback --system=macos` judges both slices

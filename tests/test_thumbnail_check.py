@@ -49,6 +49,45 @@ def test_on_a_machine_with_more_work_than_cores_only_a_hang_fails_a_thumbnail():
     assert thumbnail_check.in_time(3619, 10, 24) == (False, "")
 
 
+def test_a_busy_machine_judges_it_beside_the_published_release_at_the_same_moments():
+    published = "Brickworks-0.20.6-linux-amd64.deb"
+    # 12-13's nightly at load 66: as slow as the published one beside it, so
+    # the machine's, not the package's.
+    ok, why = thumbnail_check.in_time(3619, 66, 24, [(3700, 3650), (3610, 3700), (3840, 3500)], published)
+    assert ok and published in why and "1.01 times its time" in why, why
+    # However busy: 9 s beside 8.6 is the load, where only a hang used to fail it.
+    assert thumbnail_check.in_time(9000, 140, 24, [(9000, 8600)] * 3, published)[0] is True
+    # A thumbnailer made slower is slower than the published one at the same
+    # moments, whatever the load: 1.58 times its time.
+    ok, why = thumbnail_check.in_time(5200, 66, 24, [(5200, 3300), (5600, 3400), (5000, 3200)], published)
+    assert not ok and "1.58 times its time (at most 1.25)" in why, why
+    # Judged by the median pair, so one pair caught by a burst decides nothing.
+    assert thumbnail_check.in_time(3900, 66, 24, [(3900, 3700), (7900, 3600), (3700, 3800)])[0] is True
+    # A quiet machine still holds it to 3 s, pairs or not.
+    assert thumbnail_check.in_time(3619, 10, 24, [(3619, 3600)] * 3)[0] is False
+
+
+def test_each_pair_is_asked_at_the_same_moment():
+    import threading
+    import time
+    began: list[tuple[str, int, float]] = []
+    gate = threading.Barrier(2, timeout=5)
+
+    def asker(side: str, ms: int | None):
+        def ask(n: int):
+            # Both sides of a pair must be in flight together to pass the barrier.
+            gate.wait()
+            began.append((side, n, time.monotonic()))
+            return ms
+        return ask
+
+    assert thumbnail_check.paired(asker("ours", 3600), asker("theirs", 3500)) == [(3600, 3500)] * 3
+    assert sorted((side, n) for side, n, _ in began) == sorted(
+        [(s, n) for s in ("ours", "theirs") for n in range(thumbnail_check.PAIRS)])
+    # A side that drew no picture leaves its pair out.
+    assert thumbnail_check.paired(asker("ours", None), asker("theirs", 3500)) == []
+
+
 def test_the_stand_in_runs_the_command_on_the_files_the_binds_stand_for(tmp_path):
     folder = tmp_path / "factory"
     folder.mkdir()
