@@ -3369,14 +3369,21 @@ brickworksEngine.ready.then(function (chosen) {
 	// shares its copy (codeShared), its own fetch is waited for: done, or
 	// done the moment it is, though its message cannot reach a thread that
 	// holds itself. Otherwise a request of this thread's own for the same
-	// file. Never before the engine has started: nothing asks before then.
-	// [asker]: the file the app wanted (a late class's script, the elements
-	// table), kept as the state's "by" for a check to say what held the page.
+	// file. [asker]: the file the app wanted (a late class's script, the
+	// elements table), kept as the state's "by" for a check to say what held
+	// the page.
+	// Only the running engine asks, so its files can be written whatever this
+	// page has heard, as brickworksLanguageNow's are: its start runs
+	// Main._ready inside callMain, before the start's promise says so
+	// (`started`), and an ask from there was refused ("nothing asks before
+	// then"). A start with a part of the person's own kept (CustomParts
+	// .load_all) asked for PartForge there, got nothing, and the release
+	// engine trapped "null function" on the loading screen, at every start of
+	// that browser (restoretrap, 2026-12-23: the owner's).
 	const CODE_WAIT_MS = 120000;
 	window.brickworksCodeNow = function (asker) {
 		const state = packState("code");
 		if (state.written) return true;
-		if (!started) return false;
 		state.by = state.by || String(asker || "");
 		if (!packBytes.code && codeShared) {
 			const ctl = new Int32Array(codeShared.ctl);
@@ -3412,12 +3419,16 @@ brickworksEngine.ready.then(function (chosen) {
 				return false;
 			}
 		}
-		writePacks();
+		writePacks("code");
 		return Boolean(state.written);
 	};
-	function writePacks() {
-		if (!started) return;
-		for (const name of Object.keys(packBytes)) {
+	// Each pack come and not written yet, once the engine has started; or
+	// [asked] alone, now, for the running engine that asked for it
+	// (brickworksCodeNow), which may be inside its start.
+	function writePacks(asked) {
+		if (!started && !asked) return;
+		for (const name of asked ? [asked] : Object.keys(packBytes)) {
+			if (!packBytes[name]) continue;
 			const bytes = packBytes[name];
 			delete packBytes[name];
 			const state = packs[name];
