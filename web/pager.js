@@ -125,11 +125,15 @@ export function pagerHtml({ id, first = 1, last = first, shown = 0, pages = 0, t
     + `<a class="cta ghost" href="${escapeHtml(href(Math.max(1, first - 1)))}" data-pager-go="earlier">${escapeHtml(say("Show earlier"))}</a></p>`;
   // One page and nothing after it: nothing to page, and no count.
   const alone = first === 1 && last === 1 && !after;
+  // Show more on the last page is there, hidden, for pager() to show once
+  // the list grows, with no address: `hidden` hides it from a person, not
+  // from a crawler, which followed it to the page after the last, a 404
+  // (~600 a day on the library's themes, 12-23).
   const nav = `<nav class="pager" data-pager="${escapeHtml(id)}" aria-label="${escapeHtml(say("Pages of {noun}", { noun: say(noun[1]) }))}"${alone ? " hidden" : ""}`
     + ` data-first="${first}" data-last="${last}" data-pages="${pages}" data-total="${total}" data-more="${after ? 1 : 0}"`
     + ` data-size="${size}" data-noun="${escapeHtml(noun.join("|"))}"${source ? ` data-source="${escapeHtml(source)}"` : ""}>`
     + `<p class="pager-count"${count ? "" : " hidden"}>${escapeHtml(count)}</p>`
-    + `<a class="cta ghost pager-more" href="${escapeHtml(href(last + 1))}" data-pager-go="more"${after ? "" : " hidden"}>${escapeHtml(say("Show more"))}</a>`
+    + `<a class="cta ghost pager-more"${after ? ` href="${escapeHtml(href(last + 1))}"` : ""} data-pager-go="more"${after ? "" : " hidden"}>${escapeHtml(say("Show more"))}</a>`
     + pagesHtml({ first, last, pages, more: after, href })
     + '<p class="visually-hidden" role="status" data-pager-said></p>'
     + `${skeleton ? `<template data-pager-skeleton>${skeleton}</template>` : ""}</nav>`;
@@ -251,7 +255,9 @@ export function pager({ list, load = null, href = null, param = "page", size = 0
     count.hidden = !words && !count.dataset.trouble;
     if (!count.dataset.trouble) count.textContent = words;
     moreLink.hidden = !after;
-    moreLink.href = at(state.last + 1);
+    // An address only while there is a page after (pagerHtml's why).
+    if (after) moreLink.href = at(state.last + 1);
+    else moreLink.removeAttribute("href");
     upLink.href = at(Math.max(1, state.first - 1));
     up.hidden = state.first <= 1;
     const pages = pagesHtml({ first: state.first, last: state.last, pages: state.pages, more: after, href: at });
