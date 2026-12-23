@@ -86,6 +86,30 @@ def test_the_page_and_the_server_take_out_the_same():
     assert rule.findall(page) == rule.findall(server) and len(rule.findall(page)) == 7
 
 
+def test_a_file_of_the_start_that_did_not_come_is_said_in_every_language_and_never_reported():
+    # loadsilent (2026-12-23): a wasm that never came left the page at "Fetching parts…" with no word.
+    words = ["The studio's engine did not come.", "The studio's own files did not come.", "The parts catalogue did not come.",
+             "The site did not have it (404).", "The site answered with an error ({status}).",
+             "The connection failed or cut it short.", "Reload to try again.",
+             "This is taking longer than it should: nothing has come for {n} s. Still waiting."]
+    for said in words:
+        assert f'"{said}"' in SHELL.replace(f'"{said}":', ""), said
+        assert SHELL.count(f'"{said}":') == 3, said
+    # Gone from every table with its last use: the catalogue's old words.
+    assert "Brickworks could not fetch its parts catalogue" not in SHELL
+    body = re.search(r"\tfunction fetchFailed\(what, address, trouble\) \{(.*?)\n\t\}\n", SHELL, re.S).group(1)
+    # Its own Reload, never the stop screen or a report; counted only where counting is allowed.
+    assert 'button.id = "load_reload";' in body and "trapScreen" not in body and "crashTold" not in body
+    assert "if (mayCount()) {" in body and 'import("/tally.js")' in body
+    assert '"studio_failed_" + (gone ? "gone" : what) + "_" + (record.threads ? "threads" : "nothreads")' in body
+    # The engine's script, its wasm and pack, and the catalogue all come here.
+    assert 'fetchFailed("engine", chosen.at + ".js", "");' in SHELL
+    assert 'throw startFile(trouble, "engine", wasm);' in SHELL and 'throw startFile(trouble, "files", pack);' in SHELL
+    assert 'fetchFailed("data", GODOT_CONFIG.executable + PACKS.data, state.failed);' in SHELL
+    # A stall is said after STALL_MS of nothing, the page's held time not counted, and taken back.
+    assert "const STALL_MS = 15000;" in SHELL and "if (held > 250) stallSince += held;" in SHELL
+
+
 def test_the_trap_screen_is_said_in_every_language():
     words = ["Brickworks stopped. Reload to open it again.",
              "Brickworks stopped while starting. Reload to try again, or start without reopening your last model: it stays kept.",
@@ -104,7 +128,10 @@ def test_the_trap_screen_is_said_in_every_language():
     assert "trapped(event.error, event.message);" in SHELL and "trapped(event.reason, \"\");" in SHELL
     # And from the start's own promise, whose rejection the start handles (trapgap: the owner's Brave start
     # trapped in the engine's main() and the loader only wrote "RuntimeError: null function").
-    assert "&& !trapped(error, String(error))) fail(String(error));" in SHELL
+    # Anything else: a file of the start that did not come says which (loadsilent), the rest its own words.
+    assert "&& !trapped(error, String(error))) {" in SHELL
+    assert "if (error && error.startFile) fetchFailed(error.startFile.what, error.startFile.address, String(error));" in SHELL
+    assert "else fail(String(error));" in SHELL
     # Told no, the screen offers Send this report, the person's own press.
     assert 'send.id = "trap_send";' in SHELL and "went(crashSend(crash));" in SHELL
     # Start without reopening: a new tab's session, nothing the address opened.

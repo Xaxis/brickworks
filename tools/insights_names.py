@@ -375,7 +375,11 @@ def build() -> dict:
             "act": sorted(acts() | {"studio.guest_kept", "studio.guest_part", "studio.kept_by_name"} | copy_acts()),
             "part": ["placed"],
             "save": ["model"],
-            "load": sorted(f"studio_{m}" for m in ["compiled", "made", "ready", "data", "catalogue", "ui", "ttfb"]),
+            # And a start whose file did not come (src/boot/shell.html fetchFailed, web/tally.js), by
+            # what did not come and which engine (loadsilent).
+            "load": sorted([f"studio_{m}" for m in ["compiled", "made", "ready", "data", "catalogue", "ui", "ttfb"]]
+                           + [f"studio_failed_{what}_{engine}" for what in ["engine", "files", "data", "gone"]
+                              for engine in ["threads", "nothreads"]]),
             "frames": ["frame_ms", "frame_p95_ms"],
         },
     }
