@@ -11,6 +11,12 @@ Everything below is `tools/release.py`; `--help` lists its commands.
 
 ## Releasing the desktop app: where it stands
 
+**Live, read from real state:** the console's **Launch** section (`/admin#launch`, the first the console
+opens on) shows each system's status from `web/releases.json`, the box's signing names and builds
+(`tools/launch_facts.py`, run at the end of the weekly build and of `release.py publish`), and the owner's
+choices; `python3 tools/launch_status.py` shows the same board in a terminal. The lines below are this
+file's account of how it works.
+
 **Offered today:** Linux only (AppImage, .deb, tar.xz), since 2026-12-13;
 the newest is 0.20.6 (19 December). macOS and Windows are built with every
 release and checked on real machines (0.20.4 passed on Apple silicon,
