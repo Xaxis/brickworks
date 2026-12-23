@@ -1215,11 +1215,17 @@ tools/release/desktop.sh 0.2.0 --plan && tools/release/desktop.sh nightly --ref=
 
 Proves it when: the plan lists its five steps and ends `nothing is
 uploaded, published, tagged or linked`, exit 0; the run prints each step's
-`exit 0` and its summary ends `READY desk-0.0.MDD in N min`: steps version,
-build, sums, latest, releases, readback-macos, smoke-tar.xz, smoke-AppImage,
-smoke-deb and smoke-setup.exe all `ok`, seven packages with their sizes,
+`exit 0` and its summary ends `READY desk-0.0.MDD in N min`: steps
+version-set, version, import, best-reference, desk-files, build, sums,
+latest, releases, readback-macos, readback-windows, smoke-tar.xz,
+smoke-AppImage and smoke-deb all `ok`, seven packages with their sizes,
 exit 0; `build/desktop-nightly/status` is one line naming the build and
-READY. First run (desklane, 12-06 from origin/pre261 3f1ac8af5 plus the
+READY. The nightly's CHANGELOG section opens with `release.py notes
+--nightly`'s paragraph (in its logs as notes.txt): "A nightly build of pre261
+at SHA ... never published. N changes landed since 0.20.6 (date). The newest:
+..." in the merges' own words, so `version` passes on a pre261 whose
+[Unreleased] is empty (12-20's nightly failed there, 8 minutes in);
+`tests/test_release.py` (a nightly says what it holds) pins it. First run (desklane, 12-06 from origin/pre261 3f1ac8af5 plus the
 tools): see bench/results/desklane-2026-12-06/. A planted fault stops it at
 its step: `tests/test_release.py` (a platform that fails stops the build
 before the read-back; an invalid slice, a missing arch, a missing model type
