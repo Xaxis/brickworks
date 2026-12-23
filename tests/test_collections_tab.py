@@ -151,12 +151,12 @@ def test_it_is_a_tab_of_the_gallery_and_every_pages_footer_links_to_it() -> None
     gallery = (ROOT / "web/gallery.html").read_text(encoding="utf-8")
     # Hidden as served, shown by gallery.js once it holds somebody's list
     # (showShelves): an empty room is no way in (polish2).
-    assert '<a href="/gallery-lists" data-tab="collections" hidden>Lists</a>' in gallery
+    assert '<a href="/gallery-lists" data-tab="collections" data-press="gallery_tab_lists" hidden>Lists</a>' in gallery
     assert "showShelves" in (ROOT / "web/gallery.js").read_text(encoding="utf-8")
     page = (ROOT / "web/gallery-lists.html").read_text(encoding="utf-8")
     assert '<html lang="en" data-tab="collections">' in page
     assert '<link rel="canonical" href="https://brickworks.diy/gallery-lists">' in page
-    assert '<a href="/gallery-lists" data-tab="collections" aria-current="page">Lists</a>' in page
+    assert '<a href="/gallery-lists" data-tab="collections" data-press="gallery_tab_lists" aria-current="page">Lists</a>' in page
     assert '<a href="/gallery-lists">Lists</a>' in (ROOT / "web/_shell.html").read_text(encoding="utf-8")
     assert not (ROOT / "web/collections.html").exists()
     # No page links to the old address: each one goes straight to Lists.

@@ -40,9 +40,9 @@
 <a class="skip" href="#main">Aller au contenu</a>
 <header class="site-head">
 	<div class="wrap bar">
-		<a class="mark" href="/fr"><span class="chip" aria-hidden="true"></span>Brickworks</a>
+		<a class="mark" href="/fr" data-press="top_home"><span class="chip" aria-hidden="true"></span>Brickworks</a>
 		<form class="site-search" role="search" action="/search" method="get" data-site-search>
-			<a class="site-search-open" href="/fr/search" aria-label="Rechercher" aria-expanded="false"><svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#search"></use></svg></a>
+			<a class="site-search-open" href="/fr/search" data-press="top_search" aria-label="Rechercher" aria-expanded="false"><svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#search"></use></svg></a>
 			<label class="search">
 				<svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#search"></use></svg>
 				<span class="visually-hidden">Rechercher dans Brickworks</span>
@@ -55,24 +55,24 @@
 			<div class="site-search-list" id="site-search-list" role="listbox" aria-label="Ce que trouve la recherche" hidden></div>
 		</form>
 		<nav class="nav" aria-label="Principal">
-			<a href="/fr/gallery">Galerie</a>
-			<a href="/fr/talk">Forum</a>
-			<a href="/fr/challenge">Défis</a>
-			<a href="/fr/docs">Docs</a>
-			<a class="cta" href="/app?lang=fr">Ouvrir le studio</a>
-			<a class="cta ghost" href="/fr/profile?sign-in" data-account>Se connecter</a>
+			<a href="/fr/gallery" data-press="top_gallery">Galerie</a>
+			<a href="/fr/talk" data-press="top_talk">Forum</a>
+			<a href="/fr/challenge" data-press="top_challenges">Défis</a>
+			<a href="/fr/docs" data-press="top_docs">Docs</a>
+			<a class="cta" href="/app?lang=fr" data-press="top_studio">Ouvrir le studio</a>
+			<a class="cta ghost" href="/fr/profile?sign-in" data-account data-press="top_sign_in">Se connecter</a>
 		</nav>
 		<details class="menu">
-			<summary class="icon-btn" aria-label="Menu"><svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#menu"></use></svg></summary>
+			<summary class="icon-btn" aria-label="Menu" data-press="top_menu"><svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#menu"></use></svg></summary>
 			<div class="menu-list">
 				<nav aria-label="Menu">
-					<a href="/fr/gallery">Galerie</a>
-					<a href="/fr/talk">Forum</a>
-					<a href="/fr/challenge">Défis</a>
-					<a href="/fr/docs">Docs</a>
-					<a href="/fr/plans">Offres</a>
-					<a href="/fr/download">Application de bureau</a>
-					<a href="/fr/profile?sign-in" data-account>Se connecter</a>
+					<a href="/fr/gallery" data-press="menu_gallery">Galerie</a>
+					<a href="/fr/talk" data-press="menu_talk">Forum</a>
+					<a href="/fr/challenge" data-press="menu_challenges">Défis</a>
+					<a href="/fr/docs" data-press="menu_docs">Docs</a>
+					<a href="/fr/plans" data-press="menu_plans">Offres</a>
+					<a href="/fr/download" data-press="menu_desktop">Application de bureau</a>
+					<a href="/fr/profile?sign-in" data-account data-press="menu_sign_in">Se connecter</a>
 				</nav>
 				<div class="theme-choice"><span aria-hidden="true">Thème</span>
 					<div class="segmented" role="group" aria-label="Thème">
@@ -96,8 +96,8 @@
 				<div class="state empty open-drop" id="open" data-open-file data-open-for="brickify">
 					<span class="state-pic" aria-hidden="true"><svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#file"></use></svg></span>
 					<p><b>Déposez votre modèle 3D ici</b></p>
-					<div class="actions"><button type="button" class="cta" data-open-pick>Choisir un fichier</button>
-						<button type="button" class="cta ghost" data-open-example="/example/fox.obj">Voir avec un exemple</button></div>
+					<div class="actions"><button type="button" class="cta" data-open-pick data-press="bricks_choose">Choisir un fichier</button>
+						<button type="button" class="cta ghost" data-open-example="/example/fox.obj" data-press="bricks_example">Voir avec un exemple</button></div>
 					<input type="file" accept=".obj,.stl,.ply,.3mf,.vox,.fbx,.gltf,.glb" hidden data-open-input>
 					<p class="note">Un OBJ, STL, PLY, 3MF, VOX, FBX, glTF ou GLB jusqu’à 32 Mo. Il s’ouvre dans ce navigateur : le fichier n’est pas envoyé.</p>
 					<p class="note">L’exemple est le renard des glTF Sample Assets de Khronos, modélisé par PixelMannen (CC0).</p>
@@ -150,10 +150,10 @@
 		<section class="file-part" aria-labelledby="others-h">
 			<h2 id="others-h">Plus à partir d’un de vos fichiers</h2>
 			<ul class="file-others">
-				<li><a class="cta ghost" href="/fr/mosaic-maker">Une image en mosaïque</a></li>
-				<li><a class="cta ghost" href="/fr/instructions-maker">Instructions de montage</a></li>
-				<li><a class="cta ghost" href="/fr/parts-list">Une liste des pièces à acheter</a></li>
-				<li><a class="cta ghost" href="/fr/docs/art-and-brickify#brickify">Brickify dans les docs</a></li>
+				<li><a class="cta ghost" href="/fr/mosaic-maker" data-press="bricks_to_mosaic">Une image en mosaïque</a></li>
+				<li><a class="cta ghost" href="/fr/instructions-maker" data-press="bricks_to_instructions">Instructions de montage</a></li>
+				<li><a class="cta ghost" href="/fr/parts-list" data-press="bricks_to_parts_list">Une liste des pièces à acheter</a></li>
+				<li><a class="cta ghost" href="/fr/docs/art-and-brickify#brickify" data-press="bricks_docs">Brickify dans les docs</a></li>
 			</ul>
 		</section>
 	</div>

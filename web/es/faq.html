@@ -63,9 +63,9 @@
 <a class="skip" href="#main">Ir al contenido</a>
 <header class="site-head">
 	<div class="wrap bar">
-		<a class="mark" href="/es"><span class="chip" aria-hidden="true"></span>Brickworks</a>
+		<a class="mark" href="/es" data-press="top_home"><span class="chip" aria-hidden="true"></span>Brickworks</a>
 		<form class="site-search" role="search" action="/search" method="get" data-site-search>
-			<a class="site-search-open" href="/es/search" aria-label="Buscar" aria-expanded="false"><svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#search"></use></svg></a>
+			<a class="site-search-open" href="/es/search" data-press="top_search" aria-label="Buscar" aria-expanded="false"><svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#search"></use></svg></a>
 			<label class="search">
 				<svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#search"></use></svg>
 				<span class="visually-hidden">Buscar en Brickworks</span>
@@ -78,24 +78,24 @@
 			<div class="site-search-list" id="site-search-list" role="listbox" aria-label="Lo que encuentra la búsqueda" hidden></div>
 		</form>
 		<nav class="nav" aria-label="Principal">
-			<a href="/es/gallery">Galería</a>
-			<a href="/es/talk">Foro</a>
-			<a href="/es/challenge">Desafíos</a>
-			<a href="/es/docs">Documentación</a>
-			<a class="cta" href="/app?lang=es">Abrir el estudio</a>
-			<a class="cta ghost" href="/es/profile?sign-in" data-account>Iniciar sesión</a>
+			<a href="/es/gallery" data-press="top_gallery">Galería</a>
+			<a href="/es/talk" data-press="top_talk">Foro</a>
+			<a href="/es/challenge" data-press="top_challenges">Desafíos</a>
+			<a href="/es/docs" data-press="top_docs">Documentación</a>
+			<a class="cta" href="/app?lang=es" data-press="top_studio">Abrir el estudio</a>
+			<a class="cta ghost" href="/es/profile?sign-in" data-account data-press="top_sign_in">Iniciar sesión</a>
 		</nav>
 		<details class="menu">
-			<summary class="icon-btn" aria-label="Menú"><svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#menu"></use></svg></summary>
+			<summary class="icon-btn" aria-label="Menú" data-press="top_menu"><svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#menu"></use></svg></summary>
 			<div class="menu-list">
 				<nav aria-label="Menú">
-					<a href="/es/gallery">Galería</a>
-					<a href="/es/talk">Foro</a>
-					<a href="/es/challenge">Desafíos</a>
-					<a href="/es/docs">Documentación</a>
-					<a href="/es/plans">Planes</a>
-					<a href="/es/download">Aplicación de escritorio</a>
-					<a href="/es/profile?sign-in" data-account>Iniciar sesión</a>
+					<a href="/es/gallery" data-press="menu_gallery">Galería</a>
+					<a href="/es/talk" data-press="menu_talk">Foro</a>
+					<a href="/es/challenge" data-press="menu_challenges">Desafíos</a>
+					<a href="/es/docs" data-press="menu_docs">Documentación</a>
+					<a href="/es/plans" data-press="menu_plans">Planes</a>
+					<a href="/es/download" data-press="menu_desktop">Aplicación de escritorio</a>
+					<a href="/es/profile?sign-in" data-account data-press="menu_sign_in">Iniciar sesión</a>
 				</nav>
 				<div class="theme-choice"><span aria-hidden="true">Tema</span>
 					<div class="segmented" role="group" aria-label="Tema">
@@ -137,46 +137,46 @@
 			<section class="faq-part" id="plans" aria-labelledby="plans-h">
 				<h2 id="plans-h">Planes y precio</h2>
 				<details class="qa" id="free">
-					<summary>¿Brickworks es gratis?</summary>
+					<summary data-press="faq_free">¿Brickworks es gratis?</summary>
 					<div><p>Sí, para uso personal y educativo: la aplicación web y la de escritorio, con construcción conjunta, instrucciones, renderizados, exportaciones y enlaces para compartir, IA nunca limitada, y hasta 25 modelos guardados con tu cuenta. Guardar en tu dispositivo y exportar nunca tienen límite. <a href="/es/plans">Pro</a>, que llega pronto por $8 al mes o $80 al año, guarda modelos sin límite con tu cuenta y añade una licencia de uso comercial. Todavía no se cobra nada.</p></div>
 				</details>
 				<details class="qa" id="ai">
-					<summary>¿La IA tiene límite en algún plan?</summary>
+					<summary data-press="faq_ai_limit">¿La IA tiene límite en algún plan?</summary>
 					<div><p>No, nunca, en ningún plan. Traes tu propia IA: la aplicación de IA que usas, a través del conector, Claude u otra, o tu propia clave de API de OpenAI, Anthropic, Google Gemini, OpenRouter, Mistral y otros, en cualquier navegador. Quien la hace cobra lo que hace a tu plan o tu clave, nunca Brickworks, así que Brickworks nunca la cuenta ni la paga. <span data-desktop="none">La aplicación de escritorio, que llega pronto, también podrá abrir Claude Code por ti.</span><span data-desktop="linux" hidden>La aplicación de escritorio, ya disponible para Linux, también puede abrir Claude Code por ti.</span></p></div>
 				</details>
 				<details class="qa" id="had-account">
-					<summary>Creé mi cuenta antes del 29 de octubre de 2026. ¿Qué cambia?</summary>
+					<summary data-press="faq_early_account">Creé mi cuenta antes del 29 de octubre de 2026. ¿Qué cambia?</summary>
 					<div><p>No se te quita nada de lo que tienes. Toda cuenta creada antes del 29 de octubre de 2026 conserva Pro, gratis y sin fecha de fin: modelos sin límite guardados con tu cuenta, y el uso comercial. No tienes que hacer nada.</p></div>
 				</details>
 				<details class="qa" id="commercial">
-					<summary>¿Puedo vender lo que hago?</summary>
+					<summary data-press="faq_sell">¿Puedo vender lo que hago?</summary>
 					<div><p>El plan Gratis es para uso personal y educativo. Vender lo que haces con Brickworks, como instrucciones, kits, renderizados o construcciones por encargo, viene con <a href="/es/plans">Pro</a>, según <a href="/es/terms#commercial-use">su licencia</a>. Cubre solo Brickworks, no las marcas ni los diseños de nadie más.</p></div>
 				</details>
 				<details class="qa" id="cancel">
-					<summary>¿Cómo cancelo Pro, y me pueden devolver el dinero?</summary>
+					<summary data-press="faq_cancel">¿Cómo cancelo Pro, y me pueden devolver el dinero?</summary>
 					<div><p>En tu <a href="/es/settings#plan">página de Ajustes</a>, en Plan, elige <b>Cancelar Pro</b> y luego confirma en la página que se abre. O cancélalo en link.com. Pro sigue activo hasta el final de lo que hayas pagado, y no se te vuelve a cobrar. Los reembolsos son como dice la <a href="https://atypic.ai/refunds">política de reembolsos</a> de Atypic, y Link, que vende Pro y te envía los recibos por correo, puede hacer un reembolso en los 60 días siguientes a una compra.</p></div>
 				</details>
 			</section>
 			<section class="faq-part" id="building" aria-labelledby="building-h">
 				<h2 id="building-h">Archivos, piezas y dónde funciona</h2>
 				<details class="qa">
-					<summary>¿Puede abrir mis archivos de BrickLink Studio, LDD o LDraw?</summary>
+					<summary data-press="faq_files">¿Puede abrir mis archivos de BrickLink Studio, LDD o LDraw?</summary>
 					<div><p>Sí: <code>.io</code> de Studio (también los bloqueados), <code>.lxf</code> de LEGO® Digital Designer, y <code>.ldr</code> y <code>.mpd</code> de LDraw. Guarda LDraw, exporta glTF, OBJ y STL, guarda un folleto como PDF o como páginas PNG, y convierte modelos OBJ, STL y glTF en ladrillos. También escribe <code>.io</code> de Studio, pero nadie ha abierto todavía uno en Studio para comprobarlo, así que LDraw es el camino más seguro hacia Studio.</p></div>
 				</details>
 				<details class="qa">
-					<summary>¿Puedo comprar las piezas para construirlo?</summary>
+					<summary data-press="faq_buy_parts">¿Puedo comprar las piezas para construirlo?</summary>
 					<div><p>Exporta la lista de piezas como lista de deseos de BrickLink o lista de piezas de Rebrickable, por lotes, como las venden las tiendas. Mi colección descuenta antes lo que ya tienes.</p></div>
 				</details>
 				<details class="qa">
-					<summary>¿Qué necesito para usarlo?</summary>
+					<summary data-press="faq_needs">¿Qué necesito para usarlo?</summary>
 					<div><p>Un navegador reciente en un ordenador, una tableta o un teléfono (funciona con WebGL 2 e hilos de WebAssembly). En una tableta o un teléfono, la aplicación está pensada para el dedo: una fila de herramientas, y las piezas, los colores y lo demás en paneles junto al modelo o, en un teléfono, en hojas sobre él. <span data-desktop="none">Una <a href="/es/download">aplicación de escritorio</a> para Linux, macOS y Windows, que lleva todas las piezas en el disco y construye sin ninguna conexión, llega pronto.</span><span data-desktop="linux" hidden>La <a href="/es/download">aplicación de escritorio</a>, que lleva todas las piezas en el disco y construye sin ninguna conexión, ya está disponible para Linux, y macOS y Windows llegarán cuando estén firmadas.</span></p></div>
 				</details>
 				<details class="qa" id="access">
-					<summary>¿Funciona con un lector de pantalla, o solo con el teclado?</summary>
+					<summary data-press="faq_access">¿Funciona con un lector de pantalla, o solo con el teclado?</summary>
 					<div><p>En la aplicación de escritorio, desde la 0.8.0. Cada botón, pieza, color y campo dice su nombre («Seleccionar, V», «Ladrillo 2 x 4, 3001»), y se lee en voz alta lo que dice la línea de estado. <b>F6</b> (o <b>Tab</b>, con un lector de pantalla activo) pasa del modelo a la barra de herramientas, las piezas y los colores; <b>Intro</b> toma una pieza, e <b>Intro</b> otra vez la coloca en el centro de la vista. Ajustes tiene <b>Tamaño de la interfaz</b>, del 85 al 150 %, y <b>Reducir el movimiento</b>. En un navegador, la aplicación dibuja sus propios controles, donde un lector de pantalla no puede llegar; las páginas de este sitio funcionan con ambos.</p></div>
 				</details>
 				<details class="qa">
-					<summary>¿Qué precisión tienen las piezas?</summary>
+					<summary data-press="faq_exact">¿Qué precisión tienen las piezas?</summary>
 					<div>
 						<p>1 LDU son exactamente 0,4 mm, y cada medida se leyó de la geometría de las piezas en vez de copiarse de una referencia. Las pruebas las comprueban, así que una actualización de la biblioteca no puede cambiarlas sin que se note.</p>
 						<div class="table" role="region" aria-label="Medidas: Brickworks frente a la especificación" tabindex="0">
@@ -200,38 +200,38 @@
 			<section class="faq-part" id="account" aria-labelledby="account-h">
 				<h2 id="account-h">Tu cuenta y tus modelos</h2>
 				<details class="qa" id="sign-in">
-					<summary>¿Cómo inicio sesión?</summary>
+					<summary data-press="faq_sign_in">¿Cómo inicio sesión?</summary>
 					<div><p>Con un código que te enviamos por correo, o con orangecheck: en su propia ventana, con una cartera de Bitcoin, correo, Google o GitHub. En ambos casos no hay contraseña que recordar. La aplicación de escritorio inicia sesión con el código por correo, y con orangecheck desde la 0.8.0. Más sobre <a href="/es/privacy">lo que guarda cada uno</a>.</p></div>
 				</details>
 				<details class="qa" id="age">
-					<summary>¿Pueden los niños usar Brickworks?</summary>
+					<summary data-press="faq_children">¿Pueden los niños usar Brickworks?</summary>
 					<div><p>Con su madre, padre o tutor. Las cuentas de Brickworks son para personas de 13 años o más, así que quien es más pequeño construye en la cuenta del adulto, con la sesión iniciada con el propio correo del adulto. A todo el mundo se le pregunta una vez cuándo nació; una respuesta de menos de 13 años elimina la cuenta recién creada, junto con su correo, y la fecha nunca se guarda. Más en la <a href="/es/privacy#children">página de privacidad</a>.</p></div>
 				</details>
 				<details class="qa">
-					<summary>¿Dónde se guardan mis modelos?</summary>
+					<summary data-press="faq_saved">¿Dónde se guardan mis modelos?</summary>
 					<div><p>En tu navegador, o en tu ordenador con la aplicación de escritorio, y también se guardan de forma privada con tu cuenta, así que se abren en Archivo › Abrir dondequiera que inicies sesión. Expórtalos como LDraw <code>.ldr</code> para guardarlos o llevarlos a otro sitio. Nadie más ve un modelo hasta que lo compartes.</p></div>
 				</details>
 				<details class="qa" id="updated">
-					<summary>Dice «Brickworks se ha actualizado». ¿Qué hago?</summary>
+					<summary data-press="faq_updated">Dice «Brickworks se ha actualizado». ¿Qué hago?</summary>
 					<div><p>Pulsa <b>Recargar</b> cuando te venga bien. El modelo de esa pestaña vuelve tal como está, con su nombre. Hasta entonces la pestaña sigue funcionando, pero no guarda nada en tus modelos guardados, para que nunca pueda sobrescribir lo que guarda una pestaña con la versión nueva. Guarda de nuevo después de recargar.</p></div>
 				</details>
 			</section>
 			<section class="faq-part" id="sharing" aria-labelledby="sharing-h">
 				<h2 id="sharing-h">Compartir y construir juntos</h2>
 				<details class="qa" id="together">
-					<summary>¿Puedo construir un modelo con otra persona?</summary>
+					<summary data-press="faq_together">¿Puedo construir un modelo con otra persona?</summary>
 					<div><p>Sí, en directo. <b>Archivo › Construir juntos…</b> te da un enlace a tu modelo, y quien lo abra, con la sesión iniciada, lo construye contigo a la vez en su navegador (en la aplicación de escritorio, desde la 0.8.0). Cada uno ve cómo las piezas del otro se colocan, se mueven y cambian de color en el momento, y su puntero con su nombre; <b>Deshacer</b> solo deshace tus propios cambios, y hay un pequeño chat para mayores de 13 años. Si recargas, vuelves a la sesión automáticamente. Tú la terminas, y el modelo sigue siendo tuyo.</p></div>
 				</details>
 				<details class="qa" id="model-page">
-					<summary>¿Qué hacen los botones de la página de un modelo compartido?</summary>
+					<summary data-press="faq_model_buttons">¿Qué hacen los botones de la página de un modelo compartido?</summary>
 					<div><p><b>Construir</b> lo abre en 3D: gíralo, recorre su montaje paso a paso y consigue su folleto y su lista de piezas, sin cuenta. <b>Abrir en el estudio</b> lo copia a tus propios modelos, para cambiarlo y hacerlo tuyo; compártelo y su página lo mostrará como un remix. Debajo puedes darle <b>me gusta</b>, <b>guardarlo</b> o ponerlo en una de tus listas y <b>compartir</b> su enlace o el código para insertarlo en una página tuya. Sus pestañas tienen el resto: los <b>comentarios</b> sobre el modelo o uno de sus pasos, sus piezas y las <b>construcciones</b>, donde añades una foto de la tuya. En <b>Más</b> descargas su archivo LDraw, y desde ahí se puede denunciar.</p></div>
 				</details>
 				<details class="qa" id="stuck">
-					<summary>Estoy atascado en un paso de un set LEGO®. ¿A quién puedo preguntar?</summary>
+					<summary data-press="faq_stuck_step">Estoy atascado en un paso de un set LEGO®. ¿A quién puedo preguntar?</summary>
 					<div><p>A todos los que lo construyeron. En la página del set, abre <b>Preguntar a los constructores</b>, elige el paso y di qué quieres saber. Se abre un hilo en el foro con ese paso en 3D, y todos los que publicaron una versión del set se enteran; una respuesta puede señalar la pieza. La página del set muestra lo que se ha preguntado, abierto y respondido.</p></div>
 				</details>
 				<details class="qa" id="tested">
-					<summary>¿Qué significa «Probado» en un modelo?</summary>
+					<summary data-press="faq_tested">¿Qué significa «Probado» en un modelo?</summary>
 					<div><p>Que una persona puede construirlo. Brickworks prueba un modelo al compartirse: construido según sus propios pasos, cada pieza se coloca donde algo la sujeta y el modelo se sostiene en cada paso; cada pieza está en un color en el que se fabricó; y, una vez terminado, cada pieza está sujeta por una espiga, una articulación o algo que la retiene, sin que dos piezas se atraviesen, según las formas reales de las piezas. Un modelo sin la marca le dice a su dueño por qué en su página.</p></div>
 				</details>
 			</section>
@@ -330,30 +330,30 @@
 			<section class="faq-part" id="ai-questions" aria-labelledby="ai-questions-h">
 				<h2 id="ai-questions-h">Tu IA</h2>
 				<details class="qa">
-					<summary>¿Necesito una suscripción a Claude?</summary>
+					<summary data-press="faq_claude_plan">¿Necesito una suscripción a Claude?</summary>
 					<div><p>No. Todo menos el asistente funciona sin ella, y el asistente está desactivado hasta que lo activas en Ajustes, Asistente, o <a href="/app?lang=es&amp;assistant=on">abres la aplicación con él activado</a>: si construyes solo a mano, no hay IA en ninguna parte de la ventana. Para usar una IA, actívalo y luego conecta la aplicación de IA que usas, Claude u otra, o pega una clave de API de la Anthropic Console.</p></div>
 				</details>
 				<details class="qa">
-					<summary>¿Brickworks ve mi clave de API?</summary>
+					<summary data-press="faq_api_key">¿Brickworks ve mi clave de API?</summary>
 					<div><p>No. Se queda en tu navegador o en tu ordenador, o solo durante la visita si lo eliges, y solo se envía al proveedor que elegiste, nunca a Brickworks. La política de seguridad de la página se niega a enviar nada a ningún sitio fuera de su propia lista corta, así que una clave no tiene otro sitio adonde ir. Más sobre <a href="/es/privacy">lo que guarda Brickworks</a>.</p></div>
 				</details>
 				<details class="qa" id="new-tools">
-					<summary>Claude no ve una herramienta nueva de Brickworks. ¿Qué hago?</summary>
+					<summary data-press="faq_claude_tool">Claude no ve una herramienta nueva de Brickworks. ¿Qué hago?</summary>
 					<div><p>Brickworks avisa a Claude cuando cambian sus herramientas, y una aplicación de Claude que escucha ese aviso las recoge sola. Si la tuya no lo ha hecho, primero recarga la pestaña de Brickworks si dice que se ha actualizado. Luego empieza una conversación nueva. Si la herramienta sigue sin aparecer, vuelve a conectar Brickworks en Claude: <b>Personalizar › Conectores</b>, selecciona Brickworks, <b>Desconectar</b> y luego <b>Conectar</b>; en Claude Code, ejecuta <code>/mcp</code>, elige brickworks y luego Reconnect. No uses <b>Desconectar Claude</b> en Brickworks: eso termina la conexión de Claude, y tendrás que conectarlo y permitirlo de nuevo.</p></div>
 				</details>
 				<details class="qa" id="tool-permissions">
-					<summary>Claude pregunta antes de cada herramienta de Brickworks. ¿Puede dejar de preguntar?</summary>
+					<summary data-press="faq_claude_asks">Claude pregunta antes de cada herramienta de Brickworks. ¿Puede dejar de preguntar?</summary>
 					<div><p>Sí, en Claude: <b>Personalizar › Conectores</b>, selecciona Brickworks y, en <b>Permisos de herramientas</b>, elige <b>Permitir siempre</b> para las herramientas en las que confíes, o pulsa <b>Permitir siempre</b> cuando Claude pregunte. Esos interruptores son de Claude, así que Brickworks no puede activarlos por ti. Lo que sí hace es decirle a Claude cuáles de sus herramientas solo miran y no cambian nada. Brickworks te pide Permitir una vez, y no de nuevo mientras Claude siga conectado. Para volver a conectar después de Desconectar, pulsa <b>Conectar</b> en el Brickworks que ya está en tus conectores en vez de añadirlo otra vez: añadirlo otra vez crea uno nuevo, con sus permisos de herramientas por elegir de nuevo.</p></div>
 				</details>
 			</section>
 			<section class="faq-part" id="about" aria-labelledby="about-h">
 				<h2 id="about-h">Sobre Brickworks</h2>
 				<details class="qa" id="studio">
-					<summary>¿Por qué Brickworks, si existe BrickLink Studio?</summary>
+					<summary data-press="faq_why">¿Por qué Brickworks, si existe BrickLink Studio?</summary>
 					<div><p>Studio es el estándar de la comunidad y hace muchas cosas bien. Brickworks funciona en cualquier navegador, también en el de una tableta o un teléfono, sin nada que instalar; calcula el equilibrio y la resistencia de las uniones, y enumera las uniones más débiles; hace girar los trenes de engranajes con sus relaciones reales; abre <code>.io</code> de Studio; exporta STL, OBJ y GLB; y construye un modelo con otros, en directo. <a href="/es/compare">Míralo junto a Studio, Mecabricks, LeoCAD y LDCad</a>, y dónde sigue destacando cada uno.</p></div>
 				</details>
 				<details class="qa">
-					<summary>¿Brickworks lo hace el Grupo LEGO?</summary>
+					<summary data-press="faq_lego_group">¿Brickworks lo hace el Grupo LEGO?</summary>
 					<div><p>No. LEGO® es una marca del grupo de empresas LEGO, que no patrocina, autoriza ni respalda este sitio. Las piezas vienen de la biblioteca LDraw de la comunidad, y los datos del catálogo, de Rebrickable.</p></div>
 				</details>
 			</section>

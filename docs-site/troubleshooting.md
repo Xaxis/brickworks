@@ -36,6 +36,20 @@ The studio hit something it could not get past, and the loading screen says so i
 - **Details**, under the buttons, says what stopped: the error, where in the engine it stopped, the engine's last lines, the build, your browser and its graphics card. Nothing of yours is in it: no model, no name, no address. Select it, press **Copy details**, or take a screenshot of the page: any of them tells us enough.
 - The page sends us that report once, by itself. If your browser asks sites not to count it (Do Not Track, or Global Privacy Control, which Brave sends by default), nothing goes until you press **Send this report**. Or [send us feedback](/docs/feedback) with the details in it.
 
+## It says a file "did not come", or "This is taking longer than it should" {#did-not-come}
+
+<!-- covers
+ui:the loading page when a file of the start does not come
+-->
+
+The studio comes to your browser in a few large files before it starts. When one of them does not arrive, the loading screen says which and why, within a few seconds, instead of waiting for ever:
+
+- **The studio's engine did not come**, **The studio's own files did not come** or **The parts catalogue did not come**, then why: the site did not have it (404), it answered with an error, or the connection failed or cut it short. Press **Reload** to try again. A blocker, a firewall at work or school, or a dropping connection is the usual cause: try once more, then another network or browser.
+- **Brickworks was updated while this page was loading**: a new version went out as it loaded. **Reload** starts the new one.
+- **This is taking longer than it should: nothing has come for … s. Still waiting.** Nothing has arrived for a while, but the connection is still open, so the page keeps waiting, and the words go away as soon as the rest comes. **Reload** may be quicker.
+
+Nothing about this is sent to us as a report. If your browser lets the site count visits, the count notes that a start did not finish and which file it waited for, and nothing else.
+
 ## A part will not go where I want {#placing}
 
 - A part goes down only where nothing else is, as a real brick does: aim where it fits, or move what is in the way.

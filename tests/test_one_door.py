@@ -83,7 +83,7 @@ def test_the_header_door_is_open_the_studio() -> None:
     shell = (WEB / "_shell.html").read_text(encoding="utf-8")
     nav = re.search(r'<nav class="nav" aria-label="Main">(.*?)</nav>', shell, re.S)
     assert nav is not None
-    assert '<a class="cta" href="/app">Open the studio</a>' in nav.group(1), nav.group(1)
+    assert '<a class="cta" href="/app" data-press="top_studio">Open the studio</a>' in nav.group(1), nav.group(1)
 
 
 def test_each_language_has_the_one_name_and_none_of_the_others() -> None:

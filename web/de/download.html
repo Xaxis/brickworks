@@ -85,9 +85,9 @@
 <a class="skip" href="#main">Zum Inhalt springen</a>
 <header class="site-head">
 	<div class="wrap bar">
-		<a class="mark" href="/de"><span class="chip" aria-hidden="true"></span>Brickworks</a>
+		<a class="mark" href="/de" data-press="top_home"><span class="chip" aria-hidden="true"></span>Brickworks</a>
 		<form class="site-search" role="search" action="/search" method="get" data-site-search>
-			<a class="site-search-open" href="/de/search" aria-label="Suchen" aria-expanded="false"><svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#search"></use></svg></a>
+			<a class="site-search-open" href="/de/search" data-press="top_search" aria-label="Suchen" aria-expanded="false"><svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#search"></use></svg></a>
 			<label class="search">
 				<svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#search"></use></svg>
 				<span class="visually-hidden">Brickworks durchsuchen</span>
@@ -100,24 +100,24 @@
 			<div class="site-search-list" id="site-search-list" role="listbox" aria-label="Was die Suche findet" hidden></div>
 		</form>
 		<nav class="nav" aria-label="Hauptmenü">
-			<a href="/de/gallery">Galerie</a>
-			<a href="/de/talk">Forum</a>
-			<a href="/de/challenge">Wettbewerbe</a>
-			<a href="/de/docs">Doku</a>
-			<a class="cta" href="/app?lang=de">Studio öffnen</a>
-			<a class="cta ghost" href="/de/profile?sign-in" data-account>Anmelden</a>
+			<a href="/de/gallery" data-press="top_gallery">Galerie</a>
+			<a href="/de/talk" data-press="top_talk">Forum</a>
+			<a href="/de/challenge" data-press="top_challenges">Wettbewerbe</a>
+			<a href="/de/docs" data-press="top_docs">Doku</a>
+			<a class="cta" href="/app?lang=de" data-press="top_studio">Studio öffnen</a>
+			<a class="cta ghost" href="/de/profile?sign-in" data-account data-press="top_sign_in">Anmelden</a>
 		</nav>
 		<details class="menu">
-			<summary class="icon-btn" aria-label="Menü"><svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#menu"></use></svg></summary>
+			<summary class="icon-btn" aria-label="Menü" data-press="top_menu"><svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#menu"></use></svg></summary>
 			<div class="menu-list">
 				<nav aria-label="Menü">
-					<a href="/de/gallery">Galerie</a>
-					<a href="/de/talk">Forum</a>
-					<a href="/de/challenge">Wettbewerbe</a>
-					<a href="/de/docs">Doku</a>
-					<a href="/de/plans">Tarife</a>
-					<a href="/de/download" aria-current="page">Desktop-App</a>
-					<a href="/de/profile?sign-in" data-account>Anmelden</a>
+					<a href="/de/gallery" data-press="menu_gallery">Galerie</a>
+					<a href="/de/talk" data-press="menu_talk">Forum</a>
+					<a href="/de/challenge" data-press="menu_challenges">Wettbewerbe</a>
+					<a href="/de/docs" data-press="menu_docs">Doku</a>
+					<a href="/de/plans" data-press="menu_plans">Tarife</a>
+					<a href="/de/download" aria-current="page" data-press="menu_desktop">Desktop-App</a>
+					<a href="/de/profile?sign-in" data-account data-press="menu_sign_in">Anmelden</a>
 				</nav>
 				<div class="theme-choice"><span aria-hidden="true">Design</span>
 					<div class="segmented" role="group" aria-label="Design">
@@ -140,8 +140,8 @@
 			<p class="lede">Alle Teile sind dabei, so baut sie auch offline.</p>
 			<div class="callout accent" id="why" hidden><p></p></div>
 			<div class="actions">
-				<a class="cta big" id="offer-button" href="/app?lang=de" hidden><svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#download"></use></svg><span>Download</span></a>
-				<a class="cta big" id="web-app" href="/app?lang=de">Studio öffnen <span class="arrow" aria-hidden="true">→</span></a>
+				<a class="cta big" id="offer-button" href="/app?lang=de" data-press="download_offer" hidden><svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#download"></use></svg><span>Download</span></a>
+				<a class="cta big" id="web-app" href="/app?lang=de" data-press="download_studio">Studio öffnen <span class="arrow" aria-hidden="true">→</span></a>
 			</div>
 			<p class="note" id="offer-meta" hidden></p>
 			<p class="note" id="others" hidden></p>
@@ -183,7 +183,7 @@
 
 		<div class="folds" id="more" hidden>
 			<details class="qa" id="steps">
-				<summary>Erster Start</summary>
+				<summary data-press="download_first_launch">Erster Start</summary>
 				<div>
 					<div data-steps="windows" hidden>
 						<p data-of><b>Windows</b></p>
@@ -211,14 +211,14 @@
 				</div>
 			</details>
 			<details class="qa" id="had" data-fed="no" hidden>
-				<summary>Hast du die Desktop-App schon?</summary>
+				<summary data-press="download_have_app">Hast du die Desktop-App schon?</summary>
 				<div>
 					<p>Ab Version 0.20.0 hält sie sich selbst auf dem neuesten Stand: <b>Hilfe › Nach Updates suchen…</b></p>
 					<p>Eine Version vor 0.20.0 erfährt nichts von dieser: Lade diese über sie, indem du das AppImage ersetzt oder das .deb darüber installierst.</p>
 				</div>
 			</details>
 			<details class="qa" id="verify">
-				<summary>Alle Dateien und Prüfsummen</summary>
+				<summary data-press="download_all_files">Alle Dateien und Prüfsummen</summary>
 				<div>
 					<p id="verify-how"></p>
 					<div id="sums"></div>

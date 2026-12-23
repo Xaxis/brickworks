@@ -198,9 +198,9 @@ export function buildPostHtml(model, { eager = false, said = null, line = "", pi
   // buttons (homefix, 12-19).
   const acts = [
     iconButtonHtml({ icon: "like", name: likeName(name), count: model.likes, one: "like", pressed: model.liked === true, small: true,
-      attrs: `data-like="${id}"` }),
+      attrs: `data-like="${id}" data-press="post_like"` }),
     iconButtonHtml({ icon: "comment", name: say("Comments on {name}", { name }), count: model.comments, one: "comment", small: true,
-      attrs: `data-say="${id}" aria-expanded="false" title="${escapeHtml(say("Add a comment"))}"` }),
+      attrs: `data-say="${id}" data-press="post_comment" aria-expanded="false" title="${escapeHtml(say("Add a comment"))}"` }),
   ].join("");
   const size = Number(model.parts) > 0 ? counted(Number(model.parts), "part") : "";
   // The rest of the studio's verbs, in More: a copy of it as yours to
@@ -209,15 +209,15 @@ export function buildPostHtml(model, { eager = false, said = null, line = "", pi
   // (the model's page's Parts: BrickLink, Rebrickable, Pick a Brick); the
   // link, shared; and its builder followed, as X's post menu does. A
   // <details> (site.css .more-menu), so it opens with no script.
-  const follow = !mine && by ? `<button type="button" class="follow" data-follow="${escapeHtml(by.handle)}" `
+  const follow = !mine && by ? `<button type="button" class="follow" data-follow="${escapeHtml(by.handle)}" data-press="post_follow" `
     + `data-follow-name="${escapeHtml(by.name)}" aria-pressed="false">${escapeHtml(say("Follow"))}</button>` : "";
-  const more = `<details class="more-menu end post-more"><summary class="icon-btn small" aria-label="${escapeHtml(say("More for {name}", { name }))}" `
+  const more = `<details class="more-menu end post-more"><summary class="icon-btn small" data-press="post_more" aria-label="${escapeHtml(say("More for {name}", { name }))}" `
     + `title="${escapeHtml(say("More"))}">${iconHtml("more")}</summary><div class="menu-list">`
-    + `<a ${studioAttrs(appAt(`copy=${id}`))} data-verb="remix" title="${escapeHtml(credit
+    + `<a ${studioAttrs(appAt(`copy=${id}`))} data-verb="remix" data-press="post_remix" title="${escapeHtml(credit
       ? say("A copy of it in the studio, yours to change; its page will say it came from {name}’s", { name: credit })
       : say("A copy of it in the studio, yours to change"))}">${escapeHtml(say("Remix"))}</a>`
-    + `<a href="${page}#parts" data-verb="parts" title="${escapeHtml(say("Its parts, to list and to buy"))}">${escapeHtml(say("Parts"))}</a>`
-    + `<button type="button" data-share="${id}" data-name="${escapeHtml(name)}" aria-label="${escapeHtml(say("Share {name}", { name }))}">`
+    + `<a href="${page}#parts" data-verb="parts" data-press="post_parts" title="${escapeHtml(say("Its parts, to list and to buy"))}">${escapeHtml(say("Parts"))}</a>`
+    + `<button type="button" data-share="${id}" data-press="post_share" data-name="${escapeHtml(name)}" aria-label="${escapeHtml(say("Share {name}", { name }))}">`
     + `${escapeHtml(say("Share"))}</button>${follow}</div></details>`;
   // Asked as the person (mine=1) with a collection: how much of it they own
   // was counted, whatever it is; web/owned.js asks for a post without.
@@ -226,11 +226,11 @@ export function buildPostHtml(model, { eager = false, said = null, line = "", pi
     ? ` data-owned="${Math.min(Math.max(Number(model.owned.have) || 0, 0), pieces)}/${pieces}"` : "";
   return `<article class="post build" data-kind="build" data-id="${id}"${pick ? ' data-pick="yes"' : ""}${mine ? ' data-mine="yes"' : ""}${counted_} aria-labelledby="post-${id}">`
     + headHtml(model.by, escapeHtml(what), { author: String(model.author || ""), when: model.listed_at })
-    + `<div class="post-pic"><a class="pic" href="${page}" tabindex="-1" aria-hidden="true" data-scene="/m/${id}/scene.json">${image}</a>`
+    + `<div class="post-pic"><a class="pic" href="${page}" tabindex="-1" aria-hidden="true" data-scene="/m/${id}/scene.json" data-press="post_picture">${image}</a>`
     + `${marks.length ? `<div class="marks">${marks.join("")}</div>` : ""}`
-    + `<button type="button" class="icon-btn small turn" data-turn="${id}" aria-label="${escapeHtml(say("Turn {name} in 3D", { name }))}">`
+    + `<button type="button" class="icon-btn small turn" data-turn="${id}" data-press="post_turn" aria-label="${escapeHtml(say("Turn {name} in 3D", { name }))}">`
     + `<span class="word" aria-hidden="true">3D</span></button></div>`
-    + `<div class="post-words"><h3 class="post-title" id="post-${id}"><a href="${page}">${escapeHtml(name)}</a></h3>`
+    + `<div class="post-words"><h3 class="post-title" id="post-${id}"><a href="${page}" data-press="post_title">${escapeHtml(name)}</a></h3>`
     // The pick's note, the owner's two sentences why (card.js pickNoteHtml).
     + (pick ? pickNoteHtml(note, { className: "pick-note post-note" }) : "")
     + madeHtml(model, { size })
@@ -269,11 +269,11 @@ export function talkPostHtml(thread) {
     + headHtml(thread.by, line, { when: thread.at })
     + `${picture ? `<div class="post-pic"><a class="pic" href="${link}" tabindex="-1" aria-hidden="true">`
       + `<img src="${escapeHtml(picture)}" alt="" width="480" height="360" loading="lazy" decoding="async"></a></div>` : ""}`
-    + `<div class="post-words"><h3 class="post-title" id="thread-${n}"><a href="${link}">${escapeHtml(title)}</a></h3>`
+    + `<div class="post-words"><h3 class="post-title" id="thread-${n}"><a href="${link}" data-press="thread_title">${escapeHtml(title)}</a></h3>`
     + `${words ? `<p class="post-text">${escapeHtml(words)}</p>` : ""}<div class="said-room">${latest}</div>`
     + `<div class="post-acts"><a class="tally" href="${link}" data-replies="${replies}">${iconHtml("comment")}<span>${!replies ? ""
       : escapeHtml(replies === 1 ? say("1 reply") : say("{n} replies", { n: number(replies) }))}</span></a>`
-    + `<a class="cta ghost small" href="${link}#reply" data-reply-thread="${n}" aria-expanded="false">${escapeHtml(say("Reply"))}</a></div></div></article>`;
+    + `<a class="cta ghost small" href="${link}#reply" data-reply-thread="${n}" data-press="thread_reply" aria-expanded="false">${escapeHtml(say("Reply"))}</a></div></div></article>`;
 }
 
 /// "1–30 November" in the page's language.
@@ -320,8 +320,8 @@ export function challengePostHtml(c, entries = [], week = null) {
     + `<h3 class="post-title" id="challenge-h"${title.lang}>${escapeHtml(title.text)}</h3>`
     + `${brief.text ? `<p id="challenge-brief"${brief.lang}>${escapeHtml(brief.text)}</p>` : `<p id="challenge-brief"></p>`}`
     + `<p class="note" id="challenge-days">${escapeHtml(span)}</p>${weekLineHtml(week)}${strip}`
-    + `<p class="go-on"><a class="cta ghost small" href="${at}/challenge" id="challenge-go">${escapeHtml(say("Enter the challenge"))}</a>`
-    + `<a class="cta ghost small" href="${at}/challenge#entries">${escapeHtml(say("See the entries"))}</a></p></div></article>`;
+    + `<p class="go-on"><a class="cta ghost small" href="${at}/challenge" id="challenge-go" data-press="challenge_enter">${escapeHtml(say("Enter the challenge"))}</a>`
+    + `<a class="cta ghost small" href="${at}/challenge#entries" data-press="challenge_entries">${escapeHtml(say("See the entries"))}</a></p></div></article>`;
 }
 
 /// This week's quick build at the home's front (oneroom, community1's item
@@ -361,8 +361,8 @@ export function weekRowHtml(week) {
     + `<div class="now-words"><p class="eyebrow">${escapeHtml(say("This week’s quick build"))}${until ? ` · <span class="now-until">${escapeHtml(say("until {day}", { day: until }))}</span>` : ""}</p>`
     + `<h2 class="now-title" id="home-week-h"><a href="${page}"${title.lang}>${escapeHtml(title.text)}</a></h2>`
     + `${brief.text ? `<p class="now-said"${brief.lang}>${escapeHtml(brief.text)}</p>` : ""}`
-    + `<p class="now-acts">${start ? `<a class="cta small" href="${escapeHtml(start)}" id="home-week-start">${escapeHtml(say("Start"))}</a>` : ""}`
-    + `<a class="cta ghost small" href="${page}">${escapeHtml(people ? counted(people, "entry", "entries") : say("See it"))}</a></p></div></article>`;
+    + `<p class="now-acts">${start ? `<a class="cta small" href="${escapeHtml(start)}" id="home-week-start" data-press="week_start">${escapeHtml(say("Start"))}</a>` : ""}`
+    + `<a class="cta ghost small" href="${page}" data-press="week_see">${escapeHtml(people ? counted(people, "entry", "entries") : say("See it"))}</a></p></div></article>`;
 }
 
 /// This week's quick build's line in the challenge's post, or nothing.
@@ -385,13 +385,13 @@ export function tryPostHtml(model) {
     + `<header class="post-head"><span class="face glyph" aria-hidden="true">${iconHtml("spark")}</span>`
     + `<p class="post-who"><span class="who">${escapeHtml(say("The studio"))}</span><span class="post-line">${escapeHtml(say("in your browser, nothing to install"))}</span></p></header>`
     + `<div class="post-pic try-stage" data-try-stage>${picture ? `<img src="${escapeHtml(picture)}" alt="${escapeHtml(name)}" width="480" height="360" loading="lazy" decoding="async">` : ""}`
-    + `<button type="button" class="cta ghost try-go" data-try="${id}">${iconHtml("play")}<span>${escapeHtml(say("Try it here"))}</span></button></div>`
+    + `<button type="button" class="cta ghost try-go" data-try="${id}" data-press="try_here">${iconHtml("play")}<span>${escapeHtml(say("Try it here"))}</span></button></div>`
     + `<div class="post-words"><h3 class="post-title" id="try-h">${escapeHtml(say("Try the studio, right here"))}</h3>`
     + `<p class="post-text">${escapeHtml(say("{name}, in the real studio: turn it, play what moves and build it step by step. Then make it yours in the whole studio.", { name }))}</p>`
-    + `<p class="post-verbs"><a class="cta ghost small" ${studioAttrs(appAt(`copy=${id}`))} data-try-open="${id}">${escapeHtml(say("Open the whole studio"))}</a>`
+    + `<p class="post-verbs"><a class="cta ghost small" ${studioAttrs(appAt(`copy=${id}`))} data-try-open="${id}" data-press="try_studio">${escapeHtml(say("Open the whole studio"))}</a>`
     // How to start as the help button beside it, so the two keep to one line
     // in a cell of the grid in every language (foryougrid).
-    + `<a class="icon-btn small" href="/docs/first-model" aria-label="${escapeHtml(say("How to start"))}" title="${escapeHtml(say("How to start"))}">`
+    + `<a class="icon-btn small" href="/docs/first-model" data-press="try_help" aria-label="${escapeHtml(say("How to start"))}" title="${escapeHtml(say("How to start"))}">`
     + `${iconHtml("help")}</a></p></div></article>`;
 }
 

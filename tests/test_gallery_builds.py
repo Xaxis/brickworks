@@ -152,7 +152,7 @@ def test_it_is_a_tab_of_the_gallery_beside_top_new_and_collections() -> None:
     # Marked on its own page; a tab on the gallery's and the LDraw library's.
     tabs = BUILDS_HTML[BUILDS_HTML.index('<nav class="tabs"'):]
     tabs = tabs[:tabs.index("</nav>")]
-    assert '<a href="/builds" data-tab="builds" aria-current="page">Builds</a>' in tabs
+    assert '<a href="/builds" data-tab="builds" data-press="gallery_tab_builds" aria-current="page">Builds</a>' in tabs
     for page in ("gallery.html", "library.html"):
         html = (ROOT / "web" / page).read_text()
         tabs = html[html.index('<nav class="tabs"'):]

@@ -123,7 +123,7 @@ def test_todays_answers_lead_with_the_newest_real_build_and_the_challenge_third(
         assert go and re.search(rf'data-app="/app\?view={model}&amp;build"[^>]*data-verb="build"|data-app="/app\?copy={model}"[^>]*data-verb="open"',
                                 go.group(1)), (model, "Build it or Open in the studio, beside More")
         assert '<p class="go">' not in post, (model, "one row of controls")
-        assert f'<a href="/m/{model}">' in post
+        assert f'<a href="/m/{model}" data-press="post_title">' in post
         assert re.search(r'class="made" href="/docs/[a-z-]+" data-made="', post), "how it was made, to its docs"
         assert f'data-like="{model}"' in post and f'data-say="{model}"' in post and 'data-follow="' in post
     # The challenge keeps the ids web/landing.js says its days left in.
@@ -161,7 +161,7 @@ def test_talk_once_applied_is_in_the_first_screen_with_its_latest_reply():
     assert [one["kind"] for one in items][:6].count("talk") == 1
     posts = feed(page)
     post = re.search(r'<article class="post talk[^"]*" data-kind="talk" data-thread="7".*?</article>', posts, re.S).group(0)
-    assert '<a href="/talk/t/7/my-lighthouse">My lighthouse, with a light that turns</a>' in post
+    assert '<a href="/talk/t/7/my-lighthouse" data-press="thread_title">My lighthouse, with a light that turns</a>' in post
     # The latest reply as a said line, its writer a link to them; Reply
     # opens the composer in the post, the thread's box its address.
     assert "The gears are lovely." in post and '<a class="who" href="/u/bea-bricks">Bea</a>' in post
@@ -273,7 +273,7 @@ console.log(JSON.stringify({{ led: filled(page, "", [], new Map(), week), test: 
     said = json.loads(done.stdout.strip().splitlines()[-1])
     row = re.search(r'<div class="home-now" id="home-now"><!--week-->(.*?)<!--/week-->', said["led"], re.S)
     assert row and 'id="home-week"' in row.group(1), "the row is on the first screen, in the band"
-    assert '<a class="cta small" href="/app?copy=Templ8x8ab" id="home-week-start">Start</a>' in row.group(1)
+    assert '<a class="cta small" href="/app?copy=Templ8x8ab" id="home-week-start" data-press="week_start">Start</a>' in row.group(1)
     assert 'src="/m/Exampl8x8a.webp?v=abc"' in row.group(1) and ">Example</span>" in row.group(1)
     assert ">Tiny workshop</a>" in row.group(1) and "until 13 December" in row.group(1)
     assert ">0" not in row.group(1) and "No entries" not in row.group(1) and ">See it</a>" in row.group(1)
@@ -282,7 +282,7 @@ console.log(JSON.stringify({{ led: filled(page, "", [], new Map(), week), test: 
         assert "<!--week--><!--/week-->" in said[k], k
     assert 'id="home-week"' in said["de"]
     # Start opens the studio in the copy's language (uxaudit13 #9: /de's Loslegen opened it in English).
-    assert 'href="/app?copy=Templ8x8ab&amp;lang=de" id="home-week-start">' in said["de"]
+    assert 'href="/app?copy=Templ8x8ab&amp;lang=de" id="home-week-start" data-press="week_start">' in said["de"]
 
 
 def test_a_week_with_no_entry_yet_shows_its_template():

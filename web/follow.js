@@ -54,6 +54,56 @@ import "/site-search.js";
 // (uxaudit8 #8).
 import "/picture-faces.js";
 
+// A press of a control the page names (data-press, the same name in every
+// language) or of a link off the site, by where it goes (OUT), never its
+// address (sitepress, 12-23: a set's page counted no press at all, so what
+// its visitors from search did there was unknown). Heard here, on every
+// page with the header, from the moment the page is read: the counter
+// (web/tally.js) loads only once the page is in and idle, seconds after a
+// phone's first tap, and theme.js has no room (an embed's 24 KB). A press
+// is a click, which a finger, a pointer, Enter on a link and Enter or Space
+// on a button each make once, or a middle click on a link. Held in
+// window.brickworksPresses until the counter takes them, carried in the tab
+// to the next page's counter when this one goes first (CARRIED). Passive:
+// nothing stopped, nothing asked, nothing sent here; the counter's own
+// beacons carry them. Not after a no (theme.js brickworksCountingNo), nor
+// in an embed or the console. tools/insights_names.py reads OUT.
+const OUT = [[/(^|\.)lego\.com$/, "out_lego"], [/(^|\.)rebrickable\.com$/, "out_rebrickable"],
+  [/(^|\.)bricklink\.com$/, "out_bricklink"], [/./, "out_other"]];
+const PRESSES_CARRIED = "brickworks.presses.carried";
+if (!document.documentElement.hasAttribute("data-embed") && !/^\/(?:(?:de|fr|es)\/)?(?:oauth\/|admin)/.test(location.pathname)
+  && !window.brickworksCountingNo?.() && !window.brickworksPresses) {
+  window.brickworksPresses = [];
+  const press = (event) => {
+    if (!event.isTrusted || (event.type === "auxclick" && event.button !== 1)) return;
+    const at = event.target instanceof Element ? event.target.closest("[data-press], a[href]") : null;
+    if (!at) return;
+    let name = at.getAttribute("data-press") || "";
+    if (at.localName === "a") {
+      try {
+        const url = new URL(at.href, location.href);
+        if (/^https?:$/.test(url.protocol) && url.host !== location.host) name = OUT.find(([to]) => to.test(url.hostname))[1];
+      } catch {
+        // An address that does not read: the control's own name, if any.
+      }
+    }
+    if (/^[a-z][a-z0-9_]{1,59}$/.test(name)) window.brickworksPresses.push(name);
+  };
+  addEventListener("click", press, { capture: true, passive: true });
+  addEventListener("auxclick", press, { capture: true, passive: true });
+  addEventListener("pagehide", () => {
+    const held = window.brickworksPresses;
+    if (!Array.isArray(held) || !held.length) return;
+    try {
+      const had = JSON.parse(sessionStorage.getItem(PRESSES_CARRIED) || "[]");
+      sessionStorage.setItem(PRESSES_CARRIED, JSON.stringify([...(Array.isArray(had) ? had : []), ...held].slice(-20)));
+    } catch {
+      // A tab that keeps nothing carries nothing.
+    }
+    held.length = 0;
+  });
+}
+
 // The account menu's newest five, asked once a page (latestAsk below).
 let latestAsked = null;
 let latestKept = null;

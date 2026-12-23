@@ -9,6 +9,9 @@ when the code that counts it names it:
 
   site view      the site's own pages (each English page's canonical path)
                  and web/tally.js's page templates
+  site press     a control a page names (data-press, in the pages and in the
+                 scripts and functions that draw them) and a link off the
+                 site by where it goes (web/follow.js OUT)
   site act       an API web/tally.js watches (its ACTS) and an op that API's
                  code answers, or the HTTP method it answers without one
   studio tool    the studio's tools (src/ui/edit_verbs.gd MODES)
@@ -81,6 +84,35 @@ def site_views() -> set[str]:
         if re.match(r"^/[a-z0-9_/.-]{0,79}$", path):
             out.add(path)
     return out
+
+
+PRESS = r"[a-z][a-z0-9_]{1,59}"
+
+
+def site_presses() -> set[str]:
+    """The controls the site's pages name for a press (sitepress, 12-23:
+    web/follow.js hears them, web/tally.js counts them): each data-press
+    the English pages (their language copies are the same markup) and the
+    scripts and functions that draw pages write, as a literal or as the
+    literals of its expression (data-press="${set ? "card_set" : ...}"),
+    a tab's press: "..." (api/_tabs.js), and the links off the site by
+    where they go (web/follow.js OUT)."""
+    out: set[str] = set()
+    files = [p for p in (ROOT / "web").rglob("*.html") if not re.match(r"^(de|fr|es)/", p.relative_to(ROOT / "web").as_posix())]
+    files += sorted((ROOT / "web").glob("*.js")) + sorted((ROOT / "api").glob("*.js"))
+    for path in files:
+        if path.name == "_insights_names.js":
+            continue
+        text = path.read_text(encoding="utf-8", errors="replace")
+        if "press" not in text:
+            continue
+        out.update(re.findall(rf'data-press="({PRESS})"', text))
+        for said in re.findall(r'data-press="\$\{(.*?)\}"', text):
+            out.update(name for name in re.findall(rf'"({PRESS})"', said) if "_" in name)
+        out.update(re.findall(rf'\bpress: "({PRESS})"', text))
+    found = re.search(r"const OUT = \[(.*?)\];", (ROOT / "web" / "follow.js").read_text(encoding="utf-8"), re.S)
+    out.update(re.findall(r'"(out_[a-z]+)"', found.group(1)) if found else [])
+    return {n for n in out if NAME.match(n)}
 
 
 def copy_acts() -> set[str]:
@@ -351,6 +383,9 @@ def build() -> dict:
         "site": {
             "view": sorted(site_views()),
             "act": sorted(acts()),
+            # A press of a control a page names, or a link off the site by
+            # where it goes (site_presses).
+            "press": sorted(site_presses()),
             "load": ["site_cls", "site_fcp", "site_inp", "site_lcp", "site_ttfb"],
         },
         "studio": {
@@ -375,7 +410,11 @@ def build() -> dict:
             "act": sorted(acts() | {"studio.guest_kept", "studio.guest_part", "studio.kept_by_name"} | copy_acts()),
             "part": ["placed"],
             "save": ["model"],
-            "load": sorted(f"studio_{m}" for m in ["compiled", "made", "ready", "data", "catalogue", "ui", "ttfb"]),
+            # And a start whose file did not come (src/boot/shell.html fetchFailed, web/tally.js), by
+            # what did not come and which engine (loadsilent).
+            "load": sorted([f"studio_{m}" for m in ["compiled", "made", "ready", "data", "catalogue", "ui", "ttfb"]]
+                           + [f"studio_failed_{what}_{engine}" for what in ["engine", "files", "data", "gone"]
+                              for engine in ["threads", "nothreads"]]),
             "frames": ["frame_ms", "frame_p95_ms"],
         },
     }

@@ -406,15 +406,15 @@ function facts(entry, model, at) {
   const decade = entry.year ? `${Math.floor(entry.year / 10) * 10}s` : "";
   const theme = entry.theme.map((name, n) => {
     const path = entry.theme.slice(0, n + 1).join(" > ");
-    return `<li><a class="pill" href="${at}/library?theme=${encodeURIComponent(path)}">${escapeHtml(themeSaid(name))}</a></li>`;
+    return `<li><a class="pill" href="${at}/library?theme=${encodeURIComponent(path)}" data-press="set_fact_theme">${escapeHtml(themeSaid(name))}</a></li>`;
   }).join("");
   return [
     `<li class="pill" data-parts="${entry.parts}">${escapeHtml(counted(entry.parts, "part"))}</li>`,
     entry.lots ? `<li class="pill">${escapeHtml(counted(entry.lots, "lot"))}</li>` : "",
     entry.figs ? `<li class="pill" data-figs="${entry.figs}">${escapeHtml(counted(entry.figs, "minifigure"))}</li>` : "",
-    decade ? `<li><a class="pill" href="${at}/library?decade=${decade}&amp;year=${entry.year}">${entry.year}</a></li>` : "",
+    decade ? `<li><a class="pill" href="${at}/library?decade=${decade}&amp;year=${entry.year}" data-press="set_fact_year">${entry.year}</a></li>` : "",
     theme,
-    model ? `<li><a class="pill good" href="${at}/library/${escapeHtml(model.id)}">${asText(say("3D model"))}</a></li>` : "",
+    model ? `<li><a class="pill good" href="${at}/library/${escapeHtml(model.id)}" data-press="set_fact_model">${asText(say("3D model"))}</a></li>` : "",
   ].join("");
 }
 
@@ -461,13 +461,13 @@ export function keepBarHtml(entry, { more = "" } = {}) {
   const said = asText(say("More"));
   return `<div class="keep-bar action-bar" data-keep="${escapeHtml(key)}" data-name="${escapeHtml(entry.name)}" role="group" `
     + `aria-label="${asText(say("{name} in your sets and lists", { name: entry.name }))}">`
-    + `<button type="button" class="cta ghost small" data-keep-main aria-pressed="false">`
+    + `<button type="button" class="cta ghost small" data-keep-main data-press="set_have" aria-pressed="false">`
     + `<span class="off">${iconHtml("plus")}</span><span class="on">${iconHtml("check")}</span>`
     + `<span class="word">${asText(say("I have it"))}</span><span class="n" aria-hidden="true" hidden></span></button>`
-    + `<button type="button" class="cta ghost small" data-keep-want aria-pressed="false">${iconHtml("like")}`
+    + `<button type="button" class="cta ghost small" data-keep-want data-press="set_want" aria-pressed="false">${iconHtml("like")}`
     + `<span class="word">${asText(say("I want it"))}</span></button>`
-    + `<details class="more-menu end set-more"><summary class="icon-btn" aria-label="${said}" title="${said}">${iconHtml("more")}</summary>`
-    + `<div class="menu-list"><button type="button" data-keep-more aria-haspopup="dialog" aria-expanded="false">`
+    + `<details class="more-menu end set-more"><summary class="icon-btn" data-press="set_more" aria-label="${said}" title="${said}">${iconHtml("more")}</summary>`
+    + `<div class="menu-list"><button type="button" data-keep-more data-press="set_add_list" aria-haspopup="dialog" aria-expanded="false">`
     + `<span class="word">${asText(say("Add to a list"))}</span></button>${more}</div></details></div>`;
 }
 
@@ -514,13 +514,13 @@ export function instructionsHtml(entry) {
 export function buyHtml(xml, files, note = "") {
   const at = escapeHtml(xml);
   return `<div class="parts-buy" data-xml="${at}">`
-    + `<button type="button" class="cta ghost small buy-main" data-buy="bricklink" title="${asText(say(
+    + `<button type="button" class="cta ghost small buy-main" data-buy="bricklink" data-press="parts_bricklink_wanted" title="${asText(say(
       "The list copied, and BrickLink's upload page opened: paste it under Upload BrickLink XML format"))}">`
     + `${asText(say("Add to a BrickLink wanted list"))}</button>`
-    + `<a class="cta ghost small" href="${at}" download data-buy="brickowl" title="${asText(say(
+    + `<a class="cta ghost small" href="${at}" download data-buy="brickowl" data-press="parts_brickowl" title="${asText(say(
       "The parts in BrickLink's XML, which Brick Owl's wishlist import reads, and your Brick Owl wishlists opened"))}">`
     + `${asText(say("Brick Owl wishlist"))}</a>`
-    + `<details class="more-menu end parts-more"><summary class="cta ghost small">${asText(say("More lists"))}${iconHtml("down")}</summary>`
+    + `<details class="more-menu end parts-more"><summary class="cta ghost small" data-press="parts_more_lists">${asText(say("More lists"))}${iconHtml("down")}</summary>`
     + `<div class="menu-list"><div class="parts-shops">${files}</div>${note}</div></details></div>`;
 }
 
@@ -574,14 +574,15 @@ export function setPage({ origin, entry, chrome, held = null, inside = [], next 
     .map(([code, where]) => `<link rel="alternate" hreflang="${code}" href="${escapeHtml(`${origin}${where}${pageOf(entry)}`)}">`)
     .join("\n");
   // Where it is: the gallery, its Sets tab, then its theme and sub-themes.
-  const crumbs = [`<a href="${at}/gallery">${asText(say("Gallery"))}</a>`, `<a href="${at}/library">${asText(say("Sets"))}</a>`,
+  const crumbs = [`<a href="${at}/gallery" data-press="set_crumb_gallery">${asText(say("Gallery"))}</a>`,
+    `<a href="${at}/library" data-press="set_crumb_sets">${asText(say("Sets"))}</a>`,
     ...entry.theme.map((name, n) =>
-      `<a href="${at}/library?theme=${encodeURIComponent(entry.theme.slice(0, n + 1).join(" > "))}">${escapeHtml(themeSaid(name))}</a>`)]
+      `<a data-press="set_crumb_theme" href="${at}/library?theme=${encodeURIComponent(entry.theme.slice(0, n + 1).join(" > "))}">${escapeHtml(themeSaid(name))}</a>`)]
     .join(' <span aria-hidden="true">›</span> ');
   const viewer = model ? libraryLink(model) : "";
   // Open its parts in the studio: the page's way in where LDraw modelled no
   // set to build ([kind] "cta"), else an item of More ("").
-  const binHtml = (kind) => `<a${kind ? ` class="${kind}"` : ""} ${studioAttrs(binLink(entry))} data-bin `
+  const binHtml = (kind) => `<a${kind ? ` class="${kind}"` : ""} ${studioAttrs(binLink(entry))} data-bin data-press="set_open_parts" `
     + `title="${asText(say("Open the studio with this set's parts in its parts browser"))}">${asText(say("Open its parts in the studio"))}</a>`;
   const alt = model ? say("LDraw's 3D model of {name}", { name: entry.name })
     : photo ? say("{name}, LEGO® set {set}", { name: entry.name, set: entry.set })
@@ -632,13 +633,13 @@ export function setPage({ origin, entry, chrome, held = null, inside = [], next 
       + `<h2 class="visually-hidden" id="parts-h">${asText(say("Parts"))}</h2>${owned}<p class="note">${asText(say("{parts} in {lots}, its minifigures' and the sets packed in it counted in, spares not",
         { parts: counted(entry.parts, "part"), lots: counted(entry.lots, "lot") }))}</p>`
       + `<div class="parts-bar"><div class="segmented" role="group" aria-label="${asText(say("Group them by"))}">`
-      + `<button type="button" data-group="colour" aria-pressed="true">${asText(say("Colour"))}</button>`
-      + `<button type="button" data-group="kind" aria-pressed="false">${asText(say("Kind"))}</button></div>`
-      + buyHtml(`${pageOf(entry)}/parts.xml`, `<a href="${pageOf(entry)}/parts.xml" download>BrickLink XML</a>`
-        + `<a href="${pageOf(entry)}/parts.csv" download>Rebrickable CSV</a>`)
+      + `<button type="button" data-group="colour" data-press="set_group_colour" aria-pressed="true">${asText(say("Colour"))}</button>`
+      + `<button type="button" data-group="kind" data-press="set_group_kind" aria-pressed="false">${asText(say("Kind"))}</button></div>`
+      + buyHtml(`${pageOf(entry)}/parts.xml`, `<a href="${pageOf(entry)}/parts.xml" download data-press="parts_xml">BrickLink XML</a>`
+        + `<a href="${pageOf(entry)}/parts.csv" download data-press="parts_csv">Rebrickable CSV</a>`)
       + `</div>${BUY_SAID}`
       + `<ul class="lot-list" style="min-height:${Math.min(LOTS_SHOWN, rows || entry.lots) * LOT_ROW}px"></ul>`
-      + (!rows || rows > LOTS_SHOWN ? `<button type="button" class="cta ghost small" data-all${rows ? "" : " hidden"}>${asText(say("Show all {lots}",
+      + (!rows || rows > LOTS_SHOWN ? `<button type="button" class="cta ghost small" data-all data-press="set_show_all"${rows ? "" : " hidden"}>${asText(say("Show all {lots}",
         { lots: counted(entry.lots, "lot") }))}</button>` : "")
       + "</section>"
     : `<section class="parts" id="parts"${panelAttrs("parts", true)}><h2 class="visually-hidden">${asText(say("Parts"))}</h2><p class="obj-empty">`
@@ -686,7 +687,7 @@ ${chrome.header}
   <nav class="crumbs" aria-label="${asText(say("Where it is"))}">${crumbs}</nav>
   <div class="top">
     <div class="media">
-    ${viewer ? `<a class="picture" ${studioAttrs(viewer)} aria-label="${asText(say("View {name} in 3D", { name: entry.name }))}" `
+    ${viewer ? `<a class="picture" ${studioAttrs(viewer)} data-press="set_view_3d" aria-label="${asText(say("View {name} in 3D", { name: entry.name }))}" `
       + `data-scene="/library/${escapeHtml(model.id)}/scene.json" data-parts="${Number(model.parts) || 0}">${pictureHtml}</a>`
     : `<div class="picture${photo ? " photo" : ""}">${pictureHtml}</div>`}
     ${pictureFoot}
@@ -697,20 +698,22 @@ ${chrome.header}
         : say("LEGO® set {set}", { set: entry.set }))}</p>
       ${model ? modellerHtml(model, at) : ""}
       <div class="actions">
-        ${model ? `<a class="cta" ${studioAttrs(libraryLink(model, true))} data-build3d title="${asText(say("Open LDraw's 3D model of it in Brickworks at its first step, and build it step by step"))}">${asText(say("Build it"))}</a>
-        <a class="cta ghost" href="${escapeHtml(`${at}/library/${model.id}/steps`)}" data-steps-page title="${asText(say("Follow its steps in 3D on a page of their own: no app to install"))}">${asText(say("Step by step in 3D"))}</a>`
+        ${model ? `<a class="cta" ${studioAttrs(libraryLink(model, true))} data-build3d data-press="set_build_it" title="${asText(say("Open LDraw's 3D model of it in Brickworks at its first step, and build it step by step"))}">${asText(say("Build it"))}</a>
+        <a class="cta ghost" href="${escapeHtml(`${at}/library/${model.id}/steps`)}" data-steps-page data-press="set_steps" title="${asText(say("Follow its steps in 3D on a page of their own: no app to install"))}">${asText(say("Step by step in 3D"))}</a>`
     : entry.lots ? binHtml("cta") : ""}
       </div>
-      ${keepBarHtml(entry, { more: `${model ? `<a ${studioAttrs(viewer)} data-version title="${asText(say("Open a copy of it in Brickworks, credited to whoever modelled it: change it, publish it, and it is listed on this page"))}">${asText(say("Make your own version"))}</a>`
-        + (entry.lots ? binHtml("") : "") : ""}${entry.lots ? `<a ${studioAttrs(designLink(entry, lots))} data-design hidden title="${asText(say("Open the studio with the assistant on and a brief naming these parts, for your own AI to design with"))}">${asText(say("Design with these parts"))}</a>` : ""}` })}
+      ${keepBarHtml(entry, { more: `${model ? `<a ${studioAttrs(viewer)} data-version data-press="set_own_version" title="${asText(say("Open a copy of it in Brickworks, credited to whoever modelled it: change it, publish it, and it is listed on this page"))}">${asText(say("Make your own version"))}</a>`
+        + (entry.lots ? binHtml("") : "") : ""}${entry.lots ? `<a ${studioAttrs(designLink(entry, lots))} data-design data-press="set_design" hidden title="${asText(say("Open the studio with the assistant on and a brief naming these parts, for your own AI to design with"))}">${asText(say("Design with these parts"))}</a>` : ""}` })}
       ${instructionsHtml(entry)}
       <ul class="facts pills">${facts(entry, model, at)}</ul>
     </div>
     <div class="rest">
   <div class="obj-panels">
-  ${tabsHtml([{ key: "parts", name: say("Parts"), n: entry.parts }, model && { key: "asks", name: say("Ask the builders") },
-    others.length && { key: "models3d", name: say("In 3D"), n: others.length },
-    inside.length && { key: "inside", name: say("Sets packed in it"), n: inside.length }], { label: say("About this set"), extra: "page-tabs" })}
+  ${tabsHtml([{ key: "parts", name: say("Parts"), n: entry.parts, press: "set_tab_parts" },
+    model && { key: "asks", name: say("Ask the builders"), press: "set_tab_asks" },
+    others.length && { key: "models3d", name: say("In 3D"), n: others.length, press: "set_tab_models3d" },
+    inside.length && { key: "inside", name: say("Sets packed in it"), n: inside.length, press: "set_tab_inside" }],
+  { label: say("About this set"), extra: "page-tabs" })}
   ${partsHtml}
   ${model ? asksHtml(entry, model) : ""}
   ${modelsHtml}
@@ -799,7 +802,7 @@ export function themesHtml(sets, at = "") {
   if (!tree.length) return "";
   return `<section class="wrap wide set-themes" aria-labelledby="set-themes-h" data-list="sets">`
     + `<h2 id="set-themes-h">${asText(say("Every theme"))}</h2><ul class="pills">`
-    + tree.map((one) => `<li><a class="pill" href="${escapeHtml(hubOf(one.name, at))}">${escapeHtml(themeSaid(one.name))}`
+    + tree.map((one) => `<li><a class="pill" data-press="lib_theme" href="${escapeHtml(hubOf(one.name, at))}">${escapeHtml(themeSaid(one.name))}`
       + ` <span class="n">${escapeHtml(number(one.n))}</span></a></li>`).join("")
     + "</ul></section>";
 }
@@ -821,7 +824,7 @@ export function yearsHtml(sets, theme, at = "") {
     + ".set-years .set-index{display:flex;flex-wrap:wrap;gap:var(--s-1) var(--s-4);margin:0;padding:0;list-style:none;font-size:var(--t-small)}</style>"
     + `<h2 id="set-years-h">${asText(say("Every {theme} set, by year", { theme: said }))}</h2>`
     + [...by.keys()].sort((a, b) => b - a).map((year) => `<h3>${year || "–"}</h3><ul class="set-index">`
-      + by.get(year).sort(byNumber).map((entry) => `<li><a href="${escapeHtml(`${at}${pageOf(entry)}`)}">${escapeHtml(titleOf(entry))}</a></li>`)
+      + by.get(year).sort(byNumber).map((entry) => `<li><a data-press="lib_year_set" href="${escapeHtml(`${at}${pageOf(entry)}`)}">${escapeHtml(titleOf(entry))}</a></li>`)
         .join("") + "</ul>").join("")
     + "</section>";
 }

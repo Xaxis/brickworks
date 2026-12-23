@@ -4930,6 +4930,7 @@
         "tests/test_desktop_claims.py",
         "tests/test_pagecache.py",
         "tests/test_site_lang.py",
+        "tests/test_site_presses.py",
         "tests/test_site_shots.py",
         "src/dev/simplesave_probe.gd",
         "tests/test_announce.py",
@@ -5811,6 +5812,14 @@
       "entry": "src/dev/sitehair_probe.gd",
       "reach": "BRICKWORKS_API=http://127.0.0.1:PORT BW_PROBE_TOKEN=T BW_PROBE_USER=U godot --headless --path . --script src/dev/sitehair_probe.gd   (a relay of this checkout and a throwaway's token: saved signed in it is kept, signed out it is not and is asked about, a carried one never sent, a remake replaces, a refused one not sent again, the refusals' words in de/fr/es; without a token SKIPPED, BW_MOULD_OUT=FILE writes the mould's text)",
       "area": "minifig",
+      "tests": []
+    },
+    {
+      "id": "cli:sitepress browser flow",
+      "kind": "cli",
+      "entry": "tools/web/sitepress_flow.mjs",
+      "reach": "env -u PARTS_URL -u SUPABASE_URL heavy node tools/web/sitepress_flow.mjs --port=17820 --out=DIR   (no .env, local only: its own relay of the stand-in site with the real tally route, its insights_take kept in memory; a counted person's browser at 1280 and 390, in English and German, presses a set's page's and the home's named controls and its out-links; each visit's kept rows hold each press as many times as made and no other; three presses alone send no beacon in 16 s; a navigation no slower counted than with counting off; ends sitepress: all ok)",
+      "area": "web",
       "tests": []
     },
     {
@@ -6855,6 +6864,7 @@
         "tests/test_gallery_shelf.py",
         "tests/test_invite_page.py",
         "tests/test_keep_builds.py",
+        "tests/test_kept_builds_csp.py",
         "tests/test_library_site.py",
         "tests/test_place_build.py",
         "tests/test_release.py",
@@ -12887,6 +12897,7 @@
       "area": "web",
       "tests": [
         "tests/test_site_contrast.py",
+        "tests/test_site_presses.py",
         "tests/test_site_shots.py",
         "src/dev/simplesave_probe.gd",
         "tests/test_announce.py",
@@ -13370,6 +13381,7 @@
       "reach": "<deployment>/ any page (web/_shell.html's manifest, apple-touch-icon and title lines; the server's pages through api/_directory.js siteChrome): Chromium finds it installable (tools/web/homescreen_flow.mjs install, at 390 and 1280); offered from a second visit at the window's foot (web/push.js: Install or No thanks, kept, a toast with Settings and Undo; on an iPhone or iPad, Share then Add to Home Screen, OK); never on /settings, /offline, installed, or under the owner's notice; Settings \u203a Notifications' Install Brickworks while the browser offers it",
       "area": "web",
       "tests": [
+        "tests/test_site_presses.py",
         "tests/test_site_shots.py",
         "src/dev/simplesave_probe.gd",
         "tests/test_announce.py",
@@ -16316,10 +16328,36 @@
       ]
     },
     {
+      "id": "ui:the loading page when a file of the start does not come",
+      "kind": "ui",
+      "entry": "src/boot/shell.html",
+      "reach": "/app whose engine script, wasm or pack, or the parts catalogue (index.data.pck), answers 404 or another error, fails on the network or comes cut short, after the loader's own tries: the loading page says what did not come (\"The studio's engine did not come.\", \"The studio's own files did not come.\", \"The parts catalogue did not come.\"), why (\"The site did not have it (404).\", \"The site answered with an error (N).\", \"The connection failed or cut it short.\"), Reload to try again, and a Reload button (#load_reload), within seconds; a 404 from a build gone from the site says it was updated; never the stop screen, no crash report; where counting is allowed, web/tally.js counts the stage studio_failed_<engine|files|data|gone>_<threads|nothreads> (failed, with when); window.brickworksLoadFailed says it. Godot's loader heard none of these before (tools/web/engine_js_fix.py settle). Nothing of what the start waits for coming for 15 s (the engine's bytes, the catalogue's and the late code's as the page's worker counts them; time the page's thread was held not counted): \"This is taking longer than it should: nothing has come for N s. Still waiting.\" (#slow_line) with Reload (#slow_reload), taken back when bytes come, never a failure; window.brickworksStall. In de/fr/es. Placed as deployed (tools/web/place_build.py STATIC SHA build/web-nothreads), tools/web/serve.py STATIC 17851 --parts assets/generated/parts --delay 0 --site web --app /b/SHA/index.html & node tools/web/starttrap_flow.mjs --url=http://127.0.0.1:17851 --page=/app --out=DIR --cases=5,6,7,8,9,10,11 (its own proxy on the next port cuts or holds a file and takes isolation off for no threads: 5 wasm refused, 7 wasm 404 threads English counted, 8 wasm network error no threads German at 390 under GPC: nothing fetched or sent, 9 pack cut short, 10 wasm stalled 25 s then comes, 11 catalogue 404 no threads Spanish)",
+      "area": "web",
+      "tests": [
+        "tests/test_shell_bench_keys.py",
+        "src/dev/command_parity_probe.gd",
+        "src/dev/donenote_probe.gd",
+        "src/dev/hinged_panels_probe.gd",
+        "src/dev/liftframe_probe.gd",
+        "src/dev/prefs_migrate_probe.gd",
+        "src/dev/sidefold_probe.gd",
+        "src/dev/splitpanel_probe.gd",
+        "src/dev/turned_tips_probe.gd",
+        "tests/test_app_crashes.py",
+        "tests/test_console3.py",
+        "tests/test_insights.py",
+        "tests/test_insights_page.py",
+        "tests/test_late_tickets.py",
+        "tests/test_page_names.py",
+        "tests/test_place_build.py",
+        "tests/test_trademarks.py"
+      ]
+    },
+    {
       "id": "ui:the loading page when the engine stops",
       "kind": "ui",
       "entry": "src/boot/shell.html",
-      "reach": "personstart_flow.mjs part 3 (a WebAssembly.RuntimeError told on the page): \"Brickworks stopped while starting\" (or \"Brickworks stopped\" once up), Reload, Start without reopening your last model (?new&left=<the stopped session>: a new session while the stopped one stays this tab's next, sessionStorage brickworks.tab, and a fresh tab's, localStorage brickworks.resume, until the new one holds work; its bell says the tabs left are kept, with Open them again), in de/fr/es too. A trap in the start itself (startGame's rejection) and the report under the buttons: tools/web/serve.py build/web 17831 --parts assets/generated/parts --delay 0 & node tools/web/starttrap_flow.mjs --url=http://127.0.0.1:17831 --out=DIR (a real wasm trap made by the page's check hook window.brickworksTrapTest = start | up | plain, set by an init script, never by an address; 1 start under GPC in English at 1280: the stop screen, nothing sent, Send this report, Details open with the error, a wasm frame, the engine's last lines, build, browser, GPU, selectable, Copy details; pressed: one plain report; 2 the same in German at 390; 3 counting allowed: sent once by itself; 4 after the start; 5 a start failing with no trap keeps its own words, no stop screen, nothing sent)",
+      "reach": "personstart_flow.mjs part 3 (a WebAssembly.RuntimeError told on the page): \"Brickworks stopped while starting\" (or \"Brickworks stopped\" once up), Reload, Start without reopening your last model (?new&left=<the stopped session>: a new session while the stopped one stays this tab's next, sessionStorage brickworks.tab, and a fresh tab's, localStorage brickworks.resume, until the new one holds work; its bell says the tabs left are kept, with Open them again), in de/fr/es too. A trap in the start itself (startGame's rejection) and the report under the buttons: tools/web/serve.py build/web 17831 --parts assets/generated/parts --delay 0 & node tools/web/starttrap_flow.mjs --url=http://127.0.0.1:17831 --out=DIR (a real wasm trap made by the page's check hook window.brickworksTrapTest = start | up | plain, set by an init script, never by an address; 1 start under GPC in English at 1280: the stop screen, nothing sent, Send this report, Details open with the error, a wasm frame, the engine's last lines, build, browser, GPU, selectable, Copy details; pressed: one plain report; 2 the same in German at 390; 3 counting allowed: sent once by itself; 4 after the start; 6 a start failing with no trap and no file keeps its own words, no stop screen, nothing sent; 5 and 7-11 are the loading page when a file of the start does not come)",
       "area": "web",
       "tests": [
         "tests/test_shell_bench_keys.py",

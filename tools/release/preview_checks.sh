@@ -78,7 +78,7 @@ declare -A CMD=(
   # local only: loadbar_flow.mjs. The loading counter on held lines (Chromium's throttling, a video held back) needs a local serve.py --site of a placed build: a preview's own line is the box's, and each of its loads is a browser start on a slow line (loadbar, the owner's #425).
   # local only: io_again_flow.mjs. A hunt for uxaudit14's one "String formatting error" after an .io opened again at 1024, on a local export; cadfixb_probe's headless line holds the same open to no error in every train.
   # local only: remix_flow.mjs. Every call it makes is answered by design_stand_in.mjs on this machine (remixdiff).
-  # local only: starttrap_flow.mjs. Its traps are made by the page's own check hook and its reports answered in the browser, so a local export under serve.py proves it all; personstart (STANDARD) carries the stop screen on every preview (trapgap).
+  # local only: starttrap_flow.mjs. Its traps are made by the page's own check hook and its reports answered in the browser, so a local export under serve.py proves it all; personstart (STANDARD) carries the stop screen on every preview (trapgap). Its files that do not come (cases 5, 7-11) are refused, cut short or held by the flow's own routes and proxy on this machine, on a placed build so the page has its engine without threads, which a preview cannot (loadsilent).
   # local only: oldtabs_flow.mjs. It releases on disk, twice, under an open tab: a local export placed under two shas and served by serve.py, which it starts again over each; a preview cannot be deployed under a tab (oldtabs).
   # local only: mail_fail_flow.mjs. The site's pages and the real api/otp.js served by mail_fail_stand_in.mjs on this machine, Resend made to fail, which a preview cannot (mailcause).
   # local only: your_models_flow.mjs. /profile's Your models on a local export served with its site (serve.py --site), every API call and the sign-in design_stand_in.mjs's on this machine (Sam's two account models), and a press opening the studio on one (toolsB).
@@ -1148,6 +1148,10 @@ declare -A CMD=(
   [dialogs_430]="tools/web/dialogs_flow.mjs --url=$P/app $B --sizes=430x932 --out=$S/${TAG}_dialogs_430_web"
   [dialogs_768]="tools/web/dialogs_flow.mjs --url=$P/app $B --sizes=768x1024 --out=$S/${TAG}_dialogs_768_web"
   [dialogs_1024]="tools/web/dialogs_flow.mjs --url=$P/app $B --sizes=1024x768 --out=$S/${TAG}_dialogs_1024_web"
+  # local only: sitepress_flow.mjs. A press on the site's pages read in the
+  # rows the counter's route would keep: it runs that route in its own
+  # process over a stand-in database, which a preview's (the live project)
+  # is not, and a preview's rows are the owner's read's.
   # local only: desktop_same.mjs. It compares a build's desktop at 1280 x 800,
   # by a mouse, with a base build's to the pixel, and a preview has no base
   # build beside it: run it on two local exports.
