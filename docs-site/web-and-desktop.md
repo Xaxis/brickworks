@@ -93,7 +93,7 @@ ui:reload a model saved elsewhere
 
 ## When Brickworks is updated {#newer-build}
 
-When a new version comes out while a tab is open, the tab says *Brickworks has been updated* for a moment at its foot, with **Reload**, and keeps it in the bell's list at the top. Press **Reload** when it suits you: the model comes back as it was. Until then the tab saves nothing to your saved models, so it never writes over a newer tab's.
+When a new version comes out while a tab is open, the tab says *Brickworks has been updated* for a moment at its foot, with **Reload**, and keeps it in the bell's list at the top. Press **Reload** when it suits you: the model comes back as it was. Until then the tab saves nothing to your saved models, so it never writes over a newer tab's. The site keeps the last few versions for tabs still open on them; a tab older than those that needs something from its version asks you to reload, saying why.
 
 <!-- covers
 ui:newer build banner

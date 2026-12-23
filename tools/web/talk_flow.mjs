@@ -470,9 +470,11 @@ try {
   }
 
   console.log("8b. Cy replies from a row of Show and tell, without leaving the list");
-  const list = await open("/talk/b/show?tests=1", { who: people.cy });
+  // The board searched for the run's own word: its first page alone is the
+  // newest threads of every run that left one in the checks' pool.
+  const list = await open(`/talk/b/show?tests=1&q=${encodeURIComponent(rand)}`, { who: people.cy });
   const row = `#talk-list .talk-row[data-thread="${thread}"]`;
-  if (check(`Ann's thread is a row of Show and tell`, Boolean(await list.$(row)))) {
+  if (check(`Ann's thread is a row of Show and tell, searched for the run's word ${rand}`, Boolean(await list.$(row)))) {
     const counted = Number(await list.evaluate((r) => document.querySelector(`${r} [data-replies]`)?.dataset.replies || "0", row));
     await list.click(`${row} [data-reply-thread]`);
     await until(list, (r) => document.activeElement?.matches(`${r} form.composer textarea`) || null, "the row's box", 10, row);

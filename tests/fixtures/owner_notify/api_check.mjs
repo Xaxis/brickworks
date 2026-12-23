@@ -69,7 +69,8 @@ globalThis.fetch = async (input, init = {}) => {
     }
   };
   if (url.origin === "https://api.resend.com") {
-    sent.push({ ...body(), key: String(init.headers?.authorization || ""), once: init.headers?.["Idempotency-Key"] });
+    const said = new Headers(init.headers);
+    sent.push({ ...body(), key: said.get("authorization") || "", once: said.get("idempotency-key") ?? undefined });
     return flags.resendDown ? reply(500, { message: "down" }) : reply(200, { id: `re_${sent.length}` });
   }
   if (url.origin !== SUPABASE_URL || SESSION_READS.has(url.pathname)) return worldFetch(input, init);

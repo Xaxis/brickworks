@@ -31,7 +31,7 @@ globalThis.fetch = async (url, init = {}) => {
   const where = new URL(String(url));
   if (where.hostname === "api.resend.com") {
     const as = plan.length > 1 ? plan.shift() : plan[0];
-    calls.push({ path: where.pathname, as, once: init.headers?.["Idempotency-Key"] || null, body: JSON.parse(String(init.body)) });
+    calls.push({ path: where.pathname, as, once: new Headers(init.headers).get("idempotency-key"), body: JSON.parse(String(init.body)) });
     // Node's own failure: a connection refused, its reason on the error's cause.
     if (as === "unreached") return realFetch("http://127.0.0.1:17099/emails", { method: "POST" });
     if (as === "timeout") throw new DOMException("The operation was aborted due to timeout", "TimeoutError");

@@ -59,7 +59,7 @@ static func frame(c: Control) -> Vector2:
 		if at.has_meta(ACROSS):
 			return Vector2(at.get_global_rect().position.x, float(at.get_meta(ACROSS)))
 		at = at.get_parent() as Control
-	return Vector2(0.0, c.get_viewport().get_visible_rect().size.x)
+	return Vector2(0.0, c.get_viewport().get_visible_rect().size.x / _layer_scale(c))
 
 
 ## The width the window leaves [param c]: the window's (or the width of what
@@ -75,7 +75,7 @@ static func offered(c: Control) -> float:
 	var chain: Array[Control] = [c]
 	while chain[-1].get_parent() is Container:
 		chain.append(chain[-1].get_parent() as Control)
-	var across: float = c.get_viewport().get_visible_rect().size.x
+	var across: float = c.get_viewport().get_visible_rect().size.x / _layer_scale(c)
 	if chain[-1].has_meta(ACROSS):
 		across = minf(across, float(chain[-1].get_meta(ACROSS)))
 	elif chain[-1].get_parent() is Control:
@@ -100,6 +100,18 @@ static func offered(c: Control) -> float:
 				if beside != null and beside != held and beside.visible and not beside.top_level:
 					across -= beside.get_combined_minimum_size().x + gap
 	return across
+
+
+## How many of the window's units one of [param c]'s own is: the scale of
+## the layer it is drawn in, a BwDialog's or a BwSheet's drawn by the point
+## (BwTheme.surface_scale), 1 elsewhere. The window's width is that much
+## less in c's units: read as the window's units, a phone's 735 across 390
+## points, a sheet offered its rows 1.9 times its room, and a button of the
+## timeline's More (hold_a_word) kept German's "Mit dem nächsten
+## zusammenführen" on one line, 252 units in a sheet of 228 (stepsheet).
+static func _layer_scale(c: Control) -> float:
+	var layer: CanvasLayer = c.get_canvas_layer_node()
+	return maxf(layer.scale.x, 0.01) if layer != null else 1.0
 
 
 ## [param c], a Label or Button whose words wrap at a word, never narrower

@@ -78,6 +78,7 @@ declare -A CMD=(
   # local only: loadbar_flow.mjs. The loading counter on held lines (Chromium's throttling, a video held back) needs a local serve.py --site of a placed build: a preview's own line is the box's, and each of its loads is a browser start on a slow line (loadbar, the owner's #425).
   # local only: io_again_flow.mjs. A hunt for uxaudit14's one "String formatting error" after an .io opened again at 1024, on a local export; cadfixb_probe's headless line holds the same open to no error in every train.
   # local only: remix_flow.mjs. Every call it makes is answered by design_stand_in.mjs on this machine (remixdiff).
+  # local only: oldtabs_flow.mjs. It releases on disk, twice, under an open tab: a local export placed under two shas and served by serve.py, which it starts again over each; a preview cannot be deployed under a tab (oldtabs).
   # local only: mail_fail_flow.mjs. The site's pages and the real api/otp.js served by mail_fail_stand_in.mjs on this machine, Resend made to fail, which a preview cannot (mailcause).
   # local only: your_models_flow.mjs. /profile's Your models on a local export served with its site (serve.py --site), every API call and the sign-in design_stand_in.mjs's on this machine (Sam's two account models), and a press opening the studio on one (toolsB).
   # local only: open_file_flow.mjs. A local export served with the site around it (serve.py --site), each file page's real test file dropped and opened in the studio at 1440 and 390, each tool page's picture, 3D model or model opened in its tool (searchpages), and its --pictures retake the pages' own pictures (filepages).
@@ -94,7 +95,6 @@ declare -A CMD=(
   # local only: cheers_flow.mjs. Only over a local relay whose MASTER_EMAIL is a resend.dev throwaway, which sets its own test challenge: a preview's console is the owner's own (cheers); challenges keeps the blind vote and the rules on previews.
   # local only: sweepfast_flow.mjs. A timing of Simulate's stop check on a local web export of the orrery (sweepfast); sweepfast_probe and showcase_turns hold what it finds on every build.
   # local only: simopen_flow.mjs. A timing of opening Simulate on the orrery on a local web export (simopen); simopen_probe holds the readout under 1 s and no frame past 50 ms on every build.
-  # local only: canbuild_flow.mjs. Over a local relay holding supabase/canbuild.sql (--hold=owned_shares, read-only) until the lead applies it, then a check here like ownedparts (canbuild); ownedparts carries the gallery's lines on previews meanwhile.
   # local only: simplestart_flow.mjs. Its design is answered in the page by a stand-in for api.anthropic.com with a key typed into the shared test account's browser, and it pictures each step on a local export (simplestart6); simplestart5_probe holds Simple's empty plate at four sizes.
   # local only: buildsound_flow.mjs. Run on a local web export's relay with the run's own account (buildsound): no AudioContext before the first press, the bank played on the page after it, a phone's buzz stood in for; feel_audio_probe holds every sound and setting. It takes --url=<preview>/app and BW_BYPASS, for the lead to make it a check after a first preview run.
   # local only: app_face_flow.mjs. It answers who the test account is and that person's pictures in the page itself (the deployment's me, ?op=avatar), so it proves the web build fetches and draws a face, on a local export (avatar); avatar_probe holds the rest. It takes --url=<preview>/app too.
@@ -288,8 +288,16 @@ declare -A CMD=(
   # list less the raw rows, its BrickLink XML and Pick a Brick list read
   # back; You own on a set's page and its attacks (100, -1, x, two tabs,
   # taken out elsewhere, signed out); 1280 and 390 in both themes, no API
-  # ask a card. Deleted after with everything of theirs.
+  # ask a card. Deleted after with everything of theirs. Both read the raw
+  # rows with node's pg where tools/pgwhere.mjs finds it, as the tests do,
+  # and say so when it is not there (rel-m525's looked only in /tmp/pg).
   [ownedparts]="tools/web/ownedparts_flow.mjs --url=$P --out=$S/${TAG}_ownedparts"
+  # "You have 87%" on every model (canbuild): a throwaway collector of three
+  # sets, op=owned and I can build now against a count from the raw rows
+  # (read only), the home feed's posts, the gallery's cards and a model's
+  # Missing N parts at 1280 and 390 in both themes; signed out, nothing.
+  # supabase/canbuild.sql is applied (owned_shares_of, 12-22), so no hold.
+  [canbuild]="tools/web/canbuild_flow.mjs --url=$P --out=$S/${TAG}_canbuild"
   # Notifications apart from the feed (docs/SOCIAL.md U7): your avatar in
   # the header with what is new, its menu (Menu at 390 px); a comment, a
   # photo and ten likes on a throwaway designer's model as one group with
@@ -1196,10 +1204,10 @@ ORDER="art io steps floor outline knowledge arrival idle cursor share_flow bookl
 NAMES="${*:-$ORDER}"
 # The checks that write the live database, which every preview and the
 # relay share with production: each flow that makes a throwaway account and
-# deletes it after (session.mjs's deleteAccount, or the admin API's users).
-# Each takes a slot of the live database's lock (live_db_lib.sh), a release
-# first, LIVE_DB_SLOTS (3) at once across the machine.
-live() { grep -qE 'deleteAccount\(|auth/v1/admin/users' "${CMD[$1]%% *}" 2>/dev/null; }
+# deletes it after (session.mjs's deleteAccount or deleteAccounts, or the
+# admin API's users). Each takes a slot of the live database's lock
+# (live_db_lib.sh), a release first, LIVE_DB_SLOTS (3) at once across the machine.
+live() { grep -qE 'deleteAccounts?\(|auth/v1/admin/users' "${CMD[$1]%% *}" 2>/dev/null; }
 . "$RELEASE_HERE/live_db_lib.sh"
 # Those that hold all of it, as each reads what any run's accounts change
 # (trainspeed, 2026-11-03):

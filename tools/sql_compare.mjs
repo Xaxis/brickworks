@@ -5,8 +5,7 @@
 // the keys the file adds left out. Nothing is kept.
 //
 //   set -a; . ./.env; set +a
-//   PG_MODULE=/tmp/pg/node_modules/pg/lib/index.js \
-//     node tools/sql_compare.mjs supabase/play.sql moves
+//   node tools/sql_compare.mjs supabase/play.sql moves      (node's pg where tools/pgwhere.mjs finds it)
 //
 // directory_card and directory_models are defined in a dozen files and the
 // last applied wins, so a unit that redefines them can drop what another
@@ -18,9 +17,11 @@
 // each account that follows somebody or has a model shared, its rows of
 // the last 90 days, the same window before and after.
 import { readFileSync } from "node:fs";
+import { importPg } from "./pgwhere.mjs";
 const [file, newKeys = ""] = process.argv.slice(2);
 const skip = new Set(newKeys.split(",").filter(Boolean));
-const pg = (await import(process.env.PG_MODULE)).default;
+const pg = await importPg("sql_compare");
+if (!pg) process.exit(1);
 const client = new pg.Client({ host: process.env.SUPABASE_POOLER || "aws-0-us-east-1.pooler.supabase.com", port: 5432,
   user: `postgres.${process.env.SUPABASE_PROJECT_REF}`, password: process.env.SUPABASE_DB_PASSWORD, database: "postgres",
   ssl: { rejectUnauthorized: false } });

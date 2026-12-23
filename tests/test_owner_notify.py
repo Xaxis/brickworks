@@ -13,23 +13,26 @@ Resend tried three times, an erased account's mails emptied, the cron by
 hand on a preview touching nothing of the site's, the database refusing
 told without it, and only Resend's test inboxes mailed.
 tests/fixtures/owner_notify/db_check.mjs applies owner_notify.sql twice in a
-Postgres of its own (pg.mjs; skipped without one, as test_social.py's), then
-owner_notify2.sql twice over its rows (onfix: the prune's day).
+Postgres of its own (pg.mjs, with node's pg and Postgres found by
+tools/pgwhere.mjs; without them it fails, and skips only on a box set
+NO_POSTGRES=1), then owner_notify2.sql twice over its rows (onfix: the
+prune's day).
 """
 
 from __future__ import annotations
 
 import functools
-import glob
 import json
-import os
-import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tools"))
+from pgwhere import postgres_env  # noqa: E402
+
 SQL = (ROOT / "supabase/owner_notify.sql").read_text()
 SQL2 = (ROOT / "supabase/owner_notify2.sql").read_text()
 
@@ -50,15 +53,9 @@ def _checks(prefix: str) -> list[dict]:
 
 
 @functools.cache
-def _db() -> dict | None:
-    pg_module = os.environ.get("PG_MODULE") or "/tmp/pg/node_modules/pg/lib/index.js"
-    pg_bin = os.environ.get("PG_BIN") or next(iter(sorted(glob.glob(os.path.expanduser(
-        "~/Projects/admission.sh/node_modules/.pnpm/@embedded-postgres+linux-x64@*/node_modules/"
-        "@embedded-postgres/linux-x64/native/bin")))), "")
-    if shutil.which("node") is None or not Path(pg_module).exists() or not (Path(pg_bin) / "postgres").exists():
-        return None
+def _db() -> dict:
     done = subprocess.run(["node", "tests/fixtures/owner_notify/db_check.mjs"], cwd=ROOT, capture_output=True, text=True, timeout=240,
-                          env={**os.environ, "PG_MODULE": pg_module, "PG_BIN": pg_bin})
+                          env=postgres_env())
     assert done.returncode == 0, done.stderr[-3000:]
     got = json.loads(done.stdout.strip().splitlines()[-1])
     assert "error" not in got, got.get("error")
@@ -105,15 +102,11 @@ def test_the_second_sql_only_adds_its_column() -> None:
 
 def test_the_second_sql_keeps_every_row() -> None:
     got = _db()
-    if got is None:
-        pytest.skip("no Postgres here (PG_MODULE, PG_BIN)")
     assert got["second"] == {"column": ["date:YES"], "rows": True, "nulls": 0, "written": "kept"}
 
 
 def test_the_database_keeps_it_for_the_server_alone() -> None:
     got = _db()
-    if got is None:
-        pytest.skip("no Postgres here (PG_MODULE, PG_BIN)")
     assert got["tables"] == ["owner_notify_errors:true", "owner_notify_events:true", "owner_notify_mails:true", "owner_notify_settings:true"]
     assert got["policies"] == 0
     assert all(reach == ["denied", "denied", "ok"] for reach in got["reach"].values()), got["reach"]
@@ -123,8 +116,6 @@ def test_the_database_keeps_it_for_the_server_alone() -> None:
 
 def test_the_database_refuses_what_is_not_so() -> None:
     got = _db()
-    if got is None:
-        pytest.skip("no Postgres here (PG_MODULE, PG_BIN)")
     assert got["settings_made"] == {"key": True, "version": 0, "tries": 0, "settings": "{}"}
     assert got["two_keys_differ"] is True
     assert got["settings_refused"] == ["owner_notify_settings_scope", "owner_notify_settings_address", "owner_notify_settings_pending",

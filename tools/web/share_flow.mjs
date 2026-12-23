@@ -90,7 +90,7 @@
 // u5_taken_down.png; the throwaways deleted at the end (the links' account
 // with every test link it holds).
 import { allPictures, answerStart, clickStill, launch } from "./browser.mjs";
-import { deleteAccount, mintSession, STORAGE_KEY } from "./session.mjs";
+import { deleteAccount, deleteAccounts, mintSession, STORAGE_KEY } from "./session.mjs";
 import { placed } from "./gallery_order.mjs";
 import { pictureThemes } from "./picture_themes.mjs";
 import { mkdirSync, writeFileSync, readFileSync } from "node:fs";
@@ -266,6 +266,25 @@ async function galleryCards(name, query = "", settled = () => true) {
   return cards;
 }
 
+/// The gallery's list for [query] (op=list, tests=1, newest first), read
+/// page by page back past [since] (ms since the epoch): every model listed
+/// since then, however many runs listed theirs before it. {models, pages,
+/// reached}: reached once a row listed over a minute before [since], or the
+/// list's end, has been read, so an absence judged on it is not a first
+/// page's alone.
+async function listedSince(query, since, mostPages = 6) {
+  const models = [];
+  for (let n = 1; n <= mostPages; n += 1) {
+    const answer = await (await fetch(`${site}/api/share?op=list&tests=1&sort=newest&page=${n}${query}&fresh=${Date.now()}`,
+      { headers })).json().catch(() => ({}));
+    if (!Array.isArray(answer.models)) return { models, pages: n, reached: false };
+    const rows = answer.models;
+    models.push(...rows);
+    if (!answer.more || rows.some((m) => Date.parse(m.listed_at) < since - 60000)) return { models, pages: n, reached: true };
+  }
+  return { models, pages: mostPages, reached: false };
+}
+
 // --- --signed-out: Share with no account (uxfixW) ---------------------------
 if (args["signed-out"]) {
   const linksOwner = String(args["links-owner"] || "");
@@ -411,15 +430,18 @@ if (args["signed-out"]) {
         && !/no longer shared|There is no model/.test(await look.evaluate(() => document.body.innerText)));
       await shot(look, "u2_page.png");
       await visitor.close();
-      const listed = await (await fetch(`${site}/api/share?op=list&tests=1&sort=newest&fresh=${Date.now()}`, { headers })).json()
-        .catch(() => ({}));
-      const searched = await (await fetch(`${site}/api/share?op=list&tests=1&q=${encodeURIComponent(panel.name || "car")}`
-        + `&fresh=${Date.now()}`, { headers })).json().catch(() => ({}));
+      // Every model listed since the link was made, page by page, not the
+      // first page alone: a pool other runs keep filling pushes a model
+      // listed a minute ago off it, and its absence there proved nothing.
+      const listed = await listedSince("", began);
+      const searched = await listedSince(`&q=${encodeURIComponent(panel.name || "car")}`, began);
       const sitemap = await (await fetch(`${site}/api/share?op=sitemap_models&fresh=${Date.now()}`, { headers })).text()
         .catch(() => "");
-      check(`b. in none of the gallery (${(listed.models || []).length} read), its search, the sitemap`,
-        !(listed.models || []).some((m) => m.id === unlistedId) && !(searched.models || []).some((m) => m.id === unlistedId)
-        && !sitemap.includes(unlistedId));
+      check(`b. in none of the gallery's models listed since it was made (${listed.models.length} on ${listed.pages} `
+        + `page(s), read back to before it: ${listed.reached}), its search for its name (${searched.models.length}, `
+        + `back to before it: ${searched.reached}), the sitemap`,
+        listed.reached && searched.reached && !listed.models.some((m) => m.id === unlistedId)
+        && !searched.models.some((m) => m.id === unlistedId) && !sitemap.includes(unlistedId));
     }
 
     console.log("the limits, in words");
@@ -605,7 +627,6 @@ async function adminJsonAs(email, query) {
 let id = "";
 let link = "";
 let ownerPage = null;
-let madeCopier = false;
 let remixId = "";
 try {
   // --- 1. The owner shares
@@ -741,8 +762,12 @@ try {
   const found = await galleryCards("1c_gallery_search.png", `?q=${WORD}`, (shown) => shown.length > 0);
   check(`found by a word of its description in the search box: ${found.length} card, ${found[0] && found[0].name}`,
     found.length === 1 && found[0].id === id);
-  const tagged = await galleryCards("1d_gallery_tag.png", "?tag=flow%20test&sort=likes", (shown) => shown.some((c) => c.id === id));
-  check(`and by its tag, most viewed first: ${tagged.map((c) => c.name).join(", ")}`,
+  // Its tag's page narrowed by the run's own word: every run's car is
+  // tagged "flow test", so the tag alone, most liked first, put this new
+  // one behind every earlier run's left in the pool.
+  const tagged = await galleryCards("1d_gallery_tag.png", `?tag=flow%20test&q=${WORD}&sort=likes`,
+    (shown) => shown.some((c) => c.id === id));
+  check(`and by its tag "flow test", its page searched for the run's word ${WORD}: ${tagged.map((c) => c.name).join(", ")}`,
     tagged.some((c) => c.id === id));
 
   // Its pictures in the light theme and the dark one (docs/SOCIAL.md U15):
@@ -996,7 +1021,6 @@ try {
   await shot(visitor, "8_copied_signed_out.png");
   // Signed in as a returning visitor would be: the session where the app
   // keeps one. The copy is theirs, opened again, never made twice.
-  madeCopier = true;
   await keepSession(visitorContext, copier);
   await visitor.reload({ waitUntil: "domcontentloaded" });
   const mine = await until(visitor, (want) => {
@@ -1081,8 +1105,12 @@ try {
     quiet.more === false && !quiet.intro && /this link/.test(String(quiet.status || ""))
     && !quiet.hero_shown && !quiet.guidelines_shown);
   await shot(ownerPage, "9b3_listed_nowhere.png");
-  const unlistedCards = await galleryCards("9c_gallery_unlisted.png", "", (shown) => !shown.some((c) => c.id === id));
-  check(`gone from /gallery (${unlistedCards.length} cards, none of it)`, !unlistedCards.some((c) => c.id === id));
+  // Asked by the run's own word, which found it while it was listed (1c):
+  // newest first alone, other runs' models listed since pushed it off the
+  // first page whether it was gone or not.
+  const unlistedCards = await galleryCards("9c_gallery_unlisted.png", `?q=${WORD}`, (shown) => !shown.some((c) => c.id === id));
+  check(`gone from /gallery: its own word ${WORD} finds ${unlistedCards.length} cards, none of it`,
+    !unlistedCards.some((c) => c.id === id));
   check("and the link still works", (await fetchText(link)).status === 200);
 
   console.log("the owner takes it down");
@@ -1143,9 +1171,9 @@ try {
   }
   // Each account exists from its first session minted; the copier's only
   // if the flow got that far.
-  const goneOwner = await deleteAccount(owner);
-  const goneCopier = madeCopier ? await deleteAccount(copier) : true;
-  check("the throwaway accounts deleted, and the shared row with them", goneOwner && goneCopier);
+  // Said by what is left: an account the run never made is not left.
+  const left = await deleteAccounts([owner, copier]);
+  check(`the run's accounts are gone, its shared rows with them: ${left.join(", ") || "none left"}`, !left.length);
   await browser.close();
 }
 console.log(failed ? `${failed} FAILED` : "a model can be shared by link, looked at by anyone, and taken down");

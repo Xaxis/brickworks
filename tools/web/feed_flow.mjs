@@ -18,10 +18,13 @@
 // models are test models, which only a page asked with ?tests=1 shows.
 //
 //   1. A visitor: the sign-in ask, Latest with Ada's tower among its cards
-//      and every picture drawn, Ada among the designers to follow.
+//      and every picture drawn, the designers to follow as the page's answer
+//      has them, Ada among them (or out only behind five who earned as much:
+//      the checks' pool fills with other runs' designers).
 //   2. Bob, following nobody: "You follow nobody yet", Latest, Ada to
-//      follow, and not himself.
-//   3. Follow pressed beside Ada: Following.
+//      follow as in 1, and not himself.
+//   3. Follow pressed beside Ada (on her profile when five are ahead of her
+//      on the rail): Following.
 //   4. The next load: her version, her photo and her model as posts, newest
 //      first, each with its picture drawn (at 390 too), its words and its
 //      links, none New (made before he last opened it); no Latest, and Ada
@@ -35,7 +38,7 @@
 //
 // Pictures in --out.
 import { launch } from "./browser.mjs";
-import { deleteAccount, mintSession, STORAGE_KEY } from "./session.mjs";
+import { deleteAccounts, mintSession, STORAGE_KEY } from "./session.mjs";
 import { mkdirSync, readFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
 import path from "node:path";
@@ -235,6 +238,17 @@ try {
   const drawnAs = (cards, models) => latestHas(models) && (cards.includes(id) || !models.some((one) => one.id === id));
   const suggests = (designers = []) => designers.some((one) => one.handle === ADA)
     || (designers.length >= 8 && designers.every((one) => one.score >= BUILDS * 3));
+  // The page's rail of designers to follow is its op=latest answer's, less
+  // whom it leaves out (whom you follow, and you), its first five (web/feed.js
+  // suggest). Drawn as that, it would show Ada wherever she was wrongly kept
+  // in; and Ada is on it, or out of it only behind five who earned as much,
+  // however many designers other runs' builds put ahead of her.
+  const railOf = (designers = [], skip = []) => designers.filter((one) => one?.handle && !skip.includes(one.handle))
+    .slice(0, 5).map((one) => one.handle);
+  const railIs = (drawn, designers, skip) => JSON.stringify(drawn) === JSON.stringify(railOf(designers, skip));
+  const railHas = (drawn, designers = []) => drawn.includes(ADA)
+    || (drawn.length >= 5 && designers.filter((one) => drawn.includes(one.handle)).every((one) => one.score >= BUILDS * 3));
+  const answerHas = (designers = []) => designers.some((one) => one?.handle === ADA);
 
   // --- 1. a visitor --------------------------------------------------------
   console.log("a visitor");
@@ -252,8 +266,10 @@ try {
       + `${drawn.latest.includes(id)}, ${pictures.count} pictures, not drawn ${pictures.missing.length}`,
     drawn.ask && drawn.latestShown && drawn.latest.length >= 1 && drawnAs(drawn.latest, answer.models)
       && pictures.count >= 1 && pictures.missing.length === 0);
-    check(`...designers to follow: ${drawn.designers.slice(0, 5).join(", ")}; nothing sideways`,
-      drawn.designersShown && drawn.designers.includes(ADA) && !(await sideways(page)));
+    check(`...designers to follow, the answer's first five: ${drawn.designers.slice(0, 5).join(", ")}; Ada among them `
+      + `${drawn.designers.includes(ADA)} (or out only behind five who earned as much); nothing sideways`,
+    drawn.designersShown && railIs(drawn.designers, answer.designers) && railHas(drawn.designers, answer.designers)
+      && !(await sideways(page)));
     await shot(page, `1_signed_out-${width}-${theme}.png`);
     await visitor.close();
   }
@@ -273,7 +289,9 @@ try {
   check(`"You follow nobody yet" ${drawn.nobody}, no posts (${drawn.rows.length}), Latest ${drawn.latest.length} cards, `
     + `${bobPictures.missing.length} pictures not drawn`, drawn.nobody && !drawn.quiet && drawn.rows.length === 0 && drawn.latestShown
     && drawnAs(drawn.latest, bobAnswer.models) && bobPictures.missing.length === 0);
-  check(`Ada to follow, not Bob himself: ${drawn.designers.join(", ")}`, drawn.designers.includes(ADA) && !drawn.designers.includes(BOB));
+  check(`the answer's designers to follow less Bob himself: ${drawn.designers.join(", ")}; Ada among them ${drawn.designers.includes(ADA)} `
+    + "(or out only behind five who earned as much)",
+  railIs(drawn.designers, bobAnswer.designers, [BOB]) && railHas(drawn.designers, bobAnswer.designers) && !drawn.designers.includes(BOB));
   await shot(bobPage, "2_nobody-390-dark.png");
   const wide = await context({ as: bob, width: 1280, height: 900, theme: "light" });
   const widePage = await wide.newPage();
@@ -290,8 +308,17 @@ try {
   await shot(widePage, "2_nobody-1280-light.png");
 
   // --- 3. Follow Ada from the suggestions -----------------------------------
-  console.log("Bob follows Ada from the suggestions");
-  const button = `#people .person-row[data-handle="${ADA}"] button[data-follow]`;
+  // From the suggestions when she is on them; when the checks' pool has five
+  // who earned more ahead of her, from her profile's Follow, the same button
+  // (web/follow.js), so the posts that follow are still hers alone.
+  const onRail = drawn.designers.includes(ADA);
+  console.log(onRail ? "Bob follows Ada from the suggestions" : "Bob follows Ada from her profile (five ahead of her on the rail)");
+  if (!onRail) {
+    await bobPage.goto(`${site}/u/${ADA}?tests=1`, { waitUntil: "load" });
+    await until(bobPage, (at) => document.querySelector(at) && !document.querySelector(at).hidden, "her profile's Follow", 30,
+      `button[data-follow="${ADA}"]`);
+  }
+  const button = onRail ? `#people .person-row[data-handle="${ADA}"] button[data-follow]` : `button[data-follow="${ADA}"]`;
   await bobPage.click(button);
   // Following is drawn at once and its words once the server answers (site275):
   // the button is pressed again when it has.
@@ -307,10 +334,12 @@ try {
   // --- 4. the next load: her posts ------------------------------------------
   console.log("the next load");
   for (const [page, width, theme] of [[bobPage, 390, "dark"], [widePage, 1280, "light"]]) {
+    const nextAnswered = answerOf(page);
     await page.goto(`${site}/feed?tests=1`, { waitUntil: "load" });
     await until(page, () => document.documentElement.dataset.feed === "ready" && document.querySelectorAll("#rows .feed-row").length > 0,
       `the posts at ${width}`);
     drawn = await feedDrawn(page);
+    const nextAnswer = await nextAnswered;
     const kinds = drawn.rows.map((one) => one.kind).join(", ");
     check(`at ${width}: posts newest first: ${kinds}`, kinds === "version, photo, model");
     // Her sketch, listed without her name, is in no follower's feed; none of his own.
@@ -333,8 +362,12 @@ try {
     check(`every post shows its picture: ${drawn.rows.filter((one) => one.picture).length} of ${drawn.rows.length}, `
       + `${pictures.count} drawn, not drawn ${pictures.missing.join(" ") || "none"}`,
     drawn.rows.every((one) => one.picture) && pictures.missing.length === 0);
-    check(`no "follow nobody" (${drawn.nobody}), no Latest (${drawn.latestShown}), Ada no longer suggested (${drawn.designers.join(", ") || "none"}), nothing sideways`,
-      !drawn.nobody && !drawn.quiet && !drawn.latestShown && !drawn.designers.includes(ADA) && !(await sideways(page)));
+    // Judged against the page's own answer, so it would show her were she kept
+    // in: whether the answer had her says if this load proved the leaving out.
+    check(`no "follow nobody" (${drawn.nobody}), no Latest (${drawn.latestShown}), Ada no longer suggested: the answer's less her `
+      + `and him (${drawn.designers.join(", ") || "none"}; the answer had her: ${answerHas(nextAnswer.designers)}), nothing sideways`,
+    !drawn.nobody && !drawn.quiet && !drawn.latestShown && !drawn.designers.includes(ADA)
+      && railIs(drawn.designers, nextAnswer.designers, [ADA, BOB]) && !(await sideways(page)));
     // New is what came since he last opened his feed: she made these before
     // he opened it following nobody, so following her makes none New.
     check(`none marked New (${drawn.rows.filter((one) => one.isNew).length}): made before he last opened his feed`,
@@ -357,10 +390,12 @@ try {
     const own = await context({ as: ada, width, height, theme });
     const page = await own.newPage();
     listen(page, `Ada ${width}`);
+    const ownAnswered = answerOf(page);
     await page.goto(`${site}/feed?tests=1`, { waitUntil: "load" });
     await until(page, () => document.documentElement.dataset.feed === "ready" && document.querySelectorAll("#rows .feed-row").length > 0
       && !document.getElementById("designers").hidden, `her feed at ${width}`, 60);
     const mineDrawn = await feedDrawn(page);
+    const ownAnswer = await ownAnswered;
     const kinds = mineDrawn.rows.map((one) => one.kind).join(", ");
     check(`at ${width}: her own work, newest first: ${kinds}; every one hers (${mineDrawn.rows.filter((one) => one.mine).length}), none New`,
       kinds === "model, version, photo, model" && mineDrawn.rows.every((one) => one.mine && !one.isNew));
@@ -373,10 +408,11 @@ try {
     check(`"${tower?.what}"`, tower?.what === `You shared a new model “${TOWER}”` && tower?.card === id);
     const pictures = await picturesDrawn(page, "#rows");
     check(`...each with its picture (${pictures.count}, not drawn ${pictures.missing.length}); then "You follow nobody yet" under them `
-      + `(${mineDrawn.nobody}, under ${mineDrawn.nobodyUnder}), Latest (${mineDrawn.latestShown}), designers to follow without her `
-      + `(${mineDrawn.designers.slice(0, 5).join(", ")}), nothing sideways`,
+      + `(${mineDrawn.nobody}, under ${mineDrawn.nobodyUnder}), Latest (${mineDrawn.latestShown}), designers to follow: the answer's `
+      + `without her (${mineDrawn.designers.slice(0, 5).join(", ")}; the answer had her: ${answerHas(ownAnswer.designers)}), nothing sideways`,
     pictures.count >= 4 && pictures.missing.length === 0 && mineDrawn.nobody && mineDrawn.nobodyUnder && !mineDrawn.quiet
-      && mineDrawn.latestShown && mineDrawn.designersShown && !mineDrawn.designers.includes(ADA) && !(await sideways(page)));
+      && mineDrawn.latestShown && mineDrawn.designersShown && !mineDrawn.designers.includes(ADA)
+      && railIs(mineDrawn.designers, ownAnswer.designers, [ADA]) && !(await sideways(page)));
     await shot(page, `4b_own-${width}-${theme}.png`);
     // The home's Following tab: her posts, no Follow beside them, and how to fill it.
     await page.goto(`${site}/?tests=1`, { waitUntil: "load" });
@@ -422,8 +458,11 @@ try {
   for (const [id, who] of made) {
     if (id && who) await api(`/api/share?op=unpublish&id=${id}`, { method: "POST", token: who.access_token }).catch(() => {});
   }
-  for (const email of [adaEmail, bobEmail]) await deleteAccount(email).catch(() => {});
+  // Her tower, sketch, photo and his follow go with their accounts, so the
+  // checks' pool keeps none of this run's.
+  const left = await deleteAccounts([adaEmail, bobEmail]).catch((trouble) => [String(trouble)]);
+  if (ada || bob) check(`the run's two accounts are gone, her models and photo with them: ${left.join(", ") || "none left"}`, !left.length);
   await browser.close();
 }
-console.log(failed ? `feed: ${failed} FAILED` : "feed: Latest signed out and following nobody, a follow from the suggestions, posts with pictures: ok");
+console.log(failed ? `feed: ${failed} FAILED` : "feed: Latest signed out and following nobody, a follow, posts with pictures: ok");
 process.exit(failed ? 1 : 0);

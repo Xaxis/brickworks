@@ -13,7 +13,7 @@
 // as models are published and designers say so, and the page is kept a
 // day, so they are asked here. While there are none, the row says so and
 // offers Build something from it: the studio with the set's parts in its
-// parts bin (/app?parts=, the same as Open its parts in Brickworks: the
+// parts browser (/app?parts=, the same as Open its parts in Brickworks: the
 // studio has no opener that puts a set in a person's collection).
 //
 // And, for a set LDraw modelled (sethub), Versions of this set: the copies
@@ -110,7 +110,7 @@ async function builtFrom(article) {
     note.textContent = say("Nobody has built anything else from this set yet.");
     const how = document.createElement("p");
     how.className = "note";
-    how.textContent = say("Build something of your own from its parts: Brickworks opens with them in its parts bin, and "
+    how.textContent = say("Build something of your own from its parts: Brickworks opens with them in its parts browser, and "
       + "once you publish it, it is listed here.");
     const go = document.createElement("a");
     go.className = "cta";

@@ -1639,7 +1639,24 @@ picture the assistant is shown.
   Open in Brickworks), and no view cube (two fingers turn and pinch). A tablet
   and the desktop keep their layout. Probe: `ux15_phone_probe` (p15 the
   follower, p18 the studio's timeline; `--phone` at 390 x 844, 430 x 932 and
-  360 x 780; 1280 x 800 for the desktop unchanged).
+  360 x 780; 1280 x 800 for the desktop unchanged). Its sheets (More, Go to
+  a step, Find a step) draw by the point (`BwTheme.surface_scale`), so what
+  the bar puts in them is sized in the sheet's units (`_sheet_room`), never
+  `Phone.per_point`'s; `LaidOut.offered` reads the window in the layer's units;
+  More's buttons wrap at a word where the sheet is narrower than their words
+  (`LaidOut.hold_a_word`). In the window's units More stood about 680 points wide on
+  a 390 phone (stepsheet). Page setup, a section's report, Missing and moved
+  parts and About ask `BwDialog.sheet_for` / `room_of`, the choice and the room
+  as `BwDialog.create` makes them, never `BwTheme.narrow` of the window's units.
+  The bar's five read the room their column's row offers (`StepsBar._bar_across`,
+  the rail's room taken), not the column's grown width: at 844 x 390, 150%,
+  German they ran under the phone's rail (sheetsibs). A sheet shorter than 500
+  points lays its answers side by side (`BwSheet.SHORT`); Page setup and the
+  report scroll whole there (`scrolls_whole` meta). Probe: `stepsheet_probe`
+  (390 x 844, 375 x 667 and 844 x 390, 100% and 150%, en and de; the five clear
+  of the rail; More, Go to a step, Find a step, Page setup, the House's report
+  and QB Truck's Missing and moved parts: every control inside the window and
+  a fingertip, every word whole).
 - `build steps`: the model split into steps a person could follow in order,
   nothing placed before what holds it. On the timeline (B) a step, forwards or
   back, is a count raised or lowered in each batch (`StepsBar.reveal_upto`,

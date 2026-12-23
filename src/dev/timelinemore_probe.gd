@@ -4,6 +4,8 @@
 ##   godot --path . --resolution 1280x800 --script src/dev/timelinemore_probe.gd
 ##   tools/probe.sh timelinemore_probe --pictures=DIR
 ##   tools/probe.sh timelinemore_phone_probe --pictures=DIR      a phone's, 390 x 844
+##   PROBE_SIZE=1440x900 tools/probe.sh timelinemore_probe --light --pictures=DIR
+##                                                   a desk's in the light theme
 ##
 ## The questions unit found the timeline's More and Find a step opening
 ## nothing in the new frame (studioshell, ngint). Here, as a person does it,
@@ -17,12 +19,18 @@
 ## - Desk (1280): Find a step's field clicked takes the keys; a part of the
 ##   model typed lists the steps that place it; a click on one listed goes
 ##   there. The same model as someone else's (a set's version): the
-##   follower's line, its Edit steps (More, where the steps cannot be
-##   changed) clicked opens the author's rows, Find a step among them.
+##   follower's line; its Edit steps clicked is the step editor (its edits
+##   on the strip, the find put away while the steps change: editing a mode
+##   since d4e2fa0f7, 12-07, as docs-site/instructions.md#following has it),
+##   the editor's Done back to the follower's line; where the steps cannot
+##   be changed (the viewer's: Main._enter_view) the same button is More,
+##   clicked it opens the author's rows at rest, Find a step among them, and
+##   clicked again the follower's line.
 ## - Phone (390, --phone): More tapped opens its sheet; Find… in it tapped
 ##   opens the find's sheet ready to type in; a part typed lists its steps; a
-##   tap on one goes there; Done puts it away.
-## Pictures in --pictures=DIR (user://timelinemore unless named).
+##   tap on one goes there; its × puts it away.
+## Pictures in --pictures=DIR (user://timelinemore unless named); --light
+## lays the app in the light theme first, the pictures named so.
 ## Exits non-zero when a check fails.
 extends SceneTree
 
@@ -36,6 +44,7 @@ var _steps: StepsBar
 var _store: ModelStore
 var _world: BrickWorld
 var _phone: bool = false
+var _light: bool = false
 var _pictures: String = "user://timelinemore"
 var _size: String = ""
 
@@ -65,6 +74,7 @@ func _run() -> void:
 		if argument.begins_with("--pictures="):
 			_pictures = argument.trim_prefix("--pictures=")
 	_phone = OS.get_cmdline_user_args().has("--phone") or _on_a_phone_wanted()
+	_light = OS.get_cmdline_user_args().has("--light")
 	create_timer(WATCHDOG).timeout.connect(func() -> void:
 		print("timelinemore_probe: FAILED, not finished in %d s" % int(WATCHDOG))
 		quit(1))
@@ -101,6 +111,8 @@ func _run() -> void:
 			ShellPrefs.interface_size(), true)
 	if _main.call("controls_layer") != &"full":
 		_main.call("use_controls", &"full")
+	if _light:
+		BwTheme.set_dark(self, false)
 	await _frames(40)
 	_store = _main.get("_store")
 	_store.keeps = false
@@ -108,9 +120,9 @@ func _run() -> void:
 	_world = _main.get("_world")
 	_steps = _main.get("_steps")
 	var window := Vector2i(DisplayServer.window_get_size())
-	_size = "%dx%d" % [window.x, window.y]
-	print("timelinemore_probe: a %s window, %s" % [_size, "laid out for a phone" if _phone
-		else "the desk's studio frame"])
+	_size = "%dx%d%s" % [window.x, window.y, "_light" if _light else ""]
+	print("timelinemore_probe: a %s window, %s, %s" % [_size, "laid out for a phone" if _phone
+		else "the desk's studio frame", "light" if not BwTheme.dark else "dark"])
 	await _open(MODEL, "House with Car")
 	_check("House with Car opened (%d parts)" % _world.brick_count(), _world.brick_count() > 20)
 	if _phone:
@@ -153,43 +165,65 @@ func _on_a_desk() -> void:
 	_check("the author's rows are up (%s)" % state["bar"], state["bar"] == "author")
 	await _find_by_click("own")
 
-	print("\n3. the same model as someone else's: the follower's line, More")
+	print("\n3. the same model as someone else's: the follower's line, Edit steps")
 	_check("the timeline still up (%s), Timeline lit" % _steps_said(), _steps.is_playing_back()
 		and timeline.button_pressed)
 	_store.credit = {"name": "A Builder", "by": "a_builder"}
-	await _click_on(timeline)
-	for _n: int in 300:
-		if not _steps.is_playing_back():
-			break
-		await process_frame
-	await _frames(30)
-	_check("Timeline clicked again puts it away, Timeline not lit (%s)" % timeline.button_pressed,
-		not _steps.is_playing_back() and not timeline.button_pressed)
-	await _click_on(timeline)
-	await _steps_up()
-	await _frames(30)
-	_check("...and a click again opens it, lit (%s, %s)" % [_steps_said(), timeline.button_pressed],
-		_steps.is_playing_back() and timeline.button_pressed)
+	await _timeline_again(timeline, "")
 	state = _steps.bar_state()
 	_check("...and again opens the follower's line (%s)" % state["bar"], state["bar"] == "follower")
 	var edit: Button = _steps.controls_by_name().get("steps_edit")
 	var find: Control = _steps.controls_by_name().get("steps_find")
-	_check("its More (\"%s\") is in sight, Find a step not" % (edit.text if edit != null else ""),
-		edit != null and edit.is_visible_in_tree() and not (find != null and find.is_visible_in_tree()))
+	_check("its Edit steps (\"%s\") is in sight, Find a step not" % (edit.text if edit != null else ""),
+		edit != null and edit.is_visible_in_tree() and edit.text == tr("Edit steps")
+		and not (find != null and find.is_visible_in_tree()))
 	await _shot("3_follower")
 	await _reach_all(_steps.controls_by_name(), "the follower's")
+	# A model followed that is the person's to change (a set's Build it, a
+	# gallery model's copy): Edit steps is the step editor, its edits on the
+	# strip and the speed and the find put away while the steps change; the
+	# editor's own Done brings the follower's line back.
 	await _click_on(edit)
 	await _frames(10)
 	state = _steps.bar_state()
-	_check("a click on it opens the author's rows (%s, editing %s)" % [state["bar"], state["editing"]],
-		state["bar"] == "author" and bool(state["editing"]))
+	var named: Dictionary = _steps.controls_by_name()
+	var edits_done: Button = named.get("steps_edit_done")
+	_check("a click on it opens the step editor (%s, editing %s): New step and its Done in sight, the "
+		% [state["bar"], _steps.is_editing_steps()] + "find put away",
+		state["bar"] == "author" and _steps.is_editing_steps()
+		and (named["steps_new"] as Control).is_visible_in_tree()
+		and edits_done != null and edits_done.is_visible_in_tree()
+		and not (named["steps_find"] as Control).is_visible_in_tree())
+	await _shot("3_edit_steps")
+	await _reach_all(named, "the step editor's")
+	await _click_on(edits_done)
+	await _frames(10)
+	state = _steps.bar_state()
+	_check("its Done clicked brings the follower's line back (%s, editing %s)" % [state["bar"],
+		_steps.is_editing_steps()], state["bar"] == "follower" and not _steps.is_editing_steps())
+
+	print("\n3b. the same where the steps cannot be changed (the viewer's): More, Find a step in it")
+	# As Main._enter_view has it before the timeline opens there.
+	_steps.editable = false
+	await _timeline_again(timeline, " (the steps not to be changed)")
+	edit = _steps.controls_by_name().get("steps_edit")
+	_check("the follower's line with More (\"%s\") in sight" % (edit.text if edit != null else ""),
+		_steps.bar_state()["bar"] == "follower" and edit != null and edit.is_visible_in_tree()
+		and edit.text == tr("More"))
+	await _click_on(edit)
+	await _frames(10)
+	state = _steps.bar_state()
+	_check("a click on it opens the author's rows at rest (%s, editing %s, no edits: %s)" % [state["bar"],
+		state["editing"], not _steps.is_editing_steps()], state["bar"] == "author" and bool(state["editing"])
+		and not _steps.is_editing_steps())
 	await _shot("3_more_open")
 	await _find_by_click("followed")
 	edit = _steps.controls_by_name().get("steps_edit")
 	await _click_on(edit)
 	await _frames(10)
 	state = _steps.bar_state()
-	_check("clicked again, back to the follower's line (%s)" % state["bar"], state["bar"] == "follower")
+	_check("More clicked again, back to the follower's line (%s)" % state["bar"], state["bar"] == "follower")
+	_steps.editable = true
 	_store.credit = {}
 
 	print("\n4. Timeline at the foot follows the timeline however it is put away or opened")
@@ -203,22 +237,27 @@ func _on_a_desk() -> void:
 	await _frames(30)
 	_check("B opens it again, Timeline lit (%s, %s)" % [_steps_said(), timeline.button_pressed],
 		_steps.is_playing_back() and timeline.button_pressed)
+	# The rail's More, with Measure in it, that this asked of next went with
+	# the rail (the tool bar, 12-07): the bar's More, under 720 across, is
+	# toolbar_probe's, and Measure is Tools › Measure (U).
 
-	print("\n5. the rail's More")
-	var rail_more: Button = foot.get("tool_more")
-	await _click_on(rail_more)
-	await _frames(10)
-	var measure: Button = (frame.call("controls_by_name") as Dictionary).get("tool_measure")
-	_check("a click on the rail's More opens its tools, Measure among them",
-		measure != null and measure.is_visible_in_tree())
-	if measure != null:
-		await _reach(measure, "Measure in More's tools")
-		await _click_on(measure)
-		await _frames(10)
-		_check("Measure clicked there is on, the rail's More lit (%s)" % rail_more.button_pressed,
-			_shell.ticked("measure") == 1 and rail_more.button_pressed)
-		_shell.run("measure")
-		await _frames(10)
+
+## Timeline at the model's foot clicked to put the timeline away, and again
+## to open it, lit as it is up or away.
+func _timeline_again(timeline: Button, why: String) -> void:
+	await _click_on(timeline)
+	for _n: int in 300:
+		if not _steps.is_playing_back():
+			break
+		await process_frame
+	await _frames(30)
+	_check("Timeline clicked again puts it away%s, Timeline not lit (%s)" % [why, timeline.button_pressed],
+		not _steps.is_playing_back() and not timeline.button_pressed)
+	await _click_on(timeline)
+	await _steps_up()
+	await _frames(30)
+	_check("...and a click again opens it, lit (%s, %s)" % [_steps_said(), timeline.button_pressed],
+		_steps.is_playing_back() and timeline.button_pressed)
 
 
 func _press_key(keycode: Key) -> void:
@@ -283,7 +322,9 @@ func _on_a_phone() -> void:
 		return
 	await _tap_on(more)
 	await _frames(20)
-	var sheet: AcceptDialog = _steps.get("_more_sheet")
+	# A BwDialog (a BwSheet on a phone) since f900704e8: the engine's grey
+	# dialog this read until 12-22 ended the probe here with a script error.
+	var sheet: BwDialog = _steps.get("_more_sheet")
 	_check("a tap on More opens its sheet", sheet != null and sheet.visible)
 	await _shot("2_more")
 	if sheet == null or not sheet.visible:
@@ -292,14 +333,14 @@ func _on_a_phone() -> void:
 	# has scrolled out of sight below.
 	await _reach_all(_steps.controls_by_name(), "More's", func(name: String) -> bool:
 		var control: Control = _steps.controls_by_name()[name]
-		return control.get_window() == sheet and _in_its_slide(control))
+		return sheet.is_ancestor_of(control) and _in_its_slide(control))
 	var open: Control = _steps.controls_by_name().get("steps_find")
 	_check("Find… is in More (%s)" % _said(open), open != null and open.is_visible_in_tree())
 	if open == null or not open.is_visible_in_tree():
 		return
 	await _tap_on(open)
 	await _frames(12)
-	var finding: AcceptDialog = _steps.get("_find_sheet")
+	var finding: BwDialog = _steps.get("_find_sheet")
 	var field: LineEdit = _steps.find_field()
 	_check("a tap on Find… opens the find's sheet, ready to type in",
 		finding != null and finding.visible and field.has_focus())
@@ -320,10 +361,12 @@ func _on_a_phone() -> void:
 	await _frames(8)
 	_check("a tap on the last listed (%s) goes there (lit %d)" % [chip.text, _steps.row_state()["lit"]],
 		_steps.row_state()["lit"] == step)
-	var done: Button = finding.get_ok_button()
+	# No Done: its × puts it away (StepsBar._sheet_of).
+	var done: Button = finding.close_button()
 	await _tap_on(done)
-	await _frames(8)
-	_check("Done tapped puts the find's sheet away", not finding.visible)
+	await _frames(20)
+	_check("its × tapped puts the find's sheet away",
+		_steps.get("_find_sheet") == null and (not is_instance_valid(finding) or not finding.visible))
 
 
 # -- reaching ------------------------------------------------------------------
@@ -468,15 +511,11 @@ func _click_on(control: Control) -> void:
 	await _frames(2)
 
 
-## Where [param control] is drawn in the window: a sheet's (an embedded
-## Window's) controls placed in the sheet.
+## Where [param control] is drawn in the window: a sheet's controls drawn by
+## its layer, at the sheet's scale (BwTheme.surface_scale).
 func _on_screen(control: Control) -> Rect2:
-	var rect: Rect2 = control.get_global_rect()
-	var window: Window = control.get_window()
-	while window != null and window != root:
-		rect.position += Vector2(window.position)
-		window = window.get_parent().get_window() if window.get_parent() != null else null
-	return rect
+	var at: Transform2D = control.get_global_transform_with_canvas()
+	return Rect2(at.origin, control.size * at.get_scale())
 
 
 func _as_event(at: Vector2) -> Vector2:

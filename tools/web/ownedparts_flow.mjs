@@ -7,10 +7,11 @@
 //
 //   1. Three throwaway accounts keep collections as people do, on the site's
 //      own ops: Ada owns real sets, some twice (op own); Bo owns loose parts
-//      made from three of the first page's models with no lot in common,
-//      10 pieces or more each (every part of the first, 60% of the second's
-//      pieces, 40% of the third's: op lots); Cy owns a set three times and
-//      loose bricks.
+//      made from three test models Ada shares, with no lot in common, 10
+//      pieces or more each (every part of the first, 60% of the second's
+//      pieces, 40% of the third's: op lots), found in his gallery with
+//      tests=1 and the run's word; Cy owns a set three times and loose
+//      bricks.
 //   2. The cards: each one's gallery page of 24 (op=list&mine=1), every
 //      card's share against a count made here from the raw rows (the
 //      collection's row, the sets' inventories, model_needs' rows: read
@@ -34,11 +35,12 @@
 // Pictures in --out. Every account is deleted at the end with everything
 // of theirs (their collection, their list).
 import { launch } from "./browser.mjs";
-import { deleteAccount, mintSession, STORAGE_KEY } from "./session.mjs";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { deleteAccounts, mintSession, STORAGE_KEY } from "./session.mjs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { importPg } from "../pgwhere.mjs";
 import { builtCount, ownedKey, shardOf } from "../../api/_owned.js";
 import { ownedLine } from "../../web/card.js";
 
@@ -90,18 +92,31 @@ async function api(pathname, { method = "GET", token, body } = {}, again = true)
 
 // The raw rows, read only, through the database's own connection (the
 // tables these sums are kept in have no grant to any API role).
-const pgModule = process.env.PG_MODULE || "/tmp/pg/node_modules/pg/lib/index.js";
-if (!existsSync(pgModule) || !process.env.SUPABASE_DB_PASSWORD) {
-  console.log("ownedparts_flow: needs pg (PG_MODULE, npm install --prefix /tmp/pg pg@8) and .env's SUPABASE_DB_PASSWORD");
+if (!process.env.SUPABASE_DB_PASSWORD) {
+  console.log("ownedparts_flow: needs .env's SUPABASE_DB_PASSWORD");
   process.exit(2);
 }
-const pg = (await import(pgModule)).default;
-const client = new pg.Client({ host: process.env.SUPABASE_POOLER || "aws-0-us-east-1.pooler.supabase.com", port: 5432,
-  user: `postgres.${process.env.SUPABASE_PROJECT_REF}`, password: process.env.SUPABASE_DB_PASSWORD, database: "postgres",
-  ssl: { rejectUnauthorized: false } });
-await client.connect();
-await client.query("set default_transaction_read_only = on");
-const rows = async (sql, values = []) => (await client.query(sql, values)).rows;
+const pg = await importPg("ownedparts_flow");
+if (!pg) process.exit(2);
+// One connection, made again at the next read when the database drops it. A lost connection was an 'error'
+// nothing heard, which ended the flow before it deleted its accounts (pgtests, 12-22: read ETIMEDOUT).
+let client = null;
+async function connection() {
+  if (client) return client;
+  const made = new pg.Client({ host: process.env.SUPABASE_POOLER || "aws-0-us-east-1.pooler.supabase.com", port: 5432,
+    user: `postgres.${process.env.SUPABASE_PROJECT_REF}`, password: process.env.SUPABASE_DB_PASSWORD, database: "postgres",
+    ssl: { rejectUnauthorized: false } });
+  made.on("error", (trouble) => {
+    console.log(`  (the database's connection was lost: ${trouble.code || trouble.message}; made again at the next read)`);
+    if (client === made) client = null;
+  });
+  await made.connect();
+  await made.query("set default_transaction_read_only = on");
+  client = made;
+  return made;
+}
+await connection();
+const rows = async (sql, values = []) => (await (await connection()).query(sql, values)).rows;
 
 const shardCache = new Map();
 const inventory = (set) => {
@@ -223,7 +238,9 @@ try {
     const done = await own(who.ada, set, qty);
     check(`Ada owns ${set} ×${qty}: ${done.status} ${JSON.stringify(done.body.done || done.body.error)}`, done.status === 200 && done.body.done?.owned === qty);
   }
-  const front = await api("/api/share?op=list&page=1");
+  // Asked as Bo, so it is the page his cards are judged on below, never the
+  // CDN's older copy a signed-out ask may be given.
+  const front = await api("/api/share?op=list&page=1&mine=1", { token: who.bo.access_token });
   const firstPage = (front.body.models || []).map((one) => one.id);
   check(`the gallery's first page: ${firstPage.length} cards`, firstPage.length === 24);
   const needs = await needsRaw(firstPage);
@@ -231,21 +248,36 @@ try {
   // 40% of a third's. A share given lot by lot, each rounded up, made a
   // model of mostly single pieces whole at "60%", and a lot two models share
   // counted for both (11-22 and the nightly 11-24 read "every part" for the
-  // 60% one). So the three are front-page models of 10 pieces or more whose
-  // lots no two share, and each is given its share of its pieces exactly:
-  // whole lots in turn, then part of one.
+  // 60% one). So the three are models of 10 pieces or more whose lots no two
+  // share, and each is given its share of its pieces exactly: whole lots in
+  // turn, then part of one. They were chosen from the gallery's real pages,
+  // which on 12-22 held two such models in four pages: Ada shares the three
+  // here, test models (only tests=1 lists them), each its own colour of
+  // bricks, kept as the gallery keeps any (model_needs), deleted with her.
   const PART = /^[a-z0-9][a-z0-9._-]{0,40}$/;
   const keyPart = (key) => key.slice(0, key.lastIndexOf("/"));
+  const picture = readFileSync(path.join(root, "web/share.png")).toString("base64");
+  const THREE = [["Whole", [[3001, 4, 8], [3003, 4, 4]]], ["Most", [[3001, 1, 10]]], ["Some", [[3001, 14, 6], [3004, 14, 6]]]];
   const bo3 = [];
-  for (const id of firstPage) {
-    const lots = needs.get(id) || new Map();
-    const pieces = [...lots.values()].reduce((sum, n) => sum + n, 0);
-    if (pieces < 10 || [...lots.keys()].some((key) => !PART.test(keyPart(key)))) continue;
-    if (bo3.some((other) => [...lots.keys()].some((key) => (needs.get(other) || new Map()).has(key)))) continue;
-    bo3.push(id);
-    if (bo3.length === 3) break;
+  for (const [word, bricks] of THREE) {
+    const name = `Owned parts ${word} ${rand}`;
+    const lines = [`0 ${name}`, `0 Name: ownedparts_${rand}.ldr`, "0 Author: Owned Parts Flow"];
+    let n = 0;
+    for (const [part, colour, count] of bricks) {
+      for (let k = 0; k < count; k += 1, n += 1) lines.push(`1 ${colour} ${(n % 10) * 80} ${-24 * Math.floor(n / 10)} 0 1 0 0 0 1 0 0 0 1 ${part}.dat`);
+    }
+    const shared = await api("/api/share", { method: "POST", token: who.ada.access_token,
+      body: { name, author: "Ada Owned", model: `${lines.join("\r\n")}\r\n`, image: picture, listed: true } });
+    if (shared.status === 201 && shared.body.id) bo3.push(shared.body.id);
+    else console.log(`  --    ${name}: ${shared.status} ${JSON.stringify(shared.body).slice(0, 160)}`);
+    await new Promise((done) => setTimeout(done, 300));
   }
-  check(`three front-page models for Bo, 10 pieces or more, no lot shared: ${bo3.join(", ")}`, bo3.length === 3);
+  for (const [id, lots] of await needsRaw(bo3)) needs.set(id, lots);
+  const pieced = bo3.map((id) => [...(needs.get(id) || new Map()).values()].reduce((sum, n) => sum + n, 0));
+  const keys = bo3.flatMap((id) => [...(needs.get(id) || new Map()).keys()]);
+  check(`three test models for Bo, shared by Ada: ${bo3.join(", ")}; ${pieced.join(", ")} pieces as kept, no lot shared`,
+    bo3.length === 3 && pieced.every((count) => count >= 10) && new Set(keys).size === keys.length
+      && keys.every((key) => PART.test(keyPart(key))));
   const loose = new Map();
   const giveOf = (id, share) => {
     const lots = [...(needs.get(id) || new Map())].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
@@ -292,10 +324,24 @@ try {
     check(`${name}: ${pages[name].length} cards, ${wrong} wrong against the raw rows; ${lines} lines as their numbers say, `
       + `${shown} of them with a line (half or more)`, pages[name].length === 24 && wrong === 0 && lines === pages[name].length);
   }
-  const boLine = new Map(findings.cards.filter((one) => one.who === "bo").map((one) => [one.id, one.line]));
+  // His three as his gallery lists them, asked with tests=1 and the run's
+  // word (only they carry it): each card's numbers as the raw rows say, and
+  // its line drawn from them, as on page 1.
+  const boLine = new Map();
+  const boOwn = await ownedRaw(who.bo.id);
+  const his = await api(`/api/share?op=list&page=1&mine=1&tests=1&q=${rand}`, { token: who.bo.access_token });
+  for (const card of his.body.models || []) {
+    if (!bo3.includes(card.id)) continue;
+    const raw = shareOf(needs.get(card.id) || new Map(), boOwn);
+    const said = card.owned || {};
+    const line = ownedLine({ have: raw.have, pieces: raw.pieces });
+    boLine.set(card.id, Number(said.pieces) === raw.pieces && Number(said.have) === raw.have && ownedLine(said) === line
+      ? line : `${ownedLine(said)} (raw ${raw.have}/${raw.pieces})`);
+  }
   const boLines = bo3.map((id) => boLine.get(id));
-  check(`Bo's first three: "${boLines[0]}", "${boLines[1]}", "${boLines[2]}" (every part, 60%, under half)`,
-    /every part/.test(boLines[0]) && /^You have (5|6)\d%$/.test(boLines[1]) && boLines[2] === "");
+  check(`Bo's three, his gallery searched for the run's word (${his.status}, ${(his.body.models || []).length} cards): `
+    + `"${boLines[0]}", "${boLines[1]}", "${boLines[2]}" (every part, 60%, under half)`,
+  /every part/.test(boLines[0]) && /^You have (5|6)\d%$/.test(boLines[1]) && boLines[2] === "");
   const signedOut = await api("/api/share?op=list&page=1");
   check("signed out: no card has a share", (signedOut.body.models || []).every((one) => !one.owned));
 
@@ -503,7 +549,7 @@ try {
   await tab.waitForTimeout(1500);
   let words = await toastSaid();
   check(`two tabs: this one's + after the other made it 6 says "${words.slice(-90)}", and shows ${await field.inputValue()}; the account ${await ownedNow()}`,
-    /another device: you own 6/.test(words) && (await field.inputValue()) === "6" && (await ownedNow()) === 6);
+    /another device: you have 6 now/.test(words) && (await field.inputValue()) === "6" && (await ownedNow()) === 6);
   // Taken out in the other tab while this page is open.
   await other.reload({ waitUntil: "load" });
   await until(other, () => document.querySelector(".keep-bar [data-keep-main]")?.getAttribute("aria-pressed") === "true", "the other tab, owned");
@@ -515,7 +561,7 @@ try {
   words = await toastSaid();
   const hidden = await tab.evaluate(() => document.querySelector("[data-keep-count]").hidden);
   check(`taken out in the other tab: + here says "${words.slice(-80)}", You own goes (${hidden}); the account ${await ownedNow()}`,
-    /you own none now/.test(words) && hidden && !(await ownedNow()));
+    /another device: you have none now/.test(words) && hidden && !(await ownedNow()));
   // Owned again, then signed out in the other tab while this page is
   // open: this one hears it (web/account.js) and is drawn again signed
   // out, the count gone, and Own asks to sign in; nothing is changed.
@@ -542,8 +588,12 @@ try {
   console.log(`  FAIL  ${String(trouble.stack || trouble).split("\n").slice(0, 3).join(" | ")}`);
 } finally {
   await browser.close().catch(() => {});
-  await client.end().catch(() => {});
-  for (const email of Object.values(emails)) await deleteAccount(email).catch(() => {});
+  await client?.end().catch(() => {});
+  // Their collections and Cy's list go with the accounts; said, so the
+  // checks' pool is seen to keep nothing of the run.
+  const left = await deleteAccounts(Object.values(emails)).catch((trouble) => [String(trouble)]);
+  if (who.ada) check(`the run's three accounts are gone, their collections, Ada's three models and Cy's list with them: ${left.join(", ") || "none left"}`,
+    !left.length);
 }
 writeFileSync(path.join(out, "ownedparts_flow.json"), `${JSON.stringify({ passed, failed, findings }, null, 1)}\n`);
 for (const error of errors) console.log(`  page: ${error}`);

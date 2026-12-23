@@ -9,41 +9,30 @@ again; an existing account joins and leaves; telling us about you needs no
 boxes ticked again; the month of Pro is as it was; the owner's list; the
 switch off; and everything as it was before the file is applied.
 
-Needs node's pg and Postgres (as tests/test_beta.py); without them the
-database's tests return. The SQL's shape and the pages' words run everywhere.
+Needs node's pg and Postgres, found by tools/pgwhere.mjs; without them the
+database's tests fail (skip only on a box set NO_POSTGRES=1). The SQL's shape
+and the pages' words run everywhere.
 """
 
 from __future__ import annotations
 
 import functools
-import glob
 import json
-import os
 import re
-import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tools"))
+from pgwhere import postgres_env  # noqa: E402
+
 SQL = (ROOT / "supabase/beta_join.sql").read_text()
 
 
-def _postgres() -> dict | None:
-    """node's pg and Postgres's own binaries, as tests/test_beta.py finds them."""
-    pg_module = os.environ.get("PG_MODULE") or "/tmp/pg/node_modules/pg/lib/index.js"
-    pg_bin = os.environ.get("PG_BIN") or next(iter(sorted(glob.glob(os.path.expanduser(
-        "~/Projects/admission.sh/node_modules/.pnpm/@embedded-postgres+linux-x64@*/node_modules/"
-        "@embedded-postgres/linux-x64/native/bin")))), "")
-    if shutil.which("node") is None or not Path(pg_module).exists() or not (Path(pg_bin) / "postgres").exists():
-        return None
-    return {**os.environ, "PG_MODULE": pg_module, "PG_BIN": pg_bin}
-
-
 @functools.cache
-def _run() -> dict | None:
-    env = _postgres()
-    if env is None:
-        return None
+def _run() -> dict:
+    env = postgres_env()
     done = subprocess.run(["node", "tests/fixtures/beta/join_check.mjs"], cwd=ROOT, env=env, capture_output=True,
                           text=True, timeout=180)
     assert done.returncode == 0, done.stderr[-3000:]
@@ -54,8 +43,6 @@ def _run() -> dict | None:
 
 def test_off_no_welcome_and_joining_refused():
     got = _run()
-    if got is None:
-        return
     assert got["off_get"] == {"status": 200, "json": {"beta": "off"}}
     assert got["off_join"]["status"] == 403 and got["off_join"]["json"]["beta"] == "off"
     # Refused before the database is asked anything.
@@ -69,8 +56,6 @@ def test_off_no_welcome_and_joining_refused():
 
 def test_signed_out_and_wrong_method():
     got = _run()
-    if got is None:
-        return
     assert got["signed_out"] == {"status": 200, "beta": "open", "spots": {"cap": 100, "left": 100}, "signed_in": False,
                                  "tester": None}
     assert got["join_signed_out"] == 401
@@ -79,8 +64,6 @@ def test_signed_out_and_wrong_method():
 
 def test_a_new_account_is_welcomed_and_joins_in_one_call():
     got = _run()
-    if got is None:
-        return
     assert got["new_account"] == {"tester": False, "early": [], "open": True, "welcome": True}
     assert got["new_status"]["welcome"] is True and got["new_status"]["tester"] is False
     assert got["new_status"]["month"] == ["application", "early", "pool", "test"]
@@ -99,8 +82,6 @@ def test_a_new_account_is_welcomed_and_joins_in_one_call():
 
 def test_not_now_is_never_asked_again():
     got = _run()
-    if got is None:
-        return
     assert got["not_now"]["status"] == 200 and got["not_now"]["tester"] is False
     assert got["not_now"]["state"] == "not_now" and got["not_now"]["welcome"] is False
     assert got["not_now_account"]["welcome"] is False and got["not_now_account"]["tester"] is False
@@ -109,8 +90,6 @@ def test_not_now_is_never_asked_again():
 
 def test_an_existing_account_joins_and_leaves():
     got = _run()
-    if got is None:
-        return
     # Made a month ago: no welcome.
     assert got["old_account"]["welcome"] is False
     assert got["old_join"]["tester"] is True
@@ -122,8 +101,6 @@ def test_an_existing_account_joins_and_leaves():
 
 def test_telling_us_about_you():
     got = _run()
-    if got is None:
-        return
     # A tester agreed to the terms and the emails when it joined.
     assert got["told"] == {"status": 200, "status_of": "new", "error": None}
     # Somebody who has not joined ticks them, and joins with it.
@@ -135,8 +112,6 @@ def test_telling_us_about_you():
 
 def test_the_month_is_as_it_was():
     got = _run()
-    if got is None:
-        return
     # Approved from the queue: the checks' pool's first spot, given in
     # Admission's test mode, once. Joining asked Admission nothing.
     assert got["month_approved"] == {"status": 200, "spot": 1, "comp": "granted"}
@@ -151,8 +126,6 @@ def test_the_month_is_as_it_was():
 
 def test_the_owners_list():
     got = _run()
-    if got is None:
-        return
     assert got["list_stranger"] == 404
     assert got["list"]["status"] == 200
     assert got["list"]["counts"] == {"testers": 2, "left": 2, "not_now": 1, "welcome": 0, "application": 1}
@@ -166,8 +139,6 @@ def test_the_owners_list():
 
 def test_before_the_file_is_applied_everything_is_as_it_was():
     got = _run()
-    if got is None:
-        return
     assert got["without_account"] == {"tester": False, "early": [], "open": True, "welcome": False}
     assert got["without_get"]["tester"] is False and got["without_get"]["welcome"] is False
     assert got["without_join"] == 503
@@ -178,8 +149,6 @@ def test_before_the_file_is_applied_everything_is_as_it_was():
 
 def test_the_database_keeps_it_to_itself():
     got = _run()
-    if got is None:
-        return
     assert got["exposure"] == [{"anon": False, "signed_in": False, "anon_join": False, "signed_in_member": False,
                                 "server_join": True, "row_security": True}]
     assert got["deleted_row"] == 0

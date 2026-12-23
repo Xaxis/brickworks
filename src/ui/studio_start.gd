@@ -2032,7 +2032,9 @@ func _drawing_of(path: String, partial: bool = false) -> Array:
 			shapes[first] = shape
 	var out: Dictionary = {}
 	var lock := Mutex.new()
-	var task: int = WorkerThreadPool.add_task(func() -> void:
+	# Through WorkerTasks, which waits for it if the app quits while it is
+	# drawn: left in the pool, its lambda outlived the scripts (sheetsibs).
+	var task: int = WorkerTasks.add(func() -> void:
 		var all: Dictionary = shapes.duplicate()
 		for id: String in files:
 			var shape: ModelThumbnail.Shape = ModelThumbnail.Shape.read(str(files[id]))
@@ -2050,7 +2052,7 @@ func _drawing_of(path: String, partial: bool = false) -> Array:
 		lock.unlock(), false, "studio start picture")
 	while not WorkerThreadPool.is_task_completed(task):
 		await get_tree().process_frame
-	WorkerThreadPool.wait_for_task_completion(task)
+	WorkerTasks.collect(task)
 	lock.lock()
 	var image: Image = out.get("image")
 	lock.unlock()

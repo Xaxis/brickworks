@@ -19,11 +19,10 @@
 //
 // Prints one JSON object, each finding by name.
 import { readFileSync, writeFileSync } from "node:fs";
-import { createRequire } from "node:module";
-import { startPostgres } from "../beta/pg.mjs";
+import { nodePg, startPostgres } from "../beta/pg.mjs";
 import { NEEDS } from "../console/needs2.mjs";
 
-createRequire(import.meta.url)(process.env.PG_MODULE || "/tmp/pg/node_modules/pg/lib/index.js").types.setTypeParser(1082, (v) => v);
+nodePg().types.setTypeParser(1082, (v) => v);
 const SQLS = ["supabase/analytics.sql", "supabase/analytics2.sql", "supabase/loop_funnel.sql"];
 const db = await startPostgres({ also: [...NEEDS, "supabase/console2.sql", "supabase/social.sql", ...SQLS] });
 const { LOOP } = await import("../../../api/_loop.js");

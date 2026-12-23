@@ -8,8 +8,9 @@ and a fallback) and the mock Reddit: no real key is ever spent, and a request
 to api.anthropic.com is counted, and fails. Every answer, streamed event,
 line logged and audit row is searched for the key. Every write made while
 Claude answers is listed. tests/fixtures/adminclaude/db_check.mjs applies
-admin_claude.sql twice in a Postgres of its own (skipped without one, as
-test_social.py's). tests/fixtures/adminclaude/live_check.mjs drives the
+admin_claude.sql twice in a Postgres of its own, found by tools/pgwhere.mjs
+(without one it fails; it skips only on a box set NO_POSTGRES=1).
+tests/fixtures/adminclaude/live_check.mjs drives the
 LIVE pool the same way, with a made-up key and a scripted api.anthropic.com
 (the review's attacks, acreview 2026-11-18): the cap, the price of a
 fallback, a long loop's answer, an overload, the host the key works on.
@@ -18,15 +19,16 @@ fallback, a long loop's answer, an overload, the host the key works on.
 from __future__ import annotations
 
 import functools
-import glob
 import json
-import os
 import re
-import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tools"))
+from pgwhere import postgres_env  # noqa: E402
+
 SQL = (ROOT / "supabase/admin_claude.sql").read_text()
 CLAUDE = (ROOT / "api/_claude.js").read_text()
 CLIENT = (ROOT / "api/_claude_api.js").read_text()
@@ -54,15 +56,9 @@ def _live() -> dict:
 
 
 @functools.cache
-def _db() -> dict | None:
-    pg_module = os.environ.get("PG_MODULE") or "/tmp/pg/node_modules/pg/lib/index.js"
-    pg_bin = os.environ.get("PG_BIN") or next(iter(sorted(glob.glob(os.path.expanduser(
-        "~/Projects/admission.sh/node_modules/.pnpm/@embedded-postgres+linux-x64@*/node_modules/"
-        "@embedded-postgres/linux-x64/native/bin")))), "")
-    if shutil.which("node") is None or not Path(pg_module).exists() or not (Path(pg_bin) / "postgres").exists():
-        return None
+def _db() -> dict:
     done = subprocess.run(["node", "tests/fixtures/adminclaude/db_check.mjs"], cwd=ROOT, capture_output=True, text=True, timeout=240,
-                          stdin=subprocess.DEVNULL, env={**os.environ, "PG_MODULE": pg_module, "PG_BIN": pg_bin})
+                          stdin=subprocess.DEVNULL, env=postgres_env())
     assert done.returncode == 0, done.stderr[-3000:]
     got = json.loads(done.stdout.strip().splitlines()[-1])
     assert "error" not in got, got.get("error")
@@ -414,8 +410,6 @@ def test_sql_is_additive_only() -> None:
 
 def test_the_database_keeps_the_key_sealed_and_the_cap() -> None:
     got = _db()
-    if got is None:
-        return
     assert got["tables"] == ["admin_claude_drafts:true", "admin_claude_holds:true", "admin_claude_settings:true"]
     assert got["policies"] == 0
     for reach in got["reach"].values():

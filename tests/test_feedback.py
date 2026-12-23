@@ -8,53 +8,41 @@ sent signed in and signed out, its files stored and fetched, the refusals,
 the rate, the owner's inbox, triage and answers, a tester's mark, the early
 features and the hub, an account's deletion and the daily sweep.
 
-Both need node's pg (PG_MODULE, or /tmp/pg) and Postgres's initdb and
-postgres (PG_BIN, or Admission's embedded copy); without them those tests
-return, as test_beta.py's do. What needs neither (the SQL's shape, the pages,
-the words) runs everywhere.
+Both need node's pg and Postgres, found by tools/pgwhere.mjs; without them
+those tests fail (skip only on a box set NO_POSTGRES=1). What needs neither
+(the SQL's shape, the pages, the words) runs everywhere.
 """
 
 from __future__ import annotations
 
 import functools
-import glob
 import json
-import os
 import re
-import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tools"))
+from pgwhere import postgres_env  # noqa: E402
+
 SQL = (ROOT / "supabase/feedback.sql").read_text()
 
 
-def _postgres() -> dict | None:
-    pg_module = os.environ.get("PG_MODULE") or "/tmp/pg/node_modules/pg/lib/index.js"
-    pg_bin = os.environ.get("PG_BIN") or next(iter(sorted(glob.glob(os.path.expanduser(
-        "~/Projects/admission.sh/node_modules/.pnpm/@embedded-postgres+linux-x64@*/node_modules/"
-        "@embedded-postgres/linux-x64/native/bin")))), "")
-    if shutil.which("node") is None or not Path(pg_module).exists() or not (Path(pg_bin) / "postgres").exists():
-        return None
-    return {**os.environ, "PG_MODULE": pg_module, "PG_BIN": pg_bin}
-
-
 @functools.cache
-def _run(script: str) -> dict | None:
-    env = _postgres()
-    if env is None:
-        return None
+def _run(script: str) -> dict:
+    env = postgres_env()
     done = subprocess.run(["node", f"tests/fixtures/feedback/{script}"], cwd=ROOT, env=env, capture_output=True,
                           text=True, timeout=180)
     assert done.returncode == 0, done.stderr[-3000:]
     return json.loads(done.stdout.strip().splitlines()[-1])
 
 
-def db() -> dict | None:
+def db() -> dict:
     return _run("db_check.mjs")
 
 
-def api() -> dict | None:
+def api() -> dict:
     return _run("api_check.mjs")
 
 
@@ -63,8 +51,6 @@ def api() -> dict | None:
 
 def test_a_report_keeps_the_account_never_its_address() -> None:
     got = db()
-    if got is None:
-        return
     assert got["from_account"] == {"id": 1, "beta": False, "test": False}
     assert got["kept_row"] == [{"has_account": True, "email": None, "kind": "bug",
                                 "words": "The hinge turns the wrong way", "source": "site", "page": "/gallery",
@@ -80,8 +66,6 @@ def test_a_report_keeps_the_account_never_its_address() -> None:
 
 def test_a_testers_report_is_marked_beta_and_the_checks_apart() -> None:
     got = db()
-    if got is None:
-        return
     assert got["before_approval"] is False and got["tester"] is True and got["tester_nobody"] is False
     assert got["from_tester"]["beta"] is True and got["from_check"]["test"] is True
     assert got["inbox_tests"]["counts"]["all"] == 1
@@ -91,8 +75,6 @@ def test_a_testers_report_is_marked_beta_and_the_checks_apart() -> None:
 
 def test_the_owner_triages_notes_and_answers() -> None:
     got = db()
-    if got is None:
-        return
     assert got["triage"]["status"] == "planned" and got["triage"]["note"] == "Next week"
     assert got["triage_keeps_note"]["note"] == "Next week" and got["triage_keeps_note"]["status"] == "planned"
     assert got["triage_clears_note"]["note"] is None
@@ -105,8 +87,6 @@ def test_the_owner_triages_notes_and_answers() -> None:
 
 def test_a_sender_sees_their_own_without_the_note() -> None:
     got = db()
-    if got is None:
-        return
     mine = got["mine_tester"]
     assert mine["beta"] is True
     [report] = mine["reports"]
@@ -119,8 +99,6 @@ def test_a_sender_sees_their_own_without_the_note() -> None:
 
 def test_the_inbox_filters_and_counts() -> None:
     got = db()
-    if got is None:
-        return
     assert got["inbox_all"]["counts"] == {"all": 3, "new": 1, "seen": 1, "planned": 1, "fixed": 0, "wont_fix": 0,
                                           "beta": 1}
     assert [r["kind"] for r in got["inbox_ideas"]["reports"]] == ["idea"]
@@ -132,8 +110,6 @@ def test_the_inbox_filters_and_counts() -> None:
 
 def test_the_rate_is_counted_by_account_place_and_inbox() -> None:
     got = db()
-    if got is None:
-        return
     assert got["account_rate"] == ["id,beta,test"] * 10 + ["refused"]
     assert got["place_rate"] == ["id,beta,test"] * 5 + ["refused"]
     # dee@googlemail.com and d.ee+x@gmail.com are one inbox.
@@ -143,8 +119,6 @@ def test_the_rate_is_counted_by_account_place_and_inbox() -> None:
 
 def test_an_account_and_the_sweep_take_reports_and_name_their_files() -> None:
     got = db()
-    if got is None:
-        return
     assert got["files_of"] == [f"{6}/picture.jpg", f"{6}/model.mpd"]
     assert got["deleted"] == 0
     assert got["sweep"] == {"erased": 3, "files": ["1/picture.png"]}
@@ -153,8 +127,6 @@ def test_an_account_and_the_sweep_take_reports_and_name_their_files() -> None:
 
 def test_only_the_server_and_only_through_the_functions() -> None:
     got = db()
-    if got is None:
-        return
     for role in ("anon", "authenticated"):
         assert all(said.startswith("refused: permission denied") for said in got["grants"][role].values()), role
     server = got["grants"]["service_role"]
@@ -193,8 +165,6 @@ def test_the_sql_only_adds() -> None:
 
 def test_a_report_signed_in_with_its_picture_and_model() -> None:
     got = api()
-    if got is None:
-        return
     assert got["sent"]["status"] == 200
     assert got["sent"]["json"]["attached"] == {"picture": True, "model": True}
     assert "settings page" in got["sent"]["json"]["said"]
@@ -212,8 +182,6 @@ def test_a_report_signed_in_with_its_picture_and_model() -> None:
 
 def test_signed_out_an_address_is_asked_and_the_place_is_limited() -> None:
     got = api()
-    if got is None:
-        return
     assert got["signed_out_no_email"] == {"status": 422, "json": {"error": "Give an email address, so we can answer you."}}
     assert got["signed_out"]["status"] == 200 and "by email" in got["signed_out"]["json"]["said"]
     assert got["signed_out_bad_email"] == {"error": "That email address does not look right."}
@@ -223,8 +191,6 @@ def test_signed_out_an_address_is_asked_and_the_place_is_limited() -> None:
 
 def test_what_is_refused_is_said() -> None:
     got = api()
-    if got is None:
-        return
     refused = got["refused"]
     assert all(status == 422 and words for status, words in refused.values()), refused
     assert refused["picture_big"][1].startswith("The picture is at most 1.5 MB")
@@ -237,8 +203,6 @@ def test_what_is_refused_is_said() -> None:
 
 def test_a_tester_is_marked_and_sees_the_early_features_and_the_hub() -> None:
     got = api()
-    if got is None:
-        return
     assert got["account_before"] == {"tester": False, "early": [], "open": False}
     assert got["hub_before"]["status"] == 403
     assert got["account_tester"] == {"tester": True, "early": ["beta_hub"], "open": False}
@@ -251,8 +215,6 @@ def test_a_tester_is_marked_and_sees_the_early_features_and_the_hub() -> None:
 
 def test_the_inbox_is_the_owners_alone() -> None:
     got = api()
-    if got is None:
-        return
     assert got["inbox_stranger"]["status"] == 404
     inbox = got["inbox"]["json"]
     assert got["inbox"]["status"] == 200 and inbox["counts"]["all"] == 8
@@ -269,8 +231,6 @@ def test_the_inbox_is_the_owners_alone() -> None:
 
 def test_triage_and_answers() -> None:
     got = api()
-    if got is None:
-        return
     report = got["triaged"]["json"]["report"]
     assert report["status"] == "planned" and report["note"] == "For 0.11"
     assert got["triage_bad"] == 422 and got["triage_none"] == 404 and got["triage_stranger"] == 404
@@ -292,8 +252,6 @@ def test_triage_and_answers() -> None:
 
 def test_deleting_the_account_and_the_daily_run_take_the_files() -> None:
     got = api()
-    if got is None:
-        return
     assert got["deleted"]["json"]["feedback"] == 2
     # Ada's picture and model went; the visitor's picture stays.
     assert got["files_after_delete"] == [3, 1, ["2/picture.jpg"]]
@@ -302,8 +260,6 @@ def test_deleting_the_account_and_the_daily_run_take_the_files() -> None:
 
 def test_before_the_sql_words_never_a_crash() -> None:
     got = api()
-    if got is None:
-        return
     assert got["no_sql_send"] == {"status": 503, "json": {"error": "Feedback is not open here yet. Try again soon."}}
     assert got["no_sql_inbox"]["status"] == 503
     assert got["no_sql_account"] == {"tester": False, "early": [], "open": False}

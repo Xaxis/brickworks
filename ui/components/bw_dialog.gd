@@ -167,13 +167,27 @@ var _scroll: ScrollContainer = null
 @onready var _buttons: Container = %Buttons
 
 
+## [param host]'s window's room in the units of a dialog or sheet made now:
+## its points, where the app draws the floating surfaces larger
+## (BwTheme.surface_scale). What is put in one is sized in these, never in
+## the window's own units: a phone's browser has 735 of those across 390
+## points, and content sized in them stood 1.9 times too wide (stepsheet).
+static func room_of(host: Node) -> Vector2:
+	return host.get_viewport().get_visible_rect().size / BwTheme.surface_scale_now()
+
+
+## Whether a dialog made now for [param host]'s window is a phone's sheet
+## ([method create]): what lays itself out for a sheet asks this, not
+## BwTheme.narrow of the window's units, which read a 390 phone as wide.
+static func sheet_for(host: Node) -> bool:
+	return BwTheme.narrow(room_of(host).x)
+
+
 ## A dialog for [param host]'s window, or a sheet where that window is a
 ## phone's. Not yet shown: set it up, then [method ask].
 static func create(host: Node, title_words: String, message_words: String = "",
 		primary_words: String = "OK", secondary_words: String = "") -> BwDialog:
-	var narrow: bool = BwTheme.narrow(host.get_viewport().get_visible_rect().size.x
-		/ BwTheme.surface_scale_now())
-	var made: BwDialog = scene(SHEET_PATH if narrow else SCENE_PATH).instantiate() as BwDialog
+	var made: BwDialog = scene(SHEET_PATH if sheet_for(host) else SCENE_PATH).instantiate() as BwDialog
 	made._host = host
 	made.title = title_words
 	made.message = message_words
@@ -212,7 +226,11 @@ static func panel(host: Node, title_words: String, content: Control, wide: float
 	# scrolls_whole) scrolls in the body's under a finger too, its foot
 	# pinned under it: held in a sheet as it was, it stood taller than a
 	# phone, its title above the screen and Brickify below it (searchpages).
-	var whole: bool = content.has_method(&"scrolls_whole") and bool(content.call(&"scrolls_whole"))
+	# Said by its method, or by its meta where it is a plain container (Page
+	# setup's tabs, a section's report: taller than a phone on its side at
+	# 150%, their titles above the window; sheetsibs).
+	var whole: bool = content.has_method(&"scrolls_whole") and bool(content.call(&"scrolls_whole")) \
+		or bool(content.get_meta(&"scrolls_whole", false))
 	if (made is BwSheet or BwTheme.touch or BwTheme.surface_touch) and not whole:
 		made.body().add_child(content)
 		host.get_viewport().add_child(made)
@@ -538,6 +556,18 @@ func close(answer: Result) -> void:
 	if is_instance_valid(_focus_before) and _focus_before.is_inside_tree() and _focus_before.is_visible_in_tree():
 		_focus_before.grab_focus(true)
 	_animate(false)
+
+
+## Drawn at the surfaces' scale as it enters the window, before what it
+## holds enters with it ([method refit] sizes the rest at _ready): what a
+## row measures as it comes in (LaidOut.offered, LaidOut.hold_a_word) is
+## then the window in this layer's units. Read at the layer's first scale
+## of 1, the timeline's More, opened again at 150% after 100%, kept a German
+## button 252 units wide in a phone's sheet of 228, and the sheet stood past
+## both of the window's sides (stepsheet).
+func _enter_tree() -> void:
+	var k: float = BwTheme.surface_scale_now()
+	scale = Vector2(k, k)
 
 
 func _ready() -> void:

@@ -12,13 +12,14 @@
 // This week); tests/test_weekly.py holds the same with fixtures.
 //
 //   set -a; . ./.env; set +a
-//   PG_MODULE=/tmp/pg/node_modules/pg/lib/index.js node tools/weekly_live_check.mjs [--pool=tests] [--out=FILE]
+//   node tools/weekly_live_check.mjs [--pool=tests] [--out=FILE]     (node's pg where tools/pgwhere.mjs finds it)
 //
 // --pool=tests asks the checks' own pool instead, which is all test content:
 // the same check then fails, showing it can. Prints one JSON line
 // {pool, builds, threads, challenge, test_content: [...]}; exits 1 when
 // test_content is not empty, 2 when it could not ask.
 import { writeFileSync } from "node:fs";
+import { importPg } from "./pgwhere.mjs";
 
 const args = Object.fromEntries(process.argv.slice(2).map((a) => {
   const [k, ...rest] = a.replace(/^--/, "").split("=");
@@ -43,7 +44,8 @@ try {
   const { weekBuilds, threadsOf, challengeOf } = await import("../api/_weekly.js");
   const now = Date.now();
   const [{ week }, threads, challenge] = await Promise.all([weekBuilds(tests, now), threadsOf(tests), challengeOf(tests, now)]);
-  const pg = (await import(process.env.PG_MODULE || "/tmp/pg/node_modules/pg/lib/index.js")).default;
+  const pg = await importPg("weekly_live_check");
+  if (!pg) process.exit(2);
   client = new pg.Client({ host: process.env.SUPABASE_POOLER || "aws-0-us-east-1.pooler.supabase.com", port: 5432,
     user: `postgres.${process.env.SUPABASE_PROJECT_REF}`, password: process.env.SUPABASE_DB_PASSWORD, database: "postgres",
     ssl: { rejectUnauthorized: false } });

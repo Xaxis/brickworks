@@ -48,7 +48,41 @@ func _lay_out() -> void:
 	if _frame != null:
 		_frame.offset_left = 0.0
 		_frame.offset_right = 0.0
+	_answers_in_a_row(room_size().y < SHORT and _answers_wide() <= body_across())
 	_fit_height(room_size())
+
+
+## The answers' width side by side: each as wide as its words, and the gaps.
+func _answers_wide() -> float:
+	if _buttons == null:
+		return INF
+	var wide: float = 0.0
+	var shown: int = 0
+	for button: Button in [_primary, _secondary, _extra]:
+		if button.visible:
+			wide += button.get_combined_minimum_size().x
+			shown += 1
+	return wide + float(_buttons.get_theme_constant("separation")) * maxf(shown - 1, 0)
+
+
+## A sheet in a window shorter than this, in its points (a phone on its side
+## at Interface size 150%: 260), has its answers side by side where they fit
+## across it (375 x 667 at 150% is 218 points across: stacked there).
+const SHORT := 500.0
+
+
+## Its answers side by side ([param row]) or stacked under the thumb. Stacked
+## in 260 points of height, Missing and moved parts' two answers and its title
+## left its list no room, and the sheet stood past the window's top (sheetsibs).
+func _answers_in_a_row(row: bool) -> void:
+	var box := _buttons as BoxContainer
+	if box == null or box.vertical != row:
+		return
+	# A BoxContainer in the scene (a VBoxContainer's orientation is fixed).
+	box.vertical = not row
+	box.theme_type_variation = &"ButtonRow" if row else &"ButtonStack"
+	for button: Button in [_primary, _secondary, _extra]:
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
 
 ## How wide what it holds may be, in its own units: the window's width, less

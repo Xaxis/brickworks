@@ -3235,7 +3235,10 @@ func _show_about() -> void:
 		return
 	_about = BwDialog.create(self, tr("About Brickworks"), "", "")
 	_about.width = ABOUT_WIDE
-	_about.body().add_child(_about_page(not BwTheme.narrow(get_viewport().get_visible_rect().size.x)))
+	# The mark beside the words but in a phone's sheet, asked in its points:
+	# in the window's units (735 across a 390-point phone's browser) a phone
+	# read as wide and its 72-point mark took the words' room (sheetsibs).
+	_about.body().add_child(_about_page(not BwDialog.sheet_for(self)))
 	_about_text.text = ("Brickworks %s\n\nA complete CAD for LEGO® models, built by hand"
 		+ (" or with the assistant" if assistant_shown else "")
 		+ ", on the web or on your own computer.\n\n%s") % [
@@ -3297,7 +3300,7 @@ func _about_room() -> float:
 	# In the surfaces' own units (a dialog is drawn at BwTheme.surface_scale):
 	# in the window's, a phone's sheet at 1.85 units a unit ran past the foot,
 	# About's × out of reach (app_menu_flow at 390, launchfix).
-	return get_viewport().get_visible_rect().size.y / maxf(BwTheme.surface_scale, 0.01) * 0.6
+	return BwDialog.room_of(self).y * 0.6
 
 
 ## On a desktop, About only as tall as what it says once that is laid out

@@ -2011,6 +2011,10 @@ def test_a_battery_runs_three_live_checks_at_once_and_one_that_reads_every_accou
              "comments": "comments_flow", "tested": "tested_flow", "challenges": "challenges_flow"}
     for flow in flows.values():
         y.put(f"tools/web/{flow}.mjs", "await deleteAccount(session)\n")
+    # A flow that deletes its run's accounts together (session.mjs
+    # deleteAccounts, reds9) writes the live database as much as one that
+    # deletes them one by one: it takes the lock too.
+    y.put("tools/web/challenges_flow.mjs", "const left = await deleteAccounts(Object.values(emails));\n")
     (y.r / ".env").write_text("VERCEL_BYPASS=bypass\n")
     node = tmp_path / "bin" / "node"
     # Each holds until three have begun, then a moment more: 1.5 s each took

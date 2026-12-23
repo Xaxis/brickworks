@@ -10,20 +10,16 @@ banner's dismissal holds per person, only those who chose news are mailed
 (by a stand-in Resend), and the unsubscribe link stops them. Every op is
 closed to anybody but the owner.
 
-The Postgres checks need node's pg (PG_MODULE, or /tmp/pg) and Postgres's
-initdb and postgres (PG_BIN, or Admission's embedded copy); without them
-those tests return, as test_console3.py's do. What needs neither runs
-everywhere.
+The Postgres checks need node's pg and Postgres, found by tools/pgwhere.mjs;
+without them they fail (skip only on a box set NO_POSTGRES=1). What needs
+neither runs everywhere.
 """
 
 from __future__ import annotations
 
 import functools
-import glob
 import json
-import os
 import re
-import shutil
 import subprocess
 from pathlib import Path
 import sys
@@ -31,6 +27,7 @@ import sys
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 from loadbound import within  # noqa: E402
+from pgwhere import postgres_env  # noqa: E402
 SQL = (ROOT / "supabase/announce.sql").read_text()
 API = (ROOT / "api/_announce.js").read_text()
 ADMIN = (ROOT / "api/admin.js").read_text()
@@ -40,21 +37,9 @@ OPS = ["announce", "announce_preview", "announce_keep", "announce_send", "announ
        "announce_drop", "announce_limit", "announce_mail_most", "announce_mail_address"]
 
 
-def _postgres() -> dict | None:
-    pg_module = os.environ.get("PG_MODULE") or "/tmp/pg/node_modules/pg/lib/index.js"
-    pg_bin = os.environ.get("PG_BIN") or next(iter(sorted(glob.glob(os.path.expanduser(
-        "~/Projects/admission.sh/node_modules/.pnpm/@embedded-postgres+linux-x64@*/node_modules/"
-        "@embedded-postgres/linux-x64/native/bin")))), "")
-    if shutil.which("node") is None or not Path(pg_module).exists() or not (Path(pg_bin) / "postgres").exists():
-        return None
-    return {**os.environ, "PG_MODULE": pg_module, "PG_BIN": pg_bin}
-
-
 @functools.cache
-def _checked() -> dict | None:
-    env = _postgres()
-    if env is None:
-        return None
+def _checked() -> dict:
+    env = postgres_env()
     done = subprocess.run(["node", "tests/fixtures/announce/api_check.mjs"], cwd=ROOT, env=env, capture_output=True, text=True,
                           timeout=300, stdin=subprocess.DEVNULL)
     assert done.returncode == 0, done.stderr[-3000:]
@@ -186,8 +171,6 @@ def test_settings_offers_news_off_by_default() -> None:
 
 def test_gate() -> None:
     got = _checked()
-    if got is None:
-        return
     assert got["gate"] == {op: [401, 404] for op in OPS}
     assert got["gate_kept"] == {"audit": 0, "announcements": 0}
     assert got["people_gate"] == {"news": 401, "notice_hide": 401, "notice_hidden": 401, "cron": 401}
@@ -195,8 +178,6 @@ def test_gate() -> None:
 
 def test_each_audience_counts_and_reaches_exactly_its_people() -> None:
     got = _checked()
-    if got is None:
-        return
     for name, one in got["audiences"].items():
         assert one["count"] == one["want"] == one["reach"], (name, one)
         assert one["exactly"] and one["listed_exactly"], (name, one)
@@ -208,8 +189,6 @@ def test_each_audience_counts_and_reaches_exactly_its_people() -> None:
 
 def test_two_presses_make_one_send_and_stale_words_are_refused() -> None:
     got = _checked()
-    if got is None:
-        return
     assert got["double"]["statuses"] == [200, 409] and got["double"]["later"] == 409
     assert got["double"]["reach"] == 3 and got["double"]["sends_audited"] == 1
     assert got["stale"]["hash"] == 409 and got["stale"]["version"] == 409 and got["stale"]["still"] == "draft"
@@ -217,8 +196,6 @@ def test_two_presses_make_one_send_and_stale_words_are_refused() -> None:
 
 def test_an_edit_after_scheduling_unschedules_it() -> None:
     got = _checked()
-    if got is None:
-        return
     s = got["schedule"]
     assert s["scheduled"] == "scheduled" and s["edited"] == "unscheduled"
     assert s["after_edit"] == {"status": "draft", "send_at": None, "pressed": None}
@@ -230,8 +207,6 @@ def test_an_edit_after_scheduling_unschedules_it() -> None:
 
 def test_reads_clicks_edits_and_a_withdrawal() -> None:
     got = _checked()
-    if got is None:
-        return
     r = got["reads"]
     assert r["statuses"] == [200, 200, 200, 200] and r["stranger"][0] == 404 and r["wrong"] == 400
     # clicked: false is no click; two clicks by one person are one.
@@ -245,8 +220,6 @@ def test_reads_clicks_edits_and_a_withdrawal() -> None:
 
 def test_the_days_most_and_the_words() -> None:
     got = _checked()
-    if got is None:
-        return
     assert got["limit"]["first"] == 200 and got["limit"]["second"] == 409 and got["limit"]["still_draft"] == "draft"
     assert got["limit"]["said"].startswith("Today's most is ")
     # Each preview's checks count against their own most and list their own:
@@ -265,8 +238,6 @@ def test_the_days_most_and_the_words() -> None:
 
 def test_only_those_who_chose_news_are_mailed_and_unsubscribe_works() -> None:
     got = _checked()
-    if got is None:
-        return
     # No postal address set under Settings: the news send is refused in words, nothing mailed, still a draft (mailer1).
     n = got["no_address"]
     assert n["status"] == 409 and "postal address" in n["said"] and n["batches"] == 0 and n["still"] == "draft", n
@@ -288,8 +259,6 @@ def test_only_those_who_chose_news_are_mailed_and_unsubscribe_works() -> None:
 
 def test_the_banner_ends_and_its_dismissal_holds() -> None:
     got = _checked()
-    if got is None:
-        return
     b = got["banner"]
     assert b["set"] == [200, True] and b["shown_ends"] is True
     assert b["hide"] == [200, 200] and b["no_such"] == 404 and b["wrong_id"] == 400
@@ -301,8 +270,6 @@ def test_the_banner_ends_and_its_dismissal_holds() -> None:
 
 def test_every_act_is_audited() -> None:
     got = _checked()
-    if got is None:
-        return
     for op in ("announce_keep", "announce_send", "announce_unschedule", "announce_edit", "announce_withdraw", "announce_drop", "announce_limit",
                "announce_mail_most", "announce_mail_address"):
         assert got["audit"].get(op, 0) > 0, op
@@ -417,8 +384,6 @@ def test_the_console_shows_the_news_mails_most_and_its_stop() -> None:
 
 def test_fix_feed_count_carries_the_hidden_notices() -> None:
     got = _checked()
-    if got is None:
-        return
     m = got["fix"]["m1"]
     assert m["before"] == [] and m["after"] == [m["id"]] and m["other"] == [] and m["elsewhere"] == [] and m["cleared"] == []
     assert "notice_hidden" not in m["signed_out"]
@@ -426,8 +391,6 @@ def test_fix_feed_count_carries_the_hidden_notices() -> None:
 
 def test_fix_reach_is_rows_and_the_list_reads_counts() -> None:
     got = _checked()
-    if got is None:
-        return
     m = got["fix"]["m2"]
     assert m["reach"] == m["to_rows"] == m["row_reach"] == 3 and m["recipients"] == []
     assert m["listed"] == {"read": 1, "clicked": 1, "seen": None, "recipients": None}
@@ -437,8 +400,6 @@ def test_fix_reach_is_rows_and_the_list_reads_counts() -> None:
 
 def test_fix_news_mails_most_quota_stop_and_pace() -> None:
     got = _checked()
-    if got is None:
-        return
     m = got["fix"]["m3"]
     assert m["default_most"] == 200 and m["refused"] == [400, 400, 400] and m["set"] == 200
     # At the day's most: one of three mailed, none by the next round, the count at the most.
@@ -457,8 +418,6 @@ def test_fix_news_mails_most_quota_stop_and_pace() -> None:
 
 def test_fix_overlapping_crons_previews_barred_secret_and_address() -> None:
     got = _checked()
-    if got is None:
-        return
     f = got["fix"]
     assert f["l1"]["sent"] == [0, 1] and f["l1"]["runs"] == [0, 0] and f["l1"]["held_audits"] == 0 and f["l1"]["failed_runs"] == 0
     assert f["l1"]["late"] == {"held": 0, "sent": 0} and f["l1"]["late_audits"] == 0 and f["l1"]["still"] == "sent"

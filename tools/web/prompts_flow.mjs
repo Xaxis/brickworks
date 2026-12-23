@@ -39,7 +39,7 @@
 //
 // Pictures in --out.
 import { launch } from "./browser.mjs";
-import { deleteAccount, mintSession } from "./session.mjs";
+import { deleteAccount, deleteTestChallenges, mintSession } from "./session.mjs";
 import { mkdirSync, readFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
 import path from "node:path";
@@ -409,6 +409,13 @@ try {
     if (id && who[owner]) await api(`/api/share?op=unpublish&id=${id}`, { method: "POST", token: who[owner].access_token }).catch(() => {});
   }
   await browser.close();
+  // The run's test prompts go too, with their entries and notices
+  // (supabase/challenge_test_delete.sql); the house's template and stack
+  // models stay, as they did.
+  const mine = [ids.first, ids.second].filter(Boolean);
+  const stay = await deleteTestChallenges(mine);
+  if (stay.unapplied) console.log(`  --    supabase/challenge_test_delete.sql is not applied: the run's test prompts stay (${mine.join(", ")})`);
+  else check(`the run's ${mine.length} test prompts are gone: ${stay.join(", ") || "none left"}`, !stay.length);
   for (const email of Object.values(emails)) await deleteAccount(email).catch(() => {});
 }
 for (const error of errors) console.log(`  page: ${error}`);

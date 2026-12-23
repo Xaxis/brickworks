@@ -253,7 +253,7 @@
       "kind": "cli",
       "label": "web build and deploy",
       "entry": "tools/deploy.sh",
-      "reach": "tools/deploy.sh --prod   (says the deployment's file count, refused past 15,000; with build/web-nothreads beside the build (tools/export.sh web makes both, its packs held to the threaded export's byte for byte), that engine alone at /e/<hash>/ beside the threaded one, the packs never twice: tools/web/place_build.py STATIC SHA NOTHREADS refuses one whose packs or page differ; python3 tools/minitest.py tests/test_place_build.py tests/test_deploy_checks.py tests/test_storage_stamp.py tests/test_brotli_cache.py; --no-fit skips the fit check alone, DEPLOY_TIMES=1 says each step's seconds)",
+      "reach": "tools/deploy.sh --prod   (says the deployment's file count, refused past 15,000; with build/web-nothreads beside the build (tools/export.sh web makes both, its packs held to the threaded export's byte for byte), that engine alone at /e/<hash>/ beside the threaded one, the packs never twice: tools/web/place_build.py STATIC SHA NOTHREADS refuses one whose packs or page differ; with the last KEEP_BUILDS (4) live builds carried beside its own for the tabs still running them, outside --unit (tools/web/keep_builds.py: \"earlier builds kept for the tabs still running them: SHA ...\", the root version.json naming them as kept, ~/.cache/brickworks/builds); python3 tools/minitest.py tests/test_place_build.py tests/test_deploy_checks.py tests/test_storage_stamp.py tests/test_brotli_cache.py tests/test_keep_builds.py; --no-fit skips the fit check alone, DEPLOY_TIMES=1 says each step's seconds)",
       "area": "web"
     },
     {
@@ -1899,6 +1899,13 @@
       "label": "reload browser flow",
       "entry": "tools/web/reload_flow.mjs",
       "reach": "BW_BYPASS=$VERCEL_BYPASS node tools/web/reload_flow.mjs --url=<deployment>/app --out=shots/reload   (with .env sourced; --next-deploy waits for a real second deploy at that address)",
+      "area": "web"
+    },
+    {
+      "kind": "cli",
+      "label": "oldtabs browser flow",
+      "entry": "tools/web/oldtabs_flow.mjs",
+      "reach": "heavy node tools/web/oldtabs_flow.mjs --export=build/web --port=PORT --out=DIR   (after heavy tools/export.sh web; local only: releases twice on disk under an open tab, its build kept by keep_builds.py then removed: every late file comes, then the question with Reload, and the page back on the new build with the same model)",
       "area": "web"
     },
     {
@@ -8415,7 +8422,7 @@
       "kind": "cli",
       "label": "timelinemore probe",
       "entry": "src/dev/timelinemore_probe.gd",
-      "reach": "tools/probe.sh timelinemore_probe --pictures=DIR; tools/probe.sh timelinemore_phone_probe --pictures=DIR   (the timeline's More and Find a step by real clicks in the studio's frame, 1280 x 800, and by taps on a phone, 390 x 844: House with Car, the pointer over every control of the timeline and the frame over it; Find a step's field, a part typed, a listed step clicked; the follower's Edit steps; More's sheet and Find… in it; Timeline at the foot lit as the timeline is, after its press, Done and B; the rail's More)",
+      "reach": "tools/probe.sh timelinemore_probe --pictures=DIR; tools/probe.sh timelinemore_phone_probe --pictures=DIR   (the timeline's More and Find a step by real clicks in the studio's frame, 1280 x 800, and by taps on a phone, 390 x 844: House with Car, the pointer over every control of the timeline and the frame over it; Find a step's field, a part typed, a listed step clicked; the follower's Edit steps (the step editor, the find put away, its Done back to the follower's line) and, where the steps cannot be changed, its More (the author's rows, Find a step among them); More's sheet and Find… in it; Timeline at the foot lit as the timeline is, after its press, Done and B; --light for the light theme)",
       "area": "building"
     },
     {

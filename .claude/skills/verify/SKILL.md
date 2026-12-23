@@ -62,6 +62,15 @@ Known, and not a regression:
   to run them one after another in one process). Real pytest is in uv's cache: `uvx --offline --with numpy --with
   scipy pytest tests/ -q` (916 passed, 1 skipped, 108 s on 2026-10-23); a test
   must pass under both.
+- **The Postgres tests need node's pg and a Postgres** (14 files: announce,
+  mail_desk, beta, console, insights...). `tools/pgwhere.mjs` finds both for them,
+  the flows, `preview_checks.sh` and the SQL tools: pg at PG_MODULE, else
+  `~/.local/share/brickworks/pg` (`npm install --prefix ~/.local/share/brickworks/pg
+  pg@8`), else /tmp/pg; Postgres at PG_BIN, else Admission's embedded copy.
+  `node tools/pgwhere.mjs --env` says what it found. Without them each such test
+  FAILS, naming what is missing; only `NO_POSTGRES=1` (a box without one on
+  purpose, as GitHub's) skips them (pgtests, 12-22: skipped by every gate, they
+  hid four reds).
 - **7 probes never run in the suite.** Four spend money (`bakeoff revise sideways
   stream`); `gallery` renders every shipped model for a person to look at and has
   no pass or fail, and so does `technique_sheet`, a contact sheet of the worked

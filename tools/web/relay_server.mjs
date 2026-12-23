@@ -282,6 +282,10 @@ const ownerHere = (process.argv.find((a) => a.startsWith("--owner=")) || "").sli
 if (ownerHere) process.env.MASTER_EMAIL = ownerHere;
 const routes = new Map();
 const web = new URL("../../web/", import.meta.url);
+// The docs pages that moved (docs-site/_moved.json), old name to new, as
+// deploy.sh routes them: a "page#anchor" is the old page's to send on.
+const DOCS_MOVED = Object.fromEntries(Object.entries(JSON.parse(readFileSync(new URL("../../docs-site/_moved.json",
+  import.meta.url), "utf8"))).filter(([from]) => !from.startsWith("$") && !from.includes("#")));
 
 // As deploy.sh writes them for Vercel.
 const MAPPED = [
@@ -703,6 +707,21 @@ http.createServer(async (incoming, outgoing) => {
   if (!handler && url.pathname === "/challenge.png") {
     handler = await route("people");
     Object.assign(query, { op: "challenge", picture: "1" });
+  }
+  // /collections, and its copies, moved to the directory's Lists (lists2a):
+  // deploy.sh routes them to the people op that sends them on, so
+  // collections_flow's old addresses land here as on a deployment.
+  const listsMoved = /^\/(?:(de|fr|es)\/)?collections(?:[.]html)?\/?$/.exec(url.pathname);
+  if (!handler && listsMoved) {
+    handler = await route("people");
+    Object.assign(query, { op: "moved", to: "gallery-lists" }, listsMoved[1] ? { lang: listsMoved[1] } : {});
+  }
+  // A docs page that moved is sent on with a 308, in each language too.
+  const docsMoved = /^\/(?:(de|fr|es)\/)?docs\/([a-z0-9-]+)(?:\/|[.]html)?$/.exec(url.pathname);
+  if (!handler && docsMoved && Object.hasOwn(DOCS_MOVED, docsMoved[2])) {
+    outgoing.writeHead(308, { location: `${docsMoved[1] ? `/${docsMoved[1]}` : ""}/docs/${DOCS_MOVED[docsMoved[2]]}`,
+      "cache-control": "no-store" });
+    return outgoing.end();
   }
   // The app is at /app, which the deployment answers with the build's page,
   // the address kept with its query (?view=<id>, ?copy=<id>): deploy.sh's

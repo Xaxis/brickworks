@@ -124,14 +124,15 @@ try {
     const url = new URL(String(input));
     if (url.origin === "https://api.resend.com") {
       const body = JSON.parse(String(init.body || "{}"));
-      sent.push({ path: url.pathname, key: init.headers?.["idempotency-key"] || null, body });
+      // A header read as HTTP reads it, whatever its spelling: api/_mail.js sends Idempotency-Key.
+      sent.push({ path: url.pathname, key: new Headers(init.headers).get("idempotency-key"), body });
       return new Response(JSON.stringify(Array.isArray(body) ? { data: body.map((_, at) => ({ id: `re_${sent.length}_${at}` })) }
         : { id: `re_test_${sent.length}` }), { status: 200 });
     }
     if (url.origin === SUPABASE_URL && url.pathname.startsWith("/storage/v1/object/")) {
       const name = url.pathname.split("/").pop();
       if (init.method === "POST") {
-        stored.set(name, { type: init.headers?.["content-type"], bytes: Buffer.from(init.body) });
+        stored.set(name, { type: new Headers(init.headers).get("content-type"), bytes: Buffer.from(init.body) });
         return new Response("{}", { status: 200 });
       }
       const one = stored.get(name);

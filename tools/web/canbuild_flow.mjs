@@ -3,14 +3,15 @@
 // model's own page, how much of each model they own, Build it one press
 // away, Missing N parts on its page, and the gallery's I can build now.
 //
-//   PG_MODULE=/tmp/pg/node_modules/pg/lib/index.js \
-//     node --env-file=.env tools/web/relay_server.mjs 15761 --hold=owned_shares &
-//   PG_MODULE=/tmp/pg/node_modules/pg/lib/index.js \
-//     node --env-file=.env tools/web/canbuild_flow.mjs --url=http://127.0.0.1:15761 --out=DIR
+//   node --env-file=.env tools/web/relay_server.mjs 15761 --live-db &
+//   node --env-file=.env tools/web/canbuild_flow.mjs --url=http://127.0.0.1:15761 --out=DIR
 //
-// --hold=owned_shares stands in for supabase/canbuild.sql until it is
-// applied (tools/web/canbuild_stand_in.mjs); on a preview after it is, no
-// hold. Never against brickworks.diy.
+// supabase/canbuild.sql is applied (owned_shares_of in the project, 12-22),
+// so a local relay needs no hold (above, the flow reading its raw rows with
+// node's pg, where tools/pgwhere.mjs finds it), or a preview
+// (tools/release/preview_checks.sh's canbuild). --hold=owned_shares (tools/web/canbuild_stand_in.mjs) is for a
+// tree whose canbuild.sql changes, and its relay needs pg too.
+// Never against brickworks.diy.
 //
 //   1. A throwaway account owns three sets of the gallery's own LDraw models
 //      (10183 Hobby Train, 5891 Apple Tree House, 928 Galaxy Explorer), on
@@ -31,11 +32,12 @@
 //
 // Pictures in --out. The account is deleted at the end with its collection.
 import { launch } from "./browser.mjs";
-import { deleteAccount, mintSession, STORAGE_KEY } from "./session.mjs";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { deleteAccounts, mintSession, STORAGE_KEY } from "./session.mjs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { importPg } from "../pgwhere.mjs";
 import { builtCount, ownedKey, shardOf } from "../../api/_owned.js";
 import { ownedLine } from "../../web/card.js";
 
@@ -56,8 +58,10 @@ const bypass = process.env.BW_BYPASS || "";
 const headers = bypass ? { "x-vercel-protection-bypass": bypass, "x-vercel-skip-toolbar": "1" } : {};
 const rand = randomBytes(4).toString("hex");
 const emails = { ada: `delivered+bw-canbuild-ada-${rand}@resend.dev`, bo: `delivered+bw-canbuild-bo-${rand}@resend.dev` };
-// Three sets whose LDraw models the house shares in the gallery, on its
-// first page: two of them 90% and more from their own set, one under.
+// Three sets whose LDraw models the house shares in the gallery: two of them
+// 90% and more from their own set, one under. Where they stand in the lists
+// is the whole pool's order, so they are asked by id and found by their page
+// (pagesOf), never expected on the first.
 const SETS = ["10183-1", "5891-1", "928-1"];
 const MODELS = { "10183-1": "RGcHLSCnQj", "5891-1": "4b8TcCfUFu", "928-1": "CQGKA45Wdy" };
 const SHARDS = path.join(root, "assets/generated/sets");
@@ -87,19 +91,59 @@ async function api(pathname, { method = "GET", token, body } = {}) {
   return { status: reply.status, body: parsed, ms: Math.round(performance.now() - started) };
 }
 
+/// The page of the list at [listed] (an op=list address without its page)
+/// each of [wanted] is on, id -> page, or none for one not met in [bound]
+/// pages: the pool's other models put the house's anywhere.
+async function pagesOf(wanted, listed, token, bound = 20) {
+  const found = {};
+  for (let page = 1; page <= bound && wanted.some((id) => !found[id]); page += 1) {
+    const reply = await api(`${listed}&page=${page}`, { token });
+    for (const one of reply.body.models || []) if (wanted.includes(one.id) && !found[one.id]) found[one.id] = page;
+    if (reply.status !== 200 || !reply.body.more) break;
+  }
+  return found;
+}
+
+/// Every model of the list at [listed], page after page while it says
+/// there are more (at most [bound]).
+async function everyPage(listed, token, bound = 10) {
+  const all = [];
+  let first = null;
+  for (let page = 1; page <= bound; page += 1) {
+    const reply = await api(`${listed}&page=${page}`, { token });
+    first ??= reply;
+    all.push(...(reply.body.models || []));
+    if (reply.status !== 200 || !reply.body.more) break;
+  }
+  return { first, all };
+}
+
 // The raw rows, read only, through the database's own connection.
-const pgModule = process.env.PG_MODULE || "/tmp/pg/node_modules/pg/lib/index.js";
-if (!existsSync(pgModule) || !process.env.SUPABASE_DB_PASSWORD) {
-  console.log("canbuild_flow: needs pg (PG_MODULE, npm install --prefix /tmp/pg pg@8) and .env's SUPABASE_DB_PASSWORD");
+if (!process.env.SUPABASE_DB_PASSWORD) {
+  console.log("canbuild_flow: needs .env's SUPABASE_DB_PASSWORD");
   process.exit(2);
 }
-const pg = (await import(pgModule)).default;
-const client = new pg.Client({ host: process.env.SUPABASE_POOLER || "aws-0-us-east-1.pooler.supabase.com", port: 5432,
-  user: `postgres.${process.env.SUPABASE_PROJECT_REF}`, password: process.env.SUPABASE_DB_PASSWORD, database: "postgres",
-  ssl: { rejectUnauthorized: false } });
-await client.connect();
-await client.query("set default_transaction_read_only = on");
-const rows = async (sql, values = []) => (await client.query(sql, values)).rows;
+const pg = await importPg("canbuild_flow");
+if (!pg) process.exit(2);
+// One connection, made again at the next read when the database drops it. A lost connection was an 'error'
+// nothing heard, which ended the flow before it deleted its accounts (pgtests, 12-22: read ETIMEDOUT).
+let client = null;
+async function connection() {
+  if (client) return client;
+  const made = new pg.Client({ host: process.env.SUPABASE_POOLER || "aws-0-us-east-1.pooler.supabase.com", port: 5432,
+    user: `postgres.${process.env.SUPABASE_PROJECT_REF}`, password: process.env.SUPABASE_DB_PASSWORD, database: "postgres",
+    ssl: { rejectUnauthorized: false } });
+  made.on("error", (trouble) => {
+    console.log(`  (the database's connection was lost: ${trouble.code || trouble.message}; made again at the next read)`);
+    if (client === made) client = null;
+  });
+  await made.connect();
+  await made.query("set default_transaction_read_only = on");
+  client = made;
+  return made;
+}
+await connection();
+const rows = async (sql, values = []) => (await (await connection()).query(sql, values)).rows;
 
 const shards = new Map();
 const inventory = (set) => {
@@ -235,10 +279,17 @@ try {
   // --- 2. The API ----------------------------------------------------------
   console.log("what she owns of each, asked by id and counted from the raw rows");
   const [top, newest] = await Promise.all(["top", "newest"].map((sort) => api(`/api/share?op=list&page=1&sort=${sort}`)));
-  const ids = [...new Set([...(top.body.models || []), ...(newest.body.models || [])].map((one) => one.id))]
+  const firstIds = [...new Set([...(top.body.models || []), ...(newest.body.models || [])].map((one) => one.id))]
     .filter((id) => /^[A-Za-z0-9]{10}$/.test(id));
-  check(`the feed's first pages: ${ids.length} models, the three sets' among them`, ids.length >= 24
-    && Object.values(MODELS).every((id) => ids.includes(id)));
+  // The three sets' own models are asked by id beside the first pages',
+  // wherever the pool puts them; the page of Top each is on (as Ada's feed
+  // asks it) is how far her feed's Show more must go to draw their posts.
+  const ids = [...new Set([...firstIds, ...Object.values(MODELS)])];
+  const onTop = await pagesOf(Object.values(MODELS), "/api/share?op=list&sort=top&mine=1", who.ada.access_token);
+  findings.on_top = onTop;
+  check(`the feed's first pages: ${firstIds.length} models; the three sets' own models asked by id beside them, `
+    + `on Top's page ${Object.values(MODELS).map((id) => onTop[id] || "none in 20").join(", ")}`,
+  firstIds.length >= 24 && Object.values(MODELS).every((id) => onTop[id]));
   const asked = await api(`/api/share?op=owned&ids=${ids.join(",")}`, { token: who.ada.access_token });
   check(`op=owned for ${ids.length}: ${asked.status}, ${Object.keys(asked.body.shares || {}).length} counted, in ${asked.ms} ms`,
     asked.status === 200 && asked.body.collection === true && Object.keys(asked.body.shares || {}).length >= 20);
@@ -264,16 +315,17 @@ try {
   check("the gallery's list (mine=1) says the same of the same models", listMine.status === 200 && listSame);
 
   console.log("I can build now");
-  const can = await api("/api/share?op=list&page=1&can=1&mine=1", { token: who.ada.access_token });
-  const canIds = (can.body.models || []).map((one) => one.id);
-  const shares = (can.body.models || []).map((one) => one.owned ? one.owned.have / one.owned.pieces : 0);
-  findings.gallery.can = (can.body.models || []).map((one) => ({ id: one.id, name: one.name, owned: one.owned }));
-  check(`can=1: ${can.status}, ${canIds.length} models, each 90% or more, the most complete first; sorted ${can.body.sort}`,
+  // Every page of it, so a model wrongly listed is seen wherever it falls.
+  const { first: can, all: canAll } = await everyPage("/api/share?op=list&can=1&mine=1", who.ada.access_token);
+  const canIds = canAll.map((one) => one.id);
+  const shares = canAll.map((one) => one.owned ? one.owned.have / one.owned.pieces : 0);
+  findings.gallery.can = canAll.map((one) => ({ id: one.id, name: one.name, owned: one.owned }));
+  check(`can=1: ${can.status}, ${canIds.length} models on its pages, each 90% or more, the most complete first; sorted ${can.body.sort}`,
     can.status === 200 && canIds.length >= 2 && shares.every((s) => s >= 0.9)
     && shares.every((s, i) => i === 0 || s <= shares[i - 1] + 1e-9) && can.body.can === true);
   const under = Object.entries(MODELS).filter(([set]) => (asked.body.shares?.[MODELS[set]]?.have || 0)
     / (asked.body.shares?.[MODELS[set]]?.pieces || 1) < 0.9).map(([, id]) => id);
-  check(`a model under 90% is not listed (${under.join(", ") || "none under"}), one over is`,
+  check(`a model under 90% is on none of its pages (${under.join(", ") || "none under"}), one over is`,
     under.every((id) => !canIds.includes(id)) && Object.values(MODELS).some((id) => canIds.includes(id)));
 
   console.log("only ever her own");
@@ -303,8 +355,11 @@ try {
       page.on("request", (request) => { if (new URL(request.url()).pathname === "/api/share" && /op=owned/.test(request.url())) asks.push(request.url()); });
       await page.goto(`${site}/`, { waitUntil: "load" });
       await until(page, () => document.documentElement.dataset.feedLive, `the feed, ${width} px`);
-      // Every post drawn, the three sets' too: Show more until they are.
-      for (let more = 0; more < 6; more += 1) {
+      // Every post drawn, the three sets' too: Show more until they are, a
+      // page of Top a press, as far as the farthest of them stands (onTop).
+      const reach = Math.max(6, ...Object.values(onTop).map(Number));
+      let presses = 0;
+      for (; presses < reach; presses += 1) {
         const there = await page.evaluate((wanted) => wanted.every((id) => document.querySelector(`article.post.build[data-id="${id}"]`)),
           Object.values(MODELS));
         if (there) break;
@@ -324,9 +379,9 @@ try {
       const late = lined.map((post) => Math.round((marks.lines[post.id] ?? Infinity)
         - Math.max(marks.posts[post.id] ?? 0, marks.feed ?? 0)));
       const firstScreen = lined.filter((post) => Object.values(MODELS).includes(post.id));
-      findings.feed[`${width}-${theme}`] = { posts: drawn.length, lines: lined.length, after_feed_ms: late, asks: asks.length };
+      findings.feed[`${width}-${theme}`] = { posts: drawn.length, lines: lined.length, after_feed_ms: late, asks: asks.length, presses };
       check(`${drawn.length} posts, ${lined.length} with a line, ${wrong.length} not as their numbers say; `
-        + `the three sets' posts lined: ${firstScreen.length}; Build it opens the guided build`,
+        + `the three sets' posts lined: ${firstScreen.length} (after ${presses} Show more); Build it opens the guided build`,
       drawn.length >= 6 && wrong.length === 0 && firstScreen.length >= 2
         && lined.every((post) => /view=[A-Za-z0-9]{10}&build/.test(post.build)));
       check(`each line drawn within ${WITHIN_MS} ms of the feed (or of its post, drawn later): ${late.join(", ")} ms`,
@@ -406,8 +461,11 @@ try {
 } finally {
   writeFileSync(path.join(out, "findings.json"), `${JSON.stringify(findings, null, 1)}\n`);
   await browser?.close().catch(() => {});
-  await client.end().catch(() => {});
-  for (const email of Object.values(emails)) await deleteAccount(email).catch(() => {});
+  await client?.end().catch(() => {});
+  // Ada's collection goes with her account; said, so the checks' pool is
+  // seen to keep nothing of the run.
+  const left = await deleteAccounts(Object.values(emails)).catch((trouble) => [String(trouble)]);
+  if (who.ada) check(`the run's two accounts are gone, Ada's collection with them: ${left.join(", ") || "none left"}`, !left.length);
   console.log(`canbuild_flow: ${passed} ok, ${failed} FAIL; pictures and findings.json in ${out}`);
   process.exit(failed ? 1 : 0);
 }

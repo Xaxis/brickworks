@@ -9,45 +9,32 @@ api/_console.js, api/_beta.js's switch) runs against that same file
 switch flipped on a preview and only that preview following, every act kept
 in the audit whatever came of it, and the reads.
 
-Both need node's pg (PG_MODULE, or /tmp/pg) and Postgres's initdb and
-postgres (PG_BIN, or Admission's embedded copy); without them those tests
-return, as test_beta.py's do. What needs neither (the SQL's shape, the page,
-the words) runs everywhere.
+Both need node's pg and Postgres, found by tools/pgwhere.mjs; without them
+those tests fail (skip only on a box set NO_POSTGRES=1). What needs neither
+(the SQL's shape, the page, the words) runs everywhere.
 """
 
 from __future__ import annotations
 
 import functools
-import glob
 import json
-import os
 import re
-import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tools"))
+from pgwhere import postgres_env  # noqa: E402
+
 SQL = (ROOT / "supabase/console.sql").read_text()
 PAGE = (ROOT / "web/admin.html").read_text()
 ADMIN = (ROOT / "api/admin.js").read_text()
 
 
-def _postgres() -> dict | None:
-    """node's pg and Postgres's own binaries, as test_beta.py finds them; None without."""
-    pg_module = os.environ.get("PG_MODULE") or "/tmp/pg/node_modules/pg/lib/index.js"
-    pg_bin = os.environ.get("PG_BIN") or next(iter(sorted(glob.glob(os.path.expanduser(
-        "~/Projects/admission.sh/node_modules/.pnpm/@embedded-postgres+linux-x64@*/node_modules/"
-        "@embedded-postgres/linux-x64/native/bin")))), "")
-    if shutil.which("node") is None or not Path(pg_module).exists() or not (Path(pg_bin) / "postgres").exists():
-        return None
-    return {**os.environ, "PG_MODULE": pg_module, "PG_BIN": pg_bin}
-
-
 @functools.cache
-def _run(script: str) -> dict | None:
-    env = _postgres()
-    if env is None:
-        return None
+def _run(script: str) -> dict:
+    env = postgres_env()
     done = subprocess.run(["node", f"tests/fixtures/console/{script}"], cwd=ROOT, env=env, capture_output=True,
                           text=True, timeout=180)
     assert done.returncode == 0, done.stderr[-3000:]
@@ -89,8 +76,6 @@ def test_every_act_is_audited_and_every_op_is_behind_the_owner_check() -> None:
 
 def test_a_switch_is_kept_for_its_scope_alone() -> None:
     got = _run("db_check.mjs")
-    if got is None:
-        return
     assert got["unset"] is None
     assert got["set"]["value"] == "off" and got["set"]["was"] is None
     assert got["again"]["value"] == "open" and got["again"]["was"] == "off"
@@ -101,8 +86,6 @@ def test_a_switch_is_kept_for_its_scope_alone() -> None:
 
 def test_the_audit_keeps_and_lists_each_act() -> None:
     got = _run("db_check.mjs")
-    if got is None:
-        return
     assert [row["op"] for row in got["all"]["rows"]] == ["dismiss", "beta_decide", "unlist"]
     assert got["all"]["more"] is False
     assert [row["op"] for row in got["page1"]["rows"]] == ["dismiss", "beta_decide"] and got["page1"]["more"] is True
@@ -121,8 +104,6 @@ def test_the_audit_keeps_and_lists_each_act() -> None:
 
 def test_the_waitlist_by_hand_is_from_new_only_and_gives_no_spot() -> None:
     got = _run("db_check.mjs")
-    if got is None:
-        return
     assert got["waitlist"]["application"]["status"] == "waitlist" and got["waitlist"]["application"]["spot"] is None
     assert got["waitlist_again"] == {"refused": "status", "status": "waitlist"}
     assert got["waitlist_none"] == {"refused": "none"}
@@ -134,16 +115,12 @@ def test_the_waitlist_by_hand_is_from_new_only_and_gives_no_spot() -> None:
 
 def test_mail_is_counted_by_how_it_went_tests_apart() -> None:
     got = _run("db_check.mjs")
-    if got is None:
-        return
     assert got["mail"]["beta"] == {"sent": 1, "dry": 0, "failed": 1}
     assert got["mail_tests"]["beta"] == {"sent": 0, "dry": 1, "failed": 0}
 
 
 def test_nobody_but_the_server_reaches_it_and_applying_again_changes_nothing() -> None:
     got = _run("db_check.mjs")
-    if got is None:
-        return
     assert not any(row["can"] for row in got["grants"])
     for row in got["functions"]:
         assert row["can"] == (row["rolname"] == "service_role"), row
@@ -155,8 +132,6 @@ def test_nobody_but_the_server_reaches_it_and_applying_again_changes_nothing() -
 
 def test_every_new_op_is_401_signed_out_and_404_to_anybody_else() -> None:
     got = _run("api_check.mjs")
-    if got is None:
-        return
     assert got["gate"] == {op: [401, 404] for op in ("overview", "people", "person", "audit", "switches", "beta_switch",
                                                      "beta_waitlist")}
     # Nothing kept of a refusal at the gate: it never reached an act.
@@ -165,8 +140,6 @@ def test_every_new_op_is_401_signed_out_and_404_to_anybody_else() -> None:
 
 def test_the_beta_switch_flips_where_the_console_is_and_nowhere_else() -> None:
     got = _run("api_check.mjs")
-    if got is None:
-        return
     assert got["switch_before"]["mode"] == "open" and got["switch_before"]["source"] == "project"
     assert got["switch_before"]["ready"] is True
     assert got["flip_off"]["status"] == 200 and got["flip_off"]["json"]["beta"]["mode"] == "off"
@@ -187,8 +160,6 @@ def test_the_beta_switch_flips_where_the_console_is_and_nowhere_else() -> None:
 
 def test_every_act_is_kept_in_the_audit_whatever_came_of_it() -> None:
     got = _run("api_check.mjs")
-    if got is None:
-        return
     rows = got["audit"]["rows"]
     assert [(row["op"], row["status"]) for row in rows] == [("beta_waitlist", 400), ("beta_switch", 200),
                                                              ("beta_switch", 422), ("beta_switch", 200)]
@@ -209,8 +180,6 @@ def test_every_act_is_kept_in_the_audit_whatever_came_of_it() -> None:
 
 def test_the_reads_say_how_things_stand() -> None:
     got = _run("api_check.mjs")
-    if got is None:
-        return
     assert got["overview"]["status"] == 200
     view = got["overview"]["json"]
     # The checks' own accounts are counted apart.

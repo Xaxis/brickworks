@@ -2211,8 +2211,8 @@
       "reach": "BW_BYPASS=$VERCEL_BYPASS node --env-file=.env tools/web/challenges_flow.mjs --url=<preview> --out=DIR   (MASTER_EMAIL; or a local relay_server.mjs --hold=challenges until challenges.sql is applied)",
       "area": "web",
       "tests": [
-        "tests/test_challenges.py",
-        "tests/test_release_train.py"
+        "tests/test_release_train.py",
+        "tests/test_challenges.py"
       ]
     },
     {
@@ -4138,6 +4138,14 @@
       "entry": "src/dev/collection_models.gd",
       "reach": "godot --headless --path . --script src/dev/collection_models.gd   (needs vendor/omr)",
       "area": "collection",
+      "tests": []
+    },
+    {
+      "id": "cli:oldtabs browser flow",
+      "kind": "cli",
+      "entry": "tools/web/oldtabs_flow.mjs",
+      "reach": "heavy node tools/web/oldtabs_flow.mjs --export=build/web --port=PORT --out=DIR   (after heavy tools/export.sh web; local only: releases twice on disk under an open tab, its build kept by keep_builds.py then removed: every late file comes, then the question with Reload, and the page back on the new build with the same model)",
+      "area": "web",
       "tests": []
     },
     {
@@ -6474,7 +6482,7 @@
       "id": "cli:timelinemore probe",
       "kind": "cli",
       "entry": "src/dev/timelinemore_probe.gd",
-      "reach": "tools/probe.sh timelinemore_probe --pictures=DIR; tools/probe.sh timelinemore_phone_probe --pictures=DIR   (the timeline's More and Find a step by real clicks in the studio's frame, 1280 x 800, and by taps on a phone, 390 x 844: House with Car, the pointer over every control of the timeline and the frame over it; Find a step's field, a part typed, a listed step clicked; the follower's Edit steps; More's sheet and Find\u2026 in it; Timeline at the foot lit as the timeline is, after its press, Done and B; the rail's More)",
+      "reach": "tools/probe.sh timelinemore_probe --pictures=DIR; tools/probe.sh timelinemore_phone_probe --pictures=DIR   (the timeline's More and Find a step by real clicks in the studio's frame, 1280 x 800, and by taps on a phone, 390 x 844: House with Car, the pointer over every control of the timeline and the frame over it; Find a step's field, a part typed, a listed step clicked; the follower's Edit steps (the step editor, the find put away, its Done back to the follower's line) and, where the steps cannot be changed, its More (the author's rows, Find a step among them); More's sheet and Find\u2026 in it; Timeline at the foot lit as the timeline is, after its press, Done and B; --light for the light theme)",
       "area": "building",
       "tests": []
     },
@@ -6832,7 +6840,7 @@
       "id": "cli:web build and deploy",
       "kind": "cli",
       "entry": "tools/deploy.sh",
-      "reach": "tools/deploy.sh --prod   (says the deployment's file count, refused past 15,000; with build/web-nothreads beside the build (tools/export.sh web makes both, its packs held to the threaded export's byte for byte), that engine alone at /e/<hash>/ beside the threaded one, the packs never twice: tools/web/place_build.py STATIC SHA NOTHREADS refuses one whose packs or page differ; python3 tools/minitest.py tests/test_place_build.py tests/test_deploy_checks.py tests/test_storage_stamp.py tests/test_brotli_cache.py; --no-fit skips the fit check alone, DEPLOY_TIMES=1 says each step's seconds)",
+      "reach": "tools/deploy.sh --prod   (says the deployment's file count, refused past 15,000; with build/web-nothreads beside the build (tools/export.sh web makes both, its packs held to the threaded export's byte for byte), that engine alone at /e/<hash>/ beside the threaded one, the packs never twice: tools/web/place_build.py STATIC SHA NOTHREADS refuses one whose packs or page differ; with the last KEEP_BUILDS (4) live builds carried beside its own for the tabs still running them, outside --unit (tools/web/keep_builds.py: \"earlier builds kept for the tabs still running them: SHA ...\", the root version.json naming them as kept, ~/.cache/brickworks/builds); python3 tools/minitest.py tests/test_place_build.py tests/test_deploy_checks.py tests/test_storage_stamp.py tests/test_brotli_cache.py tests/test_keep_builds.py; --no-fit skips the fit check alone, DEPLOY_TIMES=1 says each step's seconds)",
       "area": "web",
       "tests": [
         "tests/test_deploy_checks.py",
@@ -6845,6 +6853,7 @@
         "tests/test_gallery_crons.py",
         "tests/test_gallery_shelf.py",
         "tests/test_invite_page.py",
+        "tests/test_keep_builds.py",
         "tests/test_library_site.py",
         "tests/test_place_build.py",
         "tests/test_release.py",
@@ -7040,6 +7049,7 @@
         "src/dev/stepreview_probe.gd",
         "src/dev/steproom_probe.gd",
         "src/dev/stepsearch_probe.gd",
+        "src/dev/stepsheet_probe.gd",
         "src/dev/stepstart_probe.gd",
         "src/dev/striproom_probe.gd",
         "src/dev/studio_words_probe.gd",
@@ -8890,7 +8900,9 @@
       "entry": "src/render/worker_tasks.gd",
       "reach": "godot --headless --path . --script src/dev/quit_probe.gd   (the app run twice, a 1,000-part model, a part taken off while its weigh is on a worker, quit by the close request and by File, Quit: exit 0 and the autosave has the part off; and quit with work going: Instructions or Save as with the Save dialog up, a booklet being drawn, a big model being read, the updater hashing: exit 0, no abort said; by hand: open a big file, close the window at once)  /  tools/probe.sh dialog_close_probe  (windowed: the close button, sent as WM_DELETE_WINDOW, with nothing up, Import's file chooser, Save as, New's question and About up: each heard and quit within 2 s, the process out within 5 s, exit 0; the dialog still holds the window against a click and Ctrl+N beside it)",
       "area": "view",
-      "tests": []
+      "tests": [
+        "tests/test_worker_tasks_only.py"
+      ]
     },
     {
       "id": "lib:racks and their pinions",
@@ -9628,6 +9640,7 @@
         "src/dev/share_view_probe.gd",
         "src/dev/simplep1_probe.gd",
         "src/dev/sk2review_probe.gd",
+        "src/dev/stepsheet_probe.gd",
         "src/dev/subject_words_probe.gd",
         "src/dev/surface_probe.gd",
         "src/dev/swoosh_probe.gd",
@@ -10690,6 +10703,7 @@
         "src/dev/steps_to_probe.gd",
         "src/dev/stepsbar_probe.gd",
         "src/dev/stepsearch_probe.gd",
+        "src/dev/stepsheet_probe.gd",
         "src/dev/stepsnest_probe.gd",
         "src/dev/stepstart_probe.gd",
         "src/dev/stream_probe.gd",
@@ -13587,7 +13601,6 @@
         "src/dev/read_only_probe.gd",
         "src/dev/sizes_probe.gd",
         "src/dev/smalls2_probe.gd",
-        "src/dev/timelinemore_probe.gd",
         "src/dev/ux12_walk_probe.gd",
         "src/dev/uxaudit_probe.gd",
         "src/dev/uxfixa_probe.gd"
@@ -17052,6 +17065,7 @@
         "tests/test_console2.py",
         "tests/test_insights.py",
         "tests/test_invite_page.py",
+        "tests/test_keep_builds.py",
         "tests/test_pick_notes.py",
         "tests/test_release_train.py",
         "tests/test_start_abba.py"

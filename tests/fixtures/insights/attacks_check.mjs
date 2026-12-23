@@ -4,7 +4,8 @@
 // real control's name), since the fixed beacon takes neither a "who" nor a made-up name. Changes from the
 // reviewer's are marked "infix:". Cases P, L1 and M3 are infix's own.
 //
-//   TREE=<checkout> PG_MODULE=... PG_BIN=... node tests/fixtures/insights/attacks_check.mjs [--big]
+//   TREE=<checkout> node tests/fixtures/insights/attacks_check.mjs [--big]
+// (node's pg and Postgres where tools/pgwhere.mjs finds them; a TREE from before pgtests, 12-22, has no nodePg)
 //
 // inreview (2026-11-18): the database and API half of the review of insights
 // (supabase/analytics.sql, api/_analytics.js). Each attack is shown with
@@ -16,16 +17,14 @@
 //
 // Prints one JSON object. --big also times the read and the rollup at a
 // flooded day's 200,000 rows (minutes).
-import { createRequire } from "node:module";
 import { randomUUID } from "node:crypto";
 import path from "node:path";
 
 const TREE = process.env.TREE || path.resolve(new URL("../../..", import.meta.url).pathname);
 const BIG = process.argv.includes("--big");
 const at = (file) => path.join(TREE, file);
-createRequire(at("tests/fixtures/beta/pg.mjs"))(process.env.PG_MODULE || "/tmp/pg/node_modules/pg/lib/index.js")
-  .types.setTypeParser(1082, (v) => v);
-const { startPostgres } = await import(at("tests/fixtures/beta/pg.mjs"));
+const { nodePg, startPostgres } = await import(at("tests/fixtures/beta/pg.mjs"));
+nodePg().types.setTypeParser(1082, (v) => v);
 const { NEEDS } = await import(at("tests/fixtures/console/needs2.mjs"));
 const { SUPABASE_URL, askAdmin, askPlans, world } = await import(at("tests/fixtures/billing/world.mjs"));
 
