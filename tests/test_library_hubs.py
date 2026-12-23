@@ -102,8 +102,8 @@ console.log(JSON.stringify({ one, two, narrow, de, none: [none.status, none.body
     assert 'aria-labelledby="set-years-h" data-list="sets" data-theme="Star Wars"' in one
     years = one.split('id="set-years-h"')[1].split("</section>")[0]
     assert "Every Star Wars set, by year" in years and "<h3>2007</h3>" in years
-    assert len(re.findall(r'<li><a href="/library/set/', years)) == 32
-    assert '<a href="/library/set/10179-1">10179-1 Millennium Falcon</a>' in years and "42115-1" not in years
+    assert len(re.findall(r'<li><a data-press="lib_year_set" href="/library/set/', years)) == 32
+    assert '<a data-press="lib_year_set" href="/library/set/10179-1">10179-1 Millennium Falcon</a>' in years and "42115-1" not in years
     # And /library's every theme under it.
     assert 'href="/library?theme=Technic"' in one and 'id="set-themes-h">Every theme<' in one
     # Page 2: its own title, canonical and rel prev, no year index (page 1 has it).
@@ -223,7 +223,7 @@ def test_library_names_every_theme_as_a_link_at_deploy(tmp_path: Path) -> None:
     german = (tmp_path / "de/library.html").read_text(encoding="utf-8")
     assert "<!--set-themes-->" not in english and "<!--set-themes-->" not in german
     # Every top theme of the shipped catalogue, each once, a link to its page.
-    themes = re.findall(r'<li><a class="pill" href="/library\?theme=([^"]+)">', english)
+    themes = re.findall(r'<li><a class="pill" data-press="lib_theme" href="/library\?theme=([^"]+)">', english)
     assert len(themes) > 100 and len(set(themes)) == len(themes) and "Star%20Wars" in themes
     assert 'href="/de/library?theme=Star%20Wars"' in german
     # A name with an apostrophe ("Pharaoh's Quest") is %27 in its address, never &#39;: a checker that reads

@@ -9012,6 +9012,13 @@
       "entry": "src/dev/english_left_probe.gd",
       "reach": "tools/probe.sh english_left_probe [-- --missing=FILE] [--lang=de,fr,es --pictures=DIR], english_left_phone_probe for a phone at 390 x 844   (every surface uxaudit walks, each word drawn said in de, fr and es or a name; one FAIL a language lists each word left with where it was drawn and the line that set it)",
       "area": "building"
+    },
+    {
+      "kind": "cli",
+      "label": "sitepress browser flow",
+      "entry": "tools/web/sitepress_flow.mjs",
+      "reach": "env -u PARTS_URL -u SUPABASE_URL heavy node tools/web/sitepress_flow.mjs --port=17820 --out=DIR   (no .env, local only: its own relay of the stand-in site with the real tally route, its insights_take kept in memory; a counted person's browser at 1280 and 390, in English and German, presses a set's page's and the home's named controls and its out-links; each visit's kept rows hold each press as many times as made and no other; three presses alone send no beacon in 16 s; a navigation no slower counted than with counting off; ends sitepress: all ok)",
+      "area": "web"
     }
   ]
 }

@@ -16,8 +16,11 @@
 //   the site    a page's template (/m/:id, never the id), what the visit
 //               came from (the referrer's host, utm_*), an act that wrote
 //               (an API's name and op: people.like, share.comment), a
-//               sign-in; one visit in four, the page's own timings (LCP,
-//               FCP, TTFB, CLS, INP).
+//               sign-in; a press of a control the page names (data-press)
+//               or of a link off the site, by where it goes (lego.com,
+//               Rebrickable, BrickLink, elsewhere), never its address; one
+//               visit in four, the page's own timings (LCP, FCP, TTFB, CLS,
+//               INP).
 //   the studio  the tool in use and for how long, a panel or dialog
 //               opened, a named control pressed, a command run from the
 //               palette, a part put down and a model saved (counts only),
@@ -224,7 +227,32 @@ function one(kind, name, ms, ok = null) {
 const acted = (kind, name, digits = false) => {
   const safe = nameOf(name, digits);
   if (safe) lastAct = `${kind}:${safe}`.slice(0, 60);
+  pressLast = false;
 };
+
+// The site's presses (web/follow.js hears them: a named control's, data-press,
+// or a link off the site's by where it goes), held apart from the queue: each
+// rides the next beacon that goes anyway (a page's first at 15 s, an act's,
+// and the leave beacon a navigation or a hidden tab sends), never one of its
+// own, so a press costs no request (sitepress). Their name as the page gives
+// it, digits and all ("set_view_3d"), and only one the API keeps
+// (api/_insights_names.js, from every data-press: tools/insights_names.py).
+let presses = new Map();
+// The last act is a press: told with the next beacon, never sending one.
+let pressLast = false;
+const PRESS = /^[a-z][a-z0-9_]{1,59}$/;
+const PRESSES_CARRIED = "brickworks.presses.carried";
+function pressed(name, on = surface) {
+  const safe = String(name);
+  if (!PRESS.test(safe)) return;
+  const key = `${on}|${safe}`;
+  const had = presses.get(key);
+  if (had) had[3] += 1;
+  else presses.set(key, [on, "press", safe, 1, null, null]);
+  if (on !== surface) return;
+  lastAct = `press:${safe}`.slice(0, 60);
+  pressLast = true;
+}
 
 /// The seconds this page was shown, added up to now.
 function holdSeconds() {
@@ -263,11 +291,12 @@ function heardBearer(input, init) {
 function send(leaving = false) {
   if (!counting()) {
     queue = new Map();
+    presses = new Map();
     singles = [];
     return;
   }
   holdSeconds();
-  const counted = [...queue.values()].slice(0, 80);
+  const counted = [...queue.values(), ...presses.values()].slice(0, 80);
   const events = [...counted, ...singles.slice(0, 80 - counted.length)];
   // Only seconds: told when leaving, or once a minute's worth is held.
   const quiet = !events.length && !seenNew.length && lastAct === lastSent;
@@ -275,6 +304,7 @@ function send(leaving = false) {
   const seconds = Math.floor(secondsHeld);
   secondsHeld -= seconds;
   queue = new Map();
+  presses = new Map();
   singles = singles.slice(80 - counted.length);
   const visit = visitNow();
   // A visit's first beacon says so: the server takes only so many new
@@ -703,7 +733,8 @@ function watchErrors() {
 // ---------------------------------------------------------------------------
 // Start, once a page.
 
-function start() {
+/// [asked]: started by the yes this page asked for, so nothing from before it.
+function start(asked = false) {
   if (window.brickworksTallying) return;
   window.brickworksTallying = true;
   const visit = visitNow();
@@ -772,8 +803,25 @@ function start() {
   } catch {
     // A tab that keeps nothing carries nothing.
   }
+  // The site's presses (web/follow.js): those made before this loaded, then
+  // each as it is made; and those a page in this tab made and left before
+  // its counter had loaded (PRESSES_CARRIED), counted as the site's. Not
+  // those before a yes this page asked for: counted from the yes on.
+  if (!studio) {
+    const early = Array.isArray(window.brickworksPresses) ? window.brickworksPresses : [];
+    window.brickworksPresses = { push: (name) => pressed(name) };
+    if (!asked) early.forEach((name) => pressed(name));
+  }
+  try {
+    const carried = JSON.parse(sessionStorage.getItem(PRESSES_CARRIED) || "[]");
+    sessionStorage.removeItem(PRESSES_CARRIED);
+    if (!asked && Array.isArray(carried)) carried.slice(0, 20).forEach((name) => pressed(name, "site"));
+  } catch {
+    // A tab that keeps nothing carries nothing.
+  }
+  // A press alone sends nothing: it waits for a beacon that goes anyway.
   setInterval(() => {
-    if (queue.size || singles.length || seenNew.length || lastAct !== lastSent) send(false);
+    if (queue.size || singles.length || seenNew.length || (lastAct !== lastSent && !pressLast)) send(false);
   }, EVERY_MS);
   const leave = () => {
     stopTool();
@@ -792,6 +840,6 @@ const state = countingState();
 if (state === "yes" || state === "on") start();
 else if (state === "ask") {
   // Asked on a site page, never in the studio; counted from the yes on.
-  addEventListener("brickworks:counting", (event) => { if (event.detail?.on) start(); }, { once: true });
+  addEventListener("brickworks:counting", (event) => { if (event.detail?.on) start(true); }, { once: true });
   if (!studio) import("/counting-ask.js").then((ask) => ask.ask()).catch(() => null);
 }

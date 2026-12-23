@@ -32,7 +32,7 @@ def test_each_opens_on_its_tab_with_its_own_head() -> None:
             assert f'<link rel="alternate" hreflang="{code}" href="https://brickworks.diy/{code}{path}">' in page, name
         assert f'<form class="finder" id="finder" role="search" action="{path}"' in page, name
         # Its tab marked, and only it.
-        marked = re.findall(r'<a href="[^"]+" data-tab="([a-z]+)" aria-current="page"', page)
+        marked = re.findall(r'<a href="[^"]+" data-tab="([a-z]+)"(?: data-press="[a-z_]+")? aria-current="page"', page)
         assert marked == [tab], (name, marked)
         # The gallery's filters, grid and pager under its tabs: one page; the
         # sets' alone with the mark their every theme is written at (seo2).

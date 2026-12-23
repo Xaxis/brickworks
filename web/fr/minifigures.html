@@ -224,9 +224,9 @@ html.asked #pick:has([data-served]) { display: none; }
 <a class="skip" href="#main">Aller au contenu</a>
 <header class="site-head">
 	<div class="wrap bar">
-		<a class="mark" href="/fr"><span class="chip" aria-hidden="true"></span>Brickworks</a>
+		<a class="mark" href="/fr" data-press="top_home"><span class="chip" aria-hidden="true"></span>Brickworks</a>
 		<form class="site-search" role="search" action="/search" method="get" data-site-search>
-			<a class="site-search-open" href="/fr/search" aria-label="Rechercher" aria-expanded="false"><svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#search"></use></svg></a>
+			<a class="site-search-open" href="/fr/search" data-press="top_search" aria-label="Rechercher" aria-expanded="false"><svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#search"></use></svg></a>
 			<label class="search">
 				<svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#search"></use></svg>
 				<span class="visually-hidden">Rechercher dans Brickworks</span>
@@ -239,24 +239,24 @@ html.asked #pick:has([data-served]) { display: none; }
 			<div class="site-search-list" id="site-search-list" role="listbox" aria-label="Ce que trouve la recherche" hidden></div>
 		</form>
 		<nav class="nav" aria-label="Principal">
-			<a href="/fr/gallery" aria-current="page">Galerie</a>
-			<a href="/fr/talk">Forum</a>
-			<a href="/fr/challenge">Défis</a>
-			<a href="/fr/docs">Docs</a>
-			<a class="cta" href="/app?lang=fr">Ouvrir le studio</a>
-			<a class="cta ghost" href="/fr/profile?sign-in" data-account>Se connecter</a>
+			<a href="/fr/gallery" aria-current="page" data-press="top_gallery">Galerie</a>
+			<a href="/fr/talk" data-press="top_talk">Forum</a>
+			<a href="/fr/challenge" data-press="top_challenges">Défis</a>
+			<a href="/fr/docs" data-press="top_docs">Docs</a>
+			<a class="cta" href="/app?lang=fr" data-press="top_studio">Ouvrir le studio</a>
+			<a class="cta ghost" href="/fr/profile?sign-in" data-account data-press="top_sign_in">Se connecter</a>
 		</nav>
 		<details class="menu">
-			<summary class="icon-btn" aria-label="Menu"><svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#menu"></use></svg></summary>
+			<summary class="icon-btn" aria-label="Menu" data-press="top_menu"><svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#menu"></use></svg></summary>
 			<div class="menu-list">
 				<nav aria-label="Menu">
-					<a href="/fr/gallery" aria-current="page">Galerie</a>
-					<a href="/fr/talk">Forum</a>
-					<a href="/fr/challenge">Défis</a>
-					<a href="/fr/docs">Docs</a>
-					<a href="/fr/plans">Offres</a>
-					<a href="/fr/download">Application de bureau</a>
-					<a href="/fr/profile?sign-in" data-account>Se connecter</a>
+					<a href="/fr/gallery" aria-current="page" data-press="menu_gallery">Galerie</a>
+					<a href="/fr/talk" data-press="menu_talk">Forum</a>
+					<a href="/fr/challenge" data-press="menu_challenges">Défis</a>
+					<a href="/fr/docs" data-press="menu_docs">Docs</a>
+					<a href="/fr/plans" data-press="menu_plans">Offres</a>
+					<a href="/fr/download" data-press="menu_desktop">Application de bureau</a>
+					<a href="/fr/profile?sign-in" data-account data-press="menu_sign_in">Se connecter</a>
 				</nav>
 				<div class="theme-choice"><span aria-hidden="true">Thème</span>
 					<div class="segmented" role="group" aria-label="Thème">
@@ -314,14 +314,14 @@ html.asked #pick:has([data-served]) { display: none; }
 				     once it holds somebody's work, or is the tab shown (gallery.js
 				     showShelves): an empty room is no way in. -->
 				<nav class="tabs" id="tabs" aria-label="La galerie">
-					<a href="/fr/gallery" data-tab="top"
+					<a href="/fr/gallery" data-tab="top" data-press="gallery_tab_top"
 						title="Les plus construits, les plus remixés et les Testés d’abord. Les vues ne comptent pas.">Top</a>
-					<a href="/fr/gallery?sort=newest" data-tab="new">Nouveaux</a>
-					<a href="/fr/gallery?following=1" data-tab="following" hidden>Abonnements</a>
-					<a href="/fr/builds" data-tab="builds" hidden>Constructions</a>
-					<a href="/fr/gallery-lists" data-tab="collections" hidden>Listes</a>
-					<a href="/fr/library" data-tab="sets">Sets</a>
-					<a href="/fr/minifigures" data-tab="figs" aria-current="page">Minifigurines</a>
+					<a href="/fr/gallery?sort=newest" data-tab="new" data-press="gallery_tab_new">Nouveaux</a>
+					<a href="/fr/gallery?following=1" data-tab="following" data-press="gallery_tab_following" hidden>Abonnements</a>
+					<a href="/fr/builds" data-tab="builds" data-press="gallery_tab_builds" hidden>Constructions</a>
+					<a href="/fr/gallery-lists" data-tab="collections" data-press="gallery_tab_lists" hidden>Listes</a>
+					<a href="/fr/library" data-tab="sets" data-press="gallery_tab_sets">Sets</a>
+					<a href="/fr/minifigures" data-tab="figs" data-press="gallery_tab_figs" aria-current="page">Minifigurines</a>
 				</nav>
 				<label class="top-window" id="window-label" data-list="models" hidden><span class="visually-hidden">Période du Top</span>
 					<select id="window" name="window" form="finder"><option value="">Depuis toujours</option></select></label>

@@ -288,9 +288,9 @@ console.log(JSON.stringify({ falcon: page("10179-1", { inside: [[S.catalogSet("4
     assert re.findall(r"data-(build3d|steps-page|version|bin|design)\b", acts) == ["build3d", "steps-page"]
     assert acts.count('class="cta"') == 1 and acts.index('class="cta"') < acts.index('class="cta ghost"')
     bar = re.search(r'<div class="keep-bar action-bar" data-keep="set:10179-1".*?</details></div>', falcon, re.S).group(0)
-    assert re.search(r'<button type="button" class="cta ghost small" data-keep-main aria-pressed="false">.*?I have it', bar)
-    assert re.search(r'<button type="button" class="cta ghost small" data-keep-want aria-pressed="false">.*?I want it', bar)
-    menu = re.search(r'<details class="more-menu end set-more"><summary class="icon-btn" aria-label="More" title="More">.*?'
+    assert re.search(r'<button type="button" class="cta ghost small" data-keep-main data-press="set_have" aria-pressed="false">.*?I have it', bar)
+    assert re.search(r'<button type="button" class="cta ghost small" data-keep-want data-press="set_want" aria-pressed="false">.*?I want it', bar)
+    menu = re.search(r'<details class="more-menu end set-more"><summary class="icon-btn" data-press="set_more" aria-label="More" title="More">.*?'
                      r'<div class="menu-list">(.*?)</div></details>', bar, re.S).group(1)
     assert re.findall(r"data-(keep-more|version|bin|design)\b", menu) == ["keep-more", "version", "bin", "design"]
     assert ">Add to a list</span></button>" in menu and ">Open its parts in the studio</a>" in menu
@@ -306,7 +306,8 @@ console.log(JSON.stringify({ falcon: page("10179-1", { inside: [[S.catalogSet("4
     # In 3D in the page (set3d): its picture the way into the 3D view a
     # gallery model's page has (web/start3d.js, /viewer3d.js), from its own
     # scene; a set with no model says it has none, and offers no 3D.
-    assert ('<a class="picture" href="/app" rel="nofollow" data-app="/app?new=1&amp;library=omr-10179-1" aria-label="View Millennium Falcon in 3D" '
+    assert ('<a class="picture" href="/app" rel="nofollow" data-app="/app?new=1&amp;library=omr-10179-1" data-press="set_view_3d" '
+            'aria-label="View Millennium Falcon in 3D" '
             'data-scene="/library/omr-10179-1/scene.json" data-parts="0">') in falcon
     assert '<span class="go" aria-hidden="true">View in 3D</span>' in falcon and 'class="no3d"' not in falcon
     assert '<script src="/model-page.js" type="module"></script>' in falcon
@@ -315,7 +316,8 @@ console.log(JSON.stringify({ falcon: page("10179-1", { inside: [[S.catalogSet("4
     # Only another build of it in LDraw: that is listed under In 3D, and the page never says it has none.
     assert 'href="/library/omr-4488-1_B"' in said["other"] and 'class="no3d"' not in said["other"]
     assert 'href="/library/set/4488-1">2 × 4488-1 Millennium Falcon - Mini' in falcon
-    assert '<a href="/library?theme=Star%20Wars%20%3E%20Ultimate%20Collector%20Series">Ultimate Collector Series</a>' in falcon
+    assert ('<a data-press="set_crumb_theme" href="/library?theme=Star%20Wars%20%3E%20Ultimate%20Collector%20Series">'
+            'Ultimate Collector Series</a>') in falcon
     # No model: its picture drawn from its parts, its parts into the app, and a brief to design with them.
     assert 'src="/library/set/10497-1.jpg"' in explorer and "data-build3d" not in explorer
     assert "data-version" not in explorer
@@ -442,8 +444,8 @@ console.log(JSON.stringify({ de: de.body, es: es.body, en: en.body, statuses: [d
         for other, at in (("en", ""), ("de", "/de"), ("fr", "/fr"), ("es", "/es"), ("x-default", "")):
             assert f'<link rel="alternate" hreflang="{other}" href="https://brickworks.test{at}/library/set/{number}">' in page
         # Its links stay in the language; the scripts on it read its words.
-        assert (f'<a href="/{code}/gallery">{words[code]["Gallery"]}</a> <span aria-hidden="true">›</span> '
-                f'<a href="/{code}/library">{words[code]["Sets"]}</a>') in page
+        assert (f'<a href="/{code}/gallery" data-press="set_crumb_gallery">{words[code]["Gallery"]}</a> <span aria-hidden="true">›</span> '
+                f'<a href="/{code}/library" data-press="set_crumb_sets">{words[code]["Sets"]}</a>') in page
         assert re.search(rf'<script defer src="/{code}/words\.js\?v=[0-9a-f]{{10}}"></script>', page)
         assert f'<a class="skip" href="#main">{words[code]["Skip to content"]}</a>' in page
     # A copy about as heavy as the English page (sitewalk 12-10: 322 KB against 39).

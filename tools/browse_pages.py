@@ -146,8 +146,10 @@ def copy(name: str, gallery: str) -> str:
     # The tab it opens on marked, Top no longer; and on the row, where Builds
     # and Lists wait hidden till they hold somebody's work (gallery.js
     # showShelves): the tab shown is always there.
-    out = replaced(out, r'(<a href="/gallery" data-tab="top") aria-current="page"', lambda found: found.group(1), "Top's mark")
-    out = replaced(out, rf'(<a href="[^"]*" data-tab="{one["tab"]}")(?: hidden)?',
+    # (Each tab's name for a press, data-press, rides along: web/tally.js.)
+    out = replaced(out, r'(<a href="/gallery" data-tab="top"(?: data-press="[a-z_]+")?) aria-current="page"',
+                   lambda found: found.group(1), "Top's mark")
+    out = replaced(out, rf'(<a href="[^"]*" data-tab="{one["tab"]}"(?: data-press="[a-z_]+")?)(?: hidden)?',
                    lambda found: f'{found.group(1)} aria-current="page"', f"{one['tab']} tab")
     # The sets' every theme, each a link a crawler reads before scripts run
     # (seo2): filled in where this mark is, from the catalogue the deploy

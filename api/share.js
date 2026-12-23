@@ -1470,7 +1470,7 @@ function actionBar(origin, id, model, url = links(origin, id).url, file = "") {
       labelled: true, attrs: `data-mark="like" data-cheer="${escapeHtml(cheer.whose)}" title="${asText(say("Cheer for it: a like the "
         + "challenge shows. Cheers are not votes."))}"` })
       : iconButtonHtml({ icon: "like", name: say("Like"), count: model.likes, one: "like", many: "likes", pressed: false,
-        labelled: true, attrs: `data-mark="like" title="${asText(say("Like it"))}"` }))
+        labelled: true, attrs: `data-mark="like" data-press="model_like" title="${asText(say("Like it"))}"` }))
     + keepHtml(`model:${id}`, model.name)
     + iconButtonHtml({ icon: "share", name: say("Share"),
       attrs: `data-share aria-haspopup="dialog" aria-controls="share-sheet" title="${asText(say("Share it: its link, and the code to embed it"))}"` })
@@ -1556,7 +1556,7 @@ function madeFact(model) {
 /// studio, since loop2 (2026-12-11): Build it opened a read-only viewer, from
 /// which a copy took a second press and a second start of the studio, and a
 /// shared link's newcomer met a viewer where they came to make one.
-const stepsLink = (href) => `<a class="cta ghost" href="${escapeHtml(href)}" data-steps-page title="${asText(say("Follow its steps in 3D on a page of their own: no app to install"))}">${asText(say("Step by step in 3D"))}</a>`;
+const stepsLink = (href) => `<a class="cta ghost" href="${escapeHtml(href)}" data-steps-page data-press="model_steps" title="${asText(say("Follow its steps in 3D on a page of their own: no app to install"))}">${asText(say("Step by step in 3D"))}</a>`;
 
 /// A set of the LDraw library (api/_library.js setModel, model.library) has
 /// its page made here too (library333): its picture, who modelled it for
@@ -1740,7 +1740,7 @@ ${header}
     + "version {newest}", { newest }))}</a></p>` : ""}
   <div class="top">
     <div class="media">
-    <a class="picture" id="model-picture" ${studioAttrs(viewer)} aria-label="${escapeHtml(say("View {name} in 3D", { name: model.name }))}"
+    <a class="picture" id="model-picture" ${studioAttrs(viewer)} data-press="model_view_3d" aria-label="${escapeHtml(say("View {name} in 3D", { name: model.name }))}"
       data-scene="${sceneAt}/scene.json"${changed?.drawn ? ` data-changes="/m/${id}/changes.json?n=${changed.n}"` : ""} data-parts="${Number(shownModel.parts) || 0}">${picture
       ? `<span class="waiting"><span class="visually-hidden">${asText(say("Loading its picture…"))}</span></span><img ${mainPicture} alt="${escapeHtml(model.name)}" width="1200" height="630" fetchpriority="high" data-own-retry>`
       : `<span class="none">${asText(say("No picture"))}</span>`}<span class="go" aria-hidden="true">${asText(say("View in 3D"))}</span></a>
@@ -1752,10 +1752,10 @@ ${header}
       ${set ? "" : enteredLine(model, at)}
       ${set ? "" : pickNoteHtml(model.picked?.note, { className: "pick-note page-note", lead: `${iconHtml("award")}${escapeHtml(say("This week’s pick"))}` })}
       <div class="actions">
-        ${set ? `<a class="cta" ${studioAttrs(viewer)} title="${asText(say("Opens it in the studio in a tab of its own: turn it in 3D, step through its build, change it and save it as yours"))}">${asText(say("Open in the studio"))}</a>
+        ${set ? `<a class="cta" ${studioAttrs(viewer)} data-press="model_open" title="${asText(say("Opens it in the studio in a tab of its own: turn it in 3D, step through its build, change it and save it as yours"))}">${asText(say("Open in the studio"))}</a>
         ${stepsLink(`${at}/library/${id}/steps`)}`
-    : `<a class="cta" ${studioAttrs(copyLink)} data-open-copy title="${asText(say("Copy it into your own models, to change and make yours"))}">${asText(say("Make your own version"))}</a>
-        <a class="cta ghost" ${studioAttrs(`${viewer}&build`)} title="${asText(say("Build it with real bricks, one step at a time from step 1: no account needed"))}">${asText(say("Build it"))}</a>
+    : `<a class="cta" ${studioAttrs(copyLink)} data-open-copy data-press="model_own_version" title="${asText(say("Copy it into your own models, to change and make yours"))}">${asText(say("Make your own version"))}</a>
+        <a class="cta ghost" ${studioAttrs(`${viewer}&build`)} data-press="model_build_it" title="${asText(say("Build it with real bricks, one step at a time from step 1: no account needed"))}">${asText(say("Build it"))}</a>
         ${stepsCounted && stepsCounted.steps > 1 ? stepsLink(`${at}/m/${id}/steps`) : ""}`}
       </div>
       ${set ? "" : claudePanel(origin, id, model)}
@@ -1882,8 +1882,8 @@ function partsSection(at, parts) {
     // Buying them first, in one press (uxaudit8 #4), beside Colour and Kind
     // where it fits and on a row of its own where not; the shops' files
     // under More lists, with what Pick a Brick's leaves off.
-    + buyHtml(`${at}/parts.xml`, `<a href="${at}/parts.xml" download>BrickLink XML</a>`
-      + `<a href="${at}/parts.csv" download>Rebrickable CSV</a>${pickABrickLinks(at, pab)}`, pickABrickNote(pab))
+    + buyHtml(`${at}/parts.xml`, `<a href="${at}/parts.xml" download data-press="parts_xml">BrickLink XML</a>`
+      + `<a href="${at}/parts.csv" download data-press="parts_csv">Rebrickable CSV</a>${pickABrickLinks(at, pab)}`, pickABrickNote(pab))
     + `</div>${BUY_SAID}`
     // A skeleton row for each row it will show first, a lot's shape in
     // bones (its picture, its name, how many), breathing in the room kept,

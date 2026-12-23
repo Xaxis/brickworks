@@ -160,7 +160,7 @@ ${preloads}
 ${chrome.header}
 <main id="main" class="wrap wide steps-page">
 <header class="steps-top">
-  <a class="steps-back" href="${escapeHtml(`${at}${back}`)}">${asText(say(kind === "set" ? "The set’s page" : "The model’s page"))}</a>
+  <a class="steps-back" href="${escapeHtml(`${at}${back}`)}" data-press="steps_back">${asText(say(kind === "set" ? "The set’s page" : "The model’s page"))}</a>
   <h1>${escapeHtml(name)}</h1>
   <p class="steps-said">${asText(say("Instructions"))} · ${asText(counted(made.steps, "step"))} · ${asText(counted(made.scene.count, "part"))}${by ? ` · ${escapeHtml(by)}` : ""}</p>
 </header>
@@ -173,15 +173,15 @@ ${chrome.header}
     <p class="steps-new" data-new>${asText(say("The parts this step adds:"))}</p>
     <ul class="steps-parts" data-parts aria-label="${asText(say("The parts this step adds"))}"></ul>
     <div class="steps-acts">
-      <a class="cta ghost" data-build ${studioAttrs(`${app}${app.includes("?") ? "&" : "?"}step=${shown}`)}>${asText(say("Build it in the studio"))}</a>
-      <button type="button" class="cta ghost" data-print>${asText(say("Print"))}</button>
+      <a class="cta ghost" data-build data-press="steps_build" ${studioAttrs(`${app}${app.includes("?") ? "&" : "?"}step=${shown}`)}>${asText(say("Build it in the studio"))}</a>
+      <button type="button" class="cta ghost" data-print data-press="steps_print">${asText(say("Print"))}</button>
     </div>
   </aside>
 </div>
 <nav class="steps-bar" aria-label="${asText(say("Steps"))}">
-  <button type="button" class="cta ghost steps-prev" data-prev aria-keyshortcuts="ArrowLeft">${asText(say("Back"))}</button>
+  <button type="button" class="cta ghost steps-prev" data-prev data-press="steps_prev" aria-keyshortcuts="ArrowLeft">${asText(say("Back"))}</button>
   <label class="steps-range"><span class="visually-hidden">${asText(say("Step"))}</span><input type="range" data-range min="1" max="${made.steps}" step="1" value="${shown}"></label>
-  <button type="button" class="cta steps-next" data-next aria-keyshortcuts="ArrowRight">${asText(say("Next"))}</button>
+  <button type="button" class="cta steps-next" data-next data-press="steps_next" aria-keyshortcuts="ArrowRight">${asText(say("Next"))}</button>
 </nav>
 <p class="steps-keys">${asText(say("The arrow keys or space go from step to step; on a phone, swipe across the parts."))}</p>
 <section class="steps-print" data-print-pages aria-hidden="true"></section>
