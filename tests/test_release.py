@@ -156,6 +156,45 @@ def test_a_release_opens_on_a_paragraph_a_person_reads_first():
     assert "not a heading" in _in(_copy_of_the_three(), a_heading)
 
 
+def test_a_nightly_says_what_it_holds_since_the_last_release():
+    # 12-20's nightly stopped at `version`, 8 minutes in: pre261's [Unreleased]
+    # was empty, as it is whenever a release has just taken it, so the
+    # nightly's section said nothing. desktop.sh nightly hands version --set
+    # this paragraph, from the merges since the last published tag.
+    def nightly():
+        run = lambda *args: subprocess.run(["git", *args], cwd=release.ROOT, check=True,  # noqa: E731
+                                           capture_output=True, text=True)
+        run("init", "-q")
+        (release.ROOT / "web").mkdir()
+        (release.ROOT / "web" / "releases.json").write_text(json.dumps(
+            {"releases": [{"version": "0.1.0", "tag": "v0.1.0", "date": "2026-10-10", "files": []}]}))
+        for subject in ("Before it", "Release 0.1.0", "bench/results/a-2026-10-11/|Merge: the car "
+                        "drew grey (its colour table was not read); it is red again",
+                        "Merge main into pre261: release-only fixes",
+                        "Merge: parts had the names LEGO gives them", "Merge: a model saved twice"):
+            run("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", subject)
+            if subject == "Release 0.1.0":
+                run("tag", "v0.1.0")
+        words = release.nightly_notes("HEAD")
+        notes = release.ROOT / "notes.txt"
+        notes.write_text(words)
+        release.set_version("0.0.1011", "2026-10-11", notes.read_text())
+        return words, release.check_version()
+
+    log = LOG.replace("### Fixed\n- A thing that was broken.\n", "")
+    where = _copy_of_the_three(log=log)
+    assert release.changelog_sections(log)[0][2] == ""
+    words, problems = _in(where, nightly)
+    assert words.startswith("A nightly build of pre261 at ") and "never published" in words
+    # Three merges since v0.1.0 (the merge of main is none of its own), the
+    # newest first, an aside in brackets left out, a fix never cut from its
+    # fault, and a title that writes the mark wrong left out of the words.
+    assert "3 changes landed since 0.1.0 (2026-10-10)" in words, words
+    assert words.endswith("The newest: A model saved twice. The car drew grey; it is red again."), words
+    assert "LEGO" not in words and "Before it" not in words
+    assert problems == []
+
+
 def test_a_released_version_cannot_be_set_again():
     def again():
         try:

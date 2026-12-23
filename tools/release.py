@@ -8,6 +8,8 @@
                                              on a heading (its notes, feed and page would say
                                              "### Added")
     tools/release.py notes [0.1.0]           that version's changelog section
+    tools/release.py notes --nightly [REF]   a nightly's opening paragraph: what REF holds
+                                             since the last published release, from its merges
     tools/release.py build [linux mac windows]   export and package into dist/<version>/
           --assets=DIR                       the mesh cache to ship (default assets/generated)
           --parallel                         stage once, then each platform at once, each its
@@ -416,6 +418,54 @@ def opening(version: str) -> str:
     _, body = section(version)
     first = body.split("\n\n", 1)[0].strip()
     return "" if not first or first.startswith(("#", "- ")) else first.replace("\n", " ")
+
+
+# A merge's title as the merge runner writes it ("bench/results/x/|Merge: ...")
+# or by hand ("Merge: ..."); "Merge main into pre261" carries nothing new.
+MERGE_TITLE = re.compile(r"^(?:[^|\s]*\|)?Merge: (.+)$")
+
+
+def nightly_notes(commit: str = "HEAD", newest: int = 3) -> str:
+    """The opening paragraph of a nightly's section (desktop.sh nightly):
+    what the commit holds since the last published release (web/releases.json,
+    its tag), in the merges' own words, the newest few, each to its first
+    clause. A nightly is built from pre261, whose [Unreleased] is empty
+    whenever a release has just taken it, and check_version refuses an
+    empty section (12-20's nightly stopped there, 8 minutes in, with nothing
+    built). It never ships, so these words are its own and nobody else's."""
+    short = git("rev-parse", "--short=9", commit)
+    release = json.loads((ROOT / "web" / "releases.json").read_text())["releases"][0]
+    tag = release.get("tag") or "v" + release["version"]
+    since = subprocess.run(["git", "rev-parse", "-q", "--verify", "refs/tags/%s^{commit}" % tag],
+                           cwd=ROOT, capture_output=True, text=True).stdout.strip()
+    span = "%s..%s" % (since, commit) if since else commit
+    titles = []
+    for subject in git("log", "--first-parent", "--format=%s", "-n", "400", span).splitlines():
+        found = MERGE_TITLE.match(subject)
+        if found:
+            titles.append(found.group(1))
+    said = []
+    for title in titles:
+        # A title often says what was wrong, then what it does now ("...;
+        # they are retaken"): kept whole but for its asides in brackets, and
+        # one still too long to read is left out, never cut from its fix.
+        while re.search(r" \([^()]*\)", title):
+            title = re.sub(r" \([^()]*\)", "", title)
+        title = title.rstrip(" .,;")
+        if (len(title) <= 240 and title not in said
+                and not any(pattern.search(title) for pattern, _, _ in MARK_FAULTS)):
+            said.append(title[0].upper() + title[1:])
+        if len(said) == newest:
+            break
+    words = ("A nightly build of pre261 at %s, made only to prove that the desktop app still "
+             "builds, packs and starts on Linux, macOS and Windows; it is never published." % short)
+    if since:
+        words += " %d change%s landed since %s (%s)" % (
+            len(titles), "" if len(titles) == 1 else "s", release["version"], release.get("date", ""))
+        words += (". The newest: %s." % ". ".join(said)) if said else "."
+    elif said:
+        words += " The newest changes: %s." % ". ".join(said)
+    return words
 
 
 def set_version(new: str, today: str, notes: str = "") -> None:
@@ -3440,6 +3490,15 @@ def thumbnails_linux(root: Path, models: list[Path],
     # Not "thumbnails": GNOME's factory draws nothing in a folder of that name.
     out = root / "thumbnail check"
     given = [str(image)] if image is not None else ["--root=%s" % (root / "root"), "--trace"]
+    if image is None:
+        # The published release's .deb, which a busy machine's thumbnail times
+        # are judged beside, asked at the same moments (thumbnail_check.in_time):
+        # 12-13's nightly drew every model in 3.5 to 3.8 s at load 66, over the
+        # quiet machine's 3 s, and failed on the box, not the package.
+        try:
+            given.append("--against=%s" % previous("deb"))
+        except (Failed, OSError, KeyError, ValueError) as error:
+            say("  --    no published .deb to judge a busy machine's times beside: %s" % error)
     done = subprocess.run([sys.executable, str(ROOT / "tools" / "release" / "thumbnail_check.py"),
                            "--out=%s" % out] + given + [str(model) for model in models],
                           capture_output=True, text=True, timeout=900)
@@ -5220,7 +5279,7 @@ def option(args: list[str], name: str, default: str = "") -> str:
 ## an ignored "--drfat" is a public release.
 TAKES: dict[str, tuple[str, ...]] = {
     "version": ("--set", "--notes=", "--opening"),
-    "notes": (),
+    "notes": ("--nightly",),
     "build": ("--assets=", "--parallel"),
     "build-part": ("--assets=",),
     "inspect": (),
@@ -5269,6 +5328,10 @@ def main(argv: list[str]) -> int:
                 % (version_file(), section(version_file())[0]))
         return 1 if problems else 0
     if command == "notes":
+        if "--nightly" in args:
+            named = [arg for arg in args if not arg.startswith("-")]
+            print(nightly_notes(named[0] if named else "HEAD"))
+            return 0
         version = args[0] if args else version_file()
         print(section(version)[1])
         return 0
