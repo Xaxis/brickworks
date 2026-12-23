@@ -175,8 +175,8 @@ function itemCard(it) {
   write.append(make("summary", "cta ghost small", it.notes.length ? `Notes (${it.notes.length})` : "Add a note"));
   const form = make("form", "console-form");
   const box = make("textarea", "");
+  // No maxLength: a paste past 4,000 characters is refused in words by the server, never cut short unseen.
   box.rows = 2;
-  box.maxLength = 4000;
   box.setAttribute("aria-label", `A note to the lead on ${it.title}`);
   const sent = make("span", "note", "");
   sent.setAttribute("role", "status");
