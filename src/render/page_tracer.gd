@@ -130,9 +130,13 @@ static func ready(version: String, doing: Callable = Callable(), stop: Callable 
 	if not _asked:
 		_asked = true
 		var at: String = Origin.build() + "tracer.js"
+		# A script that would not import is asked once more for its status: a
+		# 404 may be this tab's build gone, a release ago (NewerBuild.gone).
 		JavaScriptBridge.eval(("(function (at) { window.brickworksTracerState = 'loading';"
 			+ " import(at).then(function (m) { m.start(); }).catch(function (e) {"
-			+ " window.brickworksTracerState = 'failed: ' + String(e && e.message || e); }); })(%s)")
+			+ " window.brickworksTracerState = 'failed: ' + String(e && e.message || e);"
+			+ " fetch(at, { method: 'HEAD' }).then(function (r) {"
+			+ " if (window.brickworksMissing) window.brickworksMissing(at, r.status); }, function () {}); }); })(%s)")
 			% JSON.stringify(at), true)
 	var began: int = Time.get_ticks_msec()
 	if doing.is_valid():

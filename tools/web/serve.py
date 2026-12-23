@@ -165,8 +165,10 @@ class Handler(SimpleHTTPRequestHandler):
     def send_head(self):  # noqa: ANN201 - http.server's own signature
         """The file's .br sibling, with --compressed, to a browser taking brotli."""
         path = self.translate_path(self.path)
+        # An earlier build the deployment carries has its brotli alone
+        # (tools/web/keep_builds.py), sent as the file by deploy.sh's routes.
         if self.compressed and "br" in self.headers.get("Accept-Encoding", "") \
-                and os.path.isfile(path) and os.path.isfile(path + ".br"):
+                and os.path.isfile(path + ".br") and (os.path.isfile(path) or "/b/" in self.path or "/e/" in self.path):
             body = open(path + ".br", "rb")  # noqa: SIM115 - copied out and closed by do_GET
             self.send_response(200)
             self.send_header("Content-Type", self.guess_type(path))

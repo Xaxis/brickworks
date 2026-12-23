@@ -261,6 +261,22 @@ read -r engine engine_nt <<< "$engines"
 echo "deploy: the engine at /e/$engine/, the build at /b/$sha/"
 [ -n "${engine_nt:-}" ] && echo "deploy: the engine without threads at /e/$engine_nt/, for iPhones and iPads while phone_nothreads is on"
 
+# And the builds live before this one, for the tabs still running them: a
+# studio open across a release asks its own /b/<sha>/ for what it fetches
+# after its start (the late code, primitives, the booklet's type, a
+# language...), and found it gone (oldtabs, 2026-12-22). The last
+# KEEP_BUILDS (4) live builds go too, as brotli (~21 MB each), from this
+# box's cache or once from the live site (tools/web/keep_builds.py says why
+# this and not Skew Protection). Never a unit's preview, which never goes
+# live. A tab older than those is told its build is gone and reloads into
+# its models (src/boot/shell.html, UpdateOffer).
+kept_overrides=""
+if [ "$unit" = 0 ]; then
+  kept_overrides="$(timeout 900 python3 tools/web/keep_builds.py .vercel/output/static "$sha" </dev/null)" || {
+    kept_overrides=""; echo "deploy: no earlier builds kept (tools/web/keep_builds.py failed): a tab open across this release meets its build gone"; }
+  took "earlier builds kept"
+fi
+
 # The serverless endpoints, packaged the way the Build Output API wants
 # them. A prebuilt deploy has no build step to discover api/, so each is
 # assembled here: a directory per route, the handler inside it, and a
@@ -421,6 +437,9 @@ if [ -n "${engine_nt:-}" ]; then
     \"e/$engine_nt/index.wasm.br\": { \"contentType\": \"application/wasm\" },
     \"e/$engine_nt/index.js.br\": { \"contentType\": \"application/javascript; charset=utf-8\" }"
 fi
+# The earlier builds' (keep_builds.py), the same.
+[ -n "$kept_overrides" ] && overrides="$overrides,
+    $kept_overrides"
 for page in .vercel/output/static/*.html; do
   name=$(basename "$page" .html)
   case "$name" in index|404|authorize) continue ;; esac
@@ -837,6 +856,14 @@ $docs_moved
     { "src": "/b/$sha/(index[.](wasm|pck|js|data[.]pck|(parts|primitives|hdri|fonts|code|[a-z][a-z])[.]bin))",
       "headers": { "Vary": "Accept-Encoding" },
       "continue": true },
+    { "src": "/b/([^/]+)/(index[.](pck|data[.]pck|(parts|primitives|hdri|fonts|code|[a-z][a-z])[.]bin))",
+      "has": [ { "type": "header", "key": "accept-encoding", "value": ".*br.*" } ],
+      "dest": "/b/\$1/\$2.br",
+      "headers": { "Content-Encoding": "br", "Vary": "Accept-Encoding" } },
+    { "src": "/e/([^/]+)/(index[.](wasm|js))",
+      "has": [ { "type": "header", "key": "accept-encoding", "value": ".*br.*" } ],
+      "dest": "/e/\$1/\$2.br",
+      "headers": { "Content-Encoding": "br", "Vary": "Accept-Encoding" } },
     { "src": "/img/(.*)",
       "headers": { "Cache-Control": "public, max-age=86400, stale-while-revalidate=2592000" },
       "continue": true },

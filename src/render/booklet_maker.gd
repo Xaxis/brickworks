@@ -686,7 +686,7 @@ static func settle_views() -> void:
 		if not WorkerThreadPool.is_task_completed(int(going[0])):
 			continue
 		_views_going.erase(part_id)
-		WorkerThreadPool.wait_for_task_completion(int(going[0]))
+		WorkerTasks.collect(int(going[0]))
 		var shown: PackedFloat32Array = (going[1] as Array)[0]
 		if shown.size() == part_views().size():
 			_views_of[part_id] = _view_from(shown, going[2])
@@ -743,7 +743,12 @@ static func views_ahead(parts: Dictionary) -> void:
 		var arrays: Array = _arrays_of(part)
 		var bounds: AABB = part.bounds
 		var into: Array = [PackedFloat32Array()]
-		var task: int = WorkerThreadPool.add_task(func() -> void:
+		# Through WorkerTasks, which waits for it as the app quits: straight to
+		# the pool, a view set going for a booklet that never opened (File ›
+		# New, then Booklet › Page setup on the empty model) kept its lambda
+		# there past the scripts, and the app aborted as it quit
+		# (questions_look, exit 134; sheetsibs).
+		var task: int = WorkerTasks.add(func() -> void:
 			into[0] = _telling_faces_of(arrays, bounds), false, "a part's telling view")
 		_views_going[part_id] = [task, into, bounds]
 

@@ -1645,10 +1645,18 @@ picture the assistant is shown.
   `Phone.per_point`'s; `LaidOut.offered` reads the window in the layer's units;
   More's buttons wrap at a word where the sheet is narrower than their words
   (`LaidOut.hold_a_word`). In the window's units More stood about 680 points wide on
-  a 390 phone (stepsheet). Probe: `stepsheet_probe` (390 x 844 and 375 x 667,
-  100% and 150%, en and de; every control inside the window and a fingertip,
-  every word whole; `-- --side` adds 844 x 390, where at 150% in German the
-  row of five still runs under the rail, More half covered).
+  a 390 phone (stepsheet). Page setup, a section's report, Missing and moved
+  parts and About ask `BwDialog.sheet_for` / `room_of`, the choice and the room
+  as `BwDialog.create` makes them, never `BwTheme.narrow` of the window's units.
+  The bar's five read the room their column's row offers (`StepsBar._bar_across`,
+  the rail's room taken), not the column's grown width: at 844 x 390, 150%,
+  German they ran under the phone's rail (sheetsibs). A sheet shorter than 500
+  points lays its answers side by side (`BwSheet.SHORT`); Page setup and the
+  report scroll whole there (`scrolls_whole` meta). Probe: `stepsheet_probe`
+  (390 x 844, 375 x 667 and 844 x 390, 100% and 150%, en and de; the five clear
+  of the rail; More, Go to a step, Find a step, Page setup, the House's report
+  and QB Truck's Missing and moved parts: every control inside the window and
+  a fingertip, every word whole).
 - `build steps`: the model split into steps a person could follow in order,
   nothing placed before what holds it. On the timeline (B) a step, forwards or
   back, is a count raised or lowered in each batch (`StepsBar.reveal_upto`,

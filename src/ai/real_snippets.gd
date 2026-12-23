@@ -155,6 +155,8 @@ static func fetch(host: Node, file_name: String) -> PackedByteArray:
 	if int(result[0]) != HTTPRequest.RESULT_SUCCESS or int(result[1]) != 200:
 		push_warning("real-set index: knowledge/%s did not arrive (%d, %d)"
 			% [file_name, int(result[0]), int(result[1])])
+		# Gone with this tab's build, a release ago: said, with a reload.
+		NewerBuild.missing(Origin.build() + "knowledge/" + file_name, int(result[1]))
 		return PackedByteArray()
 	return result[3]
 

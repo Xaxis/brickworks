@@ -741,10 +741,11 @@ func check_now() -> void:
 	var read_out: Dictionary = {}
 	if text.length() >= READ_ON_A_WORKER:
 		var holder: Array = [{}]
-		var task: int = WorkerThreadPool.add_task(func() -> void: holder[0] = ChallengeRules.read(text))
+		# Through WorkerTasks, which waits for it if the app quits meanwhile.
+		var task: int = WorkerTasks.add(func() -> void: holder[0] = ChallengeRules.read(text))
 		while not WorkerThreadPool.is_task_completed(task):
 			await get_tree().process_frame
-		WorkerThreadPool.wait_for_task_completion(task)
+		WorkerTasks.collect(task)
 		read_out = holder[0]
 	else:
 		read_out = ChallengeRules.read(text)
