@@ -302,6 +302,59 @@ html, body {
 	border-color: color-mix(in srgb, currentColor 35%, transparent);
 	box-shadow: none;
 }
+/* When the engine stopped (trapScreen): what went wrong, the buttons and
+   the report under them take the room the tip had, and the status grows
+   to hold them, so nothing lies over anything else. */
+#boot.stopped .status { height: auto; }
+#boot.stopped .tip { display: none; }
+/* The mark small then, so the words, the buttons and the Details' first
+   lines are in one window: a screenshot of it is the whole report. */
+#boot.stopped { --u: min(12px, calc((100vw - 32px) / 14), 1.8vh); gap: 14px; }
+/* The report: whether it went (or Send this report, where this browser
+   asks that nothing be counted), and its Details, open, in a box a
+   screenshot holds whole and the person can select and copy. */
+.trap-report {
+	grid-row: 3;
+	display: grid;
+	gap: 8px;
+	width: min(560px, 100%);
+	font-size: 13px;
+	line-height: 1.5;
+	color: var(--ink-soft);
+	text-align: left;
+}
+.trap-report[hidden] { display: none; }
+.trap-told { margin: 0; text-align: center; text-wrap: balance; }
+.trap-report .again { margin-top: 0; }
+.trap-details {
+	border: 1px solid var(--line);
+	border-radius: var(--r-3);
+	background: var(--panel);
+	box-shadow: var(--highlight);
+	padding: 8px 12px 10px;
+}
+.trap-details summary { cursor: pointer; font-weight: 620; color: var(--ink); }
+.trap-text {
+	margin: 8px 0 6px;
+	max-height: 40vh;
+	overflow: auto;
+	font: 11.5px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+	color: var(--ink);
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+	user-select: text;
+	-webkit-user-select: text;
+	-webkit-touch-callout: default;
+}
+.trap-copy {
+	padding: 4px 12px;
+	border: 1px solid var(--line-strong);
+	border-radius: var(--r-1);
+	font: inherit;
+	color: inherit;
+	background: transparent;
+	cursor: pointer;
+}
 
 /* -- the tip -------------------------------------------------------- */
 
@@ -1216,6 +1269,14 @@ const loaderSays = (function () {
 			"Brickworks stopped. Reload to open it again.": "Brickworks wurde angehalten. Lade neu, um es wieder zu öffnen.",
 			"Brickworks stopped while starting. Reload to try again, or start without reopening your last model: it stays kept.": "Brickworks wurde beim Starten angehalten. Lade neu, um es noch einmal zu versuchen, oder starte, ohne dein letztes Modell wieder zu öffnen: Es bleibt aufbewahrt.",
 			"Start without reopening your last model": "Starten, ohne das letzte Modell zu öffnen",
+			"Details": "Details",
+			"Copy details": "Details kopieren",
+			"Copied": "Kopiert",
+			"Send this report": "Diesen Bericht senden",
+			"This browser asks us not to count anything, so nothing was sent. Sending this report gives us only the details below: no model, name or address.": "Dieser Browser bittet uns, nichts zu zählen, darum wurde nichts gesendet. Sendest du diesen Bericht, bekommen wir nur die Details unten: kein Modell, keinen Namen, keine Adresse.",
+			"Sending this report to Brickworks…": "Dieser Bericht wird an Brickworks gesendet…",
+			"This report was sent to Brickworks: the details below, with no model, name or address.": "Dieser Bericht wurde an Brickworks gesendet: die Details unten, ohne Modell, Namen oder Adresse.",
+			"This report could not be sent. A screenshot of the details below tells us the same.": "Dieser Bericht konnte nicht gesendet werden. Ein Bildschirmfoto der Details unten sagt uns dasselbe.",
 			"The browser took the studio's drawing back. Your work is kept: the studio is opening again.": "Der Browser hat dem Studio die Grafik genommen. Deine Arbeit ist aufbewahrt: Das Studio öffnet sich wieder.",
 			"Ready": "Bereit",
 			"This browser is missing: {what}.": "Diesem Browser fehlt: {what}.",
@@ -1296,6 +1357,14 @@ const loaderSays = (function () {
 			"Brickworks stopped. Reload to open it again.": "Brickworks s’est arrêté. Rechargez pour le rouvrir.",
 			"Brickworks stopped while starting. Reload to try again, or start without reopening your last model: it stays kept.": "Brickworks s’est arrêté au démarrage. Rechargez pour réessayer, ou démarrez sans rouvrir votre dernier modèle : il reste conservé.",
 			"Start without reopening your last model": "Démarrer sans rouvrir le dernier modèle",
+			"Details": "Détails",
+			"Copy details": "Copier les détails",
+			"Copied": "Copié",
+			"Send this report": "Envoyer ce rapport",
+			"This browser asks us not to count anything, so nothing was sent. Sending this report gives us only the details below: no model, name or address.": "Ce navigateur nous demande de ne rien compter, donc rien n’a été envoyé. Si vous envoyez ce rapport, nous ne recevons que les détails ci-dessous : aucun modèle, nom ni adresse.",
+			"Sending this report to Brickworks…": "Envoi de ce rapport à Brickworks…",
+			"This report was sent to Brickworks: the details below, with no model, name or address.": "Ce rapport a été envoyé à Brickworks : les détails ci-dessous, sans modèle, nom ni adresse.",
+			"This report could not be sent. A screenshot of the details below tells us the same.": "Ce rapport n’a pas pu être envoyé. Une capture d’écran des détails ci-dessous nous en dit autant.",
 			"The browser took the studio's drawing back. Your work is kept: the studio is opening again.": "Le navigateur a repris l'affichage du studio. Votre travail est conservé : le studio se rouvre.",
 			"Ready": "Prêt",
 			"This browser is missing: {what}.": "Il manque à ce navigateur : {what}.",
@@ -1376,6 +1445,14 @@ const loaderSays = (function () {
 			"Brickworks stopped. Reload to open it again.": "Brickworks se detuvo. Recarga para abrirlo de nuevo.",
 			"Brickworks stopped while starting. Reload to try again, or start without reopening your last model: it stays kept.": "Brickworks se detuvo al iniciarse. Recarga para intentarlo de nuevo, o empieza sin reabrir tu último modelo: se conserva.",
 			"Start without reopening your last model": "Empezar sin reabrir el último modelo",
+			"Details": "Detalles",
+			"Copy details": "Copiar los detalles",
+			"Copied": "Copiado",
+			"Send this report": "Enviar este informe",
+			"This browser asks us not to count anything, so nothing was sent. Sending this report gives us only the details below: no model, name or address.": "Este navegador nos pide no contar nada, así que no se envió nada. Si envías este informe, solo recibimos los detalles de abajo: ningún modelo, nombre ni dirección.",
+			"Sending this report to Brickworks…": "Enviando este informe a Brickworks…",
+			"This report was sent to Brickworks: the details below, with no model, name or address.": "Este informe se envió a Brickworks: los detalles de abajo, sin modelo, nombre ni dirección.",
+			"This report could not be sent. A screenshot of the details below tells us the same.": "No se pudo enviar este informe. Una captura de pantalla de los detalles de abajo nos dice lo mismo.",
 			"The browser took the studio's drawing back. Your work is kept: the studio is opening again.": "El navegador le quitó la imagen al estudio. Tu trabajo se conserva: el estudio se está abriendo de nuevo.",
 			"Ready": "Listo",
 			"This browser is missing: {what}.": "A este navegador le falta: {what}.",
@@ -3545,7 +3622,7 @@ brickworksEngine.ready.then(function (chosen) {
 				packs.data.written = performance.now();
 			}
 			if (packs.data) packs.data.handed = bytes ? "with the engine's" : "after its start";
-			return engine.start();
+			return engine.start().then(function () { trapForCheck("start"); });
 		});
 	}
 	// The visitor's language, asked for as the page opened, waited for once the
@@ -3759,25 +3836,62 @@ brickworksEngine.ready.then(function (chosen) {
 	// the browser and its GPU, how far the start had come (api/_crash.js,
 	// supabase/app_crashes.sql; tools/web/wasm_frames.py names the frames).
 	// Never a model, a name, an address or a token: the lines are taken
-	// plain here (crashPlain) and again by the server. Not sent where the
-	// page's counting is told no (Do Not Track, GPC, a No kept) nor from a
-	// driven browser, unless it asks (brickworks.crash.check); what would go
-	// is window.brickworksCrash either way.
+	// plain here (crashPlain) and again by the server. Not sent on its own
+	// where the page's counting is told no (Do Not Track, GPC, a No kept)
+	// nor from a driven browser, unless it asks (brickworks.crash.check):
+	// there the screen offers Send this report, the person's own choice.
+	// What goes, or would, is window.brickworksCrash, and the screen shows
+	// it whole under Details, to read, select and copy (trapReport).
+	//
+	// A trap in the start itself (trapgap, 2026-12-23: the owner on Brave,
+	// "RuntimeError: null function" at the loader's step 39) is no window
+	// error: the engine's main() runs inside startGame's promise, whose
+	// rejection the start hears (startEngine's catch, below), so it comes
+	// here from there too; before, the loader only wrote the error's words
+	// and nothing was offered or told.
 	const WASM_TRAP = /null function|unreachable|table index is out of bounds|memory access out of bounds|function signature mismatch|divide by zero|integer overflow|Aborted\(/i;
 	let trapSaid = false;
-	function trapped(error, said) {
+	function isTrap(error, said) {
 		const message = String((error && error.message) || said || "");
 		const wasm = typeof WebAssembly === "object" && typeof WebAssembly.RuntimeError === "function"
 			&& error instanceof WebAssembly.RuntimeError;
-		if (trapSaid || !(wasm || (WASM_TRAP.test(message) && /RuntimeError/.test(String(said || message))))) return false;
+		return wasm || (WASM_TRAP.test(message) && /RuntimeError/.test(String(said || message)));
+	}
+	function trapped(error, said) {
+		if (!isTrap(error, said)) return false;
+		if (trapSaid) return true;
 		trapSaid = true;
+		// "RuntimeError: null function", as the console says it.
+		const message = error && error.message ? (error.name ? error.name + ": " : "") + error.message
+			: String(said || "").replace(/^Uncaught /, "");
 		const up = boot.classList.contains("done");
-		try { crashTold(error, message, up); } catch (e) {}
+		let sending = null;
+		try { sending = crashTold(error, message, up); } catch (e) {}
 		trapScreen(up);
+		try { trapReport(sending); } catch (e) {}
 		return true;
+	}
+	// A check's own trap, never a person's: a flow's init script sets
+	// window.brickworksTrapTest ("start" or "up") before the page runs, as
+	// it sets brickworksCheck; no address sets it. Then a real WebAssembly
+	// trap is thrown here, "null function" from a call through an empty
+	// slot of a module of one function, where the engine's would be: in the
+	// start's promise as the engine's main() returns, its first lines
+	// printed ("start"), or in a timer once the studio is up ("up"); the
+	// engine itself goes on under the screen. The stop screen, its Details and
+	// its report are proved so without breaking the engine; a report it
+	// sends is a check's (test). "plain" fails the start with no trap, whose
+	// words the loader says as before.
+	function trapForCheck(when) {
+		if (when === "start" && window.brickworksTrapTest === "plain") throw new TypeError("a start that failed with no trap (brickworksTrapTest)");
+		if (window.brickworksTrapTest !== when) return;
+		const bytes = new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 4, 1, 96, 0, 0, 3, 2, 1, 0, 4, 4, 1, 112, 0, 1,
+			7, 8, 1, 4, 116, 114, 97, 112, 0, 0, 10, 9, 1, 7, 0, 65, 0, 17, 0, 0, 11]);
+		new WebAssembly.Instance(new WebAssembly.Module(bytes)).exports.trap();
 	}
 	function trapScreen(up) {
 		boot.classList.remove("done");
+		boot.classList.add("stopped");
 		eta.stop();
 		fail(up ? "Brickworks stopped. Reload to open it again."
 			: "Brickworks stopped while starting. Reload to try again, or start without reopening your last model: it stays kept.");
@@ -3871,22 +3985,127 @@ brickworksEngine.ready.then(function (chosen) {
 		const kept = function (key) { try { return localStorage.getItem(key); } catch (e) { return null; } };
 		const dnt = String(navigator.doNotTrack || window.doNotTrack || "");
 		const asked = kept("brickworks.crash.check") === "1";
+		// A check's own: a driven browser, one that asked for the report
+		// (brickworks.crash.check) or that made the trap (brickworksTrapTest),
+		// which a person's never does; the flows launch as a person's
+		// (tools/web/browser.mjs).
+		if (asked || navigator.webdriver === true || window.brickworksTrapTest) crash.test = true;
 		if (!asked && (dnt === "1" || dnt === "yes" || navigator.globalPrivacyControl === true
 			|| kept("brickworks.counting") === "no" || navigator.webdriver === true)) {
 			window.brickworksCrashSent = "not sent: this browser said no, or a check did not ask";
-			return;
+			return null;
 		}
-		// A check's own: a driven browser, or one that asked for the report
-		// (brickworks.crash.check), which a person's never does; the flows
-		// launch as a person's (tools/web/browser.mjs).
-		if (asked || navigator.webdriver === true) crash.test = true;
+		return crashSend(crash);
+	}
+	// The report sent, once: a promise of whether it went.
+	let crashSending = null;
+	function crashSend(crash) {
+		if (crashSending) return crashSending;
 		window.brickworksCrashSent = "sending";
-		fetch("/api/plans?op=crash", { method: "POST", keepalive: true, headers: { "content-type": "application/json" },
-			body: JSON.stringify(crash) }).then(function (answer) {
+		crashSending = fetch("/api/plans?op=crash", { method: "POST", keepalive: true,
+			headers: { "content-type": "application/json" }, body: JSON.stringify(crash) }).then(function (answer) {
 			window.brickworksCrashSent = answer.status;
+			return answer.ok;
 		}, function () {
 			window.brickworksCrashSent = "not sent";
+			return false;
 		});
+		return crashSending;
+	}
+	// The report as a person reads it under Details: everything it holds
+	// (window.brickworksCrash, already plain), the frames as the browser
+	// gave them. Our engine has no names in it (tools/web/engine_template.sh),
+	// so its own frames are numbers, wasm-function[N]:0xOFFSET, which
+	// tools/web/wasm_frames.py names; a frame the browser named keeps it.
+	function crashDetails(crash) {
+		const d = crash.details || {};
+		const frames = String(crash.stack || "").split("\n").slice(1).map(function (line) {
+			return line.trim().replace(/^at /, "").replace(/wasm:\/\/wasm\/[0-9a-f]+:/g, "")
+				.replace(/https?:\/\/[^\s()]*\/([^\/\s()]+)/g, "$1");
+		}).filter(Boolean).slice(0, 40);
+		return [
+			crash.message,
+			"",
+			"build " + (crash.build || "local") + (d.engine ? " · engine " + d.engine : "") + (d.threads ? " · threads" : " · no threads")
+				+ " · " + crash.stage + (d.reached ? " (" + d.reached + ")" : "") + " · " + d.seconds + " s"
+				+ (d.signed_in ? " · signed in" : ""),
+			"page " + crash.page + " · " + d.width + "×" + d.height + " @" + d.ratio,
+			"browser " + crash.agent,
+			"GPU " + (crash.gpu || "?"),
+			"",
+			"frames:",
+		].concat(frames.length ? frames : ["(none given)"], ["", "the engine's last lines:"],
+			crash.lines.length ? crash.lines.slice(-20) : ["(none)"]).join("\n");
+	}
+	// Under the stop screen's buttons: whether the report went (or Send
+	// this report, where it was not sent on its own), and Details.
+	function trapReport(sending) {
+		const crash = window.brickworksCrash;
+		if (!crash || document.getElementById("trap_report")) return;
+		const box = document.createElement("div");
+		box.id = "trap_report";
+		box.className = "trap-report";
+		const told = document.createElement("p");
+		told.id = "trap_told";
+		told.className = "trap-told";
+		told.setAttribute("role", "status");
+		box.append(told);
+		const went = function (promise) {
+			told.textContent = loaderSays("Sending this report to Brickworks…");
+			promise.then(function (ok) {
+				told.textContent = loaderSays(ok ? "This report was sent to Brickworks: the details below, with no model, name or address."
+					: "This report could not be sent. A screenshot of the details below tells us the same.");
+			});
+		};
+		if (sending) {
+			went(sending);
+		} else {
+			told.textContent = loaderSays("This browser asks us not to count anything, so nothing was sent. Sending this report gives us only the details below: no model, name or address.");
+			const send = document.createElement("button");
+			send.type = "button";
+			send.id = "trap_send";
+			send.className = "again quiet";
+			send.textContent = loaderSays("Send this report");
+			send.addEventListener("click", function () {
+				send.remove();
+				went(crashSend(crash));
+			});
+			box.append(send);
+		}
+		const details = document.createElement("details");
+		details.id = "trap_details";
+		details.className = "trap-details";
+		details.open = true;
+		const summary = document.createElement("summary");
+		summary.textContent = loaderSays("Details");
+		const text = document.createElement("pre");
+		text.id = "trap_text";
+		text.className = "trap-text";
+		text.tabIndex = 0;
+		text.textContent = crashDetails(crash);
+		const copy = document.createElement("button");
+		copy.type = "button";
+		copy.id = "trap_copy";
+		copy.className = "trap-copy";
+		copy.textContent = loaderSays("Copy details");
+		copy.addEventListener("click", function () {
+			const done = function () { copy.textContent = loaderSays("Copied"); };
+			const pick = function () {
+				const range = document.createRange();
+				range.selectNodeContents(text);
+				const selection = getSelection();
+				selection.removeAllRanges();
+				selection.addRange(range);
+			};
+			try {
+				navigator.clipboard.writeText(text.textContent).then(done, pick);
+			} catch (e) {
+				pick();
+			}
+		});
+		details.append(summary, text, copy);
+		box.append(details);
+		document.getElementById("tip").before(box);
 	}
 
 	const engine = new Engine(GODOT_CONFIG);
@@ -3972,10 +4191,14 @@ brickworksEngine.ready.then(function (chosen) {
 			}, 2000);
 			// The canvas wants focus or the first keystroke goes nowhere.
 			setTimeout(function () { GODOT_CONFIG.canvas.focus(); }, 700);
+			setTimeout(function () { trapForCheck("up"); }, 1500);
 		});
 	}, function (error) {
 		eta.stop();
-		if (!memoryRefused(String((error && error.message) || error)) && !refusalSaid) fail(String(error));
+		// A wasm trap in the engine's own start goes to the stop screen
+		// (trapped, above); any other failure keeps its own words.
+		if (!memoryRefused(String((error && error.message) || error)) && !refusalSaid
+			&& !trapped(error, String(error))) fail(String(error));
 		console.error(error);
 	});
 });
