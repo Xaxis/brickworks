@@ -191,9 +191,22 @@ async function contextOf({ phone = false, no = false } = {}) {
 const until = (page, test, what, ms = 30000) => page.waitForFunction(test, null, { timeout: ms })
   .catch(() => { throw new Error(`${what} never came`); });
 
+/// [act] given [ms] to end, else a step that stalled, named [what]: the
+/// context's run stops there and says so (two runs sat 15 and 30 minutes
+/// on a phone's step with the page idle).
+function within(ms, what, act) {
+  let timer = null;
+  return Promise.race([act().finally(() => clearTimeout(timer)),
+    new Promise((_, refuse) => { timer = setTimeout(() => refuse(new Error(`${what} did not end in ${ms / 1000} s`)), ms); })]);
+}
+
 /// [at] opened in [page], its counter running ([early]: the counter held
-/// back 4 s, pressed before it loads).
-async function open(page, at, { early = false } = {}) {
+/// back 15 s, pressed before it loads).
+async function open(page, at, options = {}) {
+  return within(120000, `opening ${at}`, () => opening(page, at, options));
+}
+
+async function opening(page, at, { early = false } = {}) {
   if (early) await page.route(/\/tally\.js(?:\?|$)/, async (route) => { await sleep(15000); await route.fallback(); }, { times: 1 });
   await page.goto(`${site}${at}`, { waitUntil: early ? "domcontentloaded" : "load" });
   if (early) await until(page, () => Array.isArray(window.brickworksPresses), "web/follow.js hearing presses");
@@ -204,7 +217,12 @@ async function open(page, at, { early = false } = {}) {
 /// A press of [selector] on [page] by [how] (pointer, finger, enter, space,
 /// middle), counted in [expected] as [name]; [goes] it navigates, [pops] it
 /// opens a tab of its own (closed), [downloads] a file.
-async function press(page, expected, name, selector, { how = "pointer", goes = false, pops = false, downloads = false } = {}) {
+async function press(page, expected, name, selector, options = {}) {
+  console.log(`  ..    ${name}`);
+  return within(120000, `the press of ${name}`, () => pressing(page, expected, name, selector, options));
+}
+
+async function pressing(page, expected, name, selector, { how = "pointer", goes = false, pops = false, downloads = false } = {}) {
   const target = page.locator(selector).first();
   try {
     await target.waitFor({ state: "visible", timeout: 15000 });
@@ -216,7 +234,9 @@ async function press(page, expected, name, selector, { how = "pointer", goes = f
   const before = page.url();
   const waits = [];
   if (goes) waits.push(page.waitForURL((now) => now.href !== before, { timeout: 20000, waitUntil: "commit" }).then(() => true, () => false));
-  if (pops) waits.push(page.context().waitForEvent("page", { timeout: 15000 }).then((tab) => tab.close()).catch(() => null));
+  // The tab it opened is left to the context's close: closing it at once
+  // could wait for ever on a phone's.
+  if (pops) waits.push(page.context().waitForEvent("page", { timeout: 15000 }).then(() => true, () => false));
   if (downloads) waits.push(page.waitForEvent("download", { timeout: 15000 }).catch(() => null));
   const act = how === "finger" ? target.tap()
     : how === "enter" ? target.focus().then(() => page.keyboard.press("Enter"))
@@ -375,9 +395,9 @@ for (const { label, phone, lang } of CASES) {
     check(!errors.length, `no page error${errors.length ? `: ${errors.slice(0, 3).join(" | ")}` : ""}`);
   } catch (trouble) {
     fail(`${label}: ${String(trouble?.message || trouble).split("\n")[0]}`);
-    await page.screenshot({ path: path.join(out, `${label}-stopped.png`) }).catch(() => {});
+    await within(60000, "its picture", () => page.screenshot({ path: path.join(out, `${label}-stopped.png`) })).catch(() => {});
   }
-  await context.close();
+  await within(60000, `closing ${label}`, () => context.close()).catch((trouble) => fail(String(trouble.message)));
 }
 
 // A navigation is not held up: the same press with counting off.
