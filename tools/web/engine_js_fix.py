@@ -45,6 +45,9 @@ from one the loader made to count its bytes, so the browser keeps the
 compiled code against its address and a return does not compile it again
 (hand_over; speed7). In both engines.
 
+And an engine file that does not come, or comes cut short, fails the start
+rather than leaving it waiting for ever (settle; loadsilent). In both engines.
+
   python3 tools/web/engine_js_fix.py build/web-nothreads/index.js
   python3 tools/web/engine_js_fix.py --threaded build/web/index.js
 """
@@ -130,6 +133,53 @@ PASSED = ("\t\t\t\t\t\t\tconst cloned = response.url && (response.headers.get('c
           "{ 'headers': [['content-type', 'application/wasm']] });\n")
 
 
+# Godot's loader never tells the page its engine did not come (loadsilent,
+# 2026-12-23). engine.js's doInit waits on the wasm's fetch, the module and
+# its file system with a then and no rejection, inside a promise of its own:
+# a wasm that answered 404 or failed four times over, or a module that could
+# not be compiled from it (its body cut short), left init's promise waiting
+# for ever, the rejection unheard, and the page at "Fetching parts…" with no
+# other word (trapgap's starttrap case 5: 174 s). config.js's instantiateWasm
+# hands the module a failure nobody hears the same way, and preloader.js's
+# counting stream never closes or errors when its body is cut short, so the
+# pack's arrayBuffer() waits for ever too. Mended in both engines: each
+# failure rejects init's promise, or the pack's, and so the start's
+# (src/boot/shell.html startEngine), where the page says what did not come.
+UNCLOSED = ("\t\t\t\tonloadprogress(reader, controller).then(function () {\n"
+            "\t\t\t\t\tcontroller.close();\n\t\t\t\t});\n")
+CLOSED = ("\t\t\t\tonloadprogress(reader, controller).then(function () {\n"
+          "\t\t\t\t\tcontroller.close();\n\t\t\t\t}, function (error) {\n\t\t\t\t\tcontroller.error(error);\n\t\t\t\t});\n")
+UNTOLD = "getModuleConfig = function (loadPath, response) {\n"
+TOLD = "getModuleConfig = function (loadPath, response, failed) {\n"
+UNHEARD = ("\t\t\t\t\tWebAssembly.instantiateStreaming(Promise.resolve(r), imports).then(done);\n"
+           "\t\t\t\t} else {\n\t\t\t\t\tr.arrayBuffer().then(function (buffer) {\n"
+           "\t\t\t\t\t\tWebAssembly.instantiate(buffer, imports).then(done);\n\t\t\t\t\t});\n")
+HEARD = ("\t\t\t\t\tWebAssembly.instantiateStreaming(Promise.resolve(r), imports).then(done, failed);\n"
+         "\t\t\t\t} else {\n\t\t\t\t\tr.arrayBuffer().then(function (buffer) {\n"
+         "\t\t\t\t\t\tWebAssembly.instantiate(buffer, imports).then(done, failed);\n\t\t\t\t\t}, failed);\n")
+UNASKED = "Godot(me.config.getModuleConfig(loadPath, cloned)).then(function (module) {\n"
+ASKED = "Godot(me.config.getModuleConfig(loadPath, cloned, reject)).then(function (module) {\n"
+UNREJECTED = ("\t\t\t\t\t\t\t\t\tresolve();\n\t\t\t\t\t\t\t\t});\n\t\t\t\t\t\t\t});\n\t\t\t\t\t\t});\n"
+              "\t\t\t\t\t});\n\t\t\t\t}\n\t\t\t\tpreloader.setProgressFunc(")
+REJECTED = ("\t\t\t\t\t\t\t\t\tresolve();\n\t\t\t\t\t\t\t\t}, reject);\n\t\t\t\t\t\t\t}, reject);\n\t\t\t\t\t\t}, reject);\n"
+            "\t\t\t\t\t});\n\t\t\t\t}\n\t\t\t\tpreloader.setProgressFunc(")
+SETTLES = ((UNCLOSED, CLOSED), (UNTOLD, TOLD), (UNHEARD, HEARD), (UNASKED, ASKED), (UNREJECTED, REJECTED))
+
+
+def settle(text: str) -> tuple[str, str]:
+    """The script with every failure of the engine's own files heard by the start, and what was done."""
+    counts = [(text.count(old), text.count(new)) for old, new in SETTLES]
+    if all(found == (0, 1) for found in counts):
+        return text, "already mended (a file that does not come fails the start)"
+    if any(found != (1, 0) for found in counts):
+        raise Unmendable(f"expected Godot's loader as 4.7.2 writes it, each place once, found {counts} "
+                         "(unmended, mended): a template this does not know; read its "
+                         "platform/web/js/engine/preloader.js, engine.js and config.js")
+    for old, new in SETTLES:
+        text = text.replace(old, new)
+    return text, "mended the loader: an engine file that does not come, or comes cut short, fails the start"
+
+
 def hand_over(text: str) -> tuple[str, str]:
     """The script with the fetched wasm handed to instantiateStreaming, and what was done."""
     counts = (text.count(HANDED), text.count(UNHANDED), text.count(PASSED), text.count(UNPASSED))
@@ -207,7 +257,8 @@ def main(argv: list[str]) -> int:
     try:
         mended, said = _save(text) if threaded else mend(text)
         mended, handed = hand_over(mended)
-        said = f"{said}; {handed}"
+        mended, settled = settle(mended)
+        said = f"{said}; {handed}; {settled}"
     except Unmendable as why:
         print(f"engine_js_fix: {path}: FAILED: {why}")
         return 1
