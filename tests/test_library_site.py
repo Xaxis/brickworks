@@ -267,8 +267,15 @@ def test_the_routes_send_library_addresses_to_share() -> None:
                   '[.]webp", "dest": "/api/share?op=set_cover&id=\\$1"',
                   '[.](cutout|cover)[.]webp", "dest": "/api/share?op=set_cover&id=\\$1&as=\\$2"',
                   '[.]mpd", "dest": "/api/share?op=set_file&id=\\$1"',
-                  '/parts[.](json|xml|csv)", "dest": "/api/share?op=set_parts&id=\\$1&as=\\$2"'):
+                  '/parts[.](json|xml|csv)", "dest": "/api/share?op=set_parts&id=\\$1&as=\\$2"',
+                  '/parts-(pab|pab-[1-9][0-9]{0,2})[.]csv", "dest": "/api/share?op=set_parts&id=\\$1&as=\\$2"'):
         assert route in deploy, route
+    # Every shop's list a set's Parts bar links, as a model's (api/share.js partsSection, at its fileAt), is
+    # routed: /library/<id>/parts-pab.csv was linked and unrouted, a 404 a few times a day (pagerend, 12-23).
+    sources = [re.compile(src.replace("\\$", "$")) for src in re.findall(r'\{ "src": "([^"]+)", "dest"', deploy)]
+    for at in ("/library/omr-10179-1", "/m/DesignAbc1", "/m/DesignAbc1/v/2"):
+        for file in ("parts.json", "parts.xml", "parts.csv", "parts-pab.csv", "parts-pab-2.csv"):
+            assert any(src.fullmatch(f"{at}/{file}") for src in sources), f"{at}/{file}"
     # The id the routes take is the one api/_library.js holds an id to.
     assert "SET_ID = /^[a-z]{2,8}-[A-Za-z0-9_-]{1,120}$/" in (ROOT / "api/_library.js").read_text()
     # The gallery's Sets tab, and linked from the site's footer.

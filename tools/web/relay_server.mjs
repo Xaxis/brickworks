@@ -366,6 +366,9 @@ const MAPPED = [
   [/^\/library\/([a-z]{2,8}-[A-Za-z0-9_-]{1,120})()[.](cutout|cover)[.]webp$/, "share", "set_cover"],
   [/^\/library\/([a-z]{2,8}-[A-Za-z0-9_-]{1,120})[.]mpd$/, "share", "set_file"],
   [/^\/library\/([a-z]{2,8}-[A-Za-z0-9_-]{1,120})()\/parts[.](json|xml|csv)$/, "share", "set_parts"],
+  // Its LEGO® Pick a Brick list, which its page links as a model's does
+  // (api/share.js partsSection): unrouted, every one was a 404 (pagerend).
+  [/^\/library\/([a-z]{2,8}-[A-Za-z0-9_-]{1,120})()\/parts-(pab|pab-[1-9][0-9]{0,2})[.]csv$/, "share", "set_parts"],
   [/^\/library\/([a-z]{2,8}-[A-Za-z0-9_-]{1,120})\/scene[.]json$/, "share", "set_scene"],
   [/^\/library\/([a-z]{2,8}-[A-Za-z0-9_-]{1,120})\/room[.]json$/, "share", "set_room"],
   [/^\/sitemaps\/index[.]xml$/, "share", "sitemap_index"],
