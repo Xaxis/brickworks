@@ -499,14 +499,14 @@ const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
 // fetched the pack and the wasm twice, 9 MB more over the wire, and kept the
 // unused copies in the page's own memory (iphonemem, 2026-11-29).
 // Each answer to these files (the loader asks again, four times in all, when
-// one fails) is kept by the file's name in window.brickworksFetched: how
+// one fails) is kept by the file's name in window.brickworksEngineHeard: how
 // many asks, the last answer's status, and its trouble ("HTTP 404", a
 // network error), so a start that failed can say what did not come and why
 // (fetchFailed, below; loadsilent, 2026-12-23).
 const brickworksAhead = (function () {
 	const coming = {};
 	const watched = {};
-	const fetched = window.brickworksFetched = {};
+	const fetched = window.brickworksEngineHeard = {};
 	const fetchAsWas = window.fetch;
 	function href(address) {
 		try { return new URL(address, location.href).href; } catch (e) { return ""; }
@@ -2304,7 +2304,7 @@ brickworksEngine.ready.then(function (chosen) {
 	function fetchFailed(what, address, trouble) {
 		if (failed || window.brickworksLoadFailed) return;
 		const file = String(address || "").split("?")[0].split("/").pop();
-		const heard = (window.brickworksFetched || {})[file] || {};
+		const heard = (window.brickworksEngineHeard || {})[file] || {};
 		const said = String(trouble || heard.trouble || "");
 		// The status of an answer that was not 2xx: the trouble's own, else the
 		// loader's last answer's. One that came 200 and was cut short is the
@@ -3889,13 +3889,13 @@ brickworksEngine.ready.then(function (chosen) {
 	}
 	// [trouble] from the start's own [address], said as the file [what] that
 	// did not come when it is one: an answer that was not 2xx or never came
-	// (the page's record of the loader's asks, brickworksFetched), the
+	// (the page's record of the loader's asks, brickworksEngineHeard), the
 	// loader's "Failed loading file", a network error (TypeError), or a module
 	// that could not be compiled from what came (CompileError). Anything else
 	// (the memory refused, a trap) as it was.
 	function startFile(trouble, what, address) {
 		const file = String(address).split("?")[0].split("/").pop();
-		const heard = (window.brickworksFetched || {})[file] || {};
+		const heard = (window.brickworksEngineHeard || {})[file] || {};
 		const name = String((trouble && trouble.name) || "");
 		const fetchy = Boolean(heard.trouble) || /Failed loading file/.test(String((trouble && trouble.message) || trouble))
 			|| name === "TypeError" || name === "CompileError";
