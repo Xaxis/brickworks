@@ -6864,6 +6864,7 @@
         "tests/test_gallery_shelf.py",
         "tests/test_invite_page.py",
         "tests/test_keep_builds.py",
+        "tests/test_kept_builds_csp.py",
         "tests/test_library_site.py",
         "tests/test_place_build.py",
         "tests/test_release.py",

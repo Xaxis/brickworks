@@ -327,7 +327,8 @@ func _stickers() -> void:
 	for lot: Inventory.Lot in listed.lots:
 		if lot.part_id == id:
 			lot_name = lot.name
-	_ok(lot_name.begins_with("Sticker 31.4 x 15.4 mm") and lot_name.ends_with("(custom element)"),
+	# The parts list names sizes as the app does, "1×2" (PartWords, 0bed0537e).
+	_ok(lot_name.begins_with("Sticker 31.4×15.4 mm") and lot_name.ends_with("(custom element)"),
 		"and the parts list: \"%s\"" % lot_name)
 	var given: String = PartPrints.given_name(_library.parts[id].name)
 	_ok(given == "Probe Plate" and PartPrints.given_name(_library.parts["3068b"].name).is_empty(),

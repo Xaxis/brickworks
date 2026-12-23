@@ -537,14 +537,24 @@ echo "deploy: $docs documentation pages at /docs/"
 # the parts would have broken every sign-in without a word.
 #
 # The hash is of the page as served, after its file names were made
-# absolute above, not of the page the export wrote.
-inline_hashes="$(python3 - ".vercel/output/static/b/$sha/index.html" <<'PY'
-import base64, hashlib, re, sys
-page = open(sys.argv[1], encoding="utf-8").read()
-for body in re.findall(r"<script>(.*?)</script>", page, re.S):
-    print("'sha256-%s'" % base64.b64encode(hashlib.sha256(body.encode()).digest()).decode(), end=" ")
+# absolute above, not of the page the export wrote. And of every earlier
+# build kept beside it (keep_builds.py): one header serves all of b/, so a
+# tab sent back to its own build ran none of that page's scripts once the
+# shell's changed (12-23: the kept 09ef66068 and e9549332f started nothing
+# on brickworks.diy; rel-m528's personstart part 4 named it).
+inline_hashes="$(python3 - ".vercel/output/static/b" "$sha" <<'PY'
+import base64, hashlib, pathlib, re, sys
+root, sha = pathlib.Path(sys.argv[1]), sys.argv[2]
+pages = [root / sha / "index.html"] + sorted(p for p in root.glob("*/index.html") if p.parent.name != sha)
+seen = []
+for page in pages:
+    for body in re.findall(r"<script>(.*?)</script>", page.read_text(encoding="utf-8"), re.S):
+        made = "'sha256-%s'" % base64.b64encode(hashlib.sha256(body.encode()).digest()).decode()
+        if made not in seen:
+            seen.append(made)
+print(" ".join(seen))
 PY
-)"
+)" || { echo "deploy FAILED: could not hash the app's inline scripts (b/*/index.html)"; exit 1; }
 origin_of() {
   python3 -c 'import sys, urllib.parse as u; p = u.urlparse(sys.argv[1]); print(f"{p.scheme}://{p.netloc}")' "$1"
 }
