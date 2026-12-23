@@ -257,6 +257,20 @@ async function acrossRelease() {
   // start ran after the engine's and proves nothing here, so it is said and
   // pressed again from the site page, three times at most. (Asked only once
   // the engine's files are in, the pack never beats the engine uncached.)
+  // The new build's own start once in another tab first (a new tab's session,
+  // ?new, never this tab's): its page's worker then finds the packs in the
+  // cache as a return visit's does. A fetch from the site page was not the
+  // worker's cache: the data pack came 6 to 15 s after it was asked.
+  const warm = await context.newPage();
+  try {
+    await warm.goto(`${site}/app?new`, { waitUntil: "domcontentloaded", timeout: 180000 });
+    const end = Date.now() + 240000;
+    while (Date.now() < end && !(await warm.evaluate(() => Boolean(((window.brickworksPacks || {}).data || {}).written))
+      .catch(() => false))) await warm.waitForTimeout(1000);
+  } catch (trouble) {
+    console.log(`  (the new build's own start: ${String(trouble).split("\n")[0]})`);
+  }
+  await warm.close().catch(() => {});
   const errorsBefore = heard.errors.length;
   let came = false;
   let data = null;
