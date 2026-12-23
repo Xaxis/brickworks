@@ -223,7 +223,13 @@ async function press(page, expected, name, selector, { how = "pointer", goes = f
       : how === "space" ? target.focus().then(() => page.keyboard.press(" "))
         : how === "middle" ? target.click({ button: "middle" })
           : target.click();
-  await act;
+  try {
+    await act;
+  } catch (trouble) {
+    fail(`${name}: the ${how} press did not land: ${String(trouble?.message || trouble).split("\n")[0]}`);
+    await page.screenshot({ path: path.join(out, `stuck-${name}.png`) }).catch(() => {});
+    return false;
+  }
   const [went] = await Promise.all(waits);
   if (goes && !went) fail(`${name}: pressed, and the page did not go on (${page.url().replace(site, "")})`);
   expected.set(name, (expected.get(name) || 0) + 1);
@@ -259,6 +265,9 @@ for (const { label, phone, lang } of CASES) {
   const at = lang ? `/${lang}` : "";
   const context = await contextOf({ phone });
   const page = await context.newPage();
+  // A press waits for its control at most this long, never for ever (an
+  // action's own default): a run once sat 15 minutes on one tap.
+  page.setDefaultTimeout(45000);
   const errors = [];
   page.on("pageerror", (error) => errors.push(String(error.message || error).slice(0, 200)));
   const expected = new Map();
