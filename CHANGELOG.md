@@ -13,6 +13,17 @@ whole cycle.
 
 ## [Unreleased]
 
+## [0.20.7] - 2026-12-23
+
+The tool bar is one compact row now, so the model has more of the window.
+Each tool says its name and key when you rest on it, and the window opens
+where and how you left it. You can make palettes of your own beside
+Favourites in the parts browser, print the stickers you placed from Build ›
+Make › Sticker sheet, and File › My collection opens again. Render fits a
+smaller window, a language chosen in Settings reaches every panel at once,
+and German, French and Spanish show no English left in Settings and Account.
+The app no longer stops as it quits after Page setup on a new model.
+
 ## [0.20.6] - 2026-12-19
 
 Signed in, each model now syncs on its own, so a save on another computer no

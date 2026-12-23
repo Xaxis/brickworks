@@ -43,7 +43,9 @@
 #       summary.txt written again, READY only when every step's last run held.
 #   tools/release/desktop.sh nightly [--ref=REF] [--plan]
 #       The same from origin/pre261 as 0.0.MDD (0.0.1206 on 6 December), a
-#       throwaway that never ships. The build moves to build/desktop-nightly/
+#       throwaway that never ships, its changelog section opening with the
+#       merges since the last published release (release.py notes --nightly),
+#       as a release's opens with --notes. The build moves to build/desktop-nightly/
 #       (the last 3 kept), the worktree goes, and build/desktop-nightly/status
 #       holds one line: what was built and whether it is fit to ship.
 #   tools/release/desktop.sh status          that line, and the builds kept
@@ -233,6 +235,7 @@ if [ -n "$RESUME" ]; then
 else
   say "  1. the worktree .claude/worktrees/$NAME at $SHORT, and the version commit there if $SHORT is not $VERSION already${NOTES:+, its section opening with ${NOTES#"$REPO"/}}"
   [ "$KIND" = release ] && say "     refused before any build if $VERSION's section opens on a heading, not a paragraph a person reads first"
+  [ "$KIND" = nightly ] && [ -z "$NOTES" ] && say "     its section opening with the merges since the last published release (release.py notes --nightly)"
   say "  2. release.py build --parallel: staged once, then linux, mac and windows each a heavy job of its own"
   say "     beside it: the worktree imported and the editor's Best of the car, the picture the package's is held to"
   say "  3. SHA256SUMS checked; latest.json signed and checked; releases.json; all beside the packages, uploaded nowhere"
@@ -315,6 +318,15 @@ update_chain() {
     --new "$OUT/$P-linux-x86_64.AppImage" --log="$LOGS/update-app.log"
 }
 
+# A nightly's section says what it is: pre261's [Unreleased] is empty whenever
+# a release has just taken it, and `release.py version` rightly refuses a
+# section that says nothing (12-20's nightly stopped there, 8 minutes in). Its
+# words are its own, from the merges since the last published release.
+if [ -z "$RESUME" ] && [ "$KIND" = nightly ] && [ -z "$NOTES" ]; then
+  NOTES=$LOGS/notes.txt
+  python3 tools/release.py notes --nightly HEAD > "$NOTES" 2> "$LOGS/notes.log" && [ -s "$NOTES" ] \
+    || die "release.py notes --nightly wrote nothing ($LOGS/notes.log)"
+fi
 if [ -z "$RESUME" ] && [ "$(cat VERSION)" != "$VERSION" ]; then
   step version-set python3 tools/release.py version --set "$VERSION" ${NOTES:+--notes="$NOTES"} || die "release.py version --set $VERSION failed ($LOGS/version-set.log)"
   author=$(bash tools/release/author.sh) || die "no commit author (tools/release/author.sh)"
