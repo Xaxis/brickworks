@@ -2,8 +2,8 @@
 // (canbuild, 2026-12-10): the relay's rpc/owned_shares_of answered here,
 // for tools/web/canbuild_flow.mjs and a look at the pages.
 //
-//   PG_MODULE=/tmp/pg/node_modules/pg/lib/index.js \
-//     node --env-file=.env tools/web/relay_server.mjs 15761 --hold=owned_shares
+//   node --env-file=.env tools/web/relay_server.mjs 15761 --hold=owned_shares
+// (node's pg where tools/pgwhere.mjs finds it)
 //
 // Counted by the very sums the file's function counts with (its have and
 // shaped, the same SQL), read in a read-only transaction of the project's
@@ -14,6 +14,7 @@
 // the kept rows are the answer while both times hold, and are counted again
 // once either moves, is tools/canbuild_try.sql's to prove, in the dry run.
 // Nothing is written.
+import { missing, pgModule } from "../pgwhere.mjs";
 
 const SUPABASE = String(process.env.SUPABASE_URL || "").replace(/\/+$/, "");
 const REST = `${SUPABASE}/rest/v1/`;
@@ -26,13 +27,20 @@ const reply = (status, value) => new Response(JSON.stringify(value), { status, h
 /// The project's database, read only.
 async function connected() {
   if (client) return client;
-  const pg = (await import(process.env.PG_MODULE || "/tmp/pg/node_modules/pg/lib/index.js")).default;
-  client = new pg.Client({
+  if (!pgModule()) throw new Error(`canbuild_stand_in: ${missing()}`);
+  const pg = (await import(pgModule())).default;
+  const made = new pg.Client({
     host: process.env.SUPABASE_POOLER || "aws-0-us-east-1.pooler.supabase.com", port: 5432,
     user: `postgres.${process.env.SUPABASE_PROJECT_REF}`, password: process.env.SUPABASE_DB_PASSWORD,
     database: "postgres", ssl: { rejectUnauthorized: false }, statement_timeout: 20000,
   });
-  await client.connect();
+  // A dropped connection is made again at the next ask; unheard, its 'error' ended the relay.
+  made.on("error", (trouble) => {
+    console.error(`canbuild_stand_in: the database's connection was lost: ${trouble.code || trouble.message}`);
+    if (client === made) client = null;
+  });
+  await made.connect();
+  client = made;
   return client;
 }
 

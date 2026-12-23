@@ -11,44 +11,40 @@ week's sources (only builds listed that week with a picture), once a week,
 sending nothing; a part the database cannot answer left out and named; the
 draft in the owner's desk and its email as sent; and the owner's press
 reaching only those who asked for news.
+
+The Postgres checks need node's pg and Postgres, found by tools/pgwhere.mjs;
+without them they fail (skip only on a box set NO_POSTGRES=1). The pure ones
+run with node alone.
 """
 
 from __future__ import annotations
 
 import functools
-import glob
 import json
-import os
 import re
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tools"))
+from pgwhere import postgres_env  # noqa: E402
+
 SQL = (ROOT / "supabase/weekly.sql").read_text()
 
 
-def _pg() -> dict | None:
-    pg_module = os.environ.get("PG_MODULE") or "/tmp/pg/node_modules/pg/lib/index.js"
-    pg_bin = os.environ.get("PG_BIN") or next(iter(sorted(glob.glob(os.path.expanduser(
-        "~/Projects/admission.sh/node_modules/.pnpm/@embedded-postgres+linux-x64@*/node_modules/"
-        "@embedded-postgres/linux-x64/native/bin")))), "")
-    if not Path(pg_module).exists() or not (Path(pg_bin) / "postgres").exists():
-        return None
-    return {**os.environ, "PG_MODULE": pg_module, "PG_BIN": pg_bin}
-
-
 @functools.cache
-def _checks() -> tuple[list[dict], bool]:
+def _checks(db: bool) -> list[dict]:
+    """check.mjs's checks: the pure ones alone (--no-db), or with those against the SQL in Postgres."""
     if shutil.which("node") is None:
         pytest.skip("no node")
-    env = _pg()
-    done = subprocess.run(["node", "tests/fixtures/weekly/check.mjs", *([] if env else ["--no-db"])], cwd=ROOT,
-                          capture_output=True, text=True, timeout=300, env=env or dict(os.environ))
+    done = subprocess.run(["node", "tests/fixtures/weekly/check.mjs", *([] if db else ["--no-db"])], cwd=ROOT,
+                          capture_output=True, text=True, timeout=300, env=postgres_env() if db else None)
     assert done.returncode == 0, done.stderr[-3000:]
-    return json.loads(done.stdout.strip().splitlines()[-1])["checks"], env is not None
+    return json.loads(done.stdout.strip().splitlines()[-1])["checks"]
 
 
 PURE = ["pure", "draft"]
@@ -57,19 +53,16 @@ DB = ["sql", "audience", "cron", "desk", "press"]
 
 @pytest.mark.parametrize("part", PURE + DB)
 def test_each_part_does_what_it_says(part: str) -> None:
-    checks, db = _checks()
-    if part in DB and not db:
-        pytest.skip("no Postgres here")
-    found = [one for one in checks if one["name"].startswith(part)]
+    found = [one for one in _checks(part in DB) if one["name"].startswith(part)]
     assert found, f"no check named {part}"
     bad = [one for one in found if not one["ok"]]
     assert not bad, json.dumps(bad, ensure_ascii=False)[:3000]
 
 
 def test_every_check_ran_and_passed() -> None:
-    checks, db = _checks()
+    checks = _checks(True)
     assert all(one["ok"] for one in checks), [one for one in checks if not one["ok"]]
-    assert len(checks) >= (27 if db else 11)
+    assert len(checks) >= 27
     assert not any(one["name"] == "the check ran to its end" for one in checks)
 
 

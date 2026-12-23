@@ -45,7 +45,7 @@ const modelOf = (id) => ({ type: "model", id, display_name: id, created_at: "202
 globalThis.fetch = async (url, init = {}) => {
   const where = new URL(String(url));
   if (where.host === "api.anthropic.com") {
-    const sent = init.headers?.["x-api-key"];
+    const sent = new Headers(init.headers).get("x-api-key");
     anthropic.push({ path: where.pathname, keyOk: sent === KEY });
     if (sent !== KEY) {
       return new Response(JSON.stringify({ type: "error", error: { type: "authentication_error", message: "invalid x-api-key" } }), { status: 401 });

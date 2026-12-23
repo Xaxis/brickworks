@@ -6,12 +6,11 @@
 //
 // Prints one JSON object, each finding by name.
 import { readFileSync } from "node:fs";
-import { createRequire } from "node:module";
-import { startPostgres } from "../beta/pg.mjs";
+import { nodePg, startPostgres } from "../beta/pg.mjs";
 import { NEEDS } from "../console/needs2.mjs";
 
 // Dates as PostgREST sends them ("2026-11-13").
-createRequire(import.meta.url)(process.env.PG_MODULE || "/tmp/pg/node_modules/pg/lib/index.js").types.setTypeParser(1082, (v) => v);
+nodePg().types.setTypeParser(1082, (v) => v);
 // analytics.sql, then the review's fixes over it (infix): as the live
 // project has them once both are applied.
 const SQLS = ["supabase/analytics.sql", "supabase/analytics2.sql"];

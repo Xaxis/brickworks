@@ -5750,7 +5750,7 @@ plan with Claude as the client.
   stand-in Resend, 100 checks, among them the tables hung (each path under
   300 ms) and the digest across 2027's clock changes; db_check.mjs: the
   SQL applied twice to a Postgres of its own, then owner_notify2.sql twice
-  over its rows, skipped without PG_MODULE and PG_BIN).
+  over its rows, failing without the Postgres tools/pgwhere.mjs finds).
 - `the owner's notifications page` (`web/admin-notify.js`,
   `/admin#notifications/settings`, `#notifications/sent`): a row a kind with
   its switch, At once or Daily digest, its number and its own Send a test;
@@ -8017,8 +8017,8 @@ plan with Claude as the client.
   until, endComp, deletion erasing the customer. Emails (received,
   approved, declined, started, reminder) through Resend, plain and HTML,
   kept in beta_mail; a unit's preview has no mail key, so a test inbox's is
-  `dry`. Prove: `python3 tools/minitest.py tests/test_beta.py` (PG_BIN and
-  PG_MODULE found, else its database tests return), then on a preview from
+  `dry`. Prove: `python3 tools/minitest.py tests/test_beta.py` (pg and
+  Postgres as tools/pgwhere.mjs finds them, else its database tests fail), then on a preview from
   `tools/deploy.sh --unit --billing-stand-in --beta-open`:
   `BW_BYPASS=$VERCEL_BYPASS node --env-file=.env tools/web/beta_flow.mjs
   --url=<preview> --out=DIR` (ends "beta: all ok"); on any other deployment

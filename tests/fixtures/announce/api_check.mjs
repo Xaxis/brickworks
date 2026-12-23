@@ -59,7 +59,8 @@ try {
       const next = answers.shift() || 200;
       const status = typeof next === "object" ? next.status : next;
       const mails = JSON.parse(String(init.body || "[]"));
-      batches.push({ path: url.pathname, status, key: init.headers?.["idempotency-key"] || null, mails, at: Date.now() });
+      // A header read as HTTP reads it, whatever its spelling: api/_mail.js sends Idempotency-Key.
+      batches.push({ path: url.pathname, status, key: new Headers(init.headers).get("idempotency-key"), mails, at: Date.now() });
       return status === 200 ? new Response(JSON.stringify({ data: mails.map((_, at) => ({ id: `re_${batches.length}_${at}` })) }), { status })
         : new Response(JSON.stringify(typeof next === "object" ? next.body : { message: "stand-in refusal" }), { status });
     }

@@ -36,10 +36,11 @@
 // of theirs (their collection, their list).
 import { launch } from "./browser.mjs";
 import { deleteAccounts, mintSession, STORAGE_KEY } from "./session.mjs";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { importPg } from "../pgwhere.mjs";
 import { builtCount, ownedKey, shardOf } from "../../api/_owned.js";
 import { ownedLine } from "../../web/card.js";
 
@@ -91,18 +92,31 @@ async function api(pathname, { method = "GET", token, body } = {}, again = true)
 
 // The raw rows, read only, through the database's own connection (the
 // tables these sums are kept in have no grant to any API role).
-const pgModule = process.env.PG_MODULE || "/tmp/pg/node_modules/pg/lib/index.js";
-if (!existsSync(pgModule) || !process.env.SUPABASE_DB_PASSWORD) {
-  console.log("ownedparts_flow: needs pg (PG_MODULE, npm install --prefix /tmp/pg pg@8) and .env's SUPABASE_DB_PASSWORD");
+if (!process.env.SUPABASE_DB_PASSWORD) {
+  console.log("ownedparts_flow: needs .env's SUPABASE_DB_PASSWORD");
   process.exit(2);
 }
-const pg = (await import(pgModule)).default;
-const client = new pg.Client({ host: process.env.SUPABASE_POOLER || "aws-0-us-east-1.pooler.supabase.com", port: 5432,
-  user: `postgres.${process.env.SUPABASE_PROJECT_REF}`, password: process.env.SUPABASE_DB_PASSWORD, database: "postgres",
-  ssl: { rejectUnauthorized: false } });
-await client.connect();
-await client.query("set default_transaction_read_only = on");
-const rows = async (sql, values = []) => (await client.query(sql, values)).rows;
+const pg = await importPg("ownedparts_flow");
+if (!pg) process.exit(2);
+// One connection, made again at the next read when the database drops it. A lost connection was an 'error'
+// nothing heard, which ended the flow before it deleted its accounts (pgtests, 12-22: read ETIMEDOUT).
+let client = null;
+async function connection() {
+  if (client) return client;
+  const made = new pg.Client({ host: process.env.SUPABASE_POOLER || "aws-0-us-east-1.pooler.supabase.com", port: 5432,
+    user: `postgres.${process.env.SUPABASE_PROJECT_REF}`, password: process.env.SUPABASE_DB_PASSWORD, database: "postgres",
+    ssl: { rejectUnauthorized: false } });
+  made.on("error", (trouble) => {
+    console.log(`  (the database's connection was lost: ${trouble.code || trouble.message}; made again at the next read)`);
+    if (client === made) client = null;
+  });
+  await made.connect();
+  await made.query("set default_transaction_read_only = on");
+  client = made;
+  return made;
+}
+await connection();
+const rows = async (sql, values = []) => (await (await connection()).query(sql, values)).rows;
 
 const shardCache = new Map();
 const inventory = (set) => {
@@ -574,7 +588,7 @@ try {
   console.log(`  FAIL  ${String(trouble.stack || trouble).split("\n").slice(0, 3).join(" | ")}`);
 } finally {
   await browser.close().catch(() => {});
-  await client.end().catch(() => {});
+  await client?.end().catch(() => {});
   // Their collections and Cy's list go with the accounts; said, so the
   // checks' pool is seen to keep nothing of the run.
   const left = await deleteAccounts(Object.values(emails)).catch((trouble) => [String(trouble)]);

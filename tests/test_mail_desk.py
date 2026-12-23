@@ -11,46 +11,41 @@ read from the gallery, the email drawn as it is sent and never audited, a
 design refused in words, Send me a test to the test inbox only, a picture
 kept by its hash and served from the site, what became of each mail from the
 webhook's rows, and the audience's widened check.
+
+The desk's checks need node's pg and Postgres, found by tools/pgwhere.mjs;
+without them they fail (skip only on a box set NO_POSTGRES=1).
 """
 
 from __future__ import annotations
 
 import functools
-import glob
 import json
-import os
 import re
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tools"))
+from pgwhere import postgres_env  # noqa: E402
+
 SQL = (ROOT / "supabase/mail_desk.sql").read_text()
 SENDERS = ["api/otp.js", "api/_beta.js", "api/_announce.js", "api/_comments.js", "api/_trust.js", "api/_notify.js", "api/_oc.js",
            "api/_canary.js"]
 
 
-def _pg() -> dict | None:
-    pg_module = os.environ.get("PG_MODULE") or "/tmp/pg/node_modules/pg/lib/index.js"
-    pg_bin = os.environ.get("PG_BIN") or next(iter(sorted(glob.glob(os.path.expanduser(
-        "~/Projects/admission.sh/node_modules/.pnpm/@embedded-postgres+linux-x64@*/node_modules/"
-        "@embedded-postgres/linux-x64/native/bin")))), "")
-    if not Path(pg_module).exists() or not (Path(pg_bin) / "postgres").exists():
-        return None
-    return {**os.environ, "PG_MODULE": pg_module, "PG_BIN": pg_bin}
-
-
 @functools.cache
-def _checks() -> tuple[list[dict], bool]:
+def _checks(db: bool) -> list[dict]:
+    """check.mjs's checks: the template's alone (--no-db), or with the desk's against the SQL in Postgres."""
     if shutil.which("node") is None:
         pytest.skip("no node")
-    env = _pg()
-    done = subprocess.run(["node", "tests/fixtures/mail_desk/check.mjs", *([] if env else ["--no-db"])], cwd=ROOT,
-                          capture_output=True, text=True, timeout=300, env=env or dict(os.environ))
+    done = subprocess.run(["node", "tests/fixtures/mail_desk/check.mjs", *([] if db else ["--no-db"])], cwd=ROOT,
+                          capture_output=True, text=True, timeout=300, env=postgres_env() if db else None)
     assert done.returncode == 0, done.stderr[-3000:]
-    return json.loads(done.stdout.strip().splitlines()[-1])["checks"], env is not None
+    return json.loads(done.stdout.strip().splitlines()[-1])["checks"]
 
 
 PARTS = ["template", "every mail in the template", "the sign-in code", "news", "feedback"]
@@ -59,19 +54,16 @@ DESK = ["gate", "people", "keep", "read", "preview", "the press covers the desig
 
 @pytest.mark.parametrize("part", PARTS + DESK)
 def test_each_part_does_what_it_says(part: str) -> None:
-    checks, db = _checks()
-    if part in DESK and not db:
-        pytest.skip("no Postgres here")
-    found = [one for one in checks if one["name"].startswith(part)]
+    found = [one for one in _checks(part in DESK) if one["name"].startswith(part)]
     assert found, f"no check named {part}"
     bad = [one for one in found if not one["ok"]]
     assert not bad, json.dumps(bad, ensure_ascii=False)[:3000]
 
 
 def test_every_check_ran_and_passed() -> None:
-    checks, db = _checks()
+    checks = _checks(True)
     assert all(one["ok"] for one in checks), [one for one in checks if not one["ok"]]
-    assert len(checks) >= (48 if db else 27)
+    assert len(checks) >= 48
     assert not any(one["name"] == "the check ran to its end" for one in checks)
 
 

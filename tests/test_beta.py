@@ -9,55 +9,44 @@ Admission (api_check.mjs): the switch, the form's refusals, the owner's gate,
 the month given in Admission's test mode or left to start when Pro launches,
 Admission's refusals said, the emails, and the daily run.
 
-Both need node's pg (PG_MODULE, or /tmp/pg) and Postgres's initdb and
-postgres (PG_BIN, or Admission's embedded copy); without them those tests
-return, as test_billing.py's do without node. What needs neither (the SQL's
-shape, the pages, the words) runs everywhere.
+Both need node's pg and Postgres, found by tools/pgwhere.mjs; without them
+those tests fail (skip only on a box set NO_POSTGRES=1). What needs neither
+(the SQL's shape, the pages, the words) runs everywhere.
 """
 
 from __future__ import annotations
 
 import functools
-import glob
 import json
-import os
 import re
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tools"))
+from pgwhere import postgres_env  # noqa: E402
+
 SQL = (ROOT / "supabase/beta.sql").read_text()
 PAGE = (ROOT / "web/beta.html").read_text()
 SCRIPT = (ROOT / "web/beta.js").read_text()
 
 
-def _postgres() -> dict | None:
-    pg_module = os.environ.get("PG_MODULE") or "/tmp/pg/node_modules/pg/lib/index.js"
-    pg_bin = os.environ.get("PG_BIN") or next(iter(sorted(glob.glob(os.path.expanduser(
-        "~/Projects/admission.sh/node_modules/.pnpm/@embedded-postgres+linux-x64@*/node_modules/"
-        "@embedded-postgres/linux-x64/native/bin")))), "")
-    if shutil.which("node") is None or not Path(pg_module).exists() or not (Path(pg_bin) / "postgres").exists():
-        return None
-    return {**os.environ, "PG_MODULE": pg_module, "PG_BIN": pg_bin}
-
-
 @functools.cache
-def _run(script: str) -> dict | None:
-    env = _postgres()
-    if env is None:
-        return None
+def _run(script: str) -> dict:
+    env = postgres_env()
     done = subprocess.run(["node", f"tests/fixtures/beta/{script}"], cwd=ROOT, env=env, capture_output=True,
                           text=True, timeout=180)
     assert done.returncode == 0, done.stderr[-3000:]
     return json.loads(done.stdout.strip().splitlines()[-1])
 
 
-def db() -> dict | None:
+def db() -> dict:
     return _run("db_check.mjs")
 
 
-def api() -> dict | None:
+def api() -> dict:
     return _run("api_check.mjs")
 
 
@@ -66,8 +55,6 @@ def api() -> dict | None:
 
 def test_two_approvals_at_once_at_99_give_one_spot_100_and_one_refusal() -> None:
     got = db()
-    if got is None:
-        return
     first, second = got["race_at_99"]
     # The second waited on the pool's lock while the first held it.
     assert got["second_waits"] == 1
@@ -81,8 +68,6 @@ def test_two_approvals_at_once_at_99_give_one_spot_100_and_one_refusal() -> None
 
 def test_many_approvals_at_once_give_each_spot_once_and_never_past_100() -> None:
     got = db()
-    if got is None:
-        return
     many = got["many"]
     assert many["approved"] == 100 and many["refused"] == 20 and many["distinct"] == 100
     assert (many["lowest"], many["highest"], many["rows"]) == (1, 100, 100)
@@ -94,8 +79,6 @@ def test_many_approvals_at_once_give_each_spot_once_and_never_past_100() -> None
 
 def test_one_application_an_account_and_again_only_30_days_after_a_decline() -> None:
     got = db()
-    if got is None:
-        return
     assert got["apply_first"]["application"]["status"] == "new"
     assert got["apply_again"] == {"refused": "applied", "status": "new"}
     assert got["decline"]["application"]["status"] == "declined"
@@ -113,8 +96,6 @@ def test_one_application_an_account_and_again_only_30_days_after_a_decline() -> 
 
 def test_an_account_from_before_29_october_takes_no_spot() -> None:
     got = db()
-    if got is None:
-        return
     assert got["early_apply"]["early"] is True and got["early_apply"]["application"]["status"] == "new"
     # Approved with every spot given: it needs none.
     approved = got["early_approve"]["application"]
@@ -125,8 +106,6 @@ def test_an_account_from_before_29_october_takes_no_spot() -> None:
 
 def test_the_month_and_its_reminder() -> None:
     got = db()
-    if got is None:
-        return
     assert got["comp_pending"]["comp"] == "pending"
     assert got["comp_granted"]["comp"] == "granted" and got["comp_granted"]["month_ends_at"]
     # Granted is never made pending again.
@@ -139,8 +118,6 @@ def test_the_month_and_its_reminder() -> None:
 
 def test_the_owners_queue_reads_each_account() -> None:
     got = db()
-    if got is None:
-        return
     facts = got["queue_facts"]
     # One inbox, two accounts: Gmail's dots, a +tag and googlemail.com.
     assert facts["a.da.l+beta@gmail.com"]["same_inbox"] == 1 and facts["a.da.l+beta@gmail.com"]["same_inbox_applied"] == 1
@@ -160,8 +137,6 @@ def test_the_owners_queue_reads_each_account() -> None:
 
 def test_deleting_the_account_erases_its_application() -> None:
     got = db()
-    if got is None:
-        return
     assert got["deleted"] == [{"applications": 0, "decisions": 0, "mail": 0}]
     assert got["deleted_status"]["application"] is None
     # Its spot is spent, not given back.
@@ -171,8 +146,6 @@ def test_deleting_the_account_erases_its_application() -> None:
 
 def test_only_the_server_and_only_through_the_functions() -> None:
     got = db()
-    if got is None:
-        return
     for role in ("anon", "authenticated"):
         assert all(said.startswith("refused: permission denied") for said in got["grants"][role].values()), role
     server = got["grants"]["service_role"]
@@ -208,8 +181,6 @@ def test_the_sql_only_adds() -> None:
 
 def test_off_the_page_says_coming_and_the_api_takes_nothing() -> None:
     got = api()
-    if got is None:
-        return
     assert got["off_get"] == {"status": 200, "json": {"beta": "off"}}
     assert got["off_post"]["status"] == 403 and got["off_post"]["json"]["beta"] == "off"
     # Nothing asked of the database but the switch itself: the owner's, from
@@ -219,8 +190,6 @@ def test_off_the_page_says_coming_and_the_api_takes_nothing() -> None:
 
 def test_the_spots_are_public_cached_and_say_nothing_of_anyone() -> None:
     got = api()
-    if got is None:
-        return
     assert got["spots_off"] == {"status": 200, "json": {"beta": "off"}}
     # A bad sign-in changes nothing: none is read.
     assert got["spots_open"] == {"status": 200, "json": {"beta": "open", "cap": 100, "left": 100}}
@@ -228,8 +197,6 @@ def test_the_spots_are_public_cached_and_say_nothing_of_anyone() -> None:
 
 def test_a_month_given_once_and_ended_is_said_not_counted() -> None:
     got = api()
-    if got is None:
-        return
     said = got["once"]["month"]
     assert said["comp"] == "pending" and "one reason gives one month, ever" in said["said"]
     # Granting again asks, is answered the same, and says so again.
@@ -240,8 +207,6 @@ def test_a_month_given_once_and_ended_is_said_not_counted() -> None:
 
 def test_signed_out_is_asked_to_sign_in() -> None:
     got = api()
-    if got is None:
-        return
     assert got["open_signed_out"]["json"]["signed_in"] is False and got["open_signed_out"]["json"]["application"] is None
     assert got["open_signed_out"]["json"]["pool"]["left"] == 100
     assert got["post_signed_out"] == {"status": 401, "json": {"error": "Sign in to apply."}}
@@ -249,8 +214,6 @@ def test_signed_out_is_asked_to_sign_in() -> None:
 
 def test_the_form_is_checked_at_the_edge() -> None:
     got = api()
-    if got is None:
-        return
     for name, (status, said) in got["refused"].items():
         assert status == 422 and said, name
     assert "at least 20" in got["refused"]["short"][1]
@@ -264,8 +227,6 @@ def test_the_form_is_checked_at_the_edge() -> None:
 
 def test_applying_once_is_kept_and_mailed() -> None:
     got = api()
-    if got is None:
-        return
     assert got["applied"]["status"] == 200 and got["applied"]["json"]["application"]["status"] == "new"
     # No mail key here and a test inbox: kept as it would have gone.
     assert got["applied"]["json"]["mail"] == "dry"
@@ -282,8 +243,6 @@ def test_applying_once_is_kept_and_mailed() -> None:
 
 def test_the_queue_is_the_owners_alone_with_the_signals() -> None:
     got = api()
-    if got is None:
-        return
     assert got["queue_stranger"] == {"status": 404, "json": {"error": "not found"}}
     first = got["queue"]["first"]
     assert got["queue"]["status"] == 200 and first["email"] == "delivered+beta-a@resend.dev"
@@ -298,8 +257,6 @@ def test_the_queue_is_the_owners_alone_with_the_signals() -> None:
 
 def test_a_tester_is_given_the_month_in_admissions_test_mode_once() -> None:
     got = api()
-    if got is None:
-        return
     approved = got["approved"]["json"]
     assert approved["application"]["spot"] == 1 and approved["month"]["comp"] == "granted"
     assert approved["pool"]["left"] == 99
@@ -317,8 +274,6 @@ def test_a_tester_is_given_the_month_in_admissions_test_mode_once() -> None:
 
 def test_a_real_month_waits_for_pro_while_billing_is_not_live() -> None:
     got = api()
-    if got is None:
-        return
     assert got["ada_approved"]["json"]["month"] == {"comp": "pending", "said": "Starts when Pro launches."}
     assert got["ada_comps_asked"] == 0
     assert got["ada_after"]["application"]["comp"] == "pending" and got["ada_after"]["application"]["spot"] == 1
@@ -327,8 +282,6 @@ def test_a_real_month_waits_for_pro_while_billing_is_not_live() -> None:
 
 def test_admissions_refusals_are_said_and_granted_later_once() -> None:
     got = api()
-    if got is None:
-        return
     assert "API comps limit (100)" in got["comps_off"]["json"]["month"]["said"]
     assert "limit is reached" in got["comps_full"]["json"]["month"]["said"]
     assert got["comps_off"]["json"]["application"]["comp"] == "pending"
@@ -342,8 +295,6 @@ def test_admissions_refusals_are_said_and_granted_later_once() -> None:
 
 def test_decline_is_kind_and_says_when_to_apply_again() -> None:
     got = api()
-    if got is None:
-        return
     assert got["declined"]["json"]["application"]["status"] == "declined"
     mail = got["declined_mail"][0]
     assert mail["subject"] == "About your Brickworks beta application"
@@ -355,8 +306,6 @@ def test_decline_is_kind_and_says_when_to_apply_again() -> None:
 
 def test_the_last_spot_goes_to_one_of_two_at_once() -> None:
     got = api()
-    if got is None:
-        return
     assert sorted(got["last_two"], key=lambda one: one[0]) == [[200, 100, None], [409, None, "full"]]
     assert got["full_status"] == {"pool": "test", "cap": 100, "given": 100, "left": 0}
     assert got["early_applied"]["early"] is True
@@ -366,8 +315,6 @@ def test_the_last_spot_goes_to_one_of_two_at_once() -> None:
 
 def test_the_daily_run_is_the_crons_and_reminds_once() -> None:
     got = api()
-    if got is None:
-        return
     assert got["daily_stranger"] == 401
     assert got["daily"]["json"]["reminded"] == 1
     assert got["daily_mail"] == [{"to": ["delivered+beta-a@resend.dev"],

@@ -6,12 +6,13 @@
 // database time of each (EXPLAIN ANALYZE, the best of three). pagecost, 2026-12-22.
 //
 //   set -a; . ./.env; set +a
-//   PG_MODULE=/tmp/pg/node_modules/pg/lib/index.js node tools/page_foot_compare.mjs [--live] [model ...]
+//   node tools/page_foot_compare.mjs [--live] [model ...]     (node's pg where tools/pgwhere.mjs finds it)
 //
 // Before the file is applied, its page_model is made as pg_temp.page_model_foot
 // in a transaction that is rolled back: nothing in public is touched. --live
 // asks the applied public.page_model alone. One connection.
 import { readFileSync } from "node:fs";
+import { importPg } from "./pgwhere.mjs";
 
 const live = process.argv.includes("--live");
 const asked = process.argv.slice(2).filter((one) => !one.startsWith("--"));
@@ -21,7 +22,8 @@ if (!ref || !password) {
   console.error("page_foot_compare: no SUPABASE_PROJECT_REF / SUPABASE_DB_PASSWORD — source .env");
   process.exit(2);
 }
-const pg = (await import(process.env.PG_MODULE || "pg")).default;
+const pg = await importPg("page_foot_compare");
+if (!pg) process.exit(2);
 const client = new pg.Client({
   host: process.env.SUPABASE_POOLER || "aws-0-us-east-1.pooler.supabase.com",
   port: 5432, user: `postgres.${ref}`, password, database: "postgres", ssl: { rejectUnauthorized: false },

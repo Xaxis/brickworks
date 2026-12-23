@@ -11,14 +11,13 @@
 //
 // Prints one JSON object, each finding by name.
 import { createHmac } from "node:crypto";
-import { createRequire } from "node:module";
 import { askAdmin, askOtp, SUPABASE_URL, world } from "../billing/world.mjs";
 import { ADMISSION_URL, FAKE_KEY, FAKE_READ_TOKEN } from "../billing/fake_admission.mjs";
-import { startPostgres } from "../beta/pg.mjs";
+import { nodePg, startPostgres } from "../beta/pg.mjs";
 import { NEEDS } from "./needs2.mjs";
 
 // A date as PostgREST sends one ("2026-11-13"), not node's midnight in this box's zone.
-createRequire(import.meta.url)(process.env.PG_MODULE || "/tmp/pg/node_modules/pg/lib/index.js").types.setTypeParser(1082, (v) => v);
+nodePg().types.setTypeParser(1082, (v) => v);
 const db = await startPostgres({ also: [...NEEDS, "supabase/oauth.sql", "supabase/canary.sql", "supabase/console2.sql"] });
 const out = {};
 const TABLES = new Set(["relay_tabs", "relay_picks", "oauth_grants", "relay_call_days", "canary_runs"]);

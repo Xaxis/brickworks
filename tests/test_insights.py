@@ -9,37 +9,29 @@ the real handlers (api/plans.js's tally and cron, api/admin.js's read,
 api/mcp.js's count of a tool call) with that Postgres answering their rpc
 calls. names_check.mjs runs web/tally.js's names in node. attacks_check.mjs
 is the review's attacks on the fixed tree (infix, 2026-11-18; inreview's
-db_attacks.mjs and its own three), each beside the honest path. Each is
-skipped without a Postgres, as test_console.py's are. Both SQL files are
-applied, analytics2.sql over analytics.sql, as the live project has them.
+db_attacks.mjs and its own three), each beside the honest path. Each needs
+node's pg and Postgres, found by tools/pgwhere.mjs; without them it fails
+(skips only on a box set NO_POSTGRES=1). Both SQL files are applied,
+analytics2.sql over analytics.sql, as the live project has them.
 """
 
 from __future__ import annotations
 
 import functools
-import glob
 import json
-import os
 import re
-import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tools"))
+from pgwhere import postgres_env  # noqa: E402
+
 SQL = (ROOT / "supabase/analytics.sql").read_text()
 TALLY = (ROOT / "web/tally.js").read_text()
 COUNTING = (ROOT / "web/counting.js").read_text()
-
-
-def _pg_env() -> dict | None:
-    pg_module = os.environ.get("PG_MODULE") or "/tmp/pg/node_modules/pg/lib/index.js"
-    pg_bin = os.environ.get("PG_BIN") or next(iter(sorted(glob.glob(os.path.expanduser(
-        "~/Projects/admission.sh/node_modules/.pnpm/@embedded-postgres+linux-x64@*/node_modules/"
-        "@embedded-postgres/linux-x64/native/bin")))), "")
-    if shutil.which("node") is None or not Path(pg_module).exists() or not (Path(pg_bin) / "postgres").exists():
-        return None
-    return {**os.environ, "PG_MODULE": pg_module, "PG_BIN": pg_bin}
 
 
 def _run(script: str, env: dict | None, timeout: int = 240) -> dict:
@@ -52,21 +44,18 @@ def _run(script: str, env: dict | None, timeout: int = 240) -> dict:
 
 
 @functools.cache
-def _db() -> dict | None:
-    env = _pg_env()
-    return None if env is None else _run("tests/fixtures/insights/db_check.mjs", env)
+def _db() -> dict:
+    return _run("tests/fixtures/insights/db_check.mjs", postgres_env())
 
 
 @functools.cache
-def _attacks() -> dict | None:
-    env = _pg_env()
-    return None if env is None else _run("tests/fixtures/insights/attacks_check.mjs", env, timeout=400)
+def _attacks() -> dict:
+    return _run("tests/fixtures/insights/attacks_check.mjs", postgres_env(), timeout=400)
 
 
 @functools.cache
-def _api() -> dict | None:
-    env = _pg_env()
-    return None if env is None else _run("tests/fixtures/insights/api_check.mjs", env)
+def _api() -> dict:
+    return _run("tests/fixtures/insights/api_check.mjs", postgres_env())
 
 
 @functools.cache
@@ -78,8 +67,6 @@ def _names() -> dict:
 
 
 def test_the_sql_only_adds() -> None:
-    if _db() is None:  # no Postgres here (pg.mjs)
-        return
     # Additive: applied again, nothing changes; nothing dropped or altered
     # but its own.
     assert _db()["again"] == "ok"
@@ -89,8 +76,6 @@ def test_the_sql_only_adds() -> None:
 
 
 def test_nobody_but_the_servers_functions_reach_a_row() -> None:
-    if _db() is None:  # no Postgres here (pg.mjs)
-        return
     roles = _db()["roles"]
     assert roles["anon_reads"].startswith("permission denied")
     assert roles["signed_in_reads"].startswith("permission denied")
@@ -101,8 +86,6 @@ def test_nobody_but_the_servers_functions_reach_a_row() -> None:
 
 
 def test_a_beacon_keeps_only_what_may_be_kept() -> None:
-    if _db() is None:  # no Postgres here (pg.mjs)
-        return
     got = _db()
     assert got["take_a"] == 6 and got["take_b"] == 16 and got["take_b2"] == 1
     # One visit over two beacons: its first page kept, its seconds added up,
@@ -124,8 +107,6 @@ def test_a_beacon_keeps_only_what_may_be_kept() -> None:
 
 
 def test_the_caps_hold() -> None:
-    if _db() is None:  # no Postgres here (pg.mjs)
-        return
     got = _db()
     assert got["take_many"] == 80
     # Past the day's rows, no new visit; a tool call has a budget of its own.
@@ -133,18 +114,12 @@ def test_the_caps_hold() -> None:
 
 
 def test_no_row_holds_an_address_words_or_an_id() -> None:
-    if _db() is None:  # no Postgres here (pg.mjs)
-        return
-    if _api() is None:  # no Postgres here (pg.mjs)
-        return
     assert _db()["leaks"] == []
     assert _api()["leaks"] == []
     assert _api()["answers_leak"] == []
 
 
 def test_the_read_writes_nothing_and_the_rollup_reads_the_same() -> None:
-    if _db() is None:  # no Postgres here (pg.mjs)
-        return
     got = _db()
     assert got["read_wrote"] == {"rollups": 0, "days": 0}
     assert got["read_same_before_and_after"] is True
@@ -154,8 +129,6 @@ def test_the_read_writes_nothing_and_the_rollup_reads_the_same() -> None:
 
 
 def test_the_rollup_is_right_against_the_rows_it_was_made_from() -> None:
-    if _db() is None:  # no Postgres here (pg.mjs)
-        return
     held = _db()["held"]
     assert len(held) >= 8, held
     for row in held:
@@ -167,8 +140,6 @@ def test_the_rollup_is_right_against_the_rows_it_was_made_from() -> None:
 
 
 def test_the_rollup_keeps_reach_sources_and_plans() -> None:
-    if _db() is None:  # no Postgres here (pg.mjs)
-        return
     got = _db()
     assert {one["name"]: one["visits"] for one in got["reach"]} == {"part": 1, "save": 1, "signed_in": 1, "studio": 1, "visit": 4}
     assert {(one["name"], one["channel"], one["device"]): one["visits"] for one in got["visit_rows"]} == {
@@ -180,8 +151,6 @@ def test_the_rollup_keeps_reach_sources_and_plans() -> None:
 
 
 def test_the_read_answers_every_section() -> None:
-    if _db() is None:  # no Postgres here (pg.mjs)
-        return
     live = _db()["live"]
     assert live["day"]["visits"] == 4 and live["day"]["calls"] == 2 and live["day"]["published"] == 1
     assert live["funnel"]["signups"] == 2 and live["funnel"]["first_part"] == 1 and live["funnel"]["published"] == 1
@@ -196,15 +165,11 @@ def test_the_read_answers_every_section() -> None:
 
 
 def test_where_visits_stopped_is_each_visits_last_act() -> None:
-    if _db() is None:  # no Postgres here (pg.mjs)
-        return
     leave = _db()["leave"]
     assert [(one["surface"], one["name"], one["visits"]) for one in leave] == [("studio", "press:render_go", 1)]
 
 
 def test_a_deleted_accounts_rows_go_and_a_short_listing_deletes_nothing() -> None:
-    if _db() is None:  # no Postgres here (pg.mjs)
-        return
     got = _db()
     assert got["daily"]["accounts_gone"] == 1 and got["daily"]["listing_failed"] is False
     assert got["h2_left"] == {"days": 0, "firsts": 0, "visits": 0, "events": 0}
@@ -216,8 +181,6 @@ def test_a_deleted_accounts_rows_go_and_a_short_listing_deletes_nothing() -> Non
 
 
 def test_raw_rows_go_after_30_days_and_the_rollup_stays() -> None:
-    if _db() is None:  # no Postgres here (pg.mjs)
-        return
     got = _db()
     assert got["forgot"]["events"] > 0 and got["forgot"]["visits"] > 0
     assert got["after"]["events"] == 0 and got["after"]["visits"] == 0 and got["after"]["days"] > 0
@@ -227,8 +190,6 @@ def test_raw_rows_go_after_30_days_and_the_rollup_stays() -> None:
 
 
 def test_a_browser_that_says_no_sends_nothing_that_is_kept() -> None:
-    if _api() is None:  # no Postgres here (pg.mjs)
-        return
     got = _api()
     for key in ("dnt", "gpc", "eu_no_yes", "eu_false", "eu_string", "not_json", "too_big", "bad_visit"):
         assert got[key]["status"] == 204 and got[key]["kept"] == 0, (key, got[key])
@@ -238,8 +199,6 @@ def test_a_browser_that_says_no_sends_nothing_that_is_kept() -> None:
 
 
 def test_only_production_rows_are_peoples() -> None:
-    if _api() is None:  # no Postgres here (pg.mjs)
-        return
     got = _api()
     assert got["preview_test"] is True
     # A boolean sent as false, or as words, is as absent. Every deployment is
@@ -250,8 +209,6 @@ def test_only_production_rows_are_peoples() -> None:
 
 
 def test_an_account_is_kept_only_as_its_hash() -> None:
-    if _api() is None:  # no Postgres here (pg.mjs)
-        return
     got = _api()["account"]
     assert got["kept"] == got["hash"] and got["length"] == 24
     # Only its own sign-in says whose a visit is: never a beacon's word, nor
@@ -261,8 +218,6 @@ def test_an_account_is_kept_only_as_its_hash() -> None:
 
 
 def test_a_studio_visit_lands_whole() -> None:
-    if _api() is None:  # no Postgres here (pg.mjs)
-        return
     rows = {(one["kind"], one["name"]): one for one in _api()["studio_rows"]}
     assert rows[("tool", "paint")]["n"] == 3 and rows[("tool", "paint")]["ms"] == 4200
     assert rows[("run", "simulate")]["ok"] is True and rows[("part", "placed")]["n"] == 4
@@ -273,8 +228,6 @@ def test_a_studio_visit_lands_whole() -> None:
 
 
 def test_the_read_is_the_owners_alone() -> None:
-    if _api() is None:  # no Postgres here (pg.mjs)
-        return
     got = _api()
     # Signed out 401, as every console op; anybody else 404, as a route that
     # is not there.
@@ -294,16 +247,12 @@ def test_the_read_is_the_owners_alone() -> None:
 
 
 def test_the_reads_filters_and_range() -> None:
-    if _api() is None:  # no Postgres here (pg.mjs)
-        return
     got = _api()
     assert got["read_phone"] == {"status": 200, "filters": {"device": "phone", "signed": True}, "visits": 0}
     assert got["read_backwards"]["status"] == 400 and got["read_too_long"] == 400
 
 
 def test_the_cron_is_vercels_and_rolls_a_day_once() -> None:
-    if _api() is None:  # no Postgres here (pg.mjs)
-        return
     got = _api()
     assert got["cron_anyone"] == 401
     assert got["cron"] == {"status": 200, "rolled": 1, "gone": 0}
@@ -313,8 +262,6 @@ def test_the_cron_is_vercels_and_rolls_a_day_once() -> None:
 
 
 def test_a_tool_call_is_counted_however_it_ended() -> None:
-    if _api() is None:  # no Postgres here (pg.mjs)
-        return
     got = _api()["mcp"]
     assert got["stopped"] is True and got["tabs"] is True and got["listed"] is True
     # The call the relay stopped on: failed. The relay's own tool: timed, and
@@ -420,8 +367,6 @@ def test_no_turn_of_the_counter_takes_a_frame() -> None:
 
 
 def test_previews_and_test_accounts_never_write_peoples_rows() -> None:
-    if _attacks() is None:  # no Postgres here (pg.mjs)
-        return
     got = _attacks()["A_preview_mcp_real"]
     # A tester's calls anywhere, and a person's on a preview, are tests; a
     # made-up tool name is no row at all; none keeps an account.
@@ -430,29 +375,21 @@ def test_previews_and_test_accounts_never_write_peoples_rows() -> None:
 
 
 def test_one_beacon_counts_at_most_a_kinds_most() -> None:
-    if _attacks() is None:  # no Postgres here (pg.mjs)
-        return
     assert _attacks()["B_one_beacon_inflates"]["likes_counted"] == 20
 
 
 def test_a_visit_is_an_account_only_by_its_own_sign_in() -> None:
-    if _attacks() is None:  # no Postgres here (pg.mjs)
-        return
     assert _attacks()["C_who_unverified"] == {"kept_as_victims_hash": False, "forged_bearer_kept_as_victim": False,
                                               "own_sign_in_kept_as_victim": True}
 
 
 def test_made_up_names_never_land_and_seen_counts_against_the_cap() -> None:
-    if _attacks() is None:  # no Postgres here (pg.mjs)
-        return
     got = _attacks()
     assert got["D_seen_uncapped"]["seen_rows_added"] == 0 and got["D_seen_uncapped"]["real_names_added_at_cap"] == 0
     assert got["F_used_unbounded"]["read_used_entries"] <= 5
 
 
 def test_a_flooded_day_is_sampled_said_and_calls_go_on() -> None:
-    if _attacks() is None:  # no Postgres here (pg.mjs)
-        return
     got = _attacks()["E_flood_blinds_day"]
     assert got["mcp_call_kept"] is True and got["turned_away"] >= 1
     soft = got["past_soft"]
@@ -464,8 +401,6 @@ def test_a_flooded_day_is_sampled_said_and_calls_go_on() -> None:
 
 
 def test_the_owners_read_is_bounded_whatever_was_sent() -> None:
-    if _attacks() is None:  # no Postgres here (pg.mjs)
-        return
     most = _attacks()["F_used_unbounded"]["most"]
     assert most["status"] == 200 and most["days"] == 401
     assert most["read_bytes"] < 150000, most["bytes_by_list"]
@@ -473,8 +408,6 @@ def test_the_owners_read_is_bounded_whatever_was_sent() -> None:
 
 
 def test_a_deleted_accounts_rows_go_whatever_hashes_were_forged() -> None:
-    if _attacks() is None:  # no Postgres here (pg.mjs)
-        return
     got = _attacks()["G_deletion_blocked"]
     assert got["first_cron_gone"] == 8 and got["deleted_accounts_rows_left"] == 0 and got["rows_left_next_day"] == 0
     assert got["erase_at_once"]["rows_before"] > 0 and got["erase_at_once"]["rows_after"] == 0
@@ -484,14 +417,10 @@ def test_a_deleted_accounts_rows_go_whatever_hashes_were_forged() -> None:
 
 
 def test_one_person_on_two_devices_is_one_visitor() -> None:
-    if _attacks() is None:  # no Postgres here (pg.mjs)
-        return
     assert _attacks()["P_people_twice"] == {"visits": 2, "visitors": 1, "gallery_people": 1, "phone_visitors": 1}
 
 
 def test_only_a_beacons_known_fields_go_on() -> None:
-    if _attacks() is None:  # no Postgres here (pg.mjs)
-        return
     got = _attacks()["L1_body"]
     assert got["kept"] == 1 and got["rpc_body_bytes"] < 1000 and got["rpc_calls"] == 1
 
@@ -715,8 +644,6 @@ def test_a_tool_pages_acts_are_counted_from_the_page_to_the_booklets_pdf() -> No
 
 
 def test_a_field_sent_false_or_null_is_taken_as_absent() -> None:
-    if _api() is None:
-        return
     # self_attack: a false bearer is no account, a false seen no names, a
     # false seconds 0; the beacon is still kept as the plain one is.
     got = _api()["false_fields"]

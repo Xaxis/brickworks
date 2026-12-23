@@ -6,11 +6,13 @@
 // pg_temp). Read only in effect; one connection. pagecost, 2026-12-22.
 //
 //   set -a; . ./.env; set +a
-//   PG_MODULE=/tmp/pg/node_modules/pg/lib/index.js node tools/page_shelves_time.mjs [--tests]
+//   node tools/page_shelves_time.mjs [--tests]        (node's pg where tools/pgwhere.mjs finds it)
 import { readFileSync } from "node:fs";
+import { importPg } from "./pgwhere.mjs";
 
 const tests = process.argv.includes("--tests");
-const pg = (await import(process.env.PG_MODULE || "pg")).default;
+const pg = await importPg("page_shelves_time");
+if (!pg) process.exit(2);
 const client = new pg.Client({
   host: process.env.SUPABASE_POOLER || "aws-0-us-east-1.pooler.supabase.com", port: 5432,
   user: `postgres.${process.env.SUPABASE_PROJECT_REF}`, password: process.env.SUPABASE_DB_PASSWORD,
