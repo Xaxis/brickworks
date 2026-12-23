@@ -202,6 +202,13 @@ try {
       check(now.ids.length === on(3) && now.earlier && pageOf(now.earlierHref) === 2 && now.count.startsWith(`Showing ${from} of `)
         && now.current === "3",
         `${address} opened afresh: ${now.ids.length} cards, Show earlier ${now.earlier ? `to ${now.earlierHref}` : "MISSING"}, "${now.count}"`);
+      // Show more and Next name page 4 only where there is one: on the last
+      // page a hidden Show more with an address was a link to a 404 that
+      // crawlers followed (pagerend, 12-23).
+      const beyond = total > 72;
+      check(beyond ? now.more && pageOf(now.moreHref) === 4 && pageOf(now.next) === 4 : !now.more && !now.moreHref && !now.next,
+        `page 3 ${beyond ? "names page 4" : "is the last and names no page after it"}: Show more ${now.more ? "shown" : "hidden"}`
+        + ` to "${now.moreHref}", Next "${now.next}"`);
       if (list.server) {
         const after = total > 72;
         check(now.links.length === (after ? 2 : 1) && pageOf(now.links[0].split(" ")[1]) === 2

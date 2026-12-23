@@ -803,6 +803,7 @@ $docs_moved
     { "src": "/library/([a-z]{2,8}-[A-Za-z0-9_-]{1,120})[.](cutout|cover)[.]webp", "dest": "/api/share?op=set_cover&id=\$1&as=\$2" },
     { "src": "/library/([a-z]{2,8}-[A-Za-z0-9_-]{1,120})[.]mpd", "dest": "/api/share?op=set_file&id=\$1" },
     { "src": "/library/([a-z]{2,8}-[A-Za-z0-9_-]{1,120})/parts[.](json|xml|csv)", "dest": "/api/share?op=set_parts&id=\$1&as=\$2" },
+    { "src": "/library/([a-z]{2,8}-[A-Za-z0-9_-]{1,120})/parts-(pab|pab-[1-9][0-9]{0,2})[.]csv", "dest": "/api/share?op=set_parts&id=\$1&as=\$2" },
     { "src": "/library/([a-z]{2,8}-[A-Za-z0-9_-]{1,120})/scene[.]json", "dest": "/api/share?op=set_scene&id=\$1" },
     { "src": "/library/([a-z]{2,8}-[A-Za-z0-9_-]{1,120})/steps/?", "dest": "/api/share?op=set_steps&id=\$1" },
     { "src": "/library/([a-z]{2,8}-[A-Za-z0-9_-]{1,120})/room[.]json", "dest": "/api/share?op=set_room&id=\$1" },
