@@ -40,16 +40,25 @@
 //      session on an empty baseplate, with no page error, says the tabs the
 //      stop left are kept, and the next plain /app brings that session and
 //      its tabs back.
+//   4. Across a release (restoretrap, 2026-12-23): a signed-in person's two
+//      tabs, one a model carrying parts of its own, written by the build
+//      before this one (at /b/<sha>/, which a release carries); then a site
+//      page and its Open the studio, the new build's data pack handed over
+//      with its engine as a return visit's cache does. Up with no trap, no
+//      late code refused ("did not come"),
+//      every tab back as it was left. acrossRelease, below.
 //
 //   set -a; . ./.env; set +a
 //   BW_BYPASS=$VERCEL_BYPASS node tools/web/personstart_flow.mjs --url=<preview or relay> --out=DIR [--parts=2]
+//      [--prev=SHA: part 4's build before, else version.json's first "kept"]
 //
 // --parts=1,2 runs only those parts. On brickworks.diy only part 1 runs (the
 // live canary's personstart_live): no account is made there.
-import { clickStill, launch, START_MS } from "./browser.mjs";
+import { clickStill, launch, openFromFile, START_MS } from "./browser.mjs";
 import { deleteAccount, mintSession, STORAGE_KEY } from "./session.mjs";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
+import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 import path from "node:path";
 
@@ -60,7 +69,7 @@ const args = Object.fromEntries(process.argv.slice(2).map((a) => {
 const site = String(args.url || "http://127.0.0.1:14261").replace(/\/+$/, "").replace(/\/app$/, "");
 const out = path.resolve(String(args.out || "shots/personstart"));
 mkdirSync(out, { recursive: true });
-const parts = new Set(String(args.parts || "1,2,3").split(",").map(Number));
+const parts = new Set(String(args.parts || "1,2,3,4").split(",").map(Number));
 if (/(^|\.)brickworks\.diy$/i.test(new URL(site).hostname) && [...parts].some((n) => n !== 1)) {
   throw new Error("personstart_flow: on brickworks.diy only --parts=1 (signed out, no account made)");
 }
@@ -164,6 +173,127 @@ async function visit(page, heard, label, address, { first = false, signedIn = fa
   check(`${label}: the start did not wait for the late code (no boot mark "code")`, !("code" in (now.boot || {})),
     Object.keys(now.boot || {}).join(" "));
   return now;
+}
+
+// -- 4. Across a release (restoretrap, 2026-12-23) ---------------------------
+//
+// The owner's studio stopped on its loading screen ("RuntimeError: null
+// function") as they pressed a site page's Open the studio: their tab's work
+// written by the build live before, read by the new one. Parts of their own
+// were kept in the browser, and the start builds them again inside the
+// engine's start, where the page refused the late code that builds them;
+// every check started on work its own build wrote, or none. So: a signed-in
+// person's tabs written by the build before this one, which a release carries
+// at /b/<sha>/ (tools/web/keep_builds.py; version.json's "kept", or --prev),
+// a model with a print of its own among them; then a site page and Open the
+// studio in the same tab, the new build's data pack handed over with its
+// engine as a return visit's cache does (so the whole start runs inside the
+// engine's; said, so a run that did not is not a pass). The studio comes up with no
+// trap, never without code it asked for, and every tab as it was left.
+const acrossEmail = `delivered+bw-personstart4-${randomBytes(4).toString("hex")}@resend.dev`;
+let acrossAccount = null;
+const OWN_PARTS = fileURLToPath(new URL("../../tests/fixtures/flow_models/own_parts.ldr", import.meta.url));
+const BIG = fileURLToPath(new URL("../../tests/fixtures/flow_models/share_steps_300.ldr", import.meta.url));
+/// The late code asked for and refused (WebPacks.code_for).
+const NOT_COME = /is in the code that comes after the start, and it did not come/;
+
+async function acrossRelease() {
+  console.log("\n== across a release: tabs written by the build before, opened from a site page");
+  const said = await fetch(`${site}/version.json`, { headers }).then((r) => r.json()).catch(() => ({}));
+  const prev = String(args.prev || (Array.isArray(said.kept) ? said.kept[0] || "" : ""));
+  if (!/^[0-9a-f]{7,40}$/.test(prev)) {
+    // A relay over one export carries no build before it; a deployment always
+    // names one (tools/web/keep_builds.py), which a release's preview is.
+    console.log(`  --    not run: no build before this one here (version.json kept ${JSON.stringify(said.kept)}; --prev=SHA names one)`);
+    return;
+  }
+  const oldPage = await fetch(`${site}/b/${prev}/index.html`, { headers });
+  if (!check(`across a release: the build before (${prev}) is served at /b/${prev}/`, oldPage.ok, `${oldPage.status}`)) return;
+  acrossAccount = await mintSession(acrossEmail);
+  const context = await personContext(1280, 800, acrossAccount.kept);
+  // A context with a route keeps no HTTP cache (Playwright): the counter's
+  // empty stand-in (browser.mjs quietCounter) let go, and the counter blocked
+  // by the browser instead, as load_check does, so this one has a cache.
+  await context.unrouteAll().catch(() => {});
+  const page = await context.newPage();
+  const blocker = await context.newCDPSession(page).catch(() => null);
+  if (blocker) {
+    await blocker.send("Network.enable").catch(() => {});
+    await blocker.send("Network.setBlockedURLs", { urls: ["*/ov/s.js"] }).catch(() => {});
+  }
+  page.choosers = [];
+  page.on("filechooser", (chooser) => page.choosers.push(chooser));
+  const heard = listen(page, "across");
+  const notCome = [];
+  page.on("console", (m) => { if (NOT_COME.test(m.text())) notCome.push(m.text().split("\n")[0].slice(0, 200)); });
+  const tabs = () => page.evaluate(() => ((window.brickworksState || {}).tabs) || {}).catch(() => ({}));
+  try {
+    await page.goto(`${site}/b/${prev}/index.html`, { waitUntil: "domcontentloaded", timeout: 180000 });
+  } catch (trouble) {
+    console.log(`  (load: ${String(trouble).split("\n")[0]})`);
+  }
+  if (!check(`the build before (${prev}) came up, signed in`, await up(page, heard, 15000), heard.errors[0] || "")) return;
+  for (const name of ["start_close", "first_build_skip", "first_build_end"]) {
+    await clickStill(page, name, { seconds: 5, optional: true, after: 1000 }).catch(() => {});
+  }
+  for (const [n, file] of [OWN_PARTS, BIG].entries()) {
+    if (n > 0) await clickStill(page, "doc_new", { seconds: 30 }).catch((e) => console.log(`  (doc_new: ${String(e).split("\n")[0]})`));
+    await openFromFile(page, file, { optional: true });
+    await page.waitForTimeout(8000);
+  }
+  // Kept: the autosave and tabs.json written and in the browser's storage.
+  await page.waitForTimeout(10000);
+  const left = await tabs();
+  const leftTitles = left.titles || [];
+  heard.keep();
+  check(`the build before left two tabs (${leftTitles.join(" | ")})`, leftTitles.length === 2, JSON.stringify(left).slice(0, 300));
+  // A site page, the new build in this browser's cache as a return visit has it, then Open the studio.
+  try {
+    await page.goto(`${site}/library`, { waitUntil: "load", timeout: 120000 });
+  } catch (trouble) {
+    console.log(`  (site page: ${String(trouble).split("\n")[0]})`);
+  }
+  // The new build in this browser's cache, as a return visit has it: its
+  // engine and pack from the cache, the page waits for the data pack
+  // (shell.html dataInTime) and hands it over with the engine, so the app's
+  // whole start, Main._ready and the parts of one's own it builds again,
+  // runs inside the engine's start. (Asked only once the engine's files are
+  // in, the data pack never beat the engine without the cache.)
+  const fetched = await page.evaluate(async () => {
+    const html = await (await fetch("/app")).text();
+    const build = (/"executable":"([^"]+)"/.exec(html) || [])[1] || "";
+    const names = build ? [".pck", ".data.pck", ".code.bin"].map((end) => build + end) : [];
+    for (const m of html.matchAll(/"engine":"([^"]+)"/g)) names.push(`${m[1]}.js`, `${m[1]}.wasm`);
+    const got = await Promise.all(names.map((n) => fetch(n).then((r) => r.arrayBuffer().then(() => r.status))));
+    return { build, got: got.filter((s) => s === 200).length, of: names.length };
+  }).catch((e) => ({ failed: String(e).slice(0, 200) }));
+  check(`the new build (${fetched.build || "?"}) in the browser's cache`, fetched.of > 0 && fetched.got === fetched.of, JSON.stringify(fetched));
+  const link = page.locator('header a[href^="/app"]').first();
+  await link.hover().catch(() => {});
+  await page.waitForTimeout(800);
+  const errorsBefore = heard.errors.length;
+  await link.click({ timeout: 30000 }).catch((e) => console.log(`  (Open the studio: ${String(e).split("\n")[0]})`));
+  await page.waitForURL(/\/app/, { timeout: 30000 }).catch(() => {});
+  const came = await up(page, heard, 20000);
+  const crash = await page.evaluate(() => window.brickworksCrash || null).catch(() => null);
+  const data = await page.evaluate(() => ((window.brickworksPacks || {}).data) || null).catch(() => null);
+  const code = await page.evaluate(() => ((window.brickworksPacks || {}).code) || null).catch(() => null);
+  console.log(`  --    the late code: ${JSON.stringify(code)}`);
+  const back = await tabs();
+  const backTitles = back.titles || [];
+  await page.screenshot({ path: path.join(out, "across_release.png"), timeout: 60000 }).catch(() => {});
+  heard.keep();
+  check(`Open the studio from /library reached ${new URL(page.url()).pathname}, the studio up`, came, heard.errors[0] || "");
+  check("the data pack handed over with the engine, as a return visit's cache does (the whole start inside the engine's)",
+    Boolean(data) && data.handed === "with the engine's", JSON.stringify(data));
+  check("across a release: no trap and no page error", !crash && heard.errors.length === errorsBefore,
+    crash ? JSON.stringify(crash).slice(0, 300) : heard.errors.slice(errorsBefore).join(" | "));
+  check("across a release: every class the start asked for came (no \"did not come\")", notCome.length === 0,
+    `${notCome.length}: ${notCome[0] || ""}`);
+  check(`across a release: every tab back as it was left (${backTitles.join(" | ")})`,
+    leftTitles.length === 2 && JSON.stringify(backTitles) === JSON.stringify(leftTitles),
+    `left ${leftTitles.join(" | ")}`);
+  await context.close();
 }
 
 const email = `delivered+bw-personstart-${randomBytes(4).toString("hex")}@resend.dev`;
@@ -320,11 +450,13 @@ try {
     heard.keep();
     await context.close();
   }
+  if (parts.has(4)) await acrossRelease();
 } catch (trouble) {
   check(`the flow ran to its end`, false, String(trouble).split("\n")[0]);
 } finally {
   await browser.close().catch(() => {});
   if (account) check("the throwaway account deleted", await deleteAccount(email).catch(() => false));
+  if (acrossAccount) check("part 4's throwaway account deleted", await deleteAccount(acrossEmail).catch(() => false));
 }
 console.log(`\npersonstart: ${failed} FAIL  [${Math.round((Date.now() - t0) / 1000)}s]`);
 process.exit(failed ? 1 : 0);
