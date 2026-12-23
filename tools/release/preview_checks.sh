@@ -78,6 +78,7 @@ declare -A CMD=(
   # local only: loadbar_flow.mjs. The loading counter on held lines (Chromium's throttling, a video held back) needs a local serve.py --site of a placed build: a preview's own line is the box's, and each of its loads is a browser start on a slow line (loadbar, the owner's #425).
   # local only: io_again_flow.mjs. A hunt for uxaudit14's one "String formatting error" after an .io opened again at 1024, on a local export; cadfixb_probe's headless line holds the same open to no error in every train.
   # local only: remix_flow.mjs. Every call it makes is answered by design_stand_in.mjs on this machine (remixdiff).
+  # local only: starttrap_flow.mjs. Its traps are made by the page's own check hook and its reports answered in the browser, so a local export under serve.py proves it all; personstart (STANDARD) carries the stop screen on every preview (trapgap).
   # local only: oldtabs_flow.mjs. It releases on disk, twice, under an open tab: a local export placed under two shas and served by serve.py, which it starts again over each; a preview cannot be deployed under a tab (oldtabs).
   # local only: mail_fail_flow.mjs. The site's pages and the real api/otp.js served by mail_fail_stand_in.mjs on this machine, Resend made to fail, which a preview cannot (mailcause).
   # local only: your_models_flow.mjs. /profile's Your models on a local export served with its site (serve.py --site), every API call and the sign-in design_stand_in.mjs's on this machine (Sam's two account models), and a press opening the studio on one (toolsB).
@@ -780,7 +781,11 @@ declare -A CMD=(
   # made: the app read navigator.webdriver. Since personmode every flow's
   # browser is a person's (tools/web/browser.mjs), and a flow about something
   # else asks for the quiet start by name (launch({ quiet: true }),
-  # ?check=quiet). In STANDARD_CHECKS.
+  # ?check=quiet). In STANDARD_CHECKS. Its part 4 (restoretrap, 2026-12-23):
+  # tabs written by the build before (this preview's /b/<kept[0]>/), one a
+  # model with parts of its own, then a site page's Open the studio onto this
+  # build: the owner's start trapped there, the late code refused inside the
+  # engine's start.
   [personstart]="tools/web/personstart_flow.mjs --url=$P $B --out=$S/${TAG}_personstart"
   # Its signed-out part on brickworks.diy after a ship (ship.sh): no account.
   # --live of its own: it is only ever run there (tools/web/live_guard.mjs).
