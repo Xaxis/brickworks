@@ -155,8 +155,10 @@ def test_the_app_not_running_fails_at_once_and_stops_the_others(checkout):
     assert out.returncode == 1, out.stdout + out.stderr
     assert f"deploy FAILED: the build does not run at {URL}/app" in out.stdout
     assert "deploy done" not in out.stdout and "fit says" not in out.stdout
+    # One the failure stopped before it began has no line at all: under load the app's check
+    # failed before the landing's had begun (rel-m529's ci gate, KeyError 'LANDING').
     ran = times(checkout)
-    assert "end" not in ran["FIT"] and "end" not in ran["LANDING"], \
+    assert "end" not in ran.get("FIT", {}) and "end" not in ran.get("LANDING", {}), \
         f"waited for the checks it had already failed past: {ran}"
 
 
