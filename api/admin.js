@@ -44,6 +44,13 @@
 //                                        its owner's, with everything in it;
 //                                        the reports about it settled
 //   POST /api/admin?op=uncomment&comment=N  remove comment N, for good
+//   GET  /api/admin?op=launch[&tests=1]  the Launch board: everything between
+//                                        today and a full launch, each step's
+//                                        status read from real state, and the
+//                                        owner's notes (api/_console_launch.js)
+//   POST /api/admin?op=launch_note      {item, note?, choice?}: a note, "I've
+//                                        done my part" or a choice, kept
+//                                        (supabase/launch.sql)
 //   GET  /api/admin?op=talk[&q=words]   Talk's open reports, threads and bans
 //                                        (api/_console_talk.js)
 //   POST /api/admin?op=talk_act          {act, thread?, post?, account?, board?,
@@ -274,6 +281,7 @@ import { challengeRounds, challengeShortlist, challengeView, challengeWordsAsked
 import { TalkRefusal, talkAct, talkRead } from "./_console_talk.js";
 import { FirstRefusal, firstMark, firstsRead } from "./_console_firsts.js";
 import { WelcomeRefusal, welcomeSwitch, welcomeWords } from "./_welcome.js";
+import { launchNote, launchRead } from "./_console_launch.js";
 import { socialConnect, socialConnected, socialDisconnect, socialDraft, socialDrop, socialMark, socialNotes, socialPosted,
   socialRead, socialRules, socialSend, socialSync, socialUnschedule } from "./_social.js";
 import { SocialRefusal } from "./_social_reddit.js";
@@ -411,7 +419,9 @@ async function handler(request, response) {
     // The host's desk (hostdesk, api/_console_firsts.js): a first answered elsewhere, marked so.
     first_mark: firstMark,
     // The welcome note (api/_welcome.js): built off; the owner's yes, and their words.
-    welcome_switch: welcomeSwitch, welcome_words: welcomeWords, ...CLAUDE_ACTS };
+    welcome_switch: welcomeSwitch, welcome_words: welcomeWords,
+    // The Launch board (launchboard, api/_console_launch.js): the owner's note or choice on a step.
+    launch_note: launchNote, ...CLAUDE_ACTS };
   // Claude's answer streams as it comes, so it writes its own audit row (api/_claude.js).
   if (op === "claude_chat") return claudeChat(request, response, claims);
   // A read with a body too long for an address: the mail desk's preview,
@@ -448,6 +458,8 @@ async function handler(request, response) {
   const tests = String(request.query?.tests || "") === "1";
   const reads = {
     overview: () => overview(request, tests, claims),
+    // Everything between today and a full launch (launchboard, api/_console_launch.js).
+    launch: () => launchRead(request, tests),
     people: () => people(tests),
     switches: async () => switchesRead(request, await switches(request)),
     plans: () => plansRead(),

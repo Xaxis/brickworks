@@ -1,0 +1,488 @@
+// What a full launch of Brickworks needs, every step in one list: the console's
+// Launch section (/admin#launch, api/_console_launch.js) and the lead's
+// terminal (tools/launch_status.py) both draw this board, so an item's words
+// change in one place, here. Pure: no import, no read. Each item's status is
+// worked out from what is given (launchBoard's state), never set by hand:
+//
+//   env       {names: {NAME: true | false}, how, at}: which variables the site
+//             has, by name only (the console: this deployment's own; the
+//             terminal: Vercel's list as the release train last wrote it)
+//   billing   "off" | "test" | "live": plans' mode (api/_billing.js)
+//   releases  web/releases.json: which systems the download page offers
+//   live      the live web release (site_releases): {tag, sha, title, live_at}
+//   counts    launch_counts() (supabase/launch.sql)
+//   facts     launch_facts: what the box knows (tools/launch_facts.py)
+//   notes     launch_notes: the owner's notes and choices, newest first
+//   site      {terms, privacy, license}: the deployment's own files
+//
+// A part that could not be read is null, and an item that needs it says
+// "Not known" and why, never a guess.
+
+/// Each status, its words and its look (a site.css pill).
+export const STATES = {
+  done: { said: "Done", pill: "good" },
+  lead: { said: "In progress (the lead)", pill: "wip" },
+  you: { said: "Waiting on you", pill: "new" },
+  todo: { said: "Not started", pill: "" },
+  parked: { said: "Parked (your call)", pill: "finished" },
+  unknown: { said: "Not known", pill: "" },
+};
+
+export const AREAS = [
+  { id: "web", title: "Web app" },
+  { id: "desktop", title: "Desktop downloads" },
+  { id: "signin", title: "Sign-in" },
+  { id: "payments", title: "Payments" },
+  { id: "legal", title: "Legal" },
+  { id: "ops", title: "Operations" },
+  { id: "launch", title: "Launch day" },
+];
+
+/// The general note to the lead, at the top of the board: not an item.
+export const GENERAL = "general";
+/// "I've done my part", on an owner's step.
+export const DONE_MARK = "done";
+
+const VERCEL_ENV = "https://vercel.com/xaxis-projects/brickworks/settings/environment-variables";
+const VERCEL_BILLING = "https://vercel.com/teams/xaxis-projects/settings/billing";
+const DOC = (name) => `https://github.com/Xaxis/brickworks/blob/main/docs/${name}`;
+const APPLE = ["APPLE_SIGN_P12", "APPLE_SIGN_P12_PASSWORD", "APPLE_NOTARY_KEY", "APPLE_NOTARY_KEY_ID", "APPLE_NOTARY_ISSUER"];
+const AZURE = ["AZURE_TENANT_ID", "AZURE_CLIENT_ID", "AZURE_CLIENT_SECRET", "AZURE_SIGNING_ENDPOINT", "AZURE_SIGNING_ACCOUNT",
+  "AZURE_SIGNING_PROFILE"];
+/// The signing names tools/launch_facts.py looks for in the box's .env.
+export const SIGNING_NAMES = [...APPLE, ...AZURE, "WINDOWS_SIGN_COMMAND"];
+const SYSTEMS = { linux: "Linux", macos: "macOS", windows: "Windows" };
+const DAY = 864e5;
+
+// ---------------------------------------------------------------------------
+// What each item reads, as helpers over the state.
+
+const tagNumber = (tag) => Number((/^rel-m(\d+)/.exec(String(tag || "")) || [])[1]) || 0;
+/// A time as ISO; a calendar day ("2026-12-19", a release's) kept as that day.
+const when = (iso) => (/^\d{4}-\d{2}-\d{2}$/.test(String(iso || "")) ? String(iso)
+  : iso && Number.isFinite(Date.parse(iso)) ? new Date(iso).toISOString() : null);
+const short = (iso) => (when(iso) ? `${when(iso).slice(0, 10)} ${when(iso).slice(11, 16)}Z` : "");
+const plural = (n, one, many) => `${Number(n).toLocaleString("en")} ${n === 1 ? one : many}`;
+
+/// The variables [names], all of them here (true), some missing (false), or not known (null).
+function envHas(s, names) {
+  if (!s.env?.names) return null;
+  return names.every((name) => s.env.names[name] === true);
+}
+
+function envHow(s) {
+  return s.env ? s.env.how : "the site's variables could not be read";
+}
+
+/// What releases.json offers: {offered: Set, latest: {system: {version, date}}} or null.
+function releasesOf(s) {
+  const r = s.releases;
+  if (!r || !Array.isArray(r.releases)) return null;
+  const offered = new Set(Array.isArray(r.offered) ? r.offered : []);
+  const latest = {};
+  for (const release of r.releases) {
+    for (const file of release.files || []) {
+      const system = file.os === "mac" ? "macos" : file.os;
+      if (!SYSTEMS[system] || latest[system]) continue;
+      latest[system] = { version: release.version, date: release.date };
+    }
+  }
+  return { offered, latest, newest: r.latest || r.releases[0]?.version || null,
+    date: r.releases.find((one) => one.version === r.latest)?.date || r.releases[0]?.date || null };
+}
+
+const fact = (s, key) => (s.facts && s.facts[key] ? s.facts[key] : null);
+
+/// The box's signing names: {present: Set, at} or null.
+function signingOf(s) {
+  const f = fact(s, "signing.keys");
+  if (!f) return null;
+  return { present: new Set(Array.isArray(f.value?.present) ? f.value.present : []), at: f.at };
+}
+
+/// An item's notes: its newest choice of [choices], and its newest "I've done my part".
+function notesOf(s, item, choices = []) {
+  const mine = (s.notes || []).filter((one) => one.item === item);
+  const chose = mine.find((one) => one.choice && choices.includes(one.choice)) || null;
+  const mark = mine.find((one) => one.choice === DONE_MARK) || null;
+  return { chose: chose?.choice ?? null, chose_at: chose?.at ?? null, done_at: mark?.at ?? null };
+}
+
+const status = (state, next, how, at = null) => ({ state, next, how, at: when(at) });
+
+// ---------------------------------------------------------------------------
+// The items. Each: id, area, title, why (one line on why it matters for a
+// launch), owner (an owner's step: "I've done my part"), choices (the
+// owner's decision, when it is theirs), steps (an owner's, with links) and
+// values (what to paste: never a secret), and read(s, n) its status from the
+// state and its own notes (notesOf).
+
+function signingItem({ id, system, title, why, names, alt, steps, values, doc }) {
+  return {
+    id, area: "desktop", title, why, owner: true,
+    choices: [{ id: "wait", said: "Wait for signing" }, { id: "unsigned", said: `Offer it unsigned, with the ${system === "macos" ? "Open Anyway" : "Run anyway"} steps` }],
+    steps, values, links: [{ href: doc, said: "docs/SIGNING.md" }],
+    read(s, n) {
+      const keys = signingOf(s);
+      const has = keys && (names.every((name) => keys.present.has(name)) || (alt && keys.present.has(alt)));
+      if (has) return status("done", `The keys are in the box's .env: the next build of ${SYSTEMS[system]} is signed.`, "the box's .env, by name (tools/launch_facts.py)", keys.at);
+      if (n.chose === "unsigned") return status("parked", `You chose to offer ${SYSTEMS[system]} unsigned: its build item is the lead's.`, "your choice", n.chose_at);
+      if (n.done_at && (!keys || Date.parse(n.done_at) > Date.parse(keys.at))) {
+        return status("lead", "You said it is done: the lead reads the box's .env again (tools/launch_facts.py) and builds signed.", "your word", n.done_at);
+      }
+      if (!keys) return status("unknown", "The box's facts have not been written yet: the lead runs tools/launch_facts.py.", "launch_facts is empty");
+      return status("you", `Make the account and put its ${alt ? "six names (or the one command)" : "five names"} in the box's .env: the steps are below.`,
+        `the box's .env, by name: ${keys.present.size ? [...keys.present].filter((name) => names.includes(name)).join(", ") || "none of them" : "none of them"}`, keys.at);
+    },
+  };
+}
+
+function buildItem({ id, system, title, signing, names, alt }) {
+  return {
+    id, area: "desktop", title,
+    why: `A ${SYSTEMS[system]} person can install what the download page offers without a warning that reads like danger.`,
+    read(s) {
+      const r = releasesOf(s);
+      if (r?.offered.has(system)) return status("done", `${SYSTEMS[system]} ${r.latest[system]?.version || r.newest} is published.`, "web/releases.json", r.latest[system]?.date || r.date);
+      const chose = notesOf(s, signing, ["wait", "unsigned"]);
+      const keys = signingOf(s);
+      const signed = keys && (names.every((name) => keys.present.has(name)) || (alt && keys.present.has(alt)));
+      const build = fact(s, "desktop.builds")?.value?.[system] || null;
+      const buildAt = fact(s, "desktop.builds")?.at || null;
+      if (signed && build?.signed) {
+        return status("lead", `${build.version} is built and signed: the lead runs it on real ${system === "macos" ? "Macs" : "Windows"} (real_systems.sh) and publishes.`,
+          "the box's newest build (tools/launch_facts.py)", buildAt);
+      }
+      if (signed) return status("lead", "The keys are here: the lead builds a signed release (desktop.sh), runs it on real machines (real_systems.sh), then publishes.", "the box's .env, by name", keys.at);
+      if (chose.chose === "unsigned") return status("lead", `The lead publishes ${SYSTEMS[system]} unsigned, with the steps past the warning on /download.`, "your choice", chose.chose_at);
+      return status("todo", `Waits on signing (above). Built and checked every week meanwhile${build ? `: ${build.version}, ${build.verdict || "built"}` : ""}.`,
+        build ? "the box's newest build (tools/launch_facts.py)" : "web/releases.json", build ? buildAt : null);
+    },
+  };
+}
+
+export const ITEMS = [
+  // --- The web app -----------------------------------------------------------
+  {
+    id: "studio_returning", area: "web", title: "The studio starts for a returning builder",
+    why: "A returning builder with a custom part met a studio that would not start: a launch brings back many at once.",
+    since: "rel-m528",
+    read(s) {
+      if (!s.live) return status("unknown", "The live release could not be read.", "site_releases");
+      const live = `${s.live.tag} (${s.live.sha}) live since ${short(s.live.live_at)}`;
+      return tagNumber(s.live.tag) >= 528 ? status("done", "Live since rel-m528.", `the live release: ${live}`, s.live.live_at)
+        : status("lead", "rel-m528 carries the fix: the lead ships it.", `the live release: ${live}`, s.live.live_at);
+    },
+  },
+  {
+    id: "start_says_why", area: "web", title: "A start that fails says why",
+    why: "When the studio cannot start, the person reads which file did not come and can send the report, instead of a blank page.",
+    read(s) {
+      if (!s.live) return status("unknown", "The live release could not be read.", "site_releases");
+      const live = `${s.live.tag} (${s.live.sha}) live since ${short(s.live.live_at)}`;
+      return tagNumber(s.live.tag) >= 529 ? status("done", "Live since rel-m529.", `the live release: ${live}`, s.live.live_at)
+        : status("lead", "rel-m529 carries it: the lead ships it.", `the live release: ${live}`, s.live.live_at);
+    },
+  },
+  {
+    id: "crash_reports", area: "web", title: "Crash reports arrive",
+    why: "A crash on someone's own computer is how we hear of what the checks missed.",
+    read(s) {
+      const c = s.counts;
+      if (!c || c.crashes_week === null || c.crashes_week === undefined) return status("unknown", "The crashes could not be counted.", "launch_counts");
+      const brave = "Brave sends one only when its person presses Send.";
+      if (!c.crash_newest) return status("lead", `No report from a person has arrived yet: the lead sends one from a check to prove the way. ${brave}`, "app_crashes", c.at);
+      return status("done", `${plural(c.crashes_week, "report", "reports")} from people this week, the newest ${short(c.crash_newest)}: each in Site. ${brave}`,
+        "app_crashes (launch_counts)", c.crash_newest);
+    },
+  },
+
+  // --- Desktop ---------------------------------------------------------------
+  {
+    id: "linux", area: "desktop", title: "Linux: AppImage, .deb and tar.xz",
+    why: "The one system the download page offers today; installed copies update themselves from it.",
+    read(s) {
+      const r = releasesOf(s);
+      if (!r) return status("unknown", "web/releases.json could not be read.", "web/releases.json");
+      if (!r.offered.has("linux")) return status("lead", "Linux is not offered: the lead publishes the next release for Linux.", "web/releases.json");
+      const latest = r.latest.linux || { version: r.newest, date: r.date };
+      const age = latest.date ? Math.floor((Date.parse(s.now) - Date.parse(`${latest.date}T00:00:00Z`)) / DAY) : null;
+      const live = s.live ? ` The web is at ${s.live.tag}.` : "";
+      if (age !== null && age > 14) {
+        return status("lead", `${latest.version} is ${age} days old: the lead publishes a newer release so the download keeps up with the web.${live}`, "web/releases.json", latest.date);
+      }
+      return status("done", `${latest.version} of ${latest.date} is offered.${live} The lead publishes each release when the week's web work has landed.`, "web/releases.json", latest.date);
+    },
+  },
+  {
+    id: "desktop_weekly", area: "desktop", title: "Every package built and checked each week",
+    why: "Keeps all seven packages working, so macOS and Windows can go out the day signing is in place.",
+    read(s) {
+      const f = fact(s, "desktop.nightly");
+      if (!f) return status("unknown", "The box's facts have not been written yet: the lead runs tools/launch_facts.py.", "launch_facts is empty");
+      const line = String(f.value?.line || "");
+      const ran = Date.parse(f.value?.ran_at || f.at);
+      // "0.0.1223 of 78e1f4bb6 78e1f4bb6: READY desk-0.0.1223 in 85 min: ...; build/desktop-nightly/..." said once, without its folder.
+      const said = line.replace(/^\S+\s+desktop nightly\s+/, "").replace(/ of (\S+) \1:/, " of $1:").replace(/;\s*build\/desktop-nightly\/\S+$/, "")
+        .slice(0, 220);
+      if (Number.isFinite(ran) && Date.parse(s.now) - ran > 8 * DAY) {
+        return status("lead", `The weekly build has not run since ${short(new Date(ran).toISOString())}: the lead looks at its timer.`, "build/desktop-nightly/status", f.at);
+      }
+      if (/running since/.test(line)) return status("lead", `Running now: ${said}`, "build/desktop-nightly/status", f.at);
+      if (!/NOT READY/.test(line) && /: READY\b/.test(line)) {
+        return status("done", `Last: ${said}`, "build/desktop-nightly/status (tools/launch_facts.py)", f.value?.ran_at || f.at);
+      }
+      return status("lead", `It did not pass: ${said}. The lead fixes what failed.`, "build/desktop-nightly/status (tools/launch_facts.py)", f.value?.ran_at || f.at);
+    },
+  },
+  signingItem({
+    id: "mac_signing", system: "macos", title: "macOS: an Apple Developer account and its keys",
+    why: "Without a Developer ID a Mac will not open the download until its person finds Open Anyway in System Settings.",
+    names: APPLE, doc: DOC("SIGNING.md"),
+    steps: [
+      { said: "Join the Apple Developer Program ($99 a year).", href: "https://developer.apple.com/programs/enroll/" },
+      { said: "Make a Developer ID Application certificate and save it as a .p12 with a password (docs/SIGNING.md, step 2).", href: "https://developer.apple.com/account/resources/certificates" },
+      { said: "In App Store Connect: Users and Access, Integrations, Team Keys, +, role Developer. Download the .p8 once; note its Key ID and the Issuer ID.", href: "https://appstoreconnect.apple.com/access/integrations/api" },
+      { said: "Put both files on the box (~/.config/brickworks/signing/, mode 600) and the five names in /mnt/Projects/brickworks/.env. Then press I've done my part." },
+    ],
+    values: APPLE.map((name) => ({ name, value: { APPLE_SIGN_P12: "the .p12 file's path", APPLE_SIGN_P12_PASSWORD: "the password you chose",
+      APPLE_NOTARY_KEY: "the .p8 file's path", APPLE_NOTARY_KEY_ID: "the key's ID", APPLE_NOTARY_ISSUER: "the Issuer ID" }[name] })),
+  }),
+  buildItem({ id: "mac_build", system: "macos", title: "macOS: a signed build, run on real Macs, published", signing: "mac_signing", names: APPLE }),
+  signingItem({
+    id: "win_signing", system: "windows", title: "Windows: Azure Trusted Signing and its keys",
+    why: "Without a signature SmartScreen stops the installer, and the person must press More info, then Run anyway.",
+    names: AZURE, alt: "WINDOWS_SIGN_COMMAND", doc: DOC("SIGNING.md"),
+    steps: [
+      { said: "An Azure subscription, pay as you go.", href: "https://portal.azure.com" },
+      { said: "Create a Trusted Signing account, Basic tier ($9.99 a month); note its account name and Account URI." },
+      { said: "Verify your identity: Identity validation, New identity, Public. Microsoft answers within a few days." },
+      { said: "Create a certificate profile (Public Trust), named brickworks." },
+      { said: "Entra ID, App registrations, New registration brickworks-signing: note its client and tenant IDs, make a client secret, and give it the Trusted Signing Certificate Profile Signer role." },
+      { said: "Put the six names in /mnt/Projects/brickworks/.env (or WINDOWS_SIGN_COMMAND for a certificate on a token). Then press I've done my part." },
+    ],
+    values: [...AZURE.map((name) => ({ name, value: { AZURE_TENANT_ID: "the Directory (tenant) ID", AZURE_CLIENT_ID: "the Application (client) ID",
+      AZURE_CLIENT_SECRET: "the secret's value", AZURE_SIGNING_ENDPOINT: "the Account URI, e.g. https://eus.codesigning.azure.net/",
+      AZURE_SIGNING_ACCOUNT: "the account name", AZURE_SIGNING_PROFILE: "brickworks" }[name] }))],
+  }),
+  buildItem({ id: "win_build", system: "windows", title: "Windows: a signed build, run on real Windows, published", signing: "win_signing", names: AZURE, alt: "WINDOWS_SIGN_COMMAND" }),
+  {
+    id: "download_all", area: "desktop", title: "The download page offers every system",
+    why: "A visitor on a Mac or a Windows computer is told “coming soon” today.",
+    read(s) {
+      const r = releasesOf(s);
+      if (!r) return status("unknown", "web/releases.json could not be read.", "web/releases.json");
+      const offered = Object.keys(SYSTEMS).filter((one) => r.offered.has(one));
+      if (offered.length === 3) return status("done", "Linux, macOS and Windows are offered.", "web/releases.json", r.date);
+      const missing = Object.keys(SYSTEMS).filter((one) => !r.offered.has(one)).map((one) => SYSTEMS[one]).join(" and ");
+      return status("todo", `${offered.length} of 3 offered (${offered.map((one) => SYSTEMS[one]).join(", ") || "none"}): ${missing} follow their builds above.`, "web/releases.json", r.date);
+    },
+  },
+
+  // --- Sign-in ---------------------------------------------------------------
+  ...[["google", "Google", "Google Cloud", "https://console.cloud.google.com/apis/credentials", "GOOGLE"],
+    ["github", "GitHub", "GitHub", "https://github.com/settings/applications/new", "GITHUB"]].map(([way, name, where, href, prefix]) => ({
+    id: `${way}_sign_in`, area: "signin", title: `Sign in with ${name}`, owner: true,
+    why: `People who try to keep a model leave at the emailed code; ${name} is one press. Built, and dark until its keys are in Vercel.`,
+    steps: [
+      { said: `Make the OAuth ${way === "google" ? "client" : "app"} in your ${where} account: the steps are in Switches, Sign in with Google and GitHub.`, href: "#switches" },
+      { said: `Open ${where}.`, href },
+      { said: "Put its two keys in Vercel (Production), then redeploy. Then press I've done my part.", href: VERCEL_ENV },
+    ],
+    values: [
+      { name: way === "google" ? "Authorized redirect URI" : "Authorization callback URL", value: `https://brickworks.diy/auth/callback/${way}` },
+      { name: `${prefix}_CLIENT_ID`, value: "the client ID, in Vercel" },
+      { name: `${prefix}_CLIENT_SECRET`, value: "the client secret, in Vercel" },
+    ],
+    read(s, n) {
+      const keys = envHas(s, [`${prefix}_CLIENT_ID`, `${prefix}_CLIENT_SECRET`]);
+      const signups = s.counts?.signups_14d;
+      const told = Number.isFinite(signups) ? ` ${plural(signups, "sign-up", "sign-ups")} in 14 days.` : "";
+      if (keys === null) return status("unknown", `The site's variables could not be read.${told}`, envHow(s));
+      if (keys) return status("done", `Its keys are in Vercel: it is offered wherever Switches has not turned it off.${told}`, envHow(s), s.env.at);
+      if (n.done_at) return status("lead", `You said it is done, and the keys are not here yet: the lead looks after the next redeploy.${told}`, `${envHow(s)}; your word`, n.done_at);
+      return status("you", `Make the ${name} OAuth ${way === "google" ? "client" : "app"} and put its two keys in Vercel.${told}`, envHow(s), s.env.at);
+    },
+  })),
+
+  // --- Payments --------------------------------------------------------------
+  {
+    id: "pro", area: "payments", title: "Pro on sale: $8 a month or $80 a year",
+    why: "Unlimited cloud saves and a commercial-use licence; parked by you on 11-05, platform first.",
+    choices: [{ id: "parked", said: "Keep it parked" }, { id: "sell", said: "Go on sale at $8 / $80" }],
+    links: [{ href: "#plans", said: "Plans" }, { href: DOC("PLANS.md"), said: "docs/PLANS.md" }],
+    read(s, n) {
+      const mode = s.billing || null;
+      const how = mode ? `plans are ${mode} here (BRICKWORKS_BILLING)` : "plans' mode could not be read";
+      if (mode === "live") return status("done", "Plans are live: people can buy Pro.", how);
+      if (n.chose === "sell") {
+        return status("lead", "You chose to sell: the lead lines up counsel's review (Legal) and Admission's live prices, and asks your yes on the exact prices before any goes live.", `${how}; your choice`, n.chose_at);
+      }
+      return status("parked", "Parked since 11-05. Admission has Free and Pro as drafts and no live price (read 12-23).", n.chose ? `${how}; your choice` : how, n.chose_at);
+    },
+  },
+
+  // --- Legal -----------------------------------------------------------------
+  {
+    id: "name_search", area: "legal", title: "A clearance search for the name Brickworks",
+    why: "Only a knock-out screen was done (11-03, docs/TRADEMARKS.md decision 2); a launch puts the name in front of everyone.",
+    choices: [{ id: "search", said: "Have counsel run a clearance search" }, { id: "screen", said: "Launch on the knock-out screen" }],
+    links: [{ href: DOC("TRADEMARKS.md"), said: "docs/TRADEMARKS.md, For counsel" }],
+    owner: true,
+    read(s, n) {
+      if (n.chose === "screen") return status("parked", "You chose to launch on the knock-out screen.", "your choice", n.chose_at);
+      if (n.chose === "search" && n.done_at && Date.parse(n.done_at) >= Date.parse(n.chose_at)) return status("done", "You said counsel's search is done: tell the lead what it found in a note.", "your word", n.done_at);
+      if (n.chose === "search") return status("you", "Book counsel for a clearance search (US, EU, UK; classes 9, 28, 42), then press I've done my part.", "your choice", n.chose_at);
+      return status("you", "Your call: a clearance search before launch, or launch on the screen.", "docs/TRADEMARKS.md");
+    },
+  },
+  {
+    id: "commercial_review", area: "legal", title: "Counsel's review before anything paid",
+    why: "The LEGO Group's Fair Play covers non-commercial use only (docs/TRADEMARKS.md decision 6): Pro needs it first.",
+    owner: true, links: [{ href: DOC("TRADEMARKS.md"), said: "docs/TRADEMARKS.md, For counsel" }],
+    read(s, n) {
+      if (n.done_at) return status("done", "You said counsel has reviewed it: put what they said in a note.", "your word", n.done_at);
+      const pro = notesOf(s, "pro", ["parked", "sell"]);
+      if (pro.chose === "sell" || s.billing === "live") return status("you", "Book counsel's review of commercial use (For counsel, questions 6 and 7), then press I've done my part.", "Pro: your choice to sell", pro.chose_at);
+      return status("parked", "Needed only before Pro goes on sale.", "Pro is parked");
+    },
+  },
+  {
+    id: "license", area: "legal", title: "A licence for the code",
+    why: "Says what people may do with Brickworks' own code and files.",
+    read(s) {
+      if (!s.site) return status("unknown", "The deployment's files could not be read.", "the deployment's files");
+      return s.site.license ? status("done", `LICENSE: “${s.site.license.replace(/\.+$/, "")}”.`, "the deployment's files")
+        : status("lead", "No LICENSE: the lead adds one.", "the deployment's files");
+    },
+  },
+  {
+    id: "terms_privacy", area: "legal", title: "Terms and privacy, live",
+    why: "Anybody who makes an account agrees to the terms; the privacy page says what is kept.",
+    read(s) {
+      if (!s.site) return status("unknown", "The deployment's files could not be read.", "the deployment's files");
+      return s.site.terms && s.site.privacy ? status("done", "/terms and /privacy are on the site.", "the deployment's files")
+        : status("lead", `Missing: ${[!s.site.terms && "/terms", !s.site.privacy && "/privacy"].filter(Boolean).join(" and ")}.`, "the deployment's files");
+    },
+  },
+
+  // --- Operations ------------------------------------------------------------
+  {
+    id: "cost_guard", area: "ops", title: "Daily cost, and the guard",
+    why: "A launch brings traffic; the guard turns on the surge rule past 150k requests or 6 GB an hour, and alerts past $6 a day.",
+    read(s) {
+      const f = fact(s, "cost.guard");
+      if (!f) return status("unknown", "The box's facts have not been written yet: the lead runs tools/launch_facts.py.", "launch_facts is empty");
+      const v = f.value || {};
+      const last = Date.parse(v.last_run || "");
+      const day = v.today_usd !== undefined && v.today_usd !== null ? `$${Number(v.today_usd).toFixed(2)} today (Los Angeles ${v.day || "day"}), $${Number(v.cycle_usd || 0).toFixed(2)} this cycle` : "today's cost not read yet";
+      const alerts = Number(v.alerts_today) || 0;
+      if (!Number.isFinite(last) || Date.parse(s.now) - last > 2 * 3600e3) {
+        return status("lead", `${day}. The guard has not run since ${Number.isFinite(last) ? short(v.last_run) : "it was set up"}: the lead looks at its timer.`, "the cost guard's log (tools/launch_facts.py)", f.at);
+      }
+      if (alerts) return status("lead", `${day}. ${plural(alerts, "alert", "alerts")} today: the lead reads them.`, "the cost guard's log (tools/launch_facts.py)", f.at);
+      return status("done", `${day}. The guard runs every 15 minutes.`, "the cost guard's log (tools/launch_facts.py)", f.at);
+    },
+  },
+  {
+    id: "observability", area: "ops", title: "Vercel's Observability Plus",
+    why: "Its events were $37.90 of brickworks' $128.56 in the last cycle (the lead's reading of 12-21).",
+    owner: true, choices: [{ id: "keep", said: "Keep it" }, { id: "off", said: "Turn it off" }],
+    steps: [{ said: "Vercel: Team settings, Billing, Observability Plus.", href: VERCEL_BILLING }],
+    read(s, n) {
+      if (n.chose === "keep") return status("done", "You chose to keep it.", "your choice", n.chose_at);
+      if (n.chose === "off" && n.done_at && Date.parse(n.done_at) >= Date.parse(n.chose_at)) return status("done", "You turned it off.", "your word", n.done_at);
+      if (n.chose === "off") return status("you", "Turn it off in Vercel's billing, then press I've done my part.", "your choice", n.chose_at);
+      return status("you", "Your call: keep it, or turn it off.", "the lead's reading of the bill");
+    },
+  },
+  {
+    id: "budget_pause", area: "ops", title: "Vercel's budget pause",
+    why: "The team's $200 budget alerts, and its pause is off: on, it would stop all of the team's ~35 projects, not only Brickworks.",
+    owner: true, choices: [{ id: "leave", said: "Leave the pause off" }, { id: "on", said: "Turn the pause on" }],
+    steps: [{ said: "Vercel: Team settings, Billing, Spend Management.", href: VERCEL_BILLING }],
+    read(s, n) {
+      if (n.chose === "leave") return status("done", "You chose to leave the pause off; the guard and the alerts watch the cost.", "your choice", n.chose_at);
+      if (n.chose === "on" && n.done_at && Date.parse(n.done_at) >= Date.parse(n.chose_at)) return status("done", "You turned the pause on.", "your word", n.done_at);
+      if (n.chose === "on") return status("you", "Turn it on in Spend Management, then press I've done my part.", "your choice", n.chose_at);
+      return status("you", "Your call: leave it off, or turn it on.", "the lead's reading of the bill");
+    },
+  },
+  {
+    id: "test_data", area: "ops", title: "The checks' leftovers in the live database",
+    why: "What the checks made and left: never shown to visitors, but it fills the database and the console's counts.",
+    choices: [{ id: "delete", said: "Delete them" }, { id: "keep", said: "Keep them" }],
+    read(s, n) {
+      const c = s.counts;
+      if (!c || c.test_challenges === undefined) return status("unknown", "They could not be counted.", "launch_counts");
+      const parts = [
+        c.test_challenges !== null && plural(c.test_challenges, "test challenge", "test challenges"),
+        c.test_models !== null && `${plural(c.test_models, "test model", "test models")} (${c.test_models_listed} listed)`,
+        c.talk_leftovers !== null && plural(c.talk_leftovers, "Talk check profile (tk-…)", "Talk check profiles (tk-…)"),
+      ].filter(Boolean);
+      const left = (c.test_challenges || 0) + (c.test_models || 0) + (c.talk_leftovers || 0);
+      const said = parts.join(", ");
+      if (!left) return status("done", "None left.", "launch_counts", c.at);
+      if (n.chose === "delete") return status("lead", `${said}: the lead deletes them, each by its own function, and counts again.`, "launch_counts; your choice", c.at);
+      if (n.chose === "keep") return status("parked", `${said}: kept, as you chose.`, "launch_counts; your choice", c.at);
+      return status("you", `${said}. Delete them, or keep them?`, "launch_counts", c.at);
+    },
+  },
+
+  // --- Launch day ------------------------------------------------------------
+  {
+    id: "announce", area: "launch", title: "Where and when Brickworks is announced",
+    why: "The launch is the day people hear of it: the right places, on a day the site is ready for them.",
+    choices: [{ id: "approve", said: "Post it as drafted" }, { id: "hold", said: "Not yet" }],
+    read(s, n) {
+      const plan = fact(s, "launch.plan");
+      if (!plan) return status("todo", "The lead drafts where (the communities and posts) and when, for your yes. Nothing is posted without it.", "no draft yet");
+      if (n.chose === "approve" && Date.parse(n.chose_at) >= Date.parse(plan.at)) return status("lead", "You said yes: the lead posts it as drafted, on its day.", "your choice", n.chose_at);
+      return status("you", `Read the draft (${plan.value?.where || "the lead's draft"}) and say yes, or what to change.`, "the lead's draft", plan.at);
+    },
+  },
+];
+
+/// Every variable the items read, so a deployment says which it has, by name.
+export const ENV_NAMES = ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "GITHUB_CLIENT_ID", "GITHUB_CLIENT_SECRET",
+  "BRICKWORKS_BILLING", "ADMISSION_KEY", "ADMISSION_READ_TOKEN"];
+
+/// [item]'s choices a note may carry: its own, and "I've done my part" on an owner's step.
+export function choicesOf(item) {
+  const one = ITEMS.find((it) => it.id === item);
+  if (!one) return item === GENERAL ? [] : null;
+  return [...(one.choices || []).map((c) => c.id), ...(one.owner ? [DONE_MARK] : [])];
+}
+
+/// The board: {done, total, you, lead, areas: [{id, title, items: [...]}], items: [...]}, each item
+/// {id, area, title, why, owner, choices, steps, values, links, state, said, pill, next, how, at, notes}.
+export function launchBoard(state) {
+  const s = { ...state, now: state.now || new Date().toISOString() };
+  const items = ITEMS.map((item) => {
+    const n = notesOf(s, item.id, (item.choices || []).map((c) => c.id));
+    let read;
+    try {
+      read = item.read(s, n);
+    } catch (trouble) {
+      read = status("unknown", `It could not be worked out: ${String(trouble?.message || trouble).slice(0, 120)}`, "the board");
+    }
+    const look = STATES[read.state] || STATES.unknown;
+    return {
+      id: item.id, area: item.area, title: item.title, why: item.why, owner: Boolean(item.owner),
+      choices: item.choices || [], steps: item.steps || [], values: item.values || [], links: item.links || [],
+      state: read.state, said: look.said, pill: look.pill, next: read.next, how: read.how, at: read.at,
+      chose: n.chose, done_at: n.done_at,
+      notes: (s.notes || []).filter((one) => one.item === item.id),
+    };
+  });
+  const count = (state) => items.filter((one) => one.state === state).length;
+  return {
+    done: count("done"), total: items.length, you: count("you"), lead: count("lead"), parked: count("parked"),
+    todo: count("todo"), unknown: count("unknown"),
+    areas: AREAS.map((area) => ({ ...area, items: items.filter((one) => one.area === area.id) })),
+    items,
+    general: (s.notes || []).filter((one) => one.item === GENERAL),
+    live: s.live || null,
+    now: s.now,
+  };
+}

@@ -428,6 +428,48 @@
     .table table.cards td.acts { display: flex; flex-wrap: wrap; gap: var(--s-2); padding-top: var(--s-2); }
     table.queue.cards td.acts button, table.queue.cards td.acts a.cta { display: inline-flex; width: auto; margin: 0; }
   }
+  /* Launch (launchboard): how far, then each area's steps as cards, a step's
+     status a pill (api/_launch.js STATES), its steps and values a facts list. */
+  .launch-head { display: grid; gap: var(--s-3); margin: 0 0 var(--s-4); }
+  .launch-count { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s-2); margin: 0; }
+  .launch-count b { font-size: var(--t-h2); font-variant-numeric: tabular-nums; line-height: 1.15; }
+  .launch-count span { color: var(--ink-soft); }
+  .launch-head meter { width: 100%; height: 12px; }
+  .launch-head .segmented { width: fit-content; max-width: 100%; overflow-x: auto; }
+  .launch-head .segmented .n { color: var(--ink-faint); font-variant-numeric: tabular-nums; }
+  .launch-head .note { margin: 0; }
+  .launch-general { display: grid; gap: var(--s-2); margin: 0 0 var(--s-6); }
+  .launch-general label { display: grid; gap: 2px; }
+  .launch-area + .launch-area { margin-top: var(--s-6); }
+  .launch-area .lead { margin-bottom: var(--s-3); }
+  /* One column that never grows past the page: a long address breaks inside its step instead (an Azure
+     endpoint pushed a phone's page 2 px sideways). */
+  .launch-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-3); margin: 0; padding: 0; list-style: none; }
+  .launch-item { display: grid; gap: var(--s-2); padding: var(--s-4); border: 1px solid var(--line); border-radius: var(--radius);
+    background: var(--panel); box-shadow: var(--highlight); }
+  .launch-item[data-state="you"] { border-color: var(--accent-edge); }
+  .launch-item[hidden] { display: none; }
+  .launch-item header { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-3); align-items: baseline; justify-content: space-between; }
+  .launch-item h4 { margin: 0; font-size: var(--t-body); overflow-wrap: anywhere; }
+  .launch-item p { margin: 0; overflow-wrap: anywhere; }
+  .launch-item .why { color: var(--ink-soft); font-size: var(--t-small); }
+  .launch-item .next b { font-weight: 600; }
+  .launch-item .how { color: var(--ink-faint); font-size: var(--t-tiny); }
+  .launch-item ol.launch-steps { display: grid; gap: var(--s-2); margin: 0 0 var(--s-3); padding-left: var(--s-5); font-size: var(--t-small); }
+  .launch-item ol.launch-steps a { overflow-wrap: anywhere; }
+  .launch-item .facts dd { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; min-width: 0; }
+  .launch-item .facts dd > :not(button), .launch-item .facts code { min-width: 0; overflow-wrap: anywhere; }
+  .launch-item > .note:empty { display: none; }
+  .launch-item .acts-row { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; }
+  .launch-item details > summary { width: fit-content; }
+  .launch-item details[open] > summary { margin-bottom: var(--s-2); }
+  .launch-item details textarea { width: 100%; }
+  .launch-item details .console-form { margin: 0; }
+  .launch-notes { display: grid; gap: var(--s-1); margin: 0; padding: 0; list-style: none; font-size: var(--t-small); }
+  .launch-notes li { padding: var(--s-2) var(--s-3); border-left: 2px solid var(--accent-edge); background: var(--panel-hi);
+    border-radius: 0 var(--r-1) var(--r-1) 0; overflow-wrap: anywhere; white-space: pre-line; }
+  .launch-notes small { display: block; color: var(--ink-faint); font-size: var(--t-tiny); white-space: normal; }
+  .launch-notes:empty { display: none; }
 </style>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -454,6 +496,7 @@
     <nav class="page-toc console-nav" aria-labelledby="nav-title">
       <p class="page-toc-title" id="nav-title">Console</p>
       <ul class="scroller">
+        <li><a href="#launch" data-go="launch">Launch <span class="badge accent" id="nav-launch" hidden></span></a></li>
         <li><a href="#overview" data-go="overview">Overview</a></li>
         <li><a href="#analytics" data-go="analytics">Analytics</a></li>
         <li><a href="#people" data-go="people">People <span class="badge accent" id="nav-people" hidden></span></a></li>
@@ -495,6 +538,34 @@
       </div>
 
       <div id="view" class="hide" hidden>
+        <!-- Launch (launchboard; web/admin-launch.js draws it from api/_launch.js's one list) -->
+        <section data-section="launch" aria-labelledby="h-launch" hidden>
+          <div class="lead"><h2 id="h-launch">Launch</h2>
+            <p class="note">Everything between today and a full launch with every download, live. Each status is read
+              from where it is true, never set by hand; your notes and choices reach the lead.</p></div>
+          <div class="card launch-head">
+            <p class="launch-count"><b id="launch-done">—</b><span id="launch-of">of — done</span></p>
+            <meter id="launch-meter" min="0" max="1" value="0" aria-labelledby="launch-of"></meter>
+            <div class="segmented" role="group" aria-label="Show" id="launch-filter">
+              <button type="button" data-value="all" aria-pressed="true">All <span class="n" id="launch-n-all"></span></button>
+              <button type="button" data-value="you" aria-pressed="false">Waiting on you <span class="n" id="launch-n-you"></span></button>
+              <button type="button" data-value="open" aria-pressed="false">Not done <span class="n" id="launch-n-open"></span></button>
+            </div>
+            <p class="note" id="launch-live"></p>
+          </div>
+          <form class="card console-form launch-general" id="launch-general">
+            <label for="launch-general-note"><b>Note to the lead</b>
+              <span class="note">Anything about the launch: the lead reads it at the next turn.</span></label>
+            <textarea id="launch-general-note" rows="2" maxlength="4000"></textarea>
+            <div class="row"><button type="submit" class="cta small">Send to the lead</button>
+              <span class="note" id="launch-general-said" role="status"></span></div>
+            <ul class="launch-notes" id="launch-general-notes" aria-label="Your notes to the lead"></ul>
+          </form>
+          <p class="note bad" id="launch-not-ready" hidden>Your notes and the box's facts are not kept yet:
+            supabase/launch.sql is not applied. Everything read from elsewhere is below.</p>
+          <div id="launch-areas"></div>
+        </section>
+
         <!-- Overview ------------------------------------------------------------------>
         <section data-section="overview" aria-labelledby="h-overview" hidden>
           <h1 class="visually-hidden">Console</h1>

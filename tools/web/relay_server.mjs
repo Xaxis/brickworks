@@ -109,6 +109,11 @@
 // never goes near the providers'. --owner=EMAIL is the console's owner here (MASTER_EMAIL),
 // a throwaway, never the owner's own account.
 //
+// --hold=launch holds supabase/launch.sql (and console.sql's audit) in a
+// Postgres of this machine's own: the console's Launch board, its notes and
+// the box's facts, and /__held/launch to set the variables and the
+// releases.json it reads (tools/web/launch_stand_in.mjs, launch_flow.mjs).
+//
 // --hold=talk holds supabase/talk.sql in a Postgres of this machine's own,
 // the file itself answering every talk_* function and the console's audit,
 // a person's Notifications joined with their Talk (tools/web/talk_stand_in.mjs),
@@ -212,7 +217,7 @@ const arrivals = process.argv.includes("--arrivals") ? [] : null;
 // at /__held/<table>, on this machine only, and a check may POST a row there.
 const holding = (process.argv.find((a) => a.startsWith("--hold=")) || "").slice(7).split(",").filter(Boolean);
 const tables = holding.filter((name) => !["model_comments", "follows", "gallery_picks", "model_opens", "challenges",
-  "notifications", "replies", "pins", "feedback", "announce", "talk", "owned_shares"].includes(name));
+  "notifications", "replies", "pins", "feedback", "announce", "talk", "owned_shares", "launch"].includes(name));
 const heldTables = tables.length ? await import("./held_tables.mjs") : null;
 if (heldTables) {
   heldTables.hold(tables, { origin: `http://127.0.0.1:${port}` });
@@ -259,6 +264,9 @@ if (heldAnnounce) await heldAnnounce.hold();
 // it, and a person's Notifications with their Talk (talk_stand_in.mjs).
 const heldTalk = holding.includes("talk") ? await import("./talk_stand_in.mjs") : null;
 if (heldTalk) await heldTalk.hold();
+// Apart too: launch.sql with console.sql's audit, the console's Launch board (launch_stand_in.mjs).
+const heldLaunch = holding.includes("launch") ? await import("./launch_stand_in.mjs") : null;
+if (heldLaunch) await heldLaunch.hold();
 const stoodIn = process.argv.includes("--trust-stand-in");
 if (stoodIn) standIn();
 const waysStoodIn = process.argv.includes("--ways-stand-in") ? await import("./ways_stand_in.mjs") : null;
@@ -567,6 +575,8 @@ http.createServer(async (incoming, outgoing) => {
     arrivals.push({ at: Date.now(), method: incoming.method, path: url.pathname, search: url.search });
     if (arrivals.length > 5000) arrivals.splice(0, 1000);
   }
+  // The Launch board's stand-in: what it holds, its variables and releases.json, and PostgREST for the box's scripts.
+  if (heldLaunch && url.pathname.startsWith("/__held/launch")) return heldLaunch.serve(incoming, outgoing, url);
   const asked = (heldTables || heldComments || heldFollows || heldDiscovery || heldDesigners || heldChallenges
     || heldNotifications || heldReplies || heldPins || heldFeedback || heldAnnounce || heldTalk)
     && /^\/__held\/([a-z_]+)$/.exec(url.pathname);
@@ -746,7 +756,8 @@ http.createServer(async (incoming, outgoing) => {
     outgoing.writeHead(200, { "content-type": file.type, "cache-control": "no-store" });
     return outgoing.end(file.body);
   }
-  if (!liveDb && !["GET", "HEAD", "OPTIONS"].includes(incoming.method)) {
+  // A write whose every row is held here (the Launch board's note: launch_stand_in.mjs) never reaches the project.
+  if (!liveDb && !["GET", "HEAD", "OPTIONS"].includes(incoming.method) && !heldLaunch?.writesHeld(url)) {
     if (!readOnlySaid) console.log(`relay: ${incoming.method} ${url.pathname} refused: ${READ_ONLY}`);
     readOnlySaid = true;
     outgoing.writeHead(403, { "content-type": "application/json", "cache-control": "no-store" });

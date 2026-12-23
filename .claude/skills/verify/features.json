@@ -3505,6 +3505,32 @@
       "tests": []
     },
     {
+      "id": "cli:launch browser flow",
+      "kind": "cli",
+      "entry": "tools/web/launch_flow.mjs",
+      "reach": "relay_server.mjs 17870 --hold=launch --owner=delivered+bw-launch-owner@resend.dev (.env sourced, PG_MODULE and PG_BIN set), then heavy node tools/web/launch_flow.mjs --url=http://127.0.0.1:17870 --owner=delivered+bw-launch-owner@resend.dev --out=DIR   (local only: the gate, launch_facts.py into the stand-in, the board at 1280 and 390, OAuth keys and releases.json set by /__held/launch, a note, a choice and I've done my part read back by launch_status.py; ends 'launch_flow: all ok')",
+      "area": "web",
+      "tests": []
+    },
+    {
+      "id": "cli:launch facts",
+      "kind": "cli",
+      "entry": "tools/launch_facts.py",
+      "reach": "python3 tools/launch_facts.py --dry   (the box's facts for the Launch board: signing names in .env never a value, the weekly build's status line, the newest build of each system, the cost guard's day; without --dry written by launch_fact_put; desktop.sh's nightly and release.py publish run it)",
+      "area": "web",
+      "tests": [
+        "tests/test_launch.py"
+      ]
+    },
+    {
+      "id": "cli:launch status",
+      "kind": "cli",
+      "entry": "tools/launch_status.py",
+      "reach": "python3 tools/launch_status.py [--since=2h] [--all] [--json]   (the Launch board in the terminal for the lead: the owner's new notes first, then what waits on the owner and the lead's; reads only)",
+      "area": "web",
+      "tests": []
+    },
+    {
       "id": "cli:layout settle probe",
       "kind": "cli",
       "entry": "src/dev/layout_settle_probe.gd",
@@ -4098,6 +4124,7 @@
       "reach": "tools/release/nightly.sh run [REF] | plan [REF] | install [HH:MM] | status   (a systemd user timer at 18:00 local: every check and every headless probe on origin/pre261, their passes written as proof for lean.py; $RELEASE_OUT/nightly-YYYYMMDD.summary)",
       "area": "release",
       "tests": [
+        "tests/test_launch.py",
         "tests/test_release.py"
       ]
     },
@@ -9663,6 +9690,14 @@
       ]
     },
     {
+      "id": "lib:the launch list",
+      "kind": "lib",
+      "entry": "api/_launch.js",
+      "reach": "python3 tools/minitest.py tests/test_launch.py   (every step's words and how its status is worked out, in one list, pure: OAuth keys by name, releases.json Linux alone and all three, signing names, the owner's choices, counts, the weekly build's line)",
+      "area": "web",
+      "tests": []
+    },
+    {
       "id": "lib:the loop's read",
       "kind": "lib",
       "entry": "api/_loop.js",
@@ -10987,6 +11022,7 @@
         "tests/test_coming_soon.py",
         "tests/test_desktop_claims.py",
         "tests/test_insights.py",
+        "tests/test_launch.py",
         "tests/test_release.py",
         "tests/test_trademarks.py",
         "tests/test_updates.py"
@@ -16266,6 +16302,14 @@
       "tests": [
         "tests/test_challenge_words.py"
       ]
+    },
+    {
+      "id": "ui:the launch board",
+      "kind": "ui",
+      "entry": "web/admin-launch.js",
+      "reach": "<deployment>/admin (opens on #launch) as MASTER_EMAIL: GET /api/admin?op=launch (api/_console_launch.js): N of M done, the bar, each area's steps with status, why, next step, an owner's steps and values, how it is known; POST ?op=launch_note {item, note?, choice?} kept in launch_notes (supabase/launch.sql) and the audit; python3 tools/minitest.py tests/test_launch.py",
+      "area": "web",
+      "tests": []
     },
     {
       "id": "ui:the left panel",

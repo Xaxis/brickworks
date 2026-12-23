@@ -188,6 +188,11 @@ for handler in api/*.js; do
   if [ "$route" = admin ]; then
     node tools/web/data_facts.mjs "$fn/_data_facts.json" | sed 's/^/deploy: /' \
       || echo "deploy: no data facts for the console (tools/web/data_facts.mjs)"
+    # The Launch board's own files (api/_console_launch.js siteFiles): the download page's releases.json,
+    # whether /terms and /privacy are in the site, and the LICENSE's first line, as this deployment has them.
+    node --input-type=module -e 'import { siteFiles } from "./api/_console_launch.js";
+      process.stdout.write(JSON.stringify(siteFiles({})));' > "$fn/_launch_site.json" \
+      || { echo "deploy FAILED: no Launch facts for the console (api/_console_launch.js siteFiles)"; exit 1; }
   fi
   # A watched session's parts as the light viewer draws them (buildlive,
   # api/_parts.js meshRowsOf): read only once a show has parts to tell.
