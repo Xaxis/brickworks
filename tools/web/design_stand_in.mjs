@@ -70,6 +70,8 @@ import { firstSaid } from "../../api/_console_firsts.js";
 import { DRAFT as WELCOME_DRAFT, welcomeMail } from "../../api/_welcome.js";
 import { withRunNow } from "../../api/_console_data.js";
 import { reportKind } from "../../api/admin.js";
+// The console's Launch board (launchboard), worked out by its own list from a fixed state.
+import { launchBoard } from "../../api/_launch.js";
 // What a handle may not be, as the API says it (a new account's First steps).
 import { handleTrouble } from "../../api/_names.js";
 // What a featured model's card says (gallery362).
@@ -2706,6 +2708,24 @@ function adminFirsts(state) {
   return { ready: true, firsts: rows, waiting: waiting.length, late: waiting.filter((one) => one.late).length, due_hours: 24 };
 }
 
+/// The Launch board (api/_console_launch.js launchRead) from a fixed state: no OAuth keys, the checkout's
+/// releases.json, a live release, the box's facts of a READY week, and one note to the lead.
+function adminLaunch() {
+  const now = new Date().toISOString();
+  const releases = JSON.parse(readFileSync(new URL("../../web/releases.json", import.meta.url), "utf8"));
+  return { ready: true, tests: false, ...launchBoard({
+    now, env: { names: {}, how: "this deployment's variables, by name", at: null }, billing: "off", releases,
+    live: { tag: "rel-m529", sha: "b981cf29a", title: "A start that fails says why", live_at: now },
+    counts: { test_challenges: 640, test_models: 450, test_models_listed: 30, talk_leftovers: 35, crashes_week: 2,
+      crash_newest: now, signups_14d: 18, at: now },
+    facts: { "signing.keys": { value: { present: [] }, at: now },
+      "desktop.nightly": { value: { line: `${now.slice(0, 19)}Z desktop nightly 0.0.1223 of a a: READY desk-0.0.1223 in 85 min`, ran_at: now }, at: now },
+      "cost.guard": { value: { last_run: now, today_usd: 0.89, cycle_usd: 4.8, day: now.slice(0, 10), alerts_today: 0 }, at: now } },
+    notes: [{ id: 1, item: "general", note: "Launch after New Year.", choice: null, at: now, by: "sam@example.com" }],
+    site: { terms: true, privacy: true, license: "Copyright (c) 2026 Xaxis. All rights reserved." },
+  }) };
+}
+
 /// /api/admin: the site's owner's page.
 function admin(method, params, who, state, body = null) {
   if (!who) return answer(401, { error: SIGN_IN });
@@ -2714,6 +2734,7 @@ function admin(method, params, who, state, body = null) {
   if (method === "GET" && op === "beta") return answer(200, betaQueue());
   if (method === "GET" && op === "beta_testers") return answer(200, betaTesters());
   if (method === "GET" && op === "switches") return answer(200, SWITCHES_C);
+  if (method === "GET" && op === "launch") return answer(200, adminLaunch());
   if (method === "GET" && op === "data") return answer(200, DATA);
   if (method === "GET" && op === "audit") return answer(200, { ready: true, rows: AUDIT, more: false });
   if (method === "GET" && op === "feedback") return answer(200, INBOX);

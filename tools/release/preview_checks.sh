@@ -1152,6 +1152,10 @@ declare -A CMD=(
   # rows the counter's route would keep: it runs that route in its own
   # process over a stand-in database, which a preview's (the live project)
   # is not, and a preview's rows are the owner's read's.
+  # local only: launch_flow.mjs. The console's Launch board against a relay
+  # holding launch.sql (--hold=launch): it sets the server's own variables and
+  # releases.json, which no deployment lets a check do, and writes notes a
+  # preview would write into the live project's launch_notes.
   # local only: desktop_same.mjs. It compares a build's desktop at 1280 x 800,
   # by a mouse, with a base build's to the pixel, and a preview has no base
   # build beside it: run it on two local exports.

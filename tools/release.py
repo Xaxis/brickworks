@@ -5384,9 +5384,18 @@ def main(argv: list[str]) -> int:
         unknown = [s for s in asked if s not in SYSTEMS]
         if unknown:
             raise Failed("--systems takes %s, not %s" % (", ".join(SYSTEMS), ", ".join(unknown)))
-        return publish("--draft" in args, option(args, "tag"), option(args, "target"),
+        done = publish("--draft" in args, option(args, "tag"), option(args, "target"),
                        "--no-manifest" not in args,
                        tuple(s for s in SYSTEMS if s in asked) if asked else SYSTEMS)
+        # The console's Launch board (/admin#launch) hears of the box's builds and keys at once:
+        # tools/launch_facts.py, which never fails a publish.
+        if done == 0 and "--draft" not in args:
+            try:
+                subprocess.run([sys.executable, str(ROOT / "tools/launch_facts.py"), "--quiet"], timeout=180,
+                               stdin=subprocess.DEVNULL, check=False)
+            except (OSError, subprocess.SubprocessError) as trouble:
+                say("launch_facts: not written (%s)" % trouble)
+        return done
     if command == "latest":
         if "--write" in args:
             out_path = option(args, "out")

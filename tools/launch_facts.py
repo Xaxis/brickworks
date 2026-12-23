@@ -1,0 +1,192 @@
+#!/usr/bin/env python3
+"""What the box knows that Vercel cannot see, written to launch_facts for the
+console's Launch board (/admin#launch, api/_launch.js; supabase/launch.sql).
+
+    python3 tools/launch_facts.py            write them, and say each in a line
+    python3 tools/launch_facts.py --dry      say them, write nothing
+    python3 tools/launch_facts.py --quiet    write them, say only a failure
+    ... --repo=DIR                           the main checkout (default: this tree's)
+
+The facts, one row a key:
+  signing.keys     which signing names the box's .env holds (never a value,
+                   never a length): the five APPLE_*, the six AZURE_* and
+                   WINDOWS_SIGN_COMMAND (docs/SIGNING.md)
+  desktop.nightly  the weekly desktop build's status line
+                   (build/desktop-nightly/status, tools/release/desktop.sh)
+  desktop.builds   the newest build of each system the box made, a nightly's
+                   or a release's: its version, commit, verdict and whether it
+                   is signed (its summary.txt and build.json)
+  cost.guard       the Vercel cost guard's last run and its last day's cost
+                   (~/.local/state/brickworks/cost_guard.log), and today's
+                   alerts (cost_guard.alert)
+
+desktop.sh's nightly and release.py publish run it at their end; the lead runs
+it by hand. Writes through launch_fact_put as the service role (SUPABASE_URL
+and SUPABASE_SECRET_KEY from the environment, else the repo's .env): only
+those keys, nothing else in the database.
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+import json
+import os
+import re
+import subprocess
+import sys
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+# The signing names the board reads (api/_launch.js SIGNING_NAMES; tests/test_launch.py keeps them equal).
+SIGNING_NAMES = ["APPLE_SIGN_P12", "APPLE_SIGN_P12_PASSWORD", "APPLE_NOTARY_KEY", "APPLE_NOTARY_KEY_ID", "APPLE_NOTARY_ISSUER",
+                 "AZURE_TENANT_ID", "AZURE_CLIENT_ID", "AZURE_CLIENT_SECRET", "AZURE_SIGNING_ENDPOINT", "AZURE_SIGNING_ACCOUNT",
+                 "AZURE_SIGNING_PROFILE", "WINDOWS_SIGN_COMMAND"]
+STATE = Path.home() / ".local/state/brickworks"
+SYSTEMS = ("linux", "macos", "windows")
+
+
+def repo_root(given: str | None) -> Path:
+    if given:
+        return Path(given).resolve()
+    common = subprocess.run(["git", "rev-parse", "--path-format=absolute", "--git-common-dir"], cwd=Path(__file__).resolve().parent,
+                            capture_output=True, text=True, check=False).stdout.strip()
+    return Path(common).parent if common else Path(__file__).resolve().parent.parent
+
+
+def env_names(path: Path) -> dict[str, str]:
+    """NAME=VALUE lines of a .env, as a shell sources them (export, quotes); values stay in this process."""
+    out: dict[str, str] = {}
+    if not path.is_file():
+        return out
+    for line in path.read_text(errors="replace").splitlines():
+        m = re.match(r"^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)=(.*)$", line)
+        if m:
+            value = m.group(2).strip()
+            if len(value) >= 2 and value[0] == value[-1] and value[0] in "'\"":
+                value = value[1:-1]
+            out[m.group(1)] = value
+    return out
+
+
+def signing_keys(repo: Path) -> dict:
+    held = env_names(repo / ".env")
+    return {"present": [name for name in SIGNING_NAMES if held.get(name, "").strip()]}
+
+
+def nightly(repo: Path) -> dict | None:
+    status = repo / "build/desktop-nightly/status"
+    if not status.is_file():
+        return None
+    line = status.read_text(errors="replace").strip().splitlines()[-1:] or [""]
+    line = line[0][:600]
+    ran = re.match(r"^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z)", line)
+    return {"line": line, "ran_at": ran.group(1) if ran else None}
+
+
+def one_build(folder: Path) -> dict | None:
+    """A build's folder (a nightly's kept one, or a release's dist/X): what it holds of each system."""
+    try:
+        built = json.loads((folder / "build.json").read_text())
+    except (OSError, ValueError):
+        return None
+    summary = (folder / "summary.txt").read_text(errors="replace") if (folder / "summary.txt").is_file() else ""
+    lines = summary.strip().splitlines()
+    last = lines[-1] if lines else ""
+    verdict = "READY" if last.startswith("READY") else "NOT READY" if last.startswith("NOT READY") else None
+    signing = next((line for line in lines if line.startswith("signing:")), "")
+    first = re.search(r", (\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z)$", lines[0]) if lines else None
+    at = first.group(1) if first else dt.datetime.fromtimestamp(folder.stat().st_mtime, dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    kind = "nightly" if "desktop-nightly" in str(folder) else "release"
+    out = {}
+    for system in SYSTEMS:
+        if not any((f.get("os") == system or (system == "macos" and f.get("os") == "mac")) for f in built.get("files", [])):
+            continue
+        said = {"macos": "macOS", "windows": "Windows"}.get(system)
+        signed = bool(said and re.search(rf"{said}: signed", signing))
+        out[system] = {"version": built.get("version"), "commit": built.get("commit"), "kind": kind, "at": at,
+                       "verdict": verdict, "signed": signed if said else None}
+    return out
+
+
+def builds(repo: Path) -> dict:
+    folders = [p for p in (repo / "build/desktop-nightly").glob("2*/") if p.is_dir()]
+    folders += [p for p in (repo / ".claude/worktrees").glob("desk-*/dist/*/") if p.is_dir()]
+    newest: dict[str, dict] = {}
+    for folder in folders:
+        for system, one in (one_build(folder) or {}).items():
+            if system not in newest or one["at"] > newest[system]["at"]:
+                newest[system] = one
+    return newest
+
+
+def cost_guard(state: Path = STATE) -> dict | None:
+    log = state / "cost_guard.log"
+    if not log.is_file():
+        return None
+    lines = log.read_text(errors="replace").splitlines()[-400:]
+    out: dict = {"last_run": None, "today_usd": None, "cycle_usd": None, "day": None, "day_at": None, "alerts_today": 0}
+    for line in lines:
+        at = re.match(r"^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}Z) ", line)
+        if not at:
+            continue
+        if " last hour: " in line:
+            out["last_run"] = at.group(1)
+        cost = re.search(r"brickworks today \(LA (\d{4}-\d{2}-\d{2})\): \$([0-9.]+); this cycle: \$([0-9.]+)", line)
+        if cost:
+            out.update(day=cost.group(1), today_usd=float(cost.group(2)), cycle_usd=float(cost.group(3)), day_at=at.group(1))
+    alert = state / "cost_guard.alert"
+    if alert.is_file():
+        today = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d")
+        out["alerts_today"] = sum(1 for line in alert.read_text(errors="replace").splitlines() if line.startswith(today))
+    return out
+
+
+def facts(repo: Path) -> dict:
+    found = {"signing.keys": signing_keys(repo), "desktop.builds": builds(repo)}
+    for key, value in (("desktop.nightly", nightly(repo)), ("cost.guard", cost_guard())):
+        if value is not None:
+            found[key] = value
+    return found
+
+
+def put(base: str, secret: str, name: str, value) -> None:
+    body = json.dumps({"p_key": name, "p_value": value}).encode()
+    request = urllib.request.Request(f"{base}/rest/v1/rpc/launch_fact_put", data=body, method="POST", headers={
+        "apikey": secret, "authorization": f"Bearer {secret}", "content-type": "application/json"})
+    with urllib.request.urlopen(request, timeout=20) as reply:
+        reply.read()
+
+
+def main(argv: list[str]) -> int:
+    dry = "--dry" in argv
+    quiet = "--quiet" in argv
+    repo = repo_root(next((a.split("=", 1)[1] for a in argv if a.startswith("--repo=")), None))
+    found = facts(repo)
+    if dry or not quiet:
+        for name, value in found.items():
+            print(f"{name}: {json.dumps(value, sort_keys=True)}")
+    if dry:
+        return 0
+    held = env_names(repo / ".env")
+    base = (os.environ.get("SUPABASE_URL") or held.get("SUPABASE_URL", "")).rstrip("/")
+    secret = os.environ.get("SUPABASE_SECRET_KEY") or held.get("SUPABASE_SECRET_KEY", "")
+    if not base or not secret:
+        print("launch_facts: no SUPABASE_URL or SUPABASE_SECRET_KEY", file=sys.stderr)
+        return 1
+    failed = 0
+    for name, value in found.items():
+        try:
+            put(base, secret, name, value)
+        except (urllib.error.URLError, OSError) as trouble:
+            failed += 1
+            said = f"{trouble.code}" if isinstance(trouble, urllib.error.HTTPError) else type(trouble).__name__
+            print(f"launch_facts: {name} not written ({said}){' : is supabase/launch.sql applied?' if said == '404' else ''}",
+                  file=sys.stderr)
+    if not quiet:
+        print(f"launch_facts: {len(found) - failed} of {len(found)} written")
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
