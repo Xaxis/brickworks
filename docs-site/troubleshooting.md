@@ -33,7 +33,8 @@ The studio hit something it could not get past, and the loading screen says so i
 
 - **Reload** tries again. Most stops are gone on the next start.
 - **Start without reopening your last model** opens the studio on an empty baseplate in a new tab of its own. The model you had open is still kept in this browser and in your account: open it again from File › Open… once the studio is up.
-- The page tells us what stopped, once, with nothing of yours in it: no model, no name, no address. If your browser asks sites not to track it, it tells us nothing; [send us feedback](/docs/feedback) instead.
+- **Details**, under the buttons, says what stopped: the error, where in the engine it stopped, the engine's last lines, the build, your browser and its graphics card. Nothing of yours is in it: no model, no name, no address. Select it, press **Copy details**, or take a screenshot of the page: any of them tells us enough.
+- The page sends us that report once, by itself. If your browser asks sites not to count it (Do Not Track, or Global Privacy Control, which Brave sends by default), nothing goes until you press **Send this report**. Or [send us feedback](/docs/feedback) with the details in it.
 
 ## A part will not go where I want {#placing}
 

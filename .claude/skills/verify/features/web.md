@@ -12238,6 +12238,35 @@ and no address or token; Start without reopening opens a new tab's session
 (`?new`) on an empty baseplate. After a ship, `personstart_live` runs its
 signed-out part on brickworks.diy (`--parts=1`, no account made there).
 
+**A trap in the start itself, and the report on the screen (trapgap,
+12-23).** The owner's Brave start trapped in the engine's main(), inside
+startGame's promise: its rejection is no window error, and the loader only
+wrote "RuntimeError: null function". Now startEngine's catch sends a wasm
+trap (a `WebAssembly.RuntimeError`, or WASM_TRAP's words) to the same stop
+screen; any other start failure keeps its own words. Under the buttons the
+screen says whether the report went and shows **Details**, open: the whole
+report (error, frames, the engine's last 20 lines, build, engine, stage,
+page, window, browser, GPU), selectable, with Copy details. Where counting
+is told no (DNT, GPC: Brave's default, a No kept) nothing is sent by
+itself: **Send this report** sends the same report on the person's press.
+The page's check hook `window.brickworksTrapTest` (`start`, `up`, `plain`),
+set by a flow's init script and never by an address, throws a real wasm
+"null function" trap where the engine's would be (a report it sends is
+`test`). The flow runs on a local export, its reports answered in the
+browser:
+
+```sh
+tools/web/serve.py build/web 17831 --parts assets/generated/parts --delay 0 &
+node tools/web/starttrap_flow.mjs --url=http://127.0.0.1:17831 --out=shots/starttrap
+```
+
+It passes with "starttrap: 0 FAIL": a start trap under GPC in English at
+1280 (nothing sent, Send this report, Details with a `wasm-function[N]`
+frame, Copy details on the clipboard; pressed, one plain report equal to
+`window.brickworksCrash`), the same in German at 390, a start trap sent once
+by itself where counting is allowed, a trap after the start, and a start
+failing with no trap that keeps its words with no stop screen.
+
 The crash report itself (`POST /api/plans?op=crash`, `api/_crash.js`,
 `supabase/app_crashes.sql`: 3 an hour from one place, 300 a day, a check's
 apart, plain of addresses, tokens and quoted names on the page and again on

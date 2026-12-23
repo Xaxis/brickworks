@@ -89,16 +89,24 @@ def test_the_page_and_the_server_take_out_the_same():
 def test_the_trap_screen_is_said_in_every_language():
     words = ["Brickworks stopped. Reload to open it again.",
              "Brickworks stopped while starting. Reload to try again, or start without reopening your last model: it stays kept.",
-             "Start without reopening your last model"]
+             "Start without reopening your last model",
+             # The report under the buttons (trapgap, 2026-12-23).
+             "Details", "Copy details", "Copied", "Send this report",
+             "This browser asks us not to count anything, so nothing was sent. Sending this report gives us only the details below: no model, name or address.",
+             "Sending this report to Brickworks…",
+             "This report was sent to Brickworks: the details below, with no model, name or address.",
+             "This report could not be sent. A screenshot of the details below tells us the same."]
     for said in words:
         # Said by the page, and given in German, French and Spanish.
-        assert said in SHELL
+        assert f'"{said}"' in SHELL.replace(f'"{said}":', ""), said
         assert SHELL.count(f'"{said}":') == 3, said
     # A trap is heard from the window, the page's own error and a promise's.
     assert "trapped(event.error, event.message);" in SHELL and "trapped(event.reason, \"\");" in SHELL
     # And from the start's own promise, whose rejection the start handles (trapgap: the owner's Brave start
     # trapped in the engine's main() and the loader only wrote "RuntimeError: null function").
     assert "&& !trapped(error, String(error))) fail(String(error));" in SHELL
+    # Told no, the screen offers Send this report, the person's own press.
+    assert 'send.id = "trap_send";' in SHELL and "went(crashSend(crash));" in SHELL
     # Start without reopening: a new tab's session, nothing the address opened.
     assert 'here.searchParams.set("new", "");' in SHELL
     # Never sent where the page's counting is told no, nor by a driven browser that did not ask.
