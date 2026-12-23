@@ -126,6 +126,41 @@ console.log(JSON.stringify({ one, two, narrow, de, none: [none.status, none.body
 
 
 @needs_node
+def test_a_theme_s_last_page_links_no_page_after_it_and_the_page_after_is_a_cheap_kept_404() -> None:
+    # 12-23: the last page's hidden Show more still named the page after it, a 404 crawlers asked ~600 times a
+    # day (pokemon's page 2 linked page 3; a one-page theme its page 2), each a call that read the store.
+    said = node(SITE.replace("const { default: handler }", """let stored = 0;
+const fetched = globalThis.fetch;
+globalThis.fetch = async (url) => { if (String(url).endsWith("library/index.json")) stored += 1; return fetched(url); };
+const { default: handler }""") + """
+const past = await call({ op: "library_hub", theme: "Star Wars", page: "3" });
+const pastDe = await call({ op: "library_hub", theme: "Star Wars", page: "3", lang: "de" });
+const none = await call({ op: "library_hub", theme: "No Such Theme", page: "2" });
+const reads = stored;
+const last = await call({ op: "library_hub", theme: "Star Wars", page: "2" });
+const lastDe = await call({ op: "library_hub", theme: "Star Wars", page: "2", lang: "de" });
+const alone = await call({ op: "library_hub", theme: "Technic" });
+const first = await call({ op: "library_hub", theme: "Star Wars" });
+console.log(JSON.stringify({ past: [past.status, past.cache], pastDe: pastDe.status, none: [none.status, none.cache], reads,
+  last: last.body, lastDe: lastDe.body, alone: alone.body, first: first.body, stored }));""")
+    # Past the end, and no such theme: 404s said from the catalogue, the store never read, kept as long as the
+    # catalogue's pages.
+    assert said["past"] == [404, "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800"]
+    assert said["pastDe"] == 404 and said["none"] == said["past"] and said["reads"] == 0 and said["stored"] == 1
+    for page in ("last", "lastDe"):
+        body = said[page]
+        # The last page names no page after it: no Show more address, no rel="next", in the head or the pager.
+        assert "page=3" not in body, page
+        assert '<a class="cta ghost pager-more" data-pager-go="more" hidden>' in body and 'rel="next"' not in body
+        assert 'data-pages="2"' in body and 'data-more="0"' in body and "page=2" in body
+    # A theme of one page: no pager at all, and no address of a second page.
+    assert "theme=Technic&amp;page=2" not in said["alone"] and 'rel="next"' not in said["alone"]
+    assert '<a class="cta ghost pager-more" data-pager-go="more" hidden>' in said["alone"]
+    # A page with one after it names it, once in the head and in the pager.
+    assert '<a class="cta ghost pager-more" href="/library?theme=Star%20Wars&amp;page=2" data-pager-go="more">' in said["first"]
+
+
+@needs_node
 def test_the_pager_names_a_next_page_only_when_there_is_one() -> None:
     # web/pager.js pagerHtml is every server page's pager (the library's themes, a profile's models and likes, a
     # collection, Talk's lists and threads): Show more's address and rel="next" only before the last page.
