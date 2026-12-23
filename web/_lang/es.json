@@ -164,6 +164,8 @@
   "The AppImage shows model pictures in Xfce, MATE and LXQt file managers.": "La AppImage muestra imágenes de los modelos en los gestores de archivos de Xfce, MATE y LXQt.",
   "A model saved on another computer no longer makes a copy.": "Un modelo guardado en otro ordenador ya no crea una copia.",
   "A tab follows its model when it is renamed or deleted.": "Una pestaña sigue a su modelo cuando se renombra o se borra.",
+  "A compact tool bar gives the model more of the window.": "Una barra de herramientas compacta deja al modelo más espacio en la ventana.",
+  "The window opens where and how you left it.": "La ventana se abre donde y como la dejaste.",
   "If Brickworks stops as it starts, its log says how far it got.": "Si Brickworks se detiene al arrancar, su registro dice hasta dónde llegó.",
   "Your file manager shows a picture of every model.": "Tu gestor de archivos muestra una imagen de cada modelo.",
   "The full changelog": "Todas las novedades",
