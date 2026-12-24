@@ -194,6 +194,10 @@ build_web() {
   # the loader made to count its bytes, which has no URL: Chromium keeps the
   # compiled engine only against the response's URL, so a return compiled it
   # again (speed7: Welcome back 0.90-0.92x warm in same-moment pairs).
+  # And the threaded engine's shared memory is made at 768 MB (512, then 32, where refused), not grown
+  # from 32 through the visit: on Android, V8 has no trap handler and a growth on one thread reaches the
+  # others late, and two phones lost the studio inside malloc (androidmem, docs/PHONE.md "Android phones
+  # and the shared memory's growth").
   if [ "$preset" = "Web (no threads)" ]; then
     python3 tools/web/engine_js_fix.py "$dir/index.js" || { echo "export FAILED: $dir/index.js not mended"; return 1; }
   else

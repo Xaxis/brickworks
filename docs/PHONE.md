@@ -748,6 +748,85 @@ What is left for 300 MB and 1.2 GB:
   at most 968 MB (913 with both models open) against pre261's 1,117 and
   1,136.
 
+### Android phones and the shared memory's growth (androidmem, 2026-12-24)
+
+The stop screen's "Send this report" went live with rel-m528 (12-23 17:55Z).
+Within 40 minutes two of the four Android studio visits sent one, a minute
+into the visit, signed out, threads on, both at a ratio of 3: Chrome on a
+Huawei with Android 12 (66 s in) and Samsung Internet on a recent flagship
+(54 s in). Nothing else crashed anywhere.
+
+**Named.** The engine was linked again from the cached template's own
+objects with `--profiling-funcs` and a symbol map (Godot's bare `-s` strips
+names, so the link was run by hand without it). The functions up to about
+index 450 sit where the shipped engine has them (`Memory::alloc_static` and
+`_err_print_error` have the same bytes); past that the order differs and
+the names do not hold.
+
+- Huawei: `Array::operator[](int)` [380] trapped (`vector.h:54`, the
+  engine's last line) inside the error print `_err_print_error` [316] ←
+  `Memory::alloc_static` [315]: malloc had returned null, and the logger
+  that prints "Parameter mem is null" failed on an array whose resize had
+  just failed.
+- Samsung: "memory access out of bounds" inside
+  `emscripten_builtin_malloc` [420] ← `Memory::alloc_static` [315], on the
+  page's thread. [420] is the function every growth of the heap is asked
+  from: each growth's stack in the walks below is sbrk [4704] ← [420] ←
+  `alloc_static` or `calloc`.
+
+**Measured** (bench/results/androidmem-2026-12-24/: `harness/phone_mem.mjs`,
+a signed-out stranger in Chromium as an Android phone, 360 x 752, touch, a
+Chrome Android user agent, the threaded engine, on a local export behind
+`relay_server.mjs`: the Welcome, the guided first build's parts, the parts
+list dragged, parts put down, More › Steps › Timeline, the view turned;
+every `memory.grow` with its size, thread and stack, from an index.js
+whose `_emscripten_resize_heap` says each, `harness/patch_grow.py`):
+
+| Walk | Memory made | Growths | Wasm at its height |
+|---|---|---|---|
+| main's export (9acdd8411), ratio 3, 3 min | 32 MB, max 2,048 | 15, all in the start's first 16 s, all on the page's thread | 495 MB |
+| main's, ratio 1, 3 min | 32 MB | 15 | 495 MB |
+| main's, a 1280 x 800 desk at ratio 3, 3 min | 32 MB | 15 | 495 MB |
+| pre261, ratio 3, the list dragged, 3 min, two rounds | 32 MB | 16 and 15: the 16th 65 s after the studio showed, as the first build began (495 → 591) | 591, 495 MB |
+| the same made at 512 MB, at the same moments | 512 MB | 0 and 0 | 512 MB |
+| made at 768 MB (as shipped), 10 min, 36 drags of the list, Steps 6 times | 768 MB | 0 | 768 MB |
+| pre261 against 768 MB, at the same moments, two rounds, 3 min | 32 / 768 MB | 15 and 15 / 0 and 0 | 495 / 768 MB |
+
+Nothing grows with the ratio: the canvas's pixels are the GPU process's,
+not the Wasm heap's. Nothing grows with time either: the renderer's Pss
+held 757-814 MB from the first build to the tenth minute. The start's
+largest ask is 412 MB (the scripts' compile), and the visit's next one
+comes as the first build begins, the window both phones crashed in.
+
+**Why only Android.** V8 runs Wasm on Android without its trap handler
+(`src/trap-handler/trap-handler.h`: "The V8 trap handler should not be
+enabled on Android"), so every access is checked against the memory size
+the thread's instance holds. A shared memory grown on one thread reaches
+the others only when each next handles an interrupt
+(`BackingStore::BroadcastSharedWasmMemoryGrow`); until then a thread can
+read past the size it holds (the Samsung's out-of-bounds access in malloc),
+or Emscripten's sbrk can ask for growth the JS side then refuses as already
+there ("races can happen ... return a failure", `emscripten_resize_heap`,
+which sbrk does not try again: a null from malloc, the Huawei's). And
+32-bit Chrome reserves a shared memory of 1 GiB at most, retrying smaller
+in a broken-up address space (`WasmMemoryObject::New`'s
+`V8_TARGET_ARCH_32_BIT` heuristic; `BackingStore::AllocateWasmMemory`); a
+shared memory never grows past what it reserved. Desktops have the trap
+handler, where a growth is the whole process's at once. Neither phone was
+reproduced here: Android's V8 is not on this box.
+
+**Fixed where it is:** the threaded engine's script is mended at export
+(`tools/web/engine_js_fix.py reserve`) to make the shared memory at 768 MB,
+past anything a phone's walk grew it to, so a visit like these never grows
+it; where the browser will not make 768 MB in one piece, 512 and then
+Godot's 32 are tried, and only a browser refusing 32 says it cannot give the
+memory (as before). Pages nobody writes are not resident: the renderer's
+Pss was the same before and after (841-869 MB against 809-888 MB in the
+pairs). On Windows the 768 MB is committed at the start, where 495-591 MB
+was before. Past 768 MB (a model much larger than these walks opened) the
+memory still grows as before, and the race with it. Whether the crashes
+stop is for the app_crashes rows from Android after the release to say.
+
 
 ## The faults, each with its cause and fix
 
