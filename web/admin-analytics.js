@@ -46,7 +46,7 @@ export const TERMS = {
   channel: ["Channels", "Where a visit came from: search, social (a post's link or a social site), AI (an assistant's answer), email, paid, another site (referral), or direct (none of these)."],
   source: ["Sources", "The site that linked to the visit's first page, or its utm_source, by name only."],
   campaign: ["Campaigns", "A link's utm_campaign. The social desk's own posts are bw- and the post's id, joined here with what was posted."],
-  load: ["Load times", "As the browser timed them. On the site, one visit in four: LCP (the largest thing drawn), FCP (the first thing drawn), TTFB (the first byte), INP (the slowest answer to a press) and CLS (how far things jumped, ×1000). In the studio, every visit: each start mark from the page's start (studio_ui is the studio ready to use)."],
+  load: ["Load times", "As the browser timed them. On the site, one visit in four: LCP (the largest thing drawn), FCP (the first thing drawn), TTFB (the first byte), INP (the slowest answer to a press) and CLS (how far things jumped, ×1000). In the studio, every visit: each start mark from the page's start (studio_ui is the studio ready to use). studio_failed_* is a start whose file did not come. studio_lost_inuse_* is a studio session the browser ended with nothing said while it was on screen (iOS ends a page that holds too much and loads it again), told at that browser's next start; studio_lost_away_* one ended while put away (in the background, which is no crash). Their time is how long the session had run, and beside each, _mb, its Wasm memory in MB."],
   frames: ["Frame times", "How long the studio's frames took, three seconds at a time (a minute in, then every five minutes): each sample's middle frame and its 95th percentile."],
   error: ["Errors", "Where an error happened, never what it said: a site script's file and line, or the studio's script and line (res://…gd)."],
   call: ["Claude's tools", "Each tool a person's Claude called through the connector: how often, by how many people, how many failed (an error, or an answer marked as one) and how long the round trip took."],
@@ -893,13 +893,15 @@ function rating(row) {
 
 function drawSpeed() {
   const speed = data.speed || [];
-  const shown = (row) => (row.name === "site_cls" ? (Number(row.p50) / 1000).toFixed(3) : ms(row.p50));
+  // CLS is ×1000; a lost session's _mb row is its Wasm memory in MB (web/tally.js lostSessions); the rest are ms.
+  const shown = (row, at) => (row.name === "site_cls" ? (Number(row[at]) / 1000).toFixed(3)
+    : row.name.endsWith("_mb") ? `${Math.round(Number(row[at]) || 0)} MB` : ms(row[at]));
   const table = (title, key, rows, withRating) => ranked(title, key, [
     { head: "Measure", name: true, value: (r) => r.name }, { head: "Device", value: (r) => r.device || "—" },
     { head: "Browser", value: (r) => r.browser || "—" }, { head: "Timed", n: true, value: (r) => Number(r.n) || 0 },
-    { head: "p50", key: "p50", n: true, value: (r) => shown(r) },
-    { head: "p75", key: "p50", n: true, value: (r) => (r.name === "site_cls" ? (Number(r.p75) / 1000).toFixed(3) : ms(r.p75)) },
-    { head: "p95", key: "p50", n: true, value: (r) => (r.name === "site_cls" ? (Number(r.p95) / 1000).toFixed(3) : ms(r.p95)) },
+    { head: "p50", key: "p50", n: true, value: (r) => shown(r, "p50") },
+    { head: "p75", key: "p50", n: true, value: (r) => shown(r, "p75") },
+    { head: "p95", key: "p50", n: true, value: (r) => shown(r, "p95") },
     ...(withRating ? [{ head: "At p75", value: (r) => r, text: () => "" }] : []),
   ], rows);
   const site = table("The site's pages", "load", speed.filter((r) => r.kind === "load" && r.name.startsWith("site_")), true);
