@@ -150,7 +150,9 @@ for ($n = 0; $n -lt 900; $n++) {
     Say "$version is up"
     exit 0
   }
-  if ($p.HasExited) {
+  # Gone now, it may still have said it was up since the last look: only one that ended without saying so
+  # is put back (the POSIX helper's test put a good copy back at load 101).
+  if ($p.HasExited -and -not (Test-Path -LiteralPath $marker)) {
     Put-Back "the new copy ended before its window was up"
   }
   Start-Sleep -Milliseconds 200
