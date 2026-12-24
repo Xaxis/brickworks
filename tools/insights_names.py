@@ -411,10 +411,14 @@ def build() -> dict:
             "part": ["placed"],
             "save": ["model"],
             # And a start whose file did not come (src/boot/shell.html fetchFailed, web/tally.js), by
-            # what did not come and which engine (loadsilent).
+            # what did not come and which engine (loadsilent). And a session this browser lost with no
+            # end said, told at its next start (shell.html liveWatch, web/tally.js lostSessions): in use
+            # or put away, which engine, how long it ran, and beside it _mb, its Wasm memory (lostpage).
             "load": sorted([f"studio_{m}" for m in ["compiled", "made", "ready", "data", "catalogue", "ui", "ttfb"]]
                            + [f"studio_failed_{what}_{engine}" for what in ["engine", "files", "data", "gone"]
-                              for engine in ["threads", "nothreads"]]),
+                              for engine in ["threads", "nothreads"]]
+                           + [f"studio_lost_{how}_{engine}{mb}" for how in ["inuse", "away"]
+                              for engine in ["threads", "nothreads"] for mb in ["", "_mb"]]),
             "frames": ["frame_ms", "frame_p95_ms"],
         },
     }

@@ -12422,6 +12422,43 @@ and its name when a symbol map is given (`--symbols`):
 python3 tools/web/wasm_frames.py stack.txt   # or --crash row.json, or - for stdin
 ```
 
+**A studio lost without a word (lostpage, 12-24).** iOS ends a page that
+holds too much and loads it again, with no trap, report or event. Where the
+page may count, src/boot/shell.html `liveWatch` keeps one record in
+localStorage (`brickworks.live.<id>`, a Web Lock `brickworks-live-<id>` held
+for the page's life) from the start: a heartbeat every 5 s with the page's
+visibility, the Wasm memory's MB, the start's last mark and whether it came
+up; a clean end (pagehide, a reload the page asked for, `fail()`: a file that
+did not come, the memory refused, the stop screen) lets it go. The next start
+judges every other record whose lock is free: in use (last beat visible) or
+put away (hidden), handed over in `window.brickworksLost` with tally.js loaded
+at once, which sends `studio_lost_<inuse|away>_<threads|nothreads>` (time: how
+long it ran; ok: whether it had come up) and `..._mb` (time: its Wasm MB) in
+one beacon, then the records go. /admin › Analytics › Speed lists them in
+"The studio's start" (the `_mb` rows in MB). Proved against a local export
+behind a relay, the beacons answered in the browser; the threaded export for
+Chromium (CDP `Page.crash`), the one without threads for WebKit as an iPhone
+(its web process killed):
+
+```sh
+set -a; . ./.env; set +a
+node tools/web/relay_server.mjs 17901 --static=build/web &
+node tools/web/lostpage_flow.mjs --url=http://127.0.0.1:17901 --engine=chromium --out=shots/lostpage
+node tools/web/relay_server.mjs 17902 --static=build/web-nothreads &
+node tools/web/lostpage_flow.mjs --url=http://127.0.0.1:17902 --engine=webkit --out=shots/lostpage [--cases=1,6]
+```
+
+It passes with "lostpage_flow <engine>: all ok": 1 the studio up and on
+screen, its process ended: the next start tells `studio_lost_inuse_<engine>`
+once with its run time, ok true and `_mb`, and keeps only its own record; 2 a
+clean close and a second visit tell nothing; 3 the page's own reload tells
+nothing; 4 the tab hidden (told so where a headless browser hides no tab),
+then ended: `studio_lost_away_<engine>` once; 5 ended while starting: in use,
+ok false; 6 a visit after tells nothing; 7 two tabs started together after a
+loss tell it once between them (each start claims what it tells under the
+lock `brickworks-live-judge`). WebKit's page process is Playwright's WPE
+port's `WPEWebProcess`, the largest of the run's (the studio's, over a GB).
+
 A return visit's Continue tile (startcut, APP_UX13 returnvisit), one
 throwaway account, a house of parts the web build does not carry kept with
 the account before each visit as one made on another device:

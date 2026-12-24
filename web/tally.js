@@ -42,7 +42,9 @@ const ENDPOINT = "/api/plans?op=tally";
 const VISIT = "brickworks.visit";
 const AWAY_MS = 30 * 60 * 1000;
 const EVERY_MS = 15000;
-const studio = Boolean(window.brickworksBoot) || /^\/(?:app|b\/[0-9a-f]{7,40})\/?/.test(location.pathname);
+// The studio's page says which engine it chose (window.brickworksEngine) before
+// its first start mark: this may load that early, for a lost session (lostSessions).
+const studio = Boolean(window.brickworksBoot || window.brickworksEngine) || /^\/(?:app|b\/[0-9a-f]{7,40})\/?/.test(location.pathname);
 const surface = studio ? "studio" : "site";
 
 // ---------------------------------------------------------------------------
@@ -685,6 +687,44 @@ function watchStudio() {
   };
 }
 
+// A studio session this browser lost without a word (lostpage): iOS ends a
+// page that holds too much and loads it again, with no event at all. The
+// studio's page keeps a record while it runs and judges the others' at its
+// start (src/boot/shell.html liveWatch), handing over each it found lost in
+// window.brickworksLost: in use (its last heartbeat said visible) or put away
+// (hidden), and which engine. Each is two rows of their own, sent at once
+// (the next start may be lost too): studio_lost_<inuse|away>_<engine> with
+// how long it had run (ms) and whether it had come up (ok), and the same
+// name and _mb with its Wasm memory in MB. Then the page lets the records go.
+// tools/insights_names.py names them.
+const LOST = /^studio_lost_(inuse|away)_(threads|nothreads)$/;
+function lostSessions() {
+  const lost = window.brickworksLost;
+  if (!lost || lost.told || !Array.isArray(lost.sessions)) return;
+  lost.told = true;
+  let any = false;
+  for (const session of lost.sessions.slice(0, 4)) {
+    if (!session || !LOST.test(String(session.name))) continue;
+    any = true;
+    const up = session.up === true;
+    one("load", session.name, Math.min(Number(session.ran) || 0, 86400000), up);
+    one("load", `${session.name}_mb`, Math.min(Number(session.mb) || 0, 65536), up);
+  }
+  if (any) send(false);
+  try {
+    if (typeof lost.sent === "function") lost.sent();
+  } catch {
+    // Told again at the next start.
+  }
+}
+
+/// Whether this was loaded at the studio's start for a lost session, ahead of
+/// the studio: its page sets brickworksStudioUp as it loads this once the
+/// studio is up (and brickworksLoadFailed when its start failed, said as a
+/// stage of its own). Any other load is the studio's own, as before.
+const aheadOfStudio = () => Boolean(window.brickworksLost) && window.brickworksStudioUp !== true
+  && !window.brickworksLoadFailed;
+
 // ---------------------------------------------------------------------------
 // Errors: where, never what they said.
 
@@ -757,7 +797,17 @@ function start(asked = false) {
   if (studio) {
     count("view", "/app");
     acted("view", "/app");
-    stopTool = watchStudio();
+    lostSessions();
+    // Loaded at the start for a lost session: the studio is watched once it
+    // is up, as when this loads then.
+    if (!aheadOfStudio()) stopTool = watchStudio();
+    else {
+      const waiting = setInterval(() => {
+        if (aheadOfStudio()) return;
+        clearInterval(waiting);
+        stopTool = watchStudio();
+      }, 1000);
+    }
   } else {
     viewed();
     timings = siteTimings(visit.id);
