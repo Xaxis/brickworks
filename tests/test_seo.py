@@ -304,3 +304,39 @@ def test_the_docs_sitemap_lists_every_docs_page(tmp_path: Path) -> None:
     deploy = (ROOT / "tools/deploy.sh").read_text()
     assert '"/sitemaps/talk[.]xml", "dest": "/api/people?op=talk_sitemap"' in deploy
     assert '"/sitemaps/figs-([1-9][0-9]{0,2})[.]xml", "dest": "/api/share?op=sitemap_figs&n=\\$1"' in deploy
+
+
+def robots_allows(text: str, path: str) -> bool:
+    """Whether robots.txt's `User-agent: *` group lets a crawler fetch path, as RFC 9309 reads it: `*` is any run of
+    characters, a final `$` ends the path, the longest matching rule wins, and Allow wins a tie."""
+    rules, ours = [], False
+    for line in text.splitlines():
+        line = line.split("#", 1)[0].strip()
+        if not line or ":" not in line:
+            continue
+        key, value = (part.strip() for part in line.split(":", 1))
+        if key.lower() == "user-agent":
+            ours = value == "*"
+        elif ours and key.lower() in ("allow", "disallow") and value:
+            ended = value.endswith("$")
+            pattern = "".join(".*" if c == "*" else re.escape(c) for c in value.rstrip("$"))
+            rules.append((len(value), key.lower() == "allow", re.compile(pattern + ("$" if ended else ""))))
+    found = [(length, allow) for length, allow, pattern in rules if pattern.match(path)]
+    return max(found)[1] if found else True
+
+
+def test_robots_keeps_crawlers_off_the_parts_files_and_on_the_pages() -> None:
+    text = (ROOT / "web/robots.txt").read_text()
+    # A set's and a model's parts as files are downloads (PerplexityBot took both for every set it read, 12-24).
+    for path in ["/library/set/10497-1/parts.csv", "/library/set/10497-1/parts.xml", "/de/library/set/10497-1/parts.csv",
+                 "/m/DesignAbc1/parts.xml", "/m/DesignAbc1/v/1/parts.csv", "/m/DesignAbc1/parts-pab.csv",
+                 "/m/DesignAbc1/parts-pab-2.csv"]:
+        assert not robots_allows(text, path), path
+    # The pages and pictures stay open: search and ChatGPT send people to them.
+    for path in ["/", "/library", "/library/set/10497-1", "/de/library/set/10497-1", "/library/set/10497-1.webp",
+                 "/library/set/10497-1/parts.json", "/m/DesignAbc1", "/library/fig/fig-000522", "/instructions-maker",
+                 "/api/people?op=avatar&u=x", "/app-icon-512.png"]:
+        assert robots_allows(text, path), path
+    # What was closed stays closed.
+    for path in ["/app", "/app?new=1", "/e/769123cc/index.js", "/b/abc/index.pck", "/api/share", "/admin", "/oauth/x"]:
+        assert not robots_allows(text, path), path

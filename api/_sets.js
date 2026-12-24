@@ -635,8 +635,8 @@ export function setPage({ origin, entry, chrome, held = null, inside = [], next 
       + `<div class="parts-bar"><div class="segmented" role="group" aria-label="${asText(say("Group them by"))}">`
       + `<button type="button" data-group="colour" data-press="set_group_colour" aria-pressed="true">${asText(say("Colour"))}</button>`
       + `<button type="button" data-group="kind" data-press="set_group_kind" aria-pressed="false">${asText(say("Kind"))}</button></div>`
-      + buyHtml(`${pageOf(entry)}/parts.xml`, `<a href="${pageOf(entry)}/parts.xml" download data-press="parts_xml">BrickLink XML</a>`
-        + `<a href="${pageOf(entry)}/parts.csv" download data-press="parts_csv">Rebrickable CSV</a>`)
+      + buyHtml(`${pageOf(entry)}/parts.xml`, `<a href="${pageOf(entry)}/parts.xml" download rel="nofollow" data-press="parts_xml">BrickLink XML</a>`
+        + `<a href="${pageOf(entry)}/parts.csv" download rel="nofollow" data-press="parts_csv">Rebrickable CSV</a>`)
       + `</div>${BUY_SAID}`
       + `<ul class="lot-list" style="min-height:${Math.min(LOTS_SHOWN, rows || entry.lots) * LOT_ROW}px"></ul>`
       + (!rows || rows > LOTS_SHOWN ? `<button type="button" class="cta ghost small" data-all data-press="set_show_all"${rows ? "" : " hidden"}>${asText(say("Show all {lots}",

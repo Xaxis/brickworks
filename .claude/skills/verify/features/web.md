@@ -2357,7 +2357,11 @@ plan with Claude as the client.
   theme.js makes it the href on a press, focus, key or click, never a hover
   (a crawler's headless Chrome fires a trusted pointerover at 0,0 on load).
   Crawlers took ~20,600 studios in 6 hours from these links (crawlcut,
-  2026-12-20); `web/robots.txt` disallows `/app` and `/e/`. Check:
+  2026-12-20); `web/robots.txt` disallows `/app` and `/e/`, and every path
+  ending in `/parts.csv`, `/parts.xml` or `/parts-pab*.csv`, whose links are
+  `rel="nofollow"` (PerplexityBot took both for every set it read,
+  robotsparts, 2026-12-24; `tests/test_seo.py` reads the rules as RFC 9309
+  does). Check:
   `tests/test_sets.py`, `test_model_page.py` and `test_home_shelf.py` (no
   `href="/app?` with a query), and
   `bench/results/crawlcut-2026-12-20/links_check.mjs` against a relay (set,

@@ -260,6 +260,7 @@
         "tests/test_live_export.py",
         "tests/test_packaged_facts.py",
         "tests/test_pagecache.py",
+        "tests/test_seo.py",
         "tests/test_set_holds.py",
         "tests/test_social.py",
         "tests/test_unlisted_account.py"
@@ -11803,7 +11804,8 @@
         "src/dev/account_probe.gd",
         "tests/test_console.py",
         "tests/test_flows_for.py",
-        "tests/test_packaged_facts.py"
+        "tests/test_packaged_facts.py",
+        "tests/test_seo.py"
       ]
     },
     {
@@ -12432,7 +12434,8 @@
       "reach": "https://brickworks.diy/instructions-maker   (make building instructions from your model: a Studio, LDD or LDraw file dropped opens in a tab of its own with its Booklet beside it, on a phone the timeline alone (data-open-for=steps, Main.toggle_booklet); with no file, See it with an example lays the Ice Cream Cart's booklet out in the picture's place, its 7 pages to flip and its PDF to save (web/maker-example.js, web/example/), and 'No model yet?' goes to /app; each act counted (web/tally.js PAGE_ACTS maker.*, the studio's studio.booklet_made/_pdf); three steps; linked from /compare and docs-site/instructions.md#quick; tools/web/makerpages_flow.mjs)",
       "area": "web",
       "tests": [
-        "tests/test_insights.py"
+        "tests/test_insights.py",
+        "tests/test_seo.py"
       ]
     },
     {
@@ -12551,6 +12554,7 @@
         "tests/test_console.py",
         "tests/test_flows_for.py",
         "tests/test_packaged_facts.py",
+        "tests/test_seo.py",
         "tests/test_social.py"
       ]
     },
@@ -15199,6 +15203,7 @@
         "tests/test_console.py",
         "tests/test_flows_for.py",
         "tests/test_packaged_facts.py",
+        "tests/test_seo.py",
         "tests/test_social.py"
       ]
     },
