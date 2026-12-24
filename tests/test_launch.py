@@ -170,6 +170,73 @@ def test_counts_and_box_facts() -> None:
     assert weekly("2026-12-06T03:30:00Z desktop nightly 0.0.1206 of a a: READY desk-0.0.1206", "2026-12-06T03:30:00Z")["state"] == "lead"
 
 
+def test_the_launch_draft_and_the_reading_on_the_board() -> None:
+    doc = "https://github.com/Xaxis/brickworks/blob/main/docs/LAUNCH_DAY.md"
+    none = _items({"now": NOW})
+    assert none["announce"]["state"] == "todo" and none["launch_capacity"]["state"] == "todo"
+    assert "none yet" in none["launch_capacity"]["how"] and none["announce"]["links"] == []
+    plan = {"launch.plan": {"value": {"where": "LDraw forums first, then Show HN", "at": "5 January", "drafted": "2026-12-24T01:00Z",
+                                      "doc": "docs/LAUNCH_DAY.md"}, "at": "2026-12-24T03:00:00Z"}}
+    drafted = _items({"now": NOW, "facts": plan})["announce"]
+    assert drafted["state"] == "you" and "LDraw forums first, then Show HN" in drafted["next"] and "When: 5 January" in drafted["next"]
+    assert [one["href"] for one in drafted["links"]] == [doc] and "2026-12-24 01:00Z" in drafted["how"]
+    # A yes after the draft was made stands, though launch_facts.py wrote the fact again later.
+    yes = _items({"now": NOW, "facts": plan, "notes": [{"item": "announce", "choice": "approve", "at": "2026-12-24T02:00:00Z"}]})
+    assert yes["announce"]["state"] == "lead"
+    old_yes = _items({"now": NOW, "facts": plan, "notes": [{"item": "announce", "choice": "approve", "at": "2026-12-23T02:00:00Z"}]})
+    assert old_yes["announce"]["state"] == "you"
+    # A doc named oddly still links the draft, never somewhere else.
+    odd = _items({"now": NOW, "facts": {"launch.plan": {**plan["launch.plan"], "value": {**plan["launch.plan"]["value"], "doc": "../x"}}}})
+    assert [one["href"] for one in odd["announce"]["links"]] == [doc]
+
+    reading = {"first": "the surge check", "at": "about 800 visitors in one hour", "open_lead": ["narrow the rule"],
+               "open_yours": ["the surge line on launch day"], "read_at": "2026-12-24T01:00Z", "doc": "docs/LAUNCH_DAY.md"}
+    held = lambda value, notes=(): _items({"now": NOW, "facts": {"launch.capacity": {"value": value, "at": "2026-12-24T03:00:00Z"}},  # noqa: E731
+                                           "notes": list(notes)})["launch_capacity"]
+    mine = held(reading)
+    assert mine["state"] == "you" and mine["how"] == "the lead's reading of 2026-12-24 01:00Z"
+    assert "First to break: the surge check, at about 800 visitors in one hour." in mine["next"] and "Your call: the surge line" in mine["next"]
+    assert "The lead's: narrow the rule." in mine["next"] and [one["href"] for one in mine["links"]] == [doc]
+    assert [c["id"] for c in mine["choices"]] == ["raise", "keep"]
+    chose = held(reading, [{"item": "launch_capacity", "choice": "keep", "at": "2026-12-24T02:00:00Z"}])
+    assert chose["state"] == "lead" and "You chose: Keep it at 6 GB an hour." in chose["next"]
+    # A choice made before this reading is not its answer.
+    assert held(reading, [{"item": "launch_capacity", "choice": "keep", "at": "2026-12-23T02:00:00Z"}])["state"] == "you"
+    assert held({**reading, "open_lead": []}, [{"item": "launch_capacity", "choice": "raise", "at": "2026-12-24T02:00:00Z"}])["state"] == "done"
+    assert held({**reading, "open_lead": [], "open_yours": []})["state"] == "done"
+
+
+def test_launch_facts_reads_the_draft(tmp_path: Path) -> None:
+    facts = _module("launch_facts")
+    # The draft in this tree gives both facts, and its summary is at most five lines.
+    found = facts.launch_doc()
+    plan, reading = found["launch.plan"], found["launch.capacity"]
+    assert plan["where"] and plan["at"] and plan["doc"] == "docs/LAUNCH_DAY.md" and re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\dZ", plan["drafted"])
+    assert reading["first"] and reading["at"] and re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\dZ", reading["read_at"])
+    text = (ROOT / "docs/LAUNCH_DAY.md").read_text()
+    summary = text.split("\n\n")[1].splitlines()
+    assert len(summary) <= 5 and summary[0].startswith("**Where:**"), summary
+    # Every post to paste carries the disclaimer docs/TRADEMARKS.md asks for, word for word.
+    disclaimer = "LEGO® is a trademark of the LEGO Group of companies which does not sponsor, authorize or endorse this site."
+    posts = re.split(r"^### \d\. ", text.split("## What: the posts, ready to paste")[1].split("\n## ")[0], flags=re.M)[1:]
+    assert len(posts) == 6 and all(disclaimer in post for post in posts), [post.splitlines()[0] for post in posts if disclaimer not in post]
+    # A draft of its own: Open nothing, items of the lead's and yours, and the lines missing.
+    draft = tmp_path / "LAUNCH_DAY.md"
+    draft.write_text("# Launch day (drafted 2027-01-02T09:30Z)\n\n**Where:** [Show HN](https://x) first.\n**When:** a `Tuesday`.\n\n"
+                     "**Verdict** (the lead's reading of 2027-01-02T09:30Z): first to break is nothing we know, at 50,000 visitors in a day. "
+                     "Open: nothing.\n")
+    got = facts.launch_doc(draft)
+    assert got["launch.plan"] == {"where": "Show HN first", "at": "a Tuesday", "drafted": "2027-01-02T09:30Z", "doc": "docs/LAUNCH_DAY.md"}
+    assert got["launch.capacity"]["open_lead"] == [] and got["launch.capacity"]["open_yours"] == []
+    assert got["launch.capacity"]["at"] == "50,000 visitors in a day" and got["launch.capacity"]["first"] == "nothing we know"
+    draft.write_text("**Where:** here\n\n**Verdict** (the lead's reading of 2027-01-02T09:30Z): first to break is the mail, at 10 a second. "
+                     "Open: you: a plan for Resend; the lead: a pace.\n")
+    got = facts.launch_doc(draft)
+    assert "launch.plan" not in got and got["launch.capacity"]["open_yours"] == ["a plan for Resend"]
+    assert got["launch.capacity"]["open_lead"] == ["a pace"]
+    assert facts.launch_doc(tmp_path / "none.md") == {}
+
+
 # --- The box's facts -------------------------------------------------------------
 
 

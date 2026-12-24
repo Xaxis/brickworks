@@ -8,10 +8,12 @@
 //   node tools/web/launch_flow.mjs --url=http://127.0.0.1:17870 --owner=delivered+bw-launch-owner@resend.dev --out=DIR
 //
 //   1. The gate: ?op=launch and ?op=launch_note answer 401 signed out, and nothing is kept.
-//   2. The box's facts written by tools/launch_facts.py into the stand-in (its PostgREST).
+//   2. The box's facts written by tools/launch_facts.py into the stand-in (its PostgREST), the launch draft's two
+//      (docs/LAUNCH_DAY.md: launch.plan and launch.capacity) among them.
 //   3. /admin with no section opens on Launch: "N of M done", the bar, and the areas. With no OAuth keys,
 //      Sign in with Google and GitHub wait on the owner, with the callback to paste; with a releases.json of
-//      Linux alone, the download page offers 1 of 3; the weekly build is Done from the box's status line.
+//      Linux alone, the download page offers 1 of 3; the weekly build is Done from the box's status line. Launch
+//      day: the draft waits on the owner, linked on GitHub; the site holds a launch day says what breaks first.
 //   4. Google's two keys set on the server (stand-in values): Google is Done, GitHub still waits.
 //   5. A releases.json with all three systems: the download page, macOS and Windows are Done.
 //   6. A note to the lead, a choice (the leftovers: Delete them) and "I've done my part" (macOS signing),
@@ -90,7 +92,7 @@ try {
     env: { ...process.env, SUPABASE_URL: `${site}/__held/launch`, SUPABASE_SECRET_KEY: "stand-in" }, encoding: "utf8", timeout: 120000 });
   check("launch_facts.py wrote them", facts.status === 0, facts.stderr.trim().slice(0, 200));
   const keys = (await held()).facts.map((one) => one.key).sort().join(", ");
-  check("...four facts held", keys === "cost.guard, desktop.builds, desktop.nightly, signing.keys", keys);
+  check("...six facts held, the launch draft's two among them", keys === "cost.guard, desktop.builds, desktop.nightly, launch.capacity, launch.plan, signing.keys", keys);
 
   console.log("3. /admin opens on Launch");
   await held({ env: { GOOGLE_CLIENT_ID: null, GOOGLE_CLIENT_SECRET: null, GITHUB_CLIENT_ID: null, GITHUB_CLIENT_SECRET: null },
@@ -128,7 +130,20 @@ try {
   check("the cost guard, from the box's facts", ["done", "lead"].includes(seen.cost_guard?.state) && /\$\d/.test(seen.cost_guard.next), seen.cost_guard?.next);
   check("the live release read", seen.studio_returning?.state === "done", seen.studio_returning?.how);
   check("no value of a secret on the page", !(await page.content()).includes(process.env.SUPABASE_SECRET_KEY || "\u0000"));
+  // Launch day: the lead's draft (docs/LAUNCH_DAY.md) waits on the owner, linked on GitHub, and the lead's reading
+  // of what a launch day costs and breaks says what is open.
+  const draftLink = (id) => page.evaluate((one) => [...document.querySelectorAll(`#launch-${one} a`)].map((a) => a.href)
+    .find((href) => href.endsWith("/docs/LAUNCH_DAY.md")) || "", id);
+  check("Where and when it is announced: the draft waits on you", seen.announce?.state === "you" && /Where: .*LDraw/.test(seen.announce.next),
+    `${seen.announce?.pill}; ${seen.announce?.next}`);
+  check("...linked on GitHub's main", (await draftLink("announce")) === "https://github.com/Xaxis/brickworks/blob/main/docs/LAUNCH_DAY.md");
+  check("The site holds a launch day: what breaks first, from the lead's reading", /^Next: First to break: .+, at .+\./.test(seen.launch_capacity?.next || "")
+    && /the lead's reading of \d{4}-\d\d-\d\d \d\d:\d\dZ/.test(seen.launch_capacity?.how || ""), `${seen.launch_capacity?.pill}; ${seen.launch_capacity?.next}`);
+  check("...your call on the surge line, with its two choices", seen.launch_capacity?.state === "you"
+    && /Raise the surge line for the day.*Keep it at 6 GB an hour/.test(seen.launch_capacity.text) && Boolean(await draftLink("launch_capacity")),
+    seen.launch_capacity?.pill);
   await page.screenshot({ path: path.join(out, "launch_1280_light.png"), fullPage: true });
+  await page.locator(".launch-area", { hasText: "Launch day" }).screenshot({ path: path.join(out, "launch_1280_launchday.png") });
 
   console.log("4. Google's keys set on the server");
   await held({ env: { GOOGLE_CLIENT_ID: "stand-in-id", GOOGLE_CLIENT_SECRET: "stand-in-secret" } });
@@ -224,6 +239,8 @@ try {
   await small.screenshot({ path: path.join(out, "launch_390_google.png") });
   await small.locator("#launch-mac_signing").scrollIntoViewIfNeeded();
   await small.screenshot({ path: path.join(out, "launch_390_mac.png") });
+  await small.locator("#launch-launch_capacity").scrollIntoViewIfNeeded();
+  await small.screenshot({ path: path.join(out, "launch_390_launchday.png") });
   check("no script errors", errors.length === 0, errors.slice(0, 3).join(" | "));
 } catch (trouble) {
   check(`it ran to its end: ${String(trouble?.stack || trouble).slice(0, 400)}`, false);

@@ -46,6 +46,8 @@ export const DONE_MARK = "done";
 const VERCEL_ENV = "https://vercel.com/xaxis-projects/brickworks/settings/environment-variables";
 const VERCEL_BILLING = "https://vercel.com/teams/xaxis-projects/settings/billing";
 const DOC = (name) => `https://github.com/Xaxis/brickworks/blob/main/docs/${name}`;
+/// A doc a fact names ("docs/LAUNCH_DAY.md"), on GitHub's main; [fallback] when it names none we know.
+const DOC_OF = (path, fallback) => (/^docs\/[A-Z][A-Z0-9_]*\.md$/.test(String(path || "")) ? DOC(String(path).slice(5)) : DOC(fallback));
 const APPLE = ["APPLE_SIGN_P12", "APPLE_SIGN_P12_PASSWORD", "APPLE_NOTARY_KEY", "APPLE_NOTARY_KEY_ID", "APPLE_NOTARY_ISSUER"];
 const AZURE = ["AZURE_TENANT_ID", "AZURE_CLIENT_ID", "AZURE_CLIENT_SECRET", "AZURE_SIGNING_ENDPOINT", "AZURE_SIGNING_ACCOUNT",
   "AZURE_SIGNING_PROFILE"];
@@ -108,7 +110,8 @@ function notesOf(s, item, choices = []) {
   return { chose: chose?.choice ?? null, chose_at: chose?.at ?? null, done_at: mark?.at ?? null };
 }
 
-const status = (state, next, how, at = null) => ({ state, next, how, at: when(at) });
+/// An item's status; [links], when what it read names a page to open (the lead's draft), go beside the item's own.
+const status = (state, next, how, at = null, links = null) => ({ state, next, how, at: when(at), ...(links ? { links } : {}) });
 
 // ---------------------------------------------------------------------------
 // The items. Each: id, area, title, why (one line on why it matters for a
@@ -437,8 +440,38 @@ export const ITEMS = [
     read(s, n) {
       const plan = fact(s, "launch.plan");
       if (!plan) return status("todo", "The lead drafts where (the communities and posts) and when, for your yes. Nothing is posted without it.", "the lead's drafts (none yet)");
-      if (n.chose === "approve" && Date.parse(n.chose_at) >= Date.parse(plan.at)) return status("lead", "You said yes: the lead posts it as drafted, on its day.", "your choice", n.chose_at);
-      return status("you", `Read the draft (${plan.value?.where || "the lead's draft"}) and say yes, or what to change.`, "the lead's draft", plan.at);
+      const doc = [{ href: DOC_OF(plan.value?.doc, "LAUNCH_DAY.md"), said: `The draft: ${plan.value?.doc || "docs/LAUNCH_DAY.md"}` }];
+      // The draft's own time, not the fact's: launch_facts.py writes the fact again at every run, and a yes
+      // given to a draft stands until the draft changes.
+      const drafted = Number.isFinite(Date.parse(plan.value?.drafted || "")) ? plan.value.drafted : plan.at;
+      const how = `the lead's draft of ${short(drafted)} (tools/launch_facts.py)`;
+      if (n.chose === "approve" && Date.parse(n.chose_at) >= Date.parse(drafted)) {
+        return status("lead", "You said yes: you post each one on its day, as drafted, and answer the comments; the lead watches the site.", "your choice", n.chose_at, doc);
+      }
+      const at = plan.value?.at ? ` When: ${plan.value.at}.` : "";
+      return status("you", `Read the draft and say yes, or what to change. Where: ${plan.value?.where || "the lead's draft"}.${at}`, how, drafted, doc);
+    },
+  },
+  {
+    id: "launch_capacity", area: "launch", title: "The site holds a launch day",
+    why: "A launch is the day traffic jumps: what that day costs and what breaks first, measured before it comes.",
+    choices: [{ id: "raise", said: "Raise the surge line for the day" }, { id: "keep", said: "Keep it at 6 GB an hour" }],
+    read(s, n) {
+      const f = fact(s, "launch.capacity");
+      if (!f) return status("todo", "The lead measures what a launch day costs and what breaks first, from the cost guard, Vercel and the database.", "the lead's reading (none yet)");
+      const v = f.value || {};
+      const doc = [{ href: DOC_OF(v.doc, "LAUNCH_DAY.md"), said: `The reading: ${v.doc || "docs/LAUNCH_DAY.md"}, What a launch day costs` }];
+      // The reading's own time (the doc's verdict line), for the same reason as the draft's above.
+      const read = Number.isFinite(Date.parse(v.read_at || "")) ? v.read_at : f.at;
+      const how = `the lead's reading of ${short(read)}`;
+      const first = `First to break: ${v.first || "not said"}, at ${v.at || "a number not said"}.`;
+      const lead = Array.isArray(v.open_lead) ? v.open_lead : [];
+      const yours = Array.isArray(v.open_yours) ? v.open_yours : [];
+      const chosen = n.chose && Date.parse(n.chose_at) >= Date.parse(read) ? n.chose : null;
+      const chose = chosen ? ` You chose: ${this.choices.find((c) => c.id === chosen)?.said || chosen}.` : "";
+      if (yours.length && !chosen) return status("you", `${first} Your call: ${yours.join("; ")}.${lead.length ? ` The lead's: ${lead.join("; ")}.` : ""}`, how, read, doc);
+      if (lead.length) return status("lead", `${first} The lead's: ${lead.join("; ")}.${chose}`, how, read, doc);
+      return status("done", `${first} Nothing open.${chose}`, how, read, doc);
     },
   },
 ];
@@ -469,7 +502,7 @@ export function launchBoard(state) {
     const look = STATES[read.state] || STATES.unknown;
     return {
       id: item.id, area: item.area, title: item.title, why: item.why, owner: Boolean(item.owner),
-      choices: item.choices || [], steps: item.steps || [], values: item.values || [], links: item.links || [],
+      choices: item.choices || [], steps: item.steps || [], values: item.values || [], links: [...(item.links || []), ...(read.links || [])],
       state: read.state, said: look.said, pill: look.pill, next: read.next, how: read.how, at: read.at,
       chose: n.chose, done_at: n.done_at,
       notes: (s.notes || []).filter((one) => one.item === item.id),

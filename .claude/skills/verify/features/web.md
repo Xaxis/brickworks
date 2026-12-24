@@ -4713,11 +4713,16 @@ plan with Claude as the client.
 - `the launch list` (`api/_launch.js`): every step's words and how its status is worked out, in one
   list (ITEMS), pure (launchBoard); the console and the terminal draw the same board.
   `tests/test_launch.py` (OAuth keys by name, releases.json Linux alone and all three, signing names,
-  choices, counts, the weekly build's line).
+  choices, counts, the weekly build's line; launch day: the draft waits on the owner linked on
+  GitHub's main, a yes counts after the draft's own time, "The site holds a launch day" from the
+  lead's reading: you, the lead's or done by what is open and the owner's choice).
 - `launch facts` (`tools/launch_facts.py`): `python3 tools/launch_facts.py --dry` says the box's
   facts (signing names in .env, never a value; the weekly build's status line; the newest build of
-  each system; the cost guard's day); without --dry writes them by launch_fact_put. desktop.sh's
-  nightly and `release.py publish` run it at their end.
+  each system; the cost guard's day; from docs/LAUNCH_DAY.md, launch.plan (Where, When, drafted)
+  and launch.capacity (the Verdict line: first to break, at what number, open the lead's and
+  yours)); without --dry writes them by launch_fact_put. desktop.sh's nightly and `release.py
+  publish` run it at their end. `tests/test_launch.py` (the doc's summary at most 5 lines, every
+  post with the disclaimer word for word, a draft of its own parsed).
 - `launch status` (`tools/launch_status.py`): the board in the terminal for the lead, the owner's
   new notes first (`--since=2h`, else since its last run), then what waits on the owner and the
   lead's; `--all`, `--json`. About 1.5 s.
