@@ -8889,6 +8889,41 @@
     },
     {
       "kind": "ui",
+      "label": "the launch board",
+      "entry": "web/admin-launch.js",
+      "reach": "<deployment>/admin (opens on #launch) as MASTER_EMAIL: GET /api/admin?op=launch (api/_console_launch.js): N of M done, the bar, each area's steps with status, why, next step, an owner's steps and values, how it is known; POST ?op=launch_note {item, note?, choice?} kept in launch_notes (supabase/launch.sql) and the audit; python3 tools/minitest.py tests/test_launch.py",
+      "area": "web"
+    },
+    {
+      "kind": "lib",
+      "label": "the launch list",
+      "entry": "api/_launch.js",
+      "reach": "python3 tools/minitest.py tests/test_launch.py   (every step's words and how its status is worked out, in one list, pure: OAuth keys by name, releases.json Linux alone and all three, signing names, the owner's choices, counts, the weekly build's line; launch day: the draft linked on GitHub's main and a yes after the draft's own time, The site holds a launch day from the lead's reading)",
+      "area": "web"
+    },
+    {
+      "kind": "cli",
+      "label": "launch facts",
+      "entry": "tools/launch_facts.py",
+      "reach": "python3 tools/launch_facts.py --dry   (the box's facts for the Launch board: signing names in .env never a value, the weekly build's status line, the newest build of each system, the cost guard's day, and from docs/LAUNCH_DAY.md launch.plan (Where, When, drafted) and launch.capacity (its Verdict line); without --dry written by launch_fact_put; desktop.sh's nightly and release.py publish run it)",
+      "area": "web"
+    },
+    {
+      "kind": "cli",
+      "label": "launch status",
+      "entry": "tools/launch_status.py",
+      "reach": "python3 tools/launch_status.py [--since=2h] [--all] [--json]   (the Launch board in the terminal for the lead: the owner's new notes first, then what waits on the owner and the lead's; reads only)",
+      "area": "web"
+    },
+    {
+      "kind": "cli",
+      "label": "launch browser flow",
+      "entry": "tools/web/launch_flow.mjs",
+      "reach": "relay_server.mjs 17870 --hold=launch --owner=delivered+bw-launch-owner@resend.dev (.env sourced, PG_MODULE and PG_BIN set), then heavy node tools/web/launch_flow.mjs --url=http://127.0.0.1:17870 --owner=delivered+bw-launch-owner@resend.dev --out=DIR   (local only: the gate, launch_facts.py into the stand-in, the board at 1280 and 390, OAuth keys and releases.json set by /__held/launch, a note, a choice and I've done my part read back by launch_status.py; ends 'launch_flow: all ok')",
+      "area": "web"
+    },
+    {
+      "kind": "ui",
       "label": "a remix's thanks line",
       "entry": "src/ui/share_panel.gd",
       "reach": "the studio: a remix (copied from a link) shared signed in, its link made in the press, then the Thanks line beside it and Send thanks (POST /api/share?op=thanks {id, words}; a publish's thanks too); /m/<remix> under its credit, /m/<original>#remixes on its node, the original's maker's Notifications (supabase/hostdesk.sql remix_thanks); tools/probe.sh thanks_probe, tests/test_remix_thanks.py",

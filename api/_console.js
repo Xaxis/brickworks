@@ -499,6 +499,8 @@ const TARGETS = {
   // The welcome note (api/_welcome.js): its switch and its words, each a setting.
   welcome_switch: () => ["setting", "welcome_note"],
   welcome_words: () => ["setting", "welcome_note_words"],
+  // The Launch board (api/_console_launch.js): which step the note or choice was on.
+  launch_note: (_, b) => ["launch", b.item],
 };
 const ASKED = ["id", "v", "days", "why", "reason", "decision", "note", "status", "words", "mode", "title", "starts_on",
   "ends_on", "most_parts", "set_number", "tested", "tone", "job", "provider", "kind", "community", "at", "url", "ends", "most",
@@ -506,7 +508,9 @@ const ASKED = ["id", "v", "days", "why", "reason", "decision", "note", "status",
   // claude_settings: the model, effort and monthly cap chosen (never the key).
   "model", "effort", "cap_usd",
   // talk_act: which act, and the board a thread was moved to.
-  "act", "board"];
+  "act", "board",
+  // launch_note: the step and the choice (its note is "note", above).
+  "item", "choice"];
 // Part C's answers too: whose account an act was on is kept by its address,
 // since a deleted one's is nowhere else afterwards; an export's counts, never
 // its rows; a cron's outcome.

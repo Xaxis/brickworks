@@ -486,6 +486,13 @@ if [ "$KIND" = nightly ]; then
   ls -1d "$NIGHTLY"/2*/ 2>/dev/null | head -n -"$KEEP" | while read -r old; do rm -rf "$old"; done
   say "$(date -u +%FT%TZ) desktop nightly $VERSION of $REF $SHORT: $verdict; ${kept#$REPO/}" > "$NIGHTLY/status"
   cat "$NIGHTLY/status"
+  # The console's Launch board (/admin#launch) hears the week's verdict and the newest build of each system;
+  # it never fails the nightly. The built ref's own copy: this worktree is gone, and the main checkout may lag.
+  facts_py=$(mktemp "${TMPDIR:-/tmp}/launch_facts.XXXXXX.py")
+  if git -C "$REPO" show "$REF:tools/launch_facts.py" > "$facts_py" 2>/dev/null; then
+    timeout 180 python3 "$facts_py" --quiet --repo="$REPO" </dev/null || say "launch_facts: not written"
+  fi
+  rm -f "$facts_py"
 else
   say "the build stays in ${WT#$REPO/}/dist/$VERSION. To publish, once the owner turns desktop on: docs/RELEASING.md, steps 4-7, from that worktree."
 fi

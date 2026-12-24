@@ -40,7 +40,8 @@ import { compareTimes } from "/time-order.js";
 // Its tables scroll as every scroller on the site does; it has no kit.
 import "/scroller.js";
 
-const SECTIONS = ["overview", "analytics", "people", "moderation", "talk", "gallery", "challenges", "beta", "feedback", "social", "announcements",
+// Launch first (launchboard, owner 12-23): /admin opens on how close a full launch is.
+const SECTIONS = ["launch", "overview", "analytics", "people", "moderation", "talk", "gallery", "challenges", "beta", "feedback", "social", "announcements",
   "plans", "mail", "notifications", "connector", "site", "data", "switches", "claude", "audit"];
 const TABS = { people: ["everyone", "firsts"], moderation: ["queue", "comments", "barred"], talk: ["reports", "threads", "bans"], gallery: ["listed", "pick", "tested", "links"], beta: ["applications", "testers"],
   social: ["inbox", "write", "sent", "accounts"], analytics: ANALYTICS_TABS, notifications: ["settings", "sent"],
@@ -70,11 +71,12 @@ function route() {
   // #challenges/pick: the week's pick's form, where the Overview's reminder leads.
   if (section === "challenges") return { section, challenge: /^\d{1,12}$/.test(rest) ? Number(rest) : null, pick: rest === "pick" };
   if (TABS[section]) return { section, tab: TABS[section].includes(rest) ? rest : TABS[section][0] };
-  return { section: SECTIONS.includes(section) ? section : "overview" };
+  return { section: SECTIONS.includes(section) ? section : "launch" };
 }
 
 // Each section read once it is first opened, and again on Refresh.
 const loaders = {
+  launch: () => import("/admin-launch.js").then((part) => part.loadLaunch()),
   overview: () => loadOverview(),
   analytics: () => loadAnalytics(),
   // The host's desk read with it, on its own: a failure says itself in its tab, never People's.
