@@ -18,8 +18,9 @@
 ## focus to is the one typed in: its words and caret are handed to the
 ## element ([method _show]) and back ([method heard_text]) as the person
 ## types, the keys a field acts on (Enter, Escape, Tab, and those held with
-## Control or Command) to the studio as keys, and the keyboard put away by
-## the person ends the field's editing ([method heard_gone]).
+## Control or Command) to the studio as keys, never ahead of the letters
+## typed before them ([method _key_in]), and the keyboard put away by the
+## person ends the field's editing ([method heard_gone]).
 ##
 ## Only where a finger is the pointer and nothing fine is there: a desktop's
 ## browser, or a tablet with a mouse, keeps typing into the canvas as it did
@@ -73,6 +74,7 @@ func _ready() -> void:
 		_ears = JavaScriptBridge.create_callback(_on_page)
 		JavaScriptBridge.get_interface("window").brickworksKeysHeard = _ears
 	get_tree().node_added.connect(_on_added)
+	get_tree().root.window_input.connect(_key_in)
 	_watch_all(get_tree().root)
 	_ratio_again()
 	get_tree().root.size_changed.connect(_ratio_again)
@@ -320,9 +322,37 @@ static func _css(value: float, per_css: float) -> float:
 ## ("text"), the keyboard put away ("gone"), or a tap on a field that
 ## brought the keyboard up ahead of the studio ("primed"). Taken in the next
 ## frame, in order. The keys a field acts on the page hands to the canvas
-## itself, where the engine hears every key.
+## itself, where the engine hears every key, saying "key" first, in line
+## with the rest ([method _key_in]).
 func _on_page(args: Array) -> void:
 	_heard.append(args.duplicate())
+
+
+## A key come in, before any control hears it (the root window's
+## window_input, ahead of every window and field): what the page said before
+## it handed this key to the canvas is taken now. The engine hears the
+## canvas's keys at the start of a frame, ahead of this node's _process,
+## where the words typed are taken; so a name typed and entered between two
+## frames (a slow phone's frame outlasts a quick typist's 40 ms a key) was
+## submitted without its last letter, and Save as named the model "Walk s"
+## for "Walk se" (lastletter, devicewalk on rel-m532 at load 80). What the
+## page said after the key waits for _process, as it came after it.
+func _key_in(event: InputEvent) -> void:
+	var key := event as InputEventKey
+	if key == null or not key.pressed or _heard.is_empty():
+		return
+	var upto: int = -1
+	for n: int in _heard.size():
+		var said: Array = _heard[n]
+		if said.size() > 0 and str(said[0]) == "key":
+			upto = n
+			break
+	if upto < 0:
+		return
+	var before: Array = _heard.slice(0, upto)
+	_heard = _heard.slice(upto + 1)
+	for said: Array in before:
+		_take(said)
 
 
 func _take(said: Array) -> void:

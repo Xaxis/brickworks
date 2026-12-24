@@ -653,7 +653,15 @@ merge_message() {
   echo "Merge: $(cat "$SPEC/title")"
   [ -s "$SPEC/accept" ] || return 0
   echo
-  while IFS=$'\t' read -r n why; do echo "Ships past $n where it fails on brickworks.diy too: $why"; done < "$SPEC/accept"
+  # One that cannot run there (ship.sh's TAG_stale.never) was never seen failing there: it is the lead's
+  # judgement alone, and its line says so (rel-m532's devicewalk read "fails on brickworks.diy too").
+  while IFS=$'\t' read -r n why; do
+    if grep -qx "$n" "$RO/$(basename "$SPEC" .train)_stale.never" 2>/dev/null; then
+      echo "Ships past $n, which cannot run on brickworks.diy, as the lead judged: $why"
+    else
+      echo "Ships past $n where it fails on brickworks.diy too: $why"
+    fi
+  done < "$SPEC/accept"
 }
 
 # The commit in W that merged BRANCH's tip.

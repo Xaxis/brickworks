@@ -15,6 +15,14 @@ Disallow: /b/
 Disallow: /app
 Disallow: /e/
 Allow: /app-icon-512.png
+# A set's or a model's parts as a file (BrickLink XML, Rebrickable CSV, Pick
+# a Brick's) is a
+# download for a person who builds it, never a page: on 24 December
+# PerplexityBot took both for every set it read, two of its every three
+# requests and each a function's run. Its picture and its page stay open.
+Disallow: /*/parts.csv$
+Disallow: /*/parts.xml$
+Disallow: /*/parts-pab*.csv$
 Allow: /
 
 Sitemap: https://brickworks.diy/sitemap.xml
