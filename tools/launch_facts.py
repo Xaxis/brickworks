@@ -6,6 +6,7 @@ console's Launch board (/admin#launch, api/_launch.js; supabase/launch.sql).
     python3 tools/launch_facts.py --dry      say them, write nothing
     python3 tools/launch_facts.py --quiet    write them, say only a failure
     ... --repo=DIR                           the main checkout (default: this tree's)
+    ... --doc=FILE                           the launch draft (default: this tree's docs/LAUNCH_DAY.md)
 
 The facts, one row a key:
   signing.keys     which signing names the box's .env holds (never a value,
@@ -19,6 +20,10 @@ The facts, one row a key:
   cost.guard       the Vercel cost guard's last run and its last day's cost
                    (~/.local/state/brickworks/cost_guard.log), and today's
                    alerts (cost_guard.alert)
+  launch.plan      the lead's launch draft (docs/LAUNCH_DAY.md, this tree's):
+                   its summary's Where and When lines and when it was drafted
+  launch.capacity  the same doc's verdict line: what breaks first on a launch
+                   day, at what number, and what is open (the lead's, yours)
 
 desktop.sh's nightly and release.py publish run it at their end; the lead runs
 it by hand. Writes through launch_fact_put as the service role (SUPABASE_URL
@@ -142,11 +147,56 @@ def cost_guard(state: Path = STATE) -> dict | None:
     return out
 
 
-def facts(repo: Path) -> dict:
+# The launch draft, read from the tree this script is in: the doc and its reader travel together.
+LAUNCH_DOC = Path(__file__).resolve().parent.parent / "docs/LAUNCH_DAY.md"
+STAMP = r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}Z"
+VERDICT = re.compile(rf"^\*\*Verdict\*\* \(the lead's reading of ({STAMP})\): first to break is (.+?), at (.+?)\. Open: (.+?)\.?$", re.M)
+
+
+def plain(text: str) -> str:
+    """A markdown line as words: links as their text, no emphasis, no code marks, no trailing dot."""
+    text = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", text)
+    text = re.sub(r"[*`]", "", text)
+    return re.sub(r"\s+", " ", text).strip().rstrip(".")
+
+
+def launch_doc(path: Path = LAUNCH_DOC) -> dict:
+    """The draft's two facts, {launch.plan, launch.capacity}, each only when its lines are there.
+
+    launch.plan:     {where, at, drafted, doc} from the summary's "**Where:**" and "**When:**" lines and
+                     the title's "(drafted 2026-12-24T01:00Z)"
+    launch.capacity: {first, at, open_lead, open_yours, read_at, doc} from the one line
+                     "**Verdict** (the lead's reading of STAMP): first to break is X, at N. Open: ...",
+                     where Open is "nothing" or items "the lead: ..." and "you: ..." split by "; "."""
+    try:
+        text = path.read_text()
+    except OSError:
+        return {}
+    doc = "docs/LAUNCH_DAY.md"
+    out = {}
+    where = re.search(r"^\*\*Where:\*\* (.+)$", text, re.M)
+    at = re.search(r"^\*\*When:\*\* (.+)$", text, re.M)
+    drafted = re.search(rf"^# .*\(drafted ({STAMP})\)\s*$", text, re.M)
+    if where and at:
+        out["launch.plan"] = {"where": plain(where.group(1))[:400], "at": plain(at.group(1))[:400],
+                              "drafted": drafted.group(1) if drafted else None, "doc": doc}
+    verdict = VERDICT.search(text)
+    if verdict:
+        read_at, first, number, opened = verdict.groups()
+        items = [] if plain(opened).lower() == "nothing" else [plain(one) for one in plain(opened).split("; ") if plain(one)]
+        lead = [one.split(":", 1)[1].strip() for one in items if one.lower().startswith("the lead:")]
+        yours = [one.split(":", 1)[1].strip() for one in items if one.lower().startswith("you:")]
+        out["launch.capacity"] = {"first": plain(first)[:300], "at": plain(number)[:200], "open_lead": lead, "open_yours": yours,
+                                  "read_at": read_at, "doc": doc}
+    return out
+
+
+def facts(repo: Path, doc: Path = LAUNCH_DOC) -> dict:
     found = {"signing.keys": signing_keys(repo), "desktop.builds": builds(repo)}
     for key, value in (("desktop.nightly", nightly(repo)), ("cost.guard", cost_guard())):
         if value is not None:
             found[key] = value
+    found.update(launch_doc(doc))
     return found
 
 
@@ -162,7 +212,8 @@ def main(argv: list[str]) -> int:
     dry = "--dry" in argv
     quiet = "--quiet" in argv
     repo = repo_root(next((a.split("=", 1)[1] for a in argv if a.startswith("--repo=")), None))
-    found = facts(repo)
+    doc = next((Path(a.split("=", 1)[1]) for a in argv if a.startswith("--doc=")), LAUNCH_DOC)
+    found = facts(repo, doc)
     if dry or not quiet:
         for name, value in found.items():
             print(f"{name}: {json.dumps(value, sort_keys=True)}")

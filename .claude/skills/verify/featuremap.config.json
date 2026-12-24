@@ -8898,14 +8898,14 @@
       "kind": "lib",
       "label": "the launch list",
       "entry": "api/_launch.js",
-      "reach": "python3 tools/minitest.py tests/test_launch.py   (every step's words and how its status is worked out, in one list, pure: OAuth keys by name, releases.json Linux alone and all three, signing names, the owner's choices, counts, the weekly build's line)",
+      "reach": "python3 tools/minitest.py tests/test_launch.py   (every step's words and how its status is worked out, in one list, pure: OAuth keys by name, releases.json Linux alone and all three, signing names, the owner's choices, counts, the weekly build's line; launch day: the draft linked on GitHub's main and a yes after the draft's own time, The site holds a launch day from the lead's reading)",
       "area": "web"
     },
     {
       "kind": "cli",
       "label": "launch facts",
       "entry": "tools/launch_facts.py",
-      "reach": "python3 tools/launch_facts.py --dry   (the box's facts for the Launch board: signing names in .env never a value, the weekly build's status line, the newest build of each system, the cost guard's day; without --dry written by launch_fact_put; desktop.sh's nightly and release.py publish run it)",
+      "reach": "python3 tools/launch_facts.py --dry   (the box's facts for the Launch board: signing names in .env never a value, the weekly build's status line, the newest build of each system, the cost guard's day, and from docs/LAUNCH_DAY.md launch.plan (Where, When, drafted) and launch.capacity (its Verdict line); without --dry written by launch_fact_put; desktop.sh's nightly and release.py publish run it)",
       "area": "web"
     },
     {

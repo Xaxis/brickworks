@@ -958,7 +958,7 @@ operations, launch day).
 - **The owner's word:** a note box on every step, one "Note to the lead" at the top, "I've done my part" on an
   owner's step, and the choices that are theirs (macOS and Windows: wait for signing, or offer unsigned with the
   Open Anyway / Run anyway steps; Pro: keep parked or go on sale at $8/$80; the leftovers: delete or keep;
-  Observability Plus; the budget pause; the name search; the launch post). Each is a row of `launch_notes`
+  Observability Plus; the budget pause; the name search; the launch post; the surge line on launch day). Each is a row of `launch_notes`
   (never changed or deleted: the newest choice is what an item says), shown under its step with its time, and
   kept in the audit (`launch_note`). A `?tests=1` console's notes are the checks' own.
 - **The lead reads it** with `python3 tools/launch_status.py`: the owner's new notes first (since its last
@@ -967,6 +967,15 @@ operations, launch day).
 - **The box's facts** (`tools/launch_facts.py`, `--dry` to look): which signing names `.env` holds (never a
   value), the weekly desktop build's status line, the newest build of each system, the cost guard's day. The
   weekly nightly (`tools/release/desktop.sh`) and `release.py publish` run it at their end; the lead by hand.
+- **Launch day** (launchday, 2026-12-24): the lead's draft is `docs/LAUNCH_DAY.md` (where and when it is
+  announced, each post ready to paste, what a launch day costs and what breaks first, measured). `launch_facts.py`
+  reads two facts from it: `launch.plan` (its summary's **Where:** and **When:** lines and the title's drafted
+  time), which turns "Where and when Brickworks is announced" to Waiting on you with the draft linked on GitHub's
+  main; and `launch.capacity` (its one **Verdict** line: what breaks first, at what number, what is open, "the
+  lead:" or "you:"), shown as "The site holds a launch day", the lead's reading of its time. Its choices are the
+  money one the doc names: raise the cost guard's surge line for the launch day, or keep it at 6 GB an hour. A yes
+  or a choice counts for the draft or reading it was given after, not the fact's write time (the nightly writes
+  the facts again every week). Change the doc, then run `python3 tools/launch_facts.py`.
 - `supabase/launch.sql`: `launch_facts`, `launch_notes` and four functions, row security with no policy and
   every grant taken back, the functions the service role's alone. de/fr/es: none, /admin is English only.
 - Proof: `tests/test_launch.py` (the SQL in a Postgres of its own under the API), and
