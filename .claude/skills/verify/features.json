@@ -5090,6 +5090,7 @@
       "area": "release",
       "tests": [
         "tests/test_release_train.py",
+        "tests/test_train_merge_message.py",
         "src/dev/cabins_probe.gd",
         "src/dev/kinds_probe.gd",
         "src/dev/library_probe.gd",
