@@ -26,13 +26,18 @@ RO=$(realpath -m "${RELEASE_OUT:-$R/bench/results/release-out}")
 # styles (web/ has a .gdignore), the API, the docs, the tests, the
 # database's SQL, or a tool run outside the export: the deploy and the
 # checks run from the release's own tree. tools/mcp_tools.json is the app's
-# tool list, which ship.sh's sync probe holds to the app's own.
+# tool list, which ship.sh's sync probe holds to the app's own. Every tool
+# export.sh runs on the way is one too (tests/test_live_export.py): the
+# engine's mends, its template and build profile, the first screen's
+# closure, the page's comment strip and the tracer were left out, so a
+# change to one alone would have shipped on the export made before it.
 app_files() {
   local f
   while IFS= read -r f; do
     case "$f" in
       ""|web/*|api/*|docs/*|docs-site/*|tests/*|.claude/*|supabase/*|.github/*|*.md|.gitignore|.gitattributes|pyproject.toml|LICENSE) ;;
       tools/export.sh|tools/fetch_data.sh|tools/web_pack.py|tools/web/brotli.mjs|tools/web/pck_split.py|tools/web/wasm_proxy_fix.py|tools/mcp_tools.json) echo "$f" ;;
+      tools/web/engine_js_fix.py|tools/web/engine_template.sh|tools/web/engine/*|tools/web/start_closure.py|tools/web/strip_comments.py|tools/web/tracer_port.py) echo "$f" ;;
       tools/*) ;;
       *) echo "$f" ;;
     esac
