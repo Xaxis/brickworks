@@ -154,7 +154,7 @@ URL: https://brickworks.diy/
 
 > I've been making Brickworks, a CAD for building LEGO® models, in the browser and as a desktop app for Linux,
 > macOS and Windows. It's built in Godot 4 and runs as WebAssembly; the first visit downloads about 17 MB (the
-> engine and the parts), then it's cached.
+> engine, the app and its common parts), then it's cached.
 >
 > It has the whole LDraw parts library, opens LDraw, BrickLink Studio .io and LEGO® Digital Designer .lxf files,
 > builds step by step, makes instruction booklets and renders models like a photograph. Several people can build
@@ -229,8 +229,8 @@ Flair: the promo flair for feedback, as the sidebar names it that day.
     surge rule, the day's cost);
   - crashes: /admin › Site's crash list and `launch_counts`; the start's own stages (`studio_failed_*`);
   - sign-in mail: Resend's answers in the function logs (`mail ... not sent`, a 429), and that codes arrive;
-  - the database: 5xx answers by route (`vercel metrics vercel.function_invocation.count --prod -s 1h -g 5m
-    --group-by route -f 'httpStatus:5*'`) and slow pages.
+  - the database: answers by status and route (`vercel metrics vercel.function_invocation.count --prod -s 1h -g 5m
+    --group-by httpStatus --group-by route`: a 5xx row is the alarm) and slow pages.
 
 ## What a launch day costs, and what breaks first
 
