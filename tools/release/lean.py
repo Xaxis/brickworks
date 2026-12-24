@@ -334,7 +334,14 @@ def choose(candidates: set[str], proofs: list[dict], heads: list[str],
 # brickworks.diy"). ship.sh ran rel-m319's designer_period there anyway, to
 # learn whether it failed there too: 45 minutes queued for a run that
 # could never say (2026-11-23).
-REFUSAL = re.compile(r"""console\.error\(\s*["'`][^"'`]*never (?:on|against|runs (?:on|against)) brickworks\.diy""")
+# Said by console.error, console.log or a thrown Error: first_build's
+# throw went unseen, so a red on the preview would run there, throw, and
+# read as failing there too (rel-m530, 2026-12-23).
+REFUSAL = re.compile(r"""(?:console\.(?:error|log)|new Error)\(\s*["'`][^"'`]*never (?:on|against|runs (?:on|against)) brickworks\.diy""")
+# "on brickworks.diy only --parts=1": refuses unless the check passes that
+# option. personstart's parts 2-4 make accounts, so its run there threw and
+# rel-m530 read that as failing there too.
+ONLY = re.compile(r"""["'`][^"'`]*on brickworks\.diy only --([\w-]+)""")
 OPTION = re.compile(r"""args\[\s*["']([\w-]+)["']\s*\]|args\.(\w+)""")
 
 
@@ -360,6 +367,10 @@ def never_live(tree: Path, names: list[str]) -> list[str]:
         lines = script.read_text(errors="ignore").splitlines()
         given = {w[2:].split("=", 1)[0] for w in words[1:] if w.startswith("--")}
         for i, line in enumerate(lines):
+            only = ONLY.search(line)
+            if only and only.group(1) not in given:
+                found.append(name)
+                break
             if not REFUSAL.search(line):
                 continue
             test = next((lines[k] for k in range(i, max(i - 4, -1), -1) if re.match(r"\s*(}\s*else\s+)?if\s*\(", lines[k])), "")

@@ -12384,7 +12384,8 @@
         "src/dev/sheet_fit_probe.gd",
         "src/dev/studio_words_probe.gd",
         "src/dev/ux12_walk_probe.gd",
-        "src/dev/ux16_desktop_probe.gd"
+        "src/dev/ux16_desktop_probe.gd",
+        "tests/test_lean.py"
       ]
     },
     {
@@ -16982,7 +16983,8 @@
         "src/dev/sheet_fit_probe.gd",
         "src/dev/studio_words_probe.gd",
         "src/dev/ux12_walk_probe.gd",
-        "src/dev/ux16_desktop_probe.gd"
+        "src/dev/ux16_desktop_probe.gd",
+        "tests/test_lean.py"
       ]
     },
     {

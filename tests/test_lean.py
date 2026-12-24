@@ -205,6 +205,9 @@ def test_a_check_whose_script_refuses_the_live_site_is_known_without_running_it(
             '  [owner]="tools/web/owner_flow.mjs --url=$P"\n'
             '  [said]="tools/web/said_flow.mjs --url=$P"\n'
             '  [free]="tools/web/free_flow.mjs --url=$P"\n'
+            '  [thrown]="tools/web/thrown_flow.mjs --url=$P"\n'
+            '  [parts]="tools/web/parts_flow.mjs --url=$P $B"\n'
+            '  [parts_live]="tools/web/parts_flow.mjs --url=$P $B --parts=1 --live"\n'
             ')\n'),
         "tools/web/always_flow.mjs": 'if (/(^|\\.)brickworks\\.diy$/.test(new URL(site).hostname)) {\n'
                                      '  console.error("always_flow: never on brickworks.diy; give a preview");\n  process.exit(2);\n}\n',
@@ -215,9 +218,18 @@ def test_a_check_whose_script_refuses_the_live_site_is_known_without_running_it(
         # Said only in a comment, as console3's notice part: it runs there.
         "tools/web/said_flow.mjs": '// 6. The notice (never on brickworks.diy: a check posts nothing there)\n',
         "tools/web/free_flow.mjs": 'console.log("runs anywhere");\n',
+        # Refused by a throw (first_build), and refused unless an option is
+        # given (personstart: rel-m530 read its throw as failing there too).
+        "tools/web/thrown_flow.mjs": 'if (live) throw new Error("thrown_flow: never against brickworks.diy");\n',
+        "tools/web/parts_flow.mjs": 'if (live && [...parts].some((n) => n !== 1)) {\n'
+                                    '  throw new Error("parts_flow: on brickworks.diy only --parts=1 (no account made)");\n}\n',
     })
-    names = ["always", "signed", "plain", "owner", "said", "free", "unknown"]
-    assert lean.never_live(tree, names) == ["always", "signed", "owner"]
+    names = ["always", "signed", "plain", "owner", "said", "free", "unknown", "thrown", "parts", "parts_live"]
+    assert lean.never_live(tree, names) == ["always", "signed", "owner", "thrown", "parts"]
+    # The tree's own: each check that refuses brickworks.diy is known.
+    real = Path(__file__).resolve().parents[1]
+    assert {"first_build", "personstart"} <= set(lean.never_live(real, ["first_build", "personstart", "personstart_live"]))
+    assert "personstart_live" not in lean.never_live(real, ["personstart_live"])
 
 
 def test_a_short_night_proves_first_what_was_proven_longest_ago(lean):
