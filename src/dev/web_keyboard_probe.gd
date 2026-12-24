@@ -67,6 +67,24 @@ class FakePage:
 		return said.filter(func(s: Array) -> bool: return s[0] == kind).size()
 
 
+## What the page says between two of the studio's frames: run after every
+## node's _process of one frame (WebKeyboard's, at 1000, among them), so the
+## next thing the studio does is the next frame's input, as in a browser,
+## where the page's events come between the engine's frames.
+class Between:
+	extends Node
+	var due: Array[Callable] = []
+
+	func _init() -> void:
+		process_priority = 100000
+
+	func _process(_delta: float) -> void:
+		var now: Array[Callable] = due.duplicate()
+		due.clear()
+		for said: Callable in now:
+			said.call()
+
+
 func _initialize() -> void:
 	_run.call_deferred()
 
@@ -78,6 +96,19 @@ func _check(ok: bool, what: String) -> void:
 	else:
 		_failures += 1
 		print("  FAIL  ", what)
+
+
+## A key the page hands to the canvas, as brickworksKeyboard's keyDown does:
+## said to WebKeyboard as "key" first, then heard by the engine as a key,
+## which it takes at the start of the next frame.
+func _hand_key(keys: WebKeyboard, code: Key) -> void:
+	keys._on_page(["key"])
+	for down: bool in [true, false]:
+		var key := InputEventKey.new()
+		key.keycode = code
+		key.physical_keycode = code
+		key.pressed = down
+		Input.parse_input_event(key)
 
 
 func _frames(n: int = 2) -> void:
@@ -196,6 +227,43 @@ func _run() -> void:
 	synced = page.last("sync")
 	_check(named.text == "abcde" and not synced.is_empty() and synced[1].text == "abcde",
 		"words past max_length are refused as the field refuses them and the page told \"%s\"" % named.text)
+
+	# A name typed and Enter pressed at once (lastletter, 2026-12-24): the
+	# page tells the last letter and then hands Enter to the canvas, both
+	# before the studio's next frame. The engine hears the key at the start
+	# of that frame, before WebKeyboard's _process took the letter, so the
+	# field said "Walk s" to its Enter and the model was saved as that.
+	var quick := LineEdit.new()
+	quick.position = Vector2(100, 400)
+	quick.size = Vector2(200, 40)
+	ui.add_child(quick)
+	var submitted: Array = []
+	quick.text_submitted.connect(func(t: String) -> void: submitted.append(t))
+	quick.grab_focus()
+	await _frames()
+	keys._on_page(["text", "Walk s", 6, 6])
+	await _frames()
+	var between := Between.new()
+	root.add_child(between)
+	between.due.append(func() -> void:
+		keys._on_page(["text", "Walk se", 7, 7])
+		_hand_key(keys, KEY_ENTER))
+	await _frames(3)
+	_check(submitted == ["Walk se"], "Enter handed at once after the last letter submits every letter: %s" % [submitted])
+	# A letter typed after Enter, before the frame: never in what Enter said.
+	submitted.clear()
+	quick.text = ""
+	quick.edit()
+	await _frames()
+	between.due.append(func() -> void:
+		keys._on_page(["text", "ab", 2, 2])
+		_hand_key(keys, KEY_ENTER)
+		keys._on_page(["text", "abc", 3, 3]))
+	await _frames(3)
+	_check(submitted == ["ab"], "a letter typed after Enter in the same frame is not in what Enter submitted: %s" % [submitted])
+	(between as Node).queue_free()
+	quick.queue_free()
+	await _frames()
 
 	# A field of lines.
 	notes.grab_focus()
