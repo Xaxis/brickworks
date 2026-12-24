@@ -1,9 +1,12 @@
 // pfrev2_keys_check.mjs SHELL : the page's phone keyboard bridge
 // (window.brickworksKeyboard, src/boot/shell.html) run as written, beside
 // the app's half played as WebKeyboard plays it (src/ui/web_keyboard.gd:
-// what the page says is taken in the app's next frame, in order; a field
-// that takes the focus is shown to the page). Do the letters typed between
-// a tap on a field and the app's next frame reach the field, and only it?
+// what the page says is taken in the app's next frame, in order, and what
+// it said before a key it handed to the canvas when the engine hears that
+// key, at the frame's start; a field that takes the focus is shown to the
+// page). Do the letters typed between a tap on a field and the app's next
+// frame reach the field, and only it? Does Enter pressed at once after the
+// last letter submit it (K2)?
 //   node tools/web/pfrev2_keys_check.mjs src/boot/shell.html
 // Pure node, no browser, no packages. Exit 1 on any case that fails.
 //
@@ -53,7 +56,9 @@ function makePage() {
 			this.fire("blur", { relatedTarget: null });
 		}
 		setSelectionRange(a, b) { this.selectionStart = a; this.selectionEnd = b; }
+		dispatchEvent(event) { this.fire(event.type, event); return true; }
 	}
+	class Key { constructor(type, init) { Object.assign(this, init); this.type = type; } }
 	doc.body = new El("body");
 	doc.createElement = (tag) => new El(tag);
 	doc.querySelectorAll = () => [];
@@ -65,8 +70,8 @@ function makePage() {
 		addEventListener(kind, fn) { (listeners[kind] = listeners[kind] || []).push(fn); },
 	};
 	class Observer { observe() {} }
-	new Function("window", "document", "canvas", "finger", "HTMLElement", "MutationObserver", "performance", code)(
-		win, doc, canvas, true, El, Observer, { now: () => Date.now() + 1 });
+	new Function("window", "document", "canvas", "finger", "HTMLElement", "MutationObserver", "performance",
+		"KeyboardEvent", code)(win, doc, canvas, true, El, Observer, { now: () => Date.now() + 1 }, Key);
 	const bridge = win.brickworksKeyboard;
 	bridge.fields({ fields: [[0, 0, 400, 400, 0]], windows: [] });
 	return {
@@ -87,14 +92,24 @@ function makePage() {
 				el.fire("input");
 			}
 		},
+		// A key pressed on the keyboard (Enter, Escape...) in the element with the focus.
+		press(key) {
+			const el = doc.activeElement;
+			const down = { key, code: key, keyCode: 0, which: 0, repeat: false, ctrlKey: false, shiftKey: false,
+				altKey: false, metaKey: false, preventDefault() {} };
+			el.fire("keydown", down);
+			el.fire("keyup", { ...down });
+		},
 		element() { return doc.activeElement; },
 	};
 }
 
 // -- The app's half, as WebKeyboard has it ---------------------------------
 function makeApp(page) {
-	const app = { fields: {}, focused: null, shown: null, told: null, heard: [] };
+	const app = { fields: {}, focused: null, shown: null, told: null, heard: [], keys: [], submitted: [] };
 	page.win.brickworksKeysHeard = (...args) => { app.heard.push(args); };
+	// The keys handed to the canvas, which the engine hears at the start of its next frame.
+	page.canvas.addEventListener("keydown", (event) => { app.keys.push(event.key); });
 	const spec = (f) => ({ text: f.text, from: f.from, to: f.to, kind: "text", lines: false });
 	function show(f) { app.told = spec(f); page.bridge.show(app.told); }
 	function take(said) {
@@ -117,6 +132,18 @@ function makeApp(page) {
 			const f = app.fields[tapped];
 			if (f.selectAll) { f.from = 0; f.to = f.text.length; } else { f.from = f.to = f.text.length; }
 		}
+		// The keys the page handed over, as the engine hears them, each first taking what the page
+		// said before it handed that key over (WebKeyboard._key_in); Enter submits the field.
+		for (const key of app.keys) {
+			const upto = app.heard.findIndex((said) => said[0] === "key");
+			if (upto >= 0) {
+				for (const said of app.heard.slice(0, upto)) take(said);
+				app.heard = app.heard.slice(upto + 1);
+			}
+			const f = app.shown ? app.fields[app.shown] : null;
+			if (key === "Enter" && f) app.submitted.push(f.text);
+		}
+		app.keys = [];
 		for (let n = 0; n < app.heard.length; n++) take(app.heard[n]);
 		app.heard = [];
 		const target = app.focused;
@@ -205,6 +232,26 @@ function check(name, ok, detail) {
 	app.frame();
 	const got = { search: app.fields.search.text, element: page.element().value };
 	check("the field tapped again and a letter typed at once", got.search === "2x4s" && got.element === "2x4s", got);
+}
+
+// K2 (lastletter, 2026-12-24): the last letter typed and Enter pressed before the app's next frame,
+// as a quick typist on a slow phone does: Enter submits every letter. Before the page said "key" in
+// line with the words, the engine's Enter came ahead of the "e" and Save as named the model "Walk s".
+{
+	const page = makePage();
+	const app = makeApp(page);
+	app.fields.name = { text: "", from: 0, to: 0 };
+	page.tap();
+	app.frame("name");
+	page.type("Walk s");
+	app.frame();
+	page.type("e");
+	page.press("Enter");
+	app.frame();
+	app.frame();
+	const got = { submitted: app.submitted, field: app.fields.name.text };
+	check("K2 the last letter and Enter before the app's next frame: Enter submits every letter",
+		JSON.stringify(got.submitted) === JSON.stringify(["Walk se"]), got);
 }
 
 const failed = rows.filter((r) => !r.ok).length;

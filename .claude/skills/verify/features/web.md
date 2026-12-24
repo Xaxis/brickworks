@@ -5995,7 +5995,18 @@ plan with Claude as the client.
   kind from `virtual_keyboard_type`), typing comes back through
   `brickworksKeysHeard("text", value, from, to)` as `_set_text(…, true)`
   (text_changed once, max_length kept), Enter, Escape, Tab, Up and Down and
-  the other keys with Control or Command go to the canvas as keys, while
+  the other keys with Control or Command go to the canvas as keys, each
+  said first as `brickworksKeysHeard("key")` in line with the words, and
+  WebKeyboard takes what the page said before it when the engine's key
+  reaches the root window (`_key_in`, on `window_input`, ahead of every
+  field), so a key never overtakes the letters typed before it (lastletter,
+  2026-12-24: the engine hears the canvas's keys at a frame's start, before
+  WebKeyboard's `_process`; a name typed and entered within one frame lost
+  its last letter, devicewalk's Save "Walk se" kept as "Walk s" at load 80,
+  and a word an Android keyboard commits with Enter, CDP `Input.insertText`
+  then Enter, was lost whole 6 of 6; proven by `web_keyboard_probe` "Enter
+  handed at once…" and `node tools/web/pfrev2_keys_check.mjs
+  src/boot/shell.html` K2, both failing on the old code), while
   Control or Command with A, C, X, V, Backspace, Delete, Left, Right, Home or
   End, and a phone's Select All, stay in the element and are told to the
   field (input, select, keyup; a select all before `show()` selects all of

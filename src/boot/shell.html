@@ -1042,6 +1042,15 @@ $GODOT_HEAD_INCLUDE
 				const init = { key: key, code: event.code, keyCode: event.keyCode, which: event.which,
 					repeat: event.repeat, ctrlKey: event.ctrlKey, shiftKey: event.shiftKey,
 					altKey: event.altKey, metaKey: event.metaKey, bubbles: true, cancelable: true };
+				// The key told in line with the words, first: the engine hears
+				// the canvas's key at the start of its next frame, before the
+				// app takes the words told since its last one, so a name typed
+				// and entered within one frame was saved without its last
+				// letter ("Walk se" as "Walk s", lastletter). The app puts the
+				// words told before this in the field when the key comes in
+				// (WebKeyboard._key_in).
+				const heard = ears();
+				if (heard) heard("key");
 				canvas.dispatchEvent(new KeyboardEvent("keydown", init));
 				canvas.dispatchEvent(new KeyboardEvent("keyup", init));
 			}
