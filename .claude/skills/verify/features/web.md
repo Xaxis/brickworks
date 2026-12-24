@@ -6096,7 +6096,20 @@ plan with Claude as the client.
   (`load_check --member --warm`; A/A 0.98-1.04), a first visit 0.99-1.04x
   (unchanged). The test runs the loader in node: before, the module is
   compiled from a response with no address; after, from the fetched one,
-  and the bar counts every byte. And in both engines
+  and the bar counts every byte. And the THREADED engine's shared Wasm
+  memory is made at 768 MB (`reserve`, androidmem, 12-24; 512, then
+  Godot's 32, where a browser will not make that in one piece), not at
+  32 MB and grown through the visit (16 times in a phone's walk, to 591):
+  on Android V8 has no trap handler, so each thread bounds its accesses by
+  a size of its own that another thread's growth reaches only at its next
+  interrupt, and two Android phones lost the studio inside malloc on
+  12-23. The test makes the memory in node (32 MB before; 768 after,
+  shared; 512 or 32 from a browser refusing more; a page's own
+  INITIAL_MEMORY still wins) and mends each threaded template in one
+  place. In a browser: a phone walk's `window.__mem.made` (the harness
+  bench/results/androidmem-2026-12-24/harness/phone_mem.mjs, on an export
+  served by relay_server.mjs) says initial 12288 pages and no growth.
+  And in both engines
   Godot's `GodotFS.sync` is mended too (startdrops, 12-12):
   Emscripten's IDBFS failed a whole save of user:// to IndexedDB when a
   file it had listed was gone as it read it, the autosave's
