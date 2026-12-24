@@ -289,8 +289,11 @@ land in the $100 tier; on demand, a 10,000-visitor day costs at most $15. Not re
   ([limits](https://vercel.com/docs/limits)). No request or transfer cap stops the site. The one line that changes
   what visitors meet is ours: the cost guard (`~/.config/brickworks/cost_guard.sh`, every 15 minutes) switches on
   the firewall rule "Surge guard: check every visitor" when the last hour, without our own trains, passes 150,000
-  requests or 6 GB, and off after 3 calm hours. Read live: the rule challenges every path but /api/, /oauth/ and
-  /.well-known/, so it also challenges the studio's engine and packs (/e/, /b/), which the page fetches by script.
+  requests or 6 GB, and off after 3 calm hours. Read live on 23 December, the rule challenged every path but
+  /api/, /oauth/ and /.well-known/, so also the studio's engine and packs (/e/, /b/), which the page fetches by
+  script. Since 24 December ~01:10Z it, and the VPN-network rule for pages, spare any request a page makes by script
+  (`sec-fetch-mode` cors, no-cors, same-origin or websocket): a browser's page load, and any request without that
+  header (most bots), are still checked. Proven on our own network and an unused path before it was published.
 - **Supabase (Pro, [pricing](https://supabase.com/pricing)).** The database is the Micro size: `max_connections`
   60, 32 in use on a quiet night, 0.76 GB of the 8 GB included; Storage 11.1 GB of 100 GB. Micro allows 60 direct
   connections and 200 pooled clients ([compute](https://supabase.com/docs/guides/platform/compute-and-disk)); our
@@ -313,17 +316,17 @@ land in the $100 tier; on demand, a 10,000-visitor day costs at most $15. Not re
 ### What breaks first
 
 1. **The cost guard's visitor check, at about 800 visitors in one hour.** 6 GB in an hour is 810 visitors at 7.4 MB
-   (or 353 studio starts); 150,000 requests is about 2,000. Past it, every new visitor meets a check before the
-   home page, and a studio that was loading when the rule came on asks for its packs by script, which cannot answer
-   a check. Since 22 December the studio rule challenges only the page (`^/app`), never what it fetches: the surge
-   rule should do the same.
+   (or 353 studio starts); 150,000 requests is about 2,000. Past it, every new visitor's first page load meets a
+   check, once. Until 24 December the rule also checked what a page fetches by script, so a studio loading when it
+   came on would have stopped: a script cannot answer a check. Like the studio rule since 22 December (`^/app`), it
+   now checks page loads only (by the request's `sec-fetch-mode`).
 2. **Nothing else before 10,000 visitors in a day.** The database is behind the CDN for everything a visitor sees
    first; sign-in codes have 50,000 a month and 10 a second; the bill stays under $15 a day.
 
-**Verdict** (the lead's reading of 2026-12-24T01:00Z): first to break is the cost guard's visitor check, which also checks the studio's own files, at about 800 visitors in one hour. Open: the lead: narrow the surge rule to page loads, as the studio rule since 22 December; you: the surge line on launch day (raise it for the day, or keep 6 GB an hour).
+**Verdict** (the lead's reading of 2026-12-24T01:15Z): first to break is the cost guard's visitor check, which then checks each new visitor's first page once (never the studio's own files, since 24 December), at about 800 visitors in one hour. Open: you: the surge line on launch day (raise it for the day, or keep 6 GB an hour).
 
-- **The lead's, before the main day:** the surge rule's paths, so it checks page loads only (a firewall setting: not
-  changed in this unit, which wrote nothing to any provider).
+- **The lead's, done 24 December ~01:10Z:** the surge rule checks page loads only, never what a page fetches by
+  script (the firewall's `sec-fetch-mode` condition, above).
 - **Yours (money):** on the main days, raise the cost guard's line from 6 GB and 150,000 requests an hour to 30 GB
   and 400,000, from the morning of each post to the next morning. In an hour that busy, past the allowance, that is
   at most about $6.30 (30 GB at $0.15, 400,000 requests at $2 a million, their 816,000 events at $1.20 a million).
