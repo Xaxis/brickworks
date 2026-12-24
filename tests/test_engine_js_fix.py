@@ -161,6 +161,20 @@ SETTLED = (
     ".then(([gone,short,whole,pack])=>console.log(JSON.stringify({gone,short,whole,pack})));"
 )
 MB = 1 << 20
+# The threaded engine's initMemory as 4.0.20 builds it (web_release.zip's godot.js): the shared memory the
+# page and every worker share, made before the module runs; its size in MB and whether it is shared.
+MEMORY = ('var Module={};var wasmMemory;function initMemory(){if(Module["wasmMemory"]){wasmMemory=Module["wasmMemory"]}'
+          'else{' + fix.UNRESERVED + fix.UNMADE + '}}')
+# A browser that makes a shared memory of at most [most] MB in one piece and refuses more as V8 does
+# ("WebAssembly.Memory(): could not allocate memory"), then initMemory run: the size made, whether it is
+# shared, and the sizes asked; or what it threw.
+def refusing(most: int) -> str:
+    return ("const Real=WebAssembly.Memory;const asked=[];WebAssembly.Memory=function(d){asked.push(d.initial/16);"
+            f"if(d.initial*65536>{most * MB})throw new RangeError('WebAssembly.Memory(): could not allocate memory');"
+            "return new Real(d)};")
+MADE_IT = ("try{initMemory();console.log(JSON.stringify({mb:wasmMemory.buffer.byteLength/1048576,"
+           "shared:wasmMemory.buffer instanceof SharedArrayBuffer,asked}))}"
+           "catch(e){console.log(JSON.stringify({threw:String(e.message),asked}))}")
 # A heap of 300 MB asked for 305: the first screen's at its height on an iPhone (phonefit).
 GROW = f"size={300 * MB};_emscripten_resize_heap({305 * MB});console.log(JSON.stringify({{size}}));"
 
@@ -193,6 +207,35 @@ def test_after_it_the_heap_grows_to_what_is_asked_and_8_mb():
     mended, said = fix.mend(MEMFS_WRITE + GODOT + RESIZE)
     assert "mended the heap's growth" in said
     assert run(mended, GROW) == {"size": 313 * MB}
+
+
+def test_before_the_reserve_the_threaded_engine_makes_its_shared_memory_at_32_mb():
+    # And grows it through the visit, 16 times in a phone's walk to 591 MB (androidmem): on Android each
+    # growth reaches the other threads only at their next interrupt.
+    assert run(MEMORY + refusing(2048), MADE_IT) == {"mb": 32, "shared": True, "asked": [32]}
+
+
+def test_after_it_the_shared_memory_is_made_at_768_mb_past_what_a_phones_walk_grew_it_to():
+    mended, said = fix.reserve(MEMORY)
+    assert "made at 768 MB" in said
+    assert run(mended + refusing(2048), MADE_IT) == {"mb": 768, "shared": True, "asked": [768]}
+    # A browser that will not make 768 MB in one piece (32-bit Chrome reserves 1 GiB at most, less in a
+    # broken-up address space) is given 512, then Godot's 32 as before; one that will not make 32 says so.
+    assert run(mended + refusing(600), MADE_IT) == {"mb": 512, "shared": True, "asked": [768, 512]}
+    assert run(mended + refusing(300), MADE_IT) == {"mb": 32, "shared": True, "asked": [768, 512, 32]}
+    assert run(mended + refusing(16), MADE_IT) == {"threw": "WebAssembly.Memory(): could not allocate memory",
+                                                    "asked": [768, 512, 32]}
+    # A page that sets its own size has it, and nothing larger is tried after a refusal.
+    own = mended.replace("var Module={};", f"var Module={{INITIAL_MEMORY:{64 * MB}}};")
+    assert run(own + refusing(2048), MADE_IT) == {"mb": 64, "shared": True, "asked": [64]}
+    assert run(own + refusing(48), MADE_IT) == {"mb": 32, "shared": True, "asked": [64, 32]}
+    assert fix.reserve(mended)[0] == mended
+    try:
+        fix.reserve(MEMORY.replace("33554432", "16777216"))
+        refused = False
+    except fix.Unmendable:
+        refused = True
+    assert refused, "a size this does not know is mended blind"
 
 
 def test_before_the_mend_a_file_renamed_under_a_save_fails_it_and_says_undefined():
@@ -301,17 +344,18 @@ def test_the_command_mends_in_place(tmp_path):
 
 
 def test_the_threaded_engine_mends_its_save_and_hand_over_alone(tmp_path):
-    # --threaded (tools/export.sh's threaded engine): the save saved again and the wasm handed over as
-    # fetched, Godot's own copy and growth kept.
+    # --threaded (tools/export.sh's threaded engine): the save saved again, the wasm handed over as
+    # fetched and the shared memory made at 512 MB; Godot's own copy and growth kept.
     js = tmp_path / "index.js"
-    js.write_text(MEMFS_WRITE + GODOT + RESIZE + LOADER + SETTLE_LOADER, encoding="utf-8")
+    js.write_text(MEMFS_WRITE + GODOT + RESIZE + LOADER + SETTLE_LOADER + MEMORY, encoding="utf-8")
     done = subprocess.run(["python3", str(SCRIPT), "--threaded", str(js)], capture_output=True, text=True, timeout=60)
     assert done.returncode == 0, done.stdout
+    assert "made at 768 MB" in done.stdout
     text = js.read_text(encoding="utf-8")
-    assert fix.SAVED in text and fix.UNMENDED in text and fix.UNGROWN in text
-    expected = (MEMFS_WRITE + GODOT + RESIZE + LOADER + SETTLE_LOADER).replace(fix.UNSAVED, fix.SAVED) \
+    assert fix.SAVED in text and fix.UNMENDED in text and fix.UNGROWN in text and fix.RESERVED in text and fix.MADE in text
+    expected = (MEMFS_WRITE + GODOT + RESIZE + LOADER + SETTLE_LOADER + MEMORY).replace(fix.UNSAVED, fix.SAVED) \
         .replace(fix.UNHANDED, fix.HANDED).replace(fix.UNPASSED, fix.PASSED)
-    for old, new in fix.SETTLES:
+    for old, new in fix.SETTLES + fix.RESERVES:
         expected = expected.replace(old, new)
     assert text == expected
 
@@ -337,3 +381,8 @@ def test_each_installed_template_mends_in_one_place(template):
     settled, said = fix.settle(handed)
     assert "an engine file that does not come" in said
     assert len(settled) == len(handed) + sum(len(new) - len(old) for old, new in fix.SETTLES)
+    # The threaded engines' shared memory, made in one place (the one without threads has none to make).
+    if "nothreads" not in template:
+        reserved, said = fix.reserve(settled)
+        assert "made at 768 MB" in said
+        assert len(reserved) == len(settled) + sum(len(new) - len(old) for old, new in fix.RESERVES)

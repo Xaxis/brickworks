@@ -48,8 +48,21 @@ compiled code against its address and a return does not compile it again
 And an engine file that does not come, or comes cut short, fails the start
 rather than leaving it waiting for ever (settle; loadsilent). In both engines.
 
+And the threaded engine's shared memory is made at 768 MB, not at 32 MB and
+grown through the visit (reserve; androidmem, 2026-12-24). On Android, V8
+runs Wasm without its trap handler, so each thread bounds its accesses by a
+memory size of its own, which a growth on another thread reaches only at its
+next interrupt, and 32-bit Chrome reserves a shared memory 1 GiB at most:
+two Android phones lost the studio inside malloc a minute in (one returned
+null; one read out of bounds in emscripten_builtin_malloc, the function that
+grows the heap). A phone's walk grew it 15 times in the start (32 -> 495 MB)
+and once more a minute after the studio showed, as the first build began
+(-> 591), the same at a phone's ratio 3 as at 1. Where the browser will not
+make 768 MB in one piece, 512 and then Godot's 32 are tried. Only the
+threaded engine; pages nobody writes cost a page nothing.
+
   python3 tools/web/engine_js_fix.py build/web-nothreads/index.js
-  python3 tools/web/engine_js_fix.py --threaded build/web/index.js
+  python3 tools/web/engine_js_fix.py --threaded build/web/index.js   (its save, hand-over, settle, reserve)
 """
 
 from __future__ import annotations
@@ -80,6 +93,26 @@ class Unmendable(Exception):
 # refusal), that fifth at most 96 MB past the ask. Kept at 8 MB past it.
 UNGROWN = "overGrownHeapSize=Math.min(overGrownHeapSize,requestedSize+100663296)"
 GROWN = "overGrownHeapSize=Math.min(overGrownHeapSize,requestedSize+8388608)"
+
+
+# The threaded engine's shared Wasm memory as Godot builds it: 32 MB at first (initial_memory=32), grown by
+# the heap's ask. An Android phone's V8 runs Wasm with no trap handler (v8 src/trap-handler/trap-handler.h:
+# "The V8 trap handler should not be enabled on Android"), so each thread checks its accesses against a
+# memory size of its own, and a shared memory grown on one thread reaches the others only at their next
+# interrupt (BackingStore::BroadcastSharedWasmMemoryGrow); and 32-bit Chrome reserves a shared memory 1 GiB
+# at most, less when it cannot find that much in one piece (WasmMemoryObject::New, AllocateWasmMemory).
+# Two Android phones lost the studio inside dlmalloc on 12-23 (androidmem): a malloc that returned null,
+# and an out-of-bounds access in emscripten_builtin_malloc. A phone's walk grew it 15 times in the start
+# (32 -> 495 MB) and once more a minute after the studio showed, as Build your first model began
+# (-> 591), the same at a phone's ratio 3 as at 1. Made at 768 MB, a visit like that never grows it.
+# Where a browser will not make that much in one piece, 512, then Godot's 32 (as before) are tried.
+UNRESERVED = 'var INITIAL_MEMORY=Module["INITIAL_MEMORY"]||33554432;'
+RESERVED = 'var INITIAL_MEMORY=Module["INITIAL_MEMORY"]||805306368;'
+UNMADE = "wasmMemory=new WebAssembly.Memory({initial:INITIAL_MEMORY/65536,maximum:32768,shared:true})"
+MADE = ("for(var bwSizes=[INITIAL_MEMORY,536870912,33554432].filter(function(s,i,a){return i==0||s<a[0]}),bwTried=0;;"
+        "bwTried++){try{wasmMemory=new WebAssembly.Memory({initial:bwSizes[bwTried]/65536,maximum:32768,shared:true});"
+        "break}catch(e){if(bwTried+1>=bwSizes.length)throw e}}")
+RESERVES = ((UNRESERVED, RESERVED), (UNMADE, MADE))
 
 
 # Godot's GodotFS.sync (library_godot_os.js), as 4.7.2 builds it: one FS.syncfs,
@@ -222,6 +255,21 @@ def _grow(text: str) -> tuple[str, str]:
     return text.replace(UNGROWN, GROWN), "mended the heap's growth: what is asked and 8 MB, not a fifth more"
 
 
+def reserve(text: str) -> tuple[str, str]:
+    """The threaded engine's script with its shared memory made at 768 MB (512, then 32, where the
+    browser will not make that), and what was done."""
+    counts = [(text.count(old), text.count(new)) for old, new in RESERVES]
+    if all(found == (0, 1) for found in counts):
+        return text, "already mended (the shared memory is made at 768 MB)"
+    if any(found != (1, 0) for found in counts):
+        raise Unmendable(f"expected the threaded engine's initMemory as 4.0.20 builds it, each place once, found "
+                         f"{counts} (unmended, mended): a template this does not know; read Emscripten's "
+                         "src/runtime_init_memory.js")
+    for old, new in RESERVES:
+        text = text.replace(old, new)
+    return text, "mended the shared memory: made at 768 MB (512, then 32, where refused), not grown from 32"
+
+
 def _own(text: str) -> tuple[str, str]:
     """The script with copy_to_fs's write owned, and what was done."""
     where = text.find(WHERE)
@@ -259,6 +307,9 @@ def main(argv: list[str]) -> int:
         mended, handed = hand_over(mended)
         mended, settled = settle(mended)
         said = f"{said}; {handed}; {settled}"
+        if threaded:
+            mended, reserved = reserve(mended)
+            said = f"{said}; {reserved}"
     except Unmendable as why:
         print(f"engine_js_fix: {path}: FAILED: {why}")
         return 1
