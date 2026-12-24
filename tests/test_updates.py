@@ -217,6 +217,41 @@ def test_the_helper_puts_the_new_copy_in_and_starts_it() -> None:
 
 
 @pytest.mark.skipif(os.name == "nt", reason="the POSIX helper")
+def test_a_new_copy_that_says_it_is_up_and_ends_during_the_look_is_kept() -> None:
+    """The copy said it was up and ended while the helper looked whether it was gone: kept, not put back.
+    The look is made slow here (a ps that waits while the copy runs unmarked); on rel-m532's gate at load 101
+    the machine made it slow, and a good copy was put back."""
+    with tempfile.TemporaryDirectory() as scratch:
+        root = Path(scratch)
+        target = root / "Brickworks"
+        _app(target, "1.0.0")
+        stage = root / ".brickworks-update" / "2.0.0"
+        staged = stage / "Brickworks-2.0.0-linux-x86_64"
+        program = _app(staged, "2.0.0")
+        program.write_text(program.read_text().replace('touch "$UPDATE_MARKER"\nsleep 1\n',
+                                                       'sleep 1\ntouch "$UPDATE_MARKER"\nexit 0\n'))
+        log, marker = root / "log.txt", root / "started-2.0.0"
+        bin_dir = root / "bin"
+        bin_dir.mkdir()
+        (bin_dir / "ps").write_text("#!/bin/sh\n"
+                                    f'if [ -e "{root / "launched"}" ] && [ ! -e "{marker}" ]; then sleep 3; fi\n'
+                                    f'exec {shutil.which("ps")} "$@"\n')
+        (bin_dir / "ps").chmod(0o755)
+        gone = subprocess.Popen(["sleep", "0.3"])
+        done = subprocess.run(["/bin/sh", str(HELPER), "install", str(gone.pid), str(target), str(staged),
+                               str(stage / "previous"), str(marker), "2.0.0", str(target / "brickworks.x86_64"),
+                               str(log), "--", str(target / "brickworks.x86_64")],
+                              env=dict(os.environ, UPDATE_MARKER=str(marker), PATH=f"{bin_dir}:{os.environ['PATH']}"),
+                              timeout=90)
+        gone.wait()
+        said = log.read_text()
+        assert done.returncode == 0, said
+        assert "2.0.0 is up" in said and "put" not in said.split("waiting for it to say it is up", 1)[1], said
+        assert "Brickworks 2.0.0" in subprocess.run([str(target / "brickworks.x86_64"), "--about"],
+                                                    capture_output=True, text=True).stdout
+
+
+@pytest.mark.skipif(os.name == "nt", reason="the POSIX helper")
 @pytest.mark.parametrize("fault", ["says another version", "ends before its window is up"])
 def test_a_new_copy_that_cannot_start_is_put_back(fault: str) -> None:
     with tempfile.TemporaryDirectory() as scratch:

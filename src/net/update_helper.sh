@@ -126,7 +126,9 @@ start "$@"
 say "started $version (pid $started); waiting for it to say it is up"
 n=0
 until [ -e "$marker" ]; do
-  if gone "$started"; then
+  # Gone now, it may still have said it was up since the last look: closed at once, or on a busy machine
+  # (test_updates at load 101 put a good copy back). Only a copy that ended without saying so is put back.
+  if gone "$started" && [ ! -e "$marker" ]; then
     put_back "the new copy ended before its window was up" "$@"
   fi
   n=$((n + 1))
