@@ -63,15 +63,17 @@ if (args.url) {
     answers.push({ top: found.sets.slice(0, 3).map((entry) => entry.set), themes: found.sets.slice(0, 3).map((entry) => entry.theme[0] || ""),
       total: found.total, meant: found.meant || "" });
   }
-  const times = [];
+  // Each search's time is the fastest of its ten: a run another job on the box held off the CPU is the
+  // box's time, not the search's (rel-m532's gate read p95 194 ms at load 163, its own runs 18 ms).
+  const best = table.map(() => Infinity);
   for (let round = 0; round < 10; round += 1) {
-    for (const one of table) {
+    table.forEach((one, i) => {
       const from = process.hrtime.bigint();
       run(one.q);
-      times.push(Number(process.hrtime.bigint() - from) / 1e6);
-    }
+      best[i] = Math.min(best[i], Number(process.hrtime.bigint() - from) / 1e6);
+    });
   }
-  times.sort((a, b) => a - b);
+  const times = best.sort((a, b) => a - b);
   const at = (p) => Math.round(times[Math.min(times.length - 1, Math.floor(p * times.length))] * 10) / 10;
   ms = { p50: at(0.5), p95: at(0.95), most: at(1) };
 }

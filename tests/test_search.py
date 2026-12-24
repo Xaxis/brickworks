@@ -62,7 +62,7 @@ def test_the_searches_builders_type_find_what_they_mean_first_and_fast() -> None
     assert score["rate"] >= 0.95, score["misses"]
     # And a theme's name typed alone, every time.
     assert not [miss for miss in score["misses"] if miss["kind"] == "theme name"], score["misses"]
-    # Server time on the whole catalogue, each search ten times: well under 150 ms.
+    # Server time on the whole catalogue, each search's fastest of ten: well under 150 ms.
     assert score["ms"]["p95"] < 150, score["ms"]
 
 
