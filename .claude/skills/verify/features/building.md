@@ -929,7 +929,12 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   keyboard.type of ä) reach the field: `src/boot/shell.html` hands each
   `beforeinput` insertText on Godot's IME element to Godot as an IME's
   finished words (uxaudit9 #3: "Stabilität prüfen" came in "Stabilitt
-  prfen"). `palette_flow.mjs`'s German part types it at `?lang=de`, 1024.
+  prfen"), after a stand-in for the key a composition begins with (keydown
+  "Process", keyCode 229), which Godot drops at a composition's start in
+  place of the last key it holds unheard (lastletter: without it the letter
+  typed just before the words went when both came within one frame,
+  "Ll1704 qr" saved as "Ll1704qr" 2 of 3 with frames 160 ms apart).
+  `palette_flow.mjs`'s German part types it at `?lang=de`, 1024.
   Each row says its key and its menu ("Edit › Select by"); one that cannot
   be used now stays, greyed, saying why (`Shell.why_not`, `Command.needs`),
   and Return runs nothing. Return runs the lit row through `Shell.run`, as
