@@ -81,6 +81,9 @@ def test_the_page_offers_the_pick_a_brick_file_beside_the_other_two_shops() -> N
     # After BrickLink's and Rebrickable's, in that order.
     bar = re.search(r'<div class="parts-bar">.*?<ul class="lot-list"', newest, re.S).group(0)
     assert bar.index("parts.xml") < bar.index("parts.csv") < bar.index("parts-pab.csv")
+    # The shops' files are downloads a crawler is asked not to follow (robotsparts, 12-24).
+    assert '<a href="/m/DesignAbc1/parts.xml" download rel="nofollow" data-press="parts_xml">' in bar
+    assert '<a href="/m/DesignAbc1/parts.csv" download rel="nofollow" data-press="parts_csv">' in bar
     # What it is, in the page's language.
     assert 'title="A list of LEGO® element numbers to upload at LEGO® Pick a Brick"' in newest
     assert 'title="Eine Liste von LEGO® Elementnummern zum Hochladen bei LEGO® Pick a Brick"' in german

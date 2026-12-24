@@ -324,6 +324,10 @@ console.log(JSON.stringify({ falcon: page("10179-1", { inside: [[S.catalogSet("4
     assert '<a class="cta" href="/app" rel="nofollow" data-app="/app?new=1&amp;parts=10497-1" data-bin' in explorer, "its one way in where there is nothing to build"
     assert "/app?new=1&amp;assistant=on&amp;parts=10497-1&amp;brief=Design%20something%20new" in explorer
     assert 'data-parts="/library/set/10497-1/parts.json"' in explorer and 'id="owned" data-set="10497-1"' in explorer
+    # Its parts as files are downloads, not pages for a crawler to follow (robotsparts: PerplexityBot took both for
+    # every set it read on 12-24, two of its every three requests).
+    assert '<a href="/library/set/10497-1/parts.xml" download rel="nofollow" data-press="parts_xml">' in explorer
+    assert '<a href="/library/set/10497-1/parts.csv" download rel="nofollow" data-press="parts_csv">' in explorer
     assert said["brief"].startswith("Design something new of your own with the parts of LEGO® set 10497-1 Galaxy Explorer")
     assert "48 × Slope Brick 31 1 x 2 x 0.667 in Light Bluish Grey" in said["brief"]
     # Its building instructions on every set's page with parts (sitefixB; sitewalk #1: a

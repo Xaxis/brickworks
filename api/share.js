@@ -1882,8 +1882,8 @@ function partsSection(at, parts) {
     // Buying them first, in one press (uxaudit8 #4), beside Colour and Kind
     // where it fits and on a row of its own where not; the shops' files
     // under More lists, with what Pick a Brick's leaves off.
-    + buyHtml(`${at}/parts.xml`, `<a href="${at}/parts.xml" download data-press="parts_xml">BrickLink XML</a>`
-      + `<a href="${at}/parts.csv" download data-press="parts_csv">Rebrickable CSV</a>${pickABrickLinks(at, pab)}`, pickABrickNote(pab))
+    + buyHtml(`${at}/parts.xml`, `<a href="${at}/parts.xml" download rel="nofollow" data-press="parts_xml">BrickLink XML</a>`
+      + `<a href="${at}/parts.csv" download rel="nofollow" data-press="parts_csv">Rebrickable CSV</a>${pickABrickLinks(at, pab)}`, pickABrickNote(pab))
     + `</div>${BUY_SAID}`
     // A skeleton row for each row it will show first, a lot's shape in
     // bones (its picture, its name, how many), breathing in the room kept,
