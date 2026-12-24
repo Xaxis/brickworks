@@ -308,9 +308,11 @@ def test_a_term_sent_to_the_watchdog_reaches_the_probe_and_ends_both(tmp_path):
     pids = tmp_path / "pids"
     proc = subprocess.Popen([sys.executable, "-I", str(WATCH), "--", "bash", "-c",
                              f"sleep 300 & echo $! > {pids}; wait"], stdout=subprocess.PIPE, stdin=subprocess.DEVNULL)
-    for _ in range(100):
-        if pids.exists() and pids.read_text().strip():
-            break
+    # Signal only once the probe has its child: sent while bash was between forking the sleep and writing
+    # its pid, the group's TERM missed the sleep, which ran on (rel-m532's gate at load 101 waited 5 s here).
+    end = time.monotonic() + 120
+    while not (pids.exists() and pids.read_text().strip()):
+        assert time.monotonic() < end, "the probe never started its child"
         time.sleep(0.05)
     proc.send_signal(signal.SIGTERM)
     assert proc.wait(15) == -signal.SIGTERM
