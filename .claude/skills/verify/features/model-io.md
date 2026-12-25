@@ -637,7 +637,15 @@ Whether what you built is still there tomorrow, and still means the same thing.
   pass, which trapped the work and lost it on the next open
   (bench/results/kt4review-2026-11-07). Probes: `paint_string` (a person
   paints 42079-1's rope, saves, opens another file, comes back to it
-  yellow), `keep_text` and `kt3r` (each save a patch keeping every line
+  yellow), `truewarn` (the bar's "won't be kept", ModelStore.lines_left_out,
+  said only of what Save writes under the model's name and once an edit's
+  copies have followed: Main._edit_coming, ModelStore.edit_unfinished; the
+  tab's dot writes the model titled Untitled as a part goes down, before
+  its copy follows, and said "1 comment" of a Save that kept all 62 lines,
+  uxplan15 F3. Its count is the file's lines, parts aside, STEP lines among
+  them, that what Save writes has not got: `shots/truewarn/*.mpd` beside
+  their fixtures through bench/results/uxplan15-2026-12-25/tripdiff.py),
+  `keep_text` and `kt3r` (each save a patch keeping every line
   the edit did not touch, or live's write), `mirrorsave` (a sub-model's
   own lines stay the file's whatever copy comes first: each copy's frame is
   read from where each part's line puts it (ModelStore._as_placed's

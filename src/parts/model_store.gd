@@ -5584,10 +5584,21 @@ var _left_out_said: Dictionary = {}
 ## A snapshot store's [method _say_left_out]: what the live store says once
 ## the text is made ([method _took_from]).
 var _left_out_later: Dictionary = {}
+## Whether a change made is still to be finished: its other copies follow it
+## at the frame's end (Main._edited_soon). Unset, none is.
+var edit_unfinished: Callable = func() -> bool: return false
 
 
+## Said of the model as an edit leaves it: a write made before the edit's
+## copies follow (the tab's dot, asked as the part was drawn) has a part in
+## one copy of a sub-model and not the other, which no patch says. The bar
+## said "1 of its file's lines won't be kept" of a Save that kept all 62
+## (uxplan15 F3). Nothing is marked said then: the next write, the
+## autosave's a second on, judges the model whole.
 func _say_left_out(source: SourceFile, drops: Dictionary) -> void:
 	if drops.is_empty() or _left_out_said.has(source.first_id()):
+		return
+	if not _is_snapshot and edit_unfinished.call():
 		return
 	_left_out_said[source.first_id()] = true
 	if _is_snapshot:
@@ -6588,12 +6599,18 @@ func _text_into(made: Array, title: String, with_steps: bool, worked: Dictionary
 	# Someone else's file: written back as it was, with what changed.
 	var asked: Dictionary = {} if _writing_whole or not write_over_files \
 		else _source_asked(title, kept_apart)
+	# What a write of someone else's file leaves out is said of what Save
+	# writes, under the model's own name: the tab's dot compares the parts of
+	# one called Untitled (_held_by_a_save), and the file's first line, its
+	# name, was said as a comment not kept.
+	var judged: bool = title == self.title
 	if not write_over_files and not _writing_whole and _live_source() != null:
 		last_whole = "every save written whole (write_over_files)"
 	if not asked.is_empty():
 		asked["drops_said"] = _left_out_said.has((asked["source"] as SourceFile).first_id())
 		var kept: Variant = _source_written(asked)
-		_say_left_out(asked["source"], asked.get("drops", {}))
+		if judged:
+			_say_left_out(asked["source"], asked.get("drops", {}))
 		last_whole = str(asked.get("whole", ""))
 		if kept != null:
 			made.append(kept)
@@ -6866,7 +6883,7 @@ func _text_into(made: Array, title: String, with_steps: bool, worked: Dictionary
 	var source: SourceFile = _live_source()
 	# Not the whole write a model put into it is grafted from: the file is
 	# patched, its lines kept (SourceFile.grafted).
-	if source != null and not _writing_whole and not _left_out_said.has(source.first_id()):
+	if judged and source != null and not _writing_whole and not _left_out_said.has(source.first_id()):
 		_say_left_out(source, source.left_out_of(text))
 	made.append(text)
 
