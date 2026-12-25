@@ -1711,6 +1711,7 @@ const bootWall = (function () {
 	let engineHeld = 0;
 	let stepsHeld = 0;
 	let resting = false;  // laying the step it is in before the engine starts
+	let upRate = 0;       // the steps before the last, laid once the app is up
 	function whole() {
 		if (still) return;
 		still = true;
@@ -1782,12 +1783,17 @@ const bootWall = (function () {
 		if (still || stopped || resting || video.readyState < 1 || video.seeking) return;
 		const frame = frameNow();
 		if (up) {
-			// The app up: the steps left laid as the page fades (gone at
-			// 660 ms), quick enough to be down in under half a second, at
-			// UP_RATE where only the last is left; then the turn as drawn.
-			const left = MARK.ends[STEPS - 1] - frame;
-			if (frame >= MARK.turn[0]) rate(1);
-			else if (left > 0) rate(Math.max(UP_RATE, Math.min(6, left / (MARK.fps * 0.4))));
+			// The app up: the steps before the last laid in a quarter of a
+			// second (six times as fast at most), the last at UP_RATE, as the
+			// page fades (gone at 660 ms); then the turn as drawn.
+			if (frame >= MARK.turn[0]) {
+				rate(1);
+			} else if (frame >= MARK.starts[STEPS - 1] - 1) {
+				rate(UP_RATE);
+			} else {
+				if (!upRate) upRate = Math.max(UP_RATE, Math.min(6, (MARK.starts[STEPS - 1] - frame) / (MARK.fps * 0.25)));
+				rate(upRate);
+			}
 			if (video.paused && !video.ended) play();
 			return;
 		}
