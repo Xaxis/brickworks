@@ -1752,9 +1752,10 @@ const bootWall = (function () {
 		const t = Math.max(0, Math.min(1, (frame - MARK.starts[k]) / (MARK.ends[k] - MARK.starts[k])));
 		return Math.round(from + (MARK.down[k] - from) * t);
 	}
-	// The count: the share alone with the picture, or a video with no frame
-	// yet (behind the engine's files on a far line it read 0 until the
-	// studio was up: loadbar, the owner's #425 on Starlink); while the page
+	// The count: the share alone with the picture, or a video waiting on its
+	// own bytes (behind the engine's files on a far line it read 0 until the
+	// studio was up: loadbar, the owner's #425 on Starlink; on 2 Mbps it held
+	// the count still while the engine's bytes came: loadcount); while the page
 	// has its thread, and through the engine's start (the mark at rest), no
 	// more than the frame shown either. Through the app's own steps, the
 	// share alone: the mark is on its way there through the stretches the
@@ -1762,7 +1763,7 @@ const bootWall = (function () {
 	// "Ready" as the mark lays its last ones. Never back.
 	function count() {
 		let n = partsAt(reached);
-		if (!still && !up && video.readyState >= 2 && (!held || !engineHeld)) n = Math.min(n, partsShown(frameNow()));
+		if (!still && !up && video.readyState >= 3 && (!held || !engineHeld)) n = Math.min(n, partsShown(frameNow()));
 		n = Math.max(shown, n);
 		// Only when it changes: a write each frame made the page lay out and
 		// paint every frame of the download.
