@@ -1398,6 +1398,12 @@ func _restored(text: String, result: Dictionary) -> int:
 		world.outside += 1
 		# Which saved model it is, if any: as the tab kept it.
 		_bind_restored(text)
+		# Called by its file's name when it was kept (journal_said), the name its
+		# work says on a line of the app's (_meta_families): still the file's.
+		var source: SourceFile = _live_source()
+		var journal: Dictionary = _left.get("journal", {})
+		if source != null and title != UNTITLED and str(journal.get("file_name", "")) == title:
+			source.file_name = title
 	var back: int = int(result["placed"]) + (awaited.size() if opened else 0)
 	if back > 0:
 		return back
@@ -1652,6 +1658,31 @@ func called_as_bound(name: String) -> void:
 ## What the file the last open read calls its model on its first line, "" for
 ## none ([method heading_for]).
 var file_heading: String = ""
+
+
+## Whether the model goes by the name of the file it was opened from
+## (SourceFile.file_name), not renamed since: kept by that name or by none,
+## never numbered (KeepByName.keepable).
+func named_by_file() -> bool:
+	var source: SourceFile = _live_source()
+	return source != null and not source.file_name.is_empty() and title == source.file_name
+
+
+## The title a file given back to the person is written with, [param name]
+## the model's (File › Export): while the model goes by its file's name, the
+## title the file says itself, its own line of the app's if it has one naming
+## another, else its title line as written, so the export says no name of the
+## app's: its file's name says it. Else [param name], said on a line of the
+## app's (TITLE_META) where the title line says another. Two OMR files headed
+## "0 main" came back as main.mpd and main 2.mpd, the second with "0
+## !BRICKWORKS TITLE main 2" in it (APP_UX15 F1).
+func title_given(name: String) -> String:
+	var source: SourceFile = _live_source()
+	if source == null or source.file_name.is_empty() or name != source.file_name:
+		return name
+	var metas: MetaIndex = _metas_now()
+	var said: String = title_meta_from(metas) if metas != null else ""
+	return said if not said.is_empty() and said != name else source.said_title
 
 
 ## The model as it stands written by the person's Save to [param path], the
@@ -4457,6 +4488,7 @@ func _open_into(out: Array, text: String, name: String, parsed: LdrModel,
 		title = called.strip_edges()
 		if source != null:
 			source.own_title = title
+			source.file_name = title
 	# Bound again by whoever opened a person's file, once it is open; its first
 	# line kept to head a write of it (heading_for).
 	file_opened = ""
@@ -4777,9 +4809,9 @@ func register_later(least_us: int = FramePace.LEAST_US) -> void:
 ## open then. Taken here, after a caller's fetch or read on a worker, it was
 ## a ticket on whatever was open by then, and the open went down over a model
 ## a session had opened and changed meanwhile (editrev4 F2).
-## [param called]: the model's name as the person's file on the desktop is
-## named ([method ModelBar.file_title]), whatever its first line says; "" for
-## the file's own ([method _title_of]). [param persons]: the work of a tab
+## [param called]: the model's name as the person's file is named ([method
+## ModelBar.file_title]), whatever its first line says; "" for the file's own
+## ([method _title_of]). [param persons]: the work of a tab
 ## bound to a file of the person's, which a start brings back: kept as that
 ## file is, whoever wrote it ([method _open_into]).
 func open_text_fetched(by: Builder.Intent, text: String, name: String = "model",
@@ -8303,6 +8335,11 @@ const LEGACY_JOURNAL := "0 !BRICKWORKS JOURNAL "
 ## "unread"}.
 func journal_said(title_now: String) -> Dictionary:
 	var said: Dictionary = {"title": title_now, "doc": doc_id}
+	# Called by its file's name ([method named_by_file]): so again when it comes
+	# back ([method _restored]), its file given back saying no name of the app's.
+	var source: SourceFile = _live_source()
+	if source != null and not source.file_name.is_empty() and title_now == source.file_name:
+		said["file_name"] = title_now
 	if binding != null and binding.path.begins_with(SAVE_DIR):
 		said["file"] = binding.path.trim_prefix(SAVE_DIR)
 		# And the name the model has as that file, which a restore gives back:

@@ -94,6 +94,10 @@ var own_title: String = ""
 ## so a save under it says no more (cfcheck: a reopened whole write gained
 ## "0 !BRICKWORKS TITLE model" on its next save).
 var said_title: String = ""
+## The name of the person's file the open called the model by (ModelBar
+## .file_title: "10283-1" of 10283-1.mpd), "" when it was called otherwise:
+## a file given back under it says no name of the app's (ModelStore.title_given).
+var file_name: String = ""
 
 
 ## [param placements] are what the model opened as: every part put down or

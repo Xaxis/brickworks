@@ -167,8 +167,9 @@ static func keepable(store: ModelStore) -> bool:
 	# Somebody else's model (a library set, a link's model) carries its credit:
 	# only what the person made, or brought, is theirs to keep. A name the
 	# person typed is kept as typed, never turned into "Castle 2" under their
-	# hands: where a saved model has it, their own Save asks.
-	if store.named_unsaved and ModelStore.free_name(store.title) != store.title:
+	# hands: where a saved model has it, their own Save asks. So is a file's
+	# name: 10283-1.mpd opened again was no "10283-1 2" (APP_UX15 F1).
+	if (store.named_unsaved or store.named_by_file()) and ModelStore.free_name(store.title) != store.title:
 		return false
 	return own >= PARTS and store.credit.is_empty()
 

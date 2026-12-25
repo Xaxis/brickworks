@@ -116,7 +116,9 @@ Whether what you built is still there tomorrow, and still means the same thing.
   calls `KeepAsk.look`; never under a drag, a placement or a question:
   `Main.keep_wanted`). KeepByName keeps a model with no file of its own and
   8 parts whatever its name (a tool's result or a dropped model by its own
-  name, `free_name` on a clash; never one with somebody's credit), and the
+  name, `free_name` on a clash, but never a file's name: one called by its
+  file's name that a saved model has is not kept, `ModelStore.named_by_file`;
+  never one with somebody's credit), and the
   guided house in the file the guide's own Save wrote (pref `first_house`,
   `KeepByName.is_guide_file`), kept again at each pause from then on
   (keepA, uxaudit15 #2 and #3). Written elsewhere than its file under a name
@@ -2367,7 +2369,18 @@ Whether what you built is still there tomorrow, and still means the same thing.
   (`ModelStore._metas_asked`: its Save and its tab's autosave and journal, so
   an unedited one is the file byte for byte), and is said on a TITLE line in
   the app's own copy (`save_as` into `user://models/`, `kept_apart`) and by a
-  model bound to no file (keepA). A bound tab brought back takes its tab's name
+  model bound to no file (keepA), never in a file given back. On the web
+  too every file picked, dropped or handed is called as its file is
+  (`_open_file_text`'s `called`, `SourceFile.file_name`; filename, APP_UX15
+  F1: two OMR files headed "0 main" were "main" and "main 2"), and Export
+  writes a model that still goes by its file's name with the title the file
+  says itself (`ModelStore.title_given`): 10283-1.mpd comes back
+  10283-1.mpd, byte for byte, and so after a reload (`journal_said`'s
+  `file_name`, read back in `_restored`). Two tabs of one name are told apart
+  in the tab's label alone (`Main._title_of`). **Check:** `tools/probe.sh
+  filename_probe` (headless, about ten minutes under load; `--filename-files=`
+  the round's seven files, `--filename-out=` the exports for tripdiff.py; on
+  da08366c6 20 checks fail: "main", "main 2", the TITLE line). A bound tab brought back takes its tab's name
   as that name (`ModelStore.called_as_bound`). A file of the person's is kept
   as its file (SourceFile) whoever wrote it: given or picked on the desktop
   (`_open_into`'s `called`), and its tab's work a start brings back bound
