@@ -434,11 +434,23 @@ func _error_checks() -> void:
 		return
 	_api.replies = [_reply([_text("Here it is again: the door can go in the second course.")])]
 	var asked: int = _api.asked
+	var said: int = _bubbles().size()
 	await _click(again)
 	await _until(func() -> bool: return not bool(_chat.call("working")), 3600)
 	await _frames(20)
-	_check("Try again asks the same again (%d requests, %s)" % [_api.asked - asked, _ended.back()],
-		_api.asked > asked and bool(_ended.back()[0]))
+	var bubbles: PackedStringArray = _bubbles()
+	_check("Try again asks the same again: \"%s\" said once more, %d requests" % [
+		bubbles[bubbles.size() - 1] if not bubbles.is_empty() else "", _api.asked - asked],
+		_api.asked > asked and bubbles.size() == said + 1 and bubbles[bubbles.size() - 1] == "add a door")
+
+
+## The person's words, oldest first.
+func _bubbles() -> PackedStringArray:
+	var out := PackedStringArray()
+	for row: Node in (_chat.get("_log") as Node).get_children():
+		if row.get_child_count() > 0 and row.get_child(0).has_meta(&"chat_you"):
+			out.append((row.get_child(0).get_meta(&"chat_you") as Label).text)
+	return out
 
 
 func _words_shown(holder: Control) -> String:
