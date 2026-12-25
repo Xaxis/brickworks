@@ -1795,17 +1795,17 @@ const bootWall = (function () {
 		const frame = frameAt(video.currentTime);
 		const resting = restingBefore(frame);
 		if (up) {
-			// The app up: the steps left laid as the page fades, then the
-			// turn. Further behind than the last two (a quick start the video
-			// could not keep up with), the last step at once from where the
-			// rest of it stands.
+			// The app up: the steps left laid as the page fades (it is gone
+			// at 660 ms), then the turn. Further behind than the last three
+			// (a quick start the video could not keep up with), the last
+			// step from where the rest of it stands at once.
 			const k = resting >= 0 ? resting : stepOf(frame);
-			if (k < STEPS - 2) {
+			if (k < STEPS - 3) {
 				into(STEPS - 1);
 				video.playbackRate = UP_RATE;
 			} else if (resting >= 0 && resting < STEPS) {
 				into(resting);
-				video.playbackRate = resting < STEPS - 1 ? 2 : UP_RATE;
+				video.playbackRate = resting < STEPS - 1 ? 3 : UP_RATE;
 			} else if (k >= STEPS && video.playbackRate !== 1) {
 				video.playbackRate = 1;
 			}
