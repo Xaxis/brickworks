@@ -27,6 +27,13 @@
 ##   line alone changes, to 4; and the nest's cab painted blue: its line alone;
 ## - duplicate: the nest's first seat duplicated into the cab: the new line
 ##   places it in 14, and the seat's 16 stays 16;
+## - drag, dupinto (colour16review F1): colour16_drag.mpd's red wing, at the
+##   top, dragged in the model tree into the blue car of two (one red, one
+##   blue), and duplicated into it while editing inside it. Its copy in the
+##   red car follows; the car's section places the wing once, so the line
+##   the blue car's wing reads its 16 through is its twin's. Save's text and
+##   the file written whole, opened again: every part in its colour (the
+##   red wing's 16 came back blue);
 ## - kept: the autosave on, as in a person's app (a probe's store keeps
 ##   nothing, Main._build_ui). expert_order.mpd, colour16_edge.mpd (16 and 24
 ##   in a sub-model placed twice, and in one nested in it) and expert_meta.mpd
@@ -45,7 +52,8 @@ const ORDER := "res://src/dev/fixtures/expert_order.mpd"
 const META := "res://src/dev/fixtures/colour16_meta.mpd"
 const NEST := "res://src/dev/fixtures/colour16_nest.mpd"
 const EDGE := "res://src/dev/fixtures/colour16_edge.mpd"
-const CASES: Array = ["unique", "whole", "nest_unique", "paint", "duplicate", "kept"]
+const DRAG := "res://src/dev/fixtures/colour16_drag.mpd"
+const CASES: Array = ["unique", "whole", "nest_unique", "paint", "duplicate", "drag", "dupinto", "kept"]
 
 var _failures: int = 0
 var _main: Node
@@ -97,6 +105,8 @@ func _run() -> void:
 			"nest_unique": await _case_nest_unique()
 			"paint": await _case_paint()
 			"duplicate": await _case_duplicate()
+			"drag": await _case_drag()
+			"dupinto": await _case_dupinto()
 			"kept": await _case_kept()
 	print("")
 	print("colour16 probe: %s" % ("all checks passed" if _failures == 0
@@ -234,6 +244,68 @@ func _case_duplicate() -> void:
 	_check("the cab places three seats, each in 14: %s" % str(placing), placing.size() == 3
 		and placing.all(func(line: String) -> bool: return _colour_of(line) == "14"))
 	await _reopened(written)
+
+
+## The red wing dragged in the model tree into the blue car (as Outliner's
+## drop moves it: Assemblies.move_into, then the edit heard).
+func _case_drag() -> void:
+	print("\ndrag: colour16_drag.mpd's red wing dragged into the blue car")
+	var text: String = FileAccess.get_file_as_string(DRAG)
+	await _open(text, "drag")
+	var cars: Array = _copies_of("car")
+	var wings: Array = _copies_of("wing")
+	if not _check("two cars and a wing: %s %s" % [str(cars), str(wings)], cars.size() == 2 and wings.size() == 1):
+		return
+	var moved: String = _shell.assemblies.move_into(wings[0], cars[1])
+	_shell.verbs.edited.call()
+	await _frames(30)
+	_check("the wing moved into %s (%s): wings %s" % [cars[1], moved, str(_copies_of("wing"))],
+		not moved.is_empty() and _copies_of("wing").size() == 2)
+	await _both_reopened("drag", text)
+
+
+## The red wing duplicated into the blue car while editing inside it.
+func _case_dupinto() -> void:
+	print("\ndupinto: colour16_drag.mpd's red wing duplicated into the blue car")
+	var text: String = FileAccess.get_file_as_string(DRAG)
+	await _open(text, "dupinto")
+	var cars: Array = _copies_of("car")
+	var wings: Array = _copies_of("wing")
+	if not _check("two cars and a wing: %s %s" % [str(cars), str(wings)], cars.size() == 2 and wings.size() == 1):
+		return
+	_shell.assemblies.leave_to(cars[1])
+	_builder.clear_selection()
+	for brick_id: int in _shell.assemblies.ids_under(wings[0]):
+		_builder.selection[brick_id] = true
+	_builder.selection_changed.emit(_builder.selection.size())
+	(_main.get("_verbs") as EditVerbs).duplicate_selection(false)
+	var put: int = await _put_down()
+	_shell.assemblies.leave_to("")
+	_main.call("_on_model_edited")
+	await _frames(30)
+	_check("the wing duplicated into %s (#%d): wings %s" % [cars[1], put, str(_copies_of("wing"))],
+		put != 0 and _copies_of("wing").size() == 3)
+	await _both_reopened("dupinto", text)
+
+
+## What Save writes and the model written whole, each opened again: every
+## part in the colour and place it had. The colour words against the file
+## [param text] said, not judged: a part whose copies read their 16 in two
+## colours is written in its own.
+func _both_reopened(name: String, text: String) -> void:
+	var before: Array = _every_part()
+	var saved: String = _store.saved_text()
+	var how: String = str(_store.get("last_whole"))
+	ModelStore.write_over_files = false
+	var whole: String = _store.saved_text()
+	ModelStore.write_over_files = true
+	_keep(name + "_saved.mpd", saved)
+	_keep(name + "_whole.mpd", whole)
+	print("    Save writes it %s; colour words against the file: Save%s, whole%s" % [
+		"as a patch" if how.is_empty() else "whole (%s)" % how,
+		_changes_said(text, saved), _changes_said(text, whole)])
+	await _reopened(saved, before)
+	await _reopened(whole, before)
 
 
 func _case_kept() -> void:

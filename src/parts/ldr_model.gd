@@ -1845,38 +1845,69 @@ static func write_tree(
 	# One the file has no line for (put down, pasted) says the colour its
 	# definition's first copy shows them in, where that one's line is the
 	# file's, as the copy it is shows them: in 16, a seat duplicated beside
-	# two of yellow made every seat's parts of 16 yellow ones. Again while one
-	# changes: that first may be inside it.
+	# two of yellow made every seat's parts of 16 yellow ones.
+	# Only the lines of a section's own copy are written ([method _tree_of]'s
+	# masters): a copy in another copy of that section is placed by its
+	# twin's line there (Assemblies.file_frames' "copies"), and reads its 16
+	# as that line and its own section give it ("reads"). Worked out from its
+	# own line, a red wing dragged into the blue one of two cars was written
+	# in 16 and came back blue (colour16review F1). With no twin found, none
+	# of its definition's parts is written in 16. Again while one changes: a
+	# first, or a twin, may come later in the order.
 	var codes: Dictionary = carried.get("codes", {})
 	var said_by: Dictionary = {}            ## path -> the colour its line says
-	var shows: Dictionary = {"": 0}         ## the section -> the colour 16 shows in it
+	var shows: Dictionary = {"": 0}         ## path -> the colour its line's file chain gives its 16
+	var reads: Dictionary = {"": 0}         ## path -> the colour the file written gives its 16, -1 unknown
 	var lined: Dictionary = {}              ## each copy placed by the file's word
-	for _again: int in 3:
+	var twins: Dictionary = {}              ## path -> the copy whose written line places it
+	for path: String in tree["ordered"]:
+		var section: String = _home_in(path.substr(0, maxi(path.rfind("/"), 0)), unit_steps)
+		var own: String = "" if section.is_empty() \
+			else str(masters.get(str((instances[section] as Dictionary)["def"]), section))
+		if own == section:
+			twins[path] = path
+			continue
+		var laid: Dictionary = (instances[section] as Dictionary).get("copies", {})
+		var within: String = _within_of(path, section)
+		for inner: Variant in laid:
+			if str(laid[inner]) == within:
+				twins[path] = own + "/" + str(inner)
+				break
+	for _again: int in 8:
 		var moved: bool = false
 		for path: String in tree["ordered"]:
 			var section: String = _home_in(path.substr(0, maxi(path.rfind("/"), 0)), unit_steps)
 			var round_it: int = int(shows.get(section, -1))
+			var round_read: int = int(reads.get(section, -1))
 			var colour: int = int((instances[path] as Dictionary).get("colour", -1))
 			var said: int = colour if colour >= 0 and colour != int((instances.get(section, {})
 				as Dictionary).get("colour", -1)) else MAIN_COLOUR
 			var theirs: int = int(codes.get(int(copy_lines.get(path, -1)), UNREADABLE_COLOUR))
 			var first: String = str(masters.get(str((instances[path] as Dictionary)["def"]), path))
+			var now: int = -1
 			if theirs != UNREADABLE_COLOUR and (colour < 0
-					or (round_it if theirs == MAIN_COLOUR else theirs) == colour):
+					or (round_read if theirs == MAIN_COLOUR else theirs) == colour):
 				said = theirs
 				lined[path] = true
-			elif theirs == UNREADABLE_COLOUR and colour < 0 and lined.has(first) and round_it >= 0:
-				said = MAIN_COLOUR if int(shows[first]) == round_it else int(shows[first])
+			elif theirs == UNREADABLE_COLOUR and colour < 0 and lined.has(first) and round_read >= 0 \
+					and int(shows.get(first, -1)) >= 0:
+				now = int(shows[first])
+				said = MAIN_COLOUR if now == round_read else now
 			said_by[path] = said
-			var now: int = round_it if said == MAIN_COLOUR else said
-			moved = moved or int(shows.get(path, -2)) != now
+			if now < 0:
+				now = round_it if said == MAIN_COLOUR else said
+			var word: int = int(said_by.get(str(twins.get(path, "")), UNREADABLE_COLOUR))
+			var read: int = -1 if word == UNREADABLE_COLOUR else round_read if word == MAIN_COLOUR else word
+			moved = moved or int(shows.get(path, -2)) != now or int(reads.get(path, -2)) != read
 			shows[path] = now
+			reads[path] = read
 		if not moved:
 			break
-	var handed: Dictionary = {}             ## def -> the colour 16 shows in every copy, -1 for none
+	var handed: Dictionary = {}             ## def -> the colour 16 reads as in every copy, -1 for none
 	for path: String in tree["ordered"]:
 		var def: String = str((instances[path] as Dictionary)["def"])
-		handed[def] = int(shows[path]) if int(handed.get(def, shows[path])) == int(shows[path]) else -1
+		var read: int = int(reads[path])
+		handed[def] = read if read >= 0 and int(handed.get(def, read)) == read else -1
 	var refs := func(parent: String, inverse: Transform3D) -> Array[String]:
 		var out: Array[String] = []
 		for child: String in children.get(parent, []):
