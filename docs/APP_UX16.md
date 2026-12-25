@@ -167,7 +167,8 @@ quick build was open (the last ended 20 December).
 | put a part down | 71 | 88 | milestone `first_part`, `part placed`, `studio.guest_part` |
 | saved | 41 | 41 | a save, `first_save`, `studio.guest_kept`, `studio.kept_by_name` (the studio's own keep at 8 parts) |
 | shared | 6 | 6 | a share press or act (funnel-2026-12-10's list) |
-| signed in | 15 | 18 | `account.signed_in`, `account.signed_up`, `orangecheck.signin` |
+| signed in | 11 | 15 | `account.signed_in`, `account.signed_up`, `orangecheck.signin` |
+| with an account | 15 | 18 | the visit carried a signed-in account (`insights_visits.account`) |
 
 ### The guide, 14 days (`q4_followups.sql` guide_path_14d)
 
