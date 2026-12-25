@@ -15,6 +15,17 @@
   kept in the file and listed, not shown), and how a browser saves: to the
   account, and Export gives the file back (docs-site/exports.md).
 
+  Under the answer, the two things an LDraw person checks first (APP_UX15
+  F5, ldrawdoor): the round trip, as uxplan15 measured it on seven real
+  files (bench/results/uxplan15-2026-12-25/trips.txt: 59,847 lines, each
+  unedited file byte for byte once unit filename stopped a second "main"
+  gaining a title line; an edit changed only its own lines); and which
+  library the parts are, as vendor/ldraw holds it: the newest release notes
+  (models/Note2611CA.txt, what tools/update_parts.py reads) and the Parts
+  Tracker zip update_parts last applied (of 2026-10-23). Help › About says
+  the same (src/ui/credits.gd LDRAW_UPDATE), and tests/test_update_parts.py
+  fails when an update is installed until both say the new one.
+
   The picture is of a real file opening: the house's castle (models/castle.ldr,
   an MPD of ten sub-models, as tools/site/open_files/castle.mpd), dropped on
   this page in the studio of a local export, light theme, taken by
@@ -112,6 +123,10 @@
 				<p class="eyebrow">LDraw files</p>
 				<h1 id="open-h">Open an LDraw <code>.ldr</code> or <code>.mpd</code> file in your browser</h1>
 				<p class="lede">More than a viewer: drop your LDraw model here and it opens in the Brickworks studio, every part of the LDraw library at its true size. Turn it, change it, check that it stands, print its booklet, and save it as LDraw. Nothing to install, and no account to open it.</p>
+				<ul class="ticks">
+					<li><b>Round trip.</b> Opened and exported unchanged, a file comes back byte for byte; change a part and only its line changes. Measured on seven real files, 59,847 lines.</li>
+					<li><b>Parts.</b> The official LDraw library to Parts Update 2026-11, and the Parts Tracker’s unofficial parts as of 23 October 2026.</li>
+				</ul>
 				<div class="state empty open-drop" id="open" data-open-file>
 					<span class="state-pic" aria-hidden="true"><svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#file"></use></svg></span>
 					<p><b>Drop your <code>.ldr</code> or <code>.mpd</code> file here</b></p>

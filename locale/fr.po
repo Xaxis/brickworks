@@ -5402,6 +5402,9 @@ msgstr "Le moteur sur lequel tourne Brickworks, les bibliothèques qui le compos
 msgid "Every part's shape"
 msgstr "La forme de chaque pièce"
 
+msgid "Official parts to LDraw's update %s, and unofficial parts from the Parts Tracker of %s"
+msgstr "Pièces officielles jusqu'à la mise à jour LDraw %s, et pièces non officielles du Parts Tracker au %s"
+
 msgid "© the LDraw community, licensed under CC BY 2.0 and CC BY 4.0"
 msgstr "© la communauté LDraw, sous licence CC BY 2.0 et CC BY 4.0"
 

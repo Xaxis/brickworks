@@ -11716,7 +11716,8 @@
         "src/dev/booklet_html_probe.gd",
         "tests/test_post_kit.py",
         "tests/test_prompts.py",
-        "tests/test_release.py"
+        "tests/test_release.py",
+        "tests/test_update_parts.py"
       ]
     },
     {
@@ -14193,9 +14194,11 @@
       "id": "ui:open an LDraw file page",
       "kind": "ui",
       "entry": "web/open-ldraw.html",
-      "reach": "https://brickworks.diy/open-ldraw   (open an LDraw .ldr or .mpd in the browser, more than a viewer: the drop zone on the first screen, sub-models, steps, renumbered parts; a part the library lacks listed; Save to the account and Export back; linked from /compare and the docs)",
+      "reach": "https://brickworks.diy/open-ldraw   (open an LDraw .ldr or .mpd in the browser, more than a viewer: the round trip (byte for byte, seven files, 59,847 lines) and the library's update (as About names it) above the drop zone on the first screen, sub-models, steps, renumbered parts; a part the library lacks listed; Save to the account and Export back; linked from /compare and the docs)",
       "area": "web",
-      "tests": []
+      "tests": [
+        "tests/test_update_parts.py"
+      ]
     },
     {
       "id": "ui:open an ldd model",
