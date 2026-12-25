@@ -140,7 +140,7 @@ func _run() -> void:
 	ThemeChoice.choose("dark")
 
 	# Signed out: what the column holds before anyone is let in.
-	_open_assistant()
+	await _open_assistant()
 	await _frames(40)
 	await _both("01_signed_out")
 
@@ -150,7 +150,7 @@ func _run() -> void:
 	if _chat == null:
 		await _finish()
 		return
-	_open_assistant()
+	await _open_assistant()
 	await _frames(20)
 
 	# No key: the two ways in.
@@ -276,14 +276,14 @@ func _run() -> void:
 	# Closed and opened again.
 	_main.call("set_assistant", false)
 	await _frames(30)
-	_open_assistant()
+	await _open_assistant()
 	await _frames(40)
 	await _both("13_reopened")
 
 	# Simple.
 	if bool(_main.call("use_controls", &"simple")):
 		await _frames(60)
-		_open_assistant()
+		await _open_assistant()
 		await _frames(40)
 		await _both("14_simple")
 		_main.call("use_controls", &"full")
@@ -323,6 +323,10 @@ func _key_checks(brief: TextEdit) -> void:
 	await _key(KEY_ENTER, true)
 	_check("Shift+Enter breaks the line (%d lines to %d) and sends nothing" % [lines, brief.get_line_count()],
 		brief.get_line_count() == lines + 1 and not bool(_chat.call("working")))
+	_check("typed in, the field round the box is the one ring (%s; FocusGuard draws none: %s)" % [
+		(_chat.get("_field") as Control).theme_type_variation, FocusGuard.draws_own_ring(brief)],
+		(_chat.get("_field") as Control).theme_type_variation == &"ComposerFocus"
+			and FocusGuard.draws_own_ring(brief))
 	await _key(KEY_ESCAPE, false)
 	_check("Escape leaves the box (focus: %s)" % root.gui_get_focus_owner(), not brief.has_focus())
 	var field: Control = _chat.get("_field")
@@ -511,6 +515,12 @@ func _open_assistant() -> void:
 	var dock: Variant = _main.get("_chat_dock")
 	if dock != null:
 		dock.call("set_open", true)
+	# Until its column has slid in, whole inside the window: on a loaded box
+	# the slide outlasted a count of frames, and every click after missed it.
+	var panel: Control = _main.get("_chat_made")
+	if panel != null:
+		await _until(func() -> bool: return panel.is_visible_in_tree() \
+			and root.get_visible_rect().grow(1.0).encloses(panel.get_global_rect()), 1200)
 
 
 func _until(done: Callable, frames: int) -> void:

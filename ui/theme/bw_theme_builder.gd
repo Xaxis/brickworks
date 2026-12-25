@@ -603,13 +603,17 @@ func _chat() -> void:
 	theme.set_stylebox("panel", "ChatChip", _box("ChatChip", _c("panel_hi"), pill, 10, 0, _c("line"), 1))
 	theme.set_stylebox("panel", "Composer", _box("Composer", _c("field"), r3, 8, 6, _c("line"), 1))
 	theme.set_stylebox("panel", "ComposerFocus", _box("ComposerFocus", _c("field"), r3, 8, 6, _c("focus"), 1))
-	for state: String in ["normal", "focus", "read_only"]:
+	for state: String in ["normal", "read_only"]:
 		var bare: StyleBoxEmpty = _empty("ComposerText_" + state)
 		bare.content_margin_left = 4
 		bare.content_margin_right = 4
 		bare.content_margin_top = 4
 		bare.content_margin_bottom = 4
 		theme.set_stylebox(state, "ComposerText", bare)
+	# Its focus is the field round it (ComposerFocus): a box that draws
+	# nothing, but not an empty one, which FocusGuard takes for a control with
+	# no ring of its own and rings again inside the field (the web walk).
+	theme.set_stylebox("focus", "ComposerText", _box("ComposerText_focus", Color.TRANSPARENT, 0, 4, 4))
 	theme.set_color("font_color", "ComposerText", _c("ink"))
 	theme.set_color("font_placeholder_color", "ComposerText", _c("ink_faint"))
 	theme.set_color("font_readonly_color", "ComposerText", _c("ink_faint"))
