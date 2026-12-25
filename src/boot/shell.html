@@ -1758,10 +1758,11 @@ const bootWall = (function () {
 	// has its thread, and through the engine's start (the mark at rest), no
 	// more than the frame shown either. Through the app's own steps, the
 	// share alone: the mark is on its way there through the stretches the
-	// count cannot be written in. Never back.
+	// count cannot be written in. The app up, every part, said with
+	// "Ready" as the mark lays its last ones. Never back.
 	function count() {
 		let n = partsAt(reached);
-		if (!still && video.readyState >= 2 && (!held || up || !engineHeld)) n = Math.min(n, partsShown(frameNow()));
+		if (!still && !up && video.readyState >= 2 && (!held || !engineHeld)) n = Math.min(n, partsShown(frameNow()));
 		n = Math.max(shown, n);
 		// Only when it changes: a write each frame made the page lay out and
 		// paint every frame of the download.
@@ -1858,8 +1859,8 @@ const bootWall = (function () {
 		steer();
 		count();
 		if (up && !finishing && !still && !stopped) {
-			// The last parts counted as they come down, while the page has
-			// frames to say so.
+			// The last parts laid and the turn begun, while the page has
+			// frames to steer it.
 			finishing = true;
 			(function next() {
 				if (stopped || still) return;
@@ -1904,11 +1905,8 @@ const bootWall = (function () {
 		});
 	}
 	// Once the page is gone, nothing behind the app goes on moving, and the
-	// video's decoder is let go (a phone's memory is the studio's). The app
-	// up, every part is down: the count says so, the page held by the
-	// studio's first frames had no moment to count the last ones as they came.
+	// video's decoder is let go (a phone's memory is the studio's).
 	function stop() {
-		if (up && shown < MARK.parts) label.textContent = String(shown = MARK.parts);
 		stopped = true;
 		video.pause();
 		video.removeAttribute("src");
