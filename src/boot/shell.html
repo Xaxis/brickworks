@@ -2415,7 +2415,7 @@ brickworksEngine.ready.then(function (chosen) {
 	window.brickworksBootMarked = function (stage) {
 		// The window made: what waited for it written once the app next
 		// gives this page a moment.
-		if (stage === "ui") setTimeout(function () { writePacks(); writeLater(); }, 0);
+		if (stage === "ui") setTimeout(writeLater, 0);
 		if (!running) return;
 		counted.said.push([Math.round(performance.now()), String(stage)]);
 		// Ready with the catalogue's pack still coming (a first visit): its
@@ -3981,13 +3981,14 @@ brickworksEngine.ready.then(function (chosen) {
 	// [asked] alone, now, for the running engine that asked for it
 	// (brickworksCodeNow), which may be inside its start.
 	// The app's start running its own steps ("ready" to "ui"), each a frame
-	// given to this page (Main._start_step): what nothing in it waits for
-	// (the late code, the rest of the parts, the light, the primitives) is
-	// written once the window is made, as it was when that start was one
-	// task. Written between its steps, on a return visit the rest of the
-	// parts came in before the parts bin was made and the start took seconds
-	// longer about half the time (loadcount's ABBA). The catalogue's pack,
-	// which the start waits for, is written at once.
+	// given to this page (Main._start_step): the rest of the parts, which
+	// nothing in it waits for (a part of it asked for meanwhile waits, as
+	// PartLibrary says), is written once the window is made, as it was when
+	// that start was one task. Written between its steps, on a return visit
+	// it came in before the parts bin was made and the start took seconds
+	// longer about half the time (loadcount's ABBA). Every pack is written
+	// as it comes: the app may wait for any of them (the late code, for a
+	// quiet start), and held, that wait never ended.
 	function startStepping() {
 		const marks = window.brickworksBoot || {};
 		return Boolean(marks.ready) && !marks.ui && !marks.stopped;
@@ -3996,7 +3997,6 @@ brickworksEngine.ready.then(function (chosen) {
 		if (!started && !asked) return;
 		for (const name of asked ? [asked] : Object.keys(packBytes)) {
 			if (!packBytes[name]) continue;
-			if (!asked && name !== "data" && startStepping()) continue;
 			const bytes = packBytes[name];
 			delete packBytes[name];
 			const state = packs[name];
