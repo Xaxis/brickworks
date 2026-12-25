@@ -3153,7 +3153,8 @@ func _held_by_a_save() -> bool:
 ## order its steps put their copies on, and one written without steps in
 ## another, so a nested model saved said at once it had changes not saved
 ## (unit_steps, keepbytes). Not the TITLE, which a save under another name
-## writes, nor WORKED_STEPS, a save's worked-out order, which
+## writes, nor FROM_FILE, which only the app's own copy carries, nor
+## WORKED_STEPS, a save's worked-out order, which
 ## [method has_unsaved_work] does not work out again, nor the copies' COPY
 ## and IN, which the parts' own lines are compared for.
 static func _app_lines(text: String, placed: bool = true) -> PackedStringArray:
@@ -3180,7 +3181,7 @@ static func _app_lines(text: String, placed: bool = true) -> PackedStringArray:
 			step += 1
 		elif keyword == "!BRICKWORKS" and fields.size() > 2:
 			var word: String = fields[2].to_upper()
-			if word in ["TITLE", "WORKED_STEPS", "COPY", "IN"]:
+			if word in ["TITLE", "FROM_FILE", "WORKED_STEPS", "COPY", "IN"]:
 				continue
 			if not placed:
 				lines.append(bare)
