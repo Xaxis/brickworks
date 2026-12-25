@@ -18596,6 +18596,36 @@ func _open_shared_in_tab(id: String, version: int) -> void:
 	_bar.opened.emit(int(result["placed"]))
 
 
+## A sub-model of someone else's file that nothing in the model places, its
+## row in the Model tab pressed (Outliner, FileModels: "spare parts.ldr (not
+## placed)"): opened alone in a tab of its own, as LDCad opens any model of a
+## file. That tab holds the whole file as the model shown writes it now,
+## read with the section as its model (LdrModel.reroot), so the file it
+## exports and saves is that file with only that section's lines changed,
+## every other byte as it was. It was in the file and nowhere in the app:
+## kept on a save, but no one could see or change it (APP_UX15 F6).
+func open_section_alone(key: String) -> void:
+	var store: ModelStore = _store
+	var source: SourceFile = store.opened_source() if store != null else null
+	if source == null or not source.sections.has(key) or not _shell.can("export_ldraw"):
+		return
+	var name: String = FileModels.file_name(source, key)
+	var by: Builder.Intent = Builder.carry()
+	var text: String = await store.text_for_file(store.title, tr("Opening %s…") % name,
+		store.model_now())
+	if text.is_empty():
+		_bar.say(tr("Could not open %s: the model changed meanwhile") % name)
+		return
+	if not await _bar.ask_to_replace("“%s”" % name, by):
+		return
+	var result: Dictionary = ModelBar.refused_open(await Builder.on_wait(by,
+		_bar.open_text_with_progress.bind(text, store.title, key)))
+	if not str(result["error"]).is_empty():
+		_bar.say(tr("Could not open %s: %s") % [name, result["error"]])
+		return
+	_bar.opened.emit(int(result["placed"]))
+
+
 ## What other tabs (or windows) did to the files this one shares with them,
 ## about once a second: a model another one saved that this one has open
 ## is offered as a reload; the parts bin's shelf another one changed is

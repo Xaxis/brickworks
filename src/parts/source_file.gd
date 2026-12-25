@@ -117,6 +117,10 @@ static func make(text: String, model: LdrModel, placements: Array,
 	source.unit_lines = model.unit_lines.duplicate()
 	source.authored = authored_steps
 	source._read_sections()
+	# A file opened with another of its sections as the model (LdrModel
+	# .reroot): that section's, which a part added goes into.
+	if model.main_key != source.main_key and source.sections.has(model.main_key):
+		source.main_key = model.main_key
 	for item: Variant in placements:
 		var placement: LdrModel.Placement = item
 		if placement.line < 0:

@@ -1253,6 +1253,23 @@ static func from_transform(at: Transform3D) -> PackedFloat64Array:
 	return out
 
 
+## The file read with its section [param key] (as [method section_key] keys
+## it) as the model, as LDCad opens any model of a file: what [method flatten]
+## lays is that section and what it places, and the file's first section a
+## sub-model of it that nothing places. The Model tab's section nothing
+## places, opened alone (Main.open_section_alone); SourceFile.make keeps the
+## same section as the model's, so an edit is written into that section's
+## lines and every other line of the file is written as it was. False, and
+## nothing changed, for a key that is no sub-model of the file.
+func reroot(key: String) -> bool:
+	var sub: SubModel = submodels.get(key)
+	if sub == null or not has_file_lines:
+		return false
+	main = sub
+	main_key = key
+	return true
+
+
 ## The name each sub-model's section was read with, by the definition its
 ## copies are of once laid ([method _assembly_names]), and the model's own
 ## by "" where the file has FILE sections: what a whole write writes each

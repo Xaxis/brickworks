@@ -43,6 +43,11 @@ const SUGGESTION := "#suggestion:"
 ## A kind of part's row under the assembly it is loose in (uxfixG): "#kind:"
 ## then a number of its own ([member _kinds] holds what it is).
 const KIND := "#kind:"
+## Someone else's file (FileModels, modeltree): a sub-model the model places
+## more than once, "#def:" then its definition, its copies' rows under it; and
+## a section of the file nothing places, "#unplaced:" then its key.
+const DEF := "#def:"
+const UNPLACED := "#unplaced:"
 ## A kind's picture beside its name, units: the parts browser's, small.
 const KIND_PICTURE := 22
 
@@ -56,6 +61,14 @@ var _kinds: Dictionary = {}
 var _kind_pictures: Dictionary = {}
 ## Said in the tree's place while the model has no parts.
 var _empty: Label
+## Over the tree, where the model's parts and its LDraw lines are not one
+## count (a hose drawn in segments is a line each): both, in one place.
+var _lines_note: Label
+## A "#def:" row's copies, by its metadata -> their paths.
+var _def_paths: Dictionary = {}
+## How many parts each assembly holds as a builder counts them, by path, the
+## model's own by "" ([method _pieces_by_path]), as the tree was last drawn.
+var _pieces: Dictionary = {}
 ## Sections (SectionsUi), once the shell has made them (Shell.sections):
 ## null until something asks for one, and the buttons say what they would do.
 var sections: Node = null
@@ -119,6 +132,14 @@ func _ready() -> void:
 	column.add_child(section_head)
 	_header = section_head.button
 	_count = section_head.count
+
+	_lines_note = Label.new()
+	_lines_note.name = "ModelLines"
+	_lines_note.theme_type_variation = &"PanelNote"
+	_lines_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_lines_note.mouse_filter = Control.MOUSE_FILTER_PASS
+	_lines_note.visible = false
+	column.add_child(_lines_note)
 
 	_tree = Tree.new()
 	_tree.accessibility_name = "Model tree"
@@ -474,9 +495,12 @@ func _refresh(now: bool) -> void:
 	if _strip != null:
 		_strip.visible = not empty
 	var loose: Dictionary = _loose_by_kind()
+	var counted: Dictionary = _pieces_by_path()
+	var file_rows: Array[FileModels.Row] = _file_rows(root)
 	var base: String = _state_of(root) + "|" + assemblies.entered \
 		+ "|" + str(shell.world.broken_out.size()) + "|" + str(shell.builder.selection.size()) \
-		+ "|" + str(loose.hash())
+		+ "|" + str(loose.hash()) + "|" + str(counted.hash()) \
+		+ "|" + _file_state(file_rows)
 	var state: String = base + "|" + _suggested_state()
 	if state == _shown and not now:
 		return
@@ -498,16 +522,23 @@ func _refresh(now: bool) -> void:
 		return
 	_shown = state
 	_shown_base = base
-	_count.text = Counted.of(root.total, "part")
+	_pieces = counted
+	var pieces: int = int(_pieces.get("", 0))
+	_count.text = Counted.of(pieces, "part")
+	_say_lines(pieces, root.total)
 	# Its rows go: the one under the pointer is found again once drawn
 	# (_fit_names), never kept as a freed row.
 	_hovered = null
 	_tree.clear()
 	_kinds.clear()
 	_kind_pictures.clear()
+	_def_paths.clear()
 	_loose = loose
 	var top: TreeItem = _tree.create_item()
-	_fill(top, root, folded)
+	if file_rows.is_empty():
+		_fill(top, root, folded)
+	else:
+		_fill_file(top, root, file_rows, folded)
 	_fill_suggested(top, folded)
 	_fit_counts()
 	_mark_selected()
@@ -605,9 +636,13 @@ func _fill_kinds(row: TreeItem, node: Assemblies.Item) -> void:
 		var kind: TreeItem = _tree.create_item(row)
 		kind.set_auto_translate_mode(0, Node.AUTO_TRANSLATE_MODE_DISABLED)
 		# How many in a column of its own, as a parts list says it: after the
-		# name in its cell, the name's ellipsis took the count with it.
-		kind.set_text(NAME, said)
+		# name in its cell, the name's ellipsis took the count with it. Its
+		# number first, as LDraw names it ("3001 Brick 2×4"): an LDraw builder
+		# reads a part by its number, and no row said one (APP_UX15 F6).
+		var number: String = part + " " if said != part else ""
+		kind.set_text(NAME, number + said)
 		# Fitted to its row by _fit_names, whole in its tooltip.
+		kind.set_meta(&"lead", number)
 		kind.set_meta(&"full", said)
 		_count_cell(kind, "×%d" % ids.size())
 		kind.set_metadata(0, meta)
@@ -724,19 +759,58 @@ func _fit_names() -> void:
 ## [param row]'s part name as much as its cell has room for after its
 ## picture and its buttons, by PartWords.cut: "Brick 1×1 Stud on 1 Side",
 ## not "Brick 1×1 ...".
+##
+## A kind's part number before its name ("3001 Brick 2×4") and what follows a
+## sub-model's name ("×2", "(not placed)", "(editing)") are kept whole; a file
+## name gives way in its middle, keeping its end, which is what tells a
+## file's sub-models apart ("5540 - Formula … sub04a.ldr").
 func _fit_name(row: TreeItem) -> void:
-	if not row.has_meta(&"full"):
+	var is_file: bool = row.has_meta(&"file")
+	if not row.has_meta(&"full") and not is_file:
 		return
-	var full: String = str(row.get_meta(&"full"))
+	var lead: String = str(row.get_meta(&"lead", ""))
+	var tail: String = str(row.get_meta(&"tail", ""))
+	var full: String = str(row.get_meta(&"file" if is_file else &"full"))
 	var room: float = _name_room(row)
 	var font: Font = _tree.get_theme_font(&"font")
 	var size: int = _tree.get_theme_font_size(&"font_size")
-	var text: String = full
+	var text: String = lead + full + tail
 	if room > 0.0 and font != null:
-		text = PartWords.cut(full, func(words: String) -> bool:
-			return font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x <= room)
+		var fits: Callable = func(words: String) -> bool:
+			return font.get_string_size(lead + words + tail, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x <= room
+		if is_file:
+			text = lead + cut_middle(full, fits) + tail
+		elif not lead.is_empty() and not bool(fits.call(full.get_slice(" ", 0))):
+			# A number too long to keep whole (a part the file carries, named
+			# after its file): the whole of it gives way in its middle.
+			text = cut_middle(lead + full, func(words: String) -> bool:
+				return font.get_string_size(words + tail, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x <= room) + tail
+		else:
+			text = lead + PartWords.cut(full, fits) + tail
 	if row.get_text(NAME) != text:
 		row.set_text(NAME, text)
+
+
+## [param name] as long as [param fits] takes, its middle giving way to "…",
+## its end kept a little longer than its start: a file's sub-models share
+## their start ("5540 - Formula I Racer - ") and differ at their end.
+static func cut_middle(name: String, fits: Callable) -> String:
+	if bool(fits.call(name)):
+		return name
+	var low: int = 0
+	var high: int = name.length() - 1
+	var best: String = "…"
+	while low <= high:
+		var keep: int = (low + high) / 2
+		var start: int = keep / 2
+		var tried: String = name.substr(0, start).strip_edges(false, true) + "…" \
+			+ name.substr(name.length() - (keep - start)).strip_edges(true, false)
+		if bool(fits.call(tried)):
+			best = tried
+			low = keep + 1
+		else:
+			high = keep - 1
+	return best
 
 
 ## How wide [param row]'s words may be in its name's cell: the column less
@@ -860,6 +934,13 @@ func _kind_picture_came(key: String) -> void:
 func _ids_of(meta: String) -> PackedInt64Array:
 	if meta.begins_with(KIND):
 		return (_kinds.get(meta, {}) as Dictionary).get("ids", PackedInt64Array())
+	if meta.begins_with(UNPLACED):
+		return PackedInt64Array()
+	if meta.begins_with(DEF):
+		var every := PackedInt64Array()
+		for path: String in _def_paths.get(meta, PackedStringArray()):
+			every.append_array(assemblies.ids_under(path))
+		return every
 	if meta.is_empty():
 		var out := PackedInt64Array()
 		for brick: BrickWorld.Brick in shell.world.bricks():
@@ -903,7 +984,7 @@ func _fill_suggested(top: TreeItem, folded: Dictionary) -> void:
 	head.set_tooltip_text(0, "How a builder would split it, in the order they are built. "
 		+ "Accept makes each a sub-assembly; drag one onto another to merge them")
 	head.set_custom_color(0, Color(0.55, 0.78, 1.0))
-	head.collapsed = folded.has(SUGGESTED)
+	head.collapsed = bool(folded.get(SUGGESTED, false))
 	for made: RefCounted in list:
 		var row: TreeItem = _tree.create_item(head)
 		row.set_text(0, "%d. %s" % [made.number, made.name])
@@ -924,9 +1005,10 @@ func _state_of(node: Assemblies.Item) -> String:
 	return ",".join(parts)
 
 
+## Each row's fold by its metadata, folded or not: a row of copies starts
+## folded ([method _fill_file]), and stays open once opened.
 func _collect_folded(item: TreeItem, into: Dictionary) -> void:
-	if item.collapsed:
-		into[str(item.get_metadata(0))] = true
+	into[str(item.get_metadata(0))] = item.collapsed
 	for child: TreeItem in item.get_children():
 		_collect_folded(child, into)
 
@@ -944,10 +1026,11 @@ func _fill(row: TreeItem, node: Assemblies.Item, folded: Dictionary) -> void:
 			words += "  " + atr("(editing)")
 	row.set_text(0, words)
 	row.set_metadata(0, node.path)
-	row.set_tooltip_text(0, ("The whole model: %d parts, %d loose" % [node.total, node.parts])
+	var parts: int = int(_pieces.get(node.path, node.total))
+	row.set_tooltip_text(0, ("The whole model: %d parts, %d loose" % [parts, node.parts])
 		if is_root else "%s: %d parts. Click to select it, double-click to edit inside it, "
-		% [Assemblies.label(node.path), node.total] + "F2 to rename it in place")
-	_count_cell(row, str(node.total))
+		% [Assemblies.label(node.path), parts] + "F2 to rename it in place")
+	_count_cell(row, str(parts))
 	if not is_root:
 		row.set_editable(0, false)
 	# Every row hides and locks what it stands for, the model's row all of it.
@@ -955,9 +1038,194 @@ func _fill(row: TreeItem, node: Assemblies.Item, folded: Dictionary) -> void:
 		node.locked == node.total and node.total > 0)
 	if node.path == assemblies.entered and not is_root:
 		row.set_custom_bg_color(0, Color(0.36, 0.6, 1.0, 0.18))
-	row.collapsed = folded.has(node.path)
+	row.collapsed = bool(folded.get(node.path, false))
 	for child: Assemblies.Item in node.children:
 		_fill(_tree.create_item(row), child, folded)
+	_fill_kinds(row, node)
+
+
+# -- someone else's file: its sub-models (FileModels, modeltree) ----------------
+
+
+## The rows of the file the model was opened from, its sub-models each once
+## (FileModels); none for a model made here, or a file of one model, whose
+## tree is its copies inside one another as before.
+func _file_rows(root: Assemblies.Item) -> Array[FileModels.Row]:
+	var store: ModelStore = shell.store
+	var source: SourceFile = store.opened_source() if store != null else null
+	if source == null or not FileModels.has_submodels(source):
+		return [] as Array[FileModels.Row]
+	return FileModels.rows(root, source, store.unplaced_sections(), shell.world.section_files)
+
+
+## What the file's rows say, for the tree's state: their names, copies and
+## counts.
+static func _file_state(rows: Array[FileModels.Row]) -> String:
+	var bits := PackedStringArray()
+	for row: FileModels.Row in rows:
+		var paths := PackedStringArray()
+		for use: Assemblies.Item in row.uses:
+			paths.append(use.path)
+		bits.append("%s:%s:%d:%s" % [row.name, row.key, row.lines, ",".join(paths)])
+	return ";".join(bits)
+
+
+## How many parts each assembly holds as a builder counts them, as the
+## counts line and the inspector count the model's (Inventory.pieces_among): a
+## flexible part laid as one item one part, the segments a hose is drawn with
+## none, a sticker one; by its path, the model's own by "".
+func _pieces_by_path() -> Dictionary:
+	var bricks: Array = []
+	for brick: BrickWorld.Brick in shell.world.bricks():
+		if not assemblies.scenery.has(brick.id):
+			bricks.append(brick)
+	# Counted where each part is first, then added up into every assembly
+	# round it once a path: a path's walk for each of 10179-1's 5,266 parts
+	# was most of the count.
+	var own: Dictionary = {}
+	var in_whole: Dictionary = {}
+	var whole: Dictionary = Inventory._sold_whole_among(bricks, shell.library, {})
+	for path: String in whole:
+		var item: Dictionary = whole[path]
+		for brick: BrickWorld.Brick in item["bricks"]:
+			in_whole[brick.id] = true
+		if not str(item["part"]).is_empty():
+			own[path] = int(own.get(path, 0)) + 1
+	var piece_of: Dictionary = {}
+	for brick: BrickWorld.Brick in bricks:
+		if in_whole.has(brick.id):
+			continue
+		var piece: Variant = piece_of.get(brick.part_id)
+		if piece == null:
+			piece = Inventory.is_piece(brick.part_id, shell.library)
+			piece_of[brick.part_id] = piece
+		if piece:
+			var path: String = Assemblies.path_of(brick)
+			own[path] = int(own.get(path, 0)) + 1
+	var counts: Dictionary = {"": 0}
+	for path: String in own:
+		var many: int = own[path]
+		counts[""] = int(counts[""]) + many
+		var at: String = ""
+		for segment: String in Assemblies.segments(path):
+			at = Assemblies.join(at, segment)
+			counts[at] = int(counts.get(at, 0)) + many
+	return counts
+
+
+## Over the tree, where the model's parts ([param pieces]) and its LDraw lines
+## ([param lines], a part each a file places) are not one count: "252 parts ·
+## 358 LDraw lines", and in its tooltip why. The tree said "Model 358" and the
+## inspector "252 parts", with nothing saying which was which: 106 of 5540's
+## lines are the segments its two hoses are drawn with (APP_UX15 F6).
+func _say_lines(pieces: int, lines: int) -> void:
+	_lines_note.visible = pieces != lines and lines > 0
+	if not _lines_note.visible:
+		return
+	_lines_note.text = "%s · %s" % [Counted.of(pieces, "part"), Counted.of(lines, "LDraw line")]
+	var why: String = tr("A part as a builder counts it; a line as the file places it.")
+	if lines > pieces:
+		why += " " + tr("%d of the lines place no part a builder counts, such as the segments a hose is drawn with.") \
+			% (lines - pieces)
+	_lines_note.tooltip_text = why
+
+
+## The file's rows (FileModels) under the model's: each sub-model once, by the
+## name its FILE line gives it, in the file's order, "×2" after a name the
+## model places twice with each copy under it (folded, until opened) said by
+## where it is placed; a section nothing places "(not placed)"; then the
+## model's own loose parts. A sub-model placed once is its copy's row, as
+## the tree's rows are: chosen, entered, renamed, carried, hidden and locked
+## as ever.
+func _fill_file(top: TreeItem, root: Assemblies.Item, rows: Array[FileModels.Row],
+		folded: Dictionary) -> void:
+	var source: SourceFile = shell.store.opened_source()
+	var main: String = FileModels.file_name(source, source.main_key)
+	# One of the file's sub-models opened alone (Main.open_section_alone): the
+	# file's first section is not the model shown.
+	var alone: bool = source.main_key != LdrModel.MAIN_KEY
+	var parts: int = int(_pieces.get("", 0))
+	top.set_text(0, main)
+	top.set_auto_translate_mode(0, Node.AUTO_TRANSLATE_MODE_DISABLED)
+	Language.keep_name(main)
+	top.set_metadata(0, "")
+	top.set_tooltip_text(0, atr("The whole model: %d parts, %d loose") % [parts, root.parts])
+	_count_cell(top, str(parts))
+	_add_toggles(top, root.hidden == root.total and root.total > 0,
+		root.locked == root.total and root.total > 0)
+	top.collapsed = bool(folded.get("", false))
+	var names: Dictionary = {}
+	for row: FileModels.Row in rows:
+		if not row.definition.is_empty():
+			names[row.definition] = row.name
+	for row: FileModels.Row in rows:
+		var item: TreeItem = _tree.create_item(top)
+		item.set_auto_translate_mode(0, Node.AUTO_TRANSLATE_MODE_DISABLED)
+		Language.keep_name(row.name)
+		if row.uses.size() != 1:
+			item.set_meta(&"file", row.name)
+		if row.uses.is_empty():
+			item.set_metadata(0, UNPLACED + row.key)
+			# In a tab that holds one of the file's sub-models alone
+			# (Main.open_section_alone), the file's others are placed, but
+			# not by the model shown.
+			item.set_meta(&"tail", " " + (atr("(not in this model)") if alone
+				else atr("(not placed)")))
+			item.set_text(0, row.name + str(item.get_meta(&"tail")))
+			item.set_custom_color(0, _tree.get_theme_color(&"font_disabled_color"))
+			item.set_tooltip_text(0, (atr("%s: in the file, not in the model shown. Click to open it alone")
+				if alone else atr("%s: in the file, placed by nothing. Click to open it alone")) % row.name)
+			_count_cell(item, str(row.lines))
+			continue
+		if row.uses.size() == 1:
+			_fill_copy(item, row.uses[0], row.name, "")
+			continue
+		var meta: String = DEF + row.definition
+		var paths := PackedStringArray()
+		var hidden: bool = true
+		var locked: bool = true
+		for use: Assemblies.Item in row.uses:
+			paths.append(use.path)
+			hidden = hidden and use.hidden == use.total and use.total > 0
+			locked = locked and use.locked == use.total and use.total > 0
+		_def_paths[meta] = paths
+		var each: int = int(_pieces.get(row.uses[0].path, row.uses[0].total))
+		item.set_metadata(0, meta)
+		item.set_meta(&"tail", " ×%d" % row.uses.size())
+		item.set_text(0, row.name + str(item.get_meta(&"tail")))
+		item.set_tooltip_text(0, atr("%s: %d parts, placed %d times. Click to select every copy, double-click to edit inside it")
+			% [row.name, each, row.uses.size()])
+		_count_cell(item, str(each))
+		_add_toggles(item, hidden, locked)
+		item.collapsed = bool(folded.get(meta, true))
+		for use: Assemblies.Item in row.uses:
+			_fill_copy(_tree.create_item(item), use,
+				FileModels.placed_words(source, use.path, names, main, atr), main)
+	_fill_kinds(top, root)
+	_fit_soon()
+
+
+## A copy's row: [param words] its name, [param main] given where it is one
+## copy of many, under its sub-model's row. Its count, its eye and lock, lit
+## while it is being edited, and its loose parts then under it.
+func _fill_copy(row: TreeItem, node: Assemblies.Item, words: String, main: String) -> void:
+	row.set_auto_translate_mode(0, Node.AUTO_TRANSLATE_MODE_DISABLED)
+	var parts: int = int(_pieces.get(node.path, node.total))
+	row.set_metadata(0, node.path)
+	# A sub-model's file name is its author's, drawn as it is in any language.
+	if main.is_empty():
+		Language.keep_name(words)
+	row.set_meta(&"file", words)
+	if node.path == assemblies.entered:
+		row.set_meta(&"tail", "  " + atr("(editing)"))
+		row.set_custom_bg_color(0, Color(0.36, 0.6, 1.0, 0.18))
+	row.set_text(0, words + str(row.get_meta(&"tail", "")))
+	row.set_tooltip_text(0, atr("%s: %d parts. Click to select it, double-click to edit inside it, ")
+		% [words, parts] + atr("F2 to rename it in place"))
+	_count_cell(row, str(parts))
+	row.set_editable(0, false)
+	_add_toggles(row, node.hidden == node.total and node.total > 0,
+		node.locked == node.total and node.total > 0)
 	_fill_kinds(row, node)
 
 
@@ -968,6 +1236,23 @@ func _mark_selected() -> void:
 		return
 	var chosen: String = assemblies.selected_assembly()
 	var row: TreeItem = _find(_tree.get_root(), chosen) if not chosen.is_empty() else null
+	# Every copy of a file's sub-model selected (its row pressed): its row.
+	if row == null and not _def_paths.is_empty() and not shell.builder.selection.is_empty():
+		var picked_all: Dictionary = shell.builder.selection
+		for meta: String in _def_paths:
+			var ids: PackedInt64Array = builder_shown(_ids_of(meta))
+			if ids.size() == picked_all.size() and Array(ids).all(func(id: int) -> bool:
+					return picked_all.has(id)):
+				row = _find(_tree.get_root(), meta)
+				break
+	# A copy chosen in the view whose row is folded under its sub-model's: that
+	# row opened, so the one lit is in sight.
+	if row != null:
+		var up: TreeItem = row.get_parent()
+		while up != null:
+			if up.collapsed:
+				up.collapsed = false
+			up = up.get_parent()
 	# A suggestion whose parts are what is selected stays chosen, so its
 	# Merge, Split and Evaluate stay under the tree.
 	if row == null and sections != null:
@@ -1071,6 +1356,9 @@ func _find(item: TreeItem, path: String) -> TreeItem:
 
 
 var _marking: bool = false
+## The row a press of the mouse or a finger was last on, and when.
+var _clicked_meta: String = ""
+var _clicked_at: int = 0
 
 
 func _on_selected() -> void:
@@ -1092,6 +1380,18 @@ func _on_selected() -> void:
 		return
 	if path.begins_with(KIND):
 		_choose_kind.call_deferred(path)
+		return
+	if path.begins_with(DEF):
+		_choose_def.call_deferred(path)
+		return
+	if path.begins_with(UNPLACED):
+		# A press opens it; the arrow keys passing over it say what it is,
+		# and Enter opens it (_on_activated).
+		if _clicked_meta == path and Time.get_ticks_msec() - _clicked_at < 1500:
+			_clicked_meta = ""
+			_open_unplaced.call_deferred(path.trim_prefix(UNPLACED))
+		else:
+			shell.bar.say(row.get_tooltip_text(0))
 		return
 	_choose.call_deferred(path)
 
@@ -1132,6 +1432,48 @@ func _choose(path: String) -> void:
 	builder.hold_unseen(whole)
 
 
+## A file's sub-model's row (FileModels): every copy of it selected, at the
+## level that holds them all.
+func _choose_def(meta: String) -> void:
+	var paths: PackedStringArray = _def_paths.get(meta, PackedStringArray())
+	if paths.is_empty():
+		return
+	var level: String = common_level(paths)
+	if level != assemblies.entered:
+		assemblies.enter(level)
+	var builder: Builder = shell.builder
+	builder.selection.clear()
+	var whole: PackedInt64Array = _ids_of(meta)
+	for brick_id: int in builder.shown_only(whole):
+		if not builder.lattice.unseen.has(brick_id):
+			builder.selection[brick_id] = true
+	builder.selection_changed.emit(builder.selection.size())
+	builder.hold_unseen(whole)
+
+
+## The deepest assembly that has every one of [param paths] in it, below its
+## own level: the model ("") for copies in two sub-models.
+static func common_level(paths: PackedStringArray) -> String:
+	var level: String = Assemblies.parent_of(paths[0])
+	while not level.is_empty():
+		var holds: bool = true
+		for path: String in paths:
+			if not Assemblies.within(Assemblies.parent_of(path), level):
+				holds = false
+				break
+		if holds:
+			return level
+		level = Assemblies.parent_of(level)
+	return level
+
+
+## A section of the file nothing places, pressed: opened alone in a tab of
+## its own (Main.open_section_alone).
+func _open_unplaced(key: String) -> void:
+	if shell.app != null and shell.app.has_method("open_section_alone"):
+		shell.app.call("open_section_alone", key)
+
+
 func _select_suggestion(number: int) -> void:
 	var builder: Builder = shell.builder
 	for made: RefCounted in sections.sections.suggested:
@@ -1160,6 +1502,16 @@ func _on_activated() -> void:
 	if path.begins_with(SUGGESTION):
 		rename_selected()
 		return
+	if path.begins_with(UNPLACED):
+		_open_unplaced(path.trim_prefix(UNPLACED))
+		return
+	# A file's sub-model placed more than once: edited inside its first copy,
+	# the others following (Assemblies.after_edit).
+	if path.begins_with(DEF):
+		var paths: PackedStringArray = _def_paths.get(path, PackedStringArray())
+		if paths.is_empty():
+			return
+		path = paths[0]
 	if path.is_empty():
 		assemblies.enter("")
 	else:
@@ -1181,6 +1533,13 @@ func _on_edited() -> void:
 		shell.bar.say("It will be called %s" % called if not called.is_empty() else "")
 		_refresh(true)
 		return
+	if path.begins_with(DEF):
+		var paths: PackedStringArray = _def_paths.get(path, PackedStringArray())
+		if paths.is_empty():
+			return
+		path = paths[0]
+	if path.begins_with("#"):
+		return
 	var name: String = assemblies.rename(path, typed)
 	shell.verbs.edited.call()
 	shell.bar.say("Called %s" % name)
@@ -1201,7 +1560,8 @@ func _rename_ended() -> void:
 func rename_selected() -> void:
 	var row: TreeItem = _tree.get_selected()
 	if row == null or str(row.get_metadata(0)).is_empty() or str(row.get_metadata(0)) == SUGGESTED \
-			or str(row.get_metadata(0)).begins_with(KIND):
+			or str(row.get_metadata(0)).begins_with(KIND) \
+			or str(row.get_metadata(0)).begins_with(UNPLACED):
 		return
 	_renaming = true
 	var meta: String = str(row.get_metadata(0))
@@ -1210,6 +1570,8 @@ func rename_selected() -> void:
 		for made: RefCounted in sections.sections.suggested:
 			if made.number == number:
 				row.set_text(0, made.name)
+	elif meta.begins_with(DEF):
+		row.set_text(0, meta.trim_prefix(DEF))
 	else:
 		row.set_text(0, Assemblies.definition(Assemblies.leaf(meta)))
 	row.set_editable(0, true)
@@ -1313,7 +1675,7 @@ func _on_tree_input(event: InputEvent) -> void:
 	var row: TreeItem = _tree.get_item_at_position(click.position)
 	if row == null:
 		return
-	var path: String = str(row.get_metadata(0))
+	var path: String = _menu_path_of(str(row.get_metadata(0)))
 	if path.begins_with("#"):
 		return
 	# After the tree has chosen the row (allow_rmb_select), as a file
@@ -1321,12 +1683,21 @@ func _on_tree_input(event: InputEvent) -> void:
 	open_row_menu.call_deferred(path, _tree.get_global_transform_with_canvas() * click.position)
 
 
+## What a row's menu is for: its assembly; a file's sub-model's row its
+## first copy, whose file is every copy's.
+func _menu_path_of(meta: String) -> String:
+	if meta.begins_with(DEF):
+		var paths: PackedStringArray = _def_paths.get(meta, PackedStringArray())
+		return paths[0] if not paths.is_empty() else meta
+	return meta
+
+
 ## The chosen row's menu, opened by a key: under the row, at its name.
 func _menu_by_keys() -> void:
 	var row: TreeItem = _tree.get_selected()
 	if row == null:
 		return
-	var path: String = str(row.get_metadata(0))
+	var path: String = _menu_path_of(str(row.get_metadata(0)))
 	if path.begins_with("#"):
 		return
 	_tree.scroll_to_item(row)
@@ -1531,6 +1902,10 @@ func _carry_input(event: InputEvent) -> void:
 		if not click.pressed or click.double_click:
 			return
 		var row: TreeItem = _tree.get_item_at_position(click.position)
+		# Pressed, not reached by the arrow keys: a section nothing places
+		# opens on a press (_on_selected).
+		_clicked_meta = str(row.get_metadata(0)) if row != null else ""
+		_clicked_at = Time.get_ticks_msec()
 		if row == null or _carried(str(row.get_metadata(0))) == null \
 				or _tree.get_button_id_at_position(click.position) >= 0:
 			return
@@ -1622,7 +1997,8 @@ func _input(event: InputEvent) -> void:
 ## What a row carries: its assembly, a suggestion's number, or null for one
 ## that is not carried (the model's row, the suggestions' heading).
 func _carried(meta: String) -> Variant:
-	if meta.is_empty() or meta == SUGGESTED or meta.begins_with(KIND):
+	if meta.is_empty() or meta == SUGGESTED or meta.begins_with(KIND) \
+			or meta.begins_with(DEF) or meta.begins_with(UNPLACED):
 		return null
 	if meta.begins_with(SUGGESTION):
 		return {"suggestion": meta.trim_prefix(SUGGESTION).to_int()}

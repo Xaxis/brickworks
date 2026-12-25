@@ -3375,6 +3375,31 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
   the view's and a part's rule too), opens its row menu. Probe: `assembly_probe`; `see_inside_probe`
   drags the cut up Orthanc with it folded and open, and has it say a
   sub-model hidden and locked by the keys and a part taken off and put back.
+  Someone else's LDraw file of sub-models (`ModelStore.opened_source`) is
+  listed as its file instead (`src/ui/file_models.gd`, APP_UX15 F6): the root
+  row its first section's FILE name, then one row a `0 FILE` section in the
+  file's order, by the name its FILE line gives it, "×N" after one the model
+  places N times with each copy folded under it, said by where it is placed
+  ("in Tow Truck.ldr, line 9"), never "(copy 2)"; a section nothing places
+  (`ModelStore.unplaced_sections`, what a write carries as it is) is "(not
+  placed)", its part lines its count, and pressed (a click or a tap, or
+  Enter; the arrows passing over it only say what it is) opens alone in a
+  tab of its own (`Main.open_section_alone`): the whole file as the model
+  shown writes it now, read with that section as its model
+  (`LdrModel.reroot`, `SourceFile.make` keeping it the model's section), so
+  its export is the file with only that section's lines changed, and the
+  file's other sections there say "(not in this model)". The file's parts
+  (a FILE that declares itself a library file) are no row. A sub-model's row
+  placed more than once selects every copy at the level holding them all,
+  and a double click edits inside its first. Every count in the tree is
+  parts as a builder counts them (`Inventory.pieces_among`: a flexible part
+  one), and where that is not the LDraw lines it places, both over the tree
+  in one place (`ModelLines`: "252 parts · 358 LDraw lines" on 5540, the
+  flexible parts in its tooltip). A loose part's row leads with its number
+  ("3024 Plate 1×1"), kept whole as the name is cut. A model made here keeps
+  its tree of copies. Probe: `modeltree_probe` (headless: expert_order.mpd's
+  rows, presses and its unplaced section opened alone, moved and exported as
+  one changed line, CRLF kept; 5540's counts; 10179's rows; the castle's tree).
 - `sections`: a model split as a builder builds it, one section at a time
   (`src/assembly/sections.gd`, `src/ui/sections_ui.gd`). Build, Suggest
   sections (or the model tree's Suggest sections) lists suggestions under
