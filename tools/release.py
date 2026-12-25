@@ -3925,7 +3925,9 @@ def first_start(command: list[str], env: dict[str, str], model: Path,
                 True, app.pid)
     if opened_at:
         return "opened in %.0f s" % took, False, app.pid
-    return ("quit at %.0f s" % took if code == 0 else "no word in %.0f s" % took), False, app.pid
+    # No word is the wait it was given: the clock read after the stop said 3 s
+    # for 2 on a loaded box, a late second or the kill's wait (12-24 merge suite).
+    return ("quit at %.0f s" % took if code == 0 else "no word in %d s" % seconds), False, app.pid
 
 
 def first_starts_windows(model: Path, dumps: Path, starts: int = FIRST_STARTS) -> list[tuple[str, bool | None, str]]:
