@@ -6216,7 +6216,9 @@ plan with Claude as the client.
   up (loadcount, 2026-12-25: in Chromium a seek there lost the picture for
   good, readyState 1 and an empty stage, and a video holding a frame 300 s
   before each step showed nothing after its first seek). The share: the engine's wasm and pack are its first 0.35 as their
-  bytes come (onProgress; its total the build's fileSizes, the loader's or
+  bytes come (before the engine's script has come, the main pack's bytes counted from a
+  copy of its answer fetched ahead, 4 MB at most, `window.brickworksAheadGot`, never the
+  wasm's; then onProgress; its total the build's fileSizes, the loader's or
   summed by the page when the loader has none, `window.brickworksBar.from`
   loader/build), then the start's marks, each told to the page as it is set
   (`brickworksBootMarked`, Main._boot_mark): compiled 0.4, ready 0.42, data
