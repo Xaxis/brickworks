@@ -21655,11 +21655,25 @@ func _nudge(screen_way: Vector3) -> void:
 	var axis: Vector3 = (Vector3(signf(world_way.x), 0.0, 0.0)
 		if absf(world_way.x) >= absf(world_way.z)
 		else Vector3(0.0, 0.0, signf(world_way.z)))
-	_nudge_by(Vector3i(axis * _verbs.across_cells()))
+	_nudge_ldu(axis * _verbs.across_ldu())
+
+
+## The selection moved [param by] LDU, a step of the snap: by whole cells of
+## the lattice where the step is whole cells ([method _nudge_by]); 1 LDU, which
+## the cells round to 2, by the LDU (Builder.move_selection_by, lduinspector).
+func _nudge_ldu(by: Vector3) -> void:
+	var cells := Vector3i((by / BrickLattice.CELL).round())
+	if BrickLattice.to_ldu(cells).is_equal_approx(by):
+		_nudge_by(cells)
+	else:
+		_nudged(_builder.move_selection_by(by))
 
 
 func _nudge_by(cells: Vector3i) -> void:
-	var moved: int = _builder.move_selection(cells)
+	_nudged(_builder.move_selection(cells))
+
+
+func _nudged(moved: int) -> void:
 	if moved > 0:
 		_on_model_edited()
 		# At a step, the sub-assembly whole: said, its later parts too.
@@ -22262,8 +22276,8 @@ func _key_pressed(key: InputEventKey) -> void:
 			# Up and down a plate with a selection; the zoom took them
 			# above when there is none.
 			if not _builder.selection.is_empty():
-				_nudge_by(Vector3i(0, _verbs.up_cells()
-					* (1 if key.keycode == KEY_PAGEUP else -1), 0))
+				_nudge_ldu(Vector3(0.0, _verbs.up_ldu()
+					* (1.0 if key.keycode == KEY_PAGEUP else -1.0), 0.0))
 		KEY_BRACKETLEFT, KEY_BRACKETRIGHT:
 			var step: int = 1 if key.keycode == KEY_BRACKETRIGHT else -1
 			_color_index = posmod(_color_index + step, QUICK_COLORS.size())
@@ -22358,8 +22372,8 @@ func _key_pressed(key: InputEventKey) -> void:
 				# Along the ground with no modifier; up and down with
 				# shift, which is the axis you want far less often.
 				if key.shift_pressed:
-					_nudge_by(Vector3i(0,
-						_verbs.up_cells() * (1 if key.keycode == KEY_UP else -1), 0))
+					_nudge_ldu(Vector3(0.0,
+						_verbs.up_ldu() * (1.0 if key.keycode == KEY_UP else -1.0), 0.0))
 				else:
 					_nudge(Vector3.FORWARD if key.keycode == KEY_UP
 						else Vector3.BACK)

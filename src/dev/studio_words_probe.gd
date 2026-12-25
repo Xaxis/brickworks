@@ -476,6 +476,8 @@ func _gather_said_names() -> void:
 	var library: PartLibrary = _main.get("_library")
 	for code: int in library.colors:
 		_said_names[_plain(PartWords.colour_shown(library.colors[code]))] = true
+		# And as the inspector and the parts list name it, "4 Rot" (lduinspector).
+		_said_names[_plain(PartWords.colour_coded(library.colors[code]))] = true
 	for part_id: String in library.parts:
 		var info: PartLibrary.PartInfo = library.parts[part_id]
 		_said_names[_plain(PartWords.shown(info.name, info.id))] = true

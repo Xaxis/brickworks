@@ -825,7 +825,7 @@ func _show_many(selected: SelectionFacts) -> void:
 	if not shared.is_empty() and (shell.assemblies == null
 			or shell.assemblies.selected_assembly() != shared):
 		facts.append("In %s" % _chain(shared))
-	facts.append("Turn: by the turn step, %d° a time" % roundi(shell.verbs.turn_step))
+	facts.append("Turn: by the turn step, %s° a time" % Toolbar.degrees_said(shell.verbs.turn_step))
 	_facts.text = "\n".join(facts)
 	_facts.visible = true
 	_lock_button.disabled = false

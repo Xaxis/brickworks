@@ -5549,6 +5549,46 @@ func _lift_now() -> Vector3:
 	return Vector3(0.0, _lifted_by, 0.0)
 
 
+## Where [param brick]'s line of the file puts it, as the inspector's LDU shows
+## it (lduinspector, APP_UX15 F4): [its x, y and z as the line writes them,
+## LDraw's axes, Y down; the turn from the line's space to the world's]. The
+## file's own words where its line still says where the part stands, so
+## "10.123456" reads as written; else the numbers a save writes it with
+## (LdrModel.numbers_text): the model's lift taken off, a kept drive's move
+## and a section broken out undone, in the sub-model of the file it was read
+## in ([method _source_asked], SourceFile.write). A part of a sub-assembly the
+## app made, which a save frames as it writes it, is in the model's space.
+func line_place(brick: BrickWorld.Brick) -> Array:
+	var whole: Transform3D = world.motions.moved if world.motions != null else Transform3D.IDENTITY
+	var lifted := Transform3D(Basis.IDENTITY, _lift_now())
+	var at: Transform3D = whole.affine_inverse() * lifted.affine_inverse() * world.home_of(brick)
+	var source: SourceFile = _live_source()
+	var frame: Transform3D = Transform3D.IDENTITY
+	if source != null:
+		frame = source.unit_frames.get(brick.unit, Transform3D.IDENTITY)
+	var turn: Basis = whole.basis * frame.basis
+	var read: SourceFile.Read = source.by_origin.get(brick.origin) \
+		if source != null and not brick.origin.is_empty() else null
+	if read != null and not read.mirrored and read.part_id == brick.part_id \
+			and read.colour == brick.color_code and read.line < source.lines.size() \
+			and SourceFile._same(read.at, at):
+		var words: PackedStringArray = LdrModel._fields(source.lines[read.line].strip_edges())
+		# Its type-1 line, after a meta's words where one hides it (MLCAD HIDE,
+		# GHOST).
+		for first: int in mini(words.size(), 4):
+			if words[first] != "1" or words.size() < first + 15:
+				continue
+			var numbers := PackedFloat64Array()
+			for k: int in 12:
+				numbers.append(words[first + 2 + k].to_float())
+			var said: Transform3D = (source.unit_frames.get(read.unit, Transform3D.IDENTITY) as Transform3D) \
+				* LdrModel.to_transform(numbers)
+			if SourceFile._same(said, read.at):
+				return [words.slice(first + 2, first + 5), turn]
+	var local: Transform3D = frame.affine_inverse() * at
+	return [LdrModel.numbers_text(LdrModel.from_transform(local)).split(" ").slice(0, 3), turn]
+
+
 ## Someone else's file an edit has it written whole (live's write, not a
 ## patch: SourceFile.patch), with [param words] saying how many of its own
 ## lines of which kind that leaves out. Said once for each file opened, as
