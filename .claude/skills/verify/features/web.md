@@ -6198,38 +6198,41 @@ plan with Claude as the client.
   `mix-blend-mode: screen`) and mark-light (on white, `multiply`), each AV1
   and H.264, and `mark.webp` whole with alpha; it writes the shell's
   `const MARK` line (each step's first and held frame, parts down, the
-  turn, `rest`). Each video holds the frame before each step's first
-  `MARK.rest` (300) s, in the file (boot_mark.py's setts remux, nothing
-  encoded again; `--rest-only` gives older videos theirs): a step played to
-  its end rests there on its own, the page's thread held or not, and goes on
-  when the page seeks past the rest (loadcount, 2026-12-25). The page
-  fetches one video, its theme's, in the first codec the browser plays; it
-  is the progress bar: `bootWall.lay(share)` moves it past the rest of each
-  step the share has entered (twice as fast when more than two steps
-  behind); `lay(1, true)` (app up) lays the steps left as the page fades
-  (the last at 1.5x; further behind than two, the last at once) and the
-  turn. The share: the engine's wasm and pack are its first 0.35 as their
+  turn). The page fetches one video, its theme's, in the first codec the
+  browser plays; it is the progress bar: `bootWall.lay(share)` lets it play
+  to the end of the step that share of the start reaches and pauses there
+  on a held frame (2x more than one step behind, 3x more than three, so a
+  return visit's instant files are caught up before the engine starts);
+  `lay(1, true)` (app up) lays the steps left as the page fades (the last
+  three at 3x and 1.5x; further behind, the rest set down at once) and
+  turns. A video plays on while the start holds the page's thread
+  (compositor; bootbricks), past what the start had reached (pre261: the
+  mark whole and turning at "141 of 189"), so from the engine's start on
+  (`bootWall.holding`) it is never left playing: at each frame the page has
+  it is set on the held frame of the step the start has reached, those
+  parts set down at once (loadcount, 2026-12-25; a video holding a frame
+  300 s before each step, tried, showed nothing in Chromium after its first
+  seek). The share: the engine's wasm and pack are its first 0.35 as their
   bytes come (onProgress; its total the build's fileSizes, the loader's or
   summed by the page when the loader has none, `window.brickworksBar.from`
   loader/build), then the start's marks, each told to the page as it is set
-  (`brickworksBootMarked`, Main._boot_mark): compiled 0.55, ready 0.57, data
-  0.6, catalogue 0.68, ui look 0.73, ui bin 0.79, ui shell 0.82, ui dock
-  0.86, ui dock filled 0.93, ui 0.96 (`window.brickworksCount`: the share
-  and each mark told); the last step only once the app is up. Main gives the
-  page a frame after each of its marks (`Main._start_step`, web only, 80 ms
-  of work at least between two; the tree paused and nothing drawn, as in the
-  data pack's wait), so the count is drawn step by step. Before the engine's
-  own start (its start and the scripts' compile, one task no page can speak
-  in) the note says "Starting the studio…" and breathes (`.note.working`, an
+  (`brickworksBootMarked`, Main._boot_mark): compiled 0.4, ready 0.42, data
+  0.45, catalogue 0.55, ui look 0.62, ui bin 0.7, ui shell 0.75, ui dock or
+  ui phone 0.8, ui dock filled 0.9, ui 0.95 (`window.brickworksCount`: the
+  share and each mark told); the last step only once the app is up. Main
+  gives the page a frame after each of its marks (`Main._start_step`, web
+  only, 80 ms of work at least between two, the engine's first frame inside
+  its start not counted; the tree paused and nothing drawn, as in the data
+  pack's wait), so the count is drawn step by step. Before the engine's own
+  start (its start and the scripts' compile, one task no page can speak in)
+  the note says "Starting the studio…" and breathes (`.note.working`, an
   opacity the compositor animates; none with reduced motion), drawn a frame
   before it begins; then each step's words: "Fetching the parts catalogue…"
   or "Reading the parts catalogue…", "Laying out the studio…", "Sorting the
-  bin…", "Ready" (en/de/fr/es). `#laid` of `#total` parts is never more than
-  the share (part by part) nor than the mark shows: the frame shown while
-  the page has its thread, the rest it is laying towards once the start
-  holds it (`bootWall.holding`); a video come late starts at the rest of the
-  last step the count holds whole; never back. Proven by the loading count
-  browser flow and the loading counter browser flow.
+  bin…", "Drawing the studio…", "Ready" (en/de/fr/es). `#laid` of `#total`
+  parts is never more than the share (part by part) nor than the frame
+  shown, and never back. Proven by the loading count browser flow and the
+  loading counter browser flow.
   Reduced motion, data
   saving, no codec, a refused play() or a load error: the still, no video
   asked for; the count goes on. `bootWall.still` (the page faded) pauses it
