@@ -14154,7 +14154,9 @@
       "entry": "src/parts/studio_io.gd",
       "reach": "godot --headless --path . --script src/dev/io_probe.gd   (by hand: File, Import, then BrickLink Studio model, or Open, then From a file on this computer, and choose an .io)",
       "area": "model-io",
-      "tests": []
+      "tests": [
+        "src/dev/filename_probe.gd"
+      ]
     },
     {
       "id": "ui:open a tab by link",

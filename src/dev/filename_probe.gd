@@ -16,11 +16,23 @@
 ##            unedited, byte for byte, under the file's name.
 ##   rename   car.ldr renamed by the person: its export is named and titled so,
 ##            and opened again from that export it is called so.
+##            "Red racer.ldr" (that export, its TITLE its own name) and
+##            racer2.ldr (a copy, its TITLE another name) each exported
+##            unedited byte for byte: no line the file had is taken out.
 ##   clash    10179-1.mpd opened a second time: the tab alone tells the two
 ##            apart, its model's name the file's, never kept under a number.
+##   reopen   10179-1's kept copy opened again as File › Open opens a saved
+##            model: called by the file's name, exported byte for byte.
+##   untitled a file called Untitled.ldr: called so, never kept as "My build",
+##            exported as Untitled.ldr byte for byte.
+##   subexport Export's other ways (each sub-model's cut, a Studio .io) say no
+##            TITLE of the app's for a model named by its file.
+##   desk     a copy of "Red racer.ldr" opened on the desktop, bound to its
+##            path: its export byte for byte, before and after a restart.
 ##   reload   the same tabs brought back by a second run on the same session
 ##            (Main.restore_tabs): each called as before, and each file's export
-##            still byte for byte (the work then comes from its autosave).
+##            still byte for byte (the work then comes from its autosave or
+##            journal; the first tab's from its saved model, Saved last).
 ## --filename-files=DIR: where the files are (vendor/omr/files and models/car.ldr
 ## when not given); --filename-out=DIR: where the exports go, for tripdiff.py.
 ##
@@ -40,7 +52,8 @@ var _exported: Dictionary = {}
 
 
 func _initialize() -> void:
-	_cases = PackedStringArray(["shuttle", "seven", "rename", "clash", "reload"])
+	_cases = PackedStringArray(["shuttle", "seven", "rename", "clash", "reopen", "untitled", "subexport",
+		"desk", "reload"])
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--filename-files="):
 			_files = arg.trim_prefix("--filename-files=")
@@ -179,6 +192,13 @@ func _case_rename() -> void:
 		text.get_slice("\n", 0) == FileAccess.get_file_as_string(path).get_slice("\n", 0))
 	await _open_as_web(made[1])
 	_check("...that export opened again: called \"%s\"" % _store().title, _store().title == NEW_NAME)
+	var again: Array = await _export_into(_out.path_join("renamed_again"))
+	_check("...and exported unedited, byte for byte, its TITLE line kept", _same(again[1], made[1], NEW_NAME))
+	_exported[str(made[0])] = ProjectSettings.globalize_path(made[1])
+	# A copy under another name than its TITLE says.
+	var racer: String = _out.path_join("src").path_join("racer2.ldr")
+	_copy(made[1], racer)
+	await _round(racer)
 	# And renamed so in the tab the second run brings back.
 	await _open_as_web(path)
 	_bar.call("_call_model", _store(), NEW_NAME + " too")
@@ -204,12 +224,108 @@ func _case_clash() -> void:
 	await _settled()
 
 
+## [param from]'s bytes copied to [param to].
+static func _copy(from: String, to: String) -> void:
+	DirAccess.make_dir_recursive_absolute(to.get_base_dir())
+	var file := FileAccess.open(to, FileAccess.WRITE)
+	file.store_buffer(FileAccess.get_file_as_bytes(from))
+	file.close()
+
+
+## A kept copy opened again, as File › Open opens a saved model (ModelBar
+## ._on_pick): in a tab of its own, called by its file's name.
+func _case_reopen() -> void:
+	var original: String = _file_named("10179-1.mpd")
+	var kept: String = ModelStore.saved_path("10179-1")
+	_check("10179-1.mpd's kept copy is there (%s)" % kept, FileAccess.file_exists(kept))
+	if not FileAccess.file_exists(kept):
+		return
+	var by: Builder.Intent = Builder.carry()
+	await _bar.ask_to_replace("“10179-1”", by)
+	var landed: Variant = await Builder.on_wait(by, _bar.open_with_progress.bind(kept))
+	_store().named_as_saved(kept, "10179-1", landed if landed is int else 0)
+	await _settled()
+	var made: Array = await _export_into(_out.path_join("reopened"))
+	_check("its kept copy opened again: called \"%s\", exported as \"%s\" byte for byte" % [_store().title,
+		made[0]], _store().title == "10179-1" and str(made[0]) == "10179-1.mpd"
+		and _same(made[1], original, "10179-1 from its kept copy"))
+	var reopened: DocView = _docs.active()
+	_bar.tabs.pick(0)
+	await _settled()
+	_docs.remove(reopened)
+	await _settled()
+
+
+func _case_untitled() -> void:
+	var path: String = _out.path_join("src").path_join("Untitled.ldr")
+	_copy(_file_named("car.ldr"), path)
+	await _open_as_web(path)
+	await _keep_now()
+	var made: Array = await _export_into(_out.path_join("untitled"))
+	_check("Untitled.ldr: called \"%s\", kept by no name (%s), exported as \"%s\" byte for byte" % [
+		_store().title, _store().own_file(), made[0]], _store().title == ModelStore.UNTITLED
+		and not _store().has_own_file() and str(made[0]) == "Untitled.ldr"
+		and _same(made[1], path, "Untitled.ldr"))
+	_exported["Untitled.ldr"] = ProjectSettings.globalize_path(path)
+
+
+func _case_subexport() -> void:
+	var view: DocView = _view_titled("8063-1")
+	_check("8063-1's tab is open", view != null)
+	if view == null:
+		return
+	_bar.tabs.pick(_docs.views.find(view))
+	await _settled()
+	var exports: Node = _main.get("_exports")
+	var whole: SubmodelFile.Whole = await exports.call("_whole_model", "Exporting each sub-model…")
+	var cut: String = "\n".join(whole.lines) if whole != null else ""
+	_check("Export's sub-model cut of 8063-1 says no TITLE of the app's (%s)" % ModelStore.title_meta_in(cut),
+		not cut.is_empty() and ModelStore.title_meta_in(cut).is_empty())
+	var folder: String = _out.path_join("io")
+	DirAccess.make_dir_recursive_absolute(folder)
+	exports.set("folder", folder)
+	await exports.call("studio_io", false)
+	var io: String = folder.path_join("8063-1.io")
+	var text: String = str(StudioIo.model_ldr(FileAccess.get_file_as_bytes(io)).get("text", "")) \
+		if FileAccess.file_exists(io) else ""
+	_check("...and its Studio file, 8063-1.io, says none (%s)" % ModelStore.title_meta_in(text),
+		not text.is_empty() and ModelStore.title_meta_in(text).is_empty())
+
+
+## A file of the person's on the desktop, bound to its path, whose TITLE says
+## another name than its file's.
+func _case_desk() -> void:
+	var path: String = ProjectSettings.globalize_path(_out.path_join("src").path_join("desk_racer.ldr"))
+	_copy(_out.path_join("renamed").path_join(NEW_NAME + ".ldr"), path)
+	var made: Dictionary = ModelFilePicker.read(FileAccess.get_file_as_bytes(path), path.get_file(),
+		_store().library)
+	await _bar.call("_open_file_text", str(made["text"]), path.get_file(), str(made["note"]), path)
+	await _settled()
+	var out: Array = await _export_into(_out.path_join("desk"))
+	_check("desk_racer.ldr bound to its file (%s): called \"%s\", exported byte for byte" % [
+		_bar.disk.path.get_file() if _bar.disk != null else "no file", _store().title],
+		_bar.disk != null and _store().title == "desk_racer" and _same(out[1], path, "desk_racer.ldr"))
+	_exported["desk_racer.ldr"] = path
+
+
 func _case_reload() -> void:
+	# The first tab Saved last, so the start brings it back from its saved
+	# model (ModelStore._saved_since), its autosave no newer than the Save.
+	_bar.tabs.pick(0)
+	await _settled()
+	_store().write_now()
+	await _frames(10)
+	await _bar.call("_on_save", _store().model_now())
+	await _settled()
+	_check("the first tab, %s, comes back from its saved model at the start (%s)" % [_store().title,
+		_store()._saved_since().get("path", "no save newer than its autosave")],
+		not _store()._saved_since().is_empty())
 	var want: Array = []
 	for view: DocView in _docs.views:
 		want.append({"title": str(_main.call("_title_of", view)), "name": view.doc.store.title})
 	for doc: ModelDocument in _docs.docs:
-		doc.store.write_now()
+		if doc.store != _store():
+			doc.store.write_now()
 	_main.set("_tabs_said", "")
 	_main.call("_keep_tabs")
 	_write(WANT, JSON.stringify({"want": want, "exported": _exported, "out": _out}))

@@ -98,6 +98,11 @@ var said_title: String = ""
 ## .file_title: "10283-1" of 10283-1.mpd), "" when it was called otherwise:
 ## a file given back under it says no name of the app's (ModelStore.title_given).
 var file_name: String = ""
+## What the file calls itself, read at its open: its own line of the app's
+## naming it (TITLE_META) where it has one, else its title line. A file given
+## back under [member file_name] is written with it, so no line the file had
+## goes and none of the app's comes (ModelStore.title_given).
+var file_says: String = ""
 
 
 ## [param placements] are what the model opened as: every part put down or
