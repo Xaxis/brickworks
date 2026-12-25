@@ -1200,6 +1200,8 @@ func _fill_file(top: TreeItem, root: Assemblies.Item, rows: Array[FileModels.Row
 			item.set_tooltip_text(0, (atr("%s: in the file, not in the model shown. Click to open it alone")
 				if alone else atr("%s: in the file, placed by nothing. Click to open it alone")) % row.name)
 			_count_cell(item, str(row.lines))
+			# A finger's row as tall as the others, though it has no eye or lock.
+			_finger_row(item)
 			continue
 		if row.uses.size() == 1:
 			_fill_copy(item, row.uses[0], row.name, "")
