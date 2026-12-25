@@ -1904,8 +1904,11 @@ const bootWall = (function () {
 		});
 	}
 	// Once the page is gone, nothing behind the app goes on moving, and the
-	// video's decoder is let go (a phone's memory is the studio's).
+	// video's decoder is let go (a phone's memory is the studio's). The app
+	// up, every part is down: the count says so, the page held by the
+	// studio's first frames had no moment to count the last ones as they came.
 	function stop() {
+		if (up && shown < MARK.parts) label.textContent = String(shown = MARK.parts);
 		stopped = true;
 		video.pause();
 		video.removeAttribute("src");
