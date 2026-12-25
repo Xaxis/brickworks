@@ -1638,40 +1638,37 @@ const loaderSays = (function () {
 // its steps coming down into place, then one turn round, with its cut
 // corner towards the camera before and after (tools/site/boot_mark.py, from
 // one render of src/dev/boot_mark_probe.gd). The video is the progress bar:
-// bootWall.lay(fraction) lets it play each step that share of the build has
-// reached, and no further; lay(1, true), the app up, lets it lay the last
-// step and turn as the page fades.
+// bootWall.lay(fraction) lets it play to the end of the step that share of
+// the build reaches and waits there, on a frame held between steps, so
+// nothing waits in the air; lay(1, true), the app up, lets it lay the steps
+// left as the page fades, and turn.
 //
-// Before each step the video holds one frame (the step before it laid, or
-// nothing before the first) for MARK.rest seconds: a rest, in the file
-// itself (boot_mark.py). So a step played to its end waits there on its own,
-// nothing in the air, and goes on only when the page moves it past the rest
-// (a seek to the step's first frame). A video goes on playing while the
-// start holds the page's thread (the compositor draws it, bootbricks), and
-// the page cannot pause it then: without the rests it played on through the
-// engine's start, past what the start had reached, to the mark whole and
-// turning, while the count stood at "22" (loadcount, the owner's 12-25).
-// With them the mark lays at most the step it is in, and rests.
-// With less motion asked for, data saved, or a video that will not play
-// (no codec, a phone's low power mode), it stands whole and still instead
-// (mark.webp), the count going on.
+// A video goes on playing while the start holds the page's thread (the
+// compositor draws it, bootbricks), and the page cannot pause it then: it
+// played on through the engine's start, past what the start had reached,
+// to the mark whole and turning, while the count stood at "22" and then
+// jumped (loadcount, the owner's 12-25). So from the engine's start on
+// (bootWall.holding), when every frame the page has is followed by a held
+// stretch, the video is never left playing: each frame the page has, it is
+// put on the held frame of the step the start has reached and stays there,
+// that step's parts set down at once, and the count with it. Until then,
+// while the page has its thread, it plays the steps down as the download
+// allows, well behind a quick one three times as fast, so it is where the
+// download is when the engine starts. With less motion asked for, data
+// saved, or a video that will not play (no codec, a phone's low power
+// mode), it stands whole and still instead (mark.webp), the count going on.
 //
 // The count, "N of 189 parts", is never more than the start has reached
-// (its share, part by part) nor than the mark shows: while the page has its
-// thread, the frame shown; while the start holds it (bootWall.holding), the
-// rest the mark is on its way to, so what it reads stays true through a
-// held stretch. Never back.
+// (its share, part by part), nor than the frame shown, and never back.
 const bootWall = (function () {
 	"use strict";
 	// Each step's first frame, the frame its last part is home in (a few
-	// held after it), the parts down by then, the turn's frames, and how long
-	// the frame before each step is held (s).
-	const MARK = {"fps":24,"starts":[1,17,33,49,65,81,97,113,129,145,161,177,193,209],"ends":[13,29,45,61,77,93,109,125,141,157,173,189,205,221],"down":[14,27,41,55,68,81,101,115,127,141,155,169,181,189],"turn":[225,321],"parts":189,"size":[560,570],"rest":300}; // boot_mark.py
+	// held after it), the parts down by then, and the turn's frames.
+	const MARK = {"fps":24,"starts":[1,17,33,49,65,81,97,113,129,145,161,177,193,209],"ends":[13,29,45,61,77,93,109,125,141,157,173,189,205,221],"down":[14,27,41,55,68,81,101,115,127,141,155,169,181,189],"turn":[225,321],"parts":189,"size":[560,570]}; // boot_mark.py
 	const STEPS = MARK.ends.length;
-	const FRAME = 1 / MARK.fps;
 	const REST = 1400;
-	// The app up: the last step laid this much quicker than it was drawn,
-	// so the turn begins as the page fades (its fade ends at 660 ms).
+	// The app up: the steps left laid this much quicker than drawn, so the
+	// turn begins as the page fades (gone at 660 ms).
 	const UP_RATE = 1.5;
 	const wall = document.getElementById("wall");
 	const video = document.getElementById("mark");
@@ -1693,14 +1690,14 @@ const bootWall = (function () {
 	const codec = video.canPlayType('video/mp4; codecs="av01.0.04M.08"') ? "av1"
 		: video.canPlayType('video/mp4; codecs="avc1.4D401E"') ? "h264" : "";
 
-	let allowed = 0;      // steps it may lay; past STEPS, the turn
+	let allowed = 0;      // steps it may build to the end of; past STEPS, the turn
 	let reached = 0;      // the share of the build the start has reached
-	let up = false;       // the app up: the last step laid, the turn
-	let held = false;     // the start holding the page's thread from now
+	let up = false;       // the app up: the steps left laid, the turn
+	let held = false;     // the start holding the page's thread, in turns, from now
 	let still = false;    // the picture shown in its place
 	let stopped = false;  // the page gone or held: nothing more moves
-	let shown = 0;
 	let finishing = false;
+	let shown = 0;
 	function whole() {
 		if (still) return;
 		still = true;
@@ -1716,33 +1713,14 @@ const bootWall = (function () {
 		if (playing && playing.catch) playing.catch(function (e) { if (e && e.name !== "AbortError") whole(); });
 	}
 
-	// The video's clock: frame [n] is shown from timeOf(n); the frame before
-	// each step's first is held MARK.rest s rather than a frame.
-	function restsTo(n) {
-		let k = 0;
-		while (k < STEPS && MARK.starts[k] <= n) k++;
-		return k;
+	function frameNow() {
+		return video.currentTime * MARK.fps;
 	}
-	function timeOf(n) {
-		return n * FRAME + (MARK.rest - FRAME) * restsTo(n);
-	}
-	// The frame shown at the video's time [t].
-	function frameAt(t) {
-		let k = 0;
-		while (k < STEPS && t >= timeOf(MARK.starts[k]) - 1e-4) k++;
-		const n = Math.floor((t - (MARK.rest - FRAME) * k) * MARK.fps + 1e-4);
-		return k < STEPS ? Math.min(n, MARK.starts[k] - 1) : n;
-	}
-	// The step a frame is in (STEPS once the turn begins), and whether it is
-	// the rest before that step's first frame.
+	// The step a frame is in (STEPS once the turn begins).
 	function stepOf(frame) {
 		let k = 0;
 		while (k < STEPS && frame >= (k + 1 < STEPS ? MARK.starts[k + 1] : MARK.turn[0])) k++;
 		return k;
-	}
-	function restingBefore(frame) {
-		for (let k = 0; k < STEPS; k++) if (frame === MARK.starts[k] - 1) return k;
-		return -1;
 	}
 	// The parts down at [share] of the build, step by step as the video lays
 	// them, part by part within a step.
@@ -1761,69 +1739,67 @@ const bootWall = (function () {
 		const t = Math.max(0, Math.min(1, (frame - MARK.starts[k]) / (MARK.ends[k] - MARK.starts[k])));
 		return Math.round(from + (MARK.down[k] - from) * t);
 	}
-	// The parts down once the step [frame] is in is laid: the rest it is
-	// on its way to.
-	function partsAtRest(frame) {
-		const k = stepOf(frame);
-		if (k >= STEPS) return MARK.parts;
-		return frame >= MARK.starts[k] ? MARK.down[k] : (k > 0 ? MARK.down[k - 1] : 0);
-	}
-	// The count: never more than the share reached, nor than the mark shows
-	// (the frame shown, or through a held stretch the rest it will be on);
-	// the share alone with the picture, or a video with no frame yet (behind
-	// the engine's files on a far line it read 0 until the studio was up:
-	// loadbar, the owner's #425 on Starlink). Never back.
+	// The count: the share alone with the picture, or a video with no frame
+	// yet (behind the engine's files on a far line it read 0 until the
+	// studio was up: loadbar, the owner's #425 on Starlink); else no more
+	// than the frame shown either. Never back.
 	function count() {
 		let n = partsAt(reached);
-		if (!still && video.readyState >= 2) {
-			const frame = frameAt(video.currentTime);
-			n = Math.min(n, held && !up ? partsAtRest(frame) : partsShown(frame));
-		}
+		if (!still && video.readyState >= 2) n = Math.min(n, partsShown(frameNow()));
 		n = Math.max(shown, n);
 		// Only when it changes: a write each frame made the page lay out and
 		// paint every frame of the download.
 		if (n !== shown) label.textContent = String(shown = n);
 	}
-	// The video to the first frame of step [k], past the rest before it.
-	function into(k) {
-		video.currentTime = timeOf(MARK.starts[k]) + FRAME / 4;
+	// The held frame after step [k]'s last part is home (a frame into its
+	// held ones, so a look a frame late still finds it held).
+	function heldAfter(k) {
+		return MARK.ends[k] + 1;
 	}
-	// Where the video should be: on through each step the share allows, at
-	// rest before the next; twice as fast well behind a quick download.
+	function to(frame) {
+		video.currentTime = (frame + 0.25) / MARK.fps;
+	}
+	// Where the video should be, each time the page has a moment.
 	function steer() {
 		if (still || stopped || video.readyState < 1 || video.seeking) return;
-		const frame = frameAt(video.currentTime);
-		const resting = restingBefore(frame);
+		const frame = frameNow();
 		if (up) {
-			// The app up: the steps left laid as the page fades (it is gone
-			// at 660 ms), then the turn. Further behind than the last three
-			// (a quick start the video could not keep up with), the last
-			// step from where the rest of it stands at once.
-			const k = resting >= 0 ? resting : stepOf(frame);
-			if (k < STEPS - 3) {
-				into(STEPS - 1);
+			// The app up: the steps left laid as the page fades, then the
+			// turn; further behind than the last three (a quick start), the
+			// rest set down at once and the last step laid.
+			if (frame < MARK.starts[STEPS - 3]) {
+				to(heldAfter(STEPS - 2));
 				video.playbackRate = UP_RATE;
-			} else if (resting >= 0 && resting < STEPS) {
-				into(resting);
-				video.playbackRate = resting < STEPS - 1 ? 3 : UP_RATE;
-			} else if (k >= STEPS && video.playbackRate !== 1) {
+			} else if (frame < MARK.starts[STEPS - 1]) {
+				if (video.playbackRate !== 3) video.playbackRate = 3;
+			} else if (frame < MARK.turn[0]) {
+				if (video.playbackRate !== UP_RATE) video.playbackRate = UP_RATE;
+			} else if (video.playbackRate !== 1) {
 				video.playbackRate = 1;
 			}
 			if (video.paused && !video.ended) play();
 			return;
 		}
-		if (resting >= 0) {
-			if (resting < Math.min(allowed, STEPS)) {
-				const behind = Math.min(allowed, STEPS) - resting;
-				video.playbackRate = behind > 2 ? 2 : 1;
-				into(resting);
-				if (video.paused) play();
-			} else if (!video.paused) {
-				video.pause();
-			}
-		} else if (video.paused && !video.ended && stepOf(frame) < STEPS) {
-			play();
+		const until = allowed > 0 ? heldAfter(Math.min(allowed, STEPS) - 1) : 0;
+		if (held) {
+			// Every moment the page has from now on is followed by a held
+			// stretch: never left playing, set on the held frame the start
+			// has reached.
+			if (!video.paused) video.pause();
+			if (frame < until - 0.5) to(until);
+			return;
 		}
+		if (frame >= until) {
+			if (!video.paused) video.pause();
+			return;
+		}
+		// Behind a quick download: faster, so it is where the download is by
+		// the time the engine starts (on a return visit its files come at
+		// once, and the start holds the page a second later).
+		const behind = Math.min(allowed, STEPS) - stepOf(frame);
+		const rate = behind > 3 ? 3 : behind > 1 ? 2 : 1;
+		if (video.playbackRate !== rate) video.playbackRate = rate;
+		if (video.paused && !video.ended) play();
 	}
 	if (quiet || !codec) {
 		whole();
@@ -1831,21 +1807,13 @@ const bootWall = (function () {
 		video.classList.add(dark ? "dark" : "light");
 		video.src = "/img/boot/mark-" + (dark ? "dark" : "light") + "." + codec + ".mp4";
 		video.addEventListener("error", whole);
-		// What was asked before it could play, once it can. A video come
-		// after the count has gone on (a far line sends it behind the
-		// engine's files) starts at the rest of the last step that count
-		// holds whole, not from nothing behind it.
-		video.addEventListener("loadedmetadata", function () {
-			let k = 0;
-			while (k < STEPS && MARK.down[k] <= shown) k++;
-			if (k > 0) video.currentTime = timeOf(MARK.starts[k] - 1) + FRAME / 4;
-			lay(0);
-		});
+		// What was asked before it could play, once it can.
+		video.addEventListener("loadedmetadata", function () { lay(0); });
 		video.addEventListener("seeked", function () { lay(0); });
 		video.addEventListener("ended", function () {
 			setTimeout(function () {
 				if (stopped || still) return;
-				video.currentTime = timeOf(MARK.turn[0]) + FRAME / 4;
+				video.currentTime = (MARK.turn[0] + 0.25) / MARK.fps;
 				play();
 			}, REST);
 		});
@@ -1869,16 +1837,16 @@ const bootWall = (function () {
 				if (stopped || still) return;
 				steer();
 				count();
-				if (shown < MARK.parts || frameAt(video.currentTime) < MARK.turn[0]) requestAnimationFrame(next);
+				if (shown < MARK.parts || frameNow() < MARK.turn[0]) requestAnimationFrame(next);
 			})();
 		}
 		return shown;
 	}
 	// From now the start holds the page's thread, in turns (the engine's
-	// start, then the app's own steps): the count says the rest the mark is
-	// laying towards, which is what it will show while nothing here runs.
+	// start, then the app's own steps between frames it gives the page).
 	function holding() {
 		held = true;
+		steer();
 		count();
 	}
 	// Once the page is gone, nothing behind the app goes on moving, and the
@@ -1897,7 +1865,7 @@ const bootWall = (function () {
 		wall.classList.add("held");
 	}
 	return { count: MARK.parts, lay: lay, holding: holding, still: stop, hold: hold, steps: STEPS, video: video,
-		shown: function () { return shown; }, frame: function () { return frameAt(video.currentTime); } };
+		shown: function () { return shown; }, frame: function () { return Math.round(frameNow()); } };
 })();
 
 // A tip about the app under the mark, a new one every EVERY ms, faded in
@@ -2339,11 +2307,13 @@ brickworksEngine.ready.then(function (chosen) {
 	// shown of the files, about 22, and stood there until the studio was up
 	// (loadcount, the owner's 12-25). Each share is about that step's part of
 	// a first visit's start on a laptop at Starlink's speed (speed7's laps,
-	// loadcount's timelines); the engine's start and the scripts' compile
-	// are one held task, and their share comes when it ends.
+	// loadcount's timelines), but for the engine's start and the scripts'
+	// compile: one held task the page cannot speak in (said in words before
+	// it, beforeHold), whose share comes all at once when it ends, so it is
+	// kept small, and the steps the page can show have the most of it.
 	const FILES_SHARE = 0.35;
-	const START_STEPS = [["compiled", 0.55], ["ready", 0.57], ["data", 0.6], ["catalogue", 0.68], ["ui look", 0.73],
-		["ui bin", 0.79], ["ui shell", 0.82], ["ui dock", 0.86], ["ui phone", 0.86], ["ui dock filled", 0.93], ["ui", 0.96]];
+	const START_STEPS = [["compiled", 0.4], ["ready", 0.42], ["data", 0.45], ["catalogue", 0.55], ["ui look", 0.62],
+		["ui bin", 0.7], ["ui shell", 0.75], ["ui dock", 0.8], ["ui phone", 0.8], ["ui dock filled", 0.9], ["ui", 0.95]];
 	// What the start is doing once each mark is reached, said under the
 	// count while it holds the page's thread: the step after it.
 	const START_WORDS = { compiled: "Reading the parts catalogue…", data: "Reading the parts catalogue…",

@@ -35,24 +35,9 @@ contact shadow reaches past any box at an alpha of a few in 255, and cut
 there it left the video's rectangle a shade darker than the light page
 (two or three levels, seen on the 390 light picture).
 
-The frame before each step's first (BLANK before the first, the step
-before laid before the others) is then held REST_S seconds rather than a
-frame, its timestamps moved and nothing encoded again (rest_videos; ffmpeg's
-setts): a rest in the file itself. A step played to its end waits there on
-its own, the page's thread held or not, and goes on only once the page
-seeks past the rest, as the start allows (loadcount, 2026-12-25: without
-them the video played on through the engine's start to the mark whole and
-turning, past what the start had reached). The turn has none.
-
-    python3 tools/site/boot_mark.py --rest-only [--out=web/img/boot]
-
-gives videos made before that their rests (a video that has them already is
-left as it is).
-
 The frames' timeline is written into the shell's MARK line (between its
 "boot_mark.py" markers), so the page knows where each step ends and how
-many parts are down then, and how long each rest is. Exits 1 on anything
-missing.
+many parts are down then. Exits 1 on anything missing.
 """
 
 from __future__ import annotations
@@ -70,10 +55,6 @@ from PIL import Image, ImageChops
 
 HOLD = 4
 BLANK = -1
-# How long the frame before each step is held, in seconds: longer than any
-# stretch the start holds the page's thread (a slow phone's compile is
-# about 30 s).
-REST_S = 300
 FEATHER = 16
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -166,55 +147,6 @@ def encode(seq: Path, fps: int, ground: str, size: tuple[int, int], out: Path, c
                    stdin=subprocess.DEVNULL, env={**os.environ, "SVT_LOG": "1"})
 
 
-def rest_expression(starts: list[int], per_frame: int, extra: int, stamp: str) -> str:
-    """A setts expression moving [stamp] (PTS or DTS) on by [extra] ticks for
-    each step whose first frame is at or before the frame it stamps."""
-    frame = f"round({stamp}/{per_frame})"
-    rests = "+".join(f"gte({frame}\\,{start})" for start in starts)
-    return f"{stamp}+{extra}*({rests})"
-
-
-def stream_time_base(video: Path) -> tuple[int, int]:
-    said = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=time_base",
-                           "-of", "csv=p=0", str(video)], capture_output=True, text=True, check=True,
-                          stdin=subprocess.DEVNULL).stdout.strip()
-    num, den = said.split("/")
-    return int(num), int(den)
-
-
-def duration_of(video: Path) -> float:
-    said = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(video)],
-                          capture_output=True, text=True, check=True, stdin=subprocess.DEVNULL).stdout.strip()
-    return float(said)
-
-
-def rest_videos(video: Path, mark: dict, rest: float = REST_S) -> bool:
-    """VIDEO given a rest of REST seconds on the frame before each step's
-    first, in place, its frames as they were. False when it has them already."""
-    fps = int(mark["fps"])
-    frames = int(mark["turn"][1])
-    if duration_of(video) > frames / fps + rest / 2:
-        return False
-    num, den = stream_time_base(video)
-    per_frame = round(den / (num * fps))
-    extra = round((rest * fps - 1) * per_frame)
-    starts = [int(s) for s in mark["starts"]]
-    bsf = (f"setts=pts={rest_expression(starts, per_frame, extra, 'PTS')}"
-           f":dts={rest_expression(starts, per_frame, extra, 'DTS')}")
-    moved = video.with_suffix(".rested.mp4")
-    subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", str(video), "-c", "copy",
-                    "-bsf:v", bsf, "-movflags", "+faststart", str(moved)], check=True, stdin=subprocess.DEVNULL)
-    moved.replace(video)
-    return True
-
-
-def read_mark(shell: Path) -> dict:
-    found = re.findall(r"^\tconst MARK = (.*); // boot_mark\.py$", shell.read_text(), re.M)
-    if len(found) != 1:
-        raise SystemExit(f"boot_mark: {shell} has no one MARK line to read")
-    return json.loads(found[0])
-
-
 def keys_of(video: Path) -> list[int]:
     """The frames of VIDEO that are key frames."""
     said = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v", "-show_entries", "frame=key_frame",
@@ -234,23 +166,10 @@ def write_mark(shell: Path, mark: dict) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("--frames")
+    parser.add_argument("--frames", required=True)
     parser.add_argument("--out", default=str(ROOT / "web/img/boot"))
     parser.add_argument("--shell", default=str(ROOT / "src/boot/shell.html"))
-    parser.add_argument("--rest-only", action="store_true", help="give the videos in --out their rests, nothing else")
     args = parser.parse_args()
-    if args.rest_only:
-        mark = read_mark(Path(args.shell))
-        for theme in ("dark", "light"):
-            for codec in ("av1", "h264"):
-                video = Path(args.out) / f"mark-{theme}.{codec}.mp4"
-                done = rest_videos(video, mark)
-                print(f"boot_mark: {video} {'given its rests' if done else 'has its rests already'}")
-        mark["rest"] = REST_S
-        write_mark(Path(args.shell), mark)
-        return 0
-    if not args.frames:
-        parser.error("--frames is needed (or --rest-only)")
     frames_dir = Path(args.frames)
     said = json.loads((frames_dir / "frames.json").read_text())
     total = int(said["turn_from"]) + int(said["turn"])
@@ -281,7 +200,6 @@ def main() -> int:
             for codec in ("av1", "h264"):
                 video = out / f"mark-{theme}.{codec}.mp4"
                 encode(seq, mark["fps"], ground, size, video, codec, mark["turn"][0])
-                rest_videos(video, mark)
                 keys = keys_of(video)
                 if mark["turn"][0] not in keys:
                     print(f"boot_mark: {video.name} has no key frame at the turn's start ({mark['turn'][0]}): "
@@ -290,7 +208,6 @@ def main() -> int:
             feathered(whole.crop((x0, y0, x1, y1)), mask).save(out / "mark.webp", "WEBP", quality=82, method=6,
                                                                alpha_quality=90)
     mark["size"] = list(size)
-    mark["rest"] = REST_S
     write_mark(Path(args.shell), mark)
     for name in sorted(p.name for p in out.iterdir()):
         print(f"boot_mark: {out / name} {round((out / name).stat().st_size / 1024)} KB")

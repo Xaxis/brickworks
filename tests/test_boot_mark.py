@@ -127,36 +127,3 @@ def test_every_file_the_page_asks_for_is_there():
     # The first screen's cost: the one video a visitor fetches stays small.
     for name in ["mark-dark.av1.mp4", "mark-light.av1.mp4"]:
         assert (BOOT / name).stat().st_size < 450_000, name
-
-
-def test_the_expression_moves_each_frame_by_the_rests_before_it():
-    if boot_mark is None:
-        pytest.skip("boot_mark.py needs Pillow")
-    said = boot_mark.rest_expression([1, 17], 512, 1000, "PTS")
-    assert said == "PTS+1000*(gte(round(PTS/512)\\,1)+gte(round(PTS/512)\\,17))"
-
-
-def frame_times(video: Path) -> list[float]:
-    import shutil
-    import subprocess
-    if shutil.which("ffprobe") is None:
-        pytest.skip("no ffprobe")
-    said = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "frame=pts_time",
-                           "-of", "csv=p=0", str(video)], capture_output=True, text=True, check=True).stdout
-    return [float(line.strip(",")) for line in said.split()]
-
-
-@pytest.mark.parametrize("name", ["mark-dark.av1.mp4", "mark-dark.h264.mp4", "mark-light.av1.mp4", "mark-light.h264.mp4"])
-def test_each_video_rests_before_each_step_and_nowhere_else(name):
-    # The frame before each step's first is held MARK's rest (s), so a step
-    # played to its end waits there with nobody on the page's thread
-    # (loadcount); every other frame is a frame long, the turn's too.
-    mark = shell_mark()
-    assert mark["rest"] >= 60
-    times = frame_times(BOOT / name)
-    assert len(times) == mark["turn"][1]
-    frame = 1 / mark["fps"]
-    rests = {start - 1 for start in mark["starts"]}
-    for n in range(len(times) - 1):
-        held = times[n + 1] - times[n]
-        assert abs(held - (mark["rest"] if n in rests else frame)) < 0.002, (n, held)
