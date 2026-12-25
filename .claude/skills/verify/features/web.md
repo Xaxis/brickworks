@@ -6203,16 +6203,19 @@ plan with Claude as the client.
   to the end of the step that share of the start reaches and pauses there
   on a held frame (2x more than one step behind, 3x more than three, so a
   return visit's instant files are caught up before the engine starts);
-  `lay(1, true)` (app up) lays the steps left as the page fades (the last
-  three at 3x and 1.5x; further behind, the rest set down at once) and
-  turns. A video plays on while the start holds the page's thread
+  `lay(1, true)` (app up) lays the steps left as the page fades (in about
+  half a second, 1.5x to 4x) and turns. A video plays on while the start holds the page's thread
   (compositor; bootbricks), past what the start had reached (pre261: the
-  mark whole and turning at "141 of 189"), so from the engine's start on
-  (`bootWall.holding`) it is never left playing: at each frame the page has
-  it is set on the held frame of the step the start has reached, those
-  parts set down at once (loadcount, 2026-12-25; a video holding a frame
-  300 s before each step, tried, showed nothing in Chromium after its first
-  seek). The share: the engine's wasm and pack are its first 0.35 as their
+  mark whole and turning at "141 of 189"), so the engine starts only once
+  the video rests on a held frame (`bootWall.holding`: the step it is in
+  laid at 4x, 0.22 s at most), and from then on it plays towards the held
+  frame of the step the start has reached no faster than the longest held
+  stretch so far could carry it (the app's steps, the engine's start for the
+  first step and, x1.25, for the last before up), so it moves through the
+  app's start and is never past it; it is never sought before the app is
+  up (loadcount, 2026-12-25: in Chromium a seek there lost the picture for
+  good, readyState 1 and an empty stage, and a video holding a frame 300 s
+  before each step showed nothing after its first seek). The share: the engine's wasm and pack are its first 0.35 as their
   bytes come (onProgress; its total the build's fileSizes, the loader's or
   summed by the page when the loader has none, `window.brickworksBar.from`
   loader/build), then the start's marks, each told to the page as it is set
@@ -6222,16 +6225,19 @@ plan with Claude as the client.
   share and each mark told); the last step only once the app is up. Main
   gives the page a frame after each of its marks (`Main._start_step`, web
   only, 80 ms of work at least between two, the engine's first frame inside
-  its start not counted; the tree paused and nothing drawn, as in the data
-  pack's wait), so the count is drawn step by step. Before the engine's own
+  its start not counted; the tree paused and nothing drawn from the first
+  such frame until the window is made, as in the data pack's wait), so the
+  count is drawn step by step. Before the engine's own
   start (its start and the scripts' compile, one task no page can speak in)
   the note says "Starting the studio…" and breathes (`.note.working`, an
   opacity the compositor animates; none with reduced motion), drawn a frame
   before it begins; then each step's words: "Fetching the parts catalogue…"
   or "Reading the parts catalogue…", "Laying out the studio…", "Sorting the
-  bin…", "Drawing the studio…", "Ready" (en/de/fr/es). `#laid` of `#total`
-  parts is never more than the share (part by part) nor than the frame
-  shown, and never back. Proven by the loading count browser flow and the
+  bin…", "Drawing the studio…", "Ready" (en/de/fr/es); the catalogue's
+  pack still coming after the compile says its MB each second. `#laid` of
+  `#total` parts is never more than the share (part by part); while the
+  page has its thread and through the engine's start, nor than the frame
+  shown; never back. Proven by the loading count browser flow and the
   loading counter browser flow.
   Reduced motion, data
   saving, no codec, a refused play() or a load error: the still, no video
