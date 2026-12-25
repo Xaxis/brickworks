@@ -4,15 +4,19 @@
 ##   godot --path . --resolution 1280x720 --script src/dev/seat_offer_probe.gd
 ##   tools/probe.sh seat_offer_probe
 ##
-## An old model is written as models saved before 10 October 2026 can be:
-## parts drawn inside their footprint, put where the old corner rule put them,
-## a fraction of a stud off their studs, beside a brick on its studs. Opened
-## as File › Open opens a file (ModelBar.open_with_progress, then opened, in a
-## tab of its own), it is asked about in one question (a BwDialog) saying how
-## many; a click on "Seat them on their studs" seats them and the question
-## goes; every part then stands on stud middles; one Ctrl+Z puts them back as
-## saved. A model on its studs, opened the same way, is asked nothing.
-## bigmodel_probe only times SeatOffer.check on a big model.
+## An old model is written as Brickworks saved models before 10 October
+## 2026: headed "0 Author: Brickworks", parts drawn inside their footprint put
+## where the old corner rule put them, a fraction of a stud off their studs,
+## beside a brick on its studs. Opened as File › Open opens a file
+## (ModelBar.open_with_progress, then opened, in a tab of its own), it is
+## asked about in one question (a BwDialog) saying how many; a click on "Seat
+## them on their studs" seats them and the question goes; every part then
+## stands on stud middles; one Ctrl+Z puts them back as saved. A model on its
+## studs, opened the same way, is asked nothing; and so is the same old model
+## in a file someone else wrote, its parts left where its author put them
+## (uxplan15 F2: the official 10179-1.mpd was asked, and the default moved
+## its author's part). bigmodel_probe only times SeatOffer.check on a big
+## model.
 extends SceneTree
 
 var _failures: int = 0
@@ -58,19 +62,21 @@ func _run() -> void:
 	print("  seating an old model's parts, in a %d x %d window" % [size.x, size.y])
 	await _old_model()
 	await _on_its_studs()
+	await _someone_elses()
 	print("")
 	print("seat_offer probe: %s" % ("an old model's loose parts offered, seated in a click, one undo back"
 		if _failures == 0 else "%d FAILED" % _failures))
 	quit(1 if _failures > 0 else 0)
 
 
-## An old model with parts off their studs, opened as a file is: offered,
-## seated by a click, undone in one.
-func _old_model() -> void:
+## The lines of a model with parts off their studs as the old corner rule
+## put them, beside a brick on its studs, under [param head]: [those lines,
+## how many parts are off].
+func _loose_model(head: PackedStringArray) -> Array:
 	var builder: Builder = _main.get("_builder")
 	var library: PartLibrary = _main.get("_library")
 	var footprint := Footprint.new(builder)
-	var lines := PackedStringArray(["0 Old model", "0 Name: old.ldr", "0 Author: a builder"])
+	var lines := PackedStringArray(head)
 	var off: int = 0
 	var x: float = -100.0
 	for part: String in ["30503", "2417", "3680", "2335", "6064", "4495"]:
@@ -88,9 +94,21 @@ func _old_model() -> void:
 		off += 1
 		x += 120.0
 	lines.append("1 4 %s 3001.dat" % LdrModel._line_numbers(Transform3D(Basis.IDENTITY, Vector3(-100, 24, -60))))
+	return [lines, off]
+
+
+## An old model of the app's own with parts off their studs, opened as a file
+## is: offered, seated by a click, undone in one. Headed as every save before
+## 10 October 2026 headed it (ModelStore.to_text then wrote
+## LdrModel.write_ldr(placements, title, "Brickworks")).
+func _old_model() -> void:
+	var library: PartLibrary = _main.get("_library")
+	var made: Array = await _loose_model(PackedStringArray(["0 Old model", "0 Name: old_model.ldr",
+		"0 Author: Brickworks", ""]))
+	var off: int = made[1]
 	_check("an old model with parts off their studs (%d of them)" % off, off >= 2)
 	var offer: SeatOffer = _main.get("_seat_offer")
-	if not await _open_file("old.ldr", "\n".join(lines) + "\n"):
+	if not await _open_file("old.ldr", "\n".join(made[0]) + "\n"):
 		return
 	var seat: Button = null
 	for _n: int in 300:
@@ -133,6 +151,30 @@ func _on_its_studs() -> void:
 	await _frames(30)
 	_check("a model on its studs is asked nothing (%d parts in it)" % _snapshot().size(),
 		_snapshot().size() == 1 and not offer.showing() and offer.controls_by_name().is_empty())
+
+
+## The same parts off their studs in a file someone else wrote, its Author
+## not Brickworks as an official model's is: opened as File › Open opens it,
+## nothing asked, and every part where its file put it. Only the app's own
+## models were saved by the old corner rule.
+func _someone_elses() -> void:
+	var offer: SeatOffer = _main.get("_seat_offer")
+	var made: Array = await _loose_model(PackedStringArray(["0 Their model", "0 Name: theirs.ldr",
+		"0 Author: A Builder [abuilder]"]))
+	if not await _open_file("theirs.ldr", "\n".join(made[0]) + "\n"):
+		return
+	await _frames(60)
+	var asked: bool = offer.showing() or not offer.controls_by_name().is_empty()
+	for dialog: BwDialog in BwDialog.open_now():
+		asked = asked or dialog.title == tr("Loose parts")
+	_check("a file someone else wrote, %d parts off their studs, is asked nothing" % int(made[1]),
+		int(made[1]) >= 2 and not asked)
+	var world: BrickWorld = _main.get("_world")
+	var store: ModelStore = _main.get("_store")
+	var still: int = Seating.misplaced(world, _main.get("_builder"), store.scenery).size()
+	_check("...every part where its file put it (%d of %d still off their studs)" % [still, int(made[1])],
+		still == int(made[1]))
+	await _shot("someone_elses")
 
 
 ## [param text] written to a file of this run's own and opened as File ›

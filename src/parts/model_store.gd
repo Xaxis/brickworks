@@ -1654,6 +1654,13 @@ func called_as_bound(name: String) -> void:
 var file_heading: String = ""
 
 
+## Whether the model on the baseplate was opened from a file someone else
+## wrote: its Author is not Brickworks, by the open's own rule (_open_into's
+## foreign). Its parts are where its author put them, and its open offers to
+## move none (SeatOffer.check_opened).
+var someone_elses: bool = false
+
+
 ## The model as it stands written by the person's Save to [param path], the
 ## file on their computer it is bound to (ModelBar.disk), and to no saved
 ## model of the app's: a saved model of another's had its name (ModelBar
@@ -2249,6 +2256,7 @@ func begin(name: String, picture: Dictionary = {}) -> void:
 ## over [param picture] keeps (ReferenceImage.read), or none.
 func _begin_as(named: String, picture: Dictionary = {}) -> void:
 	_unsaved_as(named)
+	someone_elses = false
 	# New work is not the model that was shared: publishing it must not
 	# replace that one at its link, nor say it was copied from one.
 	share_id = ""
@@ -4462,6 +4470,7 @@ func _open_into(out: Array, text: String, name: String, parsed: LdrModel,
 	file_opened = ""
 	heading_kept = false
 	file_heading = model.main.title if model.main != null else ""
+	someone_elses = foreign
 	share_id = read["share"]
 	remixed_from = read["remix"]
 	remixed_from_version = read["remix_version"] if not remixed_from.is_empty() else 0

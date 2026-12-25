@@ -3340,7 +3340,7 @@ func _ready() -> void:
 	# The model that came back may be one saved before parts were seated
 	# by their footprint.
 	if _seat_offer != null:
-		_seat_offer.check()
+		_seat_offer.check_opened()
 	# Open in Brickworks, from a shared model's viewer: once whatever was
 	# here is back, and once somebody is signed in (_on_account_changed).
 	_first_open_done = true
@@ -11497,8 +11497,9 @@ func _build_ui() -> void:
 	_seat_offer.scenery = _store.scenery
 	_seat_offer.say = _bar.say
 	_seat_offer.edited = _on_model_edited
+	_seat_offer.someone_elses = func() -> bool: return _store.someone_elses
 	_notices.get_child(0).add_child(_seat_offer)
-	_bar.opened.connect(func(_bricks: int) -> void: _seat_offer.check())
+	_bar.opened.connect(func(_bricks: int) -> void: _seat_offer.check_opened())
 	_offer_assistant(_notices.get_child(0))
 	# A copy just made by Open in Brickworks: three first things to do with
 	# it, once (src/ui/first_acts.gd, _maybe_copy). Gone at the first edit
