@@ -6203,16 +6203,16 @@ plan with Claude as the client.
   to the end of the step that share of the start reaches and pauses there
   on a held frame (2x more than one step behind, 3x more than three, so a
   return visit's instant files are caught up before the engine starts);
-  `lay(1, true)` (app up) lays the steps left as the page fades (in about
-  half a second, 1.5x to 4x) and turns. A video plays on while the start holds the page's thread
+  `lay(1, true)` (app up) lays the steps left as the page fades (those
+  before the last in a quarter of a second, 6x at most; the last at 1.5x)
+  and turns. A video plays on while the start holds the page's thread
   (compositor; bootbricks), past what the start had reached (pre261: the
   mark whole and turning at "141 of 189"), so the engine starts only once
   the video rests on a held frame (`bootWall.holding`: the step it is in
   laid at 4x, 0.22 s at most), and from then on it plays towards the held
   frame of the step the start has reached no faster than the longest held
-  stretch so far could carry it (the app's steps, the engine's start for the
-  first step and, x1.25, for the last before up), so it moves through the
-  app's start and is never past it; it is never sought before the app is
+  stretch so far, x1.25, could carry it (still through the engine's start),
+  so it moves through the app's start and is never past it; it is never sought before the app is
   up (loadcount, 2026-12-25: in Chromium a seek there lost the picture for
   good, readyState 1 and an empty stage, and a video holding a frame 300 s
   before each step showed nothing after its first seek). The share: the engine's wasm and pack are its first 0.35 as their
@@ -6237,7 +6237,8 @@ plan with Claude as the client.
   pack still coming after the compile says its MB each second. `#laid` of
   `#total` parts is never more than the share (part by part); while the
   page has its thread and through the engine's start, nor than the frame
-  shown; never back. Proven by the loading count browser flow and the
+  shown (unless the video waits on its own bytes); every part with "Ready"
+  at the app up; never back. Proven by the loading count browser flow and the
   loading counter browser flow.
   Reduced motion, data
   saving, no codec, a refused play() or a load error: the still, no video
