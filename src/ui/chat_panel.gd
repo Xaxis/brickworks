@@ -303,9 +303,8 @@ func _build() -> void:
 	_chip_words = Label.new()
 	_chip_words.theme_type_variation = &"ChatChipText"
 	_chip_words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	# A long part's name wraps, rather than standing the column wider.
-	_chip_words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_chip_words.custom_minimum_size = Vector2(60, 0)
+	# One line, as short as "About 3 selected parts": wrapping, it stood three
+	# lines tall in a narrow pill.
 	chip_row.add_child(_chip_words)
 	_chip_clear = Button.new()
 	_chip_clear.theme_type_variation = &"ChatFold"
@@ -1145,7 +1144,14 @@ func _show_for_key(has_key: bool) -> void:
 	var talking: bool = assistant != null and assistant.has_conversation()
 	_scroll.visible = has_key or _local_here() or talking or _logged() \
 		or _claude_card()
-	_stage.visible = _scroll.visible
+	# With no key and the desktop's own Claude here, both ways show: the two
+	# ways in first, under the head, and the brief's box after them, where My
+	# Claude sits (it stood over "Design with Claude", the form's head in the
+	# middle of the column). An empty conversation is not shown over them.
+	var root: Node = _composer.get_parent()
+	var both: bool = _key_form.visible and _composer.visible
+	root.move_child(_composer, root.get_child_count() - 1 if both else _status.get_index() + 1)
+	_stage.visible = _scroll.visible and not (both and not talking and not _logged())
 	_new.visible = talking or _logged()
 	# The openers only mean anything if pressing one would do something.
 	# They used to run a design for a visitor with no key, which spent
@@ -1538,6 +1544,18 @@ func _step(note: String) -> void:
 			oldest.queue_free()
 		_name_fold(_run_fold, _run_past, false)
 	_run_now.text = _sentence(note)
+
+
+## Why a run did not finish, in sentences: the loop's words run its reasons
+## together with dashes ("…try again shortly. — the last version that held
+## together is still there"), each said here as a sentence of its own.
+static func _plain(summary: String) -> String:
+	var said := PackedStringArray()
+	for part: String in summary.split(" — "):
+		var one: String = _sentence(part)
+		if not one.is_empty():
+			said.append(one)
+	return ". ".join(said)
 
 
 ## A progress note as it reads on the card: capitalised, no trailing dots.
@@ -1978,14 +1996,15 @@ func _on_finished(ok: bool, summary: String) -> void:
 		assistant.unfocus()
 	var on_card: bool = _run != null and is_instance_valid(_run)
 	_run_closed = null
+	# Stopped said once, in the title; the line under it says what is left.
 	if summary == "cancelled":
-		_close_run("Stopped", "Stopped. What was there before is back.")
+		_close_run("Stopped", "What was there before is back.")
 	elif summary == "stopped":
 		# Another AI's run: each call it made is a step of its own in the
 		# history, so what it built stays, and undo takes it back.
-		_close_run("Stopped", "Stopped. What it built so far stays; undo takes it back.")
+		_close_run("Stopped", "What it built so far stays; undo takes it back.")
 	else:
-		_close_run("Done" if ok else "Did not finish", _sentence(summary), ok)
+		_close_run("Done" if ok else "Did not finish", _sentence(summary) if ok else _plain(summary), ok)
 		if ours:
 			run_ended.emit(ok, "design")
 	# A refused key will be refused again. Forget it and ask for another,

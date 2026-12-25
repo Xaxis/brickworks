@@ -5660,6 +5660,12 @@ msgstr "Describe un modelo y %s lo diseña sobre la placa base, pieza a pieza. C
 msgid "Ask the same again"
 msgstr "Volver a pedir lo mismo"
 
+msgid "What was there before is back."
+msgstr "Lo que había antes ha vuelto."
+
+msgid "What it built so far stays; undo takes it back."
+msgstr "Lo construido hasta ahora se queda; deshacer lo quita."
+
 msgid "Your Anthropic API key"
 msgstr "Tu clave de API de Anthropic"
 

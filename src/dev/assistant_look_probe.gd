@@ -428,21 +428,25 @@ func _words_shown(holder: Control) -> String:
 	return " | ".join(words)
 
 
-## A click where [param control] is drawn, as the mouse sends one.
+## A click where [param control] is drawn, as the mouse sends one: in the
+## window's pixels (the content scale may differ), through Input, so the
+## button is hovered when it is pressed (chat_follow_probe's).
 func _click(control: Control) -> void:
-	var at: Vector2 = control.get_global_rect().get_center()
-	var move := InputEventMouseMotion.new()
-	move.position = at
-	move.global_position = at
-	root.push_input(move)
-	await _frames(2)
+	var at: Vector2 = control.get_global_rect().get_center() \
+		* (Vector2(DisplayServer.window_get_size()) / root.get_visible_rect().size)
+	var motion := InputEventMouseMotion.new()
+	motion.position = at
+	motion.global_position = at
+	Input.parse_input_event(motion)
+	await _frames(3)
 	for pressed: bool in [true, false]:
-		var event := InputEventMouseButton.new()
-		event.button_index = MOUSE_BUTTON_LEFT
-		event.position = at
-		event.global_position = at
-		event.pressed = pressed
-		root.push_input(event)
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.button_mask = MOUSE_BUTTON_MASK_LEFT if pressed else 0
+		click.pressed = pressed
+		click.position = at
+		click.global_position = at
+		Input.parse_input_event(click)
 		await _frames(2)
 
 

@@ -5660,6 +5660,12 @@ msgstr "Décrivez un modèle et %s le conçoit sur la plaque de base, brique par
 msgid "Ask the same again"
 msgstr "Redemander la même chose"
 
+msgid "What was there before is back."
+msgstr "Ce qu'il y avait avant est revenu."
+
+msgid "What it built so far stays; undo takes it back."
+msgstr "Ce qui a été construit jusqu'ici reste ; Annuler le reprend."
+
 msgid "Your Anthropic API key"
 msgstr "Votre clé d'API Anthropic"
 
