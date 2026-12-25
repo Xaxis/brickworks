@@ -5615,6 +5615,59 @@ msgstr "Réglages, IA : qui conçoit, le fournisseur, le modèle et la clé"
 msgid "Try one of these, or write your own:"
 msgstr "Essayez l'un de ceux-ci, ou écrivez le vôtre :"
 
+msgid "Ask for a change…"
+msgstr "Demandez une modification…"
+
+msgid "Add details to this model"
+msgstr "Ajouter des détails à ce modèle"
+
+msgid "Make this model sturdier where it is weak"
+msgstr "Rendre ce modèle plus solide là où il est fragile"
+
+msgid "Give this model a small scene to stand in"
+msgstr "Donner à ce modèle une petite scène"
+
+msgid "Add a picture of it: a photo or drawing of the thing you want built. Its proportions get measured off this rather than remembered."
+msgstr "Ajouter une image : une photo ou un dessin de ce que vous voulez construire. Ses proportions sont mesurées dessus plutôt que de mémoire."
+
+msgid "New chat: start a fresh conversation. The model stays."
+msgstr "Nouvelle conversation : en commencer une autre. Le modèle reste."
+
+msgid "Latest"
+msgstr "Récent"
+
+msgid "Back to the newest words"
+msgstr "Revenir aux derniers mots"
+
+msgid "What to build, or what to change"
+msgstr "Ce qu'il faut construire ou modifier"
+
+msgid "Send (Enter). Shift+Enter starts a new line."
+msgstr "Envoyer (Entrée). Maj+Entrée commence une nouvelle ligne."
+
+msgid "How hard it thinks"
+msgstr "À quel point il réfléchit"
+
+msgid "Effort: %s"
+msgstr "Effort : %s"
+
+msgid "What shall we build?"
+msgstr "Que construisons-nous ?"
+
+msgid "Describe a model and %s designs it on the baseplate, brick by brick. Each answer is one step you can undo."
+msgstr "Décrivez un modèle et %s le conçoit sur la plaque de base, brique par brique. Chaque réponse est une étape que vous pouvez annuler."
+
+msgid "Ask the same again"
+msgstr "Redemander la même chose"
+
+msgid "Your Anthropic API key"
+msgstr "Votre clé d'API Anthropic"
+
+msgid "%d earlier step"
+msgid_plural "%d earlier steps"
+msgstr[0] "%d étape précédente"
+msgstr[1] "%d étapes précédentes"
+
 msgid "The parts asked about are gone. Select them and ask again."
 msgstr "Les pièces concernées ont disparu. Sélectionnez-les et redemandez."
 

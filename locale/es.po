@@ -5615,6 +5615,59 @@ msgstr "Ajustes, IA: quién diseña, el proveedor, el modelo y la clave"
 msgid "Try one of these, or write your own:"
 msgstr "Prueba uno de estos o escribe el tuyo:"
 
+msgid "Ask for a change…"
+msgstr "Pide un cambio…"
+
+msgid "Add details to this model"
+msgstr "Añadir detalles a este modelo"
+
+msgid "Make this model sturdier where it is weak"
+msgstr "Hacer este modelo más resistente donde es débil"
+
+msgid "Give this model a small scene to stand in"
+msgstr "Dar a este modelo una pequeña escena"
+
+msgid "Add a picture of it: a photo or drawing of the thing you want built. Its proportions get measured off this rather than remembered."
+msgstr "Añadir una imagen: una foto o un dibujo de lo que quieres construir. Sus proporciones se miden en ella en lugar de recordarse."
+
+msgid "New chat: start a fresh conversation. The model stays."
+msgstr "Nueva conversación: empezar otra. El modelo se queda."
+
+msgid "Latest"
+msgstr "Lo último"
+
+msgid "Back to the newest words"
+msgstr "Volver a lo más reciente"
+
+msgid "What to build, or what to change"
+msgstr "Qué construir o qué cambiar"
+
+msgid "Send (Enter). Shift+Enter starts a new line."
+msgstr "Enviar (Intro). Mayús+Intro empieza una línea nueva."
+
+msgid "How hard it thinks"
+msgstr "Cuánto piensa"
+
+msgid "Effort: %s"
+msgstr "Esfuerzo: %s"
+
+msgid "What shall we build?"
+msgstr "¿Qué construimos?"
+
+msgid "Describe a model and %s designs it on the baseplate, brick by brick. Each answer is one step you can undo."
+msgstr "Describe un modelo y %s lo diseña sobre la placa base, pieza a pieza. Cada respuesta es un paso que puedes deshacer."
+
+msgid "Ask the same again"
+msgstr "Volver a pedir lo mismo"
+
+msgid "Your Anthropic API key"
+msgstr "Tu clave de API de Anthropic"
+
+msgid "%d earlier step"
+msgid_plural "%d earlier steps"
+msgstr[0] "%d paso anterior"
+msgstr[1] "%d pasos anteriores"
+
 msgid "The parts asked about are gone. Select them and ask again."
 msgstr "Las piezas por las que preguntaste ya no están. Selecciónalas y vuelve a preguntar."
 

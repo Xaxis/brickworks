@@ -33,62 +33,84 @@ const EXPECT := ("Anthropic bills it per design. At the default setting a "
 
 
 func setup() -> void:
-	add_theme_constant_override("separation", 8)
+	theme_type_variation = &"ChatColumn"
 
 	# What it is, before what it needs. This opened on "The assistant runs
 	# on your own Anthropic key", in eleven-point grey at the foot of an
 	# empty panel — the one feature the app is built around, introduced
 	# as a billing arrangement.
+	# The head the empty conversation has too (ChatPanel._show_suggestions):
+	# the sparkle, what it is, one line of what it does.
+	var head := VBoxContainer.new()
+	head.theme_type_variation = &"ChatRun"
+	add_child(head)
+	var sparkle := TextureRect.new()
+	sparkle.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	sparkle.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	sparkle.custom_minimum_size = Vector2(16, 16)
+	sparkle.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	sparkle.set_meta(&"chat_role", &"PanelNote")
+	sparkle.ready.connect(func() -> void:
+		sparkle.texture = sparkle.get_theme_icon(&"sparkle", &"BwLineIcons")
+		sparkle.self_modulate = sparkle.get_theme_color(&"font_color", &"PanelNote"))
+	head.add_child(sparkle)
 	var title := Label.new()
 	title.text = "Design with Claude"
-	title.add_theme_font_size_override("font_size", 15)
-	add_child(title)
+	title.theme_type_variation = &"ChatTitle"
+	head.add_child(title)
 
 	var what := Label.new()
 	what.text = ("Describe a model and Claude designs it brick by brick, "
 		+ "checking every brick holds. Watch it build, then ask for "
 		+ "changes or carry on by hand.")
-	what.add_theme_font_size_override("font_size", 13)
+	what.theme_type_variation = &"ChatSoft"
 	what.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	add_child(what)
+	head.add_child(what)
 
 	# Two ways in, side by side in the reading order, each under its own
-	# heading. Before, the key's form ran to seven paragraphs and the
-	# other way, the person's Claude plan, started below the fold.
-	add_child(_line("With your Anthropic API key", 14, 1.0))
+	# heading, each in a card (assistantui). Before, the key's form ran to
+	# seven paragraphs and the other way, the person's Claude plan, started
+	# below the fold.
+	var card := PanelContainer.new()
+	card.theme_type_variation = &"Card"
+	add_child(card)
+	var key := VBoxContainer.new()
+	key.theme_type_variation = &"ChatColumn"
+	card.add_child(key)
+	key.add_child(_line("With your Anthropic API key", 14, 1.0))
 
 	_field = LineEdit.new()
+	_field.theme_type_variation = &"Field"
 	_field.placeholder_text = "Paste your key: sk-ant-…"
+	_field.accessibility_name = "Your Anthropic API key"
 	_field.secret = true
-	_field.custom_minimum_size = Vector2(0, 34)
 	_field.text_submitted.connect(func(_t: String) -> void: _keep())
-	add_child(_field)
+	key.add_child(_field)
 
 	_remember = CheckBox.new()
 	_remember.text = "Remember it on this device"
 	_remember.button_pressed = true
-	_remember.add_theme_font_size_override("font_size", 12)
 	_remember.tooltip_text = ("Kept so you need not paste it again, where "
 		+ "other programs running as you could read it. Untick to keep it "
 		+ "for this visit only — the right choice on a shared computer.")
-	add_child(_remember)
+	key.add_child(_remember)
 
 	_use = Button.new()
 	_use.text = "Use this key"
-	_use.custom_minimum_size = Vector2(0, 34)
+	_use.theme_type_variation = &"SecondaryButton"
 	# Read out by a screen reader, and said by Help, What's This?.
 	_use.accessibility_description = ("Checks the key pasted above with Anthropic and keeps it, "
 		+ "so the assistant designs on your own Anthropic account")
 	_use.pressed.connect(_keep)
-	add_child(_use)
+	key.add_child(_use)
 
 	# Right under the button that caused it. At the foot of the form it
 	# was below two paragraphs, and read as one more of them.
 	_note = Label.new()
-	_note.add_theme_font_size_override("font_size", 12)
+	_note.theme_type_variation = &"FieldError"
 	_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_note.visible = false
-	add_child(_note)
+	key.add_child(_note)
 	# A note is about the last key pasted. Shown again later, the form
 	# starts clean rather than answering a question nobody just asked.
 	visibility_changed.connect(func() -> void:
@@ -98,22 +120,23 @@ func setup() -> void:
 	# Where it goes and the safest key to give it, in one breath: its own,
 	# in a workspace with a spend limit. The Console does both; nobody
 	# does them unless told.
-	add_child(_line("Sent only to Anthropic, never to us. Safest is a key "
+	key.add_child(_line("Sent only to Anthropic, never to us. Safest is a key "
 		+ "just for this, in a Console workspace with a spend limit.", 11, 0.65))
-	add_child(_line(EXPECT, 11, 0.65))
+	key.add_child(_line(EXPECT, 11, 0.65))
 
 	var where := Look.link("No key yet? Get one at console.anthropic.com", 12)
 	where.uri = "https://console.anthropic.com/settings/keys"
 	where.accessibility_description = "Opens Anthropic's Console in the browser, at the page where an account makes its keys"
-	add_child(where)
+	where.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	key.add_child(where)
 
 
 func _line(text: String, size: int, alpha: float) -> Label:
 	var label := Label.new()
 	label.text = text
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.add_theme_font_size_override("font_size", size)
-	label.modulate = Color(1, 1, 1, alpha)
+	label.theme_type_variation = (&"PanelTitle" if size >= 14 else &"ChatSoft" if alpha >= 0.85
+		else &"PanelNote")
 	return label
 
 
@@ -161,8 +184,8 @@ func _keep() -> void:
 
 func _say(text: String, wrong: bool) -> void:
 	_note.text = text
-	_note.add_theme_color_override("font_color",
-		Color(1.0, 0.55, 0.45) if wrong else Color(1, 1, 1, 0.75))
+	# Wrong in the bad colour's words; a note that it was kept anyway quiet.
+	_note.theme_type_variation = &"FieldError" if wrong else &"PanelNote"
 	_note.visible = true
 
 

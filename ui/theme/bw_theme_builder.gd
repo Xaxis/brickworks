@@ -101,6 +101,10 @@ const ROLES: Dictionary = {
 	# pointer is on it or its menu is open (menus2, menu.png).
 	"MenuBarButton": "MenuButton",
 	"PaletteRows": "Tree",
+	"ChatSend": "Button",
+	"ChatFold": "Button",
+	"ChatOption": "OptionButton",
+	"ChatJump": "Button",
 }
 ## Roles whose focus ring is drawn inside them: they stand edge to edge.
 const INSET_RINGS: Array[String] = ["ListRow", "DocTab", "PanelTab"]
@@ -192,6 +196,21 @@ const HELPERS: Dictionary = {
 	"KeyChip": "PanelContainer",
 	"KeyChipText": "Label",
 	"AppAvatar": "Button",
+	"ChatYou": "PanelContainer",
+	"ChatAlert": "PanelContainer",
+	"ChatChip": "PanelContainer",
+	"Composer": "PanelContainer",
+	"ComposerFocus": "PanelContainer",
+	"ComposerText": "TextEdit",
+	"ChatText": "Label",
+	"ChatSoft": "Label",
+	"ChatTitle": "Label",
+	"ChatChipText": "Label",
+	"ChatLog": "VBoxContainer",
+	"ChatColumn": "VBoxContainer",
+	"ChatTurn": "PanelContainer",
+	"ChatRun": "VBoxContainer",
+	"ChatRow": "HBoxContainer",
 }
 ## Each container role's room, in BwTokens.SPACE steps.
 const ROOM: Dictionary = {
@@ -246,6 +265,7 @@ const DESK_HEIGHT: Dictionary = {
 	# The studio frame's (studio2): came after this list and were left at a
 	# desk's height in touch. A tool is its picture over its word.
 	"FramePicker": 32, "PanelTab": 40, "FlatButton": 28, "FlatMenuButton": 28,
+	"ChatSend": 28, "ChatFold": 24, "ChatOption": 24, "ChatJump": 28,
 }
 
 var dark: bool
@@ -285,6 +305,7 @@ func _make() -> void:
 	_layout()
 	_studio()
 	_frame()
+	_chat()
 	_engine_types()
 	_lists()
 	_tabs()
@@ -555,6 +576,99 @@ func _frame() -> void:
 	_field_colours("InspectNumber")
 	theme.set_constant("minimum_character_width", "InspectNumber", 3)
 	_axis_fields()
+
+
+## The assistant's panel (assistantui, 12-25; the owner: "the 'assistant'
+## panel is just ugly ui/ux and needs to be fully improved"; the drawn target
+## is bench/results/assistantui-2026-12-25/layout.png). The person's words in
+## a soft bubble (ChatYou), the assistant's as plain words (ChatText), a run's
+## step history folded into one quiet line (ChatFold), a failure in one
+## bad_soft card (ChatAlert), and the composer: one rounded field (Composer,
+## ComposerFocus while typed in) round a TextEdit with no face of its own
+## (ComposerText), its send a pill in the ink (ChatSend: the panel's one way
+## on, never a second yellow beside Share), quiet pickers under it
+## (ChatOption), and the round "Latest" button over the conversation's foot
+## while the reader is scrolled up (ChatJump).
+func _chat() -> void:
+	var r1: int = BwTokens.radius("r1")
+	var r2: int = BwTokens.radius("r2")
+	var r3: int = BwTokens.radius("r3")
+	var pill: int = BwTokens.radius("pill")
+	var none := Color.TRANSPARENT
+	# The person's words: raised on the dark panel, the soft ground on the
+	# light one (raised is the panel's own white there), no edge.
+	var bubble: Color = _c("raised") if dark else _c("bg_soft")
+	theme.set_stylebox("panel", "ChatYou", _box("ChatYou", bubble, r3, 12, 8))
+	theme.set_stylebox("panel", "ChatAlert", _box("ChatAlert", _c("bad_soft"), r2, 12, 10, _c("line"), 1))
+	theme.set_stylebox("panel", "ChatChip", _box("ChatChip", _c("panel_hi"), pill, 10, 0, _c("line"), 1))
+	theme.set_stylebox("panel", "Composer", _box("Composer", _c("field"), r3, 8, 6, _c("line"), 1))
+	theme.set_stylebox("panel", "ComposerFocus", _box("ComposerFocus", _c("field"), r3, 8, 6, _c("focus"), 1))
+	for state: String in ["normal", "focus", "read_only"]:
+		var bare: StyleBoxEmpty = _empty("ComposerText_" + state)
+		bare.content_margin_left = 4
+		bare.content_margin_right = 4
+		bare.content_margin_top = 4
+		bare.content_margin_bottom = 4
+		theme.set_stylebox(state, "ComposerText", bare)
+	theme.set_color("font_color", "ComposerText", _c("ink"))
+	theme.set_color("font_placeholder_color", "ComposerText", _c("ink_faint"))
+	theme.set_color("font_readonly_color", "ComposerText", _c("ink_faint"))
+	theme.set_color("selection_color", "ComposerText", Color(_c("focus"), 0.35))
+	theme.set_color("caret_color", "ComposerText", _c("ink"))
+	theme.set_color("background_color", "ComposerText", none)
+	theme.set_constant("line_spacing", "ComposerText", 4)
+	_font("ComposerText", "text", "small")
+	_label("ChatText", "ink", "text", "small")
+	theme.set_constant("line_spacing", "ChatText", 4)
+	_label("ChatSoft", "ink_soft", "text", "small")
+	theme.set_constant("line_spacing", "ChatSoft", 3)
+	_label("ChatTitle", "ink", "strong", "h3")
+	_label("ChatChipText", "ink_soft", "medium", "tiny")
+	theme.set_constant("separation", "ChatLog", BwTokens.space("s4"))
+	theme.set_constant("separation", "ChatColumn", BwTokens.space("s3"))
+	theme.set_stylebox("panel", "ChatTurn", _empty("ChatTurn"))
+	theme.set_constant("separation", "ChatRun", BwTokens.space("s1"))
+	theme.set_constant("separation", "ChatRow", BwTokens.space("s2"))
+	# The send: a pill filled in the ink, its words the panel's; empty when
+	# there is nothing to send. 28 high, as a chip row's buttons.
+	var send: float = _pad("sm", "small")
+	_button("ChatSend", {
+		"normal": _box("ChatSend_normal", _c("ink"), pill, 12, send),
+		"hover": _box("ChatSend_hover", _c("ink_soft"), pill, 12, send),
+		"pressed": _box("ChatSend_pressed", _c("ink_faint"), pill, 12, send),
+		"disabled": _box("ChatSend_disabled", _c("panel_hi"), pill, 12, send, _c("line"), 1),
+	}, {"normal": "panel", "hover": "panel", "pressed": "panel", "disabled": "ink_faint"}, 14)
+	theme.set_constant("icon_max_width", "ChatSend", 16)
+	# A run's folded steps, and a quiet row like it: words only, faint, a
+	# chevron before them; the line's fill under the pointer.
+	var fold: float = _pad("xs", "tiny")
+	_button("ChatFold", {
+		"normal": _box("ChatFold_normal", none, r1, 4, fold),
+		"hover": _box("ChatFold_hover", _c("line"), r1, 4, fold),
+		"pressed": _box("ChatFold_pressed", _c("line_strong"), r1, 4, fold),
+		"disabled": _box("ChatFold_disabled", none, r1, 4, fold),
+	}, {"normal": "ink_faint", "hover": "ink", "pressed": "ink", "disabled": "ink_faint"}, r1, "medium", "tiny")
+	theme.set_constant("icon_max_width", "ChatFold", 14)
+	theme.set_constant("h_separation", "ChatFold", 4)
+	# The model and effort under the composer: a choice in words alone, its
+	# chevron beside them, until the pointer is on it.
+	_button("ChatOption", {
+		"normal": _box("ChatOption_normal", none, r1, 6, fold),
+		"hover": _box("ChatOption_hover", _c("line"), r1, 6, fold),
+		"pressed": _box("ChatOption_pressed", _c("line_strong"), r1, 6, fold),
+		"disabled": _box("ChatOption_disabled", none, r1, 6, fold),
+	}, {"normal": "ink_soft", "hover": "ink", "pressed": "ink", "disabled": "ink_faint"}, r1, "medium", "tiny")
+	theme.set_constant("modulate_arrow", "ChatOption", 1)
+	theme.set_constant("arrow_margin", "ChatOption", 4)
+	theme.set_icon("arrow", "ChatOption", theme.get_icon("chevron_down", "BwIcons"))
+	# Latest: round, raised over the conversation's foot.
+	var jump: float = _pad("sm", "tiny")
+	_button("ChatJump", {
+		"normal": _box("ChatJump_normal", _c("raised"), pill, 12, jump, _c("line"), 1, "e2"),
+		"hover": _box("ChatJump_hover", _c("panel_hi"), pill, 12, jump, _c("line"), 1, "e2"),
+		"pressed": _box("ChatJump_pressed", _c("bg_soft"), pill, 12, jump, _c("line"), 1),
+		"disabled": _box("ChatJump_disabled", none, pill, 12, jump, _c("line"), 1),
+	}, {"normal": "ink", "hover": "ink", "pressed": "ink", "disabled": "ink_faint"}, 14, "medium", "tiny")
 
 
 ## The inspector's Position and Rotation fields and its Step's stepper

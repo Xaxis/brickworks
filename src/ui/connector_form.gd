@@ -107,23 +107,26 @@ var _parted: bool = false
 var _parted_from: PackedStringArray = []
 var _linked: bool = false
 
-const WAITING := Color(0.95, 0.72, 0.25)
-const CONNECTED := Color(0.35, 0.8, 0.45)
-const TROUBLE := Color(0.95, 0.4, 0.35)
-const OFF := Color(0.55, 0.57, 0.6)
+## The state dot's colour, as a token's name (BwTokens), so it follows light
+## and dark (assistantui: four colours of its own, the same in both).
+const WAITING := "accent_edge"
+const CONNECTED := "good"
+const TROUBLE := "bad"
+const OFF := "ink_faint"
 const ASK := "“Build a small red house in Brickworks.”"
 
 
 func setup(with: Node) -> void:
 	connector = with
-	add_theme_constant_override("separation", 8)
+	theme_type_variation = &"ChatColumn"
 
-	add_child(HSeparator.new())
 	var head := HBoxContainer.new()
+	head.theme_type_variation = &"ChatRow"
 	add_child(head)
 	_title = Label.new()
 	_title.text = "Or connect your AI"
-	_title.add_theme_font_size_override("font_size", 14)
+	_title.theme_type_variation = &"PanelTitle"
+	_title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(_title)
 	# Whether Claude may build in this tab. On by itself once Claude is
@@ -154,13 +157,15 @@ func setup(with: Node) -> void:
 	# Which one, Claude first, in the table's order; a line between the
 	# chat apps, the terminal's, the editors' and any other.
 	var choice_row := HBoxContainer.new()
-	choice_row.add_theme_constant_override("separation", 8)
+	choice_row.theme_type_variation = &"ChatRow"
 	add_child(choice_row)
 	var your_ai: Label = _line("Your AI", 12, 0.85)
 	your_ai.autowrap_mode = TextServer.AUTOWRAP_OFF
+	your_ai.theme_type_variation = &"FieldLabel"
+	your_ai.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	choice_row.add_child(your_ai)
 	_choice = OptionButton.new()
-	_choice.add_theme_font_size_override("font_size", 12)
+	_choice.theme_type_variation = &"FieldOption"
 	_choice.accessibility_name = "Your AI"
 	_choice.tooltip_text = "The AI app you use: Connect adds Brickworks to it"
 	_choice.focus_mode = Control.FOCUS_NONE
@@ -181,7 +186,7 @@ func setup(with: Node) -> void:
 
 	_connect = Button.new()
 	_connect.text = "Connect Claude"
-	_connect.custom_minimum_size = Vector2(0, 34)
+	_connect.theme_type_variation = &"SecondaryButton"
 	_connect.focus_mode = Control.FOCUS_NONE
 	_connect.tooltip_text = "Opens claude.ai with Brickworks filled in"
 	_connect.pressed.connect(func() -> void:
@@ -195,7 +200,7 @@ func setup(with: Node) -> void:
 	# still: that one connects again keeping its tool permissions, so its
 	# list is one click too (ClaudeConnector.had_claude).
 	_already = VBoxContainer.new()
-	_already.add_theme_constant_override("separation", 2)
+	_already.theme_type_variation = &"ChatRun"
 	_already.visible = false
 	add_child(_already)
 	_already_link = Look.link("Already in your Claude? Open your connectors", 11)
@@ -205,7 +210,7 @@ func setup(with: Node) -> void:
 	_already.add_child(_line(ALREADY, 11, 0.7))
 
 	_ways = HBoxContainer.new()
-	_ways.add_theme_constant_override("separation", 12)
+	_ways.theme_type_variation = &"ChatRow"
 	add_child(_ways)
 	# One click copies the command and opens what to do with it, under the
 	# link: Claude Code has no link that fills a connector in.
@@ -229,7 +234,7 @@ func setup(with: Node) -> void:
 	_ways.add_child(_private_link)
 
 	_state_row = HBoxContainer.new()
-	_state_row.add_theme_constant_override("separation", 8)
+	_state_row.theme_type_variation = &"ChatRow"
 	add_child(_state_row)
 	_dot = ColorRect.new()
 	_dot.custom_minimum_size = Vector2(9, 9)
@@ -313,6 +318,7 @@ func setup(with: Node) -> void:
 	_reuse_box.add_child(_reuse_field)
 	var use := Button.new()
 	use.text = "Use it"
+	use.theme_type_variation = &"SecondaryButton"
 	use.focus_mode = Control.FOCUS_NONE
 	use.pressed.connect(_adopt)
 	_reuse_box.add_child(use)
@@ -541,9 +547,9 @@ func _clients() -> PackedStringArray:
 	return names
 
 
-func _say(text: String, colour: Color) -> void:
+func _say(text: String, colour: String) -> void:
 	_status.text = text
-	_dot.color = colour
+	_dot.color = BwTokens.colour(colour, BwTheme.dark)
 	_state_row.visible = not text.is_empty()
 
 
@@ -643,7 +649,7 @@ func _show() -> void:
 
 func _box() -> VBoxContainer:
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 6)
+	box.theme_type_variation = &"ChatRun"
 	box.visible = false
 	add_child(box)
 	return box
@@ -651,7 +657,7 @@ func _box() -> VBoxContainer:
 
 func _row() -> HBoxContainer:
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 6)
+	row.theme_type_variation = &"ChatRow"
 	return row
 
 
@@ -667,6 +673,7 @@ func _field(row: HBoxContainer, placeholder: String) -> LineEdit:
 func _copy_button(row: HBoxContainer, what: Callable) -> Button:
 	var button := Button.new()
 	button.text = "Copy"
+	button.theme_type_variation = &"SecondaryButton"
 	button.focus_mode = Control.FOCUS_NONE
 	button.pressed.connect(func() -> void:
 		var text: String = what.call()
@@ -729,10 +736,14 @@ static func _number(value: Variant) -> String:
 	return str(value)
 
 
+## A line of words, by how much it says: the state line in the ink (13), a
+## step or a guide's line softer (12), and what is only worth knowing in the
+## quiet notes' (11, or faded). Each a role (assistantui): they were sizes and
+## fades of the panel's own.
 func _line(text: String, size: int, alpha: float) -> Label:
 	var label := Label.new()
 	label.text = text
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.add_theme_font_size_override("font_size", size)
-	label.modulate = Color(1, 1, 1, alpha)
+	label.theme_type_variation = (&"PanelTitle" if size >= 14 else &"ChatText" if size >= 13
+		else &"ChatSoft" if size >= 12 and alpha >= 0.85 else &"PanelNote")
 	return label

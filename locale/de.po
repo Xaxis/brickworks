@@ -5615,6 +5615,59 @@ msgstr "Einstellungen, KI: wer entwirft, Anbieter, Modell und Schlüssel"
 msgid "Try one of these, or write your own:"
 msgstr "Probier eines davon, oder schreib dein eigenes:"
 
+msgid "Ask for a change…"
+msgstr "Bitte um eine Änderung…"
+
+msgid "Add details to this model"
+msgstr "Diesem Modell Details hinzufügen"
+
+msgid "Make this model sturdier where it is weak"
+msgstr "Dieses Modell an schwachen Stellen stabiler machen"
+
+msgid "Give this model a small scene to stand in"
+msgstr "Diesem Modell eine kleine Szene geben"
+
+msgid "Add a picture of it: a photo or drawing of the thing you want built. Its proportions get measured off this rather than remembered."
+msgstr "Ein Bild davon hinzufügen: ein Foto oder eine Zeichnung dessen, was du bauen willst. Seine Proportionen werden daran gemessen statt aus dem Gedächtnis genommen."
+
+msgid "New chat: start a fresh conversation. The model stays."
+msgstr "Neuer Chat: ein frisches Gespräch beginnen. Das Modell bleibt."
+
+msgid "Latest"
+msgstr "Neueste"
+
+msgid "Back to the newest words"
+msgstr "Zurück zu den neuesten Worten"
+
+msgid "What to build, or what to change"
+msgstr "Was gebaut oder geändert werden soll"
+
+msgid "Send (Enter). Shift+Enter starts a new line."
+msgstr "Senden (Eingabe). Umschalt+Eingabe beginnt eine neue Zeile."
+
+msgid "How hard it thinks"
+msgstr "Wie gründlich es nachdenkt"
+
+msgid "Effort: %s"
+msgstr "Aufwand: %s"
+
+msgid "What shall we build?"
+msgstr "Was sollen wir bauen?"
+
+msgid "Describe a model and %s designs it on the baseplate, brick by brick. Each answer is one step you can undo."
+msgstr "Beschreib ein Modell, und %s entwirft es auf der Grundplatte, Stein für Stein. Jede Antwort ist ein Schritt, den du rückgängig machen kannst."
+
+msgid "Ask the same again"
+msgstr "Dasselbe noch einmal fragen"
+
+msgid "Your Anthropic API key"
+msgstr "Dein Anthropic-API-Schlüssel"
+
+msgid "%d earlier step"
+msgid_plural "%d earlier steps"
+msgstr[0] "%d früherer Schritt"
+msgstr[1] "%d frühere Schritte"
+
 msgid "The parts asked about are gone. Select them and ask again."
 msgstr "Die erfragten Teile sind weg. Wähle sie aus und frag noch einmal."
 
