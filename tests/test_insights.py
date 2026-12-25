@@ -649,3 +649,22 @@ def test_a_field_sent_false_or_null_is_taken_as_absent() -> None:
     got = _api()["false_fields"]
     assert got["status"] == [204, 204]
     assert got["rows"] == [{"account": None, "seconds": 0, "test": True}] * 2
+
+
+def test_a_studio_session_lost_without_a_word_is_kept_as_its_own_stage() -> None:
+    # lostpage: the two rows web/tally.js sends for each session the studio's shell found lost (in use or
+    # put away, which engine), kept with their time (how long it ran / its Wasm MB) and ok (it had come up),
+    # and nothing like them the code does not make.
+    got = _run("tests/fixtures/insights/lost_check.mjs", None, timeout=60)
+    names = [f"studio_lost_{how}_{engine}{mb}" for how in ("inuse", "away") for engine in ("threads", "nothreads")
+             for mb in ("", "_mb")]
+    assert [row[2] for row in got["kept"]] == names
+    assert all(row[4] == (1432 if row[2].endswith("_mb") else 251234.5) for row in got["kept"])
+    assert [row[5] for row in got["kept"]] == [True] * 4 + [False] * 4
+    assert got["refused"] == []
+    assert [row[4] for row in got["day"]] == [86400000, None]
+    # The shell names them as the counter and the server do.
+    shell = (ROOT / "src/boot/shell.html").read_text()
+    assert '"studio_lost_" + (had.seen === "visible" ? "inuse" : "away") + "_" + (had.threads ? "threads" : "nothreads")' in shell
+    assert "const LOST = /^studio_lost_(inuse|away)_(threads|nothreads)$/;" in TALLY
+    assert '`${session.name}_mb`' in TALLY
