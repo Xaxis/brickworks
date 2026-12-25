@@ -23,10 +23,15 @@
 ##            apart, its model's name the file's, never kept under a number.
 ##   reopen   10179-1's kept copy opened again as File › Open opens a saved
 ##            model: called by the file's name, exported byte for byte.
+##   zipped   that kept copy as All my models zips it, opened as a file of the
+##            person's, as 10179-1.ldr and as falcon.ldr: called by each name,
+##            exported byte for byte, its lines of the app's kept as written.
 ##   untitled a file called Untitled.ldr: called so, never kept as "My build",
 ##            exported as Untitled.ldr byte for byte.
 ##   subexport Export's other ways (each sub-model's cut, a Studio .io) say no
 ##            TITLE of the app's for a model named by its file.
+##   renamedback 8063-1's kept copy renamed "Tractor", Saved, opened again,
+##            named back "8063-1": exported byte for byte.
 ##   desk     a copy of "Red racer.ldr" opened on the desktop, bound to its
 ##            path: its export byte for byte, before and after a restart.
 ##   reload   the same tabs brought back by a second run on the same session
@@ -52,8 +57,8 @@ var _exported: Dictionary = {}
 
 
 func _initialize() -> void:
-	_cases = PackedStringArray(["shuttle", "seven", "rename", "clash", "reopen", "untitled", "subexport",
-		"desk", "reload"])
+	_cases = PackedStringArray(["shuttle", "seven", "rename", "clash", "reopen", "zipped", "untitled",
+		"subexport", "renamedback", "desk", "reload"])
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--filename-files="):
 			_files = arg.trim_prefix("--filename-files=")
@@ -256,6 +261,30 @@ func _case_reopen() -> void:
 	await _settled()
 
 
+## The kept copy as File › Export › All my models zips it, opened as a file of
+## the person's under its own name and under another: its own lines, FROM_FILE
+## and TITLE, are the file's, and it goes by the name it has.
+func _case_zipped() -> void:
+	var kept: String = ModelStore.saved_path("10179-1")
+	for name: String in ["10179-1.ldr", "falcon.ldr"]:
+		var path: String = _out.path_join("src").path_join("zip").path_join(name)
+		_copy(kept, path)
+		await _open_as_web(path)
+		var made: Array = await _export_into(_out.path_join("zipped"))
+		_check("%s, 10179-1's kept copy as All my models zips it, opened as a file: called \"%s\", exported as \"%s\" byte for byte"
+			% [name, _store().title, made[0]], _store().title == name.get_basename()
+			and str(made[0]).get_basename() == name.get_basename() and _same(made[1], path, name))
+		if name == "falcon.ldr":
+			_exported[str(made[0])] = ProjectSettings.globalize_path(path)
+		else:
+			# Its tab gone: the second run's "10179-1" is the first tab's.
+			var view: DocView = _docs.active()
+			_bar.tabs.pick(0)
+			await _settled()
+			_docs.remove(view)
+			await _settled()
+
+
 func _case_untitled() -> void:
 	var path: String = _out.path_join("src").path_join("Untitled.ldr")
 	_copy(_file_named("car.ldr"), path)
@@ -290,6 +319,31 @@ func _case_subexport() -> void:
 		if FileAccess.file_exists(io) else ""
 	_check("...and its Studio file, 8063-1.io, says none (%s)" % ModelStore.title_meta_in(text),
 		not text.is_empty() and ModelStore.title_meta_in(text).is_empty())
+
+
+## A kept model renamed, Saved, opened again from its copy and named back to
+## its file's name (ModelStore.rename_saved both ways): that file's still.
+func _case_renamedback() -> void:
+	var view: DocView = _view_titled("8063-1")
+	if view == null:
+		_check("8063-1's tab is open", false)
+		return
+	_bar.tabs.pick(_docs.views.find(view))
+	await _settled()
+	var why: String = _store().rename_saved("8063-1", "Tractor")
+	await _settled()
+	await _bar.call("_on_save", _store().model_now())
+	await _settled()
+	var kept: String = _store().own_file()
+	await _bar.open_with_progress(kept)
+	await _settled()
+	var back: String = _store().rename_saved("Tractor", "8063-1")
+	await _settled()
+	var made: Array = await _export_into(_out.path_join("named_back"))
+	_check("8063-1 kept, renamed \"Tractor\" (%s), Saved, opened again from %s, named back (%s): called \"%s\", exported as \"%s\" byte for byte"
+		% [why if not why.is_empty() else "renamed", kept.get_file(), back if not back.is_empty() else "renamed",
+		_store().title, made[0]], why.is_empty() and back.is_empty() and _store().title == "8063-1"
+		and _same(made[1], _file_named("8063-1.mpd"), "8063-1 named back"))
 
 
 ## A file of the person's on the desktop, bound to its path, whose TITLE says

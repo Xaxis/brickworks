@@ -1405,6 +1405,7 @@ func _restored(text: String, result: Dictionary) -> int:
 		if source != null and journal.has("file_name"):
 			source.file_name = str(journal["file_name"])
 			source.file_says = str(journal.get("file_says", ""))
+			source.kept_copy = bool(journal.get("kept_copy", false))
 	var back: int = int(result["placed"]) + (awaited.size() if opened else 0)
 	if back > 0:
 		return back
@@ -4493,12 +4494,16 @@ func _open_into(out: Array, text: String, name: String, parsed: LdrModel,
 			source.own_title = title
 			source.file_name = title
 	# The app's own copy of a file it went by the name of (a kept model:
-	# FROM_FILE_META): that file's still, its line of the app's naming it the
-	# app's own, not the file's.
+	# FROM_FILE_META), opened by no file name of the person's (File › Open, a
+	# start, a version): that file's still, its line of the app's naming it the
+	# app's own, not the file's. A file the person opened goes by its own
+	# name, and its lines are its own: 10179-1.ldr from an All my models zip
+	# lost two of them, and falcon.ldr took the name "10179-1".
 	var from_file: Dictionary = read["from_file"]
-	if source != null and not from_file.is_empty():
+	if source != null and not from_file.is_empty() and called.strip_edges().is_empty():
 		source.file_name = str(from_file.get("name", ""))
 		source.file_says = str(from_file.get("title", ""))
+		source.kept_copy = true
 	# Bound again by whoever opened a person's file, once it is open; its first
 	# line kept to head a write of it (heading_for).
 	file_opened = ""
@@ -5953,6 +5958,7 @@ func _metas_asked(source: SourceFile, kept_apart: bool = false) -> Dictionary:
 		"said_title": source.said_title if source != null else "",
 		"kept_apart": kept_apart, "file_name": source.file_name if source != null else "",
 		"file_says": source.file_says if source != null else "",
+		"kept_copy": source != null and source.kept_copy,
 		"floor": model_floor, "floor_unsaid": _floor_unsaid,
 		"hidden": hidden_scheme.duplicate(true),
 		"cut": world.cut_kept.duplicate(true),
@@ -6090,15 +6096,18 @@ static func _meta_families(asked: Dictionary, here: MetaIndex, text: String) -> 
 			if not title_now.is_empty() and (said_now or not title_now in [
 				str(asked["own_title"]), str(asked.get("said_title", ""))])
 			else PackedStringArray(), MetaIndex.TITLE, _title_read))
-		# The app's own copy of a file it goes by the name of (kept_apart): which
+		# The app's own copy of a file it went by the name of (kept_apart): which
 		# file, and what that file says itself, so the copy opened again is that
-		# file's still (_open_into). Said in no other write, so never in a file
-		# given back, and taken out of one that has it.
+		# file's still (_open_into), renamed since or not. Said in no other write:
+		# taken out of a file given back that the app's own copy was, and left as
+		# written in a file of the person's (SourceFile.kept_copy).
 		var file_name: String = str(asked.get("file_name", ""))
-		out.append(_family(metas, ["FROM_FILE"], PackedStringArray([FROM_FILE_META + JSON.stringify(
-			{"name": file_name, "title": str(asked.get("file_says", ""))})])
-			if bool(asked.get("kept_apart", false)) and not file_name.is_empty() and file_name == title_now
-			else PackedStringArray(), MetaIndex.TITLE, _from_file_read))
+		if bool(asked.get("kept_apart", false)) and not file_name.is_empty():
+			out.append(_family(metas, ["FROM_FILE"], PackedStringArray([FROM_FILE_META + JSON.stringify(
+				{"name": file_name, "title": str(asked.get("file_says", ""))})]), MetaIndex.TITLE,
+				_from_file_read))
+		elif bool(asked.get("kept_copy", false)):
+			out.append(_family(metas, ["FROM_FILE"], PackedStringArray(), MetaIndex.TITLE, _from_file_read))
 		# The steps a shared link carries (SharedPages) go: a save is no share.
 		# Its PAGE lines alone, each "PAGE {...}": a step's "PAGE NEW" or
 		# "PAGE ALONE" is the booklet's (BookletLooks), kept where it is. Up
@@ -8380,6 +8389,7 @@ func journal_said(title_now: String) -> Dictionary:
 	if source != null and not source.file_name.is_empty():
 		said["file_name"] = source.file_name
 		said["file_says"] = source.file_says
+		said["kept_copy"] = source.kept_copy
 	if binding != null and binding.path.begins_with(SAVE_DIR):
 		said["file"] = binding.path.trim_prefix(SAVE_DIR)
 		# And the name the model has as that file, which a restore gives back:

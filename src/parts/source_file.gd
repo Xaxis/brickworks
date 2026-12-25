@@ -103,6 +103,11 @@ var file_name: String = ""
 ## back under [member file_name] is written with it, so no line the file had
 ## goes and none of the app's comes (ModelStore.title_given).
 var file_says: String = ""
+## Opened from the app's own copy of the file it goes by the name of, its
+## FROM_FILE line read (ModelStore.FROM_FILE_META): that line is the app's,
+## taken out of every file given back. A file of the person's that has one
+## (an All my models zip opened) keeps it as written.
+var kept_copy: bool = false
 
 
 ## [param placements] are what the model opened as: every part put down or
