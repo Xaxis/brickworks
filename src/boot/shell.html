@@ -1650,16 +1650,19 @@ const loaderSays = (function () {
 // compositor draws it, bootbricks), and the page cannot pause it then: it
 // played on through the engine's start, past what the start had reached,
 // to the mark whole and turning, while the count stood at "22" and then
-// jumped (loadcount, the owner's 12-25). So from the engine's start on
-// (bootWall.holding), when every frame the page has is followed by a held
-// stretch, the video is never left playing: each frame the page has, it is
-// put on the held frame of the step the start has reached and stays there,
-// that step's parts set down at once, and the count with it. Until then,
-// while the page has its thread, it plays the steps down as the download
-// allows, well behind a quick one three times as fast, so it is where the
-// download is when the engine starts. With less motion asked for, data
-// saved, or a video that will not play (no codec, a phone's low power
-// mode), it stands whole and still instead (mark.webp), the count going on.
+// jumped (loadcount, the owner's 12-25). So the engine starts only once the
+// video rests on a held frame (bootWall.holding: the step it is in laid
+// quickly, a fifth of a second at most), and from then on, when every
+// frame the page has is followed by a held stretch, it plays towards the
+// held frame of the step the start has reached no faster than the longest
+// held stretch so far could carry it: what it shows is never past what the
+// start has reached, and it keeps moving through the app's start. It is
+// never sought before the app is up (in Chromium a seek there lost its
+// picture for good). Until then, while the page has its thread, it plays
+// the steps down as the download allows, well behind a quick one three
+// times as fast. With less motion asked for, data saved, or a video that
+// will not play (no codec, a phone's low power mode), it stands whole and
+// still instead (mark.webp), the count going on.
 //
 // The count, "N of 189 parts", is never more than the start has reached
 // (its share, part by part), nor than the frame shown, and never back.
@@ -1701,6 +1704,10 @@ const bootWall = (function () {
 	let stopped = false;  // the page gone or held: nothing more moves
 	let finishing = false;
 	let shown = 0;
+	// The page's moments once the start holds its thread: when it last had
+	// one, and the longest held stretch between two so far (ms).
+	let lastMoment = 0;
+	let longestHeld = 0;
 	function whole() {
 		if (still) return;
 		still = true;
@@ -1759,37 +1766,39 @@ const bootWall = (function () {
 	function heldAfter(k) {
 		return MARK.ends[k] + 1;
 	}
-	function to(frame) {
-		video.currentTime = (frame + 0.25) / MARK.fps;
+	function rate(r) {
+		if (Math.abs(video.playbackRate - r) > 0.01) video.playbackRate = r;
 	}
 	// Where the video should be, each time the page has a moment.
 	function steer() {
 		if (still || stopped || video.readyState < 1 || video.seeking) return;
 		const frame = frameNow();
 		if (up) {
-			// The app up: the steps left laid as the page fades, then the
-			// turn; further behind than the last three (a quick start), the
-			// rest set down at once and the last step laid.
-			if (frame < MARK.starts[STEPS - 3]) {
-				to(heldAfter(STEPS - 2));
-				video.playbackRate = UP_RATE;
-			} else if (frame < MARK.starts[STEPS - 1]) {
-				if (video.playbackRate !== 3) video.playbackRate = 3;
-			} else if (frame < MARK.turn[0]) {
-				if (video.playbackRate !== UP_RATE) video.playbackRate = UP_RATE;
-			} else if (video.playbackRate !== 1) {
-				video.playbackRate = 1;
-			}
+			// The app up: the steps left laid as the page fades (gone at
+			// 660 ms), quick enough to be down in about half a second, the
+			// last no quicker than UP_RATE; then the turn as drawn.
+			const left = MARK.ends[STEPS - 1] - frame;
+			if (frame >= MARK.turn[0]) rate(1);
+			else if (left > 0) rate(Math.max(UP_RATE, Math.min(4, left / (MARK.fps * 0.5))));
 			if (video.paused && !video.ended) play();
 			return;
 		}
 		const until = allowed > 0 ? heldAfter(Math.min(allowed, STEPS) - 1) : 0;
 		if (held) {
 			// Every moment the page has from now on is followed by a held
-			// stretch: never left playing, set on the held frame the start
-			// has reached.
-			if (!video.paused) video.pause();
-			if (frame < until - 0.5) to(until);
+			// stretch: towards the held frame the start has reached, no
+			// faster than the longest held stretch so far would carry it
+			// there, so a stretch as long finds it there and no further.
+			const now = performance.now();
+			if (lastMoment) longestHeld = Math.max(longestHeld, now - lastMoment);
+			lastMoment = now;
+			if (frame >= until - 0.5) {
+				if (!video.paused) video.pause();
+				return;
+			}
+			const seconds = Math.max(0.6, longestHeld / 1000);
+			rate(Math.max(0.1, Math.min(2, (until - frame) / (MARK.fps * seconds))));
+			if (video.paused && !video.ended) play();
 			return;
 		}
 		if (frame >= until) {
@@ -1800,8 +1809,7 @@ const bootWall = (function () {
 		// the time the engine starts (on a return visit its files come at
 		// once, and the start holds the page a second later).
 		const behind = Math.min(allowed, STEPS) - stepOf(frame);
-		const rate = behind > 3 ? 3 : behind > 1 ? 2 : 1;
-		if (video.playbackRate !== rate) video.playbackRate = rate;
+		rate(behind > 3 ? 3 : behind > 1 ? 2 : 1);
 		if (video.paused && !video.ended) play();
 	}
 	if (quiet || !codec) {
@@ -1812,7 +1820,6 @@ const bootWall = (function () {
 		video.addEventListener("error", whole);
 		// What was asked before it could play, once it can.
 		video.addEventListener("loadedmetadata", function () { lay(0); });
-		video.addEventListener("seeked", function () { lay(0); });
 		video.addEventListener("ended", function () {
 			setTimeout(function () {
 				if (stopped || still) return;
@@ -1847,10 +1854,34 @@ const bootWall = (function () {
 	}
 	// From now the start holds the page's thread, in turns (the engine's
 	// start, then the app's own steps between frames it gives the page).
+	// Resolves once the video rests on a held frame: the step it is in laid
+	// at four times its speed, REST_MOST ms at most, so nothing waits in the
+	// air through the engine's start.
+	const REST_MOST = 220;
 	function holding() {
 		held = true;
-		steer();
 		count();
+		const frame = frameNow();
+		const k = stepOf(frame);
+		if (still || stopped || video.readyState < 2 || video.paused || k >= STEPS || frame >= MARK.ends[k]) {
+			if (!video.paused) video.pause();
+			lastMoment = performance.now();
+			return Promise.resolve();
+		}
+		rate(4);
+		const from = performance.now();
+		return new Promise(function (resolve) {
+			(function look() {
+				if (frameNow() >= MARK.ends[k] || performance.now() - from > REST_MOST || video.paused) {
+					video.pause();
+					count();
+					lastMoment = performance.now();
+					resolve();
+				} else {
+					requestAnimationFrame(look);
+				}
+			})();
+		});
 	}
 	// Once the page is gone, nothing behind the app goes on moving, and the
 	// video's decoder is let go (a phone's memory is the studio's).
@@ -2380,16 +2411,18 @@ brickworksEngine.ready.then(function (chosen) {
 	// in one task (its own start and the scripts' compile, no part of it
 	// ours to split): said first, and drawn before it begins, so what the
 	// page reads meanwhile is what is happening, the words breathing (the
-	// compositor draws that without the thread), the count at the rest the
-	// mark is laying towards, never a count standing still with nothing said.
-	// A frame of the browser's, ~16 ms, before the engine's start.
+	// compositor draws that without the thread), the mark resting on a held
+	// frame and the count with it, never a count standing still with nothing
+	// said. A frame of the browser's, ~16 ms, before the engine's start, and
+	// the step the mark is in laid first where it is in one (0.22 s at most).
 	function beforeHold() {
 		say("Starting the studio…");
 		note.classList.add("working");
-		bootWall.holding();
-		render(startShare());
-		return new Promise(function (resolve) {
-			requestAnimationFrame(function () { setTimeout(resolve, 0); });
+		return bootWall.holding().then(function () {
+			render(startShare());
+			return new Promise(function (resolve) {
+				requestAnimationFrame(function () { setTimeout(resolve, 0); });
+			});
 		});
 	}
 
