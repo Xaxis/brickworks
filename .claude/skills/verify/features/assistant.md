@@ -867,10 +867,16 @@ older than `src/render/path_tracer*.glsl` draws a black frame of speckles at Bes
   it, then the key and Change key. New words are followed only while the
   reader is at the foot (`_follow`, `_keep_up`); scrolled up, Latest
   (`_jump`) waits over the conversation's foot; their own send always goes to
-  the foot. A run that did not finish is one ChatAlert card with Try again
-  (`_try_again`, the same words again); the bill is a note on the run's foot,
-  not the status line. The key's way in and Connect your AI are two Cards
-  (KeyForm, `_connector_card`). `assistant_look_probe` (windowed, the real
+  the foot. A run that did not finish is one ChatAlert card, its reasons
+  each a sentence (`_plain`: the loop joins them with dashes), with Try again
+  (`_try_again`, the same words again); Stopped is said once, in the title;
+  the bill is a note on the run's foot, not the status line. The key's way in
+  and Connect your AI are two Cards (KeyForm, `_connector_card`); with no key
+  on a desktop with Claude Code the brief's box goes under them
+  (`_place_composer`) until My Claude is ticked or a selection is asked
+  about, when it comes back over them with its chip in sight (palette_probe).
+  The effort picker's words are whole English entries (`EFFORT_WORDS`), so a
+  language turned later reads them again (english_left). `assistant_look_probe` (windowed, the real
   app on a stand-in for Anthropic's API, `--shots=DIR` for every state in
   dark and light; `PROBE_SIZE=390x844 ... -- --phone` for the phone) checks
   the openers, the keys, the fold, the bubble, following and Latest, the
