@@ -104,7 +104,8 @@ static func row(part: String, colour: int, count: String, library: PartLibrary,
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var found: PartLibrary.BrickColor = library.color(colour) if library != null else null
 	shade.add_child(Swatch.of(found))
-	var colour_words: Label = _cell(PartWords.colour_shown(found) if found != null else str(colour), 0.0, &"PanelNote")
+	# Its LDraw code before its name, "4 Red" (PartWords.colour_coded).
+	var colour_words: Label = _cell(PartWords.colour_coded(found) if found != null else str(colour), 0.0, &"PanelNote")
 	colour_words.visible = not narrow()
 	shade.add_child(colour_words)
 	shade.tooltip_text = colour_words.text

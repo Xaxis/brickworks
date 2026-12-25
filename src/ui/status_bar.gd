@@ -303,8 +303,9 @@ func _process(_delta: float) -> void:
 	if now - _looked_at >= 150:
 		_looked_at = now
 		var snap: String = {"stud": "stud", "half": "½ stud", "half_plate": "½ plate",
-			"free": "free"}.get(shell.verbs.snap, shell.verbs.snap)
-		_settings.text = "snap %s · turn %d°" % [snap, roundi(shell.verbs.turn_step)]
+			"free": "free", "ldu": "1 LDU"}.get(shell.verbs.snap, shell.verbs.snap)
+		# 22.5° as it is, never rounded to 23 (Toolbar.turn_said).
+		_settings.text = "snap %s · turn %s°" % [snap, Toolbar.degrees_said(shell.verbs.turn_step)]
 		_zoom.text = "1 stud ≈ %d px" % roundi(_stud_on_screen())
 	_fit()
 	# At rest, asleep (Wake), unless a step of the pointer's hint is

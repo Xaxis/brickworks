@@ -762,7 +762,7 @@ func _named(lot: Inventory.Lot) -> String:
 
 func _shade(lot: Inventory.Lot) -> String:
 	var colour: PartLibrary.BrickColor = library.color(lot.color_code) if library != null else null
-	return PartWords.colour_shown(colour) if colour != null else lot.color_name
+	return PartWords.colour_coded(colour) if colour != null else lot.color_name
 
 
 func _row(lot: Inventory.Lot) -> Button:
