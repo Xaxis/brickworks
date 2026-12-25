@@ -272,9 +272,13 @@ Whether what you built is still there tomorrow, and still means the same thing.
   (kept_lines' "codes", read by `LdrModel.parse`). A copy whose copies
   are all placed in one colour is placed by its file's word again, and a
   part of 16 that still shows the colour 16 gives it there, in every copy
-  of its sub-model, is written in 16 (`write_tree`'s "shows" and
+  of its sub-model, is written in 16 (`write_tree`'s "reads" and
   "handed", `LdrModel.colour_written`); one painted, or new, in the
-  colour it shows. Before (colour16, 12-25), expert_order.mpd's a wheels
+  colour it shows. A copy inside another copy of its section reads its
+  16 through its twin's line there, the only one written (file_frames'
+  "copies"): worked out from its own line, a red wing dragged into the
+  blue one of two cars came back blue (colour16review F1); with no twin
+  found, its definition's parts go out in their own colours. Before (colour16, 12-25), expert_order.mpd's a wheels
   "1 16 ... 4600.dat" came back "1 0" at any whole write and the cab's
   "1 4 ... z chassis.ldr" as "1 16"; a top-level 16 as 0, a sub-model
   placed in the file's own !COLOUR 501 as 16 with its parts in 501. A
@@ -282,7 +286,7 @@ Whether what you built is still there tomorrow, and still means the same thing.
   so too (`SourceFile._carried`). 24 and direct colours were never
   resolved, so never changed.
   **Check:** `tools/probe.sh colour16_probe` (headless, ~3 min): unique,
-  whole, nest_unique, paint, duplicate, and kept: the autosave on (a
+  whole, nest_unique, paint, duplicate, drag, dupinto, and kept: the autosave on (a
   probe's store keeps nothing, so the case turns it on, in the run's own
   data folder), each file opened from disk and written whole, then the
   autosave, every model file the data folder was given, Export, the
