@@ -44,7 +44,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { launch } from "./browser.mjs";
 import * as stand from "./design_stand_in.mjs";
-import { decide, filled, weekOf } from "./home_shelf.mjs";
+import { decide, filled, gated, weekOf } from "./home_shelf.mjs";
 
 const args = Object.fromEntries(process.argv.slice(2).map((a) => {
   const [k, ...rest] = a.replace(/^--/, "").split("=");
@@ -213,7 +213,10 @@ for (const name of WORLDS) {
   if (name === "full") worlds.full = { answers: (o) => answersOf(fullWorld(), o), served: false };
   else if (name === "sparse") worlds.sparse = { answers: (o) => answersOf(sparseWorld(), o), served: false };
   else if (name === "kept" || name === "live") {
-    const got = await keptAnswers(name === "live" ? String(args.from).replace(/\/+$/, "") : "");
+    // Each of the house's builds marked with its showcase tier, as this
+    // checkout's API marks them (home_shelf.mjs gated): unmarked, the
+    // browser chose another model to try than the deploy, and drew two.
+    const got = gated(await keptAnswers(name === "live" ? String(args.from).replace(/\/+$/, "") : ""));
     worlds[name] = { answers: () => got, served: true };
   }
 }
