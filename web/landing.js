@@ -326,10 +326,10 @@ function moreTrouble(words) {
   more.textContent = words ? say("Retry") : say("Show more");
 }
 
-/// Puts in up to PAGE of what is waiting, under what is there, and says
+/// Puts in up to [count] (a page) of what is waiting, under what is there, and says
 /// whether there is more.
-function putIn() {
-  const items = waiting.splice(0, PAGE);
+function putIn(count = PAGE) {
+  const items = waiting.splice(0, count);
   const posts = postsOf(items);
   stream.append(...posts);
   sayWhen(stream);
@@ -401,7 +401,10 @@ async function draw({ first = false, kept = false } = {}) {
     html.dataset.feedLive = items.length ? "changed" : "none";
   }
   if (!keep) putIn();
-  else if (stream.children.length < PAGE) putIn();
+  // The served posts made up to a page, so the stream's rows are whole at
+  // one to four columns while there is more (12 of each; samecards: 6 and
+  // 12 more left a row of two under 4 columns, Show more still there).
+  else if (stream.children.length < PAGE) putIn(PAGE - stream.children.length);
   more.hidden = waiting.length === 0 && ended;
   if (!stream.querySelector(".post:not(.skeleton)")) {
     more.hidden = true;

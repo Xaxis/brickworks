@@ -5,8 +5,12 @@
 // /api/together?op=live, which the CDN keeps 4 s, so a build opened is
 // listed within about ten: asked as the page opens, and again every 30 s
 // while the page is in view. Nothing shows while nothing is being built.
-// Every word goes on the page as text.
-import { langAt, say } from "/card.js";
+// Every word goes on the page as text. On the home (data-live-as="posts")
+// each is a post of the feed, the stream's size in the stream's columns
+// (samecards: a row of small cards over the feed's was the one card of
+// another size under "What builders are making"); on a profile, a row of
+// small cards.
+import { avatarHtml, escapeHtml, langAt, say } from "/card.js";
 
 const box = document.querySelector("[data-live-now]");
 const TESTS = new URLSearchParams(location.search).get("tests") === "1" ? "&tests=1" : "";
@@ -53,6 +57,31 @@ function card(show) {
   return link;
 }
 
+/// [show] as a post of the home's feed (web/home-feed.js's shape, site.css
+/// .post): who is building it, its picture marked Live, its title, how
+/// many watch, and Watch at its foot, each a way to its watch page.
+function post(show) {
+  const href = `${langAt()}/live/${show.watch}${TESTS ? "?tests=1" : ""}`;
+  const name = show.designer?.name || show.designer?.handle || "";
+  const title = show.title || say("A build");
+  const n = Number(show.watchers) || 0;
+  const count = n === 0 ? say("Be the first to watch") : n === 1 ? say("1 watching") : say("{n} watching", { n });
+  const picture = MODEL.test(String(show.model || ""))
+    ? `<img src="/m/${show.model}.webp" alt="" width="480" height="360" loading="lazy" decoding="async">` : "";
+  const made = document.createElement("template");
+  made.innerHTML = `<article class="post live" data-kind="live" aria-labelledby="live-${show.watch}">`
+    + `<header class="post-head"><span class="face">${avatarHtml({ name: name || "?", picture: String(show.designer?.picture || "") })}</span>`
+    + `<p class="post-who"><span class="post-name"><span class="who">${escapeHtml(name)}</span></span>`
+    + `<span class="post-line">${escapeHtml(say("Building now"))}</span></p></header>`
+    + `<div class="post-pic"><a class="pic" href="${escapeHtml(href)}" tabindex="-1" aria-hidden="true">${picture}</a>`
+    + `<div class="marks"><span class="live-tag">${escapeHtml(say("Live"))}</span></div></div>`
+    + `<div class="post-words"><h3 class="post-title" id="live-${show.watch}"><a href="${escapeHtml(href)}">${escapeHtml(title)}</a></h3>`
+    + `<p class="post-meta">${escapeHtml(count)}</p>`
+    + `<p class="post-verbs"><a class="cta ghost small" href="${escapeHtml(href)}" aria-label="${escapeHtml(say("{title} by {name}, building now: watch",
+      { title, name }))}">${escapeHtml(say("Watch"))}</a></p></div></article>`;
+  return made.content.firstElementChild;
+}
+
 async function draw() {
   if (!box) return;
   const handle = HANDLE.test(String(box.dataset.liveHandle || "")) ? box.dataset.liveHandle : "";
@@ -76,8 +105,9 @@ async function draw() {
   dot.setAttribute("aria-hidden", "true");
   head.append(dot, document.createTextNode(say("Building now")));
   const row = document.createElement("div");
-  row.className = "live-now-row";
-  row.append(...shows.map(card));
+  const posts = box.dataset.liveAs === "posts";
+  row.className = posts ? "stream live-stream" : "live-now-row";
+  row.append(...shows.map(posts ? post : card));
   box.replaceChildren(head, row);
   box.hidden = false;
 }

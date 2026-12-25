@@ -227,7 +227,7 @@ const THEMES = Object.fromEntries(["de", "fr", "es"].map((code) => {
 // model's own names for its motions (lang="", whatever language it is in),
 // and each name where the feed's own words carry it ("Kommentare zu …").
 // rel-m324's /de had 20 of them, read as English left.
-const THEIRS_HOME = ".post.build .post-title, .post.talk .post-title, .post.talk .post-text, .post.photo .post-text, .post .who, "
+const THEIRS_HOME = ".post:is(.build, .live) .post-title, .post.talk .post-title, .post.talk .post-text, .post.photo .post-text, .post .who, "
   + ".post [lang=''], .post:is(.build, .try) .post-pic img";
 const PAGES = [
   { name: "home", path: "", title: "Brickworks — a CAD for LEGO® models, in your browser",

@@ -3046,12 +3046,29 @@ details[open] > .menu-list { animation: drop var(--motion-open) var(--ease); }
    each part's room held from the first frame, so a count or a line that
    comes later moves nothing. The card's width decides its wrap
    (container-type), not the window's: the same card is a phone's whole
-   width and a laptop's third. */
+   width and a laptop's third.
+   One box for every kind (samecards, 2026-12-25; the owner, a second
+   time: every card of the feed the same size): a head of one height, a
+   picture area of the pictures' 4:3 (a thread's words, the challenge's
+   entries and builders' rows in the same box), a title with two lines'
+   room, one line under it and the controls at the foot, each part held at
+   its height whatever it holds or lacks. So the cards of a width are one
+   size at rest, in every language, signed in or out, row after row
+   (tools/web/feedsize_check.mjs measures each). What is more than that is
+   said over the picture (the pick's note, what you own of it) or cut with
+   an ellipsis, the whole in the link and its title. */
 .post {
+	/* The head: 12 px, the name's 24 px line, what they did's 20, 12 px. */
+	--post-head: 68px;
+	/* The line under the title: a small face's height (said-line). */
+	--post-line: 24px;
+	/* The controls' row: a control's height, a finger's on a touch screen. */
+	--post-foot: 36px;
 	position: relative; display: flex; flex-direction: column; min-width: 0; overflow: hidden; container-type: inline-size;
 	border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); box-shadow: var(--highlight), var(--shadow-1);
 }
-.post-head { display: flex; align-items: center; gap: var(--s-3); min-height: 64px; padding: var(--s-3) var(--s-4); }
+@media (pointer: coarse) { .post { --post-foot: var(--control-h); } }
+.post-head { flex: none; display: flex; align-items: center; gap: var(--s-3); height: var(--post-head); padding: 0 var(--s-4); }
 .post-head .face { display: inline-flex; flex: none; text-decoration: none; }
 .post-head .face.glyph { width: 40px; height: 40px; }
 .post-who { display: flex; flex: 1; flex-direction: column; min-width: 0; margin: 0; line-height: 1.35; }
@@ -3063,7 +3080,7 @@ details[open] > .menu-list { animation: drop var(--motion-open) var(--ease); }
    gives way to an ellipsis, the day never. At the end of the line under it,
    "hat ein Thema begonnen in Hilfe · 27. N…" was cut at 390 in German and
    French (site_lang, reds22). */
-.post-name { display: flex; align-items: baseline; min-width: 0; }
+.post-name { display: flex; align-items: baseline; height: 24px; min-width: 0; }
 .post-name .who { flex: 0 1 auto; min-width: 0; }
 .post-name time { flex: none; color: var(--ink-faint); font-size: var(--t-tiny); white-space: nowrap; }
 .post-name time::before { content: "·"; margin-inline: 0.4em; }
@@ -3074,18 +3091,20 @@ details[open] > .menu-list { animation: drop var(--motion-open) var(--ease); }
    phone (a11y_flow on sitelane's preview); 12 px of clip margin keeps them
    as they were (Safari, without it, clips at the box). */
 .post-line {
-	overflow: clip; overflow-clip-margin: 12px; color: var(--ink-faint); font-size: var(--t-tiny); text-overflow: ellipsis;
-	white-space: nowrap;
+	height: 20px; overflow: clip; overflow-clip-margin: 12px; color: var(--ink-faint); font-size: var(--t-tiny); line-height: 20px;
+	text-overflow: ellipsis; white-space: nowrap;
 }
-.post-line .pill { min-height: 0; padding: 0 8px; font-size: var(--t-micro); line-height: 18px; }
+.post-line .pill, .post-line .badge { min-height: 0; padding: 0 8px; font-size: var(--t-micro); line-height: 18px; vertical-align: top; }
+.post-line .badge + .badge { margin-inline-start: var(--s-1); }
 .post-head .follow { flex: none; }
 .post-head .follow[aria-pressed="true"] { color: var(--ink-soft); }
 /* The picture, 4:3 as every card's (docs/SOCIAL.md D3), its marks over its
    top corner and the 3D turn over its foot's. */
-.post-pic { position: relative; aspect-ratio: 4 / 3; overflow: hidden; background: var(--picture-ground); border-block: 1px solid var(--line); }
+.post-pic { position: relative; flex: none; aspect-ratio: 4 / 3; overflow: hidden; background: var(--picture-ground); border-block: 1px solid var(--line); }
 .post-pic > .pic { display: block; width: 100%; height: 100%; }
 .post-pic img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .post-pic .none { display: grid; place-items: center; height: 100%; color: var(--ink-faint); font-size: var(--t-small); }
+.post-pic .none .icon { width: 40px; height: 40px; }
 /* A picture that did not come twice (web/theme.js, uxaudit8 #8): its
    place's calm face, the picture's room filled, "No picture" in the quiet
    ink, on every page whatever held the picture. */
@@ -3110,31 +3129,47 @@ a.picture-gone { text-decoration: none; }
 /* The model in 3D in the picture's place (web/landing.js, web/view3d.css's
    .view3d): the frame's own size, so nothing moves. */
 .post-pic > .view3d { position: absolute; inset: 0; z-index: 1; }
-.post-words { display: flex; flex: 1; flex-direction: column; gap: var(--s-2); padding: var(--s-3) var(--s-4) var(--s-4); }
+.post-words { display: flex; flex: 1; flex-direction: column; gap: var(--s-2); min-height: 0; padding: var(--s-3) var(--s-4) var(--s-4); }
 /* A post's title is its h3, at the scale's --t-h3 (design_flow headings).
    It wraps between words to a second line, never cut mid-word on one: a
    build's one line cut "A narrow-gauge tank engine and co…" at 390, as the
    week's line cut its title in Spanish (sitewalk4). */
 .post-title {
-	display: -webkit-box; margin: 0; overflow: hidden; color: var(--ink); font-size: var(--t-h3); font-weight: 650; line-height: 1.35;
-	overflow-wrap: break-word; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
+	display: -webkit-box; flex: none; height: calc(2em * 1.35); margin: 0; overflow: hidden; color: var(--ink); font-size: var(--t-h3);
+	font-weight: 650; line-height: 1.35; overflow-wrap: break-word; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
 }
 .post-title a { color: inherit; text-decoration: none; }
 .post-title a:hover { text-decoration: underline; }
-/* A card with a picture keeps two lines' room for its name, one line or
-   two, so every such card of a row has its line and its controls at the
-   same height, as MakerWorld's, Printables' and LEGO Ideas' cards do
-   (foryougrid, FINDINGS.txt). */
-.post:is(.build, .photo) .post-title { min-height: calc(2em * 1.35); }
+/* Every card keeps two lines' room for its name, one line or two, so the
+   line under it and the controls are at the same height in every card, as
+   MakerWorld's, Printables' and LEGO Ideas' cards do (foryougrid,
+   FINDINGS.txt). */
 .post-text { display: -webkit-box; margin: 0; overflow: hidden; color: var(--ink-soft); font-size: var(--t-small); -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow-wrap: anywhere; }
+/* The line under the title, in every card: one line, held when it says
+   nothing, what does not fit cut with an ellipsis (the whole in its
+   title). A build's is how it was made (.post-made, below), a thread's
+   its latest reply, the challenge's its days and brief. */
+.post-meta {
+	display: block; flex: none; height: var(--post-line); margin: 0; overflow: hidden; color: var(--ink-faint); font-size: var(--t-small);
+	line-height: var(--post-line); text-overflow: ellipsis; white-space: nowrap;
+}
+.post-meta.post-text { display: block; -webkit-line-clamp: none; line-clamp: none; color: var(--ink-soft); overflow-wrap: normal; }
+.post-meta > .pill { min-height: 0; padding: 0 8px; font-size: var(--t-micro); line-height: 20px; vertical-align: middle; }
+.post-meta > .said-room, .post-meta > .post-text, .post-meta > .said-none { display: block; height: var(--post-line); min-height: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.post-meta > .said-room:not(:has(.said-line)) { display: none; }
+.post-meta > .said-room:has(.said-line) ~ * { display: none; }
+.post-meta .said-lines { display: block; }
+.post-meta .said-line:not(:last-child) { display: none; }
+.post.talk .post-meta .said-line p { display: block; white-space: nowrap; -webkit-line-clamp: none; line-clamp: none; }
+.post-meta #challenge-brief:not(:empty)::before { content: "·"; padding: 0 0.45em; }
 /* How it was made and what it does, then its size: one quiet line of
    words under the name, as a Printables card's, each a link to its docs
    that underlines under the pointer, held to one line: what does not fit
    is left off, never a second line (feedcards: as pills they read as three
    more buttons on every card). */
 .post-made {
-	display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 0; height: 1.45em; margin: -2px 0 0; overflow: hidden;
-	color: var(--ink-faint); font-size: var(--t-small); line-height: 1.45;
+	display: flex; flex: none; flex-wrap: wrap; align-items: baseline; column-gap: 0; height: var(--post-line); margin: 0; overflow: hidden;
+	color: var(--ink-faint); font-size: var(--t-small); line-height: var(--post-line);
 }
 .post-made > * + *::before { content: "·"; padding: 0 0.45em; color: var(--ink-faint); }
 .post-made .made { display: inline-flex; gap: 0.3em; min-width: 0; max-width: 100%; color: var(--ink-soft); font-weight: 500; text-decoration: none; }
@@ -3146,7 +3181,14 @@ a.picture-gone { text-decoration: none; }
 /* Its controls, one row: like and comments at the start, the studio's
    door and More at the end. A narrow card in a long language wraps the
    two ends apart, never the door from More. */
-.post-acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); min-height: 36px; }
+/* The controls' row, at the foot of every card, one line held at a
+   control's height: a build's like, comments, the studio's door and More, a
+   thread's replies and Reply, the others' ways on. */
+.post-words > :is(.post-acts, .post-verbs, .go-on) {
+	display: flex; flex: none; flex-wrap: nowrap; align-items: center; gap: var(--s-2); height: var(--post-foot); min-height: 0; margin: auto 0 0;
+	padding: 0;
+}
+.post-acts { display: flex; align-items: center; gap: var(--s-2); }
 .post-acts .tally { display: inline-flex; align-items: center; gap: var(--s-1); color: var(--ink-soft); font-size: var(--t-small); }
 .post-acts .tally + .cta { margin-left: auto; }
 .post-acts a.tally[data-replies="0"] { display: none; }
@@ -3155,9 +3197,9 @@ a.picture-gone { text-decoration: none; }
    the cards of a row end level (foryougrid), on one line: Build it fits
    beside like, comments and More in every cell; the longer Open in the
    studio wraps inside its button where a cell is too narrow for its words
-   (a phone's in a long language), never cut and never a short word. */
-.post.build .post-acts { flex-wrap: nowrap; margin-top: auto; padding-top: var(--s-2); }
-.post-go > .cta { white-space: normal; text-wrap: balance; text-align: center; }
+   (a phone's in a long language), its two lines inside the row's height
+   (1.15: 2 x 16.7 px in 36), never cut and never a short word. */
+.post-go > .cta { max-height: var(--post-foot); white-space: normal; text-wrap: balance; text-align: center; line-height: 1.15; }
 /* More (home-feed.js buildPostHtml): the header Menu's panel, opened up
    from the button, back from its end, so it stays inside the card. */
 .post-more .menu-list { top: auto; bottom: calc(100% + 6px); min-width: 200px; }
@@ -3238,65 +3280,60 @@ a.picture-gone { text-decoration: none; }
 .composer-said { flex: 1 1 12em; min-width: 0; margin: 0; color: var(--ink-soft); font-size: var(--t-small); }
 :is(.post, .talk-row) .composer { margin-top: var(--s-2); }
 .post-talk .composer { margin-top: var(--s-1); }
-.post.talk .post-acts, .post.challenge .go-on { margin-top: auto; }
-/* A post with no picture (the month's challenge, a thread of Talk, builders
-   to follow) is a cell of the grid as a build is, its row's height, its
-   way on at the cell's foot level with the builds' controls (foryougrid:
-   at its own height at the top of its row, the row stood ragged). What it
-   says is held to what a build's cell holds: the challenge's brief two
-   lines, a thread's words three, its latest reply two. Its words over its
-   way on, not an empty edge round them (feedcards' 300 px of yellow edge
-   at 1280 were the challenge's box stretched with its buttons at the top). */
-.post.challenge .post-words > .post-entries { margin-top: auto; }
-/* A thread with a picture (the model it asks about, its challenge's, its
-   photo) is drawn as a build is, its first words a line under its title;
-   one with none is as tall as its words, at the top of its cell, never a
-   blank box the height of its row (uxaudit7). */
-.post.talk:not(.bare) .post-text { -webkit-line-clamp: 1; line-clamp: 1; }
-.post.talk.bare { align-self: start; }
-.post.photo .post-text { -webkit-line-clamp: 1; line-clamp: 1; }
-.post.photo .post-verbs, .post.try .post-verbs, .post.moved .post-verbs { margin-top: auto; }
-.post.try .post-verbs { flex-wrap: nowrap; }
-.post.try .post-verbs .cta { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* Every kind in the one box (samecards), its picture area 4:3 like a
+   build's whatever fills it: a thread with no picture its first words on
+   its board's glyph, the challenge its entries, builders to follow their
+   rows; the line under the title and the ways on as a build's
+   (foryougrid's ragged rows, uxaudit7's blank boxes, feedcards' stretched
+   yellow edge all came of a kind with a shape of its own). */
+.post-pic.post-tile {
+	display: flex; flex-direction: column; justify-content: center; padding: var(--s-5) var(--s-5) var(--s-4);
+	background: var(--glow), var(--studs), linear-gradient(180deg, var(--panel-hi), var(--bg-soft)); background-size: auto, 24px 24px, auto;
+}
+.post-tile > .pic { position: absolute; inset: 0; }
+.post-tile > .pic .icon { position: absolute; top: var(--s-3); left: var(--s-3); width: 22px; height: 22px; color: var(--ink-faint); }
+.post-tile > p { position: relative; margin: 0; pointer-events: none; }
+/* Its words a quote of the thread, as large as the lede, up to five lines
+   in the smallest card (a 300 px card's 4:3 holds six of them). */
+.post-tile > .post-text {
+	color: var(--ink); font-size: var(--t-lede); font-weight: 500; line-height: 1.4; -webkit-line-clamp: 5; line-clamp: 5; text-wrap: pretty;
+}
+.post-tile > .post-text::before { content: "“"; }
+.post-tile > .post-text::after { content: "”"; }
+/* A thread with no words but its title: its board's glyph large in the
+   middle, the board's name under it (its title is said under the box). */
+.post-tile:has(> .tile-board) > .pic .icon { top: 50%; left: 50%; width: 48px; height: 48px; transform: translate(-50%, -75%); }
+.post-tile > .tile-board { margin-top: var(--s-7); color: var(--ink-faint); font-size: var(--t-small); font-weight: 600; text-align: center; }
+.post-meta > .said-none { color: var(--ink-faint); }
 /* The month's challenge: lit from above in the accent, as its tile is. */
 .post.challenge { border-color: var(--accent-edge); background-image: var(--glow), var(--studs); background-size: auto, 24px 24px; }
-.post.challenge .post-words { padding: var(--s-5) var(--s-4); }
-.post.challenge .badges { display: flex; flex-wrap: wrap; gap: var(--s-2); margin: 0; }
 .post.challenge #challenge-left[hidden] { display: inline-flex !important; visibility: hidden; }
-.post.challenge .eyebrow { margin: var(--s-2) 0 0; }
-.post.challenge #challenge-brief { display: -webkit-box; min-height: calc(2 * 1.45em); margin: 0; overflow: hidden; color: var(--ink-soft);
-	font-size: var(--t-small); line-height: 1.45; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
 .post.challenge .note { margin: 0; }
-/* This week's quick build, a line under the month's days (prompts): it
-   wraps, never cut. One line cut short "Snowed in" on the Spanish home at
-   390, its words longer than English's (rel-m367 site_lang_fr_es). */
-.post.challenge #challenge-week { margin-top: var(--s-1); overflow-wrap: break-word; }
-/* Its entries fill the room between its words and its way in, as a build's
-   picture fills its card (uxaudit7: a third of the card was blank over one
-   line): one, or two by two up to four, each cut to its cell; a phone's
-   card, as tall as it says, keeps them 4:3. None yet: the site's empty
-   state (.state.empty's picture and line) in the middle of that room. */
+/* Its entries fill the picture's box, as a build's picture fills its card:
+   one whole, two side by side, three the first beside two, four two by
+   two, a hairline between; See the entries over their foot. None yet: the
+   site's empty state (.state.empty's picture and line) in the box. */
+.entries-pic { background: var(--bg-soft); }
 .post-entries {
-	display: grid; flex: 1 1 auto; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(72px, 1fr); gap: var(--s-2);
-	min-height: 0; margin: var(--s-2) 0 0; padding: 0; list-style: none;
+	display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 2px; height: 100%; margin: 0; padding: 0;
+	list-style: none;
 }
 .post-entries[data-n="1"] { grid-template-columns: minmax(0, 1fr); }
+.post-entries[data-n="3"] > li:first-child { grid-row: span 2; }
 .post-entries li { min-height: 0; }
-.post-entries a {
-	position: relative; display: block; width: 100%; height: 100%; min-height: 72px; overflow: hidden; border-radius: var(--r-1);
-	background: var(--picture-ground);
-}
+.post-entries a { position: relative; display: block; width: 100%; height: 100%; overflow: hidden; background: var(--picture-ground); }
 .post-entries img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
-@container (width < 420px) { .post-entries { grid-auto-rows: auto; } .post-entries a { aspect-ratio: 4 / 3; height: auto; } }
+.entries-pic > .entries-all { position: absolute; right: var(--s-2); bottom: var(--s-2); z-index: 1; box-shadow: var(--shadow-1); }
 .post-entries.none {
-	display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s-2); padding: var(--s-4) var(--s-3);
-	border-radius: var(--r-2); background: color-mix(in srgb, var(--panel) 70%, transparent); color: var(--ink-soft);
-	font-size: var(--t-small); text-align: center; text-wrap: pretty;
+	display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s-2); padding: var(--s-4) var(--s-5);
+	background: var(--glow), var(--studs); background-size: auto, 24px 24px; color: var(--ink-soft); font-size: var(--t-small);
+	text-align: center; text-wrap: pretty;
 }
 .post-entries.none p { margin: 0; }
-.post.challenge .go-on { display: flex; flex-wrap: wrap; gap: var(--s-2); margin: var(--s-3) 0 0; }
 /* The studio to try: its picture until it is asked for, then the studio
-   itself in the picture's place, the frame's own size. */
+   itself in the picture's place, the frame's own size (the pictures' 4:3
+   on a phone too: its 4:5 made the one card of a phone's feed taller than
+   the rest). Its ways on keep to one line in every cell (foryougrid). */
 .try-stage { display: grid; place-items: center; }
 .try-stage > img, .try-stage > iframe { grid-area: 1 / 1; }
 .try-stage > iframe { width: 100%; height: 100%; border: 0; background: var(--bg); }
@@ -3305,43 +3342,63 @@ a.picture-gone { text-decoration: none; }
 .try-stage .try-said { grid-area: 1 / 1; z-index: 1; margin: 0; padding: var(--s-2) var(--s-3); border-radius: var(--r-2);
 	background: var(--panel); color: var(--ink-soft); font-size: var(--t-small); box-shadow: var(--shadow-2); }
 .try-stage[data-state="ready"] .try-said { display: none; }
-/* Builders to follow: a row each, their avatar, name and Follow. */
-.post-people { display: grid; gap: var(--s-2); margin: 0; padding: 0; list-style: none; }
-.post-people li { display: flex; align-items: center; gap: var(--s-3); min-height: 44px; }
+.post-verbs .cta { flex: 0 1 auto; }
+/* Builders to follow: their rows in the picture's box, a quarter of it
+   each (four fill it; fewer stand in its middle), each their model's
+   picture (or their avatar), their name and Follow. 75cqw is the box's
+   height: the card's width at 4:3, less its padding and the rows' gaps. */
+.people-media { display: flex; align-items: center; padding: var(--s-3); background: var(--studs), var(--bg-soft); background-size: 24px 24px, auto; }
+.post-people {
+	--row: calc((75cqw - 2px - 2 * var(--s-3) - 3 * var(--s-2)) / 4);
+	display: grid; grid-auto-rows: var(--row); align-content: center; gap: var(--s-2); width: 100%; height: 100%; margin: 0; padding: 0;
+	list-style: none;
+}
+.post-people li {
+	display: flex; align-items: center; gap: var(--s-3); min-width: 0; padding-inline-end: var(--s-2); overflow: hidden; border: 1px solid var(--line);
+	border-radius: var(--r-2); background: var(--panel); box-shadow: var(--shadow-1);
+}
+.post-people li:not(:has(.people-pic)) { padding-inline-start: var(--s-2); }
 .post-people .who { flex: 1; min-width: 0; overflow: hidden; color: var(--ink); font-weight: 600; text-decoration: none; text-overflow: ellipsis; white-space: nowrap; }
 .post-people .who:hover { text-decoration: underline; }
-.post.people .note { margin: auto 0 0; }
-/* Each with one model of theirs over their row (uxaudit7: two names in a
-   blank box the height of a build's): the pictures share the card's room,
-   one a row for one or two builders, two a row for three or four; a phone's
-   card, as tall as it says, keeps them 2:1. */
-.post-people.pictured { flex: 1 1 auto; grid-auto-rows: minmax(0, 1fr); gap: var(--s-3); min-height: 0; }
-.post-people.pictured.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.post-people.pictured > li { display: grid; grid-template-rows: minmax(88px, 1fr) auto; gap: var(--s-2); align-items: stretch; min-height: 0; }
-/* Each picture fills the room its row is given and asks for none: in the
-   flow its 4:3 made the card the row's tallest. */
-.post-people .people-pic { position: relative; display: block; min-height: 0; overflow: hidden; border-radius: var(--r-1); background: var(--picture-ground); }
+.post-people .follow { flex: none; }
+.post-people .people-pic { position: relative; display: block; flex: none; height: 100%; aspect-ratio: 4 / 3; overflow: hidden; background: var(--picture-ground); }
 .post-people .people-pic img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
 .post-people .people-pic.none { display: grid; place-items: center; background: var(--panel-hi); }
-.post-people .people-who { display: flex; align-items: center; gap: var(--s-3); min-width: 0; min-height: 44px; }
-.post-people.two .people-who .avatar { display: none; }
-@container (width < 420px) {
-	.post-people.pictured > li { grid-template-rows: auto auto; }
-	.post-people .people-pic { aspect-ratio: 2 / 1; }
-}
 /* A photo of a real build: its own shape, on the photo's ground. */
-.post.photo .post-pic { aspect-ratio: 4 / 3; background: var(--photo-ground); }
-/* A post on its way: its shape, held, as tall as a build's post (the
-   commonest) so nothing moves when the posts come. Its picture keeps the
-   real one's edges, unseen; its title the two lines' room a real one keeps
-   (.post-title), a bone a line; then the line of how it was made, and the
-   row of controls at its foot, a bone the size of each: like, comments,
-   the studio's door (as narrow as "Studio" where the real one says that)
-   and More (web/home-feed.js postSkeletonHtml). */
+.post.photo .post-pic { background: var(--photo-ground); }
+/* The pick's note, the owner's words why (card.js pickNoteHtml), said over
+   the picture's foot on a scrim as a caption, two lines, the whole in its
+   title and on the gallery's pick: under the title it made the pick's card
+   the row's tallest. Clear of 3D in the corner (its size and inset). The
+   scrim is a photo caption's in both themes: black at 66% under the words
+   keeps white words over 7:1 on the lightest picture ground (#ccd4de); the
+   light theme's --scrim (45%) left them near 4:1. */
+.post .pick-note.post-note {
+	position: absolute; z-index: 1; inset-inline: 0; top: calc(var(--post-head) + 75cqw - 1px); margin: 0;
+	padding: var(--s-6) calc(var(--post-foot) + 2 * var(--s-2)) var(--s-2) var(--s-3); border: 0; border-radius: 0;
+	background: linear-gradient(180deg, transparent, rgb(0 0 0 / 0.66) 55%); transform: translateY(-100%); pointer-events: none;
+}
+.post .post-note p {
+	display: -webkit-box; overflow: hidden; color: #fff; text-shadow: var(--shadow-1); -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
+}
+.post .post-note footer { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* What the person owns of it (canbuild, card.js ownedHtml): a pill over
+   the picture's top corner, opposite its marks; as a line it made the
+   cards of the signed-in a line taller than a visitor's. */
+.post .post-owned {
+	position: absolute; z-index: 1; top: calc(var(--post-head) + var(--s-2)); right: var(--s-2); max-width: calc(100% - 2 * var(--s-2)); margin: 0;
+	padding: 0 var(--s-2); border: 1px solid var(--line-strong); border-radius: var(--r-pill); background: var(--panel); font-size: var(--t-tiny);
+	line-height: 22px; box-shadow: var(--shadow-1);
+}
+/* A post on its way: its shape, held, a build's (every post's) so nothing
+   moves when the posts come. Its picture keeps the real one's edges,
+   unseen; its title the two lines' room, a bone a line; then the line under
+   it, and the row of controls at its foot, a bone the size of each: like,
+   comments, the studio's door and More (web/home-feed.js
+   postSkeletonHtml). */
 .post.skeleton .post-pic { border-block-color: transparent; }
 .post.skeleton .post-head .bone { flex: none; margin: 0; }
-.post.skeleton .post-title { display: flex; flex-direction: column; min-height: calc(2em * 1.35); }
-.post.skeleton .post-acts { flex-wrap: nowrap; margin-top: auto; }
+.post.skeleton .post-title { display: flex; flex-direction: column; }
 .post.skeleton .post-acts .bone { flex: none; height: 36px; margin: 0; }
 .post.skeleton .post-acts .bone.round { width: 36px; }
 .post.skeleton .post-acts .bone.button { flex-shrink: 1; min-width: 0; margin-left: auto; }
@@ -3379,6 +3436,9 @@ a.picture-gone { text-decoration: none; }
 .live-words .live-count { white-space: nowrap; }
 .live-words span { color: var(--ink-soft); font-size: var(--t-small); }
 .live-words .live-count { color: var(--ink-faint); }
+/* On the home each is a post of the stream's size (live-now.js post), its
+   Live tag one of its picture's marks. */
+.post.live .marks .live-tag { position: static; }
 
 /* A finger's target (sitewalk2, 2026-11-24): on a touch screen every
    button is 44 px tall (--control-h, what Apple's guidelines and WCAG
@@ -3493,20 +3553,17 @@ a.picture-gone { text-decoration: none; }
 	   drawn 20 high, its room over and under it inside the line's clip and
 	   clear of the title and the controls round it (reaching into them, the
 	   title's link and the like button lay over it: 34 points). */
-	.post-made { height: calc(1.45em + 24px); padding-block: 12px; margin-block: -8px -4px; pointer-events: none; }
+	/* The same of every card's line under its title (samecards): its box
+	   reaches 12 over and under it, taking no more room in the card. */
+	.post-made, .post-meta { height: calc(var(--post-line) + 24px); padding-block: 12px; margin-block: -12px; pointer-events: none; }
 	.post-made > .made { padding-block: 12px; margin-block: -12px; pointer-events: auto; }
-	/* And its line of what you own (canbuild): Build it's box (above) reaches
-	   10 over and under its 24 px line, so the line's clip does too, drawn
-	   where it was; a touch on the room round its words goes through. */
-	.post-owned { padding-block: 10px; margin-block: -12px -10px; pointer-events: none; }
-	.post-owned > * { pointer-events: auto; }
+	.post-meta a { pointer-events: auto; }
 	/* A post's name and title clip their own words (one line, a "…"; two
 	   lines), and a clip cuts the box round them: the name's own room is
 	   its padding, the title's reaches up from its foot over the picture's
 	   edge, clear of the pills under it. */
 	.post-who a.who { padding-block: 10px; margin-block: -10px; }
-	.post-title { padding-top: 20px; margin-top: -20px; }
-	.post:is(.build, .photo) .post-title { min-height: calc(2em * 1.35 + 20px); }
+	.post-title { height: calc(2em * 1.35 + 20px); padding-top: 20px; margin-top: -20px; }
 	.post-title a::after { top: auto; bottom: 0; transform: translateX(-50%); }
 	/* A list of links one under another that wraps (a profile's links
 	   elsewhere), and a page's own line of links at its foot (the
@@ -3662,4 +3719,3 @@ body:has(main .cta:not(.ghost, .link, dialog *, [hidden], [hidden] *, details:no
 .pick-note footer { margin-top: 4px; color: var(--ink-soft); font-size: var(--t-tiny); }
 .pick-note .pick-note-lead { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; font-weight: 650; }
 .pick-note .pick-note-lead .icon { width: 16px; height: 16px; }
-.post-note p { display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }

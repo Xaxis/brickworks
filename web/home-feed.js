@@ -110,6 +110,16 @@ function headHtml(by, line, { follow = false, author = "", when = "" } = {}) {
     + `<span class="post-line">${line}</span></p>${button}</header>`;
 }
 
+/// The head of a post nobody in particular made (the studio to try, the
+/// month's challenge, builders to follow): a glyph in the face's place, its
+/// [name] where a person's is, and [line] (HTML) under it, so its head is
+/// a person's height and every card of the feed starts its picture at the
+/// same place (samecards).
+function glyphHeadHtml(icon, name, line) {
+  return `<header class="post-head"><span class="face glyph" aria-hidden="true">${iconHtml(icon)}</span>`
+    + `<p class="post-who"><span class="post-name"><span class="who">${escapeHtml(name)}</span></span><span class="post-line">${line}</span></p></header>`;
+}
+
 /// The line that says how [model] was made and what it does, each a link to
 /// its docs page: two at most, how it was made first, where its owner chose
 /// to say it; then its [size] ("1,320 parts"), words alone. One quiet line
@@ -238,13 +248,18 @@ export function buildPostHtml(model, { eager = false, said = null, line = "", pi
     + `<div class="post-acts">${acts}<span class="post-go">${goLink(model)}${more}</span></div>${saidHtml(id, said, model.comments)}</div></article>`;
 }
 
+/// Each board's glyph, on a thread's tile where it has no picture.
+const BOARD_ICONS = { show: "camera", help: "help", ideas: "spark", challenges: "award", news: "news" };
+
 /// A thread of Talk as a post (talk_latest's, with &reply=1): who started
 /// it and where, the picture of what it is about where it has one (the
 /// model it asks about, its challenge's, its photo: thread.picture), its
-/// title and the first words under it (never the title again: a question
-/// titled by its first line, card.js saidUnderTitle), and its latest
-/// reply. With no picture it is as tall as its words (site.css .post.talk
-/// .bare), not a blank box the height of a build's (uxaudit7).
+/// title, and one line under it: its latest reply, else its first words
+/// (never the title again: a question titled by its first line, card.js
+/// saidUnderTitle), else the way in. With no picture its first words are
+/// its picture, a tile of words on its board's glyph in the picture's box
+/// (samecards: a thread as tall as its words stood shorter than the builds
+/// beside it, uxaudit7's blank box before that).
 export function talkPostHtml(thread) {
   const n = Number(thread?.id);
   if (!Number.isSafeInteger(n) || n < 1 || !BOARD.test(String(thread.board || ""))) return "";
@@ -265,12 +280,25 @@ export function talkPostHtml(thread) {
   // address, the thread's own box, is where it goes without a script. The
   // count is the way to the whole thread, shown once there is a reply
   // (site.css: data-replies="0" is not shown; composer.js counts one more).
+  // The tile's words are read where they are (the link round the tile is
+  // the picture's, hidden from a reader as a picture's is); with none, the
+  // board's name.
+  const media = picture
+    ? `<div class="post-pic"><a class="pic" href="${link}" tabindex="-1" aria-hidden="true">`
+      + `<img src="${escapeHtml(picture)}" alt="" width="480" height="360" loading="lazy" decoding="async"></a></div>`
+    : `<div class="post-pic post-tile" data-board="${thread.board}"><a class="pic" href="${link}" tabindex="-1" aria-hidden="true">`
+      + `${iconHtml(BOARD_ICONS[thread.board])}</a>${words ? `<p class="post-text">${escapeHtml(words)}</p>`
+      : `<p class="tile-board">${escapeHtml(say(BOARDS[thread.board]))}</p>`}</div>`;
+  // Under the title, one line: the latest reply (said-room, as a row of
+  // Talk has it, hidden while it holds none); with none, a pictured
+  // thread's first words, else the way in.
+  const under = reply ? "" : picture && words ? `<p class="post-text">${escapeHtml(words)}</p>`
+    : `<p class="said-none">${escapeHtml(say("Be the first to reply"))}</p>`;
   return `<article class="post talk${picture ? "" : " bare"}" data-kind="talk" data-thread="${n}" aria-labelledby="thread-${n}">`
     + headHtml(thread.by, line, { when: thread.at })
-    + `${picture ? `<div class="post-pic"><a class="pic" href="${link}" tabindex="-1" aria-hidden="true">`
-      + `<img src="${escapeHtml(picture)}" alt="" width="480" height="360" loading="lazy" decoding="async"></a></div>` : ""}`
+    + media
     + `<div class="post-words"><h3 class="post-title" id="thread-${n}"><a href="${link}" data-press="thread_title">${escapeHtml(title)}</a></h3>`
-    + `${words ? `<p class="post-text">${escapeHtml(words)}</p>` : ""}<div class="said-room">${latest}</div>`
+    + `<div class="post-meta"><div class="said-room">${latest}</div>${under}</div>`
     + `<div class="post-acts"><a class="tally" href="${link}" data-replies="${replies}">${iconHtml("comment")}<span>${!replies ? ""
       : escapeHtml(replies === 1 ? say("1 reply") : say("{n} replies", { n: number(replies) }))}</span></a>`
     + `<a class="cta ghost small" href="${link}#reply" data-reply-thread="${n}" data-press="thread_reply" aria-expanded="false">${escapeHtml(say("Reply"))}</a></div></div></article>`;
@@ -293,10 +321,8 @@ export function daysOf(from, to) {
 /// language where the console gave them, else as its maker wrote them
 /// (English, marked so), its days, up to four entries' pictures, and the way in.
 /// Its badges and line keep their ids, which web/landing.js says again with
-/// the days left once it has asked. [week], this week's quick build (the
-/// answers' prompt_now), a line under its days: its name, to its page,
-/// where Start is; a test one never.
-export function challengePostHtml(c, entries = [], week = null) {
+/// the days left once it has asked.
+export function challengePostHtml(c, entries = []) {
   if (!c || !c.title) return "";
   const at = langAt();
   // In the page's language where the console gave it its words, else in
@@ -304,24 +330,28 @@ export function challengePostHtml(c, entries = [], week = null) {
   const [title, brief] = [challengeSaid(c, "title"), challengeSaid(c, "brief")];
   const shown = entries.filter((one) => one && MODEL.test(String(one.id)) && pictureOf(one)).slice(0, 4);
   const span = c.starts_on && c.ends_on ? daysOf(c.starts_on, c.ends_on) : "";
-  // Its entries' pictures fill the room between its words and its way in
-  // (site.css .post-entries), as a build's picture fills its card; none
-  // yet, the site's empty state there (card.js emptyHtml's look), not a
-  // third of the card blank over one line (uxaudit7).
+  // Every card's shape (samecards): its head the month's, its entries'
+  // pictures in the picture's box (one to four, site.css .post-entries) as
+  // a build's picture fills its card, See the entries over them; none yet,
+  // the site's empty state there (card.js emptyHtml's look), not a blank
+  // box (uxaudit7). Then its title, its days and brief on one line, and its
+  // way in at the foot. This week's quick build has its own card on the
+  // same screen (#home-now, weekRowHtml), so it is not said again here.
   const strip = shown.length
     ? `<ul class="post-entries" data-n="${shown.length}" aria-label="${escapeHtml(say("Entries"))}">${shown.map((one) => `<li><a href="${at}/m/${one.id}">`
-      + `<img src="${escapeHtml(pictureOf(one))}" alt="${escapeHtml(String(one.name || ""))}" width="160" height="120" loading="lazy" decoding="async"></a></li>`).join("")}</ul>`
+      + `<img src="${escapeHtml(pictureOf(one))}" alt="${escapeHtml(String(one.name || ""))}" width="240" height="180" loading="lazy" decoding="async"></a></li>`).join("")}</ul>`
+      + `<a class="pill entries-all" href="${at}/challenge#entries" data-press="challenge_entries">${escapeHtml(say("See the entries"))}</a>`
     : `<div class="post-entries none"><span class="state-pic">${iconHtml("award")}</span>`
       + `<p>${escapeHtml(say("Build one in the studio and enter it: entries show here."))}</p></div>`;
+  const badges = `<span class="badge accent" id="challenge-when">${escapeHtml(say("This month"))}</span>`
+    + `<span class="badge good" id="challenge-left" hidden></span>`;
   return `<article class="post challenge" id="challenge" data-kind="challenge" aria-labelledby="challenge-h">`
-    + `<div class="post-words"><p class="badges"><span class="badge accent" id="challenge-when">${escapeHtml(say("This month"))}</span>`
-    + `<span class="badge good" id="challenge-left" hidden></span></p>`
-    + `<p class="eyebrow">${escapeHtml(say("The month’s challenge"))}</p>`
-    + `<h3 class="post-title" id="challenge-h"${title.lang}>${escapeHtml(title.text)}</h3>`
-    + `${brief.text ? `<p id="challenge-brief"${brief.lang}>${escapeHtml(brief.text)}</p>` : `<p id="challenge-brief"></p>`}`
-    + `<p class="note" id="challenge-days">${escapeHtml(span)}</p>${weekLineHtml(week)}${strip}`
-    + `<p class="go-on"><a class="cta ghost small" href="${at}/challenge" id="challenge-go" data-press="challenge_enter">${escapeHtml(say("Enter the challenge"))}</a>`
-    + `<a class="cta ghost small" href="${at}/challenge#entries" data-press="challenge_entries">${escapeHtml(say("See the entries"))}</a></p></div></article>`;
+    + glyphHeadHtml("award", say("The month’s challenge"), badges)
+    + `<div class="post-pic entries-pic">${strip}</div>`
+    + `<div class="post-words"><h3 class="post-title" id="challenge-h"${title.lang}>${escapeHtml(title.text)}</h3>`
+    + `<p class="post-meta"${brief.text ? ` title="${escapeHtml(brief.text)}"` : ""}><span class="note" id="challenge-days">${escapeHtml(span)}</span>`
+    + `<span id="challenge-brief"${brief.lang}>${escapeHtml(brief.text)}</span></p>`
+    + `<p class="go-on"><a class="cta ghost small" href="${at}/challenge" id="challenge-go" data-press="challenge_enter">${escapeHtml(say("Enter the challenge"))}</a></p></div></article>`;
 }
 
 /// This week's quick build at the home's front (oneroom, community1's item
@@ -365,15 +395,6 @@ export function weekRowHtml(week) {
     + `<a class="cta ghost small" href="${page}" data-press="week_see">${escapeHtml(people ? counted(people, "entry", "entries") : say("See it"))}</a></p></div></article>`;
 }
 
-/// This week's quick build's line in the challenge's post, or nothing.
-function weekLineHtml(w) {
-  if (!w || w.test || !/^[1-9][0-9]{0,15}$/.test(String(w.id)) || !w.title) return "";
-  const [before, after = ""] = say("This week’s quick build: {title}").split("{title}");
-  const title = challengeSaid(w, "title");
-  return `<p class="note week-line" id="challenge-week">${escapeHtml(before)}<a id="challenge-week-go"${title.lang} `
-    + `href="${langAt()}/challenge?id=${w.id}">${escapeHtml(title.text)}</a>${escapeHtml(after)}</p>`;
-}
-
 /// The studio itself in the stream: [model] on it, opened in the card on a
 /// tap (web/landing.js, the app at /app?view=<id>, asked for only then).
 export function tryPostHtml(model) {
@@ -382,12 +403,12 @@ export function tryPostHtml(model) {
   const name = String(model.name || say("A model"));
   const picture = pictureOf(model);
   return `<article class="post try" data-kind="try" data-id="${id}" aria-labelledby="try-h">`
-    + `<header class="post-head"><span class="face glyph" aria-hidden="true">${iconHtml("spark")}</span>`
-    + `<p class="post-who"><span class="who">${escapeHtml(say("The studio"))}</span><span class="post-line">${escapeHtml(say("in your browser, nothing to install"))}</span></p></header>`
+    + glyphHeadHtml("spark", say("The studio"), escapeHtml(say("in your browser, nothing to install")))
     + `<div class="post-pic try-stage" data-try-stage>${picture ? `<img src="${escapeHtml(picture)}" alt="${escapeHtml(name)}" width="480" height="360" loading="lazy" decoding="async">` : ""}`
     + `<button type="button" class="cta ghost try-go" data-try="${id}" data-press="try_here">${iconHtml("play")}<span>${escapeHtml(say("Try it here"))}</span></button></div>`
     + `<div class="post-words"><h3 class="post-title" id="try-h">${escapeHtml(say("Try the studio, right here"))}</h3>`
-    + `<p class="post-text">${escapeHtml(say("{name}, in the real studio: turn it, play what moves and build it step by step. Then make it yours in the whole studio.", { name }))}</p>`
+    + `<p class="post-meta post-text" title="${escapeHtml(say("{name}, in the real studio: turn it, play what moves and build it step by step. Then make it yours in the whole studio.", { name }))}">`
+    + `${escapeHtml(say("{name}, in the real studio: turn it, play what moves and build it step by step. Then make it yours in the whole studio.", { name }))}</p>`
     + `<p class="post-verbs"><a class="cta ghost small" ${studioAttrs(appAt(`copy=${id}`))} data-try-open="${id}" data-press="try_studio">${escapeHtml(say("Open the whole studio"))}</a>`
     // How to start as the help button beside it, so the two keep to one line
     // in a cell of the grid in every language (foryougrid).
@@ -395,12 +416,13 @@ export function tryPostHtml(model) {
     + `${iconHtml("help")}</a></p></div></article>`;
 }
 
-/// Builders to follow, as a post: each their avatar, name and Follow, and
-/// over them one model of theirs ([one.model], {id, name} with a picture:
-/// compose finds it among the models the feed was given), so the post shows
-/// what following them brings rather than two names in a blank box the
-/// height of a build's (uxaudit7). With none of their models known, the
-/// rows alone.
+/// Builders to follow, as a post: up to four, each a row of one model of
+/// theirs ([one.model], {id, name} with a picture: compose finds it among
+/// the models the feed was given), their name and Follow, so the post shows
+/// what following them brings (uxaudit7); with none of their models known,
+/// their avatar in its place. The rows are the post's picture, in the
+/// picture's box (samecards: in the words' room the post was as tall as
+/// its rows, not a build's height), the builders' names its head's line.
 export function peoplePostHtml(designers) {
   const people = (designers || []).map((one) => {
     const who = personOf(one);
@@ -410,17 +432,19 @@ export function peoplePostHtml(designers) {
   if (!people.length) return "";
   const at = langAt();
   const pictured = people.some((one) => one.model);
-  const row = (one) => `${avatarHtml(one, { size: "small" })}`
-    + `<a class="who" href="${at}/u/${escapeHtml(one.handle)}">${escapeHtml(one.name)}</a>`
+  const row = (one) => `<a class="who" href="${at}/u/${escapeHtml(one.handle)}">${escapeHtml(one.name)}</a>`
     + `<button type="button" class="cta ghost small follow" data-follow="${escapeHtml(one.handle)}" data-follow-name="${escapeHtml(one.name)}" aria-pressed="false">${escapeHtml(say("Follow"))}</button>`;
-  const item = (one) => (!pictured ? `<li>${row(one)}</li>`
+  const item = (one) => (!pictured ? `<li>${avatarHtml(one, { size: "small" })}${row(one)}</li>`
     : `<li>${one.model ? `<a class="people-pic" href="${at}/m/${escapeHtml(one.model.id)}" tabindex="-1" aria-hidden="true">`
-      + `<img src="${escapeHtml(pictureOf(one.model))}" alt="" width="480" height="360" loading="lazy" decoding="async"></a>`
-      : `<span class="people-pic none" aria-hidden="true">${avatarHtml(one)}</span>`}<div class="people-who">${row(one)}</div></li>`);
+      + `<img src="${escapeHtml(pictureOf(one.model))}" alt="" width="160" height="120" loading="lazy" decoding="async"></a>`
+      : `<span class="people-pic none" aria-hidden="true">${avatarHtml(one, { size: "small" })}</span>`}${row(one)}</li>`);
+  const names = `<span lang="">${escapeHtml(people.map((one) => one.name).join(", "))}</span>`;
   return `<article class="post people" data-kind="people" aria-labelledby="people-h">`
-    + `<div class="post-words"><h3 class="post-title" id="people-h">${escapeHtml(say("Builders to follow"))}</h3>`
-    + `<ul class="post-people${pictured ? ` pictured${people.length > 2 ? " two" : ""}` : ""}">${people.map(item).join("")}</ul>`
-    + `<p class="note">${escapeHtml(say("Follow a builder and what they make comes to your feed."))}</p></div></article>`;
+    + glyphHeadHtml("people", say("Builders to follow"), names)
+    + `<div class="post-pic people-media"><ul class="post-people${pictured ? " pictured" : ""}" data-n="${people.length}">${people.map(item).join("")}</ul></div>`
+    + `<div class="post-words"><h3 class="post-title" id="people-h">${escapeHtml(say("Follow a builder and what they make comes to your feed."))}</h3>`
+    + `<p class="post-meta"></p>`
+    + `<p class="post-verbs"><a class="cta ghost small" href="${at}/gallery" data-press="people_gallery">${escapeHtml(say("See the gallery"))}</a></p></div></article>`;
 }
 
 /// A photo of a real build as a post (/api/people?op=latest's photos): who
@@ -439,7 +463,9 @@ export function photoPostHtml(photo) {
     + `<img src="${escapeHtml(photoSrc(id, { card: true }))}" alt="${escapeHtml(say("A build of {name}", { name: model }))}" width="${width}" height="${height}" loading="lazy" decoding="async"></a></div>`
     + `<div class="post-words"><h3 class="post-title" id="photo-${id}"><a href="${at}/m/${escapeHtml(String(photo.model))}#photo-${id}">`
     + `${escapeHtml(say("A build of {name}", { name: model }))}</a></h3>`
-    + `${photo.words ? `<p class="post-text">${escapeHtml(String(photo.words))}</p>` : ""}`
+    // What they said of it, one line (its whole on the model's page), the
+    // line held when they said nothing.
+    + `<p class="post-meta post-text"${photo.words ? ` title="${escapeHtml(String(photo.words))}"` : ""}>${escapeHtml(String(photo.words || ""))}</p>`
     + `<p class="post-verbs"><a class="cta ghost small" ${studioAttrs(appAt(`view=${photo.model}&build`))}>${escapeHtml(say("Build it too"))}</a></p></div></article>`;
 }
 
@@ -457,10 +483,10 @@ export function movedPostHtml(house) {
   return `<article class="post moved" data-kind="moved" data-plot="${plot}" aria-labelledby="moved-${plot}">`
     + headHtml(house.by, escapeHtml(say("moved into the village")), { author: say("A builder"), when: house.at })
     + `<div class="post-pic"><a class="pic" href="${page}" tabindex="-1" aria-hidden="true">${thumb
-      ? `<img src="${escapeHtml(thumb)}" alt="" width="4" height="3" loading="lazy" decoding="async">` : ""}</a></div>`
+      ? `<img src="${escapeHtml(thumb)}" alt="" width="4" height="3" loading="lazy" decoding="async">` : `<span class="none">${iconHtml("build")}</span>`}</a></div>`
     + `<div class="post-words"><h3 class="post-title" id="moved-${plot}"><a href="${page}">`
     + `${escapeHtml(say("House no. {n}: {name}", { n: number(plot), name: String(house.name || say("a house")) }))}</a></h3>`
-    + (founder ? `<p class="post-made"><span class="pill new founder-chip">${escapeHtml(say("Founding builder · no. {n}", { n: founder }))}</span></p>` : "")
+    + `<p class="post-meta">${founder ? `<span class="pill new founder-chip">${escapeHtml(say("Founding builder · no. {n}", { n: founder }))}</span>` : ""}</p>`
     + `<p class="post-verbs"><a class="cta ghost small" href="${page}">${escapeHtml(say("See it in the village"))}</a>`
     + `<a class="cta ghost small" href="${escapeHtml(appAt("tour"))}">${escapeHtml(say("Build yours"))}</a></p></div></article>`;
 }
@@ -529,7 +555,7 @@ export function postSkeletonHtml() {
 export function postHtml(item, { eager = false } = {}) {
   if (item.kind === "build") return buildPostHtml(item.model, { eager, said: item.said, line: item.line, pick: item.pick, mine: item.mine, note: item.note });
   if (item.kind === "talk") return talkPostHtml(item.thread);
-  if (item.kind === "challenge") return challengePostHtml(item.challenge, item.entries, item.week);
+  if (item.kind === "challenge") return challengePostHtml(item.challenge, item.entries);
   if (item.kind === "try") return tryPostHtml(item.model);
   if (item.kind === "people") return peoplePostHtml(item.designers);
   if (item.kind === "photo") return photoPostHtml(item.photo);
@@ -642,9 +668,7 @@ export function compose(given, { tab = "foryou", skip = new Set() } = {}) {
   const c = given.challenge?.challenge || given.shelves?.challenge || null;
   const live = c && !c.test && ["open", "upcoming"].includes(c.state) && c.title ? c : null;
   const entries = live && Array.isArray(live.groups) ? live.groups.flatMap((group) => group.entries || []) : [];
-  // This week's quick build, a line in the month's post (prompts: api/_prompts.js promptNow).
-  const week = given.challenge?.prompt_now || given.shelves?.prompt_now || null;
-  const challenge = live ? [{ kind: "challenge", challenge: live, entries, week }] : [];
+  const challenge = live ? [{ kind: "challenge", challenge: live, entries }] : [];
   // The model to try in 3D: one that may lead (leads), as the feed's first build is.
   const movers = [...top, ...newest].filter((m) => (m.motions || []).length || (m.moves || []).length);
   const tryModel = [...movers, top[0], newest[0], pick].find((m) => m && leads(m));

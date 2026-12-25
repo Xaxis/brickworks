@@ -404,6 +404,12 @@ declare -A CMD=(
   # deleted after) the tabs, a like, a comment and a follow made, and a
   # visitor signing in from a like.
   [homefeed]="tools/web/homefeed_check.mjs --url=$P --out=$S/${TAG}_homefeed --signed-in --try-start"
+  # Every post of the home's feed one size (samecards): the preview's home
+  # with every kind of post (the feed's answers made up, its first posts the
+  # deploy's), each post's box, picture, head, title and controls against a
+  # build's at 390, 768, 1280, 1440 and 1680, in four languages, light and
+  # dark. Read only, signed out; signed in on the stand-in, locally.
+  [feedsize]="tools/web/feedsize_check.mjs --url=$P --out=$S/${TAG}_feedsize"
   # Play in a shared model's view: 8808-1's steering turned by its wheel,
   # by the mouse at 1280 px and a finger at 390, and Reset; the drag's own
   # frames held to 36 ms on average on a CPU; and 1484-1 with motions of its
