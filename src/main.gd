@@ -2813,28 +2813,43 @@ static func _boot_mark(stage: String) -> void:
 ## return visit, the data pack handed in with the engine's), and its count
 ## stood where the download had left it, "22 of 189", then jumped to whole
 ## (the owner's, 12-25; loadcount). Nothing is drawn and nothing runs
-## meanwhile, as in the data pack's wait (GpuFence.hold, the tree paused):
-## each costs a frame of the browser's, a few ms beside the step's work.
-## On the desktop nothing waits.
+## from the first such frame until the window is made (_start_steps_done),
+## as in the data pack's wait (GpuFence.hold, the tree paused): let go
+## between steps, each frame drew the half-made window in software after
+## the next step, seconds a step on this box's threaded build. Each costs a
+## frame of the browser's, a few ms beside the step's work. On the desktop
+## nothing waits.
 func _start_step(stage: String) -> void:
 	_boot_mark(stage)
 	if not OS.has_feature("web") or Time.get_ticks_msec() - _start_framed_at < START_STEP_MS:
 		return
 	get_tree().paused = true
-	GpuFence.hold()
+	if not _start_held:
+		_start_held = true
+		GpuFence.hold()
 	await get_tree().process_frame
 	# The engine runs its first frame at once, inside the same task as its
 	# start (web_main.cpp: "Immediately run the first iteration"): the page
 	# draws only from the next.
 	if Engine.get_process_frames() <= 1:
 		await get_tree().process_frame
+	_start_framed_at = Time.get_ticks_msec()
+
+
+## The start's steps over (_start_step): the window drawn and the tree run
+## again from the next frame.
+func _start_steps_done() -> void:
+	if not _start_held:
+		return
+	_start_held = false
 	GpuFence.let_go()
 	get_tree().paused = false
-	_start_framed_at = Time.get_ticks_msec()
 
 
 ## When the page last had a frame in the start (_start_step), ticks in ms.
 var _start_framed_at: int = 0
+## Whether the start holds the drawing and the tree through its steps.
+var _start_held: bool = false
 ## The start's work between two frames given back to the page: under it
 ## a step's count waits for the next (a step is 0.1 to 2.5 s on this box's
 ## browser, speed7; a phone's four times that).
@@ -3034,6 +3049,7 @@ func _ready() -> void:
 	_library.search_ahead_held = true
 	var started: int = Time.get_ticks_msec()
 	if not _library.load_catalogue():
+		_start_steps_done()
 		_boot_mark("stopped")
 		_title.text = "No catalogue"
 		_status.text = "Run tools/build_meshes.py to generate assets/generated/."
@@ -3123,6 +3139,7 @@ func _ready() -> void:
 	_ask_early_model()
 	WindowLog.step("the studio")
 	await _build_ui()
+	_start_steps_done()
 	WindowLog.step("the studio made")
 	# Offline heard from the page as it happens (Online: the app bar's mark).
 	Online.watch_page()
