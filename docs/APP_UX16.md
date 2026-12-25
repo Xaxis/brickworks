@@ -10,8 +10,7 @@ The owner asked on 25 December: "you need more gamified onboarding paths for
 new users including building tutorials and incentives, critically examine
 and keep building". This round walks a newcomer from the home page, through
 the guided first build, to what comes next and what they find when they come
-back, on a laptop (the phone's walk never left the box's queue; its counts
-are here). It reads the funnel from the live database, counts only, maps
+back, on a laptop and on a phone. It reads the funnel from the live database, counts only, maps
 every path and reward the code has, and compares them with the best building
 and creative apps. It ends in eight units.
 
@@ -58,8 +57,8 @@ and creative apps. It ends in eight units.
   brickworks.diy.
 - **The browsers.** One at a time, on SwiftShader, under `heavy`, each a
   fresh profile signed out: 1280 × 800 by mouse, then 390 × 844 by finger (a
-  phone's agent, touch, device pixel ratio 2), which never left the box's
-  queue (below). Held open by `bench/results/onboard16-2026-12-25/drive.mjs`
+  phone's agent, touch, device pixel ratio 2), which waited three hours in
+  the box's queue (below). Held open by `bench/results/onboard16-2026-12-25/drive.mjs`
   (uxplan15's, with taps and swipes added), one act at a time, each looked
   at before the next. The page
   was read only for where controls are drawn and what the guide says
@@ -101,27 +100,34 @@ My walk took 364 s from Build your first model to the Save card. Every act
 waited on my tools and a loaded box, so that is not a person's time; a
 person's guide is counted nowhere (F1).
 
-### At 390 × 844, by finger: not walked
+### At 390 × 844, by finger
 
-The phone's browser was queued under `heavy` at 19:41Z and had not started
-by 21:50Z: the box stayed at a load of 73 to 181 on 24 cores, over the
-gate's 30 threads, and brickworks' jobs gave way to a project the owner
-ranks higher. It was stopped unwalked (`logs/phone.log`). So this round's
-phone evidence is the counter's and an earlier round's pictures:
+The phone's browser waited in the box's queue from 19:41Z (load 73 to 181 on
+24 cores, over the gate's 30 threads, brickworks giving way to a project the
+owner ranks higher) and was walked from 22:45Z. Pictures
+`bench/results/onboard16-2026-12-25/out/phone/shots/`, each looked at.
 
-- **Counted, 14 days** (`funnel_by_device_14d_30d`, `home_to_studio_14d`):
-  48 visits landed on the home from a phone and 14 went on to the studio;
-  of 40 phone studio visits, 21 put a part down, 9 started the guide and 2
-  reached its Save card (desktop: 89, 47, 14, 5). The median phone studio
-  visit lasted 101 s (desktop 209 s).
-- **Seen on 2026-12-18** by uxaudit15, on that day's build
-  (`bench/results/uxaudit15-2026-12-18/walk/out_app/g390_*.png`): the same
-  guide in the phone's shell, "Part 1 of 8 · Tap Parts, then Brick 2×4", the
-  parts sheet over half the plate (`g390_03_parts_sheet_open.png`), and the
-  same last card, small grey head and all, then with "This week: What's in
-  the box · Start" (`g390_05_end_card.png`).
-- What this round did not see on a phone: whether the red ghost and the
-  three turns happen by finger as by mouse (unit 1's bars walk both).
+| # | what the newcomer did | what they saw | picture |
+|---|---|---|---|
+| 1 | Arrived at `/` | The same hero; the village row ("Your first house takes plot no. 3…") at the foot of the first screen | `p01_home` |
+| 2 | Tapped Open the studio | 27 s later, the Welcome as a sheet: the same three doors, and **Full** chosen, not Simple, on a phone | `p02_welcome` |
+| 3 | Build your first model | "Part 1 of 8 · Tap Parts, then Brick 2×4": two acts in one step. The parts sheet takes the lower half; the card moves above it, Brick 2×4 ringed (`p04_parts_sheet`) | `p03_guide_step1` |
+| 4 | Brick 2×4 | "Make it white: tap Colour, then white": a second sheet, full height, "Common" colours, white ringed | `p05_after_pick`, `p06_colour_sheet` |
+| 5 | White, then the glow | "Part 2 of 8". **The red striped brick is there by finger too**, over the brick just put down, where the finger last was: on a phone there is no pointer to move off it | `p07_put`, `p08_part2` |
+| 6 | Rotate, the glows, Undo, the glow | As at 1280, by the tool bar's Rotate and the top bar's Undo | (steps 3 to 4) |
+| 7 | "Tap Parts, then Slope 45 2×2", then Colour, red | Two sheets again | `p09_roof_pick`, `p10_parts_slope`, `p11_colour_red` |
+| 8 | Rotate | "Turn it to match the glow" with **3 turns left**; on a phone Rotate is the only turn, so it is three taps (then 2 for part 7) | `p12_slope_turn` |
+| 9 | The roof's glows | "Save · Every part is in." | `p13_save_card` |
+| 10 | Save | The same last card: small grey "Your first house is built", Put it in the village in yellow, Keep building; "Saved “My first house”" in the status line | `p14_end_card` |
+| 11 | Put it in the village | The sign-in sheet over the house: an address and Email me a code only (no orangecheck on a phone), "Building needs no account" | `p15_village_door` |
+
+By finger the guide asks for four sheets (Parts and Colour, twice) and nine
+taps of Rotate-or-glow beyond the eight parts. Counted, 14 days
+(`funnel_by_device_14d_30d`, `home_to_studio_14d`): 48 visits landed on the
+home from a phone and 14 went on to the studio; of 40 phone studio visits,
+21 put a part down, 9 started the guide and 2 reached its Save card
+(desktop: 89, 47, 14, 5). The median phone studio visit lasted 101 s
+(desktop 209 s).
 
 ## The funnel, counted
 
@@ -412,8 +418,8 @@ bars that can pass.
 
 ### F1. Two in three who start the guide don't finish, and its own hand works against them (rank 1)
 
-- **Did:** followed Build your first model to the end at 1280 by mouse;
-  read the guide's counts.
+- **Did:** followed Build your first model to the end at 1280 by mouse and
+  390 by finger; read the guide's counts.
 - **Saw:**
   - 25 visits started the guide in 14 days, 20 put a part down, 12 pressed
     Skip, 8 reached the Save card. Where the other 17 stopped is counted
@@ -432,8 +438,12 @@ bars that can pass.
     Undo takes back (`l12_guide_undo`); the card over part of the roof at
     1280 (`l19_guide_part7`); the house small in the middle of the plate.
   - **On phones it is worse:** 9 phone visits started it in 14 days and 2
-    reached the Save card (desktop 14 and 5). Not walked by finger this
-    round (see the walk).
+    reached the Save card (desktop 14 and 5). By finger the red brick
+    stays where the finger last was, with no pointer to move off it; each
+    part asks two sheets (Parts, then Colour), and the first slope three
+    taps of Rotate, the only turn a phone has (`p08_part2`, `p06_colour_sheet`,
+    `p12_slope_turn`). The Welcome chooses Full, not Simple, on a phone
+    (`p02_welcome`).
 - **The best:** Studio's tutorial moves on when a step is met, and "The
   green line shows your progression" [studio-tutorial]. Roblox:
   "Highlighting something that players should look at is more effective than
@@ -592,19 +602,23 @@ signed in on a `--live-db` relay with a throwaway account.
   - The view frames the house and the card keeps off it at 1280 and 390.
   - "Part N of 8" becomes eight marks beside the words, filled as parts go
     in (Studio's green line).
-  - On a phone, the same fixes by finger, and the card kept clear of the
-    parts sheet.
+  - Colour is taught once, on the first brick; later parts come in their
+    colour, so on a phone each later part is one sheet, not two.
+  - On a phone: no red brick where the finger last was, and the Welcome
+    chooses Simple, whose tray holds every part of the house.
+  - If it runs past five hours, the phone items go to a follow-up unit;
+    the hand, the turns and the marks come first.
 - **Bars:**
   - a walk of the guide at 1280 and 390 shows no red ghost in any of the 8
     pictures taken just after a part goes down;
   - Rotate is pressed once in the whole guide (`first_build_probe` counts
-    turns asked);
+    turns asked), and by finger each part opens at most one sheet;
   - the card's box and the house's box do not overlap at 1280 × 800 and
     390 × 844 (read from `brickworksState.guide`);
   - `first_build_probe` and `tools/web/first_build_flow.mjs` pass;
   - count: guide finishes over starts (`studio.guide_done` over
-    `studio.guide_begun`, unit 2) for two weeks after, against the two
-    before.
+    `studio.guide_begun`, unit 2), by device, for two weeks after, against
+    the two before (phones: 2 of 9 in the 14 days to 2026-12-25).
 
 **2. guidecount (rank 2; lands first).**
 - **Why:** F1. Where 17 of 25 stopped, how long the guide takes, and whether
@@ -761,8 +775,9 @@ its own post warns that fear of losing one stops people starting
   my tools'. A person's are not counted anywhere (unit 2).
 - **The site's First steps after a first sign-in** (`web/first-steps.js`) and
   the beta's welcome: they come after a sign-in this walk did not make.
-- **A phone, by finger.** Queued two hours and never started (the walk,
-  above). Every unit's bars include 390 × 844 by touch.
+- **The phone past the village door.** The finger walk stopped at the
+  sign-in sheet (time: it waited three hours in the queue); Keep building,
+  `/village` and Welcome back were seen at 1280 only.
 - **The desktop app.** Its first start is the same Welcome; not walked again.
 - **Languages.** The walk was in English; the guide's and the village's words
   are translated (`atr`, `say`), not checked here.
@@ -828,6 +843,6 @@ marked.
 - `https://brickworks.diy/village`, read with curl.
 - Everything measured is in `bench/results/onboard16-2026-12-25/`:
   `funnel/` (the queries and their answers), `out/lap/shots/` (the pictures),
-  `out/lap/console.log`, `logs/` (the relay's, the phone's queue, the
-  docs tests'), and the scripts
+  `out/phone/shots/`, `out/*/console.log`, `logs/` (the relay's, the phone's
+  queues, the docs tests'), and the scripts
   (`relay.sh`, `proxy.mjs`, `drive.mjs`, `run_drive.sh`, `d.sh`).
