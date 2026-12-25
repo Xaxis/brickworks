@@ -877,7 +877,7 @@ func _show_colours(codes: Array[int]) -> void:
 	if codes.size() > 1:
 		var names := PackedStringArray()
 		for code: int in codes.slice(0, 4):
-			names.append(PartWords.colour_shown(library.color(code)))
+			names.append(PartWords.colour_coded(library.color(code)))
 		_colour.text = "%d colours: %s%s" % [codes.size(), ", ".join(names),
 			"…" if codes.size() > 4 else ""]
 		return
@@ -885,14 +885,17 @@ func _show_colours(codes: Array[int]) -> void:
 	# selection card say it; its numbers are ids beside it, LEGO's name for
 	# it labelled as LEGO's (words2: "Red (4)" and "LEGO® Bright Red 21"
 	# read as two more names for Red).
-	var words: String = PartWords.colour_shown(first)
+	# Its LDraw code before it, "4 Red", as the selection card names it
+	# (PartWords.colour_coded, lduinspector): the code leads the name, so the
+	# shops' line after it starts at BrickLink.
+	var words: String = PartWords.colour_coded(first)
 	var plain: int = library.plain_code(first.code)
 	var lego: String = ""
 	var lego_name: String = first.lego_name.replace("_", " ")
-	if not lego_name.is_empty() and lego_name != words:
+	if not lego_name.is_empty() and lego_name != PartWords.colour_shown(first):
 		lego = "LEGO® name: %s%s" % [lego_name,
 			(" (%d)" % first.lego_ids[0]) if not first.lego_ids.is_empty() else ""]
-	var shops := PackedStringArray(["LDraw %d" % first.code])
+	var shops := PackedStringArray()
 	if library.bricklink_colour(plain) >= 0:
 		shops.append("BrickLink %d" % library.bricklink_colour(plain))
 	if first.rebrickable_id >= 0:

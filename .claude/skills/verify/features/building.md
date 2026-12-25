@@ -996,8 +996,11 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   room: at 1280 x 720 every field is in sight, where in the left column it
   showed X and Y and the rest behind a scroller (appux371, 2026-10-30).
   Probe: `columns_probe`. One part: its name, LDraw and BrickLink numbers, its colour by
-  LDraw's name and code, LEGO's name and number, BrickLink's and Rebrickable's;
-  X, Y, Z in LDU and its turn in degrees, typed over or stepped to move or turn
+  LDraw's code and name, "4 Red" (`PartWords.colour_coded`, a phone's Properties:
+  `PROBE_SIZE=390x844 tools/probe.sh lduinspector_probe -- --phone`), LEGO's name and
+  number, BrickLink's and Rebrickable's; X, Y, Z in LDU where the part stands in the
+  world (Y up, the model's lift on it; the line's own numbers are the studio inspector's
+  LDU) and its turn in degrees, typed over or stepped to move or turn
   it (refused and put back where there is no room); what it is joined to
   (up to 500, counted 4 ms a frame, `FramePace.LIGHT_US`, the first 2 ms on
   the click, and given up when another part is shown, `Inspector._count_joined`;

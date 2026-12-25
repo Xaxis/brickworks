@@ -1040,9 +1040,13 @@ func controls_by_name() -> Dictionary:
 	if _place.visible:
 		out = {"prop_x": _x, "prop_y": _y, "prop_z": _z, "prop_turn": _yaw, "prop_tilt": _tilt,
 			"prop_roll": _roll, "prop_colour": _colour_name, "inspect_note": _note}
-		# Position's units, studs · plates and LDU, for a check to press.
-		for segment: Button in _units.buttons():
-			out[str(segment.name)] = segment
+		# Position's units, studs · plates and LDU, for a check to press: by
+		# names written out, as the page's analytics keep only names the code
+		# writes (tools/insights_names.py).
+		var segments: Array[Button] = _units.buttons()
+		if segments.size() == 2:
+			out["position_studs"] = segments[0]
+			out["position_ldu"] = segments[1]
 	# All colours with several parts selected too: named only with one, its
 	# press opened nothing for 61 (Main._all_colours_shown asks by this name).
 	if _all.is_visible_in_tree():

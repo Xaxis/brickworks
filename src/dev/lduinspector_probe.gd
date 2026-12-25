@@ -10,8 +10,12 @@
 ## "3001.dat", "parts\3001.dat", "parts/3001.dat" and "3001.DAT" as 3001.
 ## Studs and plates stay the default on a fresh profile.
 ##
+## With --phone (PROBE_SIZE=390x844), a phone's Properties, its parts list and
+## its search name the colours and read the spellings so.
+##
 ##   godot --path . --resolution 1440x900 --script src/dev/lduinspector_probe.gd
 ##   PROBE_SIZE=1440x900 tools/probe.sh lduinspector_probe [-- --pictures=DIR]
+##   PROBE_SIZE=390x844 tools/probe.sh lduinspector_probe -- --phone [--pictures=DIR]
 extends SceneTree
 
 const SelectionCard := preload("res://src/ui/studio/selection_card.gd")
@@ -71,6 +75,10 @@ func _check(what: String, ok: bool) -> void:
 
 func _run() -> void:
 	ShellPrefs.kept_by_a_check = true
+	var phone: bool = OS.get_cmdline_user_args().has("--phone")
+	if phone:
+		Phone._on = 1
+		Phone._wide = false
 	Account.where = "user://probe_session.json"
 	Account._clear()
 	await process_frame
@@ -94,8 +102,19 @@ func _run() -> void:
 	_shell = _main.get("_shell")
 	_card = _main.get("_selection_card")
 	_check("a fresh profile has Position in studs and plates (position_ldu %s)"
-		% ShellPrefs.value("position_ldu"), not bool(ShellPrefs.value("position_ldu")))
+		% ShellPrefs.value("position_ldu"), ShellPrefs.value("position_ldu") != true)
 	if not await _open():
+		_finish()
+		return
+	if phone:
+		await _phone_properties()
+		await _colours(false)
+		# The Parts sheet up, as its button raises it: its search is the dock's.
+		var shell_of_phone: Node = _main.get("_phone")
+		if shell_of_phone != null:
+			shell_of_phone.call("open_parts")
+			await _settle()
+		await _search()
 		_finish()
 		return
 	await _position()
@@ -190,7 +209,7 @@ func _position() -> void:
 	_check("LDU pressed: the brick written 1 4 40 0 -60 reads X 40, Y 0, Z -60 (%s)" % _words(fields),
 		units.selected == 1 and _words(fields) == "40 0 -60")
 	_check("...kept for the device (position_ldu %s)" % ShellPrefs.value("position_ldu"),
-		bool(ShellPrefs.value("position_ldu")))
+		ShellPrefs.value("position_ldu") == true)
 	var z: SpinBox = fields.get("prop_z")
 	_check("...each box says it is LDraw's, in LDU (\"%s\")" % z.tooltip_text,
 		z.tooltip_text.contains("LDU") and z.tooltip_text.contains("Z"))
@@ -247,7 +266,29 @@ func _position() -> void:
 	await _settle()
 
 
-func _colours() -> void:
+## A phone's Properties (the part's menu's Properties): its colour by its
+## code and name, "4 Red", a file's own "500".
+func _phone_properties() -> void:
+	for pair: Array in [[4, "4 Red"], [500, "500"]]:
+		var brick: BrickWorld.Brick = _part("3001", int(pair[0]))
+		_builder.select_brick(brick.id, false)
+		await _settle()
+		_shell.run("show_properties")
+		await _settle()
+		var named: Dictionary = _shell.inspector.controls_by_name()
+		var colour: Label = named.get("prop_colour") as Label
+		var said: String = colour.text.get_slice("\n", 0) if colour != null else ""
+		_check("a phone's Properties names colour %d \"%s\" (\"%s\")" % [pair[0], pair[1], said],
+			said == str(pair[1]))
+		await _shot("phone_properties_%d" % int(pair[0]))
+	_builder.clear_selection()
+	await _settle()
+
+
+func _colours(card: bool = true) -> void:
+	if not card:
+		await _parts_list()
+		return
 	var red: BrickWorld.Brick = _part("3001", 4)
 	var fields: Dictionary = await _select(red)
 	var colour: Label = fields.get("prop_colour")
@@ -265,7 +306,11 @@ func _colours() -> void:
 		colour != null and colour.text == "0x2FF8000")
 	_builder.clear_selection()
 	await _settle()
-	# The parts list: each lot's colour so.
+	await _parts_list()
+
+
+## The parts list: each lot's colour by its code and name.
+func _parts_list() -> void:
 	_shell.run("parts_list")
 	await _settle()
 	await _settle()
@@ -273,9 +318,14 @@ func _colours() -> void:
 	for label: Node in root.find_children("*", "Label", true, false):
 		if (label as Label).is_visible_in_tree() and _in_inventory(label):
 			said[(label as Label).text] = true
-	_check("the parts list names them \"4 Red\" and \"500\" (%s)" % ", ".join(said.keys().filter(
-		func(words: Variant) -> bool: return str(words) in ["4 Red", "500", "Red", "Unknown 500"])),
-		said.has("4 Red") and said.has("500") and not said.has("Unknown 500"))
+	# A desk's colour column says "4 Red"; a phone's row "3001 · 4 Red".
+	var named: Array = said.keys().filter(func(words: Variant) -> bool:
+		var text: String = str(words).get_slice(" · ", str(words).get_slice_count(" · ") - 1)
+		return text in ["4 Red", "500", "Red", "Unknown 500"])
+	var shown: Array = named.map(func(words: Variant) -> String:
+		return str(words).get_slice(" · ", str(words).get_slice_count(" · ") - 1))
+	_check("the parts list names them \"4 Red\" and \"500\" (%s)" % ", ".join(named),
+		shown.has("4 Red") and shown.has("500") and not shown.has("Unknown 500") and not shown.has("Red"))
 	await _shot("4_parts_list")
 	Input.action_press(&"ui_cancel")
 	await _frames(2)

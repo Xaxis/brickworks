@@ -7050,6 +7050,7 @@
         "src/dev/keep_ask_probe.gd",
         "src/dev/keep_by_name_probe.gd",
         "src/dev/keyboard_field_probe.gd",
+        "src/dev/lduinspector_probe.gd",
         "src/dev/likethis_probe.gd",
         "src/dev/menuface_probe.gd",
         "src/dev/mesh_part_ui_probe.gd",
