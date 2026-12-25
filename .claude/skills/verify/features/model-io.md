@@ -282,8 +282,13 @@ Whether what you built is still there tomorrow, and still means the same thing.
   so too (`SourceFile._carried`). 24 and direct colours were never
   resolved, so never changed.
   **Check:** `tools/probe.sh colour16_probe` (headless, ~3 min): unique,
-  whole, nest_unique, paint; `COLOUR16_FILES=` more files written whole,
-  `COLOUR16_OUT=DIR` keeps each text for `tripdiff.py`.
+  whole, nest_unique, paint, duplicate, and kept: the autosave on (a
+  probe's store keeps nothing, so the case turns it on, in the run's own
+  data folder), each file opened from disk and written whole, then the
+  autosave, every model file the data folder was given, Export, the
+  autosave reopened by `ModelStore.restore` and exported, and Save held to
+  the file, 16 and 24 in sub-models included; `COLOUR16_FILES=` more files
+  written whole, `COLOUR16_OUT=DIR` keeps each text for `tripdiff.py`.
   Every copy keeps its number through a save and an open, nested ones too: a
   section is written once, from one copy, so its COPY lines number that
   copy's copies; each other copy's own COPY line says the numbers of the

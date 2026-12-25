@@ -26,7 +26,17 @@
 ## - paint: the 4600 painted red, then the cab's Z Chassis made unique: that
 ##   line alone changes, to 4; and the nest's cab painted blue: its line alone;
 ## - duplicate: the nest's first seat duplicated into the cab: the new line
-##   places it in 14, and the seat's 16 stays 16.
+##   places it in 14, and the seat's 16 stays 16;
+## - kept: the autosave on, as in a person's app (a probe's store keeps
+##   nothing, Main._build_ui). expert_order.mpd, colour16_edge.mpd (16 and 24
+##   in a sub-model placed twice, and in one nested in it) and expert_meta.mpd
+##   each opened from disk as File › Open opens one, edited so it is written
+##   whole (a copy made unique; meta's 3005 painted blue, every write of it
+##   whole by write_over_files), and every write held
+##   to the file: the autosave a few seconds on, every other model file the
+##   data folder was given, Export, the autosave reopened as a start reopens
+##   it (ModelStore.restore) and exported, and Save. None writes 16 or 24 as
+##   another colour; meta's 3005 line alone changes.
 ## COLOUR16_CASES=unique,paint for some; COLOUR16_FILES=a.mpd,b.ldr writes
 ## those whole too; COLOUR16_OUT=DIR keeps each text written there.
 extends SceneTree
@@ -34,7 +44,8 @@ extends SceneTree
 const ORDER := "res://src/dev/fixtures/expert_order.mpd"
 const META := "res://src/dev/fixtures/colour16_meta.mpd"
 const NEST := "res://src/dev/fixtures/colour16_nest.mpd"
-const CASES: Array = ["unique", "whole", "nest_unique", "paint", "duplicate"]
+const EDGE := "res://src/dev/fixtures/colour16_edge.mpd"
+const CASES: Array = ["unique", "whole", "nest_unique", "paint", "duplicate", "kept"]
 
 var _failures: int = 0
 var _main: Node
@@ -58,6 +69,11 @@ func _check(what: String, ok: bool) -> bool:
 
 
 func _run() -> void:
+	# Its prefs kept in the run's own data folder, as a person's app keeps them
+	# (tools/probe.sh gives it one), for the kept case's autosave.
+	var data: String = OS.get_environment("XDG_DATA_HOME")
+	ShellPrefs.kept_by_a_check = not data.is_empty() and data.simplify_path() \
+		!= OS.get_environment("HOME").path_join(".local/share").simplify_path()
 	await process_frame
 	_out = OS.get_environment("COLOUR16_OUT")
 	_main = load("res://src/main.tscn").instantiate()
@@ -81,6 +97,7 @@ func _run() -> void:
 			"nest_unique": await _case_nest_unique()
 			"paint": await _case_paint()
 			"duplicate": await _case_duplicate()
+			"kept": await _case_kept()
 	print("")
 	print("colour16 probe: %s" % ("all checks passed" if _failures == 0
 		else "%d checks failed" % _failures))
@@ -217,6 +234,140 @@ func _case_duplicate() -> void:
 	_check("the cab places three seats, each in 14: %s" % str(placing), placing.size() == 3
 		and placing.all(func(line: String) -> bool: return _colour_of(line) == "14"))
 	await _reopened(written)
+
+
+func _case_kept() -> void:
+	if not ShellPrefs.kept_by_a_check:
+		_check("kept: run in a data folder of its own (tools/probe.sh), or it writes this machine's autosave",
+			false)
+		return
+	for job: Array in [[ORDER, "z chassis", ""], [EDGE, "boom", ""], [META, "", "3005"]]:
+		await _kept_file(job[0], job[1], job[2])
+
+
+## [param fixture] opened from disk with the autosave on, the second copy of
+## [param unique] made unique, or else part [param paint] painted 1, and
+## every write of it held to the file.
+func _kept_file(fixture: String, unique: String, paint: String) -> void:
+	var name: String = fixture.get_file()
+	print("\nkept: %s opened from disk, the autosave on" % name)
+	var text: String = FileAccess.get_file_as_string(fixture)
+	var dir: String = ProjectSettings.globalize_path("user://colour16_kept/")
+	DirAccess.make_dir_recursive_absolute(dir)
+	var path: String = dir.path_join(name)
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	file.store_string(text)
+	file.close()
+	var store: ModelStore = _main.get("_store")
+	store.keeps = true
+	# A paint a patch could say: every write of it whole, as no patch can say.
+	ModelStore.write_over_files = not unique.is_empty()
+	_main.call("clear_model")
+	await _frames(4)
+	var placed: int = await _bar.open_with_progress(path)
+	_bar.opened.emit(placed)
+	await _settle()
+	if not _check("%s opened from %s, the autosave on (%s): %d parts" % [name, path, str(store.keeps), placed],
+			placed > 0 and store.keeps):
+		store.keeps = false
+		ModelStore.write_over_files = true
+		return
+	var since: int = int(Time.get_unix_time_from_system())
+	var want: Array = []
+	if not unique.is_empty():
+		var copies: Array = _copies_of(unique)
+		var made: String = _shell.verbs.make_unique(copies[1]) if copies.size() > 1 else ""
+		_check("%s's %s made unique (%s)" % [name, str(copies.slice(1, 2)), made], not made.is_empty())
+	else:
+		var brick: BrickWorld.Brick = null
+		for each: BrickWorld.Brick in _world.bricks():
+			if each.part_id == paint:
+				brick = each
+		if not _check("%s's %s found" % [name, paint], brick != null):
+			store.keeps = false
+			ModelStore.write_over_files = true
+			return
+		want = ["%s %s.dat: %d -> 1" % [text.get_slice("\n", 0).trim_prefix("0 FILE ").strip_edges().to_lower(),
+			paint, brick.color_code]]
+		_paint(brick, 1)
+	# The autosave writes a moment after the change settles (AUTOSAVE_DELAY_MS).
+	await _frames(30)
+	await create_timer(3.5).timeout
+	await _frames(10)
+	var auto: String = store.write_now()
+	_kept_write("the autosave (%s)" % auto.get_file(), text, FileAccess.get_file_as_string(auto), want)
+	for other: String in _written_since(since, text):
+		if other != auto:
+			_kept_write("a model file the data folder was given (%s)" % other.get_file(), text,
+				FileAccess.get_file_as_string(other), want)
+	var out: String = dir.path_join("export_" + name)
+	_check("Export to %s" % out.get_file(), store.export_to(out, store.title))
+	_kept_write("Export", text, FileAccess.get_file_as_string(out), want)
+	# The autosave reopened, as a start brings the tab's work back.
+	var before: Array = _every_part()
+	var back: int = store.restore()
+	await _settle()
+	await _frames(30)
+	var now: Array = _every_part()
+	_check("the autosave reopened (%d): the same %d parts, each its colour and place" % [back, before.size()],
+		now == before)
+	var again: String = dir.path_join("export_reopened_" + name)
+	_check("...and exported to %s" % again.get_file(), store.export_to(again, store.title))
+	_kept_write("Export of the autosave reopened", text, FileAccess.get_file_as_string(again), want)
+	# Save, where Save writes it: every model file it gave the data folder.
+	var saving: int = int(Time.get_unix_time_from_system())
+	var saved: bool = await _bar.call("_on_save")
+	await _frames(10)
+	var wrote: Array = _written_since(saving, text).filter(func(each: String) -> bool:
+		return not each.get_file().begins_with("export_"))
+	_check("Save (%s) wrote %s" % [str(saved), str(wrote.map(func(each: String) -> String:
+		return each.get_file()))], saved and not wrote.is_empty())
+	# And every model file written since the edit, those the reopen set aside
+	# and Save wrote among them.
+	for each: String in _written_since(since, text):
+		if not each.get_file().begins_with("export_"):
+			_kept_write("written since the edit: %s" % each.trim_prefix(
+				ProjectSettings.globalize_path("user://")), text, FileAccess.get_file_as_string(each), want)
+	store.keeps = false
+	ModelStore.write_over_files = true
+
+
+## One write of the kept case held to the file it was opened from: every
+## line the file had in the colour it said, but [param want]; a 4600 in 16
+## and a new copy's 16 and 24 as they were.
+func _kept_write(what: String, was: String, now: String, want: Array) -> void:
+	_check("%s: every line the file had in the colour it said%s%s" % [what,
+		"" if want.is_empty() else ", but %s" % str(want), _changes_said(was, now)],
+		not now.is_empty() and _changes(was, now) == want)
+	if was.contains("4600.dat"):
+		var line: String = _line_in(now, "a wheels.ldr", "4600.dat")
+		_check("...the 4600 in 16: %s" % line, _colour_of(line) == "16")
+	if was.contains("boom.ldr") and now.contains("boom_2.ldr"):
+		var plate: String = _line_in(now, "boom_2.ldr", "3024.dat")
+		var brick: String = _line_in(now, "boom_2.ldr", "3001.dat")
+		_check("...the new boom 2's 3001 in 16 and 3024 in 24: %s / %s" % [brick, plate],
+			_colour_of(brick) == "16" and _colour_of(plate) == "24")
+
+
+## Each model file under the run's data folder written at or after [param
+## since] (Unix seconds) whose text has [param text]'s first line: the
+## autosave, a copy the store keeps, a model set aside, a save.
+func _written_since(since: int, text: String) -> Array:
+	var head: String = text.get_slice("\n", 0).strip_edges()
+	var out: Array = []
+	var todo: Array = [ProjectSettings.globalize_path("user://")]
+	while not todo.is_empty():
+		var folder: String = todo.pop_back()
+		for sub: String in DirAccess.get_directories_at(folder):
+			todo.append(folder.path_join(sub))
+		for each: String in DirAccess.get_files_at(folder):
+			var at: String = folder.path_join(each)
+			if not each.get_extension().to_lower() in ["ldr", "mpd"] or FileAccess.get_modified_time(at) < since:
+				continue
+			if FileAccess.get_file_as_string(at).contains(head):
+				out.append(at)
+	out.sort()
+	return out
 
 
 ## The held copy put down beside the model, as a click would (as
@@ -437,6 +588,12 @@ func _keep(name: String, text: String) -> void:
 	file.store_string(text)
 	file.close()
 	print("    written to %s" % _out.path_join(name))
+
+
+func _settle() -> void:
+	await _frames(20)
+	await create_timer(0.4).timeout
+	await _frames(10)
 
 
 func _open(text: String, name: String) -> void:
