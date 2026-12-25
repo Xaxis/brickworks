@@ -1312,6 +1312,7 @@ const loaderSays = (function () {
 			"Reading the parts catalogue…": "Der Teilekatalog wird gelesen…",
 			"Fetching the parts catalogue…": "Der Teilekatalog wird geladen…",
 			"Laying out the studio…": "Das Studio wird eingerichtet…",
+			"Drawing the studio…": "Das Studio wird gezeichnet…",
 			"Fetching the set's parts: {done} of {total}": "Die Teile des Sets werden geladen: {done} von {total}",
 			"Opening the set…": "Das Set wird geöffnet…",
 			"Fetching the model's parts: {done} of {total}": "Die Teile des Modells werden geladen: {done} von {total}",
@@ -1411,6 +1412,7 @@ const loaderSays = (function () {
 			"Reading the parts catalogue…": "Lecture du catalogue de pièces…",
 			"Fetching the parts catalogue…": "Chargement du catalogue de pièces…",
 			"Laying out the studio…": "Mise en place du studio…",
+			"Drawing the studio…": "Affichage du studio…",
 			"Fetching the set's parts: {done} of {total}": "Chargement des pièces du set : {done} sur {total}",
 			"Opening the set…": "Ouverture du set…",
 			"Fetching the model's parts: {done} of {total}": "Chargement des pièces du modèle : {done} sur {total}",
@@ -1510,6 +1512,7 @@ const loaderSays = (function () {
 			"Reading the parts catalogue…": "Leyendo el catálogo de piezas…",
 			"Fetching the parts catalogue…": "Cargando el catálogo de piezas…",
 			"Laying out the studio…": "Preparando el estudio…",
+			"Drawing the studio…": "Dibujando el estudio…",
 			"Fetching the set's parts: {done} of {total}": "Cargando las piezas del set: {done} de {total}",
 			"Opening the set…": "Abriendo el set…",
 			"Fetching the model's parts: {done} of {total}": "Cargando las piezas del modelo: {done} de {total}",
@@ -1894,7 +1897,7 @@ const bootWall = (function () {
 		wall.classList.add("held");
 	}
 	return { count: MARK.parts, lay: lay, holding: holding, still: stop, hold: hold, steps: STEPS, video: video,
-		shown: function () { return shown; } };
+		shown: function () { return shown; }, frame: function () { return frameAt(video.currentTime); } };
 })();
 
 // A tip about the app under the mark, a new one every EVERY ms, faded in
@@ -2340,11 +2343,11 @@ brickworksEngine.ready.then(function (chosen) {
 	// are one held task, and their share comes when it ends.
 	const FILES_SHARE = 0.35;
 	const START_STEPS = [["compiled", 0.55], ["ready", 0.57], ["data", 0.6], ["catalogue", 0.68], ["ui look", 0.73],
-		["ui bin", 0.79], ["ui shell", 0.82], ["ui dock", 0.86], ["ui dock filled", 0.93], ["ui", 0.96]];
+		["ui bin", 0.79], ["ui shell", 0.82], ["ui dock", 0.86], ["ui phone", 0.86], ["ui dock filled", 0.93], ["ui", 0.96]];
 	// What the start is doing once each mark is reached, said under the
 	// count while it holds the page's thread: the step after it.
 	const START_WORDS = { compiled: "Reading the parts catalogue…", data: "Reading the parts catalogue…",
-		catalogue: "Laying out the studio…", "ui dock": "Sorting the bin…" };
+		catalogue: "Laying out the studio…", "ui dock": "Sorting the bin…", "ui dock filled": "Drawing the studio…" };
 	function startShare() {
 		let share = FILES_SHARE * downloaded;
 		const marks = window.brickworksBoot || {};

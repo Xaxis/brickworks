@@ -2823,6 +2823,11 @@ func _start_step(stage: String) -> void:
 	get_tree().paused = true
 	GpuFence.hold()
 	await get_tree().process_frame
+	# The engine runs its first frame at once, inside the same task as its
+	# start (web_main.cpp: "Immediately run the first iteration"): the page
+	# draws only from the next.
+	if Engine.get_process_frames() <= 1:
+		await get_tree().process_frame
 	GpuFence.let_go()
 	get_tree().paused = false
 	_start_framed_at = Time.get_ticks_msec()
@@ -11438,6 +11443,7 @@ func _build_ui() -> void:
 		await _start_step("ui dock filled")
 	if _phone != null:
 		_phone.shell = _shell
+		await _start_step("ui phone")
 		_dress_for_phone()
 		# No bar floats beside the selection on a phone either (studio2,
 		# docs/STUDIO_LAYOUT.md): Duplicate, Hinge, Properties and the rest are

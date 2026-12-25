@@ -101,7 +101,10 @@ function watch() {
     const note = document.getElementById("note");
     const row = [Math.round(now), Number(laid.textContent) || 0, count ? count.textContent.replace(/\s+/g, " ").trim() : "",
       text("note"), boot && boot.classList.contains("done") ? 1 : 0,
-      video ? Math.round(video.currentTime * 24) : -1, video && !video.paused ? 1 : 0, video ? video.readyState : -1,
+      // The frame shown: the page's own reading where it has one (its
+      // video rests before each step since loadcount), else its time.
+      video ? (typeof bootWall !== "undefined" && bootWall.frame ? bootWall.frame() : Math.round(video.currentTime * 24)) : -1,
+      video && !video.paused ? 1 : 0, video ? video.readyState : -1,
       shown ? 1 : 0, window.brickworksCount ? Number(window.brickworksCount.share.toFixed(4)) : -1,
       note && note.classList.contains("working") ? 1 : 0];
     const key = [row[1], row[2], row[3], row[4], row[6], row[8], row[10]].join("|");
@@ -318,11 +321,14 @@ function timeline(run, share) {
   return out.sort((a, b) => parseFloat(a) - parseFloat(b));
 }
 
-// Every half second of the film, the page's clock on each, to [up] + 2 s.
+// Every half second of the film, to its end (the visit closes 2.5 s after
+// the studio is up). The film's frames come as the compositor makes them and
+// can run seconds behind the page's clock under load: read them by what
+// they show (the count, the words), not by their time.
 function sheets(run, up, dir) {
   if (!run.film || !existsSync(run.film)) return [];
-  const end = Math.max(2, (up + 2500 + run.filmOffset) / 1000);
-  const from = Math.max(0, run.filmOffset / 1000);
+  const end = 3600;
+  const from = 0;
   const frames = join(dir, `${run.tag}_frames`);
   rmSync(frames, { recursive: true, force: true });
   mkdirSync(frames, { recursive: true });
