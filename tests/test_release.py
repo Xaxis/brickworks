@@ -1134,6 +1134,11 @@ def test_a_first_start_says_whether_it_opened_died_or_said_nothing(monkeypatch, 
     died = release.first_start(python + ["import sys; sys.exit(3)"], {}, model, 30)
     assert re.fullmatch(r"exit 3 at \d+ s", died[0]) and died[1] is True and died[2] > 0, died
     assert release.first_start(python + ["import time; time.sleep(60)"], {}, model, 2)[0] == "no word in 2 s"
+    # On a loaded box each second's wait comes back late: still the wait it was given.
+    slept = release.time.sleep
+    monkeypatch.setattr(release.time, "sleep", lambda seconds: slept(seconds * 1.6))
+    assert release.first_start(python + ["import time; time.sleep(60)"], {}, model, 2)[0] == "no word in 2 s"
+    monkeypatch.setattr(release.time, "sleep", slept)
     # The window program says nothing on a console: its window's log does,
     # in the fresh home, once the start keeps one.
     logs = tmp_path / "logs"

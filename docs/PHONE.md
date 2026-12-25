@@ -815,6 +815,47 @@ shared memory never grows past what it reserved. Desktops have the trap
 handler, where a growth is the whole process's at once. Neither phone was
 reproduced here: Android's V8 is not on this box.
 
+### A studio lost without a word (lostpage, 2026-12-24)
+
+An iPhone starts the engine without threads, and iOS ends a web page's
+process that holds too much and loads it again: no trap, no report, no
+event the page hears. The start above held about 1.6 GB of process memory
+against a budget of 1.0, and iOS Safari's median studio visit is 242 s, but
+nothing said how often a real iPhone loses the studio, nor when.
+
+So the studio's page now keeps one small record in localStorage while it
+runs (src/boot/shell.html `liveWatch`, only where the page may count): when
+it began, the build, which engine, and a heartbeat every 5 s with the page's
+visibility, the Wasm memory's size and the start's last mark (and whether it
+came up). One `setItem` of about 200 bytes a beat from a timer, and one when
+the page is hidden or shown; nothing in a frame; everything in a `try`. A
+Web Lock named for the record is held for the page's life, so another tab
+can tell a page still running from one that is gone. A clean end lets the
+record go: the page left (pagehide, which a reload the page asks for and its
+stop screen's Reload also make), or a start the page said failed (a file
+that did not come, the memory refused, a trap and its report).
+
+The next start in that browser reads the records whose lock is free. One
+left is a lost session: **in use** when its last beat said visible (the
+page went while on screen, as iOS's memory kill does), **put away** when
+hidden (iOS frees a page in the background, which is no crash). Each is told
+once, in a beacon sent at once (a phone that loses every start never reaches
+the studio's own load): `studio_lost_inuse_<threads|nothreads>` or
+`studio_lost_away_<…>` with how long the session ran and whether it had come
+up, and `…_mb` with its Wasm memory. The visit carries the device kind.
+
+Proved on a local export behind a relay (`tools/web/lostpage_flow.mjs`;
+bench/results/lostpage-2026-12-24/): the studio's renderer ended by CDP
+`Page.crash` in Chromium, and the WebKit web process killed for WebKit as an
+iPhone. The rows answer the question in two weeks: lost in use against
+`studio_ui`, by device and engine (the q file there).
+
+What it cannot tell: a page iOS ends just as it goes to the background,
+before its hidden beat is written, reads as in use; a whole browser ended
+while the tab is on screen (a desktop's power cut) reads as in use too; and
+a browser without Web Locks (Safari before 15.4) leaves a record under 15 s
+old for the next start, since it may be another tab's.
+
 **Fixed where it is:** the threaded engine's script is mended at export
 (`tools/web/engine_js_fix.py reserve`) to make the shared memory at 768 MB,
 past anything a phone's walk grew it to, so a visit like these never grows

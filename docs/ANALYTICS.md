@@ -82,6 +82,7 @@ beacon is one request with at most 80 rows.
 | press | site | a control a page names, by its `data-press` (the same in every language): a set's page's `set_view_3d`, `set_build_it`, `set_steps`, `set_have`, `set_want`, `set_more`, `set_add_list`, `set_own_version`, `set_open_parts`, `set_design`, its tabs (`set_tab_asks`…), crumbs and facts; the parts bar's `parts_bricklink_wanted`, `parts_brickowl`, `parts_more_lists`, `parts_xml`, `parts_csv`; the top bar's `top_studio`, `top_sign_in`, `top_search`, `top_gallery`, `top_talk`, `top_challenges`, `top_docs`, `top_menu` (and Menu's `menu_*`); the home's `home_*`, the feed's `post_*`, `try_*`, `thread_*`; the gallery's tabs `gallery_tab_*`, a card's `card_set`, `card_model`, `card_build`, `card_open`; `lib_theme`, `lib_year_set`; a model's page's `model_*`; the steps page's `steps_*`; `/faq`'s questions `faq_*`; `/3d-to-bricks`'s `bricks_*`; `/download`'s `download_*`. A link off the site by where it goes, never its address: `out_lego`, `out_rebrickable`, `out_bricklink`, `out_other`. A press is one click (a finger, a pointer, Enter on a link, Enter or Space on a button) or a middle click on a link; heard from the page's first moment (web/follow.js), carried to the next page's counter if the page goes first, and sent with a beacon that goes anyway (a page's first, an act's, the leave beacon): never a request of its own | each press |
 | load | site | `site_lcp`, `site_inp`, `site_cls` (×1000), `site_fcp`, `site_ttfb` | 1 visit in 4 |
 | load | studio | each start mark (`studio_compiled`… `studio_ui`) and `studio_ttfb` | each start |
+| load | studio | a session this browser lost with no end said, told at its next start (lostpage; docs/PHONE.md "A studio lost without a word"): `studio_lost_inuse_<threads\|nothreads>` (on screen at its last heartbeat) or `studio_lost_away_<…>` (hidden), how long it had run as its time and whether it had come up as ok; beside it the same name and `_mb`, its Wasm memory in MB as its time | once a lost session, 4 a start at most |
 | milestone | studio | `studio`, `first_part`, `first_save`: ms after the studio came up | once a visit |
 | tool | studio | the tool picked (`select`, `paint`…), with the time it stayed picked | each pick |
 | panel | studio | a panel or dialog opened (`parts`, `assistant`, `saved_models`, `simulate`, `render`…) | each opening |
@@ -167,6 +168,14 @@ app's menu handler (a Godot change, left for its own unit).
   (`brickworks.counting.check`) has its beacons marked `check`. A no
   costs no request: theme.js and the studio's shell check all four before
   fetching tally.js or counting.js (`window.brickworksCountingNo`).
+- **A studio session's record, kept in the browser (lostpage, 12-24).**
+  Where the page may count, the studio's shell keeps one small record in
+  localStorage (`brickworks.live.<id>`) while it runs: when it began, the
+  build, the engine, a heartbeat every 5 s with the page's visibility, the
+  Wasm memory's size and the start's last mark. Never a model, a name or an
+  address. A clean end lets it go; the next start tells one left behind as
+  `studio_lost_*` (above) and lets it go; one a week old goes untold. Where
+  the page may not count, none is kept and any left is let go.
 - **No crawler, at either end (guestask, 12-18).** A reader that names
   itself one (Googlebot, bingbot, GPTBot, ChatGPT-User, Bytespider, a page
   test, a script: web/counting.js `NAMED`, the same list as

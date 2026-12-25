@@ -2276,6 +2276,10 @@ brickworksEngine.ready.then(function (chosen) {
 	function fail(text) {
 		running = false;
 		failed = true;
+		// A start the page said it failed (a file that did not come, the
+		// memory refused, a trap and its stop screen) was not lost without a
+		// word: its record is let go (liveWatch, below).
+		if (window.brickworksLive) window.brickworksLive.end();
 		bootTips.stop(true);
 		bootWall.hold();
 		stallStop();
@@ -4420,6 +4424,184 @@ brickworksEngine.ready.then(function (chosen) {
 		for (const at in sizes) total += Number(sizes[at]) || 0;
 		return total;
 	}
+
+	// -- A studio lost without a word (lostpage, 2026-12-24) -------------
+	//
+	// iOS ends a web page's process that holds too much and loads it again:
+	// no trap, no report, no event (docs/PHONE.md "An iPhone's start in
+	// memory": an iPhone 13's start held 1.6 GB against a budget of 1.0).
+	// So while the studio runs, this page keeps one small record in the
+	// browser's localStorage (LIVE_KEY and its own id): when it began, the
+	// build, which engine, a heartbeat every LIVE_BEAT_MS with the page's
+	// visibility then, the Wasm memory's size and how far the start had come
+	// (the last of window.brickworksBoot's marks, and whether it came up).
+	// Written once a beat, and at once when the page is hidden or shown: a
+	// timer's small JSON, nothing in a frame, never a throw into the start.
+	// A clean end lets it go: the page left (pagehide, a reload the page asked
+	// for among them; taken up again if the page comes back from the
+	// browser's cache), or a start the page said failed (fail: its own words,
+	// or the stop screen and its report). A Web Lock named for the record is
+	// held for the page's life, so another tab can tell a page that still runs
+	// from one that is gone; the record is written once the lock is held.
+	//
+	// The next start in this browser reads every other record. One whose lock
+	// is free and that no clean end let go was lost: in use when its last
+	// beat said visible (the page went while somebody had it on screen), put
+	// away when hidden (iOS frees a page in the background, which is no
+	// crash). Each is told once, as a stage of the counter's own
+	// (web/tally.js: studio_lost_<inuse|away>_<threads|nothreads>, how long it
+	// had run, and its Wasm memory), the counter loaded at once for it, as a
+	// phone that loses every start would never reach the studio's own load;
+	// let go once sent. Never the model, a name or an address. Only where this
+	// page may count (mayCount): elsewhere nothing is kept, and what was is
+	// let go. A record LIVE_KEEP_MS old is let go untold, and at most
+	// LIVE_TOLD_MOST are told a start. Without Web Locks (Safari before
+	// 15.4), a record whose beat is under LIVE_ALIVE_MS old may be another
+	// tab's and is left for the next start. window.brickworksLive is this
+	// page's; window.brickworksLost what this start found.
+	const LIVE_KEY = "brickworks.live.";
+	const LIVE_LOCK = "brickworks-live-";
+	const LIVE_BEAT_MS = 5000;
+	const LIVE_ALIVE_MS = 3 * LIVE_BEAT_MS;
+	const LIVE_KEEP_MS = 7 * 86400000;
+	const LIVE_TOLD_MOST = 4;
+	function liveWatch() {
+		let store = null;
+		try { store = window.localStorage; } catch (e) { return null; }
+		if (!store) return null;
+		const keys = function () {
+			const found = [];
+			try {
+				for (let at = 0; at < store.length; at += 1) {
+					const one = store.key(at);
+					if (one && one.indexOf(LIVE_KEY) === 0) found.push(one);
+				}
+			} catch (e) {}
+			return found;
+		};
+		if (!mayCount()) {
+			keys().forEach(function (one) { try { store.removeItem(one); } catch (e) {} });
+			return null;
+		}
+		const id = Array.from(crypto.getRandomValues(new Uint8Array(10)), function (b) { return (b % 36).toString(36); }).join("");
+		const key = LIVE_KEY + id;
+		const record = { v: 1, id: id, build: "", threads: Boolean(chosen.threads), began: Date.now(), beat: 0,
+			seen: "visible", mb: 0, reached: "", up: false };
+		try { record.build = (/\/b\/([0-9a-f]{7,40})\//.exec(new URL(GODOT_CONFIG.executable, location.href).pathname) || [])[1] || ""; } catch (e) {}
+		let ended = false;
+		let beating = 0;
+		function write() {
+			if (ended || !beating) return;
+			try {
+				record.beat = Date.now();
+				record.seen = document.visibilityState === "hidden" ? "hidden" : "visible";
+				const heap = engine.rtenv && engine.rtenv.HEAP8;
+				if (heap) record.mb = Math.round(heap.buffer.byteLength / 1048576);
+				const marks = window.brickworksBoot || {};
+				const reached = Object.keys(marks).filter(function (one) { return typeof marks[one] === "number"; });
+				record.reached = reached.length ? reached[reached.length - 1].slice(0, 20) : "";
+				store.setItem(key, JSON.stringify(record));
+			} catch (e) {}
+		}
+		function beat() {
+			if (ended || beating) return;
+			beating = setInterval(write, LIVE_BEAT_MS);
+			write();
+		}
+		function letGo() {
+			if (beating) clearInterval(beating);
+			beating = 0;
+			try { store.removeItem(key); } catch (e) {}
+		}
+		// The others' records, read once this page holds its own lock: one
+		// start at a time (the lock brickworks-live-judge), each lost record claimed by this
+		// page's id as it is taken, so two tabs starting together never both
+		// tell it; a claim whose page is gone before it told is taken again.
+		function judge() {
+			if (!keys().some(function (one) { return one !== key; })) return;
+			if (!navigator.locks || !navigator.locks.query) {
+				judged(null);
+				return;
+			}
+			navigator.locks.request(LIVE_LOCK + "judge", function () {
+				return navigator.locks.query().then(function (state) {
+					judged(new Set((state.held || []).map(function (lock) { return lock.name; })));
+				});
+			}).catch(function () {});
+		}
+		// [names]: the locks held in this browser, or null without Web Locks.
+		function judged(names) {
+			const lost = [];
+			const now = Date.now();
+			keys().filter(function (one) { return one !== key; }).forEach(function (one) {
+				let had = null;
+				try { had = JSON.parse(store.getItem(one) || "null"); } catch (e) {}
+				const age = had && had.v === 1 && Number(had.beat) > 0 ? now - Number(had.beat) : -1;
+				if (age < 0 || age > LIVE_KEEP_MS) {
+					try { store.removeItem(one); } catch (e) {}
+					return;
+				}
+				// Still running in another tab of this browser, or being told by
+				// another tab's start.
+				if (names ? names.has(LIVE_LOCK + had.id) : age < LIVE_ALIVE_MS) return;
+				if (names && had.claimed && names.has(LIVE_LOCK + had.claimed)) return;
+				if (names) {
+					had.claimed = id;
+					try { store.setItem(one, JSON.stringify(had)); } catch (e) {}
+				}
+				lost.push({ key: one, beat: Number(had.beat),
+					name: "studio_lost_" + (had.seen === "visible" ? "inuse" : "away") + "_" + (had.threads ? "threads" : "nothreads"),
+					ran: Math.max(0, Number(had.beat) - Number(had.began) || 0), mb: Math.max(0, Number(had.mb) || 0),
+					up: had.up === true, reached: String(had.reached || "").slice(0, 20) });
+			});
+			if (!lost.length) return;
+			lost.sort(function (a, b) { return b.beat - a.beat; });
+			lost.slice(LIVE_TOLD_MOST).forEach(function (one) { try { store.removeItem(one.key); } catch (e) {} });
+			const told = lost.slice(0, LIVE_TOLD_MOST);
+			window.brickworksLost = {
+				sessions: told.map(function (one) {
+					return { name: one.name, ran: one.ran, mb: one.mb, up: one.up, reached: one.reached };
+				}),
+				// The counter's, once it has sent them (or been told not to).
+				sent: function () {
+					told.forEach(function (one) { try { store.removeItem(one.key); } catch (e) {} });
+				},
+			};
+			import("/tally.js").catch(function () {});
+		}
+		const live = window.brickworksLive = {
+			record: record,
+			up: function () {
+				record.up = true;
+				write();
+			},
+			end: function () {
+				ended = true;
+				letGo();
+			},
+		};
+		document.addEventListener("visibilitychange", write);
+		window.addEventListener("pagehide", letGo);
+		window.addEventListener("pageshow", function (event) { if (event.persisted) beat(); });
+		const begin = function () {
+			if (!navigator.locks || !navigator.locks.request) {
+				beat();
+				judge();
+				return;
+			}
+			navigator.locks.request(LIVE_LOCK + id, function () {
+				beat();
+				judge();
+				return new Promise(function () {});
+			}).catch(function () {});
+		};
+		// A prerendered studio (the home's link, ahead of a press) is no
+		// session until it is shown: one never shown is let go unseen.
+		if (document.prerendering) document.addEventListener("prerenderingchange", begin, { once: true });
+		else begin();
+		return live;
+	}
+
 	claimTab().catch(function (trouble) {
 		console.error("could not choose this tab's session", trouble);
 		return { id: freshId(), legacy: false };
@@ -4428,6 +4610,8 @@ brickworksEngine.ready.then(function (chosen) {
 			elsewhere(tab.elsewhere);
 			return new Promise(function () {});
 		}
+		// The studio starts here: its record from now (liveWatch).
+		try { liveWatch(); } catch (e) {}
 		window.brickworksTab = tab.id;
 		window.brickworksTabLegacy = tab.legacy;
 		window.brickworksTabNew = tab.asNew === true;
@@ -4487,7 +4671,12 @@ brickworksEngine.ready.then(function (chosen) {
 			// it is up, and not even fetched where the browser or the person said
 			// no (web/counting.js's cheap no: Do Not Track, GPC, a No kept, a
 			// driven browser that did not ask; web/theme.js says it the same).
+			// The studio up, said to a counter already loaded for a lost
+			// session (liveWatch): it watches the studio from now, as it
+			// would had it loaded now.
+			if (window.brickworksLive) window.brickworksLive.up();
 			setTimeout(function () {
+				window.brickworksStudioUp = true;
 				if (mayCount()) import("/tally.js").catch(function () {});
 			}, 2000);
 			// The canvas wants focus or the first keystroke goes nowhere.
