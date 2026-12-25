@@ -4230,17 +4230,21 @@ static func _close_to(a: Transform3D, b: Transform3D) -> bool:
 
 
 ## The file's own lines [param text], written for the model, leaves out, by
-## kind -> how many: its comments, other programs' lines and its STEP lines,
-## not its parts (written again in the model's own words). Each is looked
-## for in its own sub-model ("0 FILE ...") as [param text] writes it, or
-## anywhere in it where that is not written under the same name. A copy
-## made a sub-model of its own (Make this copy unique) wrote the file afresh
-## without the STEP line of an empty step, the new sub-model's own STEP took
-## its place in a count over the whole text, and the bar named none of them
-## (truewarn).
+## kind -> how many: its comments and other programs' lines, and its STEP
+## lines where its steps are its author's ([member authored]), not its parts
+## (written again in the model's own words). Steps Brickworks worked out are
+## worked out afresh by each Save: an autosave, which writes none, said a
+## file marked WORKED_STEPS would lose its two (looseask review F1). Each
+## line is looked for in its own sub-model ("0 FILE ...") as [param text]
+## writes it; then, those of a sub-model not written under its name, among
+## the lines no sub-model took. A copy made a sub-model of its own (Make
+## this copy unique) lost the STEP line of an empty step, and the new
+## sub-model's own STEP took its place in a count over the whole text
+## (truewarn); a sub-model renamed matched a STEP line another had kept
+## (looseask review F4).
 func left_out_of(text: String) -> Dictionary:
 	var have: Dictionary = {}       ## a sub-model's name, lower case -> what it says -> how often
-	var anywhere: Dictionary = {}   ## what it says -> how often, in any of them
+	var anywhere: Dictionary = {}   ## what it says -> how often no sub-model of the file took it
 	var section: String = ""
 	for line: String in text.split("\n"):
 		var words: PackedStringArray = _words(line)
@@ -4252,6 +4256,7 @@ func left_out_of(text: String) -> Dictionary:
 		own[said] = int(own.get(said, 0)) + 1
 		anywhere[said] = int(anywhere.get(said, 0)) + 1
 	var out: Dictionary = {}
+	var renamed: Array = []        ## the words of each line whose sub-model is not written by name
 	section = ""
 	for line: String in original:
 		var words: PackedStringArray = _words(line)
@@ -4259,12 +4264,24 @@ func left_out_of(text: String) -> Dictionary:
 		if words.size() < 2 or words[0] != "0":
 			continue
 		var keyword: String = words[1].to_upper()
-		if keyword in ["ROTSTEP", "NOFILE", "FILE", "!BRICKWORKS"] or keyword.begins_with("!:"):
+		if keyword in ["ROTSTEP", "NOFILE", "FILE", "!BRICKWORKS"] or keyword.begins_with("!:") \
+				or keyword == "STEP" and not authored:
+			continue
+		if not have.has(section):
+			renamed.append(words)
 			continue
 		var said: String = " ".join(words)
-		var pool: Dictionary = have[section] if have.has(section) else anywhere
-		if int(pool.get(said, 0)) > 0:
-			pool[said] = int(pool[said]) - 1
+		var own: Dictionary = have[section]
+		if int(own.get(said, 0)) > 0:
+			own[said] = int(own[said]) - 1
+			anywhere[said] = int(anywhere[said]) - 1
+			continue
+		var kind: String = _kind_said(words)
+		out[kind] = int(out.get(kind, 0)) + 1
+	for words: PackedStringArray in renamed:
+		var said: String = " ".join(words)
+		if int(anywhere.get(said, 0)) > 0:
+			anywhere[said] = int(anywhere[said]) - 1
 			continue
 		var kind: String = _kind_said(words)
 		out[kind] = int(out.get(kind, 0)) + 1

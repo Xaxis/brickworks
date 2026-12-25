@@ -6620,7 +6620,12 @@ turntables in a ring), `shots/seat_offer/seat_offer.png` (the Loose parts
 question saying how many, of a model headed "0 Author: Brickworks" as every
 save before 2026-10-10 was), `shots/seat_offer/someone_elses.png` (the same
 parts in a file someone else wrote: no question, the parts as the file put
-them; looseask, uxplan15 F2: the official 10179-1.mpd was asked) and keys' `--shots=DIR` pictures (`turned_in_place`,
+them; looseask, uxplan15 F2: the official 10179-1.mpd was asked),
+`shots/seat_offer/no_author_0.png` and `no_author_1.png` (their file with no
+Author line, written afresh by a Save, gains none in any sub-model, and
+opened again is asked nothing: ModelStore.headed_ours reads the main
+model's header alone, ModelStore._with_header; the looseask review's F2)
+and keys' `--shots=DIR` pictures (`turned_in_place`,
 `key_strip`) too. In a browser, the deploy's `fit_check.mjs` finds New
 and Save on the toolbar at every size, and on a preview
 

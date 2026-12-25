@@ -1656,9 +1656,38 @@ var file_heading: String = ""
 
 ## Whether the model on the baseplate was opened from a file someone else
 ## wrote: its Author is not Brickworks, by the open's own rule (_open_into's
-## foreign). Its parts are where its author put them, and its open offers to
-## move none (SeatOffer.check_opened).
+## foreign, [method headed_ours]). Its parts are where its author put them,
+## and its open offers to move none (SeatOffer.check_opened).
 var someone_elses: bool = false
+
+
+## Whether [param text]'s own model, its first, is headed as the app's own:
+## "0 Author: Brickworks" among the lines above its first part or step. A
+## sub-model's Author line says nothing of the file: someone else's with no
+## Author line of its own, written whole, had each sub-model headed so, and
+## opened again as the app's own (looseask review F2).
+static func headed_ours(text: String, model: LdrModel) -> bool:
+	var span: Vector2i = model.main.span if model.main != null else Vector2i(0, 0)
+	# Its head alone read, line by line: a 36,000-line file is not split.
+	var at: int = 0
+	for _n: int in span.x:
+		at = text.find("\n", at) + 1
+		if at <= 0:
+			return false
+	for _n: int in range(span.x, span.y):
+		if at >= text.length():
+			break
+		var end: int = text.find("\n", at)
+		if end < 0:
+			end = text.length()
+		var line: String = text.substr(at, end - at).strip_edges()
+		at = end + 1
+		if LdrModel.is_placing(line) or SourceFile._is_step(line):
+			break
+		var words: PackedStringArray = LdrModel._fields(line)
+		if words.size() >= 2 and words[0] == "0" and words[1].to_upper() == "AUTHOR:":
+			return " ".join(words.slice(2)) == "Brickworks"
+	return false
 
 
 ## The model as it stands written by the person's Save to [param path], the
@@ -4188,7 +4217,7 @@ func _open_into(out: Array, text: String, name: String, parsed: LdrModel,
 		return
 
 	var paced: bool = job != null and known.size() >= LAID_IN_SLICES_FROM
-	var foreign: bool = model.author.strip_edges() != "Brickworks"
+	var foreign: bool = not headed_ours(text, model)
 	# Someone else's file is kept, so a save writes back what nobody changed
 	# as it was (SourceFile); so is a file of the person's, whoever wrote it:
 	# one given or picked on the desktop ([param called], bound to it), and its
@@ -5584,21 +5613,10 @@ var _left_out_said: Dictionary = {}
 ## A snapshot store's [method _say_left_out]: what the live store says once
 ## the text is made ([method _took_from]).
 var _left_out_later: Dictionary = {}
-## Whether a change made is still to be finished: its other copies follow it
-## at the frame's end (Main._edited_soon). Unset, none is.
-var edit_unfinished: Callable = func() -> bool: return false
 
 
-## Said of the model as an edit leaves it: a write made before the edit's
-## copies follow (the tab's dot, asked as the part was drawn) has a part in
-## one copy of a sub-model and not the other, which no patch says. The bar
-## said "1 of its file's lines won't be kept" of a Save that kept all 62
-## (uxplan15 F3). Nothing is marked said then: the next write, the
-## autosave's a second on, judges the model whole.
 func _say_left_out(source: SourceFile, drops: Dictionary) -> void:
 	if drops.is_empty() or _left_out_said.has(source.first_id()):
-		return
-	if not _is_snapshot and edit_unfinished.call():
 		return
 	_left_out_said[source.first_id()] = true
 	if _is_snapshot:
@@ -6600,9 +6618,12 @@ func _text_into(made: Array, title: String, with_steps: bool, worked: Dictionary
 	var asked: Dictionary = {} if _writing_whole or not write_over_files \
 		else _source_asked(title, kept_apart)
 	# What a write of someone else's file leaves out is said of what Save
-	# writes, under the model's own name: the tab's dot compares the parts of
-	# one called Untitled (_held_by_a_save), and the file's first line, its
-	# name, was said as a comment not kept.
+	# writes, under the model's own name. Never of the tab's dot's own, which
+	# compares the parts of one called Untitled (_held_by_a_save): made as a
+	# part went down, before its copy followed at the frame's end, it was
+	# written whole for a part in one copy and not the other, its first line,
+	# the file's name, said as a comment not kept, and the bar said "1 of its
+	# file's lines won't be kept" of a Save that kept all 62 (uxplan15 F3).
 	var judged: bool = title == self.title
 	if not write_over_files and not _writing_whole and _live_source() != null:
 		last_whole = "every save written whole (write_over_files)"
@@ -7705,8 +7726,6 @@ func _held_follow(moves: Dictionary) -> void:
 ## [param text], written whole, under [param header] (SourceFile.header)
 ## in place of its own author line.
 static func _with_header(text: String, header: PackedStringArray, authored: bool) -> String:
-	if header.is_empty():
-		return text
 	var at: int = text.find("\n0 Author: Brickworks\n")
 	if at < 0:
 		return text
@@ -7715,11 +7734,19 @@ static func _with_header(text: String, header: PackedStringArray, authored: bool
 		lines.append(LdrModel.WORKED_META)
 	var rest: String = text.substr(at + "\n0 Author: Brickworks\n".length())
 	# Each sub-model under the author's name too: the model is still theirs.
+	# A file that names no author is given none, in any sub-model: headed
+	# "0 Author: Brickworks", it opened again as the app's own, and its parts
+	# a fraction off their studs were offered to be moved (looseask review F2).
+	var author: String = ""
 	for line: String in header:
 		if line.begins_with("0 Author:"):
-			rest = rest.replace("\n0 Author: Brickworks\n", "\n" + line + "\n")
+			author = line + "\n"
 			break
-	return text.substr(0, at + 1) + "\n".join(lines) + "\n" + rest
+	rest = rest.replace("\n0 Author: Brickworks\n", "\n" + author)
+	var head: String = ""
+	for line: String in lines:
+		head += line + "\n"
+	return text.substr(0, at + 1) + head + rest
 
 
 ## [param text] with the set it came from on a line under the model's title
