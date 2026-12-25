@@ -595,6 +595,7 @@ func _on_local_toggled(on: bool, box: CheckBox) -> void:
 		else "Your own Claude will design it." if designing_locally() else "")
 	# With no key, ticked is what makes the button usable at all.
 	_send.disabled = _working or not (OwnKey.has_key() or designing_locally())
+	_place_composer()
 
 
 ## Put the row in step with what is saved. Called after a change as
@@ -795,6 +796,7 @@ func stop_asking_about() -> void:
 	if assistant != null and not _working:
 		assistant.unfocus()
 	_chip.visible = false
+	_place_composer()
 	_input.placeholder_text = CHANGE_PLACEHOLDER if _logged() else PLACEHOLDER
 	if not _working:
 		_send.text = _send_words()
@@ -814,6 +816,7 @@ func _show_chip() -> void:
 	if not _working:
 		_send.text = _send_words()
 	_show_sketch_first()
+	_place_composer()
 
 
 ## What the button says: a request about a selection asks whoever designs
@@ -1154,10 +1157,7 @@ func _show_for_key(has_key: bool) -> void:
 	# ways in first, under the head, and the brief's box after them, where My
 	# Claude sits (it stood over "Design with Claude", the form's head in the
 	# middle of the column). An empty conversation is not shown over them.
-	var root: Node = _composer.get_parent()
-	var both: bool = _key_form.visible and _composer.visible
-	root.move_child(_composer, root.get_child_count() - 1 if both else _status.get_index() + 1)
-	_stage.visible = _scroll.visible and not (both and not talking and not _logged())
+	_place_composer()
 	_new.visible = talking or _logged()
 	# The openers only mean anything if pressing one would do something.
 	# They used to run a design for a visitor with no key, which spent
@@ -1190,6 +1190,22 @@ func _show_for_key(has_key: bool) -> void:
 		# No count to show: Anthropic is billing them directly and we
 		# could not count it if we wanted to.
 		_which_key.text = "your own key · %s" % OwnKey.fingerprint()
+
+
+## The brief's box under the two ways in while they are the way on (no key,
+## the desktop's own Claude offered but not chosen), else in its place over
+## them: once My Claude is ticked, or a request about a selection waits, the
+## box is what is used, and under the cards it stood below the panel's foot
+## with the chip out of sight (palette_probe). True when it went under them.
+func _place_composer() -> bool:
+	var root: Node = _composer.get_parent()
+	var under: bool = _key_form.visible and _composer.visible and not designing_locally() \
+		and not (_chip != null and _chip.visible)
+	root.move_child(_composer, root.get_child_count() - 1 if under else _status.get_index() + 1)
+	# An empty conversation is not shown over the two ways in.
+	var talking: bool = assistant != null and assistant.has_conversation()
+	_stage.visible = _scroll.visible and not (under and not talking and not _logged())
+	return under
 
 
 ## Whether the conversation holds anything yet: a card, a note, a line.
