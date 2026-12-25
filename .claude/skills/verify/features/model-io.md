@@ -266,6 +266,24 @@ Whether what you built is still there tomorrow, and still means the same thing.
   **Check:** `copyfaults_probe` colour_copies, apart_inside, mirror_copy,
   held_copy_step, paint_copy, fixed_colours (and rename, duplicate, swap:
   the sub-models opened again are the ones saved).
+  Written whole, a part keeps the colour word its file gave it: the open
+  reads a part of 16 in the colour it shows, so the writer is told which
+  lines said 16 and what each line placing a sub-model said
+  (kept_lines' "codes", read by `LdrModel.parse`). A copy whose copies
+  are all placed in one colour is placed by its file's word again, and a
+  part of 16 that still shows the colour 16 gives it there, in every copy
+  of its sub-model, is written in 16 (`write_tree`'s "shows" and
+  "handed", `LdrModel.colour_written`); one painted, or new, in the
+  colour it shows. Before (colour16, 12-25), expert_order.mpd's a wheels
+  "1 16 ... 4600.dat" came back "1 0" at any whole write and the cab's
+  "1 4 ... z chassis.ldr" as "1 16"; a top-level 16 as 0, a sub-model
+  placed in the file's own !COLOUR 501 as 16 with its parts in 501. A
+  part the app cannot show in the model's own section is carried in 16
+  so too (`SourceFile._carried`). 24 and direct colours were never
+  resolved, so never changed.
+  **Check:** `tools/probe.sh colour16_probe` (headless, ~3 min): unique,
+  whole, nest_unique, paint; `COLOUR16_FILES=` more files written whole,
+  `COLOUR16_OUT=DIR` keeps each text for `tripdiff.py`.
   Every copy keeps its number through a save and an open, nested ones too: a
   section is written once, from one copy, so its COPY lines number that
   copy's copies; each other copy's own COPY line says the numbers of the

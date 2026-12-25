@@ -775,6 +775,16 @@ static func parse(text: String, source_name: String = "model") -> LdrModel:
 	# by their lines: a whole write writes a sub-model the file had in the
 	# frame the file gave it (Assemblies.file_frames).
 	keep.out["locals"] = model._read_locals()
+	# And the colour each line placing a sub-model says, and each line that
+	# says 16: the open reads each part in the colour it shows, and a whole
+	# write says it so again only where the file's word no longer does
+	# (write_tree's "shows").
+	var codes: Dictionary = {}
+	for sub: SubModel in ([model.main] if model.main != null else []) + model.submodels.values():
+		for placement: Placement in sub.placements:
+			if placement.color_code == MAIN_COLOUR or model.submodels.has(placement.reference):
+				codes[placement.line] = placement.color_code
+	keep.out["codes"] = codes
 	# And every picture the file carries (!DATA): a whole write writes each
 	# one nothing else of it writes (ModelStore._text_into). Only those its
 	# kept TEXMAP lines named were kept up to keepfix, so a printed tile taken
@@ -1037,6 +1047,9 @@ static func declares_library_file(lines: PackedStringArray) -> bool:
 ## 0x2FF0000 became the colour code 2000, which is nothing, and was
 ## then written back out as 2000.
 const UNREADABLE_COLOUR := -1
+## The colour of whatever places the line: a part in it takes its copy's
+## colour, read in the model's own section as 0 ([method flatten]).
+const MAIN_COLOUR := 16
 
 static func _colour(token: String) -> int:
 	var text: String = token.strip_edges()
@@ -1650,6 +1663,9 @@ static func write_ldr(
 		if files.has(group):
 			written[_key(str(files[group]))] = true
 	var kept_out: Dictionary = kept_for(carried, _kept_present(placements, {}, {}), written)
+	# A part the file gave 16 in 16 again, where it still shows 0: every
+	# section here is placed in 16 from the model's own (_write_one's handed).
+	var codes: Dictionary = carried.get("codes", {})
 	if not (kept_out["block_of"] as Dictionary).is_empty():
 		var written_at: Dictionary = {}
 		for item: Variant in placements:
@@ -1658,7 +1674,8 @@ static func write_ldr(
 		_split_blocks(kept_out, written_at)
 	if groups.is_empty() and embedded.is_empty():
 		return _write_one(placements, title, author_name, [], "", [], [], [], steps.get("", []),
-			PackedStringArray(), {}, _kept_anchors(placements), [], kept_out, main_key, {}, keep)
+			PackedStringArray(), {}, _kept_anchors(placements), [], kept_out, main_key, {}, keep,
+			0, codes)
 
 	var main_file: String = _main_file(title, parts, files)
 	var file_of: Dictionary = _file_names(groups, main_file, parts, files)
@@ -1671,7 +1688,7 @@ static func write_ldr(
 	var text: String = "0 FILE " + main_file + "\n" \
 		+ _write_one(loose, title, author_name, refs, main_file, [], [], [],
 			steps.get("", []) if groups.is_empty() else [], PackedStringArray(), {},
-			_kept_anchors(loose), [], kept_out, main_key, {}, keep) + "0 NOFILE\n"
+			_kept_anchors(loose), [], kept_out, main_key, {}, keep, 0, codes) + "0 NOFILE\n"
 	for group: String in groups:
 		var own: Array = placements.filter(func(p: Placement) -> bool:
 			return p.group == group)
@@ -1686,7 +1703,8 @@ static func write_ldr(
 		text += "0 FILE " + str(file_of[group]) + "\n" \
 			+ _write_one(own, group, author_name, [],
 				str(file_of[group]), [], [], [], [], PackedStringArray(), {}, _kept_anchors(own), [],
-				kept_out, _key(str(files[group])) if files.has(group) else "\n", {}, keep) + "0 NOFILE\n"
+				kept_out, _key(str(files[group])) if files.has(group) else "\n", {}, keep, 0, codes) \
+			+ "0 NOFILE\n"
 	return text + carried_text(embedded)
 
 
@@ -1699,7 +1717,10 @@ static func write_ldr(
 ## written from}, from Assemblies.file_frames and ModelStore.
 ## The definition's parts in the colour its first copy is placed in are
 ## written in 16, and each reference says its copy's colour, 16 where it is
-## the colour of the copy its section is written from. A
+## the colour of the copy its section is written from. Where its copies are
+## placed in one colour, each reference says what the file's line said
+## (kept_lines' "codes"), and a part the file gave 16 is 16 again where it
+## still shows the colour 16 gives it in every copy ([method _write_one]). A
 ## definition is written once, from its first copy (the one marked "master",
 ## else the outermost), in that copy's frame;
 ## every copy, that one included, is a reference placed by its own frame —
@@ -1814,16 +1835,53 @@ static func write_tree(
 	var ref_anchors := func(parent: String) -> Array:
 		return children.get(parent, []).map(func(child: String) -> int:
 			return int(copy_lines.get(child, -1)))
+	# The colour each copy's line says, and the colour its parts of 16 show in
+	# the file written (the model's own section's: 0, as the open reads it). A
+	# copy placed in the colour its section's own copy is placed in takes it,
+	# by 16; one placed in another, by that colour; and one whose copies are
+	# all placed in one colour by the word of the file's line (codes), where
+	# it has one: written 16, the cab's "1 4 ... z chassis.ldr" placed its
+	# parts of 16 in the cab's colour (colour16).
+	# One the file has no line for (put down, pasted) says the colour its
+	# definition's first copy shows them in, where that one's line is the
+	# file's, as the copy it is shows them: in 16, a seat duplicated beside
+	# two of yellow made every seat's parts of 16 yellow ones. Again while one
+	# changes: that first may be inside it.
+	var codes: Dictionary = carried.get("codes", {})
+	var said_by: Dictionary = {}            ## path -> the colour its line says
+	var shows: Dictionary = {"": 0}         ## the section -> the colour 16 shows in it
+	var lined: Dictionary = {}              ## each copy placed by the file's word
+	for _again: int in 3:
+		var moved: bool = false
+		for path: String in tree["ordered"]:
+			var section: String = _home_in(path.substr(0, maxi(path.rfind("/"), 0)), unit_steps)
+			var round_it: int = int(shows.get(section, -1))
+			var colour: int = int((instances[path] as Dictionary).get("colour", -1))
+			var said: int = colour if colour >= 0 and colour != int((instances.get(section, {})
+				as Dictionary).get("colour", -1)) else MAIN_COLOUR
+			var theirs: int = int(codes.get(int(copy_lines.get(path, -1)), UNREADABLE_COLOUR))
+			var first: String = str(masters.get(str((instances[path] as Dictionary)["def"]), path))
+			if theirs != UNREADABLE_COLOUR and (colour < 0
+					or (round_it if theirs == MAIN_COLOUR else theirs) == colour):
+				said = theirs
+				lined[path] = true
+			elif theirs == UNREADABLE_COLOUR and colour < 0 and lined.has(first) and round_it >= 0:
+				said = MAIN_COLOUR if int(shows[first]) == round_it else int(shows[first])
+			said_by[path] = said
+			var now: int = round_it if said == MAIN_COLOUR else said
+			moved = moved or int(shows.get(path, -2)) != now
+			shows[path] = now
+		if not moved:
+			break
+	var handed: Dictionary = {}             ## def -> the colour 16 shows in every copy, -1 for none
+	for path: String in tree["ordered"]:
+		var def: String = str((instances[path] as Dictionary)["def"])
+		handed[def] = int(shows[path]) if int(handed.get(def, shows[path])) == int(shows[path]) else -1
 	var refs := func(parent: String, inverse: Transform3D) -> Array[String]:
 		var out: Array[String] = []
-		# A copy placed in the colour its section's own copy is placed in
-		# takes it, by 16; one placed in another, by that colour.
-		var hands: int = int((instances.get(parent, {}) as Dictionary).get("colour", -1))
 		for child: String in children.get(parent, []):
 			var entry: Dictionary = instances[child]
-			var colour: int = int(entry.get("colour", -1))
-			var line: String = "1 %s %s %s" % [colour_said(colour) if colour >= 0
-				and colour != hands else "16", _line_numbers(inverse
+			var line: String = "1 %s %s %s" % [colour_said(int(said_by[child])), _line_numbers(inverse
 				* (entry["frame"] as Transform3D)), str(file_of[str(entry["def"])])]
 			# Which copy it is, where it is a copy of the definition it
 			# places: one that went its own way (Assemblies.file_frames) is
@@ -1867,7 +1925,7 @@ static func write_tree(
 			ref_steps.call(""), loose.map(func(p: Placement) -> String:
 				return _within_of(p.unit, "")), ref_within.call(""), steps.get("", []),
 			PackedStringArray(), kept_in.call(""), _kept_anchors(loose), ref_anchors.call(""),
-			kept_out, main_key, flat_lines.get("", {}), keep) \
+			kept_out, main_key, flat_lines.get("", {}), keep, 0, codes) \
 		+ "0 NOFILE\n"
 	for def: String in defs:
 		var master: String = masters[def]
@@ -1890,7 +1948,8 @@ static func write_tree(
 				ref_steps.call(master), own.map(func(p: Placement) -> String: return p.within),
 				ref_within.call(master), steps.get(def, []), kept.get(def, PackedStringArray()),
 				kept_in.call(master), _kept_anchors(own), ref_anchors.call(master), kept_out,
-				_key(str(files[def])) if files.has(def) else "\n", flat_lines.get(master, {}), keep) \
+				_key(str(files[def])) if files.has(def) else "\n", flat_lines.get(master, {}), keep,
+				int(handed.get(def, -1)), codes) \
 			+ "0 NOFILE\n"
 	return text + carried_text(embedded)
 
@@ -2274,6 +2333,16 @@ static func colour_said(code: int) -> String:
 	return "0x%07X" % code if is_direct_colour(code) else str(code)
 
 
+## The colour a line written from the file's line says: 16 where the file's
+## line said it ([param code]) and its part still shows the colour 16 gives
+## it where it is written ([param handed], -1 where that is no one colour);
+## else the colour it shows ([param colour]). Read, a part of 16 is the
+## colour it shows, and a whole write wrote that colour: a wheel's 4600 of 16
+## was 0 at every whole write, though nobody painted it (colour16).
+static func colour_written(colour: int, handed: int, code: int) -> int:
+	return MAIN_COLOUR if handed >= 0 and colour == handed and code == MAIN_COLOUR else colour
+
+
 ## The file name the model's own section is written under: the one it was
 ## read with ([param files]' ""), else one after [param title] ([method
 ## new_file_name]); none of [param parts] (a part a reader knows, or a
@@ -2393,7 +2462,7 @@ static func _tree_of(instances: Dictionary, unit_steps: Dictionary) -> Dictionar
 			var at_b: int = int((instances[b] as Dictionary).get("first", last))
 			return at_a < at_b if at_a != at_b else a.naturalnocasecmp_to(b) < 0)
 	return {"masters": masters, "defs": _in_written_order(defs, masters, instances, children,
-		placed_within, unit_steps), "children": children, "within": placed_within}
+		placed_within, unit_steps), "children": children, "within": placed_within, "ordered": ordered}
 
 
 ## [param defs] in the order their sections are written: each by where its
@@ -2546,13 +2615,18 @@ static func steps_written(placements: Array, instances: Dictionary = {},
 ## its own goes in before the first line of a copy inside it. [param keep]:
 ## (the file's line a line is written from, the line as written, its part's
 ## number or "" for a copy's) -> the line to write (SourceFile.kept_said, a
-## save of someone else's file); not given, each as written.
+## save of someone else's file); not given, each as written. [param handed]:
+## the colour a part of 16 shows in this section in every copy of it, -1 for
+## none; a part whose line in the file said 16 ([param codes], by the file's
+## lines) and that still shows that colour is written in 16 again
+## ([method colour_written]).
 static func _write_one(placements: Array, title: String, author_name: String,
 		refs: Array[String], file_name: String = "", ref_steps: Array = [],
 		within: Array = [], ref_within: Array = [], steps: Array = [],
 		kept: PackedStringArray = PackedStringArray(), kept_in: Dictionary = {},
 		anchors: Array = [], ref_anchors: Array = [], carried: Dictionary = {},
-		key: String = "\n", in_lines: Dictionary = {}, keep: Callable = Callable()) -> String:
+		key: String = "\n", in_lines: Dictionary = {}, keep: Callable = Callable(),
+		handed: int = -1, codes: Dictionary = {}) -> String:
 	var lines := PackedStringArray()
 	lines.append("0 " + title)
 	# Whose a section is and on what terms, where it is someone else's
@@ -2601,13 +2675,16 @@ static func _write_one(placements: Array, title: String, author_name: String,
 		var at: int = int(ref_steps[n]) if n < ref_steps.size() else first
 		items.append([at, 0, n, refs[n], str(ref_within[n]) if n < ref_within.size() else "",
 			int(ref_anchors[n]) if n < ref_anchors.size() else -1, null])
+	var written := PackedInt32Array()       ## each placement's colour as its line says it
+	written.resize(placements.size())
 	for n: int in placements.size():
 		var placement: Placement = placements[n]
-		var colour: String = colour_said(placement.color_code)
+		var anchor: int = int(anchors[n]) if n < anchors.size() else -1
+		written[n] = colour_written(placement.color_code, handed,
+			int(codes.get(anchor, UNREADABLE_COLOUR)))
 		items.append([placement.step, 1, n, "1 %s %s %s.dat" % [
-			colour, _line_numbers(placement.transform), placement.part_id],
-			str(within[n]) if n < within.size() else "",
-			int(anchors[n]) if n < anchors.size() else -1, placement.transform])
+			colour_said(written[n]), _line_numbers(placement.transform), placement.part_id],
+			str(within[n]) if n < within.size() else "", anchor, placement.transform])
 	# A step with nothing in it: a place in the order, written as its 0 STEP.
 	var filled: Dictionary = {}
 	for item: Array in items:
@@ -2701,10 +2778,10 @@ static func _write_one(placements: Array, title: String, author_name: String,
 		var swap: Array = []
 		if int(item[1]) == 1 and (carried.get("said", {}) as Dictionary).has(anchor):
 			var placement: Placement = placements[int(item[2])]
+			var colour: int = written[int(item[2])]
 			var had: Array = carried["said"][anchor]
-			if int(had[0]) != placement.color_code or str(had[1]) != placement.part_id:
-				swap = [int(had[0]), str(had[1]), colour_said(placement.color_code),
-					placement.part_id + ".dat"]
+			if int(had[0]) != colour or str(had[1]) != placement.part_id:
+				swap = [int(had[0]), str(had[1]), colour_said(colour), placement.part_id + ".dat"]
 		if (carried.get("open_before", {}) as Dictionary).has(anchor):
 			lines.append_array(_kept_moved([carried["open_before"][anchor]], was, item[6]))
 		if app_cut >= 0:
@@ -3125,7 +3202,9 @@ static func _number_text(value: float, most: int) -> String:
 ## "stepped": a block round a STEP line (LPub's MULTI_STEP) -> true;
 ## "spans": which section each placing line is in ([method section_at]);
 ## "said": a part's line with a TEXMAP block's own geometry above it -> [the
-##   colour and part the file gave] ([method _kept_at]).
+##   colour and part the file gave] ([method _kept_at]);
+## "codes": each placing line that says 16, and each that places a sub-model
+##   -> the colour it says ([method write_tree]).
 ## A placing line is a part's or a copy's: a part's place in the file is its
 ## origin's last line (Placement.origin), a copy's its reference's.
 var kept_lines: Dictionary = {}

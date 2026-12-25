@@ -1,0 +1,92 @@
+0 FILE main.ldr
+0 Round trip test: meta lines from five editors
+0 Name: main.ldr
+0 Author: Test Builder [tester]
+0 !LDRAW_ORG Unofficial_Model
+0 !LICENSE Licensed under CC BY 4.0 : see CAreadme.txt
+0 !HISTORY 2026-12-25 [tester] First made by hand for a round trip
+0 !CATEGORY Vehicle
+0 !KEYWORDS round trip, meta lines
+0 !CMDLINE -c4
+0 BFC CERTIFY CCW
+0 !COLOUR Test_Red CODE 500 VALUE #C91A09 EDGE #333333
+0 !LDCAD GENERATED [generator=LDCad 1.7]
+0 !LPUB PAGE SIZE GLOBAL 8.2677 11.6929 A4
+0 !LPUB ASSEM CAMERA_ANGLES GLOBAL 30.0000 45.0000
+0 !LPUB RESOLUTION GLOBAL 150 DPI
+0 !LEOCAD MODEL AUTHOR Test Builder
+0 !LEOCAD CAMERA FOV 30 ZNEAR 25 ZFAR 50000 POSITION 0 -350 -350 TARGET_POSITION 0 0 0 UP_VECTOR 0 0 1 NAME Camera 1
+0 // A plain comment, kept as written?
+0 !LDCAD GROUP_DEF [topLevel=true] [LID=0] [GID=xL3cN8aFcUa] [name=Base] [center=0 0 0]
+0 !LDCAD GROUP_NXT [ids=0] [nrs=-1]
+1 16 0 0 0 1 0 0 0 1 0 0 0 1 3001.dat
+0 !LDCAD GROUP_NXT [ids=0] [nrs=-1]
+1 4 40 0 0 1 0 0 0 1 0 0 0 1 3001.dat
+1 500 80 0 0 1 0 0 0 1 0 0 0 1 3001.dat
+0 STEP
+0 ROTSTEP 0 45 0 ABS
+1 0x2FF8000 0 -24 0 1 0 0 0 1 0 0 0 1 3003.dat
+1 15 10.123456 -32.000001 0.333333 0.707107 0 0.707107 0 1 0 -0.707107 0 0.707107 3024.dat
+1 24 60 -24 0 1 0 0 0 1 0 0 0 1 3024.dat
+0 !LPUB PLI BEGIN IGN
+1 7 -40 0 0 1 0 0 0 1 0 0 0 1 3005.dat
+0 !LPUB PLI END
+0 !LPUB CALLOUT BEGIN
+1 16 0 -48 0 1 0 0 0 1 0 0 0 1 sub.ldr
+0 !LPUB CALLOUT END
+0 STEP
+0 ROTSTEP END
+0 !LPUB INSERT TEXT "A note on the page" "Arial,24,-1,255,75,0,0,0,0,0" "Black" OFFSET 0.5 0.5
+0 GHOST 1 14 0 -72 40 1 0 0 0 1 0 0 0 1 3062b.dat
+0 MLCAD HIDE 1 2 0 -72 -40 1 0 0 0 1 0 0 0 1 3062b.dat
+0 BUFEXCHG A STORE
+0 !LEOCAD PIECE HIDDEN
+1 1 0 -72 0 1 0 0 0 1 0 0 0 1 3062b.dat
+0 !LEOCAD GROUP BEGIN Group #1
+1 14 0 -96 0 1 0 0 0 1 0 0 0 1 99999.dat
+1 2 40 -96 0 1 0 0 0 1 0 0 0 1 unoff.dat
+0 !LEOCAD GROUP END
+0 BUFEXCHG A RETRIEVE
+0 STEP
+1 71 0 -120 0 -1 0 0 0 1 0 0 0 -1 3039.dat
+0 !LPUB MULTI_STEP BEGIN
+0 STEP
+1 72 40 -120 0 1 0 0 0 1 0 0 0 1 3039.dat
+0 STEP
+0 !LPUB MULTI_STEP END
+0 STEP
+0 NOFILE
+
+0 FILE sub.ldr
+0 A sub-model in colour 16
+0 Name: sub.ldr
+0 Author: Test Builder [tester]
+0 !LDRAW_ORG Unofficial_Model
+0 BFC CERTIFY CCW
+1 16 0 0 0 1 0 0 0 1 0 0 0 1 3020.dat
+1 16 0 -8 0 1 0 0 0 1 0 0 0 1 3022.dat
+1 25 20 -8 0 1 0 0 0 1 0 0 0 1 3024.dat
+0 STEP
+2 24 0 -16 0 40 -16 0
+4 16 -10 -16 -10 10 -16 -10 10 -16 10 -10 -16 10
+0 STEP
+0 NOFILE
+
+0 FILE unoff.dat
+0 An unofficial part carried in the file
+0 Name: unoff.dat
+0 Author: Test Builder [tester]
+0 !LDRAW_ORG Unofficial_Part
+0 !LICENSE Licensed under CC BY 4.0 : see CAreadme.txt
+0 BFC CERTIFY CCW
+4 16 -10 0 -10 10 0 -10 10 0 10 -10 0 10
+4 16 -10 -24 10 10 -24 10 10 -24 -10 -10 -24 -10
+4 16 -10 0 10 10 0 10 10 -24 10 -10 -24 10
+4 16 10 0 -10 -10 0 -10 -10 -24 -10 10 -24 -10
+4 16 10 0 10 10 0 -10 10 -24 -10 10 -24 10
+4 16 -10 0 -10 -10 0 10 -10 -24 10 -10 -24 -10
+2 24 -10 0 -10 10 0 -10
+2 24 10 0 -10 10 0 10
+2 24 10 0 10 -10 0 10
+2 24 -10 0 10 -10 0 -10
+0 NOFILE
