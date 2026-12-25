@@ -223,7 +223,8 @@ async function collection(vocab, address, { images }) {
   const { data, problems } = readData(vocab, got.html, "CollectionPage");
   check(!problems.length, `${shown}: one CollectionPage, schema.org through and through, each address in it open to a crawler${problems.length ? `: ${problems.slice(0, 4).join("; ")}` : ""}`);
   if (!data) return null;
-  const cards = [...got.html.matchAll(/<a class="open" href="([^"]+)">/g)].map((m) => `${origin}${unescape(m[1])}`);
+  // A card's anchor may say more after its href: data-press since 12-23.
+  const cards = [...got.html.matchAll(/<a class="open" href="([^"]+)"[^>]*>/g)].map((m) => `${origin}${unescape(m[1])}`);
   const parts = [].concat(data.hasPart || []);
   const by = /<p class="handle">[^<]*<a href="([^"]+)">([^<]*)<\/a>/.exec(got.html);
   const sets = parts.filter((part) => /\/library\/set\/[^/]+$/.test(part.url) && part.identifier && !/Product|offers|price/i.test(JSON.stringify(part)));
