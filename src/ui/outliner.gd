@@ -1223,13 +1223,26 @@ func _fill_file(top: TreeItem, root: Assemblies.Item, rows: Array[FileModels.Row
 		for use: Assemblies.Item in row.uses:
 			_fill_copy(_tree.create_item(item), use,
 				FileModels.placed_words(source, use.path, names, main, atr), main)
+	# The loose parts last: the model's own, then those of the sub-model being
+	# edited (a row chosen enters the one its copy is in). Under that one's
+	# row, in the file's order, they pushed every row below it down, and the
+	# row a click chose went out from under the pointer (tree_rows, treerows).
 	_fill_kinds(top, root)
+	if not assemblies.entered.is_empty():
+		var stack: Array[Assemblies.Item] = []
+		stack.append_array(root.children)
+		while not stack.is_empty():
+			var item: Assemblies.Item = stack.pop_back()
+			if item.path == assemblies.entered:
+				_fill_kinds(top, item)
+				break
+			stack.append_array(item.children)
 	_fit_soon()
 
 
 ## A copy's row: [param words] its name, [param main] given where it is one
-## copy of many, under its sub-model's row. Its count, its eye and lock, lit
-## while it is being edited, and its loose parts then under it.
+## copy of many, under its sub-model's row. Its count, its eye and lock, and
+## lit while it is being edited (its loose parts are at the list's end).
 func _fill_copy(row: TreeItem, node: Assemblies.Item, words: String, main: String) -> void:
 	row.set_auto_translate_mode(0, Node.AUTO_TRANSLATE_MODE_DISABLED)
 	var parts: int = int(_pieces.get(node.path, node.total))
@@ -1248,7 +1261,6 @@ func _fill_copy(row: TreeItem, node: Assemblies.Item, words: String, main: Strin
 	row.set_editable(0, false)
 	_add_toggles(row, node.hidden == node.total and node.total > 0,
 		node.locked == node.total and node.total > 0)
-	_fill_kinds(row, node)
 
 
 ## The rows of what is selected, lit: an assembly whose parts are all in

@@ -3387,7 +3387,8 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
   tab of its own (`Main.open_section_alone`): the whole file as the model
   shown writes it now, read with that section as its model
   (`LdrModel.reroot`, `SourceFile.make` keeping it the model's section), so
-  its export is the file with only that section's lines changed, and the
+  its export is the file with only that section's lines changed, named
+  .mpd as any file of FILE sections is (`ModelBar.ldraw_extension`), and the
   file's other sections there say "(not in this model)". The file's parts
   (a FILE that declares itself a library file) are no row. A sub-model's row
   placed more than once selects every copy at the level holding them all,
@@ -3396,8 +3397,11 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
   one), and where that is not the LDraw lines it places, both over the tree
   in one place (`ModelLines`: "252 parts · 358 LDraw lines" on 5540, the
   flexible parts in its tooltip). A loose part's row leads with its number
-  ("3024 Plate 1×1"), kept whole as the name is cut. A model made here keeps
-  its tree of copies. Probe: `modeltree_probe` (headless: expert_order.mpd's
+  ("3024 Plate 1×1"), kept whole as the name is cut; the loose parts are the
+  list's last rows, the model's own and then those of the sub-model being
+  edited, so a row chosen (which enters the sub-model its copy is in) stays
+  under the pointer (`tree_rows_probe`). A model made here keeps its tree of
+  copies. Probe: `modeltree_probe` (headless: expert_order.mpd's
   rows, presses and its unplaced section opened alone, moved and exported as
   one changed line, CRLF kept; 5540's counts; 10179's rows; the castle's tree).
 - `sections`: a model split as a builder builds it, one section at a time

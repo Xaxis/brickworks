@@ -3373,7 +3373,11 @@ func export_now(into: String = "", asking: bool = false) -> String:
 func ldraw_extension() -> String:
 	var grouped: bool = world.bricks().any(func(brick: BrickWorld.Brick) -> bool:
 		return not brick.group.is_empty())
-	return ".mpd" if grouped else ".ldr"
+	# Someone else's file of FILE sections is written as one whatever the model
+	# shown places: a sub-model of it opened alone (Main.open_section_alone),
+	# or a model whose other sections nothing places, went out as .ldr.
+	var source: SourceFile = store.opened_source() if store != null else null
+	return ".mpd" if grouped or (source != null and FileModels.has_submodels(source)) else ".ldr"
 
 
 ## Whether to go on with an open that puts [param opening] (its name in

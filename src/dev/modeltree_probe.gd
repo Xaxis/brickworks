@@ -258,6 +258,8 @@ func _alone(order: String) -> void:
 		_tree.get_root() != null and _said(_tree.get_root()) == "spare parts.ldr")
 	var unedited: String = await store.text_for_file(store.title, "Exporting", store.model_now())
 	_check("exported unedited, it is the whole file, byte for byte", unedited == order)
+	var bar: ModelBar = _main.get("_bar")
+	_check("Export names it a file of sub-models (%s)" % bar.ldraw_extension(), bar.ldraw_extension() == ".mpd")
 	if bricks.size() != 1:
 		return
 	# Moved two studs along X, as a typed move does.
