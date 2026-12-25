@@ -1783,11 +1783,11 @@ const bootWall = (function () {
 		const frame = frameNow();
 		if (up) {
 			// The app up: the steps left laid as the page fades (gone at
-			// 660 ms), quick enough to be down in about half a second, the
-			// last no quicker than UP_RATE; then the turn as drawn.
+			// 660 ms), quick enough to be down in under half a second, at
+			// UP_RATE where only the last is left; then the turn as drawn.
 			const left = MARK.ends[STEPS - 1] - frame;
 			if (frame >= MARK.turn[0]) rate(1);
-			else if (left > 0) rate(Math.max(UP_RATE, Math.min(4, left / (MARK.fps * 0.5))));
+			else if (left > 0) rate(Math.max(UP_RATE, Math.min(6, left / (MARK.fps * 0.4))));
 			if (video.paused && !video.ended) play();
 			return;
 		}
@@ -1795,11 +1795,13 @@ const bootWall = (function () {
 		if (held) {
 			// Every moment the page has from now on is followed by a held
 			// stretch: towards the held frame the start has reached, no
-			// faster than the longest of the app's steps so far would carry
-			// it there, so a step as long finds it there and no further; the
-			// last steps before the app is up no faster than the engine's
-			// own start, the longest stretch of all. Still until that start
-			// is over: nothing measured yet says how long a stretch is.
+			// faster than the longest held stretch so far (with a quarter
+			// more) would carry it there, so a stretch as long finds it
+			// there and no further. Paced by the app's steps alone, a longer
+			// step after short ones carried it past the start, to the mark
+			// whole and turning under "Drawing the studio…". Still until the
+			// engine's start is over: nothing measured yet says how long a
+			// stretch is.
 			const now = performance.now();
 			const gap = lastMoment ? now - lastMoment : 0;
 			lastMoment = now;
@@ -1812,11 +1814,7 @@ const bootWall = (function () {
 				if (!video.paused) video.pause();
 				return;
 			}
-			// The app's first step, none of its own measured yet, as long as
-			// the engine's start.
-			const last = allowed >= STEPS - 1;
-			const longest = last || !stepsHeld ? Math.max(engineHeld, stepsHeld) * (last ? 1.25 : 1) : stepsHeld;
-			const seconds = Math.max(0.6, longest / 1000);
+			const seconds = Math.max(0.6, 1.25 * Math.max(engineHeld, stepsHeld) / 1000);
 			rate(Math.max(0.1, Math.min(3, (until - frame) / (MARK.fps * seconds))));
 			if (video.paused && !video.ended) play();
 			return;
