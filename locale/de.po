@@ -5648,8 +5648,20 @@ msgstr "Senden (Eingabe). Umschalt+Eingabe beginnt eine neue Zeile."
 msgid "How hard it thinks"
 msgstr "Wie gründlich es nachdenkt"
 
-msgid "Effort: %s"
-msgstr "Aufwand: %s"
+msgid "Effort: low"
+msgstr "Aufwand: niedrig"
+
+msgid "Effort: medium"
+msgstr "Aufwand: mittel"
+
+msgid "Effort: high"
+msgstr "Aufwand: hoch"
+
+msgid "Effort: extra high"
+msgstr "Aufwand: sehr hoch"
+
+msgid "Effort: max"
+msgstr "Aufwand: maximal"
 
 msgid "What shall we build?"
 msgstr "Was sollen wir bauen?"

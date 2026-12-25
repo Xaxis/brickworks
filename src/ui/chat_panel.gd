@@ -548,7 +548,8 @@ func _build_settings() -> void:
 		+ "More is better and slower and dearer.")
 	for level: String in Brain.EFFORTS:
 		# Said with what it is: "high" alone under the box read as nothing.
-		_how_hard.add_item(tr("Effort: %s") % tr(level))
+		# Each whole, in English, so a language turned later reads it again.
+		_how_hard.add_item(EFFORT_WORDS.get(level, level))
 		_how_hard.set_item_tooltip(_how_hard.item_count - 1,
 			str(Brain.EFFORT_BLURBS.get(level, "")))
 	_how_hard.item_selected.connect(func(at: int) -> void:
@@ -736,6 +737,11 @@ func bind(to: Assistant) -> void:
 
 
 # -- asking about the selection ----------------------------------------------
+
+
+## The effort picker's words for each level (Brain.EFFORTS).
+const EFFORT_WORDS: Dictionary = {"low": "Effort: low", "medium": "Effort: medium", "high": "Effort: high",
+	"xhigh": "Effort: extra high", "max": "Effort: max"}
 
 
 const ABOUT_PLACEHOLDER := ("What should Claude do with them? \"Make this curved\", "

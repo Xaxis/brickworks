@@ -5648,8 +5648,20 @@ msgstr "Enviar (Intro). Mayús+Intro empieza una línea nueva."
 msgid "How hard it thinks"
 msgstr "Cuánto piensa"
 
-msgid "Effort: %s"
-msgstr "Esfuerzo: %s"
+msgid "Effort: low"
+msgstr "Esfuerzo: bajo"
+
+msgid "Effort: medium"
+msgstr "Esfuerzo: medio"
+
+msgid "Effort: high"
+msgstr "Esfuerzo: alto"
+
+msgid "Effort: extra high"
+msgstr "Esfuerzo: muy alto"
+
+msgid "Effort: max"
+msgstr "Esfuerzo: máximo"
 
 msgid "What shall we build?"
 msgstr "¿Qué construimos?"

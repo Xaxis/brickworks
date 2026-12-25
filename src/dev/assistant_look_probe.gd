@@ -165,6 +165,7 @@ func _run() -> void:
 	_chat.call("_show_for_key", true)
 	await _frames(20)
 	await _both("03_empty")
+	_heights_check("empty")
 	var brief: TextEdit = (_chat.call("controls_by_name") as Dictionary).get("brief")
 	await _empty_checks(brief)
 	brief.grab_focus()
@@ -220,6 +221,7 @@ func _run() -> void:
 	_check("the wall stands (%d parts)" % world.brick_count(), world.brick_count() >= wall.size())
 	await _both("06_done")
 	_bubble_check()
+	_heights_check("done")
 	_scroll_to(0.0)
 	await _frames(10)
 	await _both("07_long_top")
@@ -358,6 +360,25 @@ func _running_checks() -> void:
 	await _click(fold)
 	await _frames(4)
 	_check("...and again folds them", not past.visible)
+
+
+## Every button and field the panel shows is one of the design system's
+## heights (BwTokens.HEIGHTS: 24, 28, 32, 40, 44, 48), as lookrules_probe
+## holds every other surface to; links are words, not buttons.
+func _heights_check(state: String) -> void:
+	var odd := PackedStringArray()
+	var seen: int = 0
+	for control: Control in _chat.find_children("*", "Control", true, false):
+		if not control.is_visible_in_tree() or control is LinkButton:
+			continue
+		if not (control is BaseButton or control is LineEdit):
+			continue
+		seen += 1
+		var tall: int = roundi(control.size.y)
+		if not tall in BwTokens.HEIGHTS.values():
+			odd.append("%s %s %d" % [control.get_class(), str(control.get("text")).left(20), tall])
+	_check("%s: every button and field the panel shows (%d) is one of the heights%s" % [state, seen,
+		"" if odd.is_empty() else ": " + ", ".join(odd)], odd.is_empty() and seen > 0)
 
 
 ## The person's bubble at the right, narrower than the column.
