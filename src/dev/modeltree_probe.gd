@@ -334,17 +334,28 @@ func _falcon() -> void:
 		rows += 1
 		names[str(row.get_meta(&"file", _said(row)))] = true
 	_check("one row a sub-model: %d rows, %d names" % [rows, names.size()], rows == names.size() and rows > 10)
-	var started: int = Time.get_ticks_usec()
-	_outliner.call("_refresh", true)
-	var whole: float = (Time.get_ticks_usec() - started) / 1000.0
-	started = Time.get_ticks_usec()
-	_outliner.call("_pieces_by_path")
-	var pieces: float = (Time.get_ticks_usec() - started) / 1000.0
-	started = Time.get_ticks_usec()
-	_outliner.call("_file_rows", _shell.assemblies.tree())
-	var file_rows: float = (Time.get_ticks_usec() - started) / 1000.0
-	print("    the tree worked out again in %.1f ms (its parts counted %.1f, the file's rows with a tree %.1f)"
-		% [whole, pieces, file_rows])
+	# Drawn again as a selection draws it, the counts and the file's sections
+	# kept from the open; each part's least of three, as the box is shared.
+	var store: ModelStore = _main.get("_store")
+	var times: Dictionary = {}
+	for _n: int in 3:
+		for what: String in ["drawn again", "tree", "sections unplaced", "file rows", "parts counted"]:
+			var started: int = Time.get_ticks_usec()
+			match what:
+				"drawn again":
+					_outliner.call("_refresh", true)
+				"tree":
+					_shell.assemblies.tree()
+				"sections unplaced":
+					store.unplaced_sections()
+				"file rows":
+					FileModels.rows(_shell.assemblies.tree(), store.opened_source(), [], _shell.world.section_files)
+				"parts counted":
+					_outliner.call("_pieces_by_path")
+			var took: float = (Time.get_ticks_usec() - started) / 1000.0
+			times[what] = minf(float(times.get(what, took)), took)
+	print("    the tree drawn again for a selection: %s ms (least of 3; file rows include a tree)"
+		% ", ".join(times.keys().map(func(k: String) -> String: return "%s %.1f" % [k, times[k]])))
 
 
 func _castle() -> void:

@@ -69,6 +69,13 @@ var _def_paths: Dictionary = {}
 ## How many parts each assembly holds as a builder counts them, by path, the
 ## model's own by "" ([method _pieces_by_path]), as the tree was last drawn.
 var _pieces: Dictionary = {}
+## [method _pieces_by_path]'s last answer, and the model it was for.
+var _counted: Dictionary = {}
+var _counted_at: Array = []
+## The opened file's sections nothing places (ModelStore.unplaced_sections),
+## and the model they were read for.
+var _unplaced: Array = []
+var _unplaced_at: Array = []
 ## Sections (SectionsUi), once the shell has made them (Shell.sections):
 ## null until something asks for one, and the buttons say what they would do.
 var sections: Node = null
@@ -495,7 +502,15 @@ func _refresh(now: bool) -> void:
 	if _strip != null:
 		_strip.visible = not empty
 	var loose: Dictionary = _loose_by_kind()
-	var counted: Dictionary = _pieces_by_path()
+	# Counted again only when the parts or their sub-models changed, as the
+	# counts line's (Inventory.pieces_of_model): not for a selection, which
+	# draws the tree again (10179-1: 23 ms a count at a load of 80).
+	var counted_at: Array = [shell.world.get_instance_id(), shell.world.shape_revision,
+		assemblies.scenery.size(), BrickWorld.paths_written]
+	if counted_at != _counted_at:
+		_counted_at = counted_at
+		_counted = _pieces_by_path()
+	var counted: Dictionary = _counted
 	var file_rows: Array[FileModels.Row] = _file_rows(root)
 	var base: String = _state_of(root) + "|" + assemblies.entered \
 		+ "|" + str(shell.world.broken_out.size()) + "|" + str(shell.builder.selection.size()) \
@@ -1055,7 +1070,14 @@ func _file_rows(root: Assemblies.Item) -> Array[FileModels.Row]:
 	var source: SourceFile = store.opened_source() if store != null else null
 	if source == null or not FileModels.has_submodels(source):
 		return [] as Array[FileModels.Row]
-	return FileModels.rows(root, source, store.unplaced_sections(), shell.world.section_files)
+	# Read again only when parts came or went: each read walks every part's
+	# place in the file, and a selection draws the tree again.
+	var asked: Array = [store.get_instance_id(), shell.world.get_instance_id(),
+		shell.world.generation(), shell.world.revision, store.awaited.size()]
+	if asked != _unplaced_at:
+		_unplaced_at = asked
+		_unplaced = store.unplaced_sections()
+	return FileModels.rows(root, source, _unplaced, shell.world.section_files)
 
 
 ## What the file's rows say, for the tree's state: their names, copies and
