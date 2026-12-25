@@ -57,8 +57,8 @@ and creative apps. It ends in eight units.
   brickworks.diy.
 - **The browsers.** One at a time, on SwiftShader, under `heavy`, each a
   fresh profile signed out: 1280 × 800 by mouse, then 390 × 844 by finger (a
-  phone's agent, touch, device pixel ratio 2), which waited three hours in
-  the box's queue (below). Held open by `bench/results/onboard16-2026-12-25/drive.mjs`
+  phone's agent, touch, device pixel ratio 2), which ran last, at 22:45Z
+  (below). Held open by `bench/results/onboard16-2026-12-25/drive.mjs`
   (uxplan15's, with taps and swipes added), one act at a time, each looked
   at before the next. The page
   was read only for where controls are drawn and what the guide says
@@ -102,9 +102,11 @@ person's guide is counted nowhere (F1).
 
 ### At 390 × 844, by finger
 
-The phone's browser waited in the box's queue from 19:41Z (load 73 to 181 on
-24 cores, over the gate's 30 threads, brickworks giving way to a project the
-owner ranks higher) and was walked from 22:45Z. Pictures
+The phone's browser was queued under `heavy` at 19:41Z, behind the box's
+load gate (load 73 to 181 on 24 cores, over the gate's 30 threads). Another
+unit's kill by pattern ended it, still queued, at 20:41Z (that unit reported it);
+it was queued again at 21:51Z and 21:55Z (the first on a port another relay
+had just taken) and walked from 22:45Z. Pictures
 `bench/results/onboard16-2026-12-25/out/phone/shots/`, each looked at.
 
 | # | what the newcomer did | what they saw | picture |
@@ -777,7 +779,7 @@ its own post warns that fear of losing one stops people starting
 - **The site's First steps after a first sign-in** (`web/first-steps.js`) and
   the beta's welcome: they come after a sign-in this walk did not make.
 - **The phone past the village door.** The finger walk stopped at the
-  sign-in sheet (time: it waited three hours in the queue); Keep building,
+  sign-in sheet (it ran last, after its waits); Keep building,
   `/village` and Welcome back were seen at 1280 only.
 - **The desktop app.** Its first start is the same Welcome; not walked again.
 - **Languages.** The walk was in English; the guide's and the village's words
