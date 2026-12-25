@@ -50,6 +50,8 @@ const DEF := "#def:"
 const UNPLACED := "#unplaced:"
 ## A kind's picture beside its name, units: the parts browser's, small.
 const KIND_PICTURE := 22
+## The row of the sub-assembly being edited, in the tree and in a file's list.
+const EDITING_TINT := Color(0.36, 0.6, 1.0, 0.18)
 
 var shell: Shell
 var assemblies: Assemblies
@@ -1052,7 +1054,7 @@ func _fill(row: TreeItem, node: Assemblies.Item, folded: Dictionary) -> void:
 	_add_toggles(row, node.hidden == node.total and node.total > 0,
 		node.locked == node.total and node.total > 0)
 	if node.path == assemblies.entered and not is_root:
-		row.set_custom_bg_color(0, Color(0.36, 0.6, 1.0, 0.18))
+		row.set_custom_bg_color(0, EDITING_TINT)
 	row.collapsed = bool(folded.get(node.path, false))
 	for child: Assemblies.Item in node.children:
 		_fill(_tree.create_item(row), child, folded)
@@ -1253,7 +1255,7 @@ func _fill_copy(row: TreeItem, node: Assemblies.Item, words: String, main: Strin
 	row.set_meta(&"file", words)
 	if node.path == assemblies.entered:
 		row.set_meta(&"tail", "  " + atr("(editing)"))
-		row.set_custom_bg_color(0, Color(0.36, 0.6, 1.0, 0.18))
+		row.set_custom_bg_color(0, EDITING_TINT)
 	row.set_text(0, words + str(row.get_meta(&"tail", "")))
 	row.set_tooltip_text(0, atr("%s: %d parts. Click to select it, double-click to edit inside it, ")
 		% [words, parts] + atr("F2 to rename it in place"))
