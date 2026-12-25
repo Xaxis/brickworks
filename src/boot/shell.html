@@ -1311,6 +1311,7 @@ const loaderSays = (function () {
 			"Starting the studio…": "Das Studio startet…",
 			"Reading the parts catalogue…": "Der Teilekatalog wird gelesen…",
 			"Fetching the parts catalogue…": "Der Teilekatalog wird geladen…",
+			"Fetching the parts catalogue… {mb} MB": "Der Teilekatalog wird geladen… {mb} MB",
 			"Laying out the studio…": "Das Studio wird eingerichtet…",
 			"Drawing the studio…": "Das Studio wird gezeichnet…",
 			"Fetching the set's parts: {done} of {total}": "Die Teile des Sets werden geladen: {done} von {total}",
@@ -1411,6 +1412,7 @@ const loaderSays = (function () {
 			"Starting the studio…": "Démarrage du studio…",
 			"Reading the parts catalogue…": "Lecture du catalogue de pièces…",
 			"Fetching the parts catalogue…": "Chargement du catalogue de pièces…",
+			"Fetching the parts catalogue… {mb} MB": "Chargement du catalogue de pièces… {mb} Mo",
 			"Laying out the studio…": "Mise en place du studio…",
 			"Drawing the studio…": "Affichage du studio…",
 			"Fetching the set's parts: {done} of {total}": "Chargement des pièces du set : {done} sur {total}",
@@ -1511,6 +1513,7 @@ const loaderSays = (function () {
 			"Starting the studio…": "Iniciando el estudio…",
 			"Reading the parts catalogue…": "Leyendo el catálogo de piezas…",
 			"Fetching the parts catalogue…": "Cargando el catálogo de piezas…",
+			"Fetching the parts catalogue… {mb} MB": "Cargando el catálogo de piezas… {mb} MB",
 			"Laying out the studio…": "Preparando el estudio…",
 			"Drawing the studio…": "Dibujando el estudio…",
 			"Fetching the set's parts: {done} of {total}": "Cargando las piezas del set: {done} de {total}",
@@ -2362,6 +2365,17 @@ brickworksEngine.ready.then(function (chosen) {
 		if (words) say(words);
 		render(startShare());
 	};
+	// The catalogue's pack still coming once the scripts are made (a first
+	// visit on a slow line): the app waits for it with this page's thread
+	// free, so its bytes are said as they come, each second, under the count
+	// that waits for them.
+	window.brickworksDataCame = 0;
+	function dataCame(got) {
+		window.brickworksDataCame = got;
+		const marks = window.brickworksBoot || {};
+		if (!running || !marks.ready || marks.data || marks.catalogue) return;
+		say(loaderSays("Fetching the parts catalogue… {mb} MB", { mb: (got / 1048576).toFixed(1) }));
+	}
 	// The engine about to start, which holds this page's thread for seconds
 	// in one task (its own start and the scripts' compile, no part of it
 	// ours to split): said first, and drawn before it begins, so what the
@@ -3651,6 +3665,7 @@ brickworksEngine.ready.then(function (chosen) {
 			// files are moving (stallTick).
 			if (typeof reply.got === "number") {
 				stallMoved();
+				if (String(addresses[reply.at] || "").split("?")[0].endsWith(PACKS.data)) dataCame(reply.got);
 				return;
 			}
 			if (reply.bytes instanceof ArrayBuffer) settled[reply.at].resolve(reply.bytes);

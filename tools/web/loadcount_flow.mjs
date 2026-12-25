@@ -190,7 +190,10 @@ async function visit(context, origin, win, tag, filmDir) {
     const f = files.get(e.requestId);
     if (!f) return;
     f.bytes += e.dataLength;
-    if (/\.(wasm|pck|bin)$/.test(f.path) && zero) bytes.push([Math.round((e.timestamp - zero) * 1000), e.dataLength]);
+    // The files the start waits for: the engine's wasm and pack, the
+    // catalogue's pack (not the rest of the parts, the late code or a
+    // language, which nothing waits for).
+    if (/\.(wasm|pck)$/.test(f.path) && zero) bytes.push([Math.round((e.timestamp - zero) * 1000), e.dataLength]);
   });
   cdp.on("Network.loadingFinished", (e) => { const f = files.get(e.requestId); if (f) f.end = e.timestamp; });
   const errors = [];
