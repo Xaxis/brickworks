@@ -543,18 +543,45 @@ const brickworksAhead = (function () {
 		}
 		return fetchAsWas.apply(this, arguments);
 	};
-	return function (address) {
+	// The engine's main pack's bytes as they come, before the engine's own
+	// script has come to count them (its loader reports from then): the
+	// loading page's count moves with them from the first moment
+	// (window.brickworksAheadGot, loadcount). Read from a copy of the answer,
+	// AHEAD_COUNT_MOST bytes at most and only until the loader reports
+	// (window.brickworksAheadStop), so what the copy holds for the loader is
+	// small. Never the wasm's: Chromium keeps its compiled code by its own
+	// answer, untouched.
+	const AHEAD_COUNT_MOST = 4 << 20;
+	const got = window.brickworksAheadGot = {};
+	function count(at, asked) {
+		asked.then(function (answer) {
+			if (!answer.ok || !answer.body || window.brickworksAheadStop) return;
+			let reader = null;
+			try { reader = answer.clone().body.getReader(); } catch (e) { return; }
+			got[at] = 0;
+			(function more() {
+				reader.read().then(function (part) {
+					if (part.done) return;
+					got[at] += part.value.length;
+					if (window.brickworksAheadStop || got[at] >= AHEAD_COUNT_MOST) reader.cancel().catch(function () {});
+					else more();
+				}, function () {});
+			})();
+		}, function () {});
+	}
+	return function (address, counted) {
 		const at = href(address);
 		if (at && !coming[at]) {
 			watched[at] = true;
 			coming[at] = watch(at, fetchAsWas.call(window, at));
 			// Failed before the loader asks: it is told so then, and tries again.
 			coming[at].catch(function () {});
+			if (counted) count(at, coming[at]);
 		}
 		return at;
 	};
 })();
-brickworksAhead(GODOT_CONFIG.mainPack || GODOT_CONFIG.executable + ".pck");
+brickworksAhead(GODOT_CONFIG.mainPack || GODOT_CONFIG.executable + ".pck", true);
 
 // Which engine this page starts (nothreads, 2026-11-19; docs/PHONE.md, "The
 // no-threads export on WebKit"). The threaded one, as every page always
@@ -1928,6 +1955,28 @@ const bootWall = (function () {
 		shown: function () { return shown; }, frame: function () { return Math.round(frameNow()); } };
 })();
 
+// The engine's own files' share of the count (the start's other steps after
+// them: the start below, startShare), and their bytes come before the
+// engine's script has, counted from the main pack fetched ahead as the page
+// opened (brickworksAhead): until the start below takes over, the count moves
+// with them. Before, it read 0 for the first one to three seconds of a slow
+// line while those bytes came (loadcount).
+const BOOT_FILES_SHARE = 0.35;
+function bootAheadShare() {
+	const sizes = (typeof GODOT_CONFIG === "object" && GODOT_CONFIG.fileSizes) || {};
+	let whole = 0;
+	for (const name in sizes) whole += Number(sizes[name]) || 0;
+	let came = 0;
+	const got = window.brickworksAheadGot || {};
+	for (const at in got) came += got[at];
+	return whole > 0 ? Math.min(0.99, came / whole) : 0;
+}
+(function early() {
+	if (window.brickworksCount) return;
+	bootWall.lay(BOOT_FILES_SHARE * bootAheadShare());
+	requestAnimationFrame(early);
+})();
+
 // A tip about the app under the mark, a new one every EVERY ms, faded in
 // where the last one was (its card keeps one height, so nothing on the
 // page moves), each said in the page's language. A computer is told its
@@ -2371,7 +2420,7 @@ brickworksEngine.ready.then(function (chosen) {
 	// compile: one held task the page cannot speak in (said in words before
 	// it, beforeHold), whose share comes all at once when it ends, so it is
 	// kept small, and the steps the page can show have the most of it.
-	const FILES_SHARE = 0.35;
+	const FILES_SHARE = BOOT_FILES_SHARE;
 	const START_STEPS = [["compiled", 0.4], ["ready", 0.42], ["data", 0.45], ["catalogue", 0.55], ["ui look", 0.62],
 		["ui bin", 0.7], ["ui shell", 0.75], ["ui dock", 0.8], ["ui phone", 0.8], ["ui dock filled", 0.9], ["ui", 0.95]];
 	// What the start is doing once each mark is reached, said under the
@@ -2379,7 +2428,7 @@ brickworksEngine.ready.then(function (chosen) {
 	const START_WORDS = { compiled: "Reading the parts catalogue…", data: "Reading the parts catalogue…",
 		catalogue: "Laying out the studio…", "ui dock": "Sorting the bin…", "ui dock filled": "Drawing the studio…" };
 	function startShare() {
-		let share = FILES_SHARE * downloaded;
+		let share = FILES_SHARE * Math.max(downloaded, window.brickworksAheadStop ? 0 : bootAheadShare());
 		const marks = window.brickworksBoot || {};
 		for (let k = 0; k < START_STEPS.length; k++) {
 			if (marks[START_STEPS[k][0]]) share = Math.max(share, START_STEPS[k][1]);
@@ -4865,6 +4914,8 @@ brickworksEngine.ready.then(function (chosen) {
 				// fetches is not among them. Then the build's sizes, summed
 				// here, so the count still moves with the bytes.
 				const whole = total > 0 ? total : buildTotal();
+				// The loader counts from here (the ahead count stops).
+				window.brickworksAheadStop = true;
 				bar.from = total > 0 ? "loader" : whole > 0 ? "build" : "none";
 				bar.total = whole;
 				heard(current, whole);
