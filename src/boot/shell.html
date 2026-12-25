@@ -1705,9 +1705,12 @@ const bootWall = (function () {
 	let finishing = false;
 	let shown = 0;
 	// The page's moments once the start holds its thread: when it last had
-	// one, and the longest held stretch between two so far (ms).
+	// one, the engine's own start (the first held stretch, ms), and the
+	// longest of the app's steps since.
 	let lastMoment = 0;
-	let longestHeld = 0;
+	let engineHeld = 0;
+	let stepsHeld = 0;
+	let resting = false;  // laying the step it is in before the engine starts
 	function whole() {
 		if (still) return;
 		still = true;
@@ -1751,11 +1754,14 @@ const bootWall = (function () {
 	}
 	// The count: the share alone with the picture, or a video with no frame
 	// yet (behind the engine's files on a far line it read 0 until the
-	// studio was up: loadbar, the owner's #425 on Starlink); else no more
-	// than the frame shown either. Never back.
+	// studio was up: loadbar, the owner's #425 on Starlink); while the page
+	// has its thread, and through the engine's start (the mark at rest), no
+	// more than the frame shown either. Through the app's own steps, the
+	// share alone: the mark is on its way there through the stretches the
+	// count cannot be written in. Never back.
 	function count() {
 		let n = partsAt(reached);
-		if (!still && video.readyState >= 2) n = Math.min(n, partsShown(frameNow()));
+		if (!still && video.readyState >= 2 && (!held || up || !engineHeld)) n = Math.min(n, partsShown(frameNow()));
 		n = Math.max(shown, n);
 		// Only when it changes: a write each frame made the page lay out and
 		// paint every frame of the download.
@@ -1771,7 +1777,7 @@ const bootWall = (function () {
 	}
 	// Where the video should be, each time the page has a moment.
 	function steer() {
-		if (still || stopped || video.readyState < 1 || video.seeking) return;
+		if (still || stopped || resting || video.readyState < 1 || video.seeking) return;
 		const frame = frameNow();
 		if (up) {
 			// The app up: the steps left laid as the page fades (gone at
@@ -1787,17 +1793,29 @@ const bootWall = (function () {
 		if (held) {
 			// Every moment the page has from now on is followed by a held
 			// stretch: towards the held frame the start has reached, no
-			// faster than the longest held stretch so far would carry it
-			// there, so a stretch as long finds it there and no further.
+			// faster than the longest of the app's steps so far would carry
+			// it there, so a step as long finds it there and no further; the
+			// last steps before the app is up no faster than the engine's
+			// own start, the longest stretch of all. Still until that start
+			// is over: nothing measured yet says how long a stretch is.
 			const now = performance.now();
-			if (lastMoment) longestHeld = Math.max(longestHeld, now - lastMoment);
+			const gap = lastMoment ? now - lastMoment : 0;
 			lastMoment = now;
-			if (frame >= until - 0.5) {
+			// A gap of a frame or two is the page's own, not a held stretch.
+			if (gap > 150) {
+				if (!engineHeld) engineHeld = gap;
+				else stepsHeld = Math.max(stepsHeld, gap);
+			}
+			if (!engineHeld || frame >= until - 0.5) {
 				if (!video.paused) video.pause();
 				return;
 			}
-			const seconds = Math.max(0.6, longestHeld / 1000);
-			rate(Math.max(0.1, Math.min(2, (until - frame) / (MARK.fps * seconds))));
+			// The app's first step, none of its own measured yet, as long as
+			// the engine's start.
+			const last = allowed >= STEPS - 1;
+			const longest = last || !stepsHeld ? Math.max(engineHeld, stepsHeld) * (last ? 1.25 : 1) : stepsHeld;
+			const seconds = Math.max(0.6, longest / 1000);
+			rate(Math.max(0.1, Math.min(3, (until - frame) / (MARK.fps * seconds))));
 			if (video.paused && !video.ended) play();
 			return;
 		}
@@ -1869,10 +1887,12 @@ const bootWall = (function () {
 			return Promise.resolve();
 		}
 		rate(4);
+		resting = true;
 		const from = performance.now();
 		return new Promise(function (resolve) {
 			(function look() {
 				if (frameNow() >= MARK.ends[k] || performance.now() - from > REST_MOST || video.paused) {
+					resting = false;
 					video.pause();
 					count();
 					lastMoment = performance.now();
