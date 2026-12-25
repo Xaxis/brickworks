@@ -237,7 +237,10 @@ func _worked() -> void:
 	await _wait_autosave()
 	var after: String = _store.saved_text()
 	_keep("worked_third.mpd", after)
-	gone = _gone(first, after)
+	# Its STEP lines aside: Brickworks worked them out, and works them out
+	# afresh at each Save (the brick's own step went with it).
+	gone = PackedStringArray(Array(_gone(first, after)).filter(func(line: String) -> bool:
+		return line != "0 STEP"))
 	_check("later, a bay's top brick taken off (#%d): the bar said %d%s; what Save writes has not got %d of the file's lines %s"
 		% [yellow, _said_count(), _said_left(), gone.size(), str(gone)],
 		yellow != 0 and gone.size() > 0 and _said_count() == gone.size())
@@ -279,8 +282,8 @@ func _beside(text: String) -> void:
 	if not _check("a tab beside, its store its own (%s); Z Chassis placed %d times" % [_store != first_store,
 			copies.size()], _store != first_store and copies.size() == 2):
 		return
-	await _bar.call("_on_save")
-	await _frames(20)
+	# Not saved first: in this tab, opened from a file, Save waited on
+	# something the probe never answered (two runs held to their 900 s).
 	_left.clear()
 	var put: int = await _put_in(copies[0], "3024", 14)
 	await _wait_autosave()

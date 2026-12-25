@@ -216,7 +216,8 @@ func _no_author(extra: PackedStringArray) -> void:
 		if path.get_slice("#", 0).to_lower() == "bay":
 			bays.append(path)
 	bays.sort()
-	if not _check("...its bay placed %d times" % bays.size(), bays.size() == 3):
+	_check("...its bay placed %d times" % bays.size(), bays.size() == 3)
+	if bays.size() != 3:
 		return
 	shell.verbs.make_unique(bays[2])
 	await _settle()
