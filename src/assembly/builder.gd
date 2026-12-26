@@ -1896,12 +1896,24 @@ func paint_selection(color_code: int) -> int:
 	return edit("paint", _paint_selection_now.bind(color_code))
 
 
+## Paint [param ids] [param color_code] as one step, whatever is selected:
+## Build your first model's roof, its four slopes chosen a colour on its card
+## (FirstBuild, yourhouse), one Undo putting every one back.
+func paint_bricks(ids: PackedInt64Array, color_code: int) -> int:
+	if _in_edit():
+		return _paint_bricks_now(ids, color_code)
+	return edit("paint", _paint_bricks_now.bind(ids, color_code))
+
+
 func _paint_selection_now(color_code: int) -> int:
-	var alive: PackedInt64Array = _living_selection()
+	return _paint_bricks_now(_living_selection(), color_code)
+
+
+func _paint_bricks_now(alive: PackedInt64Array, color_code: int) -> int:
 	var steps: Array = []
 	for brick_id: int in alive:
 		var brick: BrickWorld.Brick = world.get_brick(brick_id)
-		if brick.color_code == color_code:
+		if brick == null or brick.color_code == color_code:
 			continue
 		steps.append({"undo": "recolor", "brick": brick_id,
 			"color": brick.color_code})

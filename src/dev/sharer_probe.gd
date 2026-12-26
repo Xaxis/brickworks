@@ -113,9 +113,15 @@ func _run() -> void:
 	# first_build_probe's), Undo's lesson counted done: the Save card.
 	guide.set("_undo", 3)
 	var world: BrickWorld = _main.get("_world")
+	# The roof's colour chosen and the part of the person's own on its glow
+	# too (yourhouse): the two steps before Save.
+	guide.roof = FirstBuild.RED
 	ModelDocument.edit_world(world, "the probe's house", func() -> void:
 		for t: Array in guide.get("_targets"):
-			world.add_brick(str(t[0]), int(t[1]), t[2]))
+			world.add_brick(str(t[0]), int(t[1]), t[2])
+		var own: Array = guide.get("_offers")
+		if not own.is_empty():
+			world.add_brick(str(own[0][0]), int(own[0][1]), own[0][2]))
 	var save_up: Callable = func() -> bool: return guide.lesson == "save" and guide.controls_by_name().has("first_build_save")
 	var at_save: bool = await _until(save_up, 20.0)
 	_check(at_save, "(b) all eight parts down: the Save card, its Save on it (lesson %s)" % guide.lesson)

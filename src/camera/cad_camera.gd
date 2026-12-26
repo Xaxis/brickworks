@@ -1313,6 +1313,51 @@ func upright() -> void:
 	_target_frame = Basis.IDENTITY
 
 
+## The view turned once round its focus about up in [param seconds], eased
+## in and out, and left where it began: a first house finished (FirstBuild,
+## yourhouse). Never under Settings' Reduce motion; a drag, a pinch or a key
+## that turns the view takes over at once, the turn ended where it is.
+func turn_round(seconds: float) -> void:
+	if ShellPrefs.reduce_motion() or seconds <= 0.0:
+		return
+	_round_from = _target_yaw
+	_round_long_ms = seconds * 1000.0
+	_round_at = Time.get_ticks_msec()
+	set_process(true)
+
+
+## How far the turn round has gone, 0 to 1, or -1 while none is going.
+func round_share() -> float:
+	if _round_at < 0:
+		return -1.0
+	return clampf(float(Time.get_ticks_msec() - _round_at) / maxf(_round_long_ms, 1.0), 0.0, 1.0)
+
+
+## The turn round ([method turn_round]): its yaw at the start, how long it
+## takes, and when it began (-1 for none going).
+var _round_from: float = 0.0
+var _round_long_ms: float = 0.0
+var _round_at: int = -1
+
+
+## The yaw the turn round puts the view at now, both where it is and where
+## it is going, so it turns at the turn's own pace; ended at the start's yaw
+## once the turn is done, or by a drag or two fingers.
+func _round_now() -> void:
+	if _round_at < 0:
+		return
+	var share: float = round_share()
+	if _doing != Doing.NOTHING or _touches.size() > 0 or share >= 1.0:
+		_round_at = -1
+		if share >= 1.0:
+			_yaw = _round_from
+			_target_yaw = _round_from
+		return
+	var eased: float = 0.5 - 0.5 * cos(PI * share)
+	_yaw = _round_from + TAU * eased
+	_target_yaw = _yaw
+
+
 ## Whether the turntable is turned ([method look_from]'s up): the model seen
 ## other than its own way up.
 func is_turned() -> bool:
@@ -1653,6 +1698,7 @@ func _process(delta: float) -> void:
 	if _touches.size() >= 2:
 		_two_fingers()
 	_held_moved()
+	_round_now()
 
 	# An exponential approach, framerate independent: the same fraction of
 	# the remaining distance per second whatever the frame time. Under

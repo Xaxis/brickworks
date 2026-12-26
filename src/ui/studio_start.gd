@@ -1055,11 +1055,8 @@ func _fill_came() -> void:
 ## moved in after them under it; pressed, the street with their house
 ## ringed (See the street).
 func _village_row(house: Dictionary) -> Button:
-	var lead := TextureRect.new()
-	lead.texture = StudioLook.icon("roof", roundf(FACE * text_k * 0.7), self)
-	lead.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
-	lead.custom_minimum_size = Vector2.ONE * roundf(FACE * text_k)
-	lead.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var model: String = str(house.get("model", "")) if house.get("model") is String else ""
+	var lead: Control = _house_lead(model)
 	var made: Array = _row_of("StartVillage", lead)
 	var row: Button = made[0]
 	var words: VBoxContainer = made[1]
@@ -1089,6 +1086,42 @@ func _village_row(house: Dictionary) -> Button:
 	return row
 
 
+## The village rows' picture: the person's own house, drawn from the file
+## this device's guide saved (FirstBuild's first_house), else the picture of
+## [param model], its link in the village, else the roof's mark (yourhouse:
+## every house's row wore the same mark, as every house was the same).
+func _house_lead(model: String) -> Control:
+	var side: float = roundf(FACE * text_k)
+	var path: String = str(ShellPrefs.value("first_house"))
+	var own: bool = not path.is_empty() and FileAccess.file_exists(path)
+	if not own and not SharedModels.is_id(model):
+		var mark := TextureRect.new()
+		mark.texture = StudioLook.icon("roof", roundf(side * 0.7), self)
+		mark.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+		mark.custom_minimum_size = Vector2.ONE * side
+		mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		return mark
+	var frame := Panel.new()
+	frame.name = "HousePicture"
+	frame.theme_type_variation = &"Well"
+	frame.custom_minimum_size = Vector2.ONE * side
+	frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var shown := TextureRect.new()
+	shown.name = "Shown"
+	shown.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	shown.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	shown.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	shown.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	frame.add_child(shown)
+	BwSkeleton.cover(frame, 6.0)
+	if own:
+		_drawn_into(shown, path)
+	else:
+		_picture_into(shown, _picture_of(model))
+	return frame
+
+
 ## The first house this device's guide saved, while it is not in the village
 ## and still here: its path, or "" ([method _offer_house]). Put in from here
 ## or from its end card, the device keeps its plot (FirstBuild._mark_in).
@@ -1108,11 +1141,7 @@ func _offer_house(from_skeleton: bool) -> void:
 	var path: String = house_not_in()
 	if path.is_empty() or not village_wanted.is_valid():
 		return
-	var lead := TextureRect.new()
-	lead.texture = StudioLook.icon("roof", roundf(FACE * text_k * 0.7), self)
-	lead.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
-	lead.custom_minimum_size = Vector2.ONE * roundf(FACE * text_k)
-	lead.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var lead: Control = _house_lead("")
 	var made: Array = _row_of("StartVillageOffer", lead)
 	var row: Button = made[0]
 	var words: VBoxContainer = made[1]

@@ -84,6 +84,13 @@ const [END_SIZE, END_THEME = "dark"] = String(args["end-size"] || "1440x900:dark
 const [END_W, END_H] = END_SIZE.split("x").map(Number);
 // The studio keeps a person's build by its name after 12 s still (KeepByName.STILL_S), looking every 2 s.
 const KEEP_PAUSE_MS = 16000;
+// --roof=CODE --own=door|window|chimney|flowers: what --to-end chooses at the two last steps (yourhouse), blue
+// and a door by default: the house the person's own, so each walk's house is told from another's.
+const ROOF = [4, 1, 2, 70, 72, 14].includes(Number(args.roof)) ? Number(args.roof) : 1;
+const OWN = ["door", "window", "chimney", "flowers"].includes(String(args.own)) ? String(args.own) : "door";
+// The guide's steps on the page (FirstBuild.page_state): parts 1 to 8, the roof 9, the part of their own 10,
+// Save 11, the end 12.
+const END_STEP = 12;
 
 let failed = 0;
 const t0 = Date.now();
@@ -537,6 +544,14 @@ if (args["to-end"]) {
     let g = await v.guide();
     for (let tries = 0; tries < 60 && Date.now() - began < 480000 && g.step > 0 && g.lesson !== "save"; tries++) {
       if (g.lesson === "pick" || g.lesson === "colour") g = await ready(v, g.step);
+      // The two last steps (yourhouse): the roof's swatch, then the part of their own's chip, each on the card,
+      // pressed once its answers have settled (FirstBuild.ANSWERS_SETTLE_MS); its glow after, as a part's.
+      else if (g.lesson === "roof_colour" || g.lesson === "own") {
+        const choice = g.lesson === "roof_colour" ? `first_build_roof_${ROOF}` : `first_build_own_${OWN}`;
+        await v.page.waitForTimeout(800);
+        await v.press(choice, 10);
+        await v.until(v.guide, (s) => s.lesson !== g.lesson, 10);
+      }
       // On a phone its own Turn and Undo, as the card rings them (village2).
       else if (g.lesson === "turn") {
         if ((await v.controls()).phone_turn) await v.press("phone_turn", 10);

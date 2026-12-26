@@ -36,19 +36,32 @@
 ##       and a press short of it says how many more (uxaudit10 #4); a picture
 ##       after each press.
 ##   (m) what it tells the counter (guidecount): begun by the Welcome (n 1),
-##       steps 1 to 8 with rising ms, done; and the beacon web/tally.js builds
+##       steps 1 to 9 with rising ms, done; and the beacon web/tally.js builds
 ##       of them (run in node, tests/fixtures/insights/guide_acts_check.mjs)
 ##       holds each as a row with its n and ms, every one kept by the server.
-##       --skip-at=5: the house walked to the card's "Part 5 of 8", then Skip
+##       --skip-at=5: the house walked to the card's "Part 5 of 9", then Skip
 ##       and End guide: begun, steps 1 to 4, then skipped with n 5.
 ##   (n) the guide's own hand (guidefix, docs/APP_UX16.md F1): just after each
 ##       part goes down, the pointer where it pressed, no red refused part in
 ##       hand over it (a picture each); Rotate pressed once in the whole
 ##       house, each later part coming into the hand turned to its glow; the
-##       colour asked once, later parts coming in their colour; the card's box
-##       clear of the house's at every step; eight marks under "Part N of 8",
-##       as many filled as parts stand; Undo's step named "Part 4 of 8", the
+##       colour asked once (never on a phone in Full, where colours are a
+##       sheet of their own), later parts coming in their colour; the card's
+##       box clear of the house's at every step; nine marks under "Part N of 9",
+##       as many filled as parts stand; Undo's step named "Part 4 of 9", the
 ##       part it takes back.
+##   (y) the house made the person's own (yourhouse, docs/APP_UX16.md unit 3):
+##       after the eight parts, "Choose your roof" with six swatches on the
+##       card, a press painting all four slopes (--roof=CODE, 1 blue by
+##       default); then "Add something of your own", four chips and each
+##       part's glow, the chip putting its part in hand turned and coloured,
+##       the glow taking it (--own=door|window|chimney|flowers); nine parts
+##       in all, their list printed ("parts: ..."), so two runs choosing
+##       differently give two different houses. At Save the view turns once
+##       round the house in about two seconds (a picture of its middle), and
+##       comes back where it began; the end card's head is a title. --calm:
+##       Settings' Reduce motion on, and no turn. --stay: the end card still
+##       up at 120 s.
 ##
 ##   PROBE_SIZE=1280x800 tools/probe.sh first_build_probe -- --pictures=DIR
 ##   PROBE_SIZE=390x844 tools/probe.sh first_build_probe -- --pictures=DIR      a phone
@@ -72,6 +85,8 @@
 extends "res://src/dev/studio_start_probe.gd"
 
 const MOST_PRESSES := 40
+## (y) The roof's swatches the card offers.
+const ROOFS_WANTED: Array[int] = [4, 1, 2, 70, 72, 14]
 ## Words a welcome for somebody new never says (NEXTGEN 6: no AI offered).
 const NO_AI: Array[String] = ["assistant", "Claude", " AI", "Describe"]
 
@@ -84,8 +99,14 @@ var _friend: bool = false
 var _together_api: String = ""
 ## --village: the end's Put it in the village pressed, not Share it (village).
 var _village: bool = false
-## --skip-at=N: the house walked to the card's "Part N of 8", then skipped (m).
+## --skip-at=N: the house walked to the card's "Part N of 9", then skipped (m).
 var _skip_at: int = 0
+## (y) The roof's colour chosen and the part of their own (--roof=, --own=);
+## --calm: Settings' Reduce motion on; --stay: the end card waited 120 s.
+var _roof: int = 1
+var _own: String = "door"
+var _calm: bool = false
+var _stay: bool = false
 
 
 func _run() -> void:
@@ -113,6 +134,14 @@ func _run() -> void:
 			_together_api = given.substr("--together-api=".length())
 		elif given.begins_with("--skip-at="):
 			_skip_at = int(given.substr("--skip-at=".length()))
+		elif given.begins_with("--roof="):
+			_roof = int(given.substr("--roof=".length()))
+		elif given.begins_with("--own="):
+			_own = given.substr("--own=".length())
+		elif given == "--calm":
+			_calm = true
+		elif given == "--stay":
+			_stay = true
 	await process_frame
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	Engine.max_fps = 0
@@ -135,6 +164,11 @@ func _run() -> void:
 	root.add_child(_main)
 	for _n: int in 240:
 		await process_frame
+	# (y) Motion as a person's window has it (a window under Xvfb may say
+	# the OS asks for less); --calm, Settings' Reduce motion on.
+	BwTheme.reduce_override = 0
+	if _calm:
+		ShellPrefs.put("reduce_motion", true)
 	# Light as a person chooses it (View, Theme, Light): the app's start puts
 	# the theme it keeps back over BwTheme.set_dark, so --light alone drew dark.
 	if light:
@@ -461,6 +495,11 @@ func _the_house(guide: FirstBuild, shell: Shell) -> void:
 	var framed: Array = []
 	var moved: PackedStringArray = []
 	var beside_card: bool = false
+	# (y) the two last steps: the six swatches and the four chips offered, and
+	# the four glows up while the chips are.
+	var roof_offered: bool = false
+	var own_offered: bool = false
+	var own_glows: int = 0
 	while presses < MOST_PRESSES:
 		await _a_while(16)
 		var said: Dictionary = guide.said()
@@ -533,7 +572,7 @@ func _the_house(guide: FirstBuild, shell: Shell) -> void:
 			else:
 				on_house.append("%s card %s house %s" % [key, card, house])
 		if lesson not in ["save", "end"] and (int(said.get("marks", -1)) != guide.standing()
-				or int(said.get("of", 0)) != FirstBuild.HOUSE.size()):
+				or int(said.get("of", 0)) != FirstBuild.PARTS):
 			marks_wrong.append("%s %s of %s filled, %d standing" % [key, said.get("marks", "none"), said.get("of", "none"),
 				guide.standing()])
 		if not seen.has(key):
@@ -549,7 +588,7 @@ func _the_house(guide: FirstBuild, shell: Shell) -> void:
 			var free: float = model.size.x - (strip.size.x if beside_card else 0.0)
 			var fill: float = _footprint_width(guide, camera) / maxf(free, 1.0)
 			fills.append("%s %.2f" % [key, fill])
-			if beside_card and (fill < 0.22 or fill > 0.34):
+			if beside_card and absf(fill - FirstBuild.FILL) > 0.05:
 				fill_off.append("%s %.2f" % [key, fill])
 		if not seen.has(key):
 			seen[key] = true
@@ -561,7 +600,31 @@ func _the_house(guide: FirstBuild, shell: Shell) -> void:
 			refused_once = true
 			await _refused_off_the_glow(guide, camera)
 			continue
-		if lesson in ["put", "again", "across", "same", "roof", "round", "back", "refused"]:
+		if lesson in ["roof_colour", "own"]:
+			# (y) The two last steps: a swatch, then a chip, each on the card,
+			# pressed once its answers have settled (FirstBuild.ANSWERS_SETTLE_MS).
+			var named_now: Dictionary = guide.controls_by_name()
+			var choice: String = ("first_build_roof_%d" % _roof) if lesson == "roof_colour" else "first_build_own_" + _own
+			if lesson == "roof_colour":
+				roof_offered = ROOFS_WANTED.all(func(code: int) -> bool:
+					return named_now.has("first_build_roof_%d" % code))
+			else:
+				own_offered = ["door", "window", "chimney", "flowers"].all(func(one: String) -> bool:
+					return named_now.has("first_build_own_" + one)) and guide.offers().size() == 4
+				own_glows = (guide.get("_offer_ghosts") as Array).filter(func(one: MeshInstance3D) -> bool:
+					return one.visible).size()
+			var settle_until: int = Time.get_ticks_msec() + FirstBuild.ANSWERS_SETTLE_MS + 100
+			while Time.get_ticks_msec() < settle_until:
+				await process_frame
+			var pressed: Control = guide.controls_by_name().get(choice)
+			if pressed == null:
+				unnamed.append(lesson)
+				await _a_while(30)
+				if unnamed.size() > 4:
+					break
+				continue
+			await _press_now(pressed)
+		elif lesson in ["put", "again", "across", "same", "roof", "round", "back", "refused", "own_put"]:
 			var box: AABB = guide.target(guide.step_index()).get("box", AABB())
 			var at: Vector2 = camera.unproject_position(box.get_center() + Vector3(0, box.size.y * 0.3, 0))
 			var standing_was: int = guide.standing()
@@ -591,6 +654,7 @@ func _the_house(guide: FirstBuild, shell: Shell) -> void:
 					break
 				continue
 			await _press_now(save)
+			await _watch_turn(guide)
 		else:
 			var lit: Control = guide.get("lit")
 			if lit == null or not lit.is_visible_in_tree():
@@ -624,20 +688,26 @@ func _the_house(guide: FirstBuild, shell: Shell) -> void:
 		("(l) each of %d presses of the turn: the part in hand drawn on its glow in sight, the pointer on the "
 		+ "button, and a press short of the glow says how many more (%s)")
 		% [turns_seen, " | ".join(turns_wrong) if not turns_wrong.is_empty() else "all"])
-	_check(puts >= FirstBuild.HOUSE.size() and red_after.is_empty(),
+	_check(puts >= FirstBuild.PARTS and red_after.is_empty(),
 		"(n) just after each of %d parts went down, the pointer where it pressed: no red part in hand over it (%s)"
 		% [puts, ", ".join(red_after) if not red_after.is_empty() else "none red"])
 	_check(hand_after.is_empty(), "...and no hand drawn there at all but on the next glow (%s)"
 		% (", ".join(hand_after) if not hand_after.is_empty() else "hidden or on its glow"))
 	_check(turns_seen == 1, "...Rotate pressed once in the whole house (%d), each later part in hand turned to its glow" % turns_seen)
-	_check(colours_asked.size() == 1, "...the colour asked once, at part %s; later parts come in their colour (asked at %d steps)"
-		% [", ".join(colours_asked.keys().map(func(n: int) -> String: return str(n + 1))), colours_asked.size()])
+	# On a phone in Full every part comes in its colour, the first too: its
+	# colours are a sheet of their own, and part 1 opened two (yourhouse).
+	var phone_full: bool = _main.get("_phone") != null and StringName(_main.call("controls_layer")) != &"simple"
+	_check(colours_asked.size() == (0 if phone_full else 1),
+		"...the colour asked %s, at part %s; %s (asked at %d steps)" % ["never" if phone_full else "once",
+		", ".join(colours_asked.keys().map(func(n: int) -> String: return str(n + 1))),
+		"every part comes in its colour, so no part opens a second sheet" if phone_full
+		else "later parts come in their colour", colours_asked.size()])
 	_check(on_house.is_empty(), "...the card's box clear of the house's at every step (%s; over it with a sheet up: %s)"
 		% [" | ".join(on_house) if not on_house.is_empty() else "clear",
 		", ".join(squeezed_on) if not squeezed_on.is_empty() else "none"])
-	_check(marks_wrong.is_empty(), "...eight marks under the step, as many filled as parts stand (%s)"
+	_check(marks_wrong.is_empty(), "...nine marks under the step, as many filled as parts stand (%s)"
 		% (" | ".join(marks_wrong) if not marks_wrong.is_empty() else "each step"))
-	_check(undo_said == "Part 4 of 8", "...Undo's step names the part it takes back (\"%s\")" % undo_said)
+	_check(undo_said == "Part 4 of 9", "...Undo's step names the part it takes back (\"%s\")" % undo_said)
 	if beside_card:
 		_check(fill_off.is_empty() and not fills.is_empty(),
 			"...the house's footprint about a quarter of the free width beside the card at every step (%s)"
@@ -651,20 +721,21 @@ func _the_house(guide: FirstBuild, shell: Shell) -> void:
 	_check(unnamed.is_empty(), "...every step's control ringed where it lives (%s)" % (
 		", ".join(unnamed) if not unnamed.is_empty() else "all"))
 	var store: ModelStore = _main.get("_store")
-	_check(guide.step_name() == "end" and guide.standing() == FirstBuild.HOUSE.size(),
+	_check(guide.step_name() == "end" and guide.standing() == FirstBuild.PARTS,
 		"(e) the house finished in %d presses (at most %d): %d of %d standing, at \"%s\"" % [presses, MOST_PRESSES,
-		guide.standing(), FirstBuild.HOUSE.size(), guide.step_name()])
+		guide.standing(), FirstBuild.PARTS, guide.step_name()])
 	_check(not store.has_unsaved_work() and store.title.begins_with(FirstBuild.MODEL_NAME)
 		and FileAccess.file_exists(ModelStore.saved_path(store.title)),
 		"...saved as the person's own by their Save (\"%s\")" % store.title)
 	_check(str(ShellPrefs.value("first_build")) == "done", "...kept as done (%s)" % ShellPrefs.value("first_build"))
 	var wanted: Array = [[FirstBuild.BEGUN, FirstBuild.BY_WELCOME]]
-	for n: int in range(1, FirstBuild.HOUSE.size() + 1):
+	for n: int in range(1, FirstBuild.PARTS + 1):
 		wanted.append([FirstBuild.STEP, n])
 	wanted.append([FirstBuild.DONE, 1])
 	_told_as(guide.told, wanted, "(m) done")
 	await _settle()
 	await _picture("%s_%02d_end.png" % [_tag, seen.size() + 3])
+	await _yours(guide, roof_offered, own_offered, own_glows)
 	if _friend:
 		await _friend_the_house(guide, seen.size() + 4)
 		return
@@ -672,6 +743,101 @@ func _the_house(guide: FirstBuild, shell: Shell) -> void:
 		await _village_the_house(guide, seen.size() + 4)
 		return
 	await _share_the_house(guide, store, seen.size() + 4)
+
+
+## (y) What the view did after Save: each share of the turn seen, how long it
+## went (ms, -1 none), the share its middle picture was taken at, and the yaw
+## before it and after.
+var _turn_shares: Array[float] = []
+var _turn_ms: int = -1
+var _turn_pictured: float = -1.0
+var _turn_yaw: Array[float] = []
+
+
+## (y) Watched from the Save press: the view turning once round the house
+## (CadCamera.round_share), a picture as near its middle as the window's
+## frames come, and where it ends; under --calm, 4 s of no turn.
+func _watch_turn(guide: FirstBuild) -> void:
+	var camera: CadCamera = _main.get("_camera")
+	_turn_yaw = [camera.yaw_turned()]
+	var began: int = Time.get_ticks_msec()
+	var first: int = -1
+	while Time.get_ticks_msec() - began < (4000 if _calm else 12000):
+		var share: float = camera.round_share()
+		if share >= 0.0:
+			if first < 0:
+				first = Time.get_ticks_msec()
+			_turn_shares.append(share)
+			if _turn_pictured < 0.0 and share >= 0.4:
+				_turn_pictured = share
+				await _picture("%s_turn_middle.png" % _tag)
+				continue
+		elif first >= 0:
+			_turn_ms = Time.get_ticks_msec() - first
+			break
+		await process_frame
+	await _a_while(4)
+	_turn_yaw.append(camera.yaw_turned())
+	print("     the turn: %d shares seen (%s), %d ms, pictured at %.2f, yaw %s, at \"%s\"" % [_turn_shares.size(),
+		" ".join(_turn_shares.slice(0, 12).map(func(s: float) -> String: return "%.2f" % s)), _turn_ms,
+		_turn_pictured, _turn_yaw, guide.step_name()])
+
+
+## (y) The two last steps and the end: the swatches and the chips offered,
+## the roof painted, the part of their own standing, nine parts, the turn (or
+## none under --calm), the end card's head a title, and under --stay the card
+## still up at 120 s.
+func _yours(guide: FirstBuild, roof_offered: bool, own_offered: bool, own_glows: int) -> void:
+	var world: BrickWorld = _main.get("_world")
+	var store: ModelStore = _main.get("_store")
+	_check(roof_offered and guide.roof == _roof,
+		"(y) Choose your roof offered its six swatches on the card, and the one pressed is the roof's (%d, wanted %d)"
+		% [guide.roof, _roof])
+	var slopes: Array = []
+	var parts: Array = []
+	for brick: BrickWorld.Brick in world.bricks():
+		if store.scenery.has(brick.id):
+			continue
+		parts.append("%s/%d" % [brick.part_id, brick.color_code])
+		if brick.part_id == FirstBuild.SLOPE:
+			slopes.append(brick.color_code)
+	_check(slopes.size() == 4 and slopes.all(func(code: int) -> bool: return code == _roof),
+		"...all four slopes painted it (%s)" % [slopes])
+	var wanted: int = ["door", "window", "chimney", "flowers"].find(_own)
+	_check(own_offered and own_glows == 4, "...Add something of your own offered four chips, each part on its own glow (%d glows up)"
+		% own_glows)
+	_check(guide.own_standing() == wanted and guide.standing() == FirstBuild.PARTS and parts.size() == FirstBuild.PARTS,
+		"...the %s stands on its glow: %d of %d parts, %d in the model" % [_own, guide.standing(), FirstBuild.PARTS, parts.size()])
+	parts.sort()
+	print("     parts: %s" % " ".join(parts))
+	var turned: float = _turn_shares.max() if not _turn_shares.is_empty() else -1.0
+	var came_back: bool = _turn_yaw.size() == 2 and absf(angle_difference(_turn_yaw[0], _turn_yaw[1])) < 0.01
+	if _calm:
+		_check(_turn_shares.is_empty() and came_back,
+			"...under Reduce motion no turn at Save (%d shares seen; yaw %s)" % [_turn_shares.size(), _turn_yaw])
+	else:
+		_check(turned >= 0.9 and _turn_shares.size() >= 3 and _turn_ms >= 1500 and _turn_ms <= 6000 and came_back,
+			"...at Save the view turned once round the house in %.1f s (%d frames, up to %.2f of it) and came back where it began (%s)"
+			% [_turn_ms / 1000.0, _turn_shares.size(), turned, _turn_yaw])
+		_check(_turn_pictured >= 0.3 and _turn_pictured <= 0.8, "...a picture of its middle (at %.2f of the turn)" % _turn_pictured)
+	var card: Control = guide.get("_callout")
+	var title: Label = card.get("title") as Label
+	var tag: Label = card.get("tag") as Label
+	_check(title != null and title.is_visible_in_tree() and title.text == "Your first house is built"
+		and title.theme_type_variation == &"DialogTitle" and not tag.is_visible_in_tree()
+		and title.get_theme_font_size(&"font_size") > tag.get_theme_font_size(&"font_size"),
+		"...the end card's head is a title, \"%s\" at %d (the steps' head %d)" % [title.text if title != null else "",
+		title.get_theme_font_size(&"font_size") if title != null else 0, tag.get_theme_font_size(&"font_size")])
+	if _stay:
+		var began: int = Time.get_ticks_msec()
+		while Time.get_ticks_msec() - began < 120000:
+			await _a_while(30)
+		await _settle()
+		await _picture("%s_end_at_120s.png" % _tag)
+		_check(guide.is_running() and guide.step_name() == "end" and card.is_visible_in_tree()
+			and guide.controls_by_name().has("first_build_keep"),
+			"...the end card is still up at %d s, its answers on it (running %s, \"%s\")"
+			% [(Time.get_ticks_msec() - began) / 1000, guide.is_running(), guide.step_name()])
 
 
 ## The house's footprint across the screen: its eight parts' boxes at the
@@ -704,8 +870,13 @@ func _footprint_width(guide: FirstBuild, camera: Camera3D) -> float:
 func _house_box(guide: FirstBuild, camera: Camera3D) -> Rect2:
 	var out := Rect2()
 	var any: bool = false
+	var boxes: Array = []
 	for n: int in FirstBuild.HOUSE.size():
-		var box: AABB = guide.target(n).get("box", AABB())
+		boxes.append(guide.target(n).get("box", AABB()))
+	# And each part of their own's glow (yourhouse): the card keeps off them.
+	for offer: Dictionary in guide.offers():
+		boxes.append(offer["box"])
+	for box: AABB in boxes:
 		if box.size == Vector3.ZERO:
 			continue
 		for corner: int in 8:
@@ -805,7 +976,8 @@ func _village_the_house(guide: FirstBuild, shot: int) -> void:
 		await process_frame
 		if guide.village_state == "working" and placing.asked:
 			break
-	guide.ended_ms -= FirstBuild.END_STAYS_MS + 5000
+	# Its clock two minutes back: the card goes only by a choice (yourhouse).
+	guide.ended_ms -= 125000
 	await _a_while(30)
 	var card: Rect2 = guide.said().get("card", Rect2())
 	_check(guide.is_running() and guide.village_state == "working" and card.size.x > 0.0,
@@ -835,7 +1007,7 @@ func _village_the_house(guide: FirstBuild, shot: int) -> void:
 		% [words, field != null, save_name != null])
 	await _picture("%s_%02d_village_name.png" % [_tag, shot])
 	# The question waits on the person too.
-	guide.ended_ms -= FirstBuild.END_STAYS_MS + 5000
+	guide.ended_ms -= 125000
 	await _a_while(30)
 	_check(guide.is_running() and guide.name_asked, "...and stays while the name is asked, past the card's while")
 	if field != null and save_name != null:
