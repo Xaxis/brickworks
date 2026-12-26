@@ -11873,9 +11873,15 @@ func _make_assistant() -> void:
 	# What the design said it stands on, laid when it stands.
 	_assistant_made.floor_chosen.connect(_on_floor_chosen)
 	_assistant_made.finished.connect(func(ok: bool, _summary: String) -> void:
-		# A name its run kept no step for stays as it is (named_in).
+		# A run that did not finish and kept no step (Stop, or a failure that
+		# left nothing standing) leaves nothing of its design: the name and the
+		# floor it gave go back with its parts. Stopped mid-run, a bare model
+		# stayed called "Wall" with no floor (ukrev2 M2).
+		if not ok:
+			_run_side_back()
+		# Finished, a name its run kept no step for stays as it is (named_in),
+		# and a floor it chose with no step of the run's to go in is one alone.
 		_named_room = {}
-		# A floor it chose, with no step of the run's to go in, is one alone.
 		_floor_alone()
 		# Whoever's floor it was, whoever acts as the design ends: the
 		# person's own design in the panel, a chat's at work beside it.
@@ -17864,6 +17870,25 @@ func _floor_in(step: Dictionary) -> void:
 		return
 	_builder.add_to(step, [{"undo": "floor", "floor": _run_floor["was"]}])
 	_run_floor = {}
+
+
+## What the panel's run gave the model beside its parts, a name
+## ([member _named_room]) and a floor ([member _run_floor]), given back when it
+## ended unfinished with no step kept: on the model it was given on alone (the
+## name as named_in judges it; the floor as the intent it was chosen as).
+func _run_side_back() -> void:
+	if not _named_room.is_empty() and _named_in_world == _world.generation() \
+			and _named_as == [_store.title, _store.share_id]:
+		_put_identity(_named_room)
+		_named_for_work = ""
+	_named_room = {}
+	if _run_floor.is_empty():
+		return
+	var chose: Dictionary = _run_floor
+	_run_floor = {}
+	Builder.by(chose["by"] as Builder.Intent, func() -> void:
+		_floor.put(chose["was"])
+		_on_model_edited())
 
 
 ## The floor the panel's run chose when the run kept no step of its own (it
