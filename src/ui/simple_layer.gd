@@ -3568,6 +3568,17 @@ func choose(part: String, _colour_too: int = -1) -> void:
 		_unchoose()
 
 
+## Whether Build your first model's card asks for the part in hand turned
+## (FirstBuild's turn lesson): Rotate shows by the thumb with no brick chosen,
+## the one way a finger turns the part in hand (Turn turns it first). On a
+## phone the card asked for Rotate where there was none, and the house
+## stopped at its third part (guidefix, first_build_probe --simple at 390).
+func _guide_asks_turn() -> bool:
+	var shell: Shell = app.get("_shell") if app != null else null
+	return shell != null and shell.first_build != null and shell.first_build.guiding() \
+		and shell.first_build.lesson == "turn"
+
+
 ## Whether Build your first model has its ghost under [param at] with the
 ## part in hand: a finger's first tap there puts it down.
 func _guide_catches(at: Vector2) -> bool:
@@ -5023,8 +5034,10 @@ func _process(_delta: float) -> void:
 		_share.disabled = not shell.can("share")
 	var picked: bool = builder != null and not builder.is_carrying() and not acts_on().is_empty()
 	var way: Array[Control] = _giving_way()
+	var turn_asked: bool = _guide_asks_turn()
 	for button: Button in [_turn, _copy, _delete]:
-		var shown: bool = picked and not _moving and not way.has(button) and not button.has_meta(&"in_frame")
+		var shown: bool = (picked or (button == _turn and turn_asked)) and not _moving and not way.has(button) \
+			and not button.has_meta(&"in_frame")
 		if button.visible != shown:
 			button.visible = shown
 	for button: Button in [_save, _share, _fit, _undo, _redo]:
@@ -5142,6 +5155,18 @@ static func tray_parts() -> Array[String]:
 
 func chosen_colour() -> int:
 	return _colour
+
+
+## The colour in hand set from outside the tray, painting nothing: Build your
+## first model's later parts come in their colour once it has taught the
+## colour (FirstBuild._ready_hand), the row lit at it as a tap there lights it.
+func hand_colour(code: int) -> void:
+	_colour = code
+	var builder: Builder = DocumentManager.active_doc(app).builder
+	if builder != null:
+		builder.held_color = code
+	_paint_swatches()
+	_dress_tiles()
 
 
 func chosen_brick() -> String:

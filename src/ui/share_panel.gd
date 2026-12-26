@@ -511,6 +511,12 @@ var mail_state: String = ""
 var _mail_for: String = ""
 var _mail_address: String = ""
 var _mail_asking: String = ""
+## The account whose ask could not be read at this opening: asked again at the
+## next open, not at once. Asked again at once, a failed answer asked again in
+## the same breath, without end: offline, a request a frame for as long as the
+## panel stood, and where the answer came back at once (first_build_probe's
+## stand-in) the stack ran out and the run died.
+var _mail_missed: String = ""
 var _mail_busy: bool = false
 ## Answered in this panel: the line under the link says what is on.
 var _mail_told: bool = false
@@ -1747,6 +1753,7 @@ func open() -> void:
 	visible = not visible
 	if not visible:
 		return
+	_mail_missed = ""
 	# Simple's few controls, or Full's form, as the layer in use is.
 	_compact = simple.is_valid() and bool(simple.call())
 	_show_model()
@@ -2434,7 +2441,7 @@ func _follow_mail() -> void:
 	if _mail_ask == null or _mail_box == null or account == null or store == null:
 		return
 	var key: String = _mail_key()
-	if not key.is_empty() and _mail_for != key and _mail_asking != key:
+	if not key.is_empty() and _mail_for != key and _mail_asking != key and _mail_missed != key:
 		_look_mail(key)
 	var here: bool = not key.is_empty() and _mail_for == key
 	var listing: bool = _list != null and _list.button_pressed and not _list.disabled and not _kept_private()
@@ -2475,6 +2482,7 @@ func _look_mail(key: String) -> void:
 		# Not known just now: not asked at this publish, asked again at the next open.
 		_mail_for = ""
 		mail_state = ""
+		_mail_missed = key
 	_follow_mail()
 
 

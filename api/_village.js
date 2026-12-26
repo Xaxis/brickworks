@@ -656,9 +656,9 @@ export function villageMainHtml({ houses, founders, house = 0, tests = false, la
 <h1 id="village-h">${asText(say("The Brickworks village"))}</h1>
 <p class="lede">${asText(lede)}</p>
 <div class="village-acts">
-<a class="cta start" href="${tour}">${asText(say("Build your house"))} <span class="arrow" aria-hidden="true">→</span></a>
-<a class="cta ghost" id="village-mine" href="${at}/village${q}" hidden>${asText(say("Find my house"))}</a>
-<button type="button" class="cta ghost" id="village-share" aria-haspopup="dialog" aria-controls="share-sheet" hidden>${iconHtml("share")}${asText(say("Share your house"))}</button>
+<a class="cta start" href="${tour}" data-press="village_build">${asText(say("Build your house"))} <span class="arrow" aria-hidden="true">→</span></a>
+<a class="cta ghost" id="village-mine" href="${at}/village${q}" data-press="village_find" hidden>${asText(say("Find my house"))}</a>
+<button type="button" class="cta ghost" id="village-share" data-press="village_share" aria-haspopup="dialog" aria-controls="share-sheet" hidden>${iconHtml("share")}${asText(say("Share your house"))}</button>
 </div>
 <p class="note">${asText(say("Two minutes, no account to start. The guide's last card puts your house on the next plot, with your name on it."))}</p>
 </header>

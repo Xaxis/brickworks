@@ -148,6 +148,13 @@ const PART_ID = /^[a-z]{0,2}#(?:[a-z]{1,4}#?|-[a-z]{0,2}#?){0,4}$/;
 export const KIND_MOST = { view: 20, act: 20, panel: 20, tool: 60, press: 200, command: 60, part: 60, save: 30,
   run: 30, milestone: 5, load: 20, frames: 20, error: 50 };
 
+// The acts whose n says which, not how many (web/tally.js GUIDE_ACTS,
+// guidecount): the guide's way in, the step it reached, the step it was
+// skipped at. Each row costs its kind one of KIND_MOST, its n kept up to
+// WHICH_MOST: a quick hand's steps six to eight in one beacon summed past 20.
+const WHICH = /^studio\.guide_(?:begun|step|skipped)$/;
+const WHICH_MOST = 64;
+
 /// A beacon's events as rows may hold them, at most 80, each name known
 /// and each kind's count capped: anything else let go.
 export function eventsOf(given, sets) {
@@ -158,9 +165,11 @@ export function eventsOf(given, sets) {
     if (!Array.isArray(one)) continue;
     const [surface, kind, name, n, ms, ok] = one;
     if (!["site", "studio"].includes(surface) || !Object.hasOwn(KIND_MOST, kind) || !nameKnown(sets, surface, kind, name)) continue;
-    const most = Math.min(Number.isFinite(n) ? Math.max(1, Math.round(n)) : 1, left[kind]);
+    const asked = Number.isFinite(n) ? Math.max(1, Math.round(n)) : 1;
+    const which = kind === "act" && surface === "studio" && WHICH.test(name);
+    const most = which ? (left[kind] >= 1 ? Math.min(asked, WHICH_MOST) : 0) : Math.min(asked, left[kind]);
     if (most < 1) continue;
-    left[kind] -= most;
+    left[kind] -= which ? 1 : most;
     out.push([surface, kind, name, most, Number.isFinite(ms) && ms >= 0 && ms <= 86400000 ? Math.round(ms * 10) / 10 : null,
       typeof ok === "boolean" ? ok : null]);
   }

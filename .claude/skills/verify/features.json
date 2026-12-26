@@ -12484,6 +12484,7 @@
         "src/dev/studio_words_probe.gd",
         "src/dev/ux12_walk_probe.gd",
         "src/dev/ux16_desktop_probe.gd",
+        "tests/test_insights.py",
         "tests/test_lean.py"
       ]
     },
@@ -17116,6 +17117,7 @@
         "src/dev/studio_words_probe.gd",
         "src/dev/ux12_walk_probe.gd",
         "src/dev/ux16_desktop_probe.gd",
+        "tests/test_insights.py",
         "tests/test_lean.py"
       ]
     },
