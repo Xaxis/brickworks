@@ -675,7 +675,21 @@ class Words extends Translation:
 						# (_matched): never a name its place kept.
 						return _matched(lowered, depth + 1, true, kept, true)
 					return found.left(1).to_upper() + found.substr(1)
-				var raised: String = _find(first.to_upper() + text.substr(1), depth + 1, kept)
+				var upper: String = first.to_upper() + text.substr(1)
+				var raised_kept: Array = []
+				var raised: String = _find(upper, depth + 1, raised_kept)
+				# Raised, the line's first word of the interface stands as a
+				# name's would, capital first: "use in another window" kept
+				# "Use" through "%s in %s", and "Opened as read-only: it is in
+				# use in another window." was drawn "… ist es in Use in einem
+				# anderen Fenster." (trainfix2). What the raise left in English
+				# at its start stands only where it would as written.
+				for words: Variant in raised_kept:
+					var at_start: String = str(words)
+					if not at_start.is_empty() and upper.begins_with(at_start) \
+							and not _holds(text.left(at_start.length())):
+						return ""
+				kept.append_array(raised_kept)
 				# Lowered back only where it begins with its own words: "opened
 				# Car — 61 parts" was "car ouvert — 61 pièces", the model's name
 				# lowered with the sentence (reds7, as "Car.png geschrieben").
