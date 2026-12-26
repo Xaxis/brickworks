@@ -177,6 +177,9 @@ const PLAY_AT := 9
 ## out and back, so it stands where it was built.
 const DRIVE_STUDS := 6.0
 const DRIVE_S := 2.0
+## The frames a second it is drawn at and worked out at: Motions' own
+## (MotionPlayer.PLAY_FPS, not named here: it loads later).
+const DRIVE_FPS := 12
 ## How long the view's one turn round the house takes at the end, in
 ## seconds (none under Reduce motion: CadCamera.turn_round).
 const TURN_S := 2.0
@@ -2072,17 +2075,19 @@ func _start_next() -> void:
 func _play_it() -> void:
 	if not _play_step() or not _answers_settled() or not _drive.is_empty():
 		return
-	var player: MotionPlayer = shell.app.get("_motions") as MotionPlayer if shell.app != null else null
+	# Main's player, untyped: the first screen does not compile Motions'
+	# player, which loads later (tests/test_later.py).
+	var player: Object = shell.app.get("_motions") if shell.app != null else null
 	if player == null:
 		return
-	var path: Motions.Path = player.drive_path([["STRAIGHT", DRIVE_STUDS, 0.0]], DRIVE_S)
+	var path: Motions.Path = player.call("drive_path", [["STRAIGHT", DRIVE_STUDS, 0.0]], DRIVE_S)
 	var motion := Motions.Motion.new()
 	motion.name = "Drive"
 	motion.path = path
-	var run: MotionPlayer.Played = player.begin(motion)
-	player.advance(run)
-	player.finish(run, false)
-	var frames: Array = run.frames.duplicate()
+	var run: Object = player.call("begin", motion)
+	player.call("advance", run)
+	player.call("finish", run, false)
+	var frames: Array = (run.get("frames") as Array).duplicate()
 	var back: Array = frames.duplicate()
 	back.reverse()
 	_drive = frames + back
@@ -2090,7 +2095,7 @@ func _play_it() -> void:
 	_drive_shown = -1
 	var turned: Array = _turned_most(frames)
 	drive_said = {"wheels": path.wheels.size(), "frames": _drive.size(), "turned": turned[0], "turning": turned[1],
-		"said": str(player.results.get("drive", ""))}
+		"said": str((player.get("results") as Dictionary).get("drive", ""))}
 	if _drive.is_empty():
 		# Nothing to drive (no wheel on the ground): nothing to wait for.
 		played = true
@@ -2143,7 +2148,7 @@ func _drive_on(delta: float) -> void:
 		_drive_shown = n
 		shell.world.set_drawn(_drive[n])
 	# A slow frame takes the drive no further than a frame: every one is seen.
-	_drive_at += minf(delta, 1.0 / float(MotionPlayer.PLAY_FPS)) * float(MotionPlayer.PLAY_FPS)
+	_drive_at += minf(delta, 1.0 / float(DRIVE_FPS)) * float(DRIVE_FPS)
 
 
 var _drive_shown: int = -1
