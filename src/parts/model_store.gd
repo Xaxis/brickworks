@@ -343,6 +343,17 @@ func _init() -> void:
 
 ## Call whenever the model changes. Writing is deferred and coalesced.
 func touch() -> void:
+	_mark_changed(true)
+
+
+## [method touch]'s work. [param past_history]: a change the world's revision
+## and the history may not count, so the moment an unedited save writes at
+## moves (BrickWorld.outside). The watch ([method _hear]) tells only a change
+## they count already, which moved [method edition] when it was made: counted
+## again a frame later, it stopped a booklet laid out, a render or an export
+## begun after it as one whose model had changed under it (pullkept: a
+## session's booklet_layout right after its edit_model said "ask again").
+func _mark_changed(past_history: bool) -> void:
 	_dirty_at = Time.get_ticks_msec()
 	_pending = true
 	_written.edited()
@@ -358,7 +369,7 @@ func touch() -> void:
 	# whose model had (bookletfix: a handed cart's PDF, pressed 8 s after the
 	# open, stopped at its first pause). A save's own name check (_kept_now)
 	# still sees the name it was given.
-	if world != null and _as_opened == 0 and not keeping_by_name:
+	if past_history and world != null and _as_opened == 0 and not keeping_by_name:
 		world.outside += 1
 	# Told of every change up to now: the watch ([method _hear]) takes up
 	# from here, and does not hear the same change again a frame later. It
@@ -559,7 +570,7 @@ func _hear() -> void:
 		return
 	var now: Array = _model_now()
 	if now[0] != _heard[0] or now[1] != _heard[1] or not is_same(now[2], _heard[2]):
-		touch()
+		_mark_changed(false)
 
 
 ## Call once a frame. Writes the working model when it has settled.
