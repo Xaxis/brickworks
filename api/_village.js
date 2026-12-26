@@ -631,15 +631,10 @@ export function laidOver(under, over) {
   return under;
 }
 
-/// What frames the tried house (villageTry): its plot's ground marked out
-/// round it, two studs in (waitingBox), and the house on it, as one LDraw box.
-/// Pure.
-export function triedBox(placed) {
-  const ground = waitingBox(placed);
-  const house = plotBox(placed);
-  return { x0: Math.min(ground.x0, house.x0), x1: Math.max(ground.x1, house.x1), y0: Math.min(ground.y0, house.y0),
-    y1: Math.max(ground.y1, house.y1), z0: Math.min(ground.z0, house.z0), z1: Math.max(ground.z1, house.z1) };
-}
+/// The ground the tried house stands on, marked out round it (villageTry):
+/// its footprint with two studs of its plot round it, at the studs' tops, as
+/// plotBox rings a placed house's. Pure.
+export const triedGround = (placed) => ({ ...plotBox(placed), y0: -4, y1: -4 });
 
 /// POST ?op=village_try {model}: the village's picture with [model] (the
 /// LDraw text of a house that is not in it: a signed-out person's first
@@ -674,12 +669,14 @@ export async function villageTry(request, response, { origin, getFile, storeByte
   if (!own.at || !placed.some((one) => one.bytes) || !standing.some((one) => one.bytes)) {
     return response.status(503).json({ error: "This site cannot draw the village just now.", plot: n(next) });
   }
-  // Both drawn framed on the same box, so they meet: the street with the plot
-  // marked out on its ground, then the house over it, which a line on the
-  // ground never crosses.
+  // Both drawn framed on the same box, so they meet: the street with the
+  // house's ground marked out, then the house over it, which a line on the
+  // ground never crosses. Framed as a placed house's card is (villagePicture),
+  // a little nearer, as the door shows it small: the house some 60% of the
+  // picture's height, a neighbour's house half in at the side.
   const palette = paletteOf(table);
-  const fit = { box: triedBox(own.at), share: 0.62, around: PLOT * 1.2 };
-  const picture = drawModel(placed, palette, { width: TRY_WIDTH, height: TRY_HEIGHT, mark: waitingBox(own.at), fit });
+  const fit = { box: plotBox(own.at), share: 0.6, around: PLOT * 0.9 };
+  const picture = drawModel(placed, palette, { width: TRY_WIDTH, height: TRY_HEIGHT, mark: triedGround(own.at), fit });
   if (picture.marked) markOut(picture, groundOf(picture.marked));
   laidOver(picture, drawModel(standing, palette, { width: TRY_WIDTH, height: TRY_HEIGHT, fit, clear: true }));
   return response.status(200).json({ plot: n(next), picture: Buffer.from(jpegOf(picture)).toString("base64"),

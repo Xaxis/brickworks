@@ -162,7 +162,7 @@ const v = await import("./api/_village.js");
 const text = {json.dumps(HOUSE)};
 const tried = v.triedHouse(3, text);
 const own = v.standingOn(tried);
-const frame = v.triedBox(own.at);
+const frame = v.triedGround(own.at);
 const width = 4, height = 1;
 const under = {{ width, height, data: new Uint8Array([10, 10, 10, 255, 10, 10, 10, 255, 10, 10, 10, 255, 10, 10, 10, 255]) }};
 const over = {{ width, height, data: new Uint8Array([200, 0, 0, 255, 200, 0, 0, 0, 0, 200, 0, 128, 0, 0, 0, 0]) }};
@@ -181,8 +181,8 @@ console.log(JSON.stringify({{ plot: tried.plot, box: tried.box, at: own.at, part
     # On plot 3's middle (x 640), its foot on the plate: the two bricks and the slope, no baseplate, no road.
     assert out["at"] == {"plot": 3, "x": 640, "z": 0, "top": -52, "across": 80, "deep": 80}
     assert out["parts"] == ["3001", "3001", "3039"]
-    # Framed on the plot marked out two studs in (12 x 12 studs) and the house standing on it.
-    assert out["frame"] == {"x0": 520, "x1": 760, "y0": -52, "y1": 0, "z0": -120, "z1": 120}
+    # Its ground marked out round its footprint, two studs of the plot round it, at the studs' tops.
+    assert out["frame"] == {"x0": 560, "x1": 720, "y0": -4, "y1": -4, "z0": -80, "z1": 80}
     # The house's pixels over the street's, as much as each covers; where it is clear, the street.
     assert out["laid"][:4] == [200, 0, 0, 255] and out["laid"][4:8] == [10, 10, 10, 255]
     assert out["laid"][8:12] == [5, 105, 5, 255] and out["laid"][12:] == [10, 10, 10, 255]
