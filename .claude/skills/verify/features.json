@@ -13861,7 +13861,8 @@
         "src/dev/shapes_probe.gd",
         "src/dev/share_view_probe.gd",
         "src/dev/swapfind_probe.gd",
-        "src/dev/whole_write_probe.gd"
+        "src/dev/whole_write_probe.gd",
+        "tests/test_launch.py"
       ]
     },
     {
@@ -15968,6 +15969,7 @@
         "src/dev/phonechrome_probe.gd",
         "src/dev/scrollgutter_probe.gd",
         "tests/test_adminclaude.py",
+        "tests/test_commands.py",
         "tests/test_release.py",
         "tests/test_unasked_dialogs.py"
       ]
