@@ -416,6 +416,12 @@ func _mades() -> void:
 		_store.saved_text())], _store.made_with == "brickify" and _store.saved_text() == text)
 
 	print("\nM3 Undo past an open: the plain castle open, the brickified one opened over it, a chat's add, Ctrl+Z x2")
+	# A person's window keeps the model an open replaces, so Undo can put it
+	# back (ModelStore._set_aside). A probe's has keeps off (Main, since
+	# 5d8998216), so nothing was set aside and the second Ctrl+Z had nothing
+	# to undo: on here, as a person's session has it.
+	var kept_before: bool = _store.keeps
+	_store.keeps = true
 	await _open_path_text(plain, "ukrev_m3_plain.ldr")
 	var first: String = _store.saved_text()
 	var first_made: String = _store.made_with
@@ -445,6 +451,7 @@ func _mades() -> void:
 	await _frames(20)
 	_check("M3 Ctrl+Y: the brickified castle again (%s), made %s" % [_diff(second, _store.saved_text()),
 		_store.made_with], _store.saved_text() == second and _store.made_with == "brickify")
+	_store.keeps = kept_before
 
 	# undokeep3: no "made" step any more; who laid a part is on the part
 	# (BrickWorld.Brick.maker) and in the "add" entry that puts it back. A
