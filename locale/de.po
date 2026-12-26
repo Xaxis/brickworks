@@ -25002,3 +25002,12 @@ msgid "and %s piece is held by nothing, and comes away when the model is lifted:
 msgid_plural "and %s pieces are held by nothing, and come away when the model is lifted: %s"
 msgstr[0] "und %s Stück wird von nichts gehalten und löst sich, wenn man das Modell anhebt: %s"
 msgstr[1] "und %s Stücke werden von nichts gehalten und lösen sich, wenn man das Modell anhebt: %s"
+
+msgid "Plot no. %d is free: sign in to put your house there"
+msgstr "Grundstück Nr. %d ist frei: Melde dich an, um dein Haus dorthin zu stellen"
+
+msgid "It goes up beside everyone else's first house, with your name on it. Building needs no account."
+msgstr "Es kommt neben das erste Haus aller anderen, mit deinem Namen. Zum Bauen brauchst du kein Konto."
+
+msgid "Drawing your house on its plot…"
+msgstr "Dein Haus wird auf sein Grundstück gestellt…"

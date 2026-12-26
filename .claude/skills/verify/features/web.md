@@ -8725,6 +8725,28 @@ plan with Claude as the client.
   builder"; uxaudit13 #3), saved as the profile's name by `Main.save_profile_name`
   (also Build together's), so the plot, the wall and the unfurl say it. Check:
   `PROBE_SIZE=1280x800 tools/probe.sh first_build_probe -- --village`.
+  **The door shows the street first** (villagedoor, 12-26, APP_UX16 F3): signed
+  out, `Main.village_door` sends the house's text to `POST /api/share?op=village_try
+  {model}` (no session; `villageTry`: the street drawn with the house standing on
+  the next free plot, its ground marked out under it, framed as a house's card;
+  `{plot, picture (JPEG base64), width, height}`; 413 over `TRY_MOST_TEXT` /
+  `TRY_MOST_PARTS`, 422 over the plot, never kept or cached; a reading relay lets
+  this POST through, `READS_BY_POST`) and puts the door up with that picture over
+  "Plot no. N is free: sign in to put your house there" (`Account.ask_showing`,
+  `SignInGate` `signin_picture`, said to the page as `brickworksAccount.door.picture`
+  [w, h]); N is the live next plot, never held. No picture in 10 s: the door in its
+  old words. The end card stays as it was behind the door (`village_state` "door")
+  and says "Putting your house in the village…" only once somebody is in, then
+  publishes and places with no second press (`FirstBuild._place`). A sign-in that
+  takes the page away (orangecheck, Google, GitHub on the web) keeps the act for
+  the tab (`Account.leaving`, sessionStorage `brickworks.after_sign_in`, 30 min);
+  back signed in, `Main._maybe_village_back` opens the first house and
+  `FirstBuild.resume_village` puts its end card up again and places it (else
+  Welcome back's path, the answer in the bell). Checks: `tools/probe.sh
+  villagedoor_probe` (the gate with the picture, Not now, signed in at the door),
+  `first_build_probe -- --village` (i'''), and `first_build_flow --to-end --village`
+  behind a `--live-db` relay (the street at the door, the card "door" at the mail,
+  `share.village_place` sent with no press after the code).
   `/village` (`op=village_page`, `?house=N` rings house N and is the share card),
   `/village/scene.json` (3D), `/village.png` and `/village/N.png` (drawn from the
   houses' own parts by `api/_flatlay.js drawModel`, the house ringed);

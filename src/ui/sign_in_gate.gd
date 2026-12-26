@@ -95,6 +95,13 @@ var _shown_form: bool = false
 var _title: Label
 ## Under the title, what the account gives for the act asked ([member gives]).
 var _gives_line: Label
+## Over the title, what the act asked shows (Account.asked_picture), in its
+## well; hidden for an act that shows nothing.
+var _picture_frame: Panel
+var _picture: TextureRect
+## The most of the window's height the picture takes on a phone, where the
+## form, the keyboard and Not now share the rest.
+const PICTURE_MOST_TALL := 0.24
 var _age: VBoxContainer
 var _months: Array[Button] = []
 var _year: LineEdit
@@ -197,6 +204,24 @@ func setup(with_account: Account) -> void:
 	_beta_mark.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_beta_mark.visible = false
 	mark.add_child(_beta_mark)
+
+	# What the account is for, over the title, where the act shows it
+	# (Account.ask_showing; villagedoor: the village's street with the
+	# person's house on its next free plot). In a well, the picture's middle
+	# kept where the room cuts it (the house is in its middle).
+	_picture_frame = Panel.new()
+	_picture_frame.name = "signin_picture"
+	_picture_frame.theme_type_variation = &"Well"
+	_picture_frame.clip_contents = true
+	_picture_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_picture_frame.visible = false
+	column.add_child(_picture_frame)
+	_picture = TextureRect.new()
+	_picture.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_picture_frame.add_child(_picture)
 
 	_title = Label.new()
 	_title.text = purpose
@@ -574,8 +599,11 @@ func controls_by_name() -> Dictionary:
 ## What the screen says now, its title and the line under it, for a check to
 ## read off the page (Main's window.brickworksAccount "door", invitepage).
 func said() -> Dictionary:
+	var pictured: bool = _picture_frame != null and _picture_frame.is_visible_in_tree() and _picture.texture != null
 	return {"title": _title.text if _title != null else "",
-		"line": _gives_line.text if _gives_line != null and _gives_line.visible else ""}
+		"line": _gives_line.text if _gives_line != null and _gives_line.visible else "",
+		# The picture over the title, its size on the screen ([] for none).
+		"picture": [roundi(_picture_frame.size.x), roundi(_picture_frame.size.y)] if pictured else []}
 
 
 ## What an account is and where the models are kept, true in every way
@@ -615,8 +643,24 @@ func _fit() -> void:
 	if Phone.on():
 		_card.custom_minimum_size = Vector2(minf(Phone.px(get_viewport(), WIDE),
 			room.x - Phone.px(get_viewport(), 2.0 * TouchSizing.GUTTER)), 0)
+	else:
+		_card.custom_minimum_size = Vector2(minf(WIDE, room.x - 24.0), 0)
+	_fit_picture()
+
+
+## The picture as wide as the card's column and as tall as it is drawn for
+## that width, or on a phone no more than PICTURE_MOST_TALL of the window
+## (its middle kept, the sides cut).
+func _fit_picture() -> void:
+	if _picture_frame == null or _picture.texture == null:
 		return
-	_card.custom_minimum_size = Vector2(minf(WIDE, room.x - 24.0), 0)
+	var face: StyleBox = _card.get_theme_stylebox("panel")
+	var wide: float = maxf(_card.custom_minimum_size.x - (face.get_minimum_size().x if face != null else 0.0), 1.0)
+	var size: Vector2 = _picture.texture.get_size()
+	var tall: float = wide * size.y / maxf(size.x, 1.0)
+	if Phone.on():
+		tall = minf(tall, get_viewport_rect().size.y * PICTURE_MOST_TALL)
+	_picture_frame.custom_minimum_size = Vector2(0, roundf(tall))
 
 
 func _follow() -> void:
@@ -656,6 +700,13 @@ func _follow() -> void:
 	_put_off.visible = not welcoming and not thanking and not asking_age and not waiting
 	_gives_line.text = gives
 	_gives_line.visible = not gives.is_empty() and state != Account.State.SIGNED_IN and not told
+	# What the act shows, over its title while the door asks: gone with the
+	# steps after the code, which are about the account, not the act.
+	var shown: Texture2D = account.asked_picture if asking else null
+	if _picture.texture != shown:
+		_picture.texture = shown
+		_fit_picture()
+	_picture_frame.visible = shown != null and state != Account.State.SIGNED_IN and not told
 	_beta_mark.visible = welcoming or thanking
 	_welcome.visible = welcoming
 	_thanks.visible = thanking

@@ -968,6 +968,25 @@ func _village_the_house(guide: FirstBuild, shot: int) -> void:
 	guide.name_saver = func(called: String) -> Dictionary:
 		saved_names.append(called)
 		return {"ok": true, "name": called}
+	# (i''') villagedoor: signed out, the press shows the street first, the
+	# house on the next free plot over "Plot no. N is free: sign in…", the card
+	# as it was behind the door (never "Putting your house in the village…"
+	# before anybody is in); signed in from there, the house goes in with no
+	# second press. The door here is the probe's, as Main's SignInGate answers
+	# Account.ask: it reads what it was asked, then lets the account in.
+	var account: Account = _main.get("_account")
+	account.state = Account.State.SIGNED_OUT
+	var door: Dictionary = {}
+	var at_door: Callable = func(purpose: String, gives: String) -> void:
+		await _a_while(20)
+		# Filled in place: a lambda's own copy of a local is what a new value would go to.
+		door.merge({"purpose": purpose, "gives": gives, "picture": account.asked_picture,
+			"act": account.asked_act, "state": guide.village_state, "words": str(guide.said().get("words", ""))}, true)
+		await _picture("%s_%02d_village_door.png" % [_tag, shot])
+		account.state = Account.State.SIGNED_IN
+		account.changed.emit()
+		account.answer(true)
+	account.ask_wanted.connect(at_door)
 	# The village's answer held, as a person reading their mail for the code
 	# holds it (uxaudit13 #1): the card's while passes meanwhile.
 	placing.hold = true
@@ -976,6 +995,23 @@ func _village_the_house(guide: FirstBuild, shot: int) -> void:
 		await process_frame
 		if guide.village_state == "working" and placing.asked:
 			break
+	account.ask_wanted.disconnect(at_door)
+	var shown: Texture2D = door.get("picture") as Texture2D
+	_check(placing.tried.size() == 1 and str(placing.tried[0]).contains("3039") and shown != null
+		and shown.get_size() == Vector2(960, 440) and str(door.get("act", "")) == "village",
+		"(i''') signed out, the door shows the street: the house sent to be drawn on the next plot (%d asked), its picture %s"
+		% [placing.tried.size(), shown.get_size() if shown != null else "none"])
+	_check(str(door.get("purpose", "")) == "Plot no. 7 is free: sign in to put your house there"
+		and str(door.get("gives", "")).contains("Building needs no account"),
+		"...over \"%s\" / \"%s\"" % [door.get("purpose", ""), door.get("gives", "")])
+	_check(str(door.get("state", "")) == "door" and not str(door.get("words", "")).contains("Putting")
+		and account.asked_picture == null,
+		"...the card as it was behind the door, saying nothing of putting it in (%s: \"%s\"), the picture gone after"
+		% [door.get("state", ""), door.get("words", "")])
+	_check(placing.asked and guide.village_state == "working"
+		and str(guide.said().get("words", "")).contains("Putting your house in the village"),
+		"...signed in there, the house is on its way in with no second press, and only now says so (\"%s\")"
+		% guide.said().get("words", ""))
 	# Its clock two minutes back: the card goes only by a choice (yourhouse).
 	guide.ended_ms -= 125000
 	await _a_while(30)
@@ -1344,6 +1380,18 @@ class Publishing extends FakeShared:
 	## whether it was asked.
 	var hold: bool = false
 	var asked: bool = false
+	## The houses the door asked drawn on the next plot (village_try).
+	var tried: Array = []
+
+	# The street as api/_village.js villageTry draws it: plot 7 next, a picture
+	# of the door's size.
+	func village_try(text: String, _seconds: float = 10.0) -> Dictionary:
+		tried.append(text)
+		await (Engine.get_main_loop() as SceneTree).process_frame
+		var image := Image.create(960, 440, false, Image.FORMAT_RGB8)
+		image.fill(Color(0.2, 0.5, 0.25))
+		return {"code": 200, "body": {"plot": 7, "picture": Marshalls.raw_to_base64(image.save_jpg_to_buffer(0.8)),
+			"width": 960, "height": 440}}
 
 	func publish(_token: String, body: Dictionary) -> Dictionary:
 		published.append(body)

@@ -3439,6 +3439,7 @@ func _ready() -> void:
 	_maybe_fill_bin()
 	_maybe_join_together()
 	_maybe_start()
+	_maybe_village_back()
 	# Somebody with saved models: the browser is asked to keep them, as it
 	# is at a first save (StorageKeep, ModelStore._write). Not while the only
 	# ones are what the studio kept by a name (KeepByName): Firefox would ask
@@ -4571,6 +4572,7 @@ func _on_account_changed() -> void:
 	elif _studio_start != null:
 		_studio_start.call("signed_in")
 	_maybe_start()
+	_maybe_village_back()
 	_tell_connector_who()
 
 
@@ -4793,7 +4795,7 @@ func share_it() -> void:
 func village_it() -> Dictionary:
 	if not _viewing.is_empty() or not _built or _account == null or _shared == null:
 		return {"ok": false, "why": tr("Brickworks cannot put it in the village just now.")}
-	if not await _account.ask_for("village"):
+	if not await village_door():
 		return {"ok": false, "why": ""}
 	var model: int = _store.model_now()
 	var link: String = str(await _share_panel.call("make_link"))
@@ -4815,6 +4817,45 @@ func village_it() -> Dictionary:
 			"again": bool(said.get("again", false)), "by": str(said["by"]) if said.get("by") is String else ""}
 	return {"ok": false, "why": SharedModels.trouble(answer,
 		tr("Brickworks could not put it in the village just now. Press it again in a minute."))}
+
+
+## Put it in the village's door (villagedoor, docs/APP_UX16.md F3): true once
+## somebody is wholly in, at once when they are. Signed out, the street first:
+## the village's own picture with the house open now standing on its next free
+## plot (SharedModels.village_try), over "Plot no. N is free: sign in to put
+## your house there", N the plot the database gives next now, never held. With
+## no picture to be had in SharedModels.TRY_SECONDS (offline, an old
+## deployment, a house over its plot), the door in its own words, as before.
+## False at Not now.
+func village_door() -> bool:
+	if _account == null:
+		return false
+	if _account.wholly_in() or _account.state == Account.State.NOT_NEEDED or _shared == null:
+		return await _account.ask_for("village")
+	var tried: Dictionary = await _village_tried()
+	if tried.is_empty():
+		return await _account.ask_for("village")
+	return await _account.ask_showing("village", tried["picture"],
+		tr("Plot no. %d is free: sign in to put your house there") % int(tried["plot"]),
+		tr("It goes up beside everyone else's first house, with your name on it. Building needs no account."))
+
+
+## The street with the house open now on the village's next free plot:
+## {plot, picture (a texture)}, {} where none came (village_door). The house
+## goes as its text, drawn by the deployment and kept nowhere.
+func _village_tried() -> Dictionary:
+	var text: String = await _store.text_for_file(_store.title, tr("Drawing your house on its plot…"))
+	if text.is_empty():
+		return {}
+	var answer: Dictionary = await _shared.village_try(text)
+	var body: Variant = answer.get("body")
+	if int(answer.get("code", 0)) != 200 or not body is Dictionary or int((body as Dictionary).get("plot", 0)) <= 0 \
+			or not (body as Dictionary).get("picture") is String:
+		return {}
+	var picture: Texture2D = ModelLibrary.picture(Marshalls.base64_to_raw(str(body["picture"])))
+	if picture == null:
+		return {}
+	return {"plot": int(body["plot"]), "picture": picture}
 
 
 ## A model's first save, offered Share it once, in the bell's list: never
@@ -19994,6 +20035,76 @@ func _offer_first_part() -> void:
 	_first_part.call("offer")
 
 
+## A model saved here (or listed by the account) opened as Welcome back opens
+## a Continue tile (StudioStart.open_saved): in its tab where it is open
+## already; brought from the account first when it is not here yet; over work
+## not saved only once asked, as File › Open asks.
+func _open_saved(path: String) -> void:
+	# Open in a tab already, or being opened there (the newest, which
+	# the app brings under this screen: _open_theirs): that tab.
+	if _show_open(path):
+		return
+	# Listed by the account and not here yet (StudioStart.set_listed):
+	# opened once the account's look has brought it.
+	if not FileAccess.file_exists(path) and _cloud != null:
+		_bar.say("Bringing “%s” from your account…" % path.get_file().get_basename())
+		await _cloud.looked
+		if not FileAccess.file_exists(path):
+			_bar.say("“%s” could not be brought from your account: try again in a moment"
+				% path.get_file().get_basename())
+			return
+	# Over work not saved, asked first as File › Open asks; in place of
+	# the model the app brought as it came, once its open has landed.
+	await _bar.until_landed()
+	if _show_open(path):
+		return
+	if not await _bar.ask_to_replace("“%s”" % path.get_file().get_basename(), null,
+			not _brought_untouched()):
+		return
+	var placed: int = await _bar.open_with_progress(path)
+	if placed >= 0:
+		_bar.opened.emit(placed)
+		_bar.offer_moved(true, path)
+
+
+## Whether the act a sign-in that took the page away was asked for has been
+## looked for ([method _maybe_village_back]): once a start.
+var _village_back_looked: bool = false
+
+
+## Back from a sign-in that took the page away while the village's door was
+## up (Account.leaving: orangecheck, and Google and GitHub, on the web;
+## villagedoor): once the first open has landed and somebody is wholly in,
+## the house this device's guide saved, not in the village yet, opened, its
+## end card up again saying it is putting the house in, and put in with no
+## second press (FirstBuild.resume_village); a house not as the guide left it
+## put in by Welcome back's path, its answer in the bell. Back signed out (the
+## sign-in given up), the act is dropped: the door is the person's to open again.
+func _maybe_village_back() -> void:
+	if _village_back_looked or not _first_open_done or _account == null or not _account.known() \
+			or not _viewing.is_empty() or _shell == null:
+		return
+	# The steps of an account just made (who, the age question, the beta's
+	# welcome) are answered first.
+	if _account.signed_in() and not _account.wholly_in():
+		return
+	_village_back_looked = true
+	if Account.taken_back() != "village" or not _account.wholly_in() or _shell.first_build == null:
+		return
+	var path: String = str(ShellPrefs.value("first_house"))
+	if path.is_empty() or int(ShellPrefs.value("first_house_village")) > 0 or not FileAccess.file_exists(path):
+		return
+	if _studio_start != null and is_instance_valid(_studio_start):
+		_studio_start.call("close", "chosen")
+	await _open_saved(path)
+	if not _store.is_own_file(path):
+		return
+	if _studio_start != null and is_instance_valid(_studio_start) and _studio_start.visible:
+		_studio_start.call("close", "chosen")
+	if not _shell.first_build.resume_village():
+		_shell.first_build.put_in_village_later()
+
+
 ## StudioStart, made the first time: over the model, under the sign-in screen.
 func _studio_start_now() -> Control:
 	if _studio_start != null:
@@ -20004,32 +20115,7 @@ func _studio_start_now() -> Control:
 	_studio_start.set("account", _account)
 	_studio_start.set("pictures", _model_library)
 	_studio_start.set("library", _library)
-	_studio_start.set("open_saved", func(path: String) -> void:
-		# Open in a tab already, or being opened there (the newest, which
-		# the app brings under this screen: _open_theirs): that tab.
-		if _show_open(path):
-			return
-		# Listed by the account and not here yet (StudioStart.set_listed):
-		# opened once the account's look has brought it.
-		if not FileAccess.file_exists(path) and _cloud != null:
-			_bar.say("Bringing “%s” from your account…" % path.get_file().get_basename())
-			await _cloud.looked
-			if not FileAccess.file_exists(path):
-				_bar.say("“%s” could not be brought from your account: try again in a moment"
-					% path.get_file().get_basename())
-				return
-		# Over work not saved, asked first as File › Open asks; in place of
-		# the model the app brought as it came, once its open has landed.
-		await _bar.until_landed()
-		if _show_open(path):
-			return
-		if not await _bar.ask_to_replace("“%s”" % path.get_file().get_basename(), null,
-				not _brought_untouched()):
-			return
-		var placed: int = await _bar.open_with_progress(path)
-		if placed >= 0:
-			_bar.opened.emit(placed)
-			_bar.offer_moved(true, path))
+	_studio_start.set("open_saved", _open_saved)
 	_studio_start.set("copy", _start_copy)
 	_studio_start.set("came_wanted", _open_came)
 	_studio_start.set("came_listed", _ask_pins_ahead)
