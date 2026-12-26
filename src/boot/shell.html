@@ -281,8 +281,8 @@ html, body {
    faded out (its box kept): a number standing still for seconds is what reads
    as hanging. The breathing words and the mark say the start goes on; the
    count comes back, moving, at the app's first step (loadcount). */
-.count { transition: opacity 240ms ease; }
-.count.resting { opacity: 0; }
+.count, .eta { transition: opacity 240ms ease; }
+.count.resting, .eta.resting { opacity: 0; }
 @keyframes working { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
 .eta { font-size: 13px; color: var(--ink-soft); }
 /* Reload, when the studio is not opened again on its own after the browser
@@ -1964,7 +1964,13 @@ const bootWall = (function () {
 		whole();
 		wall.classList.add("held");
 	}
+	// The app up: every part counted at once, with "Ready", the mark's last
+	// steps laid from the page's next frame (lay(1, true)).
+	function allCounted() {
+		if (shown < MARK.parts) label.textContent = String(shown = MARK.parts);
+	}
 	return { count: MARK.parts, lay: lay, holding: holding, still: stop, hold: hold, steps: STEPS, video: video,
+		allCounted: allCounted,
 		shown: function () { return shown; }, frame: function () { return Math.round(frameNow()); } };
 })();
 
@@ -2432,6 +2438,7 @@ brickworksEngine.ready.then(function (chosen) {
 	const note = document.getElementById("note");
 	const boot = document.getElementById("boot");
 	const countLine = document.querySelector("#boot .count");
+	const etaLine = document.getElementById("eta");
 	const render = bootWall.lay;
 
 	// The engine reports the wasm and pack download, and the mark is built
@@ -2515,18 +2522,27 @@ brickworksEngine.ready.then(function (chosen) {
 	// for long; the breathing words say the start goes on meanwhile, and the
 	// next step brings the count back, moved (loadcount2). fadesAt, when it is
 	// half gone on the page's clock, is for a check to read.
+	// A phone's first visit's time to go (eta, below) rests and fades with
+	// the count: it is written each second, which a held step cannot do
+	// either, and "about 40 s to go" stood through a 34 s compile.
 	const COUNT_FADE_MS = 1500;
 	let stepsBegun = false;
 	let countSaid = -1;
-	let countFade = null;
+	let countFade = [];
 	function showCount() {
 		const n = bootWall.shown();
 		if (!stepsBegun || n === countSaid) return;
 		countSaid = n;
-		if (countFade) countFade.cancel();
-		countFade = countLine.animate ? countLine.animate([{ opacity: 1 }, { opacity: 1, offset: 0.7 }, { opacity: 0 }],
-			{ duration: COUNT_FADE_MS, fill: "forwards" }) : null;
-		counted.fadesAt = countFade ? Math.round(performance.now() + COUNT_FADE_MS * 0.85) : 0;
+		for (const fade of countFade) fade.cancel();
+		countFade = countLine.animate ? [countLine, etaLine].map(function (line) {
+			return line.animate([{ opacity: 1 }, { opacity: 1, offset: 0.7 }, { opacity: 0 }],
+				{ duration: COUNT_FADE_MS, fill: "forwards" });
+		}) : [];
+		counted.fadesAt = countFade.length ? Math.round(performance.now() + COUNT_FADE_MS * 0.85) : 0;
+	}
+	function rest() {
+		countLine.classList.add("resting");
+		etaLine.classList.add("resting");
 	}
 
 	// From the next frame: the first runs once this whole script has (its
@@ -2552,6 +2568,7 @@ brickworksEngine.ready.then(function (chosen) {
 		// step shown and faded out by itself if the next is far (showCount).
 		stepsBegun = true;
 		countLine.classList.remove("resting");
+		etaLine.classList.remove("resting");
 		// Ready with the catalogue's pack still coming (a first visit): its
 		// bytes waited for before it is read.
 		const fetching = stage === "ready" && packs.data && packs.data.asked && !packs.data.came;
@@ -2582,7 +2599,7 @@ brickworksEngine.ready.then(function (chosen) {
 	function beforeHold() {
 		say("Starting the studio…");
 		note.classList.add("working");
-		countLine.classList.add("resting");
+		rest();
 		return bootWall.holding().then(function () {
 			render(startShare());
 			return new Promise(function (resolve) {
@@ -5016,7 +5033,7 @@ brickworksEngine.ready.then(function (chosen) {
 					// said now, breathing.
 					say("Starting the studio…");
 					note.classList.add("working");
-					countLine.classList.add("resting");
+					rest();
 				}
 			},
 		});
@@ -5045,8 +5062,10 @@ brickworksEngine.ready.then(function (chosen) {
 				render(1, true);
 				setTimeout(bootWall.still, 1200);
 			});
-			// Every part, in sight, with Ready.
-			if (countFade) countFade.cancel();
+			// Every part, in sight, with Ready, in the same frame (laid from
+			// the next frame alone, the film showed "183 of 189 parts, Ready").
+			bootWall.allCounted();
+			for (const fade of countFade) fade.cancel();
 			countLine.classList.remove("resting");
 			note.classList.remove("working");
 			say("Ready");

@@ -6303,7 +6303,9 @@ plan with Claude as the client.
   than a second away (`showCount`: a 1.5 s animation the compositor runs
   while a step holds the page's thread, opacity 1 to 70%, then 0;
   `brickworksCount.fadesAt` when it is half gone); the next step brings it
-  back, moved, and "Ready" with every part at the app up (the steps left laid
+  back, moved (a phone's first visit's time to go, `#eta`, rests and fades
+  with it: written each second, it stood at "about 40 s" through a 34 s
+  compile), and "Ready" with every part at once at the app up (`bootWall.allCounted`; the steps left laid
   from the page's next frame: the app's "shown" comes from inside the task
   that draws the studio). While the engine's files come the note says their
   per cent, "Fetching parts… N.N%" (`bootPercent`, to a tenth in the page's
