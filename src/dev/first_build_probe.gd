@@ -41,6 +41,14 @@
 ##       holds each as a row with its n and ms, every one kept by the server.
 ##       --skip-at=5: the house walked to the card's "Part 5 of 8", then Skip
 ##       and End guide: begun, steps 1 to 4, then skipped with n 5.
+##   (n) the guide's own hand (guidefix, docs/APP_UX16.md F1): just after each
+##       part goes down, the pointer where it pressed, no red refused part in
+##       hand over it (a picture each); Rotate pressed once in the whole
+##       house, each later part coming into the hand turned to its glow; the
+##       colour asked once, later parts coming in their colour; the card's box
+##       clear of the house's at every step; eight marks under "Part N of 8",
+##       as many filled as parts stand; Undo's step named "Part 4 of 8", the
+##       part it takes back.
 ##
 ##   PROBE_SIZE=1280x800 tools/probe.sh first_build_probe -- --pictures=DIR
 ##   PROBE_SIZE=390x844 tools/probe.sh first_build_probe -- --pictures=DIR      a phone
@@ -427,6 +435,16 @@ func _the_house(guide: FirstBuild, shell: Shell) -> void:
 	var refused_once: bool = false
 	var turns_seen: int = 0
 	var turns_wrong: PackedStringArray = []
+	# (n) the guide's own hand.
+	var builder: Builder = _main.get("_builder")
+	var red_after: PackedStringArray = []
+	var hand_after: PackedStringArray = []
+	var puts: int = 0
+	var colours_asked: Dictionary = {}
+	var on_house: PackedStringArray = []
+	var squeezed_on: PackedStringArray = []
+	var marks_wrong: PackedStringArray = []
+	var undo_said: String = ""
 	while presses < MOST_PRESSES:
 		await _a_while(16)
 		var said: Dictionary = guide.said()
@@ -478,6 +496,23 @@ func _the_house(guide: FirstBuild, shell: Shell) -> void:
 			if apart < need:
 				skip_near.append("%s skip %s glow %s (%d apart)" % [lesson, skip, glow, roundi(apart)])
 		var key: String = "%s_%d" % [lesson, guide.step_index()]
+		if lesson == "colour":
+			colours_asked[guide.step_index()] = true
+		if lesson == "undo" and undo_said.is_empty():
+			undo_said = str(said.get("step"))
+		# The card's box clear of the house's, all eight parts' (n). Where no
+		# side holds it whole (a phone's sheet risen over the model), it may
+		# cover some: said, not failed.
+		var house: Rect2 = _house_box(guide, camera)
+		if card.has_area() and house.has_area() and card.intersects(house) and lesson not in ["end"]:
+			if squeezed:
+				squeezed_on.append(key)
+			else:
+				on_house.append("%s card %s house %s" % [key, card, house])
+		if lesson not in ["save", "end"] and (int(said.get("marks", -1)) != guide.standing()
+				or int(said.get("of", 0)) != FirstBuild.HOUSE.size()):
+			marks_wrong.append("%s %s of %s filled, %d standing" % [key, said.get("marks", "none"), said.get("of", "none"),
+				guide.standing()])
 		if not seen.has(key):
 			seen[key] = true
 			await _settle()
@@ -491,7 +526,22 @@ func _the_house(guide: FirstBuild, shell: Shell) -> void:
 		if lesson in ["put", "again", "across", "same", "roof", "round", "back", "refused"]:
 			var box: AABB = guide.target(guide.step_index()).get("box", AABB())
 			var at: Vector2 = camera.unproject_position(box.get_center() + Vector3(0, box.size.y * 0.3, 0))
+			var standing_was: int = guide.standing()
 			await _click_at(at)
+			# Just after it goes down, the pointer still where it pressed: no
+			# red part in hand drawn over it (n).
+			await _a_while(6)
+			if guide.standing() > standing_was:
+				puts += 1
+				await _settle()
+				await _picture("%s_put_%d.png" % [_tag, puts])
+				if builder.has_preview() and not builder.can_place():
+					red_after.append("part %d at %s" % [standing_was + 1, builder.ghost_transform().origin])
+				# Nor any hand but one drawn on the next glow.
+				var next: Dictionary = guide.target(guide.step_index())
+				if builder.has_preview() and (next.is_empty() or builder.ghost_transform().origin.distance_to(
+						(next["at"] as Transform3D).origin) > 0.5):
+					hand_after.append("part %d at %s" % [standing_was + 1, builder.ghost_transform().origin])
 		elif lesson == "save":
 			# Its Save is on the card, the card's primary (uxaudit10 #1): no ring
 			# far away, the press on the card itself.
@@ -532,10 +582,24 @@ func _the_house(guide: FirstBuild, shell: Shell) -> void:
 	_check(skip_near.is_empty() and nearest_skip < INF,
 		"...Skip at least %d points from the glow at every step (nearest %.0f; %s)" % [
 		roundi(FirstBuild.Callout.MIN_AWAY), nearest_skip, ", ".join(skip_near) if not skip_near.is_empty() else "none nearer"])
-	_check(turns_seen >= 2 and turns_wrong.is_empty(),
+	_check(turns_seen >= 1 and turns_wrong.is_empty(),
 		("(l) each of %d presses of the turn: the part in hand drawn on its glow in sight, the pointer on the "
 		+ "button, and a press short of the glow says how many more (%s)")
 		% [turns_seen, " | ".join(turns_wrong) if not turns_wrong.is_empty() else "all"])
+	_check(puts >= FirstBuild.HOUSE.size() and red_after.is_empty(),
+		"(n) just after each of %d parts went down, the pointer where it pressed: no red part in hand over it (%s)"
+		% [puts, ", ".join(red_after) if not red_after.is_empty() else "none red"])
+	_check(hand_after.is_empty(), "...and no hand drawn there at all but on the next glow (%s)"
+		% (", ".join(hand_after) if not hand_after.is_empty() else "hidden or on its glow"))
+	_check(turns_seen == 1, "...Rotate pressed once in the whole house (%d), each later part in hand turned to its glow" % turns_seen)
+	_check(colours_asked.size() == 1, "...the colour asked once, at part %s; later parts come in their colour (asked at %d steps)"
+		% [", ".join(colours_asked.keys().map(func(n: int) -> String: return str(n + 1))), colours_asked.size()])
+	_check(on_house.is_empty(), "...the card's box clear of the house's at every step (%s; over it with a sheet up: %s)"
+		% [" | ".join(on_house) if not on_house.is_empty() else "clear",
+		", ".join(squeezed_on) if not squeezed_on.is_empty() else "none"])
+	_check(marks_wrong.is_empty(), "...eight marks under the step, as many filled as parts stand (%s)"
+		% (" | ".join(marks_wrong) if not marks_wrong.is_empty() else "each step"))
+	_check(undo_said == "Part 4 of 8", "...Undo's step names the part it takes back (\"%s\")" % undo_said)
 	_check(refused_once, "(h) a place off the glow was tried")
 	_check(unnamed.is_empty(), "...every step's control ringed where it lives (%s)" % (
 		", ".join(unnamed) if not unnamed.is_empty() else "all"))
@@ -561,6 +625,25 @@ func _the_house(guide: FirstBuild, shell: Shell) -> void:
 		await _village_the_house(guide, seen.size() + 4)
 		return
 	await _share_the_house(guide, store, seen.size() + 4)
+
+
+## The house's box on the screen, its eight parts' (the glows and the parts
+## put down): what the card keeps off (n).
+func _house_box(guide: FirstBuild, camera: Camera3D) -> Rect2:
+	var out := Rect2()
+	var any: bool = false
+	for n: int in FirstBuild.HOUSE.size():
+		var box: AABB = guide.target(n).get("box", AABB())
+		if box.size == Vector3.ZERO:
+			continue
+		for corner: int in 8:
+			var point: Vector3 = box.get_endpoint(corner)
+			if camera.is_position_behind(point):
+				continue
+			var at: Vector2 = camera.unproject_position(point)
+			out = Rect2(at, Vector2.ZERO) if not any else out.expand(at)
+			any = true
+	return out
 
 
 ## (m) --skip-at: the card at that part, Skip pressed and End guide: what it
@@ -607,6 +690,8 @@ func _told_as(told: Array, wanted: Array, what: String) -> void:
 	var code: int = OS.execute("node", PackedStringArray([script, "@" + told_file]), out, true)
 	var lines: PackedStringArray = (str(out[0]) if not out.is_empty() else "").strip_edges().split("\n")
 	var got: Variant = JSON.parse_string(lines[-1]) if code == 0 and not lines.is_empty() else null
+	if code != 0:
+		print("     node said (exit %d): %s" % [code, (str(out[0]) if not out.is_empty() else "").right(1500)])
 	var rows: Array = (got as Dictionary).get("rows", []) if got is Dictionary else []
 	var kept: Array = (got as Dictionary).get("kept", []) if got is Dictionary else []
 	var beacon: Array = rows.map(func(row: Array) -> Array: return [row[2], int(row[3]), int(row[4]) if row[4] != null else -1])
@@ -1070,6 +1155,9 @@ func _refused_off_the_glow(guide: FirstBuild, camera: Camera3D) -> void:
 	var top: float = box.position.y + 4.0
 	var away: float = 4.5 * 20.0
 	var at: Vector2 = Vector2(-1, -1)
+	# Not on the card either, which stands beside the house: a press there is
+	# the card's, and puts nothing down.
+	var card: Rect2 = (guide.said().get("card", Rect2()) as Rect2).grow(12.0)
 	for spot: Vector3 in [Vector3(box.end.x + away, top, box.get_center().z),
 			Vector3(box.position.x - away, top, box.get_center().z),
 			Vector3(box.get_center().x, top, box.end.z + away),
@@ -1078,7 +1166,7 @@ func _refused_off_the_glow(guide: FirstBuild, camera: Camera3D) -> void:
 		# Not where the glow draws the hand onto it (FirstBuild.PULL).
 		var part: String = str(guide.target(guide.step_index()).get("part"))
 		if not camera.is_position_behind(spot) and room.has_point(on_screen) \
-				and not guide.catches(on_screen, part):
+				and not guide.catches(on_screen, part) and not card.has_point(on_screen):
 			at = on_screen
 			break
 	_check(at.x >= 0.0, "(h) a spot on the plate 4.5 studs off the glow is in sight (%s)" % at)

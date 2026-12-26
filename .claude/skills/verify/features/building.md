@@ -2530,6 +2530,29 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   the card names in 40 presses or fewer, the ring never over the model's room, the card in it beside the
   glow at every step, no status-line hint under it, a place 4.5 studs off the glow refused (h), saved,
   kept as done, and Skip then Help.
+  **Its own hand** (guidefix, docs/APP_UX16.md F1, 12-25: 8 of 25 who began finished): the part just put
+  down shows no hand at all until the step has moved on from it, and then none over it while the pointer or
+  finger stays on it (`FirstBuild._may_put` keeps its box as `_resting`; `FirstBuild._magnet` answers false,
+  and `Builder.magnet` returning false hides the hand; Undo taking it back lets go of it in `_step`), so the
+  next part in hand no longer stands there red and striped after every part. By finger on the web the aim
+  after a tap was read at the page's pointer, not the tap's, which once drew a slope red on the slope just
+  put down and once on the plate behind the house (guide_walk at 390). The turn and
+  the colour are each taught once (`_turn_taught`, `_colour_taught`: the step their lesson was first on the
+  card); from the next step each part comes into the hand turned to its glow and in its colour, once a
+  step (`FirstBuild._ready_hand`; Simple through `SimpleLayer.hand_colour`), so Rotate is pressed once in
+  the house (part 3) and the roof's red is never asked. Undo's lesson says "Part 4 of 8", the part it
+  takes back (`FirstBuild._step_said`). Eight marks under the step (`FirstBuild.Marks`, a segmented line
+  as thick as `BwProgress.THICK`, accent for a part in, `line_strong` for one to come), as many filled as
+  parts stand. The card stands beside the whole house's box (`Callout.place`'s third argument, its tail
+  still on the glow), and the house is framed in the room the card leaves (`FirstBuild._card_room`: a
+  strip down the right where the room is wide, across the top on an upright phone, added to
+  `CadCamera.over` for that framing alone). The page is told `guide.house`, `guide.marks`,
+  `guide.standing` and `guide.hand_red`. `first build probe` (n) checks, just after each part goes down
+  with the pointer where it pressed, no red hand (a picture `*_put_N.png` each), one press of Rotate, one
+  colour lesson, the card's box clear of the house's at every step, the marks, and Undo's "Part 4 of 8".
+  The guide in Simple on a phone (`--simple` at 390) stops at the turn: Simple's phone Rotate is not
+  ringed by `FirstBuild._target` (not a run the probe was given before; a follow-up with the Welcome
+  choosing Simple on phones).
   **Counted** (guidecount, docs/APP_UX16.md unit 2): `FirstBuild._tell` pushes `{name, n, ms}` to
   `window.brickworksActs`, and web/tally.js counts each as a row of its own (GUIDE_ACTS, not once a
   visit): `studio.guide_begun` (n: 1 the Welcome, 2 `/app?tour`, 3 Help › Take the tour; Bring it back is

@@ -5144,6 +5144,18 @@ func chosen_colour() -> int:
 	return _colour
 
 
+## The colour in hand set from outside the tray, painting nothing: Build your
+## first model's later parts come in their colour once it has taught the
+## colour (FirstBuild._ready_hand), the row lit at it as a tap there lights it.
+func hand_colour(code: int) -> void:
+	_colour = code
+	var builder: Builder = DocumentManager.active_doc(app).builder
+	if builder != null:
+		builder.held_color = code
+	_paint_swatches()
+	_dress_tiles()
+
+
 func chosen_brick() -> String:
 	return _chosen
 
