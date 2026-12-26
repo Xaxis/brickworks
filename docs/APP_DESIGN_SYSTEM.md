@@ -384,7 +384,12 @@ the content"). The tokens are `BwTokens.SCROLL_*`:
   scrolls keeps the face's own margin on the right as on the left (a
   dialog's 20: the bar at 4, a gutter of 10). A face that does not scroll
   looks as it did. A list with something beside it keeps its bar inside its
-  own room, the gutter between.
+  own room, the gutter between. At a rounded face's edge with less margin
+  than the inset, the bar is drawn the inset in, off the corner; a square
+  side panel (the frame's columns) keeps its bar at its edge, as a window's
+  own. What sits in such a column gives its own right room to the bar's
+  strip: the ToolPanel role and `PanelPadScrolled` have none on the right,
+  so a column is as wide as it was before the bar's room was kept.
 - **Laying out to a scroller's room** asks `BwScroll.room_inside(scroll)`
   (its width less the bar and gutter), `BwScroll.beside(scroll)` (what the
   bar and gutter take from it) or `BwScroll.taken(scroll)` (what they take

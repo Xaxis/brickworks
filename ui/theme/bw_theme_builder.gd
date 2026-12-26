@@ -529,6 +529,11 @@ func _frame() -> void:
 	var tool: StyleBoxFlat = _box("ToolPanel", none, 0, 14, 12)
 	tool.border_color = _c("line")
 	tool.border_width_bottom = 1
+	# Always in the tools' column, a BwScroll whose bar's kept room and
+	# gutter (14 at a desk) stand at its right: that is its right room, or
+	# the column grew 14 and the tools lent to the right column ran past the
+	# window at 1280 (scrollgutter_probe).
+	tool.content_margin_right = 0
 	theme.set_stylebox("panel", "ToolPanel", tool)
 	# The frame's containers' room, the layout's.
 	# Each on the 4-unit grid (lookrules): the tools touch, their fills

@@ -40,6 +40,8 @@ var _bw_holder: Container = null
 ## Its holder when that is no container (a page pinned in a plain Control
 ## by its anchors): it reaches out by its right offset, from this one.
 var _bw_pinned_in: Control = null
+## The face found by the last look round has a rounded right corner.
+var _bw_face_rounded: bool = false
 var _bw_right_offset: float = 0.0
 
 
@@ -164,10 +166,11 @@ func _bw_settle(room: float) -> float:
 		# What it scrolls keeps the face's margin: the bar and the gutter
 		# fill the margin it lent, the gutter never less than the design's.
 		gutter = maxf(gutter, out - bar)
-	elif room >= 0.0 and scrolls:
-		# At a face's edge with less margin than the inset (a side panel's,
-		# a card's with none): the bar drawn the inset in from the edge, off
-		# its line and its rounded corner.
+	elif room >= 0.0 and scrolls and _bw_face_rounded:
+		# At a rounded face's edge with less margin than the inset (a card's
+		# with none): the bar drawn the inset in, off its rounded corner. A
+		# square side panel keeps its bar at its edge, as a window's own: its
+		# column is as wide as it was (the lent tools ran 14 past 1280).
 		pull = BwTokens.SCROLL_INSET - room
 	_bw_pull_in(pull)
 	# Said on it, whatever theme it is under (a panel's own theme may not
@@ -216,6 +219,7 @@ func _bw_margin_room(reached: float) -> float:
 			var room: float = (at.get_global_rect().end.x - right) / maxf(_bw_scale_of(self), 0.001)
 			# A face's own edge line is its, not the margin's.
 			var box := at.get_theme_stylebox(&"panel") as StyleBoxFlat
+			_bw_face_rounded = box != null and maxi(box.corner_radius_top_right, box.corner_radius_bottom_right) > 0
 			if box != null:
 				room -= float(box.border_width_right)
 			return maxf(room, 0.0)

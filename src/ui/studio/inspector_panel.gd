@@ -291,7 +291,9 @@ func _ready() -> void:
 	column.add_child(_together_page)
 	_together_pad = MarginContainer.new()
 	_together_pad.name = "Pad"
-	_together_pad.theme_type_variation = &"PanelPad"
+	# Build together's body is a BwScroll at the pad's right: its bar's kept
+	# room and gutter are the pad's right room (as the card's and the facts').
+	_together_pad.theme_type_variation = &"PanelPadScrolled"
 	_together_page.add_child(_together_pad)
 	# The tools' column's page, the same way: the column scrolls itself.
 	_tool_page = PanelContainer.new()

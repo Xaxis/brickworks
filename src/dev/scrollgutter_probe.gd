@@ -26,6 +26,7 @@
 ##   that is its face's body has its bar in the face's margin, at the
 ##   design's inset (BwTokens.SCROLL_INSET), not inside the content's column;
 ##   and its ends clear of the face's rounded corners;
+## - the face it is drawn on inside the window, its margin on the screen;
 ## - whether its content keeps its width as the bar comes and goes (the
 ##   bar's room kept, SCROLL_MODE_RESERVE, or its own room in the face's
 ##   margin): nothing moves sideways when a list grows past its room.
@@ -222,6 +223,10 @@ func _walk_openers(layer: String) -> void:
 ## Every dialog, sheet and popover put away, and Welcome back.
 func _put_away() -> void:
 	BwPopover.close_any()
+	# Each tool measured alone, as a person has one open: left open, the
+	# next tool's column held them all and stood wider than any one.
+	if _main.has_method(&"_close_tools"):
+		_main.call(&"_close_tools")
 	for dialog: BwDialog in BwDialog.open_now():
 		if is_instance_valid(dialog) and dialog.is_shown():
 			dialog.close(BwDialog.Result.DISMISSED)
@@ -232,6 +237,15 @@ func _put_away() -> void:
 	if more != null and (more as Control).visible:
 		(more as SimpleMore).close()
 	await _frames(12)
+
+
+func _find_up(from: Node, test: Callable) -> Node:
+	var at: Node = from
+	while at != null:
+		if test.call(at):
+			return at
+		at = at.get_parent()
+	return null
 
 
 func _find(from: Node, test: Callable) -> Node:
@@ -509,6 +523,22 @@ func _measure(scroll: ScrollContainer, opener: String) -> void:
 			"" if corner_ok else ", its end against a rounded corner"], inset_ok and corner_ok)
 		if not inset_ok:
 			_say_chain(scroll, face)
+		# The face it is drawn on inside the window: a face wider than the
+		# screen puts its margin, and the bar in it, off the screen (Send
+		# feedback laid out in the window's units ran a phone's sheet past
+		# both edges, its bar on the padding line of a face 492 wide).
+		# Drawn only: headless, the window's size is not the layout's. Asked of
+		# the floating surfaces (a dialog, a sheet, Welcome back's card), whose
+		# margin the bar lives in; a frame's column is as wide as its own rows
+		# make it (the right column's three tabs, 9 past 1280 before this too:
+		# not a bar's).
+		var seen: Rect2 = face.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, face.size)
+		var window: Rect2 = face.get_viewport().get_visible_rect()
+		var floating: bool = face.name == &"StudioStartCard" \
+			or _find_up(face, func(n: Node) -> bool: return n is BwDialog) != null
+		if DisplayServer.get_name() != "headless" and floating:
+				_check("%s: its face inside the window (%.0f to %.0f of %.0f across)" % [where, seen.position.x, seen.end.x,
+				window.size.x], seen.position.x >= window.position.x - 1.0 and seen.end.x <= window.end.x + 1.0)
 	_check("%s: content %s as the bar comes and goes%s" % [where, "keeps its width" if jump == 0.0
 		else "moves", "" if jump == 0.0 else " (%.0f units)" % jump], jump == 0.0)
 	if not _shots.is_empty():
