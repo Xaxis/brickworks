@@ -6290,11 +6290,20 @@ plan with Claude as the client.
   0.45, catalogue 0.55, ui look 0.62, ui bin 0.7, ui shell 0.75, ui dock or
   ui phone 0.8, ui dock filled 0.9, ui 0.95 (`window.brickworksCount`: the
   share and each mark told); the last step only once the app is up. Main
-  gives the page a frame after each of its marks (`Main._start_step`, web
-  only, 80 ms of work at least between two, the engine's first frame inside
-  its start not counted; the tree paused and nothing drawn from the first
-  such frame until the window is made, as in the data pack's wait), so the
-  count is drawn step by step. Before the engine's own
+  gives the page a frame after its marks up to "ui look" (`Main._start_step`,
+  web only, 80 ms of work at least between two, the engine's first frame
+  inside its start not counted; the tree paused and nothing drawn from the
+  first such frame until the window is made, as in the data pack's wait), so
+  the count is drawn step by step; the window itself is made in one task
+  after it, its marks (ui bin .. ui dock filled, ui phone) set but given no
+  frame (loadcount2, 2026-12-26: a frame there laid out, drew and smoothed
+  the half-made window again at each step, and laid out a right column whose
+  sections and bars did not yet agree). From the app's first mark the count
+  shows each step it reaches and fades out by itself when the next is more
+  than a second away (`showCount`: a 1.5 s animation the compositor runs
+  while a step holds the page's thread, opacity 1 to 70%, then 0;
+  `brickworksCount.fadesAt` when it is half gone); the next step brings it
+  back, moved, and "Ready" with every part at the app up. Before the engine's own
   start (its start and the scripts' compile, one task no page can speak in)
   the note says "Starting the studio…" and breathes (`.note.working`, an
   opacity the compositor animates; none with reduced motion), drawn a frame
@@ -6360,7 +6369,9 @@ plan with Claude as the client.
   changed for over `--still` ms (1500) before the studio was up while the
   start worked (bytes came, a mark, the thread held), unless the page said
   what it was doing as the held stretch began (`.working` with words) and
-  its thread was held for all of it but `--still`; a count that went back,
+  the count was in sight for no more than `--still` of it (a count in sight
+  as it began is taken as in sight until its `fadesAt`, the compositor's
+  fade, which no row inside a held step can see: the films show it); a count that went back,
   read 189 before the studio was up or never reached it; the mark whole
   before the studio was up, or no turn after it. The engine's console
   errors are said. pre261's page failed every visit (laptop warm: one 26.5 s
