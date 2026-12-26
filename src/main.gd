@@ -9427,9 +9427,14 @@ func _view_holding(path: String) -> DocView:
 		var store: ModelStore = view.doc.store
 		if store == null or not is_instance_valid(store):
 			continue
-		for held: String in [store.known_path(), _bar.opening_file(store) if _bar != null else ""]:
-			if not held.is_empty() and held.simplify_path() == wanted:
-				return view
+		# An open under way into it: the file coming, not the one it is
+		# replacing. File › Open of the house while Orthanc was being laid
+		# into the house's tab showed that tab and opened nothing, and
+		# Orthanc landed in it (empty_open's paced case).
+		var opening: String = _bar.opening_file(store) if _bar != null else ""
+		var held: String = opening if not opening.is_empty() else store.known_path()
+		if not held.is_empty() and held.simplify_path() == wanted:
+			return view
 	return null
 
 
