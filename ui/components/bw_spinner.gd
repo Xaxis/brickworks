@@ -77,7 +77,7 @@ func _init() -> void:
 
 
 func _ready() -> void:
-	set_process(not BwSkeleton._still())
+	set_process(not BwTheme.reduce_motion())
 
 
 func _process(delta: float) -> void:
