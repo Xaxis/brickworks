@@ -21,10 +21,12 @@
 ##   token waits for the renewal and is the renewed one; the new session is
 ##   kept;
 ## - kept, refused: let in at once, then signed out when Supabase refuses
-##   it, the screen up with the form and why, the kept session gone;
+##   it, the kept session gone; they build on, and an act that needs the
+##   account brings the screen up with the form and why;
 ## - signed out while it is renewed: the sign-out waits for the renewal and
 ##   revokes the renewed session, which is not kept;
-## - nothing kept: the sign-in screen, as a first visit meets it.
+## - nothing kept: no screen over the studio, as a first visit builds first
+##   (1b6e8074f, 12-09), and the form once an act asks.
 extends SceneTree
 
 var _failures: int = 0
@@ -95,11 +97,16 @@ func _run() -> void:
 	_release = true
 	await _until(func() -> bool: return account.state != Account.State.SIGNED_IN)
 	await _frames(5)
-	_ok(account.state == Account.State.SIGNED_OUT and gate.visible,
-		"Supabase refusing it signs them out, and the screen comes up")
-	_ok(gate.controls_by_name().has("signin_email"), "...with the form")
-	_ok(_text_on(gate).contains("Your sign-in has ended"), "...saying why")
+	# The studio is anybody's (1b6e8074f, 12-09): signed out, they build on,
+	# and the screen comes up only where an act asks for the account.
+	_ok(account.state == Account.State.SIGNED_OUT and not gate.visible,
+		"Supabase refusing it signs them out, and they build on, no screen over the model")
 	_ok(_read().is_empty(), "...and the session kept here is gone")
+	gate.ask()
+	await _frames(5)
+	_ok(gate.visible, "an act that needs the account then brings the screen up")
+	_ok(gate.controls_by_name().has("signin_email") and _form_shown(gate), "...with the form")
+	_ok(_text_on(gate).contains("Your sign-in has ended"), "...saying why")
 	await _stop(two)
 
 	print("\nsigned out while it is renewed")
@@ -118,7 +125,8 @@ func _run() -> void:
 	_release = true
 	await _until(func() -> bool: return out[0])
 	await _frames(5)
-	_ok(account.state == Account.State.SIGNED_OUT and gate.visible, "then signs out")
+	_ok(account.state == Account.State.SIGNED_OUT and not gate.visible,
+		"then signs out, and they build on, no screen over the model")
 	_ok(_revoked.has("access-%d" % _renewals),
 		"...revoking the renewed session: %s" % ", ".join(_revoked))
 	_ok(_read().is_empty(), "...which is not kept")
@@ -129,12 +137,15 @@ func _run() -> void:
 	var four: Array = await _start()
 	account = four[0]
 	gate = four[1]
-	_ok(gate.visible, "a first visit meets the sign-in screen")
+	_ok(not gate.visible, "a first visit builds first, no sign-in screen over the studio")
 	_release = true
 	await _until(func() -> bool: return account.state != Account.State.CHECKING)
 	await _frames(5)
-	_ok(account.state == Account.State.SIGNED_OUT and gate.visible
-		and gate.controls_by_name().has("signin_email"), "...with the form")
+	_ok(account.state == Account.State.SIGNED_OUT and not gate.visible, "...and once checked, signed out, still none")
+	gate.ask()
+	await _frames(5)
+	_ok(gate.visible and gate.controls_by_name().has("signin_email") and _form_shown(gate),
+		"an act that needs the account brings the screen up, with the form")
 	await _stop(four)
 	_finish()
 
@@ -262,6 +273,12 @@ func _until(test: Callable) -> void:
 	var until: int = Time.get_ticks_msec() + 20000
 	while not test.call() and Time.get_ticks_msec() < until:
 		await process_frame
+
+
+## The sign-in form's email field in sight on [param gate].
+func _form_shown(gate: SignInGate) -> bool:
+	var field: Variant = gate.controls_by_name().get("signin_email")
+	return field is Control and (field as Control).is_visible_in_tree()
 
 
 func _text_on(node: Node) -> String:
