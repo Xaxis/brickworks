@@ -4441,6 +4441,29 @@ static func carry_whose(from: Dictionary, to: Dictionary) -> void:
 		to.erase(BY)
 
 
+## Of [param ids] (part numbers now, as keys), those a step of the person's
+## in the history moved or painted: a part another laid that the person took
+## in hand since (Assistant._own_at_fault).
+func touched_by_person(ids: Dictionary) -> Dictionary:
+	var out: Dictionary = {}
+	for step: Dictionary in _history:
+		if whose(step).is_empty():
+			_moved_or_painted(step, ids, out)
+	return out
+
+
+func _moved_or_painted(step: Dictionary, ids: Dictionary, out: Dictionary) -> void:
+	if step.get("undo", "") == "group":
+		for inner: Variant in step.get("steps", []):
+			if inner is Dictionary:
+				_moved_or_painted(inner, ids, out)
+		return
+	if step.has("brick") and str(step.get("undo", "")) in ["move", "recolor"]:
+		var id: int = _live(int(step["brick"]))
+		if ids.has(id):
+			out[id] = true
+
+
 ## Take these bricks off and put these down, without asking whether they
 ## fit: a copy of an assembly built again from another. ``adds`` are
 ## {part, color, at, path}. Returns the history steps, for extend_last.

@@ -25028,6 +25028,10 @@ static func _fix_said(faults: String) -> String:
 ## else the earlier if that is. Only the design's own (as the check judges
 ## them, [method _exact_subject]) and never a locked part: a part of the
 ## person's that one of the design's collides with stays (savereview F3).
+## Nor one of the design's the person moved or painted since: theirs now, as
+## every act of theirs is (Builder.touched_by_person). The AI's gear the
+## person moved was taken off by the save and the file written without it
+## (savereview2 Q1, Q2, red since f2ba25d07 kept whose each step is).
 func _own_at_fault(model: Model, report: Dictionary) -> Array:
 	var off: Array = []
 	var pairs: Dictionary = report.get("colliding_with", {})
@@ -25036,12 +25040,18 @@ func _own_at_fault(model: Model, report: Dictionary) -> Array:
 		wanted.append([int(index)])
 	for later: Variant in report.get("colliding", []):
 		wanted.append([int(later), int(pairs.get(later, -1))])
+	var named: Dictionary = {}
+	for choices: Array in wanted:
+		for index: int in choices:
+			if index >= 0 and index < model.placements.size():
+				named[model.placements[index].id] = true
+	var theirs: Dictionary = builder.touched_by_person(named) if builder != null else {}
 	for choices: Array in wanted:
 		for index: int in choices:
 			if index < 0 or index >= model.placements.size():
 				continue
 			var placement: Placement = model.placements[index]
-			var own: bool = placement.moved or placement.mine
+			var own: bool = (placement.moved or placement.mine) and not theirs.has(placement.id)
 			if placement.id == 0 or not own or (builder != null and builder.locked.has(placement.id)):
 				continue
 			if not off.has(placement.id):
