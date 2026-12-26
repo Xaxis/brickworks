@@ -364,9 +364,10 @@ var _ring: Ring
 var _ghost: MeshInstance3D
 var _glows: Node3D
 var _glow: ShaderMaterial
-## The roof's swatches and the own part's chips, on the card's foot.
+## The roof's swatches, a row on the card's foot, and the own part's chips,
+## in its answers' row.
 var _roofs: HBoxContainer
-var _owns: HFlowContainer
+var _own_chips: Array[Button] = []
 ## The own parts' names on their chips, and their tips, in [constant OWN]'s
 ## order.
 const OWN_SAID: Array[String] = ["Door", "Window", "Chimney", "Flowers"]
@@ -1023,22 +1024,15 @@ func _ready() -> void:
 	_callout.foot.move_child(_roofs, 0)
 	# Add something of your own: its four parts, each a chip on the card, a
 	# press putting it in hand turned to its glow (yourhouse).
-	_owns = HFlowContainer.new()
-	_owns.name = "first_build_owns"
-	_owns.add_theme_constant_override(&"h_separation", BwTokens.SPACE["s2"])
-	_owns.add_theme_constant_override(&"v_separation", BwTokens.SPACE["s2"])
-	_owns.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_owns.visible = false
+	# In the answers' own row, at its spacing (one flow of the card's buttons).
 	for k: int in OWN.size():
 		var chip: Button = _button(OWN_SAID[k], OWN_TIPS[k])
 		chip.name = "first_build_own_%s" % str(OWN[k][0])
 		chip.theme_type_variation = &"Chip"
 		chip.toggle_mode = true
-		chip.visible = true
 		chip.pressed.connect(_own_chosen.bind(k))
-		_owns.add_child(chip)
-	_callout.foot.add_child(_owns)
-	_callout.foot.move_child(_owns, 1)
+		_callout.answers.add_child(chip)
+		_own_chips.append(chip)
 	shell.app.get_node("HUD").add_child(_callout)
 	_ring = Ring.new()
 	_ring.name = "FirstBuildRing"
@@ -1340,14 +1334,13 @@ func _answers(mode: String) -> void:
 		_roofs.visible = mode == "roof"
 		if mode == "roof":
 			_dress_roofs()
-	if _owns.visible != (mode == "own"):
-		_owns.visible = mode == "own"
-	if mode == "own":
-		var held: int = _offered_in_hand()
-		for k: int in _owns.get_child_count():
-			var chip: Button = _owns.get_child(k) as Button
-			if chip.button_pressed != (k == held):
-				chip.set_pressed_no_signal(k == held)
+	var held: int = _offered_in_hand() if mode == "own" else -1
+	for k: int in _own_chips.size():
+		var chip: Button = _own_chips[k]
+		if chip.visible != (mode == "own"):
+			chip.visible = mode == "own"
+		if chip.button_pressed != (k == held):
+			chip.set_pressed_no_signal(k == held)
 	for button: Button in [_end_guide, _go_on]:
 		if button.visible != (mode == "ask"):
 			button.visible = mode == "ask"
@@ -1362,8 +1355,9 @@ func _answers(mode: String) -> void:
 func _hush_tips() -> void:
 	var foot: Array[Control] = [_friend, _share, _village, _see_village, _keep, _week, _save, _back, _end_guide, _go_on,
 		_name_skip, _name_save]
-	for one: Node in _roofs.get_children() + _owns.get_children():
+	for one: Node in _roofs.get_children():
 		foot.append(one as Control)
+	foot.append_array(_own_chips)
 	for button: Control in foot:
 		if not button.has_meta(&"tip"):
 			button.set_meta(&"tip", button.tooltip_text)
@@ -1435,17 +1429,14 @@ func _save_it() -> void:
 
 
 ## The roof's swatches in the library's colours, at the card's size (a
-## fingertip's on touch, six across the card's width), the one on the roof
-## now ringed, each named by its colour.
+## fingertip's height on touch, the six sharing the card's width at the
+## row's own spacing), the one on the roof now ringed, each named by its
+## colour.
 func _dress_roofs() -> void:
 	var library: PartLibrary = shell.builder.library if shell != null and shell.builder != null else null
 	if library == null:
 		return
-	var touch: bool = _touch()
-	var gap: float = 2.0 if touch else float(BwTokens.SPACE["s2"])
-	if not is_equal_approx(float(_roofs.get_theme_constant(&"separation")), gap):
-		_roofs.add_theme_constant_override(&"separation", gap)
-	var side: float = 44.0 if touch else 30.0
+	var side: float = 44.0 if _touch() else 30.0
 	var dense: float = Icons.density(_callout) * maxf(_callout.scale.x, 1.0)
 	var now: int = _roof_now()
 	for swatch: Node in _roofs.get_children():
@@ -2087,10 +2078,11 @@ func controls_by_name() -> Dictionary:
 		var swatch: Control = _roofs.get_node_or_null(NodePath("first_build_roof_%d" % code)) as Control
 		if swatch != null and swatch.is_visible_in_tree():
 			out["first_build_roof_%d" % code] = swatch
-	for kind: String in ["door", "window", "chimney", "flowers"]:
-		var chip: Control = _owns.get_node_or_null(NodePath("first_build_own_" + kind)) as Control
-		if chip != null and chip.is_visible_in_tree():
-			out["first_build_own_" + kind] = chip
+	for pair: Array in [["first_build_own_door", 0], ["first_build_own_window", 1], ["first_build_own_chimney", 2],
+			["first_build_own_flowers", 3]]:
+		var chip: Button = _own_chips[int(pair[1])]
+		if chip.is_visible_in_tree():
+			out[str(pair[0])] = chip
 	return out
 
 
