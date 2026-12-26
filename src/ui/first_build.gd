@@ -254,7 +254,7 @@ var _steps_told: int = 0
 ## just done right (guidefix, docs/APP_UX16.md F1); by finger it stayed where
 ## the finger had been, with no pointer to move off it.
 var _resting: AABB = AABB()
-## The part the hand was last seen holding ([method _magnet]), and whether,
+## The part the hand was last seen holding ([method _hand_came]), and whether,
 ## by finger, it came into the hand since a finger was last on the model: it
 ## is then drawn nowhere until one is. Picked from the parts sheet, it was
 ## aimed where the finger had tapped the sheet's tile, and stood alone on the
@@ -1293,6 +1293,8 @@ var _pressed_at: Vector2 = Vector2.INF
 
 
 func _input(event: InputEvent) -> void:
+	if _finger_waits and _pressed_on_model(event):
+		_finger_waits = false
 	if not _lingering or not event is InputEventMouse:
 		return
 	var at: Vector2 = (event as InputEventMouse).position
@@ -2488,6 +2490,7 @@ func _process(_delta: float) -> void:
 			"time" if _back_seen >= BACK_MS else "tab")
 		set_process(false)
 		return
+	_hand_came()
 	if sharing:
 		_follow_share()
 	if _at < SAVE_AT:
@@ -2681,15 +2684,10 @@ func _magnet(origin: Vector3, direction: Vector3, part: String, basis: Basis) ->
 	# before the step moved, so the next aim at the tap drew the slope red on
 	# the slope just put down (guide_walk at 390 by touch).
 	# By finger, a part just come into the hand: no hand till a finger is on
-	# the model. The glow and the card say where it goes; the finger's tap
-	# on the glow draws it there and puts it down.
-	if part != _hand_seen:
-		_hand_seen = part
-		_finger_waits = _touch() and not _finger_down()
+	# the model ([method _hand_came]). The glow and the card say where it
+	# goes; the finger's tap on the glow draws it there and puts it down.
 	if _finger_waits:
-		if not _finger_down():
-			return false
-		_finger_waits = false
+		return false
 	var t: Array = _goal()
 	var just: bool = _resting.has_volume() and not t.is_empty() and t[3] == _resting
 	if _resting.has_volume():
@@ -2715,10 +2713,34 @@ func _magnet(origin: Vector3, direction: Vector3, part: String, basis: Basis) ->
 	return Transform3D(basis, (t[2] as Transform3D).origin)
 
 
-## Whether a finger is down now: on the model, where the studio aims the hand
-## at it (Main's touch, or the mouse a touch is read as).
-func _finger_down() -> bool:
-	return Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or int(shell.app.get("_touch_index")) != -1
+## By finger, a part come into the hand since the last frame (the parts
+## sheet, a chip on the card): drawn nowhere till a finger presses on the
+## model ([method _input]). Read each frame, before any next press: a tap
+## puts its part down as the finger lifts (Main), aimed there then.
+func _hand_came() -> void:
+	var held: String = _held()
+	if held == _hand_seen:
+		return
+	_hand_seen = held
+	# Simple draws no hand while no finger is down already (SimpleLayer), and
+	# its tray's drag comes onto the model from a panel.
+	_finger_waits = not held.is_empty() and _phone() != null and _simple() == null
+	if _finger_waits:
+		shell.builder.hide_preview()
+
+
+## Whether [param event] is a finger, or the press a touch is read as, coming
+## down on the model rather than on a panel or a sheet.
+func _pressed_on_model(event: InputEvent) -> bool:
+	var at: Vector2
+	if event is InputEventScreenTouch and (event as InputEventScreenTouch).pressed:
+		at = (event as InputEventScreenTouch).position
+	elif event is InputEventMouseButton and (event as InputEventMouseButton).pressed \
+			and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+		at = (event as InputEventMouseButton).position
+	else:
+		return false
+	return not bool(shell.app.call("_over_panel_at", at))
 
 
 ## Whether [param part] in [param colour] may go down at [param at]
