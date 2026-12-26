@@ -315,7 +315,9 @@ func _run() -> void:
 	for brick: BrickWorld.Brick in world.bricks():
 		if brick.part_id == "4032a":
 			plate = brick.id
-	var swap: String = "swap #%d (4032a plate 2 x 2 round with axlehole at 1,3,1) for a 2 x 2 " \
+	# The plate by its one name, as every part is said since 47334744e
+	# (PartWords.english: "Plate 2×2 Round", the size written together).
+	var swap: String = "swap #%d (4032a plate 2×2 round with axlehole at 1,3,1) for a 2 x 2 " \
 		% plate + "jumper plate (87580) in its place"
 	_ok(held_back.contains("its tube stands between that part's studs") and held_back.contains(swap),
 		"...with how to join it: %s" % held_back.get_slice("\n", 1))

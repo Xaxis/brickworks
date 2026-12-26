@@ -347,8 +347,10 @@ func _the_app_agrees() -> void:
 			plate = brick.id
 	var said: String = await _say(socket, "weakest_joints", {})
 	var first: String = said.get_slice("the weakest:\n", 1).get_slice("\n", 0)
+	# The plate by its one name, its size written together, as every part
+	# is said since 47334744e (PartWords.english: "Plate 2×8").
 	_check("weakest_joints says the forecastle's joint first: %s" % first.strip_edges(),
-		first.contains("#%d Plate 2 x 8 hangs from" % plate) and first.contains("on 4 studs")
+		first.contains("#%d Plate 2×8 hangs from" % plate) and first.contains("on 4 studs")
 			and first.contains("(0.8") and first.contains("amber"))
 	var verdict: String = await _verdict(main)
 	_check("the status bar's verdict: %s, as weakest_joints' first line: %s" % [verdict,
