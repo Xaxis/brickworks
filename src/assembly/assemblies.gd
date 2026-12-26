@@ -176,11 +176,31 @@ static func child_of(at: String, path: String) -> String:
 	return join(at, first) if not first.is_empty() else ""
 
 
-## How a person reads an assembly's name: "Wing", "Wing (copy 2)".
+## How a person reads an assembly's name, wherever it is said (the status
+## line, the inspector, menus, the history, a session's answers): for a file
+## someone else wrote the words the Model tab names it by ([member labelled],
+## the shell's: "Z Chassis.ldr in m cab.ldr", "a wheels.ldr, 2 of 2"), and
+## else by its number, "Wing", "Wing (copy 2)" ([method numbered]). The tab
+## no longer said "(copy 2)" while every other place did (APP_UX15 F6).
 static func label(path: String) -> String:
+	if labelled.is_valid() and not path.is_empty():
+		var words: String = str(labelled.call(path))
+		if not words.is_empty():
+			return words
+	return numbered(path)
+
+
+## A copy by its number: "Wing", "Wing (copy 2)". A model made here is named
+## so, and a name a session types in that form is still found.
+static func numbered(path: String) -> String:
 	var segment: String = leaf(path)
 	var copy: int = copy_of(segment)
 	return definition(segment) if copy == 1 else "%s (copy %d)" % [definition(segment), copy]
+
+
+## The shell's words for a copy of the model shown ([method label]): "" for
+## a model it has none for.
+static var labelled: Callable = Callable()
 
 
 ## The words for a copy where a person reads them (the status line, the path

@@ -252,6 +252,9 @@ func build(column: Control, stack: PanelStack, notices: Control, over_model: Con
 	# A copy's words as the Model tab says them, for whichever model is shown.
 	assemblies.said_as = func(path: String, alone: bool) -> String:
 		return FileModels.copy_said(path, alone, assemblies, store)
+	# And every other place a copy is named (Assemblies.label). A method, not a
+	# lambda: a lambda kept in a static aborted the engine at quit.
+	Assemblies.labelled = _copy_label
 	verbs.assemblies = assemblies
 	# An edit no copy of its sub-model could take, taken back: why, over
 	# whatever the edit's own command says of it.
@@ -5359,3 +5362,17 @@ func menu(title: String) -> MenuButton:
 ## so the id alone does not say it is there.
 func menu_id(name: String) -> int:
 	return _ids.find(name) if not _shown([name]).is_empty() else -1
+
+
+## [member Assemblies.labelled]: the Model tab's words for a copy of the model
+## shown, "" for anything else, so another document's paths keep their own.
+func _copy_label(path: String) -> String:
+	if store == null or assemblies == null or store.opened_source() == null \
+			or not assemblies.paths().has(path):
+		return ""
+	return FileModels.copy_said(path, false, assemblies, store)
+
+
+func _exit_tree() -> void:
+	if Assemblies.labelled.is_valid() and Assemblies.labelled.get_object() == self:
+		Assemblies.labelled = Callable()

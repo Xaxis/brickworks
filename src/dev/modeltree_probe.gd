@@ -238,6 +238,28 @@ func _order(order: String) -> void:
 			% " › ".join(words), words.size() == 3 and words[1] == "m cab.ldr" and words[2] == "Z Chassis.ldr")
 		assemblies.enter("")
 		await _frames(6)
+		# Two copies in one sub-model: which of them all, and the inspector's
+		# head says the same.
+		var wheel_row: TreeItem = _row_said(_tree.get_root(), "a wheels.ldr ×2")
+		if wheel_row != null:
+			wheel_row.collapsed = false
+		await _press("in Tow Truck.ldr, line 22")
+		await _frames(6)
+		said = _shell.status.message.text
+		_check("a copy beside another of its sub-model: \"a wheels.ldr, 2 of 2 selected\" (\"%s\")" % said,
+			said.begins_with("a wheels.ldr, 2 of 2 selected"))
+		# The inspector's head for that selection, as it draws one (folded at
+		# this size, it is drawn when opened).
+		var chosen_path: String = str(_tree.get_selected().get_metadata(0)) if _tree.get_selected() != null else ""
+		if _shell.inspector != null and not chosen_path.is_empty():
+			_shell.inspector.call("_show_assembly", chosen_path, 3)
+		var head: Label = _shell.inspector.get("_title") as Label if _shell.inspector != null else null
+		_check("...and the inspector's head says \"a wheels.ldr, 2 of 2\" (\"%s\")"
+			% (head.text if head != null else "no head"), head != null and head.text == "a wheels.ldr, 2 of 2")
+		_check("...and a session's name for it is the same (Assemblies.label: \"%s\")"
+			% Assemblies.label(str(_tree.get_selected().get_metadata(0)) if _tree.get_selected() != null else ""),
+			_tree.get_selected() != null and Assemblies.label(str(_tree.get_selected().get_metadata(0)))
+			== "a wheels.ldr, 2 of 2")
 		# The row's menu: its sub-model's file by name.
 		_outliner.open_row_menu(second_path, Vector2(80, 200))
 		await _frames(4)

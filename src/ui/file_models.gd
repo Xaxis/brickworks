@@ -119,27 +119,52 @@ static func has_submodels(source: SourceFile) -> bool:
 ## store's, ModelStore.opened_source) outside the Model tab: as the tab names
 ## it, the file's name for its sub-model ("Z Chassis.ldr"), and where the
 ## model places that sub-model more than once, the one this copy is in,
-## "Z Chassis.ldr in m cab.ldr", never "(copy 2)". With [param alone], its
-## name only (a step of the path over the model, which says where already).
-## "" for a model that is no such file: its words are Assemblies.label's.
+## "Z Chassis.ldr in m cab.ldr", or where that one holds more than one of
+## it, which of them all it is, "a wheels.ldr, 2 of 2": brief, never "(copy
+## 2)", and never one name for two copies, as a session finds a copy by it.
+## With [param alone], its name only (a step of the path over the model,
+## which says where already). "" for a model that is no such file: its words
+## are Assemblies.numbered's.
 static func copy_said(path: String, alone: bool, assemblies: Assemblies, store: ModelStore) -> String:
 	var source: SourceFile = store.opened_source() if store != null else null
-	if source == null or path.is_empty() or assemblies == null or not has_submodels(source):
+	if source == null or path.is_empty() or assemblies == null or not _has_submodels_kept(source):
 		return ""
 	var def: String = Assemblies.definition(Assemblies.leaf(path))
 	var name: String = _def_name(path, source, assemblies.world)
 	if alone:
 		return name
-	var copies: int = 0
+	var parent: String = Assemblies.parent_of(path)
+	var copies: Array[String] = []
+	var beside: int = 0
 	for other: String in assemblies.paths():
 		if Assemblies.definition(Assemblies.leaf(other)) == def:
-			copies += 1
-	if copies <= 1:
+			copies.append(other)
+			if Assemblies.parent_of(other) == parent:
+				beside += 1
+	if copies.size() <= 1:
 		return name
-	var parent: String = Assemblies.parent_of(path)
-	var where: String = file_name(source, source.main_key) if parent.is_empty() \
-		else _def_name(parent, source, assemblies.world)
-	return TranslationServer.translate("%s in %s") % [name, where]
+	if beside <= 1:
+		var where: String = file_name(source, source.main_key) if parent.is_empty() \
+			else _def_name(parent, source, assemblies.world)
+		return TranslationServer.translate("%s in %s") % [name, where]
+	copies.sort_custom(func(a: String, b: String) -> bool:
+		var copy_a: int = Assemblies.copy_of(Assemblies.leaf(a))
+		var copy_b: int = Assemblies.copy_of(Assemblies.leaf(b))
+		return copy_a < copy_b if copy_a != copy_b else a < b)
+	return TranslationServer.translate("%s, %d of %d") % [name, copies.find(path) + 1, copies.size()]
+
+
+## [method has_submodels], asked once a source: every copy a list names asks.
+static func _has_submodels_kept(source: SourceFile) -> bool:
+	var id: int = source.get_instance_id()
+	if not _kept_has.has(id):
+		if _kept_has.size() > 32:
+			_kept_has.clear()
+		_kept_has[id] = has_submodels(source)
+	return bool(_kept_has[id])
+
+
+static var _kept_has: Dictionary = {}
 
 
 ## The file's name for the sub-model the copy at [param path] is of: its

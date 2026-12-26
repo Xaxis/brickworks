@@ -1793,13 +1793,15 @@ func _named_parts(asked: String) -> Array:
 		if path.is_empty():
 			continue
 		if path.to_lower() == lower or Assemblies.label(path).to_lower() == lower \
+				or Assemblies.numbered(path).to_lower() == lower \
 				or path.to_lower().begins_with(lower + "/"):
 			out.append(brick.id)
 	if out.is_empty():
 		for brick: BrickWorld.Brick in world.bricks():
 			var path: String = Assemblies.path_of(brick)
 			for segment: String in Assemblies.segments(path):
-				if Assemblies.label(segment).to_lower() == lower:
+				if Assemblies.label(segment).to_lower() == lower \
+						or Assemblies.numbered(segment).to_lower() == lower:
 					out.append(brick.id)
 					break
 	return out

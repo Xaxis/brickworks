@@ -4067,6 +4067,11 @@ func _read_back_kept(plan: Plan, text: String, final: PackedStringArray,
 	var model: LdrModel = LdrModel.parse(text, "model")
 	if model == null:
 		return "it could not be read back"
+	# Read as it was opened: one of the file's sub-models as the model (LdrModel
+	# .reroot). Read with the file's first, every part of the others was "a
+	# part taken off", and the patch gave way to the whole write.
+	if main_key != LdrModel.MAIN_KEY and not main_key.is_empty():
+		model.reroot(main_key)
 	if library != null:
 		CustomParts.put_skins(library, model)
 	if model.steps_are_authored() != authored:
