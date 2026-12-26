@@ -375,6 +375,12 @@ summarize() {
     > "$S/$TAG.summary.tmp" && mv -f "$S/$TAG.summary.tmp" "$S/$TAG.summary"
   ln -sfn "$TAG.summary" "$S/nightly.latest"
 }
+# The Launch board's facts, the night's summary among them (checks.nightly):
+# its reds stand out on the owner's board and in the lead's launch_status.
+board_facts() {
+  [ "$MODE" = run ] || return 0
+  timeout 120 python3 "$W/tools/launch_facts.py" --quiet || say "the Launch board's facts were not written"
+}
 record_now() {
   # A dry run's go to its own folder's proofs (RELEASE_OUT is dry/ then),
   # which no release reads.
@@ -453,7 +459,7 @@ TAIL=$S/$TAG.tail; rm -f "$TAIL"
 PROBES=$!
 URL=https://dry.invalid
 if [ "$MODE" = run ]; then
-  deploy_preview "$TAG" "${SHA:0:9}" > "$S/${TAG}_deploy.out" 2>&1 || { say "the preview did not deploy ($(tail -1 "$S/${TAG}_deploy.out"))"; touch "$TAIL"; wait "$PROBES"; rm -f "$TAIL"; record_now "stopped: no preview"; exit 1; }
+  deploy_preview "$TAG" "${SHA:0:9}" > "$S/${TAG}_deploy.out" 2>&1 || { say "the preview did not deploy ($(tail -1 "$S/${TAG}_deploy.out"))"; touch "$TAIL"; wait "$PROBES"; rm -f "$TAIL"; record_now "stopped: no preview"; board_facts; exit 1; }
   URL=$(grep -oE 'https://[^ ]+' "$S/${TAG}_deploy.out" | tail -1)
 fi
 say "preview $URL: ${#PAIRED[@]} checks $AT_ONCE at a time, then ${#TIMED[@]} timing checks alone; ${#probes[@]} probes beside them"
@@ -490,4 +496,5 @@ wait "$PROBES"
 rm -f "$TAIL"
 kill "$RECORDER" 2>/dev/null; wait "$RECORDER" 2>/dev/null
 record_now "ended"
+board_facts
 cat "$S/$TAG.summary"

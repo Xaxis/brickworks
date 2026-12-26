@@ -4762,9 +4762,12 @@ plan with Claude as the client.
   facts (signing names in .env, never a value; the weekly build's status line; the newest build of
   each system; the cost guard's day; from docs/LAUNCH_DAY.md, launch.plan (Where, When, drafted)
   and launch.capacity (the Verdict line: first to break, at what number, open the lead's and
-  yours)); without --dry writes them by launch_fact_put. desktop.sh's nightly and `release.py
-  publish` run it at their end. `tests/test_launch.py` (the doc's summary at most 5 lines, every
-  post with the disclaimer word for word, a draft of its own parsed).
+  yours); checks.nightly, the night's summary: each kind's counts and the names that ran and
+  failed, apart from the not-runs, for the Operations item nightly_reds, the lead's while any is
+  red or the night reached under half); without --dry writes them by launch_fact_put.
+  desktop.sh's nightly, nightly.sh's run and `release.py publish` run it at their end.
+  `tests/test_launch.py` (the doc's summary at most 5 lines, every post with the disclaimer word
+  for word, a draft of its own parsed, 12-23's night: 17 reds named and none of its 538 not-runs).
 - `launch status` (`tools/launch_status.py`): the board in the terminal for the lead, the owner's
   new notes first (`--since=2h`, else since its last run), then what waits on the owner and the
   lead's; `--all`, `--json`. About 1.5 s.
