@@ -3917,8 +3917,9 @@ Proves it when: the tests pass, every demo `AUDIT PASS`, and `vocab.py compare` 
 of 1,500-2,500 parts (median 224 shapes) with the file's family counts beside theirs.
 
 The galleried town house (showcase11, 12-26): `tools/designlib/gallery.py` lays a French Quarter town house the way
-modulars build one: two tiers of cast-iron gallery (an unbroken railing of ornamented fences under one row of tiles
-in front of slender posts built as 10297's columns, arches of hung inverted curves), tall French doors with lattice
+modulars build one: two tiers of cast-iron gallery over the whole sidewalk (an unbroken railing of ornamented fences
+under one row of tiles, returning to the wall at both ends, in front of slender posts built as 10297's columns on the
+kerb line, no arches), tall French doors with lattice
 fanlights and louvred shutters on holder bricks, masonry and quoins with bonded corners, a 45-degree hip roof in
 rings with dormers and chimneys on an eave with a cornice, rooms behind the doors, hidden Technic structure in the
 attic. `gallery.py OUT.ldr` writes the house (`townhouse()`).

@@ -274,8 +274,10 @@ def slim_post(m: Model, x: int, y: float, z: int, plates: float, colour=BLACK, n
     out.append(put(m, base, '85861', colour, (0, -56 - 32 * (n - 1), 0), ID, note=note + ' neck'))
     yy = y + 6 + 4 * n
     while yy < y + plates - 0.01:
-        m.add('6141', colour, x, yy, z, note=note + ' capital')
-        yy += 1
+        # a round brick where three plates are left, else round plates
+        tall = y + plates - yy >= 3 - 0.01
+        m.add('3062b' if tall else '6141', colour, x, yy, z, note=note + ' capital')
+        yy += 3 if tall else 1
     return out
 
 
@@ -490,18 +492,24 @@ def paving(m: Model, cells: set, y: float, colour, rng: random.Random, note='pav
             run(m, TILE1, colour, seg[0], y, z, len(seg), 'x', rng, note=note)
 
 
-def eave_cornice(m: Model, x0: int, z0: int, W: int, D: int, y: float, colour=WHITE, note='cornice'):
-    """Under the roof plates' overhang along the sides and the back (a stud past the walls), a course of inverted
-    45-degree slopes on the walls' last course, their lips under the eave, double convex inverted corners at
-    the back: the eave's cornice, where a bare plate edge read as a lid."""
+def eave_cornice(m: Model, x0: int, z0: int, W: int, D: int, y: float, colour=WHITE, front=False, note='cornice'):
+    """Under the roof plates' overhang along the sides and the back (and the front if front; a stud past the
+    walls), a course of inverted 45-degree slopes on the walls' last course, their lips under the eave, double
+    convex inverted corners at the back (and the front): the eave's cornice, where a bare plate edge read as a
+    lid."""
     zf, xr = z0 + D - 1, x0 + W - 1
     for z in range(z0 + 1, zf):
         m.add('3665b', colour, x0 - 1, y, z, 3, note=note)
         m.add('3665b', colour, xr, y, z, 1, note=note)
     for x in range(x0 + 1, xr):
         m.add('3665b', colour, x, y, z0 - 1, 2, note=note)
+        if front:
+            m.add('3665b', colour, x, y, zf, 0, note=note)
     m.add('3676', colour, x0 - 1, y, z0 - 1, 2, note=note + ' corner')
     m.add('3676', colour, xr, y, z0 - 1, 1, note=note + ' corner')
+    if front:
+        m.add('3676', colour, x0 - 1, y, zf, 3, note=note + ' corner')
+        m.add('3676', colour, xr, y, zf, 0, note=note + ' corner')
 
 
 def parlour(m: Model, x0: int, z0: int, W: int, y: float, rng: random.Random, lit=BRIGHT_LIGHT_ORANGE,
@@ -637,7 +645,7 @@ def townhouse(m: Model, seed: int = 11) -> dict:
     x0, z0 = 1, 1
     W, D, G = 16, 8, 5
     zf, xr = z0 + D - 1, x0 + W - 1
-    y0, H1, H2 = 0, 24, 21
+    y0, H1, H2 = 0, 24, 24
     deck = y0 + H1
     u0 = deck + 2
     roof_y = u0 + H2
@@ -677,9 +685,10 @@ def townhouse(m: Model, seed: int = 11) -> dict:
     # to the wall on the end rows
     posts = [x0 + 1, x0 + 5, x0 + 10, x0 + 14]
     zp, zr = zf + G - 1, zf + G
-    # two neighbours meeting under the gallery, turned to each other; a third up on the gallery above them
-    walker = (x0 + 3, zf + 2)                     # facing +x: its two studs run along z
-    stroller = (x0 + 7, zf + 2)                   # facing -x
+    # two neighbours meeting under the gallery before the middle door, turned to each other, framed by two posts
+    # (one stood half behind a post in the hero: critic round 4); a third up on the gallery above them
+    walker = (x0 + 6, zf + 3)                     # facing +x, its two studs along z, out by the post: in view
+    stroller = (x0 + 9, zf + 2)                   # facing -x
     resident = (x0 + 7, zf + 3)                   # on the gallery, facing the street
     figure_cells = {walker, (walker[0], walker[1] + 1), stroller, (stroller[0], stroller[1] + 1)}
 
@@ -706,13 +715,19 @@ def townhouse(m: Model, seed: int = 11) -> dict:
     big_slab(m, x0, z0, W, D + G, deck, WHITE, rng, note='floor')
     bands2 = [1, 3, 3, 3, 3, 3, 1, 1]
     wall_ring(m, x0, z0, W, D, u0, bands2, ops, DARK_ORANGE, rng, quoin=WHITE, note='upper wall')
-    # the front's last three plates (the lintels over its doors); the sides and back end in the eave's cornice
+    # the front's three plates over its doors (the lintels), a brick course on the sides and back, then the eave's
+    # cornice all round, the front's too
     wall_ring(m, x0, z0, W, D, u0 + 18, [1, 1, 1], ops, DARK_ORANGE, rng, quoin=WHITE, lintel=WHITE,
               lintel_bands=(0, 1), walls=('front',), note='upper wall')
-    eave_cornice(m, x0, z0, W, D, u0 + 18)
-    # the roof's plates dark grey: the gallery roof's edge a thin dark line under the white cornice's corner
-    # (a white band from the gallery's front to the back fused the gallery roof to the eave: critic round 3)
-    big_slab(m, x0 - 1, z0 - 1, W + 2, D + G + 1, roof_y, DBG, rng, note='roof plates')
+    wall_ring(m, x0, z0, W, D, u0 + 18, [3], ops, DARK_ORANGE, rng, walls=('left', 'right', 'back'),
+              note='upper wall')
+    eave_cornice(m, x0, z0, W, D, u0 + 21, front=True)
+    big_slab(m, x0 - 1, z0 - 1, W + 2, D + 2, roof_y, WHITE, rng, note='roof plates')
+    # the gallery's roof a brick below the eave, on the posts at the door heads: white plates with dark tiles on
+    # them, a stud clear of the wall under the cornice's lip, so the white cornice runs the width above the gallery
+    # (level with the eave and as thick, the gallery roof joined the side eaves in one hat brim round the house
+    # and hid the front's cornice: critic rounds 3 and 4)
+    big_slab(m, x0 - 1, zf + 2, W + 2, G - 1, u0 + 18, WHITE, rng, note='gallery roof plates')
     fill_openings(m, ops, x0, z0, W, D, rng, holder=GREEN)
     parlour(m, x0, z0, W, y0, rng)
     bedroom(m, x0, z0, W, u0, rng)
@@ -722,9 +737,9 @@ def townhouse(m: Model, seed: int = 11) -> dict:
         for a in xs:
             m.add('2453b', WHITE, x0 + a, fy, zf - 1, note='curtain')
             m.add('3005', WHITE, x0 + a, fy + 15, zf - 1, note='curtain')
-    g = gallery(m, x0, W, zf, G, y0, H1, H2, rng, posts=posts, keep={resident, (resident[0] + 1, resident[1])})
+    g = gallery(m, x0, W, zf, G, y0, H1, 18, rng, posts=posts, keep={resident, (resident[0] + 1, resident[1])})
     # the gallery's roof: flat tiles laid close (a field of grille tiles read as a comb: critic round 1)
-    paving(m, {(x, z) for x in range(x0 - 1, xr + 2) for z in range(zf + 2, zr + 1)}, top, DBG, rng,
+    paving(m, {(x, z) for x in range(x0 - 1, xr + 2) for z in range(zf + 2, zr + 1)}, u0 + 20, DBG, rng,
            note='gallery roof')
 
     # the roof on the eave: two dormers over the outer doors, a chimney at each side, the rings closed round them
