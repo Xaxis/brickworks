@@ -306,6 +306,16 @@ func _unplaced(order: String) -> void:
 	await _settle()
 	spare = _row_said(_tree.get_root(), "spare parts.ldr (not placed)")
 	_check("pressed again, it folds", spare != null and spare.collapsed)
+	# Chosen already, a press still opens and folds it.
+	await _press("spare parts.ldr (not placed)")
+	await _settle()
+	spare = _row_said(_tree.get_root(), "spare parts.ldr (not placed)")
+	var opened: bool = spare != null and not spare.collapsed
+	await _press("spare parts.ldr (not placed)")
+	await _settle()
+	spare = _row_said(_tree.get_root(), "spare parts.ldr (not placed)")
+	_check("the row chosen already opens and folds at each press (open %s, then folded %s)"
+		% [opened, spare.collapsed if spare != null else "none"], opened and spare != null and spare.collapsed)
 	var text: String = await store.text_for_file(store.title, "Exporting", store.model_now())
 	_check("the file exports byte for byte as it was opened", text == order)
 

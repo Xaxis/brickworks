@@ -175,6 +175,9 @@ func _ready() -> void:
 	# A carry scrolls the tree at its edges by _edge_scroll, not Godot's.
 	_tree.add_theme_constant_override("scroll_speed", 0)
 	_tree.item_selected.connect(_on_selected)
+	# Every press on a row, the one chosen already too (item_selected is not
+	# said again for it): an unplaced section's opens or folds.
+	_tree.item_mouse_selected.connect(_on_mouse_selected)
 	_tree.item_activated.connect(_on_activated)
 	_tree.item_edited.connect(_on_edited)
 	_tree.button_clicked.connect(_on_button)
@@ -1446,12 +1449,10 @@ func _on_selected() -> void:
 	if path.begins_with(UNPLACED_PART):
 		return
 	if path.begins_with(UNPLACED):
-		# A press opens or folds its list of parts; the arrow keys passing
-		# over it say what it is (Right and Left open and fold it, as any row).
-		if _clicked_meta == path and Time.get_ticks_msec() - _clicked_at < 1500:
-			_clicked_meta = ""
-			row.collapsed = not row.collapsed
-		else:
+		# A press opens or folds its list (_on_mouse_selected); the arrow keys
+		# passing over it say what it is (Right and Left open and fold it, as
+		# on any row).
+		if _clicked_meta != path or Time.get_ticks_msec() - _clicked_at > 1500:
 			shell.bar.say(row.get_tooltip_text(0))
 		return
 	_choose.call_deferred(path)
@@ -1528,6 +1529,17 @@ static func common_level(paths: PackedStringArray) -> String:
 	return level
 
 
+## A press of the mouse or a finger on a row: an unplaced section's opens or
+## folds its list of parts, whether or not it was the row chosen. A press on
+## its fold arrow is the tree's own, and says nothing here.
+func _on_mouse_selected(_at: Vector2, button: int) -> void:
+	if button != MOUSE_BUTTON_LEFT:
+		return
+	var row: TreeItem = _tree.get_selected()
+	if row != null and str(row.get_metadata(0)).begins_with(UNPLACED):
+		row.collapsed = not row.collapsed
+
+
 func _select_suggestion(number: int) -> void:
 	var builder: Builder = shell.builder
 	for made: RefCounted in sections.sections.suggested:
@@ -1559,7 +1571,9 @@ func _on_activated() -> void:
 	if path.begins_with(UNPLACED_PART):
 		return
 	if path.begins_with(UNPLACED):
-		row.collapsed = not row.collapsed
+		# Enter: a double click's presses have opened and folded it already.
+		if _clicked_meta != path or Time.get_ticks_msec() - _clicked_at > 1500:
+			row.collapsed = not row.collapsed
 		return
 	# A file's sub-model placed more than once: edited inside its first copy,
 	# the others following (Assemblies.after_edit).
