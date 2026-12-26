@@ -2977,6 +2977,16 @@ func show_part(part_id: String) -> Control:
 				_grid.reveal(n)
 				one = _grid.cell_at(n)
 			return one
+	# A version folded inside its plain part's tile (a wheel with its tyre in
+	# the bare rim's, "+3"): its versions opened, as the tile's "+" opens them,
+	# and its own tile given. Its plain part's tile was the only one, and a
+	# press there put the bare rim in hand (nextbuild's car).
+	var wanted: PartLibrary.PartInfo = library.parts.get(part_id) if library != null else null
+	var plain: PartLibrary.PartInfo = wanted.folds_under() if wanted != null else null
+	if plain != null and plain != wanted and _folds.has(plain.id) and not _open.has(plain.id) \
+			and (_folds[plain.id] as Array).has(wanted):
+		toggle_versions(plain.id)
+		return show_part(part_id)
 	return null
 
 

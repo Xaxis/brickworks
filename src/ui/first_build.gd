@@ -166,8 +166,11 @@ const CAR: Array = [
 const CAR_TEACH: Array[String] = ["air", "under", "under_other", "wheel", "wheel", "wheel", "wheel", "seat",
 	"windscreen"]
 ## The car's parts found by Search, and the word the card says to type for
-## each.
-const SEARCHED: Dictionary = {"4079": "seat", "3823": "windscreen"}
+## each: the seat and the windscreen are in no tray, and Full's browser lists
+## a wheel with its tyre only when it is searched for (one of the 18,082
+## more), where Simple's Specials hold it ([constant IN_SIMPLE_TRAY]).
+const SEARCHED: Dictionary = {"4624c01": "wheel", "4079": "seat", "3823": "windscreen"}
+const IN_SIMPLE_TRAY: Array[String] = ["4624c01"]
 ## The car's step after its nine parts: Play on the card, before Save.
 const PLAY_AT := 9
 ## How far Play drives the car, in studs, and how long each way, seconds:
@@ -199,6 +202,10 @@ const AROUND := 2.0
 ## quarter left the house small, the lead 12-26), as far as the card stays
 ## clear of the house and its glows at 1280 x 800 and 1680 x 1050.
 const FILL := 0.35
+## The car's, by its length: a 2 x 8 plate runs into the view's depth, two
+## studs wide, and at the house's share its length was a sliver beside the
+## card (nextbuild's probe at 1280).
+const CAR_FILL := 0.6
 ## The points a step's card is taken to be tall, at least, as the house is
 ## framed under it on an upright phone ([method _card_room]): its head, marks
 ## and three lines of words.
@@ -1199,10 +1206,15 @@ func _ready() -> void:
 		_end_back(false, "model")
 		if is_running() and not _away and _shown_doc() == _doc:
 			stop("skipped"))
+	# Made after the studio's own answer to New (Main: the baseplate laid, the
+	# view framed on it), so the guide's plate is there and its framing is
+	# the last: begun in a tab beside the house, the car was planned and
+	# framed, then framed over as the whole baseplate, a speck in its middle
+	# (nextbuild's probe at 1280).
 	shell.bar.started_new.connect(func() -> void:
 		if _waiting_for_new:
 			_waiting_for_new = false
-			_room_made())
+			_room_made.call_deferred())
 	# The person's Save (the card's, or Ctrl+S as the card says): never the
 	# studio keeping the house by its name at a pause or as the window is left
 	# (KeepByName), which turned the card into the end card by itself, its
@@ -2737,7 +2749,7 @@ func _frame_house() -> void:
 		# 1280 (the lead, 12-26). One frame for the whole guide: every step's
 		# framing is this one.
 		var foot: float = maxf(box.size.x, box.size.z)
-		var side: float = foot / (FILL * CadCamera.CORNER_FIT)
+		var side: float = foot / ((CAR_FILL if build == BUILD_CAR else FILL) * CadCamera.CORNER_FIT)
 		var middle: Vector3 = box.get_center()
 		camera.frame_corners(AABB(Vector3(middle.x - side * 0.5, whole.position.y, middle.z - side * 0.5),
 			Vector3(side, whole.size.y, side)), CadCamera.CORNER_FIT)
@@ -3198,7 +3210,7 @@ func _lesson() -> String:
 		return "own"
 	if _held() != str(t[0]):
 		# The car's seat and windscreen are in no tray: found by name first.
-		return "search" if SEARCHED.has(str(t[0])) and not _searched(str(t[0])) else "pick"
+		return "search" if _search_step(str(t[0])) and not _searched(str(t[0])) else "pick"
 	if not own and _held_colour() != int(t[1]):
 		return "colour"
 	if (own or _at < _targets.size()) and _turned_wrong():
@@ -3211,6 +3223,12 @@ func _lesson() -> String:
 	if _undo == 2 and _at == UNDO_AFTER and build == BUILD_HOUSE:
 		return "back"
 	return _teach()[mini(_at, _teach().size() - 1)]
+
+
+## Whether [param part] is found by Search in the controls in use: the car's
+## searched parts ([constant SEARCHED]) less those Simple's tray holds.
+func _search_step(part: String) -> bool:
+	return build == BUILD_CAR and SEARCHED.has(part) and not (_simple() != null and part in IN_SIMPLE_TRAY)
 
 
 ## The search a person types a part's name in, where they would: Simple's
@@ -3756,7 +3774,7 @@ func _target(said: String, part: String, colour: int) -> Control:
 			return named.get("parts_search")
 		"pick":
 			# A part a search found: its tile in what the search listed.
-			if SEARCHED.has(part) and build == BUILD_CAR:
+			if _search_step(part):
 				var found: Control = _found_tile(part)
 				if found != null:
 					return found
