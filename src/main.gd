@@ -20218,19 +20218,44 @@ func _maybe_village_back() -> void:
 		return
 	var path: String = str(ShellPrefs.value("first_house"))
 	if path.is_empty() or int(ShellPrefs.value("first_house_village")) > 0 or not FileAccess.file_exists(path):
+		print("village back: no house to put in (%s, plot %d)" % [path, int(ShellPrefs.value("first_house_village"))])
 		return
-	# The start is the house: Welcome back, if up, goes, and comes up no later
-	# over its card (_maybe_start waits on the account's look when signed in).
+	await village_back(path)
+
+
+## The first house at [param path] opened and put in the village, its end card
+## up again ([method _maybe_village_back]; a check calls it as the page's
+## return would): the house's tab shown, or the file opened, and once its
+## parts have landed (a tab brought back at start lays them over frames after
+## it is shown), FirstBuild.resume_village; a house not as the guide left it,
+## put in by Welcome back's path. The start is the house: Welcome back, if up,
+## goes, and comes up no later over its card (_maybe_start waits on the
+## account's look when signed in).
+func village_back(path: String) -> void:
 	_start_decided = true
 	if _studio_start != null and is_instance_valid(_studio_start):
 		_studio_start.call("close", "chosen")
 	await _open_saved(path)
 	if not _store.is_own_file(path):
+		print("village back: the house did not open (%s)" % path)
 		return
+	var since: int = Time.get_ticks_msec()
+	while Time.get_ticks_msec() - since < LANDING_MS and (_bar.is_opening()
+			or _world.brick_count() <= _store.scenery.size()):
+		await get_tree().process_frame
+	await _bar.until_landed()
 	if _studio_start != null and is_instance_valid(_studio_start) and _studio_start.visible:
 		_studio_start.call("close", "chosen")
-	if not _shell.first_build.resume_village():
+	var resumed: bool = _shell.first_build.resume_village()
+	print("village back: %s (%d parts, %d scenery, %d ms)" % ["its card up again" if resumed
+		else "put in by Welcome back's path", _world.brick_count() - _store.scenery.size(), _store.scenery.size(),
+		Time.get_ticks_msec() - since])
+	if not resumed:
 		_shell.first_build.put_in_village_later()
+
+
+## How long the house's parts have to land after its tab is shown ([method village_back]).
+const LANDING_MS := 20000
 
 
 ## StudioStart, made the first time: over the model, under the sign-in screen.

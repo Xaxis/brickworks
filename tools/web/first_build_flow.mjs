@@ -538,6 +538,10 @@ async function backToTheVillage(v) {
     v.page.on("request", (request) => {
       if (/\/api\/share\?op=village_place\b/.test(request.url()) && request.method() === "POST") placedAt.push(Date.now());
     });
+    // What the studio says of the way back (Main.village_back), for the record.
+    v.page.on("console", (message) => {
+      if (/village back:/.test(message.text())) console.log(`  [studio] ${message.text().slice(0, 200)}`);
+    });
     check("village back: Put it in the village pressed on the end card", await v.press("first_build_village", 10));
     const door = await v.until(v.controls, (c) => c.signin_email, 60);
     if (!check("village back: signed out, the door asks for the account", Boolean(door))) return;

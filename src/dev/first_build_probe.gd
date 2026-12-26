@@ -1084,6 +1084,33 @@ func _village_the_house(guide: FirstBuild, shot: int) -> void:
 	await _a_while(4)
 	_check(Outside.opened.any(func(one: String) -> bool: return one.ends_with("/village?house=9")),
 		"...its See it opens the village's page at the house (%s)" % [Outside.opened])
+	# (i'''') villagedoor: back from a sign-in that took the page away (on the
+	# web, orangecheck: Account.leaving), another tab shown and the house not
+	# in: Main.village_back shows the house's tab, its end card comes up again
+	# saying it is putting the house in, and it is placed with no press
+	# (FirstBuild.resume_village).
+	var house_path: String = str(ShellPrefs.value("first_house"))
+	ShellPrefs.put("first_house_village", 0)
+	placing.placed.clear()
+	(_main.get("_bar") as ModelBar).ask_for_new()
+	await _a_while(30)
+	var away: bool = not (_main.get("_store") as ModelStore).is_own_file(house_path)
+	await _main.call("village_back", house_path)
+	await _a_while(2)
+	var resumed_state: String = guide.village_state
+	for _n: int in 900:
+		await process_frame
+		if guide.village_state in ["in", "failed"]:
+			break
+	await _a_while(10)
+	await _settle()
+	var back_words: String = str(guide.said().get("words", ""))
+	await _picture("%s_%02d_village_back.png" % [_tag, shot])
+	_check(away and guide.is_running() and resumed_state in ["working", "in"] and placing.placed == [LINK_ID]
+		and back_words.contains("no. 7") and (guide.said().get("card", Rect2()) as Rect2).size.x > 0.0,
+		"(i'''') back signed in with another tab shown, the house's card is up again and the house in with no press "
+		+ "(another tab before: %s; %s then %s; placed %s; \"%s\")"
+		% [away, resumed_state, guide.village_state, placing.placed, back_words])
 
 
 ## Build it with a friend beside Share it (reds10), the end's three answers
