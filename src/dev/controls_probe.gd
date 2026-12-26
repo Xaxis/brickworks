@@ -103,14 +103,22 @@ func _run() -> void:
 		await process_frame
 	_assert("...and Ctrl-Z takes it back (%d in a step)" % stepped.call(),
 		stepped.call() == unstepped)
+	# Under the studio's frame the colours are the picker's (All colours, grown
+	# in the Parts panel or a popover by its foot), and Shift-C puts the keys
+	# in its search, typed in sight (007c06304 and 35ed8f9f7, 12-06/07: the
+	# bin's own field, which this read, is folded out of sight there).
 	_press(KEY_C, false, true)
-	await process_frame
-	var bin: PartsBin = _main.get("_bin")
-	_assert("Shift-C puts the keys in the colour's name",
-		root.gui_get_focus_owner() == bin._colour_find)
+	for _n: int in 3:
+		await process_frame
+	var finder: Control = root.gui_get_focus_owner()
+	_assert("Shift-C puts the keys in the colour's name, in sight (%s)"
+		% (str(finder.get_path()).get_file() if finder != null else "nothing has them"),
+		finder is LineEdit and finder.is_visible_in_tree() and _picker_of(finder) != null)
 	_press(KEY_ESCAPE)
-	await process_frame
-	_assert("...and Escape gives them back", root.gui_get_focus_owner() != bin._colour_find)
+	for _n: int in 3:
+		await process_frame
+	_assert("...and Escape gives them back",
+		finder == null or root.gui_get_focus_owner() != finder)
 	# Pushed off the model first. F on an already-framed scene correctly
 	# does nothing, so checking that the transform changed would fail a
 	# working key — the question is whether F brings the camera back,
@@ -334,14 +342,19 @@ func _run() -> void:
 
 	# Only worth checking when there is more than one step to move
 	# between, which the starting model has.
+	# B after an edit opens on the last step, the model as it was left
+	# (b760c3e0b, 12-13, uxaudit14 #6), so there is no next step to add: the
+	# left arrow takes the last step's bricks off, the right puts them back.
 	var world_before: int = _drawn(world)
-	_press(KEY_RIGHT)
-	await process_frame
-	_assert("right arrow adds the next step's bricks, %d -> %d"
-		% [world_before, _drawn(world)], _drawn(world) > world_before)
 	_press(KEY_LEFT)
 	await process_frame
-	_assert("left arrow takes them back off", _drawn(world) == world_before)
+	var stepped_back: int = _drawn(world)
+	_assert("left arrow takes the last step's bricks off, %d -> %d"
+		% [world_before, stepped_back], stepped_back < world_before)
+	_press(KEY_RIGHT)
+	await process_frame
+	_assert("right arrow adds them back, %d -> %d" % [stepped_back, _drawn(world)],
+		_drawn(world) == world_before)
 
 	# The timeline: brick by brick, both ways, in either order.
 	_press(KEY_END)
@@ -493,6 +506,16 @@ func _is_sorted(values: Array) -> bool:
 		if int(values[n]) < int(values[n - 1]):
 			return false
 	return true
+
+
+## The colour picker [param control] is in, or null.
+func _picker_of(control: Node) -> ColourPicker:
+	var at: Node = control
+	while at != null:
+		if at is ColourPicker:
+			return at
+		at = at.get_parent()
+	return null
 
 
 ## Bricks on screen, the timeline's ghosts included: those are drawn and
