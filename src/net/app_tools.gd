@@ -3349,7 +3349,7 @@ func _lay_flex(input: Dictionary) -> String:
 		var found: String = ""
 		var items: Dictionary = Flex.items_in(world)
 		for path: String in items.keys():
-			if path == item or Assemblies.label(path) == item:
+			if path == item or Assemblies.label(path) == item or Assemblies.numbered(path) == item:
 				found = path
 		if found.is_empty():
 			# Ten named at most, and the rest counted: an answer is read whole.
@@ -7844,6 +7844,7 @@ static func submodel_named(asked: String, paths: PackedStringArray) -> String:
 			return path
 	for path: String in paths:
 		if Assemblies.label(path).to_lower() == wanted \
+				or Assemblies.numbered(path).to_lower() == wanted \
 				or Assemblies.leaf(path).to_lower() == wanted:
 			return path
 	for path: String in paths:
@@ -8636,7 +8637,8 @@ func _make_unique(input: Dictionary) -> String:
 	var asked: String = str(input.get("assembly", "")).strip_edges()
 	if not asked.is_empty():
 		for one: String in assemblies.paths():
-			if one == asked or Assemblies.label(one).to_lower() == asked.to_lower():
+			if one == asked or Assemblies.label(one).to_lower() == asked.to_lower() \
+					or Assemblies.numbered(one).to_lower() == asked.to_lower():
 				path = one
 		if path.is_empty():
 			return "No sub-assembly %s. There is: %s." % [asked,

@@ -526,7 +526,11 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   word one has that the other has not, still after their kind and size
   (`PartWords.apart`, `PartsDock.Cell.fit_apart`: "Hinge Plate 1×2 … 1 Finger on Side",
   where tiles read "Holes and Flat … Pin" and "1×4 Car Roof Holder", uxaudit14 #9,
-  `cadfixb_probe`); the 797-part corner shop framed whole as "Opened" is said, the parts on
+  `cadfixb_probe`), beside the most like of them, never in words another tile in sight
+  shows, and where the kind and size leave no room the size gives way, then the kind
+  after its first word ("Technic … Housing": a desk's tile read "Technic Gear 24 …"
+  eight times; its name wraps 2 units into the tile's right pad, the room the scroll
+  gutter took, trainfix, `uxfixl_probe`'s "none alike"); the 797-part corner shop framed whole as "Opened" is said, the parts on
   their way framed with it (`ModelStore.awaited_box`, `Main._frame_opened`), its turn
   timed beside the car's: `bigshop_probe`, `PROBE_SIZE=390x844 ... -- --phone`). The model's
   zone: the view cube and the scene's gizmos only.
@@ -3450,6 +3454,44 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
   the view's and a part's rule too), opens its row menu. Probe: `assembly_probe`; `see_inside_probe`
   drags the cut up Orthanc with it folded and open, and has it say a
   sub-model hidden and locked by the keys and a part taken off and put back.
+  Someone else's LDraw file of sub-models (`ModelStore.opened_source`) is
+  listed as its file instead (`src/ui/file_models.gd`, APP_UX15 F6): the root
+  row its first section's FILE name, then one row a `0 FILE` section in the
+  file's order, by the name its FILE line gives it, "×N" after one the model
+  places N times with each copy folded under it, said by where it is placed
+  ("in Tow Truck.ldr, line 9"), never "(copy 2)"; a section nothing places
+  (`ModelStore.unplaced_sections`, what a write carries as it is) is "(not
+  placed)", its part lines its count; pressed (a click or a tap; Enter, or
+  Right and Left as on any row) it opens to list what its lines place, read
+  only (`FileModels.unplaced_parts`: "3001 Brick 2×4 ×1", a sub-model by its
+  FILE name): nothing of it is selected, carried or renamed, and no tab opens.
+  Editing such a section is a later unit (the review of 12-26 took the tab
+  that held one alone out). Outside the tab a copy of such a file is named as the tab names
+  it, everywhere a copy is named (`Assemblies.label`, which asks the shell's
+  `Assemblies.labelled`, `FileModels.copy_said`): the status line "Z Chassis.ldr
+  in m cab.ldr selected", or where its sub-model holds two, "a wheels.ldr, 2 of
+  2"; "Editing …"; the inspector's head; the path over the model a file name a
+  step (Tow Truck › m cab.ldr › Z Chassis.ldr, `Assemblies.said(path, true)`);
+  the row's menu "Export “Z Chassis.ldr” as its own file…"; the history, a
+  refusal's words and a session's answers. Never "(copy 2)", and never one
+  name for two copies; a model made here keeps `Assemblies.numbered`'s
+  "Wing (copy 2)", and a session that types that form still finds the copy.
+  The file's parts
+  (a FILE that declares itself a library file) are no row. A sub-model's row
+  placed more than once selects every copy at the level holding them all,
+  and a double click edits inside its first. Every count in the tree is
+  parts as a builder counts them (`Inventory.pieces_among`: a flexible part
+  one), and where that is not the LDraw lines it places, both over the tree
+  in one place (`ModelLines`: "252 parts · 358 LDraw lines" on 5540, the
+  flexible parts in its tooltip). A loose part's row leads with its number
+  ("3024 Plate 1×1"), kept whole as the name is cut; the loose parts are the
+  list's last rows, the model's own and then those of the sub-model being
+  edited, so a row chosen (which enters the sub-model its copy is in) stays
+  under the pointer (`tree_rows_probe`). A model made here keeps its tree of
+  copies. Probe: `modeltree_probe` (headless: expert_order.mpd's
+  rows, presses and names outside the tab, its unplaced section's parts listed
+  and folded, the file exported as it opened; 5540's counts; 10179's rows; the
+  castle's tree).
 - `sections`: a model split as a builder builds it, one section at a time
   (`src/assembly/sections.gd`, `src/ui/sections_ui.gd`). Build, Suggest
   sections (or the model tree's Suggest sections) lists suggestions under

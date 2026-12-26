@@ -5439,6 +5439,31 @@ func opened_lines() -> PackedStringArray:
 	return source.original if source != null else PackedStringArray()
 
 
+## Someone else's file the model on the baseplate is still the model of
+## (SourceFile), or null: the Model tab lists that file's sub-models from it,
+## in its order and by its names (Outliner). Read only.
+func opened_source() -> SourceFile:
+	return _live_source()
+
+
+## The keys of the opened file's sections nothing in the model is read
+## through, as a write carries them (SourceFile.unplaced_into): a sub-model
+## the file never places, or one whose every copy was taken off. Empty for a
+## model made here. Read only: the Model tab lists them as not placed.
+func unplaced_sections() -> Array:
+	var source: SourceFile = _live_source()
+	if source == null:
+		return []
+	var origins: Array = []
+	if world.generation() == _awaited_in:
+		for placement: LdrModel.Placement in awaited:
+			origins.append(placement.origin)
+	for brick: BrickWorld.Brick in world.bricks():
+		if not scenery.has(brick.id) and not brick.origin.is_empty():
+			origins.append(brick.origin)
+	return source._unplaced(origins)
+
+
 ## The source the model on the baseplate is still the model of, or null.
 func _live_source() -> SourceFile:
 	if _source == null or world == null or world.generation() != _opened_in:

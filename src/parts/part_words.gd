@@ -798,9 +798,10 @@ static func _size_start(words: PackedStringArray, end: int) -> int:
 ## by [method cut], in room only for what [param fits] says fits: its kind and
 ## size kept first, then the first word it has that the other has not ("with"
 ## passed over), and its end as room allows: "Hinge Plate 1×2 … 1 Finger on
-## Side" beside "… 2 Fingers on Side", "Slope 45 2×2 … Holes … Pin". ""
-## where nothing that keeps the kind fits, or the two do not differ: the
-## name stays as [method cut] has it. It gave the kind way from the front,
+## Side" beside "… 2 Fingers on Side", "Slope 45 2×2 … Holes … Pin"; with
+## less room the size giving way, then the kind after its first word. ""
+## where nothing that keeps the first word fits, or the two do not differ:
+## the name stays as [method cut] has it. It gave the kind way from the front,
 ## "Holes and Flat … Pin", "with Round …", and a builder could not tell a
 ## slope from a tile without hovering each (uxaudit14 #9).
 static func apart(name: String, other: String, fits: Callable) -> String:
@@ -820,17 +821,31 @@ static func apart(name: String, other: String, fits: Callable) -> String:
 	var head_end: int = size_at if size_at >= 0 else 0
 	if at <= head_end:
 		return ""
-	var head: String = " ".join(mine.slice(0, head_end + 1))
-	var gap: String = " " if at == head_end + 1 else " … "
+	# The heads, each its last word: the kind and size; where they leave no
+	# room for the word apart, the size gives way before the kind, as in the
+	# bin's cut ("Hinge Plate … 1 Finger …"); then the rest of the kind after
+	# its first word ("Technic … Housing"). The first word always stays: a tile's
+	# line at a desk holds "Technic" and not "Technic Gear", so every
+	# Technic Gear 24 Tooth read "Technic Gear 24 …", eight alike (trainfix).
+	var heads: Array[int] = [head_end]
+	if size_at >= 0:
+		var start: int = _size_start(mine, size_at)
+		if start > 0:
+			heads.append(start - 1)
+		if start > 1:
+			heads.append(0)
 	var last: int = mine.size() - 1
 	var tried: Array[String] = []
-	if at == last:
-		tried.append(head + gap + mine[at])
-	else:
-		tried.append(head + gap + " ".join(mine.slice(at)))
-		if at < last - 1:
-			tried.append("%s%s%s … %s" % [head, gap, mine[at], mine[last]])
-		tried.append("%s%s%s …" % [head, gap, mine[at]])
+	for end: int in heads:
+		var head: String = " ".join(mine.slice(0, end + 1))
+		var gap: String = " " if at == end + 1 else " … "
+		if at == last:
+			tried.append(head + gap + mine[at])
+		else:
+			tried.append(head + gap + " ".join(mine.slice(at)))
+			if at < last - 1:
+				tried.append("%s%s%s … %s" % [head, gap, mine[at], mine[last]])
+			tried.append("%s%s%s …" % [head, gap, mine[at]])
 	for text: String in tried:
 		if bool(fits.call(text)):
 			return text

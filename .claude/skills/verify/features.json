@@ -415,6 +415,7 @@
         "src/dev/apps_menu_probe.gd",
         "src/dev/bin2_probe.gd",
         "src/dev/binrow_probe.gd",
+        "src/dev/colour16_probe.gd",
         "src/dev/command_probe.gd",
         "src/dev/contrast_probe.gd",
         "src/dev/dockfill_probe.gd",
@@ -897,6 +898,7 @@
         "src/dev/cf2check_probe.gd",
         "src/dev/cfcheck_probe.gd",
         "src/dev/challenge_line_probe.gd",
+        "src/dev/colour16_probe.gd",
         "src/dev/command_probe.gd",
         "src/dev/copyfaults_probe.gd",
         "src/dev/dockfill_probe.gd",
@@ -2926,6 +2928,14 @@
       "kind": "cli",
       "entry": "src/dev/feedback_probe.gd",
       "reach": "tools/probe.sh feedback_probe [--shots=DIR]   (windowed: Help, Send feedback\u2026 opens, attaches, refuses, sends to a stand-in; Beta hub only for a tester)",
+      "area": "web",
+      "tests": []
+    },
+    {
+      "id": "cli:feedsize check",
+      "kind": "cli",
+      "entry": "tools/web/feedsize_check.mjs",
+      "reach": "~/.claude/claude-core/bin/heavy node tools/web/feedsize_check.mjs [--out=DIR] [--worlds=full,sparse,kept,live1,live5] [--widths=390,768,1280,1440,1680] [--langs=en,de,fr,es] [--themes=light,dark] [--who=out,in] [--from=https://brickworks.diy] [--url=<preview>]   (every post of the home's feed one size: each kind over the design stand-in, every post's box, picture area, head, title and controls against a build's at five widths, four languages, two themes, signed out and in, with 0, 1, 2 and 5 shows building now leading the stream and no row with a hole; ends \"feedsize: N measured, N first pages, M cards, 0 FAIL\")",
       "area": "web",
       "tests": []
     },
@@ -8576,6 +8586,7 @@
         "src/dev/binrow_probe.gd",
         "src/dev/card_after_probe.gd",
         "src/dev/challenge_line_probe.gd",
+        "src/dev/colour16_probe.gd",
         "src/dev/command_probe.gd",
         "src/dev/contrast_probe.gd",
         "src/dev/dockfill_probe.gd",
@@ -10346,6 +10357,7 @@
         "src/dev/collection_arrives_probe.gd",
         "src/dev/collection_look_probe.gd",
         "src/dev/collection_ui_probe.gd",
+        "src/dev/colour16_probe.gd",
         "src/dev/colour_probe.gd",
         "src/dev/columns_probe.gd",
         "src/dev/command_parity_probe.gd",
@@ -10569,6 +10581,7 @@
         "src/dev/mlattack_probe.gd",
         "src/dev/modelinfo_probe.gd",
         "src/dev/modelsteps_probe.gd",
+        "src/dev/modeltree_probe.gd",
         "src/dev/mosaic_window_probe.gd",
         "src/dev/motion_probe.gd",
         "src/dev/motions_panel_probe.gd",
@@ -12471,6 +12484,7 @@
         "src/dev/studio_words_probe.gd",
         "src/dev/ux12_walk_probe.gd",
         "src/dev/ux16_desktop_probe.gd",
+        "tests/test_insights.py",
         "tests/test_lean.py"
       ]
     },
@@ -17103,6 +17117,7 @@
         "src/dev/studio_words_probe.gd",
         "src/dev/ux12_walk_probe.gd",
         "src/dev/ux16_desktop_probe.gd",
+        "tests/test_insights.py",
         "tests/test_lean.py"
       ]
     },

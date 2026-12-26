@@ -445,7 +445,12 @@ func _carried(parts: Array, place: Callable = Callable(), keep: Callable = Calla
 			var section: String = str(unit_sections[unit])
 			needed[section] = true
 			var frame: Transform3D = unit_frames[unit]
-			var copy_line: String = "1 %s %s %s" % [_colour_token(int(unit_colours.get(unit, 16))),
+			# In the model's own section, its colour as its line said it where
+			# that still gives it (LdrModel.colour_written: 16 reads as 0 there).
+			var colour: int = int(unit_colours.get(unit, 16))
+			if not unit.contains("/") and unit_lines.has(unit):
+				colour = LdrModel.colour_written(colour, 0, _code_at(int(unit_lines[unit])))
+			var copy_line: String = "1 %s %s %s" % [_colour_token(colour),
 				LdrModel._line_numbers(place.call(frame) if place.is_valid() else frame),
 				_file_name(section)]
 			# Its line in the file where the copy is the model's own (its line
@@ -457,7 +462,8 @@ func _carried(parts: Array, place: Callable = Callable(), keep: Callable = Calla
 		var reference: String = _reference_of(placement)
 		if sections.has(LdrModel._key(reference)):
 			needed[LdrModel._key(reference)] = true
-		var part_line: String = "1 %s %s %s" % [_colour_token(placement.color_code),
+		var part_line: String = "1 %s %s %s" % [_colour_token(LdrModel.colour_written(
+			placement.color_code, 0 if placement.unit.is_empty() else -1, _code_at(placement.line))),
 			LdrModel._line_numbers(place.call(placement.transform) if place.is_valid()
 				else placement.transform), reference]
 		if keep.is_valid() and placement.unit.is_empty() and placement.line >= 0:
@@ -477,6 +483,16 @@ func _carried(parts: Array, place: Callable = Callable(), keep: Callable = Calla
 				needed[named] = true
 				todo.append(named)
 	return [refs, needed]
+
+
+## The colour the file's placing line [param line] says, as the open reads
+## it (16 as 16); LdrModel.UNREADABLE_COLOUR for none.
+func _code_at(line: int) -> int:
+	if line < 0 or line >= lines.size():
+		return LdrModel.UNREADABLE_COLOUR
+	var words: PackedStringArray = _words(lines[line])
+	return LdrModel._colour(words[1]) if words.size() > 1 and words[0] == "1" \
+		else LdrModel.UNREADABLE_COLOUR
 
 
 ## The name the model of a file with no FILE line goes by once the file is
