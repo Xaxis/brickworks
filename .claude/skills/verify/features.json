@@ -13341,6 +13341,7 @@
       "tests": [
         "src/dev/gallery_probe.gd",
         "src/dev/gallery_tool_probe.gd",
+        "tests/test_designlib_gallery.py",
         "tests/test_gallery_builds.py",
         "tests/test_gallery_shelf.py",
         "tests/test_gallery_tabs.py",
@@ -16331,6 +16332,7 @@
       "tests": [
         "src/dev/gallery_probe.gd",
         "src/dev/gallery_tool_probe.gd",
+        "tests/test_designlib_gallery.py",
         "tests/test_gallery_builds.py",
         "tests/test_gallery_tabs.py",
         "src/dev/app_link_probe.gd",
