@@ -44,7 +44,7 @@ func _ready() -> void:
 	_search.tooltip_text = "Only the versions whose name has every word typed"
 	_search.text_changed.connect(func(_text: String) -> void: _fill())
 	column.add_child(_search)
-	_scroll = ScrollContainer.new()
+	_scroll = BwScroll.new()
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	column.add_child(_scroll)

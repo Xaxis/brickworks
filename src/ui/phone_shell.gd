@@ -1026,9 +1026,13 @@ func set_simple(yes: bool) -> void:
 					_simple_left_sheets[sheet] = sheet.state
 				sheet.close(false)
 	else:
-		for sheet: Sheet in _simple_left_sheets:
-			if is_instance_valid(sheet) and not sheet.is_open():
-				sheet.open(str(_simple_left_sheets[sheet]))
+		# Untyped: a sheet freed while Simple was up (a theme change makes some
+		# again) is still a key here, and a typed loop variable given a freed
+		# instance is a script error (scrollgutter_probe, Simple to Full after
+		# Light).
+		for left: Variant in _simple_left_sheets:
+			if is_instance_valid(left) and not (left as Sheet).is_open():
+				(left as Sheet).open(str(_simple_left_sheets[left]))
 		_simple_left_sheets.clear()
 	_show_simple()
 	_share_top()
@@ -3476,7 +3480,7 @@ class Sheet extends Control:
 		body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		column.add_child(body)
 		if scrolls:
-			var scroll := ScrollContainer.new()
+			var scroll := BwScroll.new()
 			scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 			scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 			body.add_child(scroll)
@@ -3950,11 +3954,11 @@ class Sheet extends Control:
 			_blanks[key] = ImageTexture.create_from_image(Image.create(key.x, key.y, false, Image.FORMAT_RGBA8))
 		return _blanks[key]
 
-	## The room the list's scroll bar takes across, in units (0 for a sheet
-	## that does not scroll).
+	## The room the list's scroll bar and its gutter take across, in units
+	## (0 for a sheet that does not scroll).
 	func scroll_bar_wide() -> float:
 		var scroll: ScrollContainer = _list.get_parent() as ScrollContainer if _list != null else null
-		return scroll.get_v_scroll_bar().get_combined_minimum_size().x if scroll != null else 0.0
+		return BwScroll.beside(scroll) if scroll != null else 0.0
 
 	## A grid of [param columns] equal columns in the list, [param gap]
 	## points between its tiles: More's features ([method add_tile]).

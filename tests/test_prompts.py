@@ -139,7 +139,11 @@ def test_the_house_wrote_four_prompts_a_week_apart() -> None:
       import { HOUSE } from "./api/_prompts.js";
       console.log(JSON.stringify(Object.fromEntries(Object.entries(HOUSE).map(([seed, one]) => [seed, one.entries.length]))));
     """)
-    assert out == {"habitat": 2, "snowed-in": 2, "workshop": 2, "gift-box": 2}
+    four = {"habitat": 2, "snowed-in": 2, "workshop": 2, "gift-box": 2}
+    assert {seed: n for seed, n in out.items() if seed in four} == four
+    # The weeks written ahead (api/_prompt_plan.js, tests/test_challenge_plan.py) have none of the house's: no
+    # example goes up before it passes the showcase gate.
+    assert set(out) - set(four) and all(out[seed] == 0 for seed in set(out) - set(four))
 
 
 def test_the_stack_holds_every_part_of_every_entry_each_its_own_sub_model() -> None:

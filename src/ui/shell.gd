@@ -3277,7 +3277,7 @@ func _about_page(mark_shown: bool) -> HBoxContainer:
 	mark.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	mark.visible = mark_shown
 	about_row.add_child(mark)
-	_about_scroll = ScrollContainer.new()
+	_about_scroll = BwScroll.new()
 	_about_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_about_scroll.follow_focus = true
 	_about_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL

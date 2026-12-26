@@ -11,7 +11,7 @@
 ## part's menu), and the floor and the model's size are the status line's.
 ## Worked out only while it is in sight, when the selection or the model
 ## changes, never every frame.
-extends ScrollContainer
+extends BwScroll
 
 const StudioLook := preload("res://src/ui/studio/studio_look.gd")
 

@@ -11,6 +11,14 @@
 ## system asks (BwDialog; a BwSheet on a phone), once no other question is
 ## up: seat them, or leave them. Seating is one step to undo, like any
 ## other edit. It was a strip over the model in a blue of its own.
+##
+## Asked as a model opens only of the app's own ([method check_opened]):
+## every save before 10 October 2026 was headed "0 Author: Brickworks", and
+## no line of the app's own ("0 !BRICKWORKS") existed yet. A file anyone
+## else wrote opens with its parts where its author put them, and nothing is
+## said: the official 10179-1.mpd was asked, its default moving the
+## author's part (uxplan15 F2). Tools › Seat parts on their studs still
+## asks of any model ([method check]).
 class_name SeatOffer
 extends Node
 
@@ -21,6 +29,9 @@ var say: Callable = func(_line: String) -> void: pass
 var edited: Callable = func() -> void: pass
 ## Off where nothing may change the model (the shared model's viewer).
 var asks: bool = true
+## Whether the model on the baseplate is a file someone else wrote
+## (ModelStore.someone_elses).
+var someone_elses: Callable = func() -> bool: return false
 
 var _moves: Dictionary = {}
 var _words: String = ""
@@ -42,6 +53,16 @@ func check() -> int:
 	if _dialog == null:
 		_ask()
 	return count
+
+
+## [method check] as a model opens or comes back: of the app's own models
+## alone, the only ones the old corner rule saved. Someone else's is asked
+## nothing, and a question about the model before it goes.
+func check_opened() -> int:
+	if someone_elses.call():
+		dismiss()
+		return 0
+	return check()
 
 
 ## The question, once no other is up (one surface at a time).

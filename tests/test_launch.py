@@ -206,6 +206,69 @@ def test_the_launch_draft_and_the_reading_on_the_board() -> None:
     assert held({**reading, "open_lead": [], "open_yours": []})["state"] == "done"
 
 
+def _days(*spans: tuple[str, str], ended: str | None = None) -> list[dict]:
+    return [{"starts_on": a, "ends_on": b, "ended_at": ended} for a, b in spans]
+
+
+def test_a_quick_build_and_a_month_set_for_the_week_ahead() -> None:
+    """challengecycle: the quick builds ran out on 20 December with nothing said. Each calendar's line is the lead's
+    while nothing is open or starts within 7 days, or while what is set runs out within 7 days; done past that."""
+    weeks = [("2026-12-28", "2027-01-03"), ("2027-01-04", "2027-01-10"), ("2027-01-11", "2027-01-17"), ("2027-01-18", "2027-01-24"), ("2027-01-25", "2027-01-31"),
+        ("2027-02-01", "2027-02-07"), ("2027-02-08", "2027-02-14"), ("2027-02-15", "2027-02-21")]
+    months = [("2026-12-01", "2026-12-31"), ("2027-01-01", "2027-01-31"), ("2027-02-01", "2027-02-28")]
+    now = "2026-12-26T00:30:00Z"
+    none = _items({"now": now, "challenges": {"weeks": _days(("2026-12-14", "2026-12-20")), "months": _days(*months)}})
+    assert none["quick_builds_ahead"]["state"] == "lead" and none["quick_builds_ahead"]["area"] == "web"
+    assert none["quick_builds_ahead"]["next"].startswith("No quick build is open or set to start in the next 7 days")
+    assert "tools/challenges/plan_set.py" in none["quick_builds_ahead"]["next"]
+    assert none["challenge_ahead"]["state"] == "done" and none["challenge_ahead"]["next"] == "Monthly challenges are set through 28 February 2027."
+    eight = _items({"now": now, "challenges": {"weeks": _days(*weeks), "months": _days(*months)}})
+    assert eight["quick_builds_ahead"]["state"] == "done"
+    assert eight["quick_builds_ahead"]["next"] == "Quick builds are set through 21 February 2027."
+    # Six days before they run out: the lead's again, saying when.
+    late = _items({"now": "2027-02-16T09:00:00Z", "challenges": {"weeks": _days(*weeks), "months": _days(*months)}})
+    assert late["quick_builds_ahead"]["state"] == "lead"
+    assert late["quick_builds_ahead"]["next"].startswith("Quick builds are set only through 21 February 2027:")
+    assert late["challenge_ahead"]["state"] == "done"
+    # A week the owner ended early counts no more; a month that ends in 4 days with none after is the lead's.
+    ended = _items({"now": now, "challenges": {"weeks": _days(("2026-12-28", "2027-01-03"), ended="2026-12-27T10:00:00Z"),
+                                               "months": _days(("2026-12-01", "2026-12-29"))}})
+    assert ended["quick_builds_ahead"]["state"] == "lead" and ended["challenge_ahead"]["state"] == "lead"
+    assert ended["challenge_ahead"]["next"].startswith("Monthly challenges are set only through 29 December 2026:")
+    # Not read: not known, never a guess.
+    unread = _items({"now": now, "challenges": None})
+    assert unread["quick_builds_ahead"]["state"] == "unknown" and unread["challenge_ahead"]["state"] == "unknown"
+
+
+def test_a_sentence_for_it_moves_is_the_owners_to_accept_and_nothing_changes_without_it() -> None:
+    """challengecycle: January's It moves stays as the owner set it. One sentence for a first model is proposed on the
+    board, with its exact text and what it changes; the lead adds it only after the owner's yes."""
+    done = subprocess.run(["node", "--input-type=module", "-e", "import { PROPOSALS, MONTHS } from './api/_prompt_plan.js';"
+                           "process.stdout.write(JSON.stringify({ asked: PROPOSALS[0], month: MONTHS[0] }));"],
+                          cwd=ROOT, capture_output=True, text=True, timeout=60)
+    assert done.returncode == 0, done.stderr
+    plan = json.loads(done.stdout)
+    asked, told = plan["asked"], plan["month"]
+    month = {"id": 110, "title": "It moves", "brief": told["brief"], "starts_on": "2027-01-01", "ends_on": "2027-01-31", "ended_at": None}
+    state = lambda months, notes=None, now="2026-12-26T09:00:00Z": {  # noqa: E731
+        "now": now, "challenges": {"weeks": [], "months": months}, "notes": notes or []}
+    item = _items(state([month]))["it_moves_first_model"]
+    assert item["state"] == "you" and item["area"] == "web" and [c["id"] for c in item["choices"]] == ["add", "keep"]
+    assert f"“{asked['sentence']}”" in item["next"] and "Only the brief changes: its title, days, rules and groups stay." in item["next"]
+    values = {one["name"]: one["value"] for one in item["values"]}
+    assert values["The sentence"] == asked["sentence"] and values["Its brief would read"] == f"{told['brief']} {asked['sentence']}"
+    assert values["What it changes"].startswith("Challenge 110's brief gains that sentence at its end.")
+    chose = lambda choice: [{"item": "it_moves_first_model", "choice": choice, "at": "2026-12-26T10:00:00Z"}]  # noqa: E731
+    yes = _items(state([month], chose("add")))["it_moves_first_model"]
+    assert yes["state"] == "lead" and asked["sentence"] in yes["next"] and "and nothing else" in yes["next"]
+    assert _items(state([month], chose("keep")))["it_moves_first_model"]["state"] == "parked"
+    added = _items(state([{**month, "brief": f"{told['brief']} {asked['sentence']}"}]))["it_moves_first_model"]
+    assert added["state"] == "done"
+    assert _items(state([month], now="2027-02-02T09:00:00Z"))["it_moves_first_model"]["state"] == "parked"
+    assert _items(state([{**month, "title": "Something else"}]))["it_moves_first_model"]["state"] == "parked"
+    assert _items({"now": "2026-12-26T09:00:00Z", "challenges": None})["it_moves_first_model"]["state"] == "unknown"
+
+
 def test_launch_facts_reads_the_draft(tmp_path: Path) -> None:
     facts = _module("launch_facts")
     # The draft in this tree gives both facts, and its summary is at most five lines.

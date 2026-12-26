@@ -127,7 +127,7 @@ func _build() -> void:
 	_said.text = HOW_TO_SET
 	column.add_child(_said)
 
-	var scroll := ScrollContainer.new()
+	var scroll := BwScroll.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	column.add_child(scroll)
@@ -161,7 +161,7 @@ func _build() -> void:
 	# The list scrolls where the window is shorter than it: six rows at a
 	# finger's height and 150% stood taller than a phone held sideways, and
 	# held the whole dialog taller than the window, Done above its top.
-	_nav_scroll = ScrollContainer.new()
+	_nav_scroll = BwScroll.new()
 	_nav_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_nav_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_settings_face.add_child(_nav_scroll)
@@ -184,7 +184,7 @@ func _build() -> void:
 	_page_back.visible = false
 	_page_back.pressed.connect(func() -> void: _show_section(""))
 	_pages.add_child(_page_back)
-	_settings = ScrollContainer.new()
+	_settings = BwScroll.new()
 	_settings.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_settings.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_pages.add_child(_settings)
@@ -258,7 +258,7 @@ func _build() -> void:
 
 	# Settings, AI: a page of its own in the dialog, in place of the
 	# section, with the whole height.
-	_ai_page = ScrollContainer.new()
+	_ai_page = BwScroll.new()
 	_ai_page.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_ai_page.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_ai_page.visible = false

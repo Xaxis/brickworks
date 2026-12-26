@@ -2687,7 +2687,7 @@ func _build() -> void:
 	header.add_child(_title)
 	_close = BwDialog.close_control(close, "Back to building (Escape)")
 	header.add_child(_close)
-	_body = ScrollContainer.new()
+	_body = BwScroll.new()
 	_body.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_body.custom_minimum_size = Vector2(WIDE, 0)
 	column.add_child(_body)

@@ -4244,28 +4244,95 @@ static func _close_to(a: Transform3D, b: Transform3D) -> bool:
 
 
 ## The file's own lines [param text], written for the model, leaves out, by
-## kind -> how many: its comments and other programs' lines, not its parts
-## (written again in the model's own words) nor its steps.
+## kind -> how many: its comments and other programs' lines, and its STEP
+## lines where its steps are its author's ([member authored]), not its parts
+## (written again in the model's own words). Steps Brickworks worked out are
+## worked out afresh by each Save: an autosave, which writes none, said a
+## file marked WORKED_STEPS would lose its two (looseask review F1). Each
+## line is looked for in its own sub-model ("0 FILE ...") as [param text]
+## writes it; then, those of a sub-model not written under its name, among
+## the lines no sub-model took. A copy made a sub-model of its own (Make
+## this copy unique) lost the STEP line of an empty step, and the new
+## sub-model's own STEP took its place in a count over the whole text
+## (truewarn); a sub-model renamed matched a STEP line another had kept
+## (looseask review F4).
 func left_out_of(text: String) -> Dictionary:
-	var have: Dictionary = {}
+	var have: Dictionary = {}       ## a sub-model's name, lower case -> what it says -> how often
+	var anywhere: Dictionary = {}   ## what it says -> how often no sub-model of the file took it
+	var section: String = ""
 	for line: String in text.split("\n"):
-		var said: String = " ".join(_words(line))
-		have[said] = int(have.get(said, 0)) + 1
+		var words: PackedStringArray = _words(line)
+		section = _file_section(words, section)
+		var said: String = " ".join(words)
+		if not have.has(section):
+			have[section] = {}
+		var own: Dictionary = have[section]
+		own[said] = int(own.get(said, 0)) + 1
+		anywhere[said] = int(anywhere.get(said, 0)) + 1
 	var out: Dictionary = {}
+	var renamed: Array = []        ## the words of each line whose sub-model is not written by name
+	section = ""
 	for line: String in original:
 		var words: PackedStringArray = _words(line)
+		section = _file_section(words, section)
 		if words.size() < 2 or words[0] != "0":
 			continue
 		var keyword: String = words[1].to_upper()
-		if keyword in ["STEP", "ROTSTEP", "NOFILE", "FILE", "!BRICKWORKS"] or keyword.begins_with("!:"):
+		if keyword in ["ROTSTEP", "NOFILE", "FILE", "!BRICKWORKS"] or keyword.begins_with("!:") \
+				or keyword == "STEP" and not authored:
+			continue
+		if not have.has(section):
+			renamed.append(words)
 			continue
 		var said: String = " ".join(words)
-		if int(have.get(said, 0)) > 0:
-			have[said] = int(have[said]) - 1
+		var own: Dictionary = have[section]
+		if int(own.get(said, 0)) > 0:
+			own[said] = int(own[said]) - 1
+			anywhere[said] = int(anywhere[said]) - 1
+			continue
+		var kind: String = _kind_said(words)
+		out[kind] = int(out.get(kind, 0)) + 1
+	for words: PackedStringArray in renamed:
+		var said: String = " ".join(words)
+		if int(anywhere.get(said, 0)) > 0:
+			anywhere[said] = int(anywhere[said]) - 1
 			continue
 		var kind: String = _kind_said(words)
 		out[kind] = int(out.get(kind, 0)) + 1
 	return out
+
+
+## The sub-models this file heads "0 Author: Brickworks" itself, by name in
+## lower case ("0 FILE ..."), its own model aside: one an older build wrote
+## whole into someone else's file, or one pasted in. A whole write keeps that
+## line where the file has it, and gives none to a sub-model the file names
+## no author for (ModelStore._with_header).
+func headed_ours() -> Dictionary:
+	var out: Dictionary = {}
+	var section: String = ""
+	var head: bool = false
+	for line: String in original:
+		var words: PackedStringArray = _words(line)
+		if words.size() >= 3 and words[0] == "0" and words[1].to_upper() == "FILE":
+			section = " ".join(words.slice(2)).to_lower()
+			head = not section.is_empty() and section != main_key.to_lower()
+			continue
+		if not head or words.is_empty():
+			continue
+		if words[0] != "0" or _is_step(line):
+			head = false
+		elif words.size() >= 2 and words[1].to_upper() == "AUTHOR:" \
+				and " ".join(words.slice(2)) == "Brickworks":
+			out[section] = true
+	return out
+
+
+## The sub-model a line of [param words] is in, lower case, after one in
+## [param section]: the name a "0 FILE" line gives, else the same.
+static func _file_section(words: PackedStringArray, section: String) -> String:
+	if words.size() >= 3 and words[0] == "0" and words[1].to_upper() == "FILE":
+		return " ".join(words.slice(2)).to_lower()
+	return section
 
 
 ## What a person calls a line of [param words]: "comment", "header",
@@ -4274,6 +4341,8 @@ static func _kind_said(words: PackedStringArray) -> String:
 	var keyword: String = words[1].to_upper()
 	if keyword.begins_with("//"):
 		return "comment"
+	if keyword == "STEP":
+		return "STEP"
 	for named: Array in [["!LPUB", "LPub"], ["LPUB", "LPub"], ["!LDCAD", "LDCad"],
 			["!LEOCAD", "LeoCAD"], ["MLCAD", "MLCad"], ["BUFEXCHG", "MLCad"], ["GHOST", "MLCad"],
 			["GROUP", "MLCad"], ["SYNTH", "LSynth"], ["!TEXMAP", "TEXMAP"],

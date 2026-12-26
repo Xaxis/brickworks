@@ -342,13 +342,13 @@ func _shown_owed(held: Variant) -> void:
 ## across [param across] where its rows would have it wider: the tools'
 ## column has the room the screen leaves it, whatever they want
 ## (Main._fit_tool_panel).
-func fit_panel(panel: Control, across: float = -1.0, squeezed: bool = false) -> void:
+func fit_panel(panel: Control, across: float = -1.0, squeezed: bool = false, bars_counted: float = 0.0) -> void:
 	if is_instance_valid(panel) and panel.is_visible_in_tree():
 		var width: float = panel.size.x if across < 0.0 else across
 		_wrap_words(panel, width)
 		_flow_rows(panel, width, squeezed)
 		_fit_pictures(panel, width)
-		_fit_least(panel, width)
+		_fit_least(panel, width, bars_counted)
 
 
 ## [param panel] held inside [param across] units at a desk too: its long
@@ -372,16 +372,37 @@ static func fit_within(panel: Control, across: float) -> void:
 ## wide by its panel's own 340 and its link to the Console's 332, its key
 ## field and Connect run off the screen (app_a11y, uifix). What scrolls
 ## sideways keeps its width, which is why it scrolls.
-static func _fit_least(root: Control, across: float) -> void:
+## [param bars_counted]: the room for lists' bars [param across] has already
+## lost (a sheet's fit takes off its widest list's).
+static func _fit_least(root: Control, across: float, bars_counted: float = 0.0) -> void:
 	var all: Array[Node] = root.find_children("*", "Control", true, false)
 	all.append(root)
 	for found: Node in all:
 		var control: Control = found
 		if _scrolls_across(control, root):
 			continue
-		if control.custom_minimum_size.x > across:
-			control.custom_minimum_size.x = across
-		_trim_words(control, across)
+		# Inside a list that scrolls down, less its bar's kept room and
+		# gutter (BwScroll.taken): fitted to the whole width, a list's rows
+		# and its bar's room held the panel that much wider (Motions lent to
+		# the right column ran 14 past 1280, scrollgutter_probe).
+		var room: float = across - maxf(_bar_room_above(control, root) - bars_counted, 0.0)
+		if control.custom_minimum_size.x > room:
+			control.custom_minimum_size.x = maxf(room, 0.0)
+		_trim_words(control, room)
+
+
+## What the lists that scroll down between [param control] and [param root]
+## keep beside their rows for their bars (BwScroll.taken), units.
+static func _bar_room_above(control: Control, root: Control) -> float:
+	var room: float = 0.0
+	var up: Node = control.get_parent()
+	while up != null and up != root and up is Control:
+		var scroll := up as ScrollContainer
+		if scroll != null and scroll.vertical_scroll_mode != ScrollContainer.SCROLL_MODE_DISABLED \
+				and scroll.vertical_scroll_mode != ScrollContainer.SCROLL_MODE_SHOW_NEVER:
+			room += BwScroll.taken(scroll)
+		up = up.get_parent()
+	return room
 
 
 ## Whether [param control] is in something under [param root] that scrolls
@@ -816,7 +837,8 @@ func _fit_sheet(held: Variant) -> void:
 	if not is_instance_valid(sheet) or not (sheet as BwSheet).is_shown() \
 			or not (sheet as BwSheet).is_ancestor_of(panel):
 		return
-	fit_panel(panel, (sheet as BwSheet).body_across() - _bar_room(panel), true)
+	var bars: float = _bar_room(panel)
+	fit_panel(panel, (sheet as BwSheet).body_across() - bars, true, bars)
 	# And again when a row is laid out anew: a button in it shown, words in it
 	# changed (What I own's Build from my bricks once the collection is read),
 	# which adds nothing for [method _on_added] to hear.
@@ -837,8 +859,13 @@ static func _bar_room(panel: Control) -> float:
 	var most: float = 0.0
 	for found: Node in panel.find_children("*", "ScrollContainer", true, false):
 		var scroll: ScrollContainer = found
-		if scroll.is_visible_in_tree() and scroll.vertical_scroll_mode != ScrollContainer.SCROLL_MODE_DISABLED:
-			most = maxf(most, scroll.get_v_scroll_bar().get_combined_minimum_size().x)
+		if scroll.is_visible_in_tree() and scroll.vertical_scroll_mode != ScrollContainer.SCROLL_MODE_DISABLED \
+				and scroll.vertical_scroll_mode != ScrollContainer.SCROLL_MODE_SHOW_NEVER:
+			# Its bar and gutter, whether shown or not (BwScroll keeps the
+			# room), less the face's margin it reaches out into.
+			var bar: float = scroll.get_v_scroll_bar().get_combined_minimum_size().x \
+				+ float(scroll.get_theme_constant(&"scrollbar_h_separation"))
+			most = maxf(most, maxf(bar - ((scroll as BwScroll).reach if scroll is BwScroll else 0.0), 0.0))
 	return most
 
 

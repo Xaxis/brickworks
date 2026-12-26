@@ -204,7 +204,7 @@ func _ready() -> void:
 			Outside.open_link(_credit_page))
 	_credit.add_child(_credit_link)
 
-	_scroll = ScrollContainer.new()
+	_scroll = BwScroll.new()
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_child(_scroll)

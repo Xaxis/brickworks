@@ -2390,10 +2390,10 @@ corner_radius_bottom_right = 7
 corner_radius_bottom_left = 7
 
 [sub_resource type="StyleBoxFlat" id="HScrollBar_grabber"]
-content_margin_left = 6.0
-content_margin_top = 6.0
-content_margin_right = 6.0
-content_margin_bottom = 6.0
+content_margin_left = 2.0
+content_margin_top = 2.0
+content_margin_right = 2.0
+content_margin_bottom = 2.0
 bg_color = Color(0.06666667, 0.07450981, 0.09019608, 0.2)
 corner_radius_top_left = 999
 corner_radius_top_right = 999
@@ -2401,10 +2401,10 @@ corner_radius_bottom_right = 999
 corner_radius_bottom_left = 999
 
 [sub_resource type="StyleBoxFlat" id="HScrollBar_grabber_highlight"]
-content_margin_left = 6.0
-content_margin_top = 6.0
-content_margin_right = 6.0
-content_margin_bottom = 6.0
+content_margin_left = 2.0
+content_margin_top = 2.0
+content_margin_right = 2.0
+content_margin_bottom = 2.0
 bg_color = Color(0.5019608, 0.5254902, 0.56078434, 1)
 corner_radius_top_left = 999
 corner_radius_top_right = 999
@@ -2412,10 +2412,10 @@ corner_radius_bottom_right = 999
 corner_radius_bottom_left = 999
 
 [sub_resource type="StyleBoxFlat" id="HScrollBar_grabber_pressed"]
-content_margin_left = 6.0
-content_margin_top = 6.0
-content_margin_right = 6.0
-content_margin_bottom = 6.0
+content_margin_left = 2.0
+content_margin_top = 2.0
+content_margin_right = 2.0
+content_margin_bottom = 2.0
 bg_color = Color(0.35686275, 0.38039216, 0.41960785, 1)
 corner_radius_top_left = 999
 corner_radius_top_right = 999
@@ -2423,12 +2423,16 @@ corner_radius_bottom_right = 999
 corner_radius_bottom_left = 999
 
 [sub_resource type="StyleBoxEmpty" id="HScrollBar_scroll"]
-content_margin_top = 5.0
-content_margin_bottom = 5.0
+content_margin_left = 4.0
+content_margin_top = 2.0
+content_margin_right = 4.0
+content_margin_bottom = 2.0
 
 [sub_resource type="StyleBoxEmpty" id="HScrollBar_scroll_focus"]
-content_margin_top = 5.0
-content_margin_bottom = 5.0
+content_margin_left = 4.0
+content_margin_top = 2.0
+content_margin_right = 4.0
+content_margin_bottom = 2.0
 
 [sub_resource type="StyleBoxLine" id="HSeparator_line"]
 color = Color(0.06666667, 0.07450981, 0.09019608, 0.12156863)
@@ -4351,7 +4355,7 @@ corner_radius_bottom_left = 6
 [sub_resource type="StyleBoxFlat" id="ToolPanel"]
 content_margin_left = 14.0
 content_margin_top = 12.0
-content_margin_right = 14.0
+content_margin_right = 0.0
 content_margin_bottom = 12.0
 bg_color = Color(1, 1, 1, 0)
 border_width_bottom = 1
@@ -4658,10 +4662,10 @@ corner_radius_bottom_right = 6
 corner_radius_bottom_left = 6
 
 [sub_resource type="StyleBoxFlat" id="VScrollBar_grabber"]
-content_margin_left = 6.0
-content_margin_top = 6.0
-content_margin_right = 6.0
-content_margin_bottom = 6.0
+content_margin_left = 2.0
+content_margin_top = 2.0
+content_margin_right = 2.0
+content_margin_bottom = 2.0
 bg_color = Color(0.06666667, 0.07450981, 0.09019608, 0.2)
 corner_radius_top_left = 999
 corner_radius_top_right = 999
@@ -4669,10 +4673,10 @@ corner_radius_bottom_right = 999
 corner_radius_bottom_left = 999
 
 [sub_resource type="StyleBoxFlat" id="VScrollBar_grabber_highlight"]
-content_margin_left = 6.0
-content_margin_top = 6.0
-content_margin_right = 6.0
-content_margin_bottom = 6.0
+content_margin_left = 2.0
+content_margin_top = 2.0
+content_margin_right = 2.0
+content_margin_bottom = 2.0
 bg_color = Color(0.5019608, 0.5254902, 0.56078434, 1)
 corner_radius_top_left = 999
 corner_radius_top_right = 999
@@ -4680,10 +4684,10 @@ corner_radius_bottom_right = 999
 corner_radius_bottom_left = 999
 
 [sub_resource type="StyleBoxFlat" id="VScrollBar_grabber_pressed"]
-content_margin_left = 6.0
-content_margin_top = 6.0
-content_margin_right = 6.0
-content_margin_bottom = 6.0
+content_margin_left = 2.0
+content_margin_top = 2.0
+content_margin_right = 2.0
+content_margin_bottom = 2.0
 bg_color = Color(0.35686275, 0.38039216, 0.41960785, 1)
 corner_radius_top_left = 999
 corner_radius_top_right = 999
@@ -4691,12 +4695,16 @@ corner_radius_bottom_right = 999
 corner_radius_bottom_left = 999
 
 [sub_resource type="StyleBoxEmpty" id="VScrollBar_scroll"]
-content_margin_left = 5.0
-content_margin_right = 5.0
+content_margin_left = 2.0
+content_margin_top = 4.0
+content_margin_right = 2.0
+content_margin_bottom = 4.0
 
 [sub_resource type="StyleBoxEmpty" id="VScrollBar_scroll_focus"]
-content_margin_left = 5.0
-content_margin_right = 5.0
+content_margin_left = 2.0
+content_margin_top = 4.0
+content_margin_right = 2.0
+content_margin_bottom = 4.0
 
 [sub_resource type="StyleBoxLine" id="VSeparator_line"]
 color = Color(0.06666667, 0.07450981, 0.09019608, 0.12156863)
@@ -5929,6 +5937,11 @@ PanelPad/constants/margin_bottom = 14
 PanelPad/constants/margin_left = 14
 PanelPad/constants/margin_right = 14
 PanelPad/constants/margin_top = 14
+PanelPadScrolled/base_type = &"MarginContainer"
+PanelPadScrolled/constants/margin_bottom = 14
+PanelPadScrolled/constants/margin_left = 14
+PanelPadScrolled/constants/margin_right = 0
+PanelPadScrolled/constants/margin_top = 14
 PanelTab/base_type = &"Button"
 PanelTab/colors/font_color = Color(0.27058825, 0.2901961, 0.32941177, 1)
 PanelTab/colors/font_disabled_color = Color(0.35686275, 0.38039216, 0.41960785, 1)
@@ -6126,6 +6139,8 @@ RichTextLabel/styles/focus = SubResource("RichTextLabel_focus")
 RichTextLabel/styles/normal = SubResource("RichTextLabel_normal")
 Scrim/base_type = &"Panel"
 Scrim/styles/panel = SubResource("Scrim")
+ScrollContainer/constants/scrollbar_h_separation = 8
+ScrollContainer/constants/scrollbar_v_separation = 8
 SecondaryButton/base_type = &"Button"
 SecondaryButton/colors/font_color = Color(0.06666667, 0.07450981, 0.09019608, 1)
 SecondaryButton/colors/font_disabled_color = Color(0.35686275, 0.38039216, 0.41960785, 1)
@@ -6456,6 +6471,11 @@ Tree/constants/icon_max_width = 16
 Tree/constants/inner_item_margin_left = 4
 Tree/constants/inner_item_margin_right = 4
 Tree/constants/item_margin = 14
+Tree/constants/scrollbar_h_separation = 8
+Tree/constants/scrollbar_margin_bottom = 4
+Tree/constants/scrollbar_margin_right = 4
+Tree/constants/scrollbar_margin_top = 4
+Tree/constants/scrollbar_v_separation = 8
 Tree/constants/v_separation = 28
 Tree/font_sizes/font_size = 13
 Tree/fonts/font = SubResource("font_text")

@@ -596,7 +596,7 @@ func setup() -> void:
 	outer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	outer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	add_child(outer)
-	_whole = ScrollContainer.new()
+	_whole = BwScroll.new()
 	_whole.name = "share_whole"
 	_whole.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_whole.size_flags_vertical = Control.SIZE_EXPAND_FILL
