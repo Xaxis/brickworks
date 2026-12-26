@@ -381,7 +381,7 @@ func _notification(what: int) -> void:
 				(chip as Button).text = "%s  %s" % [said, Language.grouped(int(_kind_counts.get(kind, 0)))] \
 					if bool(chip.get_meta(&"counted", false)) else said
 			elif chip.has_meta(&"words"):
-				(chip as Button).text = "%s ▾" % tr(str(chip.get_meta(&"words")))
+				(chip as Button).text = tr(str(chip.get_meta(&"words")))
 				(chip as Control).accessibility_name = tr(str(chip.get_meta(&"words")))
 	if _more_kinds != null:
 		_light_places()
@@ -486,6 +486,7 @@ func _build() -> void:
 	_filter.theme_type_variation = &"Chip"
 	_filter.toggle_mode = true
 	_filter.focus_mode = Control.FOCUS_ACCESSIBILITY
+	_chevron(_filter)
 	_filter.visible = false
 	_filter.toggled.connect(func(open: bool) -> void:
 		_kinds_panel.visible = open
@@ -972,7 +973,7 @@ func _spread_kinds() -> void:
 		if (chip as Control).visible != under_more:
 			(chip as Control).visible = under_more
 		away += 1 if under_more and not chip.is_queued_for_deletion() else 0
-	_more_kinds.tooltip_text = tr("Techniques, new parts and %d more kinds of part") % away
+	_more_kinds.tooltip_text = "Techniques, new parts and %d more kinds of part" % away
 
 
 ## Under a finger every control is a finger's height (BwTokens.CONTROL_TOUCH):
@@ -1246,8 +1247,11 @@ func _show_colour(force: bool = false) -> void:
 		return
 	_swatch.icon = _colour_icon(colour, 18)
 	var said: String = PartsDock.colour_said(colour)
-	_swatch.tooltip_text = tr("Colour for new parts: %s") % said
-	_swatch.accessibility_name = _swatch.tooltip_text
+	# Its words in English with the colour's name said, drawn in the language
+	# (Language): given tr()'s German, a check found it English with no entry
+	# (studio_words, trainfix2). A screen reader's are said here.
+	_swatch.tooltip_text = "Colour for new parts: %s" % said
+	_swatch.accessibility_name = tr("Colour for new parts: %s") % said
 	if _grid != null and _named_colour < 0:
 		_grid.recolour()
 
@@ -1371,14 +1375,14 @@ func _light_places() -> void:
 		# A kind or a place on the strip only while it is shown there whole
 		# (_fit_strip); else under More…, which says it is the one shown.
 		var on_strip: bool = _kind_chips.has(_kind) and (_kind_chips[_kind] as Control).visible
-		_more_kinds.text = tr("More…") if _kind.is_empty() or on_strip else "%s ×" % _kind
+		_more_kinds.text = "More…" if _kind.is_empty() or on_strip else "%s ×" % _kind
 		# A place under More… shown says so on it, as a kind from there does.
 		if MORE_PLACES.has(_place) or (_place_twins.has(_place) and (_place_twins[_place] as Control).visible):
 			_more_kinds.text = "%s ×" % tr(str(PLACE_WORDS[_place]))
 	if _filter != null:
 		# The filter names what is shown: the kind, else the place.
 		var shown: String = _kind if not _kind.is_empty() else tr(str(PLACE_WORDS.get(_place, _place)))
-		_filter.text = "%s ▾" % shown
+		_filter.text = shown
 		_filter.tooltip_text = tr("Show: %s. Places and kinds of part") % shown
 		_filter.accessibility_name = tr("Show: %s") % shown
 
@@ -2049,7 +2053,7 @@ func _show_hand() -> void:
 	if colour != null:
 		_hand_chip.texture = _colour_icon(colour, 22)
 		_hand_name.text = PartsDock.colour_said(colour)
-		_hand_chip.tooltip_text = tr("Colour for new parts: %s") % _hand_name.text
+		_hand_chip.tooltip_text = "Colour for new parts: %s" % _hand_name.text
 	# The act's one name, as the inspector and the command say it: the count
 	# was the palette's alone ("All 90 colours" beside the picker's "All 320").
 	_hand_all.text = "All colours"
@@ -2578,7 +2582,7 @@ func _say_status() -> void:
 			first.id]
 	elif count > 0 and badges:
 		tip = (line if tip.is_empty() else tip) + "\n" \
-			+ tr("A part's +N: how many prints and versions of it are inside its tile. Press it to show them.")
+			+ "A part's +N: how many prints and versions of it are inside its tile. Press it to show them."
 	_say(line, tip)
 
 
@@ -3154,7 +3158,7 @@ func _build_palette_line(into: Container) -> void:
 	_palette_name.text_change_rejected.connect(func(_rejected: String) -> void:
 		_say(tr("A name is %d letters at most.") % PartShelf.NAME_MOST))
 	row.add_child(_palette_name)
-	# In English, each said as it is drawn (a menu chip's words with its ▾
+	# In English, each said as it is drawn (a menu chip's words, with its chevron,
 	# said again when another language is chosen, _notification).
 	_palette_new = _chip("PaletteNew", "New palette")
 	_palette_new.tooltip_text = ("A palette of your own, named: fill it with the part in hand or the parts "
@@ -3182,7 +3186,7 @@ func _build_palette_line(into: Container) -> void:
 	row.add_child(_palette_more)
 
 
-## A chip that opens a menu (the menus' look, BwMenu), its words and ▾.
+## A chip that opens a menu (the menus' look, BwMenu), its words and chevron.
 func _menu_chip(called: String, words: String, tip: String) -> MenuButton:
 	var chip := MenuButton.new()
 	chip.name = called
@@ -3191,11 +3195,20 @@ func _menu_chip(called: String, words: String, tip: String) -> MenuButton:
 	chip.focus_mode = Control.FOCUS_ACCESSIBILITY
 	chip.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	chip.set_meta(&"words", words)
-	chip.text = "%s ▾" % tr(words)
+	chip.text = tr(words)
+	_chevron(chip)
 	chip.tooltip_text = tip
 	chip.accessibility_name = tr(words)
 	BwMenu.dress(chip.get_popup())
 	return chip
+
+
+## The design system's drawn chevron after [param chip]'s words: it opens
+## something. It was a "▾" in the words, which neither Inter nor the engine's
+## font has, so every such chip drew an empty box (glyph_probe).
+static func _chevron(chip: Button) -> void:
+	chip.icon = BwTheme.theme().get_icon(&"chevron_down", &"BwIcons")
+	chip.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 
 
 ## The line as the place and the palette open say.
@@ -3736,8 +3749,14 @@ class Cell extends Button:
 		name_label.max_lines_visible = 2
 		name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		# A part's name, said in the language as it is set (PartsBin.said_name)
+		# and cut to fit: a name, as the checks read words, never words of the
+		# interface. A French name cut short was read as English with no entry
+		# (studio_words, trainfix2).
+		name_label.set_meta(&"names", true)
 		add_child(name_label)
 		number_label = Label.new()
+		number_label.set_meta(&"names", true)
 		number_label.theme_type_variation = &"TileNumber"
 		number_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		number_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -3827,7 +3846,11 @@ class Cell extends Button:
 			tile.size = Vector2(square, tall)
 			name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 			name_label.position = Vector2(pad, pad + tall + 1.0)
-			name_label.size = Vector2(square, line * 2.0)
+			# The name wraps 2 units into the right pad: a left-aligned line
+			# only ends there. The scroll gutter took 2 units from each of a
+			# desk's three tiles (75 to 73), and a Brick 2×4×2's kind and size
+			# no longer fit its line: two such bricks read alike (trainfix).
+			name_label.size = Vector2(square + 2.0, line * 2.0)
 			number_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 			number_label.position = Vector2(pad, pad + tall + 1.0 + line * 2.0)
 			number_label.size = Vector2(square, _line_tall(number_label))
@@ -3875,16 +3898,20 @@ class Cell extends Button:
 	## The name cut keeping its kind and size first, then the first of its
 	## words [param other] (another listed part's name, shown alike) has not
 	## (PartWords.apart): "Wing 2×4 Left … Chamfer" beside "Wing 2×4 Right …
-	## Chamfer". Left as it was where nothing keeping the kind fits.
-	func fit_apart(other: String) -> void:
+	## Chamfer". Never words [param taken] has for another part (words shown
+	## in sight, by the whole name they stand for): a Brick 2×4×2 with Curved
+	## Top told apart without its size read as the 2×4×1.333's tile beside
+	## it. Left as it was where nothing keeping the kind fits.
+	func fit_apart(other: String, taken: Dictionary = {}) -> void:
 		var font: Font = name_label.get_theme_font("font")
 		if font == null:
 			return
 		var font_size: int = name_label.get_theme_font_size("font_size")
 		var lines: int = 1 if listed else 2
 		var width: float = name_label.size.x
-		var text: String = PartWords.apart(PartsBin.said_name(info), other, func(words: String) -> bool:
-			return PartsDock._lines_of(words, width, font, font_size) <= lines)
+		var said: String = PartsBin.said_name(info)
+		var text: String = PartWords.apart(said, other, func(words: String) -> bool:
+			return str(taken.get(words, said)) == said and PartsDock._lines_of(words, width, font, font_size) <= lines)
 		if not text.is_empty():
 			name_label.text = text
 
@@ -3963,7 +3990,7 @@ class Cell extends Button:
 				# the bin's tiles drew it so).
 				ThumbTile.sketch_for(tile, thumbs)
 		star.texture = star_icon if PartShelf.is_favourite(info.id) else null
-		tooltip_text = "%s · %s\n%s" % [said, info.id, tr("Drag it into the model, or click to take it")]
+		tooltip_text = "%s · %s\n%s" % [said, info.id, "Drag it into the model, or click to take it"]
 		# Its name and number, a pause between them, and the count its badge
 		# shows said with it: the badge was a "+25" of its own (uxaudit6 #9).
 		accessibility_name = "%s, %s" % [said, info.id]
@@ -4223,22 +4250,42 @@ class Grid extends Control:
 	## that tell them apart in the middle that gave way ("Wing 2×4 Left
 	## without Chamfer" and "Wing 2×4 Right without Chamfer", both "Wing 2×4
 	## … Chamfer"): each keeps the first word it has that the other has not
-	## (Cell.fit_apart).
+	## (Cell.fit_apart), the other the one whose name is most like its own:
+	## told from the first other alone, the Technic Gear 24 Tooth Clutches
+	## each kept the word Clutch beside a gear with 3 Axleholes and stayed alike
+	## (trainfix).
 	func _apart() -> void:
 		var by_text: Dictionary = {}
+		# The words in sight, by the name each stands for, so none told apart
+		# takes another tile's.
+		var taken: Dictionary = {}
 		for one: Cell in _pool:
 			if one.visible and one.info != null and one.index >= 0:
 				var alike: Array = by_text.get_or_add(one.name_label.text, [])
 				alike.append(one)
+				taken[one.name_label.text] = PartsBin.said_name(one.info)
 		for text: String in by_text:
 			var alike: Array = by_text[text]
 			if alike.size() < 2:
 				continue
 			for one: Cell in alike:
+				var mine: PackedStringArray = PartsBin.said_name(one.info).split(" ", false)
+				var nearest: String = ""
+				var most: int = -1
 				for other: Cell in alike:
-					if other != one and other.info.id != one.info.id:
-						one.fit_apart(PartsBin.said_name(other.info))
-						break
+					if other == one or other.info.id == one.info.id:
+						continue
+					var theirs: String = PartsBin.said_name(other.info)
+					var words: PackedStringArray = theirs.split(" ", false)
+					var shared: int = 0
+					while shared < mini(mine.size(), words.size()) and mine[shared] == words[shared]:
+						shared += 1
+					if shared > most:
+						most = shared
+						nearest = theirs
+				if most >= 0:
+					one.fit_apart(nearest, taken)
+					taken[one.name_label.text] = PartsBin.said_name(one.info)
 
 	## Every cell in sight drawn in the colour shown now.
 	func recolour() -> void:

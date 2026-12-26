@@ -250,6 +250,15 @@ func _is_name(text: String) -> bool:
 	# A tile's name wrapped onto two lines ("Plate 2×2\nCorner").
 	if _plain_names.has(_plain(text.replace("\n", " "))):
 		return true
+	# The colours of what is chosen, as the inspector lists them ("4 Red, 0
+	# Black"): a list whose every piece is a name. Not split by every join
+	# below, as a sentence's comma is no list.
+	if text.contains(", "):
+		var listed: bool = true
+		for piece: String in text.split(", "):
+			listed = listed and _names.has(piece.strip_edges())
+		if listed:
+			return true
 	# Its lines and the parts " · " and " — " join first, as a name may have
 	# a full stop in it ("Head Alien E. T. (27956) · 2"), then every join.
 	return _names_between(text, _ROWS) or _names_between(text, _JOINS)
@@ -348,6 +357,11 @@ func _gather() -> void:
 		var colour: PartLibrary.BrickColor = library.colors[code]
 		_names[colour.name] = true
 		_names["%s (%d)" % [colour.name, code]] = true
+		# As the inspector and a phone's Properties name it, its LDraw code
+		# first (PartWords.colour_coded, lduinspector): "4 Red", "46 Trans
+		# Yellow". The name after the code is said in the language as the
+		# colour alone is.
+		_names["%d %s" % [code, colour.name.replace("_", " ")]] = true
 		if not colour.lego_name.is_empty():
 			_names["LEGO® %s%s" % [colour.lego_name.replace("_", " "),
 				(" %d" % colour.lego_ids[0]) if not colour.lego_ids.is_empty() else ""]] = true

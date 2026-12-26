@@ -2538,10 +2538,10 @@ func hint() -> String:
 		var whole: String = _whole_assembly()
 		var of_all: int = _whole_of
 		if not whole.is_empty() and of_all > count:
-			return _line("%s selected, %d of its %d parts on at this step" % [Assemblies.label(whole), count, of_all],
+			return _line("%s selected, %d of its %d parts on at this step" % [shell.assemblies.said(whole), count, of_all],
 				"hold, then Edit inside, to change one")
 		if not whole.is_empty():
-			return _line("%s selected, %d parts" % [Assemblies.label(whole), count], "hold, then Edit inside, to change one")
+			return _line("%s selected, %d parts" % [shell.assemblies.said(whole), count], "hold, then Edit inside, to change one")
 		# How a finger moves it: a note that fades, the first two times on
 		# this device (ngint's _tell_selected), never a standing line.
 		# Its fact first, the status line's one line keeping it where the tips

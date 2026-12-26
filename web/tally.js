@@ -385,6 +385,17 @@ const CARRIED = "brickworks.acts.carried";
 const STUDIO_ACTS = ["studio.copy_opened", "studio.copy_changed", "studio.copy_kept", "studio.copy_shared",
   "studio.keep_ask_shown", "studio.keep_ask_pressed", "studio.keep_ask_not_now", "studio.keep_ask_signed_up",
   "studio.booklet_made", "studio.booklet_pdf"];
+// The first build's guide (guidecount, src/ui/first_build.gd FirstBuild._tell):
+// begun (n: its way in, 1 the Welcome, 2 /app?tour, 3 Help › Take the tour),
+// each part of the house in for the first time (n: how many are in, ms since
+// begun; 8 is its Save card reached), done (ms) and skipped (n: the step the
+// card said, ms), each pushed to window.brickworksActs as {name, n, ms} and
+// counted as a row of its own with its n and ms, each time it is said: steps
+// one to eight are eight rows. tools/insights_names.py reads GUIDE_ACTS; the
+// server keeps their n as which, not how many (api/_analytics.js WHICH).
+const GUIDE_ACTS = ["studio.guide_begun", "studio.guide_step", "studio.guide_done", "studio.guide_skipped"];
+// The most a guide act's n says: a step of the longest guided build.
+const GUIDE_MOST = 64;
 
 /// The page's own fetch, watched for writes to the site's API: their name
 /// and op, whether they went, never what they sent or got; and the bearer
@@ -469,6 +480,9 @@ const PANELS = {
   // A first visit's brick in hand and its card (src/ui/first_part.gd): the
   // step between the welcome put away and a first part put down (funnel).
   first_part: (s) => s.first_part === true,
+  // A first visit's Welcome (src/ui/first_welcome.gd) shown (guidecount): a
+  // visit that saw it and left, told from one that never saw it.
+  first_welcome: (s) => s.first_welcome === true,
 };
 const RUN_MS = 6 * 3600 * 1000;
 
@@ -834,8 +848,16 @@ function start(asked = false) {
   // said before this loaded, then each as it is said, by either route; the
   // studio's once a visit.
   const once = new Set();
-  const said = (name) => {
-    name = String(name);
+  const said = (given) => {
+    const name = String(given?.name ?? given);
+    // The guide's: a row of its own, its n and ms as the studio said them.
+    if (studio && GUIDE_ACTS.includes(name)) {
+      const n = Number.isInteger(given?.n) && given.n >= 1 && given.n <= GUIDE_MOST ? given.n : 1;
+      const ms = Number.isFinite(given?.ms) && given.ms >= 0 ? Math.round(given.ms) : null;
+      if (singles.length <= 60) singles.push([surface, "act", name, n, ms, true]);
+      acted("act", name);
+      return;
+    }
     if (!(studio ? STUDIO_ACTS : PAGE_ACTS).includes(name) || once.has(name)) return;
     if (studio) once.add(name);
     count("act", name, { ok: true });

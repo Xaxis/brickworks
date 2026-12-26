@@ -703,7 +703,7 @@ func name_submodel(name: String) -> int:
 	var made: int = assemblies.ids_under(path).size()
 	edited.call()
 	say.call("“%s” is a sub-assembly of %s — a double-click edits inside it"
-		% [Assemblies.label(path), _parts(made)])
+		% [assemblies.said(path), _parts(made)])
 	return made
 
 
@@ -713,11 +713,13 @@ func leave_submodel() -> int:
 	if assemblies != null:
 		var path: String = assemblies.selected_assembly()
 		if not path.is_empty():
+			# Named while it is still there (a file's copy by the one it is in).
+			var words: String = assemblies.said(path)
 			var count: int = assemblies.ungroup(path)
 			if count > 0:
 				edited.call()
 				# And what became of its lights and views (Assemblies._lines_apart).
-				say.call("Took %s apart" % Assemblies.label(path) + ("" if assemblies.apart_said
+				say.call("Took %s apart" % words + ("" if assemblies.apart_said
 					.is_empty() else " — " + assemblies.apart_said))
 			return count
 		# A copy it leaves empty is taken apart, its lights with its parts
@@ -742,7 +744,7 @@ func enter_assembly() -> void:
 		return
 	assemblies.enter(path)
 	aim_again.call()
-	say.call("Editing %s — Esc when done" % Assemblies.label(path))
+	say.call("Editing %s — Esc when done" % assemblies.said(path))
 
 
 func leave_assembly() -> void:
@@ -751,7 +753,7 @@ func leave_assembly() -> void:
 	var was: String = assemblies.entered
 	assemblies.leave()
 	aim_again.call()
-	say.call("Done editing %s" % Assemblies.label(was))
+	say.call("Done editing %s" % assemblies.said(was))
 
 
 ## Cut the selected copy loose from the others — or the copy at

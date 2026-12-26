@@ -1,0 +1,32 @@
+0 FILE crane.ldr
+0 crane
+0 Name: crane.ldr
+0 Author: Expert Builder [expert]
+0 !LDRAW_ORG Unofficial_Model
+
+1 24 0 0 0 1 0 0 0 1 0 0 0 1 3020.dat
+1 4 0 -24 0 1 0 0 0 1 0 0 0 1 boom.ldr
+1 4 0 -24 60 1 0 0 0 1 0 0 0 1 boom.ldr
+0 STEP
+0
+
+0 FILE boom.ldr
+0 boom
+0 Name: boom.ldr
+0 Author: Expert Builder [expert]
+
+1 16 0 0 0 1 0 0 0 1 0 0 0 1 3001.dat
+1 24 0 -8 0 1 0 0 0 1 0 0 0 1 3024.dat
+1 16 20 -24 0 1 0 0 0 1 0 0 0 1 hook.ldr
+0 STEP
+0
+
+0 FILE hook.ldr
+0 hook
+0 Name: hook.ldr
+0 Author: Expert Builder [expert]
+
+1 16 0 0 0 1 0 0 0 1 0 0 0 1 3062b.dat
+1 24 0 -8 0 1 0 0 0 1 0 0 0 1 3024.dat
+0 STEP
+0

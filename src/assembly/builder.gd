@@ -229,9 +229,10 @@ var held_put: Callable = Callable()
 var held_follow: Callable = Callable()
 ## A place the part in hand is drawn to while the pointer is over it, (ray
 ## origin, ray direction, held part, the hand's basis) -> a Transform3D, or
-## null to leave the aim as it is: Build your first model's ghost
-## (FirstBuild._magnet), so a click or a tap anywhere on it puts the part
-## there. Unset, nothing draws the hand.
+## null to leave the aim as it is, or false to draw no hand there: Build your
+## first model's ghost (FirstBuild._magnet), so a click or a tap anywhere on
+## it puts the part there, and no hand over the part just put down while the
+## pointer stays on it. Unset, nothing draws the hand.
 var magnet: Callable = Callable()
 ## Whether the part in hand may go down where its ghost stands, (held part,
 ## its colour, where) -> bool, asked by [method place] before anything is
@@ -1895,12 +1896,24 @@ func paint_selection(color_code: int) -> int:
 	return edit("paint", _paint_selection_now.bind(color_code))
 
 
+## Paint [param ids] [param color_code] as one step, whatever is selected:
+## Build your first model's roof, its four slopes chosen a colour on its card
+## (FirstBuild, yourhouse), one Undo putting every one back.
+func paint_bricks(ids: PackedInt64Array, color_code: int) -> int:
+	if _in_edit():
+		return _paint_bricks_now(ids, color_code)
+	return edit("paint", _paint_bricks_now.bind(ids, color_code))
+
+
 func _paint_selection_now(color_code: int) -> int:
-	var alive: PackedInt64Array = _living_selection()
+	return _paint_bricks_now(_living_selection(), color_code)
+
+
+func _paint_bricks_now(alive: PackedInt64Array, color_code: int) -> int:
 	var steps: Array = []
 	for brick_id: int in alive:
 		var brick: BrickWorld.Brick = world.get_brick(brick_id)
-		if brick.color_code == color_code:
+		if brick == null or brick.color_code == color_code:
 			continue
 		steps.append({"undo": "recolor", "brick": brick_id,
 			"color": brick.color_code})
@@ -4067,7 +4080,10 @@ func _touched(step: Dictionary, out: Dictionary) -> void:
 ## Nothing when it is not in the history. The step stays the same
 ## Dictionary, made a group in place when it was not one: whoever holds it
 ## (the next add_to, a call's own steps, [member settled]) still finds it.
-func add_to(step: Dictionary, entries: Array) -> void:
+## With [param first], undone before what it holds: a change made after it,
+## as a design's baseplate made part of the model as its run ends
+## (Main._plate_in).
+func add_to(step: Dictionary, entries: Array, first: bool = false) -> void:
 	if entries.is_empty():
 		return
 	var at: int = _history.size() - 1
@@ -4083,7 +4099,12 @@ func add_to(step: Dictionary, entries: Array) -> void:
 		step["steps"] = [inner]
 		step["words"] = words
 		carry_whose(inner, step)
-	(step["steps"] as Array).append_array(entries)
+	var held: Array = step["steps"]
+	if first:
+		for place: int in entries.size():
+			held.insert(place, entries[place])
+	else:
+		held.append_array(entries)
 
 
 ## Fold more steps into the newest, so one undo takes back both: what a
@@ -4426,6 +4447,29 @@ static func carry_whose(from: Dictionary, to: Dictionary) -> void:
 		to[BY] = from[BY]
 	else:
 		to.erase(BY)
+
+
+## Of [param ids] (part numbers now, as keys), those a step of the person's
+## in the history moved or painted: a part another laid that the person took
+## in hand since (Assistant._own_at_fault).
+func touched_by_person(ids: Dictionary) -> Dictionary:
+	var out: Dictionary = {}
+	for step: Dictionary in _history:
+		if whose(step).is_empty():
+			_moved_or_painted(step, ids, out)
+	return out
+
+
+func _moved_or_painted(step: Dictionary, ids: Dictionary, out: Dictionary) -> void:
+	if step.get("undo", "") == "group":
+		for inner: Variant in step.get("steps", []):
+			if inner is Dictionary:
+				_moved_or_painted(inner, ids, out)
+		return
+	if step.has("brick") and str(step.get("undo", "")) in ["move", "recolor"]:
+		var id: int = _live(int(step["brick"]))
+		if ids.has(id):
+			out[id] = true
 
 
 ## Take these bricks off and put these down, without asking whether they
@@ -5422,6 +5466,9 @@ func _aim_single(origin: Vector3, direction: Vector3) -> void:
 			_ghost_transform = drawn
 			_seated_on = 0
 			_ghost_valid = _hand_room(_ghost_transform)
+		elif drawn is bool and not drawn:
+			hide_preview()
+			return
 	_show_ghost(part)
 
 

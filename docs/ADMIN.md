@@ -965,8 +965,11 @@ operations, launch day).
   run, or `--since=2h`), then what waits on the owner and what is the lead's; `--all`, `--json`. Four database
   reads and one node run, about 1.5 s.
 - **The box's facts** (`tools/launch_facts.py`, `--dry` to look): which signing names `.env` holds (never a
-  value), the weekly desktop build's status line, the newest build of each system, the cost guard's day. The
-  weekly nightly (`tools/release/desktop.sh`) and `release.py publish` run it at their end; the lead by hand.
+  value), the weekly desktop build's status line, the newest build of each system, the cost guard's day, and
+  the night's run of every check and probe (`checks.nightly`: its counts and the names that ran and failed,
+  apart from what its time left unrun), which the board's Operations item "Every check and probe each night,
+  and its reds" names as the lead's. The weekly nightly (`tools/release/desktop.sh`), the nightly checks
+  (`tools/release/nightly.sh`) and `release.py publish` run it at their end; the lead by hand.
 - **Launch day** (launchday, 2026-12-24): the lead's draft is `docs/LAUNCH_DAY.md` (where and when it is
   announced, each post ready to paste, what a launch day costs and what breaks first, measured). `launch_facts.py`
   reads two facts from it: `launch.plan` (its summary's **Where:** and **When:** lines and the title's drafted

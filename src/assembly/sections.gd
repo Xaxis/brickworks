@@ -1551,7 +1551,8 @@ func find_section(asked: String) -> String:
 	for path: String in assemblies.paths():
 		if path == wanted:
 			return path
-		if Assemblies.label(path).to_lower() == wanted.to_lower():
+		if Assemblies.label(path).to_lower() == wanted.to_lower() \
+				or Assemblies.numbered(path).to_lower() == wanted.to_lower():
 			return path
 		if by_name.is_empty() and Assemblies.definition(Assemblies.leaf(path)).to_lower() \
 				== wanted.to_lower():

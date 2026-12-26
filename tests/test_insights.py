@@ -668,3 +668,63 @@ def test_a_studio_session_lost_without_a_word_is_kept_as_its_own_stage() -> None
     assert '"studio_lost_" + (had.seen === "visible" ? "inuse" : "away") + "_" + (had.threads ? "threads" : "nothreads")' in shell
     assert "const LOST = /^studio_lost_(inuse|away)_(threads|nothreads)$/;" in TALLY
     assert '`${session.name}_mb`' in TALLY
+
+
+def test_the_first_builds_guide_is_counted_step_by_step() -> None:
+    # guidecount (docs/APP_UX16.md unit 2): 25 visits began the guide in 14 days and 8 finished; where the other 17
+    # stopped, how long it took and whether the Welcome was even shown were counted nowhere. The guide tells begun
+    # (by its way in), each part in, done and skipped, each a row of its own with its n and ms; the Welcome is a
+    # panel; /village is a view, its three buttons presses.
+    guide = (ROOT / "src/ui/first_build.gd").read_text()
+    said = dict(re.findall(r'^const (BEGUN|STEP|DONE|SKIPPED) := "([^"]+)"$', guide, re.M))
+    listed = re.findall(r'"(studio\.guide_[a-z]+)"', re.search(r"const GUIDE_ACTS = \[([^\]]+)\]", TALLY).group(1))
+    assert sorted(said.values()) == sorted(listed) == sorted(
+        ["studio.guide_begun", "studio.guide_step", "studio.guide_done", "studio.guide_skipped"]), (said, listed)
+    assert 'JSON.stringify({"name": act, "n": n, "ms": ms})' in guide
+    # Its ways in, as begun's n: the Welcome's door, /app?tour, Help › Take the tour.
+    main = (ROOT / "src/main.gd").read_text()
+    assert '"guide": (func() -> void: guide.begin(FirstBuild.BY_WELCOME))' in main
+    assert '_shell.first_build.call_deferred("begin", FirstBuild.BY_LINK)' in main
+    assert "func start() -> void:\n\tbegin(BY_HELP)\n" in guide
+    walked = [["studio.guide_begun", 1, 0]] + [["studio.guide_step", n, n * 4100] for n in range(1, 9)] \
+        + [["studio.guide_done", 1, 41000]]
+    skipped = [["studio.guide_begun", 3, 0]] + [["studio.guide_step", n, n * 3000] for n in range(1, 5)] \
+        + [["studio.guide_skipped", 5, 15500]]
+    for early, later in ((walked[:1], walked[1:]), ([], skipped + [["studio.guide_made_up", 2, 1], ["studio.guide_step", 0, -5]])):
+        done = subprocess.run(["node", "tests/fixtures/insights/guide_acts_check.mjs", json.dumps({"early": early, "later": later})],
+                              cwd=ROOT, capture_output=True, text=True, timeout=60, stdin=subprocess.DEVNULL)
+        assert done.returncode == 0, done.stderr[-3000:]
+        got = json.loads(done.stdout.strip().splitlines()[-1])
+        wanted = [["studio", "act", name, n, ms, True] for name, n, ms in early + later if name != "studio.guide_made_up"]
+        if not early:
+            # A step said as 0, and a time below 0: its n taken as 1, no time.
+            wanted[-1] = ["studio", "act", "studio.guide_step", 1, None, True]
+        assert got["rows"] == wanted, got["rows"]
+        # Kept whole in one beacon though steps one to eight sum 36 over act's 20: n says which, not how many.
+        assert got["kept"] == wanted and got["beacons"] == 1, got["kept"]
+    # The cap still holds for an act whose n is how many.
+    capped = _run_node_events([["studio", "act", "studio.guide_step", 9999, 5, True],
+                               ["studio", "act", "studio.copy_opened", 50, None, True]])
+    assert capped == [["studio", "act", "studio.guide_step", 64, 5, True], ["studio", "act", "studio.copy_opened", 19, None, True]]
+    # The Welcome shown is the panel first_welcome, as main tells the page.
+    assert "first_welcome: (s) => s.first_welcome === true," in TALLY
+    assert '"first_welcome": _welcome_shown != null and bool(_welcome_shown.call("is_open")),' in main
+    names = json.loads(re.search(r"export const NAMES = (\{.*\});", (ROOT / "api/_insights_names.js").read_text()).group(1))
+    assert "first_welcome" in names["exact"]["studio"]["panel"]
+    assert {"studio.guide_begun", "studio.guide_step", "studio.guide_done", "studio.guide_skipped"} <= set(names["exact"]["studio"]["act"])
+    # /village a view the counter keeps, its three buttons presses.
+    assert "/village" in names["exact"]["site"]["view"]
+    village = (ROOT / "api/_village.js").read_text()
+    for press, element in (("village_build", 'class="cta start"'), ("village_find", 'id="village-mine"'),
+                           ("village_share", 'id="village-share"')):
+        assert re.search(rf'{element}[^>]*data-press="{press}"', village), press
+        assert press in names["exact"]["site"]["press"], press
+
+
+def _run_node_events(rows: list) -> list:
+    script = ("const m = await import(process.argv[1] + '/api/_analytics.js'); const sets = await m.namesKnown();"
+              "console.log(JSON.stringify(m.eventsOf(JSON.parse(process.argv[2]), sets)))")
+    done = subprocess.run(["node", "--input-type=module", "-e", script, str(ROOT), json.dumps(rows)],
+                          capture_output=True, text=True, timeout=60, stdin=subprocess.DEVNULL)
+    assert done.returncode == 0, done.stderr
+    return json.loads(done.stdout)

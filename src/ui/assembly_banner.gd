@@ -146,7 +146,8 @@ func _show(path: String) -> void:
 		at = Assemblies.join(at, segment)
 		_levels.append(at)
 		_divider()
-		_step(Assemblies.label(at), at, at == path)
+		# Each step by the Model tab's name for it, the path saying where.
+		_step(assemblies.said(at, true), at, at == path)
 	var copies: int = assemblies.copies_of(path).size()
 	# Whole lines, each with an entry in every language (langsweep).
 	_copies.text = "" if copies == 0 else ("its copy follows" if copies == 1 else "%d copies follow" % copies)
@@ -213,7 +214,7 @@ func _fit_path() -> void:
 	_more.visible = hidden > 0 and not alone
 	if hidden > 0:
 		_more_to = _levels[hidden - 1]
-		var above: String = Assemblies.label(_more_to) if not _more_to.is_empty() \
+		var above: String = assemblies.said(_more_to, true) if not _more_to.is_empty() \
 			else str(model_name.call()).strip_edges()
 		_more.tooltip_text = tr("Back to %s") % (above if not above.is_empty() else tr("Model"))
 	# The copies' words in what the path leaves, whole or not at all: the

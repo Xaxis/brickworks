@@ -465,11 +465,25 @@ that offers each system its own build. The cycle and its cadence are
   none begun or waiting past its share of the time (`PC_DEADLINE`, "not
   run"), those proven longest ago first (`lean.py oldest`), timing checks
   alone with no probe begun meanwhile (`PC_CALM`), reruns 4 at a time, and
-  the proof and summary rewritten every minute. Check it with
-  `nightly.sh plan` (what 4 hours hold) and `nightly.sh dry age builds makes
-  studiostart play load` (each check a sleep of its bound / 60, no preview,
-  its lines and proof under `$RELEASE_OUT/dry/`): a timeline of the battery
-  then the reruns side by side, about a minute.
+  the proof and summary rewritten every minute. Since nightlyfix
+  (2026-12-26) every probe begins within two nights (`lean.py night`): first
+  what failed when it last ran in the 7 nights before (`last_reds`), then the
+  night's half of headless.txt (odd nights by days since 1970 the first,
+  even the second), then the other half, each half oldest-first. The probes
+  run on `NIGHTLY_PROBE_HOURS` (2) past the checks' time, 6 at a time once
+  the browsers are done (`$TAG.tail`), never past `NIGHTLY_UNTIL` (05:00
+  local) the morning after; a probe heavy gave no slot is 125, not a red.
+  The summary's lines: `checks:` and `probes:` counts, then `failed:` (ran
+  and failed) apart from `not run:` (125 or no answer). Check it with
+  `nightly.sh plan` (what 4 hours hold), `nightly.sh order odd` and `order
+  even` (every probe in one of the two nights' own halves, the reds first),
+  `nightly.sh summary nightly-20261223` (an archived night: 10 probes under
+  `failed:`, 423 under `not run:`), `tests/test_nightly_order.py`, and
+  `nightly.sh dry age builds makes studiostart play load` (each check a sleep
+  of its bound / 60, no preview, its lines and proof under
+  `$RELEASE_OUT/dry/`; `NIGHTLY_DRY_PROBES="a b c"` adds sleeping probes and
+  the tail): a timeline of the battery then the reruns side by side, about a
+  minute.
 - `lean release lists`: `tools/release/lean.py checks|probes --live L --head H
   --tree DIR` says what a release must run and what was carried by which
   proof; `lean.py record` writes proof. `tests/test_lean.py`,

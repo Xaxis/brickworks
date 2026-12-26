@@ -7,8 +7,9 @@ name that fit the pattern was a row and a line in the owner's read: 4,000
 made-up names made the read 948 KB (inreview H2). Now a name is kept only
 when the code that counts it names it:
 
-  site view      the site's own pages (each English page's canonical path)
-                 and web/tally.js's page templates
+  site view      the site's own pages (each English page's canonical path),
+                 web/tally.js's page templates and the pages the server
+                 draws whole (SERVER_PAGES: /village)
   site press     a control a page names (data-press, in the pages and in the
                  scripts and functions that draw them) and a link off the
                  site by where it goes (web/follow.js OUT)
@@ -69,8 +70,17 @@ def tally_js() -> str:
     return (ROOT / "web" / "tally.js").read_text(encoding="utf-8")
 
 
+# The pages the server draws whole, each by its canonical path: the
+# village (api/_village.js villagePage; guidecount: its visits were dropped
+# as unknown, so nobody could tell who went to see it).
+SERVER_PAGES = {"/village": "api/_village.js"}
+
+
 def site_views() -> set[str]:
     out = {"/other"}
+    for path, drawn_by in SERVER_PAGES.items():
+        if f"const path = `{path}" in (ROOT / drawn_by).read_text(encoding="utf-8"):
+            out.add(path)
     src = tally_js()
     out.update(re.search(r'TEMPLATE_NAMES = "([^"]+)"', src).group(1).split(" "))
     for page in (ROOT / "web").rglob("*.html"):
@@ -123,6 +133,14 @@ def copy_acts() -> set[str]:
     (makerpages, Main.BOOKLET_MADE and BOOKLET_PDF)."""
     found = re.search(r"const STUDIO_ACTS = \[(.+?)\];", tally_js(), re.S)
     return set(re.findall(r'"(studio\.(?:copy|keep_ask|booklet)_[a-z_]+)"', found.group(1))) if found else set()
+
+
+def guide_acts() -> set[str]:
+    """The first build's guide's acts (web/tally.js GUIDE_ACTS, guidecount):
+    begun, each step, done and skipped, each a row of its own with its n and
+    ms (src/ui/first_build.gd FirstBuild._tell)."""
+    found = re.search(r"const GUIDE_ACTS = \[(.+?)\];", tally_js(), re.S)
+    return set(re.findall(r'"(studio\.guide_[a-z_]+)"', found.group(1))) if found else set()
 
 
 def acts() -> set[str]:
@@ -407,7 +425,9 @@ def build() -> dict:
             # And the studio keeping a person's unnamed build by a name at a
             # pause (src/ui/keep_by_name.gd, loop1). And a link's copy, step
             # by step, as the studio tells it (web/tally.js STUDIO_ACTS, loop2).
-            "act": sorted(acts() | {"studio.guest_kept", "studio.guest_part", "studio.kept_by_name"} | copy_acts()),
+            # And the first build's guide, begun, each step, done and skipped (guidecount).
+            "act": sorted(acts() | {"studio.guest_kept", "studio.guest_part", "studio.kept_by_name"} | copy_acts()
+                          | guide_acts()),
             "part": ["placed"],
             "save": ["model"],
             # And a start whose file did not come (src/boot/shell.html fetchFailed, web/tally.js), by

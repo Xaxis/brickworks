@@ -234,19 +234,24 @@ func _tell(button: Button, command: String) -> void:
 	var words: String = commands.label(command)
 	var keys: String = commands.key(command)
 	var made: Variant = shell.command(command) if shell != null else null
-	var help: String = tr(str(made.tip)) if made != null else ""
+	# The tooltip in English, said in the language as it is drawn, as the
+	# button's word is (bar_english): put together from words already said,
+	# it held German, which a check reading it took for English with no entry
+	# (studio_words, trainfix2). A screen reader's words stay said here.
+	var help: String = str(made.tip) if made != null else ""
 	if command == "mode_rotate":
 		var turn_key: String = commands.key("rotate_held")
 		help += ("\n" if not help.is_empty() else "") \
-			+ (tr("With a part in hand, it turns that part a quarter, as %s does.") % turn_key
-			if not turn_key.is_empty() else tr("With a part in hand, it turns that part a quarter."))
-	var tip: String = words if keys.is_empty() else "%s   %s" % [words, keys]
+			+ ("With a part in hand, it turns that part a quarter, as %s does." % turn_key
+			if not turn_key.is_empty() else "With a part in hand, it turns that part a quarter.")
+	var english: String = commands.bar_english(command)
+	var tip: String = english if keys.is_empty() else "%s   %s" % [english, keys]
 	if not help.is_empty():
 		tip += "\n" + help
 	if button.tooltip_text != tip:
 		button.tooltip_text = tip
 	button.accessibility_name = words if keys.is_empty() else "%s, %s" % [words, keys]
-	button.accessibility_description = help
+	button.accessibility_description = tr(help)
 
 
 ## [param command] pressed, on the bar or in its More: Simple's own way for

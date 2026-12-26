@@ -171,8 +171,9 @@ def test_talk_once_applied_is_in_the_first_screen_with_its_latest_reply():
 def test_text_posts_carry_something_to_look_at():
     """uxaudit7 #9: the challenge, a thread and Builders to follow were blank boxes the height of a
     build's. A thread shows the picture talk_latest gives it and never its title twice; a thread
-    with none is marked bare (site.css: as tall as its words); each builder shows one model of
-    theirs the feed was given; a challenge with no entries says so in the site's empty state."""
+    with none is marked bare, its first words a tile in the picture's box (samecards: every post
+    one box); each builder shows one model of theirs the feed was given; a challenge with no
+    entries says so in the site's empty state, in the picture's box."""
     script = """
 import { compose, talkPostHtml, peoplePostHtml, challengePostHtml } from "./web/home-feed.js";
 const by = { handle: "brickmanbill", name: "BrickManBill" };
@@ -197,13 +198,15 @@ console.log(JSON.stringify({
     assert '<div class="post-pic"><a class="pic" href="/talk/t/152/how-should-i-build-this"' in said["pictured"]
     assert '<img src="/m/2nnLwPoVtQ.webp?v=mwz2912o"' in said["pictured"]
     assert "post-text" not in said["pictured"], "the title said once, not again as its first words"
-    assert "javascript:" not in said["bad"] and 'class="post talk bare"' in said["bad"] and "post-pic" not in said["bad"]
+    assert "javascript:" not in said["bad"] and 'class="post talk bare"' in said["bad"] and "<img" not in said["bad"]
+    assert '<div class="post-pic post-tile" data-board="help"><a class="pic" href="/talk/t/152/how-should-i-build-this"' in said["bad"]
+    assert '<p class="said-none">Be the first to reply</p>' in said["pictured"], "no reply yet: the way in, on its one line"
     assert '<p class="post-text">Tell us.</p>' in said["other"] and 'class="post talk bare"' in said["other"]
-    assert '<ul class="post-people pictured">' in said["people"]
     assert '<a class="people-pic" href="/m/oEnn3DevTk"' in said["people"] and 'src="/m/oEnn3DevTk.webp?v=abc"' in said["people"]
     assert said["people"].count("<li>") == 2 and 'people-pic none' in said["people"], "a builder with no model known keeps a row"
-    assert 'class="post-people">' in said["names"] and "people-pic" not in said["names"], "none known: the rows alone"
-    assert '<div class="post-entries none"><span class="state-pic">' in said["none"]
+    assert 'class="post-people" data-n="1">' in said["names"] and "people-pic" not in said["names"], "none known: the rows alone"
+    assert '<div class="post-pic entries-pic"><div class="post-entries none"><span class="state-pic">' in said["none"]
+    assert '<div class="post-pic people-media"><ul class="post-people pictured" data-n="2">' in said["people"]
     assert "Build one in the studio and enter it: entries show here." in said["none"]
     assert "No entries" not in said["none"] and "first" not in said["none"], "what to do, never that nobody did (oneroom)"
 
@@ -248,8 +251,8 @@ def test_an_open_challenge_is_written_with_its_days_in_french():
     given["challenge"] = {"ready": True, "challenge": c}
     _, page = written(given, "fr")
     assert '<h3 class="post-title" id="challenge-h" lang="en">Microscale</h3>' in page
-    assert '<p id="challenge-brief" lang="en">Small &amp; mighty.</p>' in page
-    assert '<p class="note" id="challenge-days">1–30 novembre</p>' in page
+    assert '<span id="challenge-brief" lang="en">Small &amp; mighty.</span>' in page
+    assert '<span class="note" id="challenge-days">1–30 novembre</span>' in page
 
 
 def test_the_week_s_quick_build_is_at_the_front():

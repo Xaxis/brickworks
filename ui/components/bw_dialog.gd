@@ -1103,16 +1103,30 @@ func _input(event: InputEvent) -> void:
 			close(Result.DISMISSED)
 
 
-## Nothing behind it takes a key the dialog's controls did not.
+## Nothing behind it takes a key the dialog's controls did not, unless it
+## stands aside under its control ([method holds_keys]).
 func _shortcut_input(event: InputEvent) -> void:
-	if not _closing and event is InputEventKey:
+	if not _closing and event is InputEventKey and holds_keys():
 		get_viewport().set_input_as_handled()
+
+
+## Whether a key its controls did not take stops here. Not for one standing
+## aside under its control ([method anchored]): a menu off the bar with no
+## dim, as the bell's list beside it (BwPopover), which keeps no key from
+## the app. Brickify's panel stands so once its build is down, the build in
+## plain view beside it, and held every key: the person's Ctrl+Z, and C to
+## paint, did nothing and nothing said why until Done was pressed
+## (livereds, undokeep B1 red since b8596b238).
+func holds_keys() -> bool:
+	return not anchored()
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	# An unasked one's first moment: a press beside it, and the pointer's
 	# moves while it is down, are the app's (the model's, under it).
 	if lets_presses_through() and (event is InputEventMouse or event is InputEventGesture):
+		return
+	if event is InputEventKey and not holds_keys():
 		return
 	if not _closing and (event is InputEventKey or event is InputEventMouse or event is InputEventGesture):
 		get_viewport().set_input_as_handled()

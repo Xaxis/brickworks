@@ -526,7 +526,11 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   word one has that the other has not, still after their kind and size
   (`PartWords.apart`, `PartsDock.Cell.fit_apart`: "Hinge Plate 1×2 … 1 Finger on Side",
   where tiles read "Holes and Flat … Pin" and "1×4 Car Roof Holder", uxaudit14 #9,
-  `cadfixb_probe`); the 797-part corner shop framed whole as "Opened" is said, the parts on
+  `cadfixb_probe`), beside the most like of them, never in words another tile in sight
+  shows, and where the kind and size leave no room the size gives way, then the kind
+  after its first word ("Technic … Housing": a desk's tile read "Technic Gear 24 …"
+  eight times; its name wraps 2 units into the tile's right pad, the room the scroll
+  gutter took, trainfix, `uxfixl_probe`'s "none alike"); the 797-part corner shop framed whole as "Opened" is said, the parts on
   their way framed with it (`ModelStore.awaited_box`, `Main._frame_opened`), its turn
   timed beside the car's: `bigshop_probe`, `PROBE_SIZE=390x844 ... -- --phone`). The model's
   zone: the view cube and the scene's gizmos only.
@@ -886,7 +890,12 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   tools/probe.sh menus2_probe --pictures=DIR`) pictures every top menu, the
   menu on a part and on empty space, the search and the list in dark and
   light, and checks every menu is 300 wide with 30-unit rows, every command
-  in exactly one of the six menus, and a notice's act and replace.
+  in exactly one of the six menus, and a notice's act and replace. The one
+  command with no menu row is Notices, whose home is the bell
+  (`Commands.BAR_HOMES`; a phone's Menu holds its row, `Shell.app_rows`);
+  `tests/test_commands.py` holds every command Shell adds to a menu row or
+  such a home, as `Commands.faults()` does in the radial_menu, cmdwords and
+  menus2 probes.
   A menu is placed by its face, the panel it draws (`BwMenu.face_of`), never
   by its window, which the engine grows round the face by the e3 shadow's
   room (28 left and right, 14 above, 42 below): TouchSizing lays a finger's
@@ -2499,8 +2508,8 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
 - `tour` (`src/ui/first_build.gd`, `FirstBuild`): Build your first model (firstbuild4), a house of eight
   parts (four 2 x 4 bricks, four 2 x 2 slopes: every one in Simple's tray as well as Full's Parts) in
   the studio's own places, nothing over the model; the tab says "My first house" from the first step,
-  and the view is framed on the house's footprint, three studs round it, at every size
-  (`FirstBuild._frame_house`). Every control the line names is named as its button names itself
+  and the view is framed on the house once for the whole guide (`FirstBuild._frame_house`: beside the
+  card its footprint about a quarter of the free width, over it three studs round). Every control the line names is named as its button names itself
   (`FirstBuild._named`: the registry's `bar_label`, its SHORT word; `_menu_of` for More's File;
   `PartsBin.said_name` for a part), never a literal.
   `/app?tour` (`--tour`) begins it as the studio opens. A card beside the glow (`FirstBuild.Callout` in
@@ -2530,8 +2539,79 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   the card names in 40 presses or fewer, the ring never over the model's room, the card in it beside the
   glow at every step, no status-line hint under it, a place 4.5 studs off the glow refused (h), saved,
   kept as done, and Skip then Help.
+  **Its own hand** (guidefix, docs/APP_UX16.md F1, 12-25: 8 of 25 who began finished): the part just put
+  down shows no hand at all until the step has moved on from it, and then none over it while the pointer or
+  finger stays on it (`FirstBuild._may_put` keeps its box as `_resting`; `FirstBuild._magnet` answers false,
+  and `Builder.magnet` returning false hides the hand; Undo taking it back lets go of it in `_step`), so the
+  next part in hand no longer stands there red and striped after every part. By finger on the web the aim
+  after a tap was read at the page's pointer, not the tap's, which once drew a slope red on the slope just
+  put down and once on the plate behind the house (guide_walk at 390). The turn and
+  the colour are each taught once (`_turn_taught`, `_colour_taught`: the step their lesson was first on the
+  card); from the next step each part comes into the hand turned to its glow and in its colour, once a
+  step (`FirstBuild._ready_hand`; Simple through `SimpleLayer.hand_colour`), so Rotate is pressed once in
+  the house (part 3) and the roof's red is never asked. Undo's lesson says "Part 4 of 8", the part it
+  takes back (`FirstBuild._step_said`). Eight marks under the step (`FirstBuild.Marks`, a segmented line
+  as thick as `BwProgress.THICK`, accent for a part in, `line_strong` for one to come), as many filled as
+  parts stand. The card stands beside the whole house's box (`Callout.place`'s third argument, its tail
+  still on the glow), and the house is framed in the room the card leaves (`FirstBuild._card_room`: a
+  strip down the right where the room is wide, across the top on an upright phone, as tall as the card
+  fitted at the width it stands at (`Callout.fit`; its own minimum read before its first fit was its
+  words at no width, and at 390 in Simple the house went below the screen, simplefix), added to
+  `CadCamera.over` for that framing alone). The page is told `guide.house`, `guide.marks`,
+  `guide.standing` and `guide.hand_red`. `first build probe` (n) checks, just after each part goes down
+  with the pointer where it pressed, no red hand (a picture `*_put_N.png` each), one press of Rotate, one
+  colour lesson, the card's box clear of the house's at every step, the marks, and Undo's "Part 4 of 8".
+  In Simple on a phone Rotate shows by the thumb while the card asks for the turn, with no brick chosen
+  (`SimpleLayer._guide_asks_turn`), and is the step's ring (`simple_turn`): the house stopped at its
+  third part there before (cae268608 the same). The card's head keeps "Part N of 8" first and Skip guide
+  at its end at every step and size (`Callout._held_away` no longer moves Skip to the end away from the
+  glow, which swapped them part to part on a phone); only the tail moves. Beside the card (a desk) the
+  house is framed once for the whole guide, its footprint `FirstBuild.FILL` (0.27) of the free width
+  (`_frame_house` fits a square round it with `CadCamera.frame_corners`); over it (an upright phone)
+  `AROUND` studs round. `first build probe` measures the footprint's share at every step (0.25 at
+  1280x800, 0.26 at 1680x1050) and that the camera's aim never moves between parts.
+  **Made theirs** (yourhouse, docs/APP_UX16.md F2 and unit 3: every first house was the same eight parts):
+  two last steps before Save. "Choose your roof" (`FirstBuild.ROOF_AT`, lesson `roof_colour`): six swatches
+  on the card (`first_build_roof_N`, `FirstBuild.ROOFS`), a press painting all four slopes as one step
+  (`Builder.paint_bricks`, one Undo); slopes in any roof colour still stand. "Add something of your own"
+  (`OWN_AT`, lessons `own` then `own_put`): four chips (`first_build_own_door|window|chimney|flowers`,
+  `FirstBuild.OWN`) and each part's glow at once (`_offer_ghosts`, placed by `_plan_own` from the side the
+  view looks at: door and flowers before the front wall, the window by the side wall, the chimney across
+  the ridge); a chip puts its part in hand turned and coloured (`_own_chosen`, Simple through
+  `SimpleLayer.hand_part`), its glow takes it in any colour. Nine parts, "Part N of 9", nine marks; the
+  page's `guide.step` is 1-8 parts, 9 the roof, 10 the own part, 11 Save, 12 the end, with `guide.roof`,
+  `guide.own`, `guide.offers` and `guide.turning`. On a phone in Full every part comes in its colour
+  (`_ready_hand`): Full's colours are a sheet of their own, and part 1 opened two. At Save the view turns
+  once round the house in 2 s (`CadCamera.turn_round`, `round_share`; none under Settings' or the OS's
+  Reduce motion), and the end card's head is a title (`Callout.title`, DialogTitle), the card staying
+  until a choice (no 45 s while). Welcome back's village rows show the person's own house, drawn from the
+  device's `first_house` file, else the village link's picture (`StudioStart._house_lead`; api's
+  studioStart village gives `model`). `first build probe` (y): `--roof=CODE --own=NAME` (two runs give
+  two part lists, "parts: ..."), a picture of the turn's middle, `--calm` (no turn), `--stay` (the card
+  still up at 120 s). FILL is 0.35.
+  **Tested whichever part is theirs** (housepolish, 12-26): the door, window and flowers stand on the
+  baseplate's studs against the wall, and the share's test now stands the model on the baseplate its
+  text says (`SharedPages._floor_laid`, `FloorLayer.laid_under`), holding what its studs take
+  (`Tested._on_studs_of`); the flowers' one hollow foot goes on a stud, as the real flower's does
+  (`_plan_own`), not between four. By finger a part just come into the hand (the parts sheet, a chip)
+  is drawn nowhere until a finger is on the model (`FirstBuild._finger_waits` in `_magnet`): it stood in
+  the screen's corner where the sheet's tile was tapped. `housetested probe` (headless): the house with
+  each own part Tested, four held-by-nothing cases still caught, the note in German;
+  `sharer probe` builds with the door and checks the updated link is marked Tested.
+  **Counted** (guidecount, docs/APP_UX16.md unit 2): `FirstBuild._tell` pushes `{name, n, ms}` to
+  `window.brickworksActs`, and web/tally.js counts each as a row of its own (GUIDE_ACTS, not once a
+  visit): `studio.guide_begun` (n: 1 the Welcome, 2 `/app?tour`, 3 Help › Take the tour; Bring it back is
+  none), `studio.guide_step` (n: the parts in a row from the first, ms since begun, each told once a run,
+  so 9 is the own part in, Save next), `studio.guide_done` (ms) and `studio.guide_skipped` (n: the step the card
+  said, 11 at Save; ms). The server keeps their n as which, not how many (`api/_analytics.js WHICH`: a row
+  costs act's beacon budget one, n up to 64). The Welcome shown is the panel `first_welcome`. `first build
+  probe` (m) reads what the guide told and the beacon web/tally.js builds of it in node
+  (`tests/fixtures/insights/guide_acts_check.mjs`): begun, steps 1-9 rising, done; `--skip-at=5` begun,
+  steps 1-4, skipped n 5; `--skip` the Welcome's begun, two End guides, Help's begun 3.
+  `tests/test_insights.py::test_the_first_builds_guide_is_counted_step_by_step` holds the names, the rows
+  and the server's keep.
   **In a browser** (uxfixR, 12-10, uxaudit8 #1): the page is told where it is
-  (`window.brickworksState.guide`, `FirstBuild.page_state`: step 1-8, 9 Save, 10 the end, 0 not running;
+  (`window.brickworksState.guide`, `FirstBuild.page_state`: step 1-8 a part, 9 the roof, 10 the own part, 11 Save, 12 the end, 0 not running;
   lesson, the card's words, away, kept, and the glow's and card's boxes on the page), so a check puts a
   part on the glow's middle. uxaudit8's walk aimed round the card and its second click, 20 px left of
   Skip's word, was inside Skip's box: the guide ended with nothing said, and read as vanishing after one
@@ -3390,6 +3470,44 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
   the view's and a part's rule too), opens its row menu. Probe: `assembly_probe`; `see_inside_probe`
   drags the cut up Orthanc with it folded and open, and has it say a
   sub-model hidden and locked by the keys and a part taken off and put back.
+  Someone else's LDraw file of sub-models (`ModelStore.opened_source`) is
+  listed as its file instead (`src/ui/file_models.gd`, APP_UX15 F6): the root
+  row its first section's FILE name, then one row a `0 FILE` section in the
+  file's order, by the name its FILE line gives it, "×N" after one the model
+  places N times with each copy folded under it, said by where it is placed
+  ("in Tow Truck.ldr, line 9"), never "(copy 2)"; a section nothing places
+  (`ModelStore.unplaced_sections`, what a write carries as it is) is "(not
+  placed)", its part lines its count; pressed (a click or a tap; Enter, or
+  Right and Left as on any row) it opens to list what its lines place, read
+  only (`FileModels.unplaced_parts`: "3001 Brick 2×4 ×1", a sub-model by its
+  FILE name): nothing of it is selected, carried or renamed, and no tab opens.
+  Editing such a section is a later unit (the review of 12-26 took the tab
+  that held one alone out). Outside the tab a copy of such a file is named as the tab names
+  it, everywhere a copy is named (`Assemblies.label`, which asks the shell's
+  `Assemblies.labelled`, `FileModels.copy_said`): the status line "Z Chassis.ldr
+  in m cab.ldr selected", or where its sub-model holds two, "a wheels.ldr, 2 of
+  2"; "Editing …"; the inspector's head; the path over the model a file name a
+  step (Tow Truck › m cab.ldr › Z Chassis.ldr, `Assemblies.said(path, true)`);
+  the row's menu "Export “Z Chassis.ldr” as its own file…"; the history, a
+  refusal's words and a session's answers. Never "(copy 2)", and never one
+  name for two copies; a model made here keeps `Assemblies.numbered`'s
+  "Wing (copy 2)", and a session that types that form still finds the copy.
+  The file's parts
+  (a FILE that declares itself a library file) are no row. A sub-model's row
+  placed more than once selects every copy at the level holding them all,
+  and a double click edits inside its first. Every count in the tree is
+  parts as a builder counts them (`Inventory.pieces_among`: a flexible part
+  one), and where that is not the LDraw lines it places, both over the tree
+  in one place (`ModelLines`: "252 parts · 358 LDraw lines" on 5540, the
+  flexible parts in its tooltip). A loose part's row leads with its number
+  ("3024 Plate 1×1"), kept whole as the name is cut; the loose parts are the
+  list's last rows, the model's own and then those of the sub-model being
+  edited, so a row chosen (which enters the sub-model its copy is in) stays
+  under the pointer (`tree_rows_probe`). A model made here keeps its tree of
+  copies. Probe: `modeltree_probe` (headless: expert_order.mpd's
+  rows, presses and names outside the tab, its unplaced section's parts listed
+  and folded, the file exported as it opened; 5540's counts; 10179's rows; the
+  castle's tree).
 - `sections`: a model split as a builder builds it, one section at a time
   (`src/assembly/sections.gd`, `src/ui/sections_ui.gd`). Build, Suggest
   sections (or the model tree's Suggest sections) lists suggestions under

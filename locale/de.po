@@ -21756,6 +21756,72 @@ msgstr "Nicht dort: tippe auf die leuchtende Dachschräge."
 msgid "Not there: put it on the glowing slope."
 msgstr "Nicht dort: setz sie auf die leuchtende Dachschräge."
 
+msgid "Not there: tap its glow."
+msgstr "Nicht dort: tippe auf sein Leuchten."
+
+msgid "Not there: put it on its glow."
+msgstr "Nicht dort: setz es auf sein Leuchten."
+
+msgid "Choose your roof"
+msgstr "Wähle dein Dach"
+
+msgid "Tap a colour: all four slopes of the roof take it."
+msgstr "Tippe auf eine Farbe: alle vier Dachschrägen nehmen sie an."
+
+msgid "Click a colour: all four slopes of the roof take it."
+msgstr "Klicke auf eine Farbe: alle vier Dachschrägen nehmen sie an."
+
+msgid "Add something of your own"
+msgstr "Füge etwas Eigenes hinzu"
+
+msgid "A door, a window, a chimney or flowers: tap one, then its glow."
+msgstr "Eine Tür, ein Fenster, ein Schornstein oder Blumen: tippe auf eins, dann auf sein Leuchten."
+
+msgid "A door, a window, a chimney or flowers: click one, then its glow."
+msgstr "Eine Tür, ein Fenster, ein Schornstein oder Blumen: klicke auf eins, dann auf sein Leuchten."
+
+msgid "Tap the glowing door to put it there."
+msgstr "Tippe auf die leuchtende Tür, um sie dort hinzusetzen."
+
+msgid "Click the glowing door to put it there."
+msgstr "Klicke auf die leuchtende Tür, um sie dort hinzusetzen."
+
+msgid "Tap the glowing window to put it there."
+msgstr "Tippe auf das leuchtende Fenster, um es dort hinzusetzen."
+
+msgid "Click the glowing window to put it there."
+msgstr "Klicke auf das leuchtende Fenster, um es dort hinzusetzen."
+
+msgid "Tap the glowing chimney to put it there."
+msgstr "Tippe auf den leuchtenden Schornstein, um ihn dort hinzusetzen."
+
+msgid "Click the glowing chimney to put it there."
+msgstr "Klicke auf den leuchtenden Schornstein, um ihn dort hinzusetzen."
+
+msgid "Tap the glowing flowers to put them there."
+msgstr "Tippe auf die leuchtenden Blumen, um sie dort hinzusetzen."
+
+msgid "Click the glowing flowers to put them there."
+msgstr "Klicke auf die leuchtenden Blumen, um sie dort hinzusetzen."
+
+msgid "Chimney"
+msgstr "Schornstein"
+
+msgid "Flowers"
+msgstr "Blumen"
+
+msgid "A door in front of your house"
+msgstr "Eine Tür vor deinem Haus"
+
+msgid "A window in its side wall"
+msgstr "Ein Fenster an seiner Seitenwand"
+
+msgid "A chimney on its roof"
+msgstr "Ein Schornstein auf seinem Dach"
+
+msgid "Flowers by its door"
+msgstr "Blumen an seiner Tür"
+
 msgid "Every part is in. Save your house: tap %s, then %s, then %s."
 msgstr "Alle Teile sind drin. Speichere dein Haus: tippe auf %s, dann auf %s, dann auf %s."
 
@@ -24847,3 +24913,92 @@ msgid "Drag onto the page for a guide across it, which what you drag snaps to"
 msgstr "Auf die Seite ziehen für eine waagrechte Hilfslinie, an der einrastet, was du ziehst"
 msgid "Drag onto the page for a guide up it, which what you drag snaps to"
 msgstr "Auf die Seite ziehen für eine senkrechte Hilfslinie, an der einrastet, was du ziehst"
+
+msgid "A part as a builder counts it; a line as the file places it."
+msgstr "Ein Teil, wie ein Baumeister es zählt; eine Zeile, wie die Datei es platziert."
+
+msgid "%d of the lines place no part a builder counts, such as the segments a hose is drawn with."
+msgstr "%d der Zeilen platzieren kein Teil, das ein Baumeister zählt, etwa die Segmente, aus denen ein Schlauch gezeichnet ist."
+
+msgid "(not placed)"
+msgstr "(nicht platziert)"
+
+
+
+
+msgid "%s: %d parts, placed %d times. Click to select every copy, double-click to edit inside it"
+msgstr "%s: %d Teile, %d-mal platziert. Klicke, um jede Kopie auszuwählen, doppelklicke, um darin zu bearbeiten"
+
+msgid "in %s, line %d"
+msgstr "in %s, Zeile %d"
+
+msgid "%s: %d parts. Click to select it, double-click to edit inside it, "
+msgstr "%s: %d Teile. Klicke, um sie auszuwählen, doppelklicke, um darin zu bearbeiten, "
+
+msgid "F2 to rename it in place"
+msgstr "F2, um es hier umzubenennen"
+
+
+msgid "Could not open %s: %s"
+msgstr "%s konnte nicht geöffnet werden: %s"
+
+
+msgid "%d LDraw line"
+msgid_plural "%d LDraw lines"
+msgstr[0] "%d LDraw-Zeile"
+msgstr[1] "%d LDraw-Zeilen"
+
+
+msgid "%s in %s"
+msgstr "%s in %s"
+
+msgid "%s: in the file, placed by nothing. Click to list its parts"
+msgstr "%s: in der Datei, aber nirgends platziert. Klicke, um seine Teile aufzulisten"
+
+# Tested's note to a model's designer (src/assembly/tested.gd, the share panel):
+# what is held by nothing and which step puts a part where, each part named in
+# its place (housepolish).
+msgid "%s stands against %s"
+msgstr "%s steht an %s"
+
+msgid "%s leans on the rest to stand"
+msgstr "%s steht nur angelehnt an den Rest"
+
+msgid "%s stands on %s where it has no stud"
+msgstr "%s steht auf %s, ohne die Noppen aufzunehmen"
+
+msgid "%s rests on %s"
+msgstr "%s liegt nur auf %s"
+
+msgid "%s rests where it is"
+msgstr "%s liegt nur lose da"
+
+msgid "%s falls off %s"
+msgstr "%s fällt von %s herunter"
+
+msgid "%s falls"
+msgstr "%s fällt herunter"
+
+msgid "%s into %s by %s LDU"
+msgstr "%1$s steckt %3$s LDU tief in %2$s"
+
+msgid "Step %d: %s is put down in the air"
+msgstr "Schritt %d: %s wird in der Luft abgesetzt"
+
+msgid "Step %d: %s is hidden behind what is already built"
+msgstr "Schritt %d: %s ist hinter dem schon Gebauten verborgen"
+
+msgid "%s pair of parts passes into each other: %s"
+msgid_plural "%s pairs of parts pass into each other: %s"
+msgstr[0] "%s Teilepaar steckt ineinander: %s"
+msgstr[1] "%s Teilepaare stecken ineinander: %s"
+
+msgid "%s piece is held by nothing, and comes away when the model is lifted: %s"
+msgid_plural "%s pieces are held by nothing, and come away when the model is lifted: %s"
+msgstr[0] "%s Stück wird von nichts gehalten und löst sich, wenn man das Modell anhebt: %s"
+msgstr[1] "%s Stücke werden von nichts gehalten und lösen sich, wenn man das Modell anhebt: %s"
+
+msgid "and %s piece is held by nothing, and comes away when the model is lifted: %s"
+msgid_plural "and %s pieces are held by nothing, and come away when the model is lifted: %s"
+msgstr[0] "und %s Stück wird von nichts gehalten und löst sich, wenn man das Modell anhebt: %s"
+msgstr[1] "und %s Stücke werden von nichts gehalten und lösen sich, wenn man das Modell anhebt: %s"

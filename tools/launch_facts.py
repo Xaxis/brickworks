@@ -17,6 +17,9 @@ The facts, one row a key:
   desktop.builds   the newest build of each system the box made, a nightly's
                    or a release's: its version, commit, verdict and whether it
                    is signed (its summary.txt and build.json)
+  checks.nightly   the night's run of every check and probe on pre261: its
+                   counts and what ran and failed, apart from what it left
+                   unrun ($RELEASE_OUT/nightly.latest, tools/release/nightly.sh)
   cost.guard       the Vercel cost guard's last run and its last day's cost
                    (~/.local/state/brickworks/cost_guard.log), and today's
                    alerts (cost_guard.alert)
@@ -25,8 +28,8 @@ The facts, one row a key:
   launch.capacity  the same doc's verdict line: what breaks first on a launch
                    day, at what number, and what is open (the lead's, yours)
 
-desktop.sh's nightly and release.py publish run it at their end; the lead runs
-it by hand. Writes through launch_fact_put as the service role (SUPABASE_URL
+desktop.sh's nightly, nightly.sh's run and release.py publish run it at their
+end; the lead runs it by hand. Writes through launch_fact_put as the service role (SUPABASE_URL
 and SUPABASE_SECRET_KEY from the environment, else the repo's .env): only
 those keys, nothing else in the database.
 """
@@ -147,6 +150,34 @@ def cost_guard(state: Path = STATE) -> dict | None:
     return out
 
 
+def checks_nightly(repo: Path, out: Path | None = None) -> dict | None:
+    """The night's run of every check and probe (tools/release/nightly.sh): its summary's first line,
+    each kind's counts, and the names that ran and failed, apart from those the night's time left
+    unrun; and when it was written. None when there is no summary; counts None for one of the kind
+    before 12-26, whose probes' "failed:" held every probe never begun (livereds). Its folder is
+    `out`, else RELEASE_OUT, else the repo's bench/results/release-out."""
+    out = out or Path(os.environ.get("RELEASE_OUT") or repo / "bench/results/release-out")
+    try:
+        summary = (out / "nightly.latest").resolve(strict=True)
+        text = summary.read_text(errors="replace")
+        at = dt.datetime.fromtimestamp(summary.stat().st_mtime, dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    except OSError:
+        return None
+    found: dict = {"line": text.split("\n", 1)[0][:300], "ran_at": at, "checks": None, "probes": None,
+                   "failed_checks": [], "failed_probes": []}
+    for kind in ("checks", "probes"):
+        counts = re.search(rf"^{kind}: (\d+) of (\d+) passed, (\d+) failed, (\d+) not run$", text, re.M)
+        if counts:
+            found[kind] = dict(zip(("passed", "of", "failed", "not_run"), map(int, counts.groups())))
+    failed = re.search(r"^failed: (.*)$", text, re.M)
+    if failed:
+        for kind, pattern in (("checks", r"\d+ checks, beside others and alone: ([^;]+)"), ("probes", r"\d+ probes: ([^;]+)")):
+            names = re.search(pattern, failed.group(1))
+            if names:
+                found[f"failed_{kind}"] = names.group(1).split()[:40]
+    return found
+
+
 # The launch draft, read from the tree this script is in: the doc and its reader travel together.
 LAUNCH_DOC = Path(__file__).resolve().parent.parent / "docs/LAUNCH_DAY.md"
 STAMP = r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}Z"
@@ -193,7 +224,7 @@ def launch_doc(path: Path = LAUNCH_DOC) -> dict:
 
 def facts(repo: Path, doc: Path = LAUNCH_DOC) -> dict:
     found = {"signing.keys": signing_keys(repo), "desktop.builds": builds(repo)}
-    for key, value in (("desktop.nightly", nightly(repo)), ("cost.guard", cost_guard())):
+    for key, value in (("desktop.nightly", nightly(repo)), ("cost.guard", cost_guard()), ("checks.nightly", checks_nightly(repo))):
         if value is not None:
             found[key] = value
     found.update(launch_doc(doc))

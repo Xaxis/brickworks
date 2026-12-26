@@ -40,6 +40,8 @@ SAFE = {
     "src/render/fiber.gd:_running": "held only while a run is under way, and null again at its end",
     "src/parts/part_words.gd:name_of": "only ever a method of the catalogue (PartLibrary._name_of), set as it"
         " loads: a method's Callable is an object id and a name, never a lambda",
+    "src/assembly/assemblies.gd:labelled": "only ever a method of the shell (Shell._copy_label), set as it"
+        " builds and let go in its _exit_tree: a method's Callable is an object id and a name, never a lambda",
 }
 
 STATIC = re.compile(r"^static var (\w+)\s*(?::\s*([^=:\n]*[^=:\s]))?\s*(:=|=|:)?\s*(.*)$")

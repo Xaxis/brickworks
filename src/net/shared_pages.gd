@@ -172,7 +172,8 @@ static func pages_for(text: String, library: PartLibrary, store: ModelStore,
 			var mesh: Lbm.PartMesh = library.mesh_for(brick.part_id)
 			if mesh != null:
 				lattice.occupy_boxes(brick.id, store.builder.boxes_for(mesh, brick.transform))
-		tested = await Later.script(&"Tested").check(world, lattice, library, steps, {}, asked)
+		tested = await Later.script(&"Tested").check(world, lattice, library, steps,
+			_floor_laid(world, model, text, library), asked)
 	_let_go(world)
 	if steps.is_empty() or asked.cancelled:
 		return {}
@@ -185,6 +186,39 @@ static func pages_for(text: String, library: PartLibrary, store: ModelStore,
 	return {"head": {"v": VERSION, "model": fingerprint(text), "order": order[1],
 		"parts": (order[0] as Array).size(), "mode": mode, "steps": steps.size()},
 		"steps": out, "tested": tested}
+
+
+## The baseplate [param text] says its model stands on, laid in [param world]
+## as an open lays it (FloorLayer.laid_under), by its bricks' ids: Tested's
+## floor, which holds what stands on its studs, as a real baseplate does.
+## Without it a newcomer's first house failed Tested: its door, window and
+## flowers stand on the baseplate's studs against the wall, and on a bare
+## floor they stood against the house, held by nothing (housepolish). None
+## for a model on the grid or on nothing, nor one that carries its own
+## baseplate (FloorLayer.own_plates). Laid after the steps and their lattice
+## are made: the floor is no part of them.
+static func _floor_laid(world: BrickWorld, model: LdrModel, text: String,
+		library: PartLibrary) -> Dictionary:
+	var said: ModelFloor = ModelFloor.read(text)
+	var ground: ModelFloor = said if said != null \
+		else ModelFloor.unsaid(model.author.strip_edges() != "Brickworks")
+	if not ground.is_plate():
+		return {}
+	var bounds := AABB()
+	var first: bool = true
+	for brick: BrickWorld.Brick in world.bricks():
+		if FloorLayer.lies_as_ground(library, brick):
+			return {}
+		var mesh: Lbm.PartMesh = library.mesh_for(brick.part_id)
+		if mesh != null:
+			bounds = brick.transform * mesh.bounds if first else bounds.merge(brick.transform * mesh.bounds)
+			first = false
+	var laid: Dictionary = {}
+	for plate: Array in FloorLayer.laid_under(ground, bounds)[0]:
+		var id: int = world.add_brick(str(plate[0]), int(plate[1]), plate[2], 0, "")
+		if id != 0:
+			laid[id] = true
+	return laid
 
 
 ## The steps carried in [param text], for the bricks of [param world] as the

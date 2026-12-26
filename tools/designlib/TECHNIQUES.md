@@ -560,3 +560,57 @@ What the audit taught (each a fault in a first try):
 
 Rebuilt with them (bench/results/partvocab-2026-12-13/build/gen5.py: v4's bathhouse and the middle pool's
 front-right corner, the rest unchanged): see that folder's FINDINGS.txt for the counts, the audit and the rank.
+
+## A galleried town house (`gallery.py`; showcase11, 2026-12-26)
+
+A French Quarter town house is known by its cast-iron galleries, tall shuttered openings to the floor and a stucco
+face under a slate hip roof. Each is laid as the official files lay its parts (patterns only, offsets read with
+partvocab's `pairs.py`):
+
+- **The gallery** spans the whole sidewalk, five studs deep, its columns on the kerb line. Three deep with the
+  posts mid-pavement read as a balcony on stilts (critic round 3).
+- **The railing** (10270 Bookshop's balcony: black ornamented fences, 19121, a tile on their studs): one unbroken
+  run of fences end to end along the deck's front edge, one row of tiles on them, the posts a row behind, and one
+  fence turned along each end row back to the wall (four rows between the wall and the front fence). Fences
+  between posts read to the lead as "heavy black boxes, one per bay with gaps at every column" (module m5); fences
+  hung under the decks as a frieze made three rows of black panels, a cage that hid the front (m2).
+- **The posts** (10297's columns): a cone foot (59900), a round plate with an open stud (85861), a round tile with a
+  pin (20482) whose pin goes up into a stack of slim cylinders (37762, each one's bar in the next one's hole), a
+  round-plate neck. Stacked round bricks (3062b) read as stacked barrels (m3).
+- **No arches**: every arch tried under the galleries' edges read as black mass round the lace: a 1 x 4 x 2 arch
+  (6182) as a block (m1), inverted curves (24201) as nubs (critic round 1), 1 x 4 arches (3659) under both decks
+  and then under the roof alone as a solid band (critic rounds 2 and 3). The railing carries the iron.
+- **Openings**: a 1 x 2 x 3 frame with its glass (60593, 60602 at 10197's offset) on a dark sill plate, a
+  round-topped frame with its diamond lattice over it (30044, 30046 at 10243's offset); a lamp-lit back wall and a
+  white curtain behind the glass, or the door reads as a black hole (the lead, m5).
+- **Shutters**: louvred 1 x 2 x 2 shutters (3582) on shutter-holder bricks (3581) at 1591's offset, three high,
+  folded flat beside each door; closed shutters are grille bricks (2877) filling the opening. Grille tiles stood on
+  end beside the doors read as green bars or pipes (the lead, m5). 3581's body for placing is its brick without the
+  holder knob (`lib2.BODY`): with the knob a holder turned to face -x or -z stood half a stud inside the house.
+- **Walls**: courses in a running bond, the corner brick owned by the front and the sides course by course, quoins
+  long and short on both faces of the front corners laid only by the wall that owns the corner that course, the
+  brick ground floor in embossed masonry (98283) with plates only at the lintel band (a plate every few bricks read
+  as clapboard: critic round 2).
+- **The ground**: two plates of big plates, flagstone tiles, a straight kerb of tiles. A row of cheese slopes read
+  as a pie crust and a fleur-de-lis tile set in the flags as a doormat (critic round 3).
+- **The hip roof** (the way sets build one studs up): a ring of 45-degree slopes per course, each ring a stud in on
+  the last's studs, double convex corners at the hips (3045), the ridge of double slopes (3043) closed by triple
+  slopes (3048b at 10030's offset). It stands on roof plates carried a stud past the walls as an eave, a cornice of
+  inverted slopes (3665b, 3676 at the corners) under it on all four walls. The gallery roof sits a brick below the
+  eave on the posts at the door heads, white plates under dark tiles, a stud clear of the wall under the cornice's
+  lip, so the white cornice runs the width above it (level with the eave and as thick, the gallery roof joined the
+  side eaves in one hat brim round the house and hid the front's cornice: critic rounds 3 and 4). Dormers
+  are built into the first two rings (cheeks, a framed window with a lit brick behind it and a plate over its round
+  top, a 2 x 3 brick carrying the second ring, a gable of two 45-degree slopes with a double slope as its ridge; a
+  little hip of two convex corners read as a mailbox). Chimneys rise four bricks over the eave under a plate and a
+  tile, the rings closed round them on bricks (eight bricks, or twin pots, read as English Georgian).
+- **Floors**: two plates, big plates (6 x 16 down to 4 x 4) in bands under 2-wide plates running across them whose
+  joints keep off the bands' lines (`big_slab`): one piece in far fewer parts than two layers of 2-wide plates.
+
+What the audit taught (each a fault in a first try): a round-topped frame's one stud runs into an inverted slope
+laid over it (the side windows took a transom under the cornice); a container box (4345b) stands on a 2 x 2 jumper
+(partvocab's rule again); a 1 x 4 x 6 door's leaf stands into the row behind its frame (leave that row open); a pin
+in a Technic brick's hole must meet the next brick at one of its holes (a 1 x 2's hole at -10 meets no hole of a
+1 x 4); a figure on a three-deep gallery puts its hands through the railing or the shutters (on the five-deep one
+it stands a row back from the rail); a tile cannot carry what needs a stud (the piano's top became a plate with
+tiles round its board).

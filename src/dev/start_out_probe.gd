@@ -242,7 +242,9 @@ func _run() -> void:
 	file = FileAccess.open(other, FileAccess.WRITE)
 	file.store_string("0 FILE main.ldr\n0 Harbour Tug\n1 4 0 0 0 1 0 0 0 1 0 0 0 1 3001.dat\n")
 	file.close()
-	_check(path.get_file() == "My first house my version.ldr", "saved under the file name %s" % path.get_file())
+	# Its comma in the file's name too since keepA (5a584d09f, 12-18): a name
+	# keeps ' ’ & , ! ( ), and Save dropped them from the file before.
+	_check(path.get_file() == "My first house, my version.ldr", "saved under the file name %s" % path.get_file())
 	var names: Array = store.list_saved().map(func(e: ModelStore.Entry) -> String: return e.name)
 	_check(names.has(COPY_NAME), "File › Open lists it with its comma (%s)" % ", ".join(names))
 	_check(names.has("Castle"), "...a file whose title is another file's keeps its own name")

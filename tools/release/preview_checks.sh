@@ -76,6 +76,7 @@ declare -A CMD=(
   # local only: made_shown_flow.mjs. It runs a local relay against production's functions with throwaway accounts (aiprivate); model_page and gallery carry what a stranger sees.
   # local only: pastereview_flow.mjs. Two tabs of a local web export on a local relay, throwaway accounts (pastereview, appfix).
   # local only: loadbar_flow.mjs. The loading counter on held lines (Chromium's throttling, a video held back) needs a local serve.py --site of a placed build: a preview's own line is the box's, and each of its loads is a browser start on a slow line (loadbar, the owner's #425).
+  # local only: loadcount_flow.mjs. The loading page's count on held lines, cold and warm, with threads and without (the no-threads engine through a proxy that takes the page's isolation off), needs a local serve.py --site of a placed build of both engines; loadbar's own reasons hold (loadcount, the owner's 12-25).
   # local only: io_again_flow.mjs. A hunt for uxaudit14's one "String formatting error" after an .io opened again at 1024, on a local export; cadfixb_probe's headless line holds the same open to no error in every train.
   # local only: remix_flow.mjs. Every call it makes is answered by design_stand_in.mjs on this machine (remixdiff).
   # local only: lostpage_flow.mjs. It ends the studio's page process as iOS does (CDP Page.crash; WebKit's web process killed by its pid on this machine) and opens /app again in the same profile, its beacons answered in the browser: a local export behind a relay proves it all, and a preview's page is no process of this machine's to kill (lostpage).
@@ -404,6 +405,12 @@ declare -A CMD=(
   # deleted after) the tabs, a like, a comment and a follow made, and a
   # visitor signing in from a like.
   [homefeed]="tools/web/homefeed_check.mjs --url=$P --out=$S/${TAG}_homefeed --signed-in --try-start"
+  # Every post of the home's feed one size (samecards): the preview's home
+  # with every kind of post (the feed's answers made up, its first posts the
+  # deploy's), each post's box, picture, head, title and controls against a
+  # build's at 390, 768, 1280, 1440 and 1680, in four languages, light and
+  # dark. Read only, signed out; signed in on the stand-in, locally.
+  [feedsize]="tools/web/feedsize_check.mjs --url=$P --out=$S/${TAG}_feedsize"
   # Play in a shared model's view: 8808-1's steering turned by its wheel,
   # by the mouse at 1280 px and a finger at 390, and Reset; the drag's own
   # frames held to 36 ms on average on a CPU; and 1484-1 with motions of its

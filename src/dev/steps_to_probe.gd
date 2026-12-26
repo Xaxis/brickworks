@@ -242,7 +242,7 @@ func _refused(input: Dictionary, named: Array, what: String) -> void:
 	var said: String = await _say("edit_steps", input)
 	var named_all: bool = named.all(func(word: String) -> bool: return said.contains(word))
 	_check("%s: refused, naming %s (\"%s\")" % [what, " and ".join(named), said],
-		named_all and not said.begins_with("moved"))
+		named_all and not said.begins_with("Moved"))
 	_check("...and nothing changed (%d undo steps more, %d parts in another step)" % [
 		_builder.history_depth() - depth, _changed()],
 		_builder.history_depth() == depth and _changed() == 0)
@@ -328,7 +328,7 @@ func _panel() -> void:
 	depth = _builder.history_depth()
 	said = _shell.change_steps("to", selected, _plan_step(4))
 	_check("the tower dropped on step 4, one of the island's: refused, naming the island (\"%s\")"
-		% said, said.contains("island") and not said.begins_with("moved"))
+		% said, said.contains("island") and not said.begins_with("Moved"))
 	_check("...nothing changed (%d undo steps, %d parts)" % [_builder.history_depth() - depth,
 		_changed()], _builder.history_depth() == depth and _changed() == 0)
 	await _back_to(depth)
@@ -336,7 +336,10 @@ func _panel() -> void:
 
 
 ## Edit, Next step: a brick put down since the last step made a step after
-## it, said with the number the booklet gives that step.
+## it, said with the number the booklet gives that step. Every step edit's
+## answer is a sentence since 3147876a1 ("Step 18: …", "Moved …"), which
+## this probe still read in lower case, so the refusals' "not moved" passed
+## whatever they said (trainfix2).
 func _close() -> void:
 	_builder.held_part = "3005"
 	_builder.held_color = 4
@@ -346,7 +349,7 @@ func _close() -> void:
 		return
 	var said: String = _shell.change_steps("close", [], null)
 	_check("Next step makes it step 18, after the flag's 17, and says so (\"%s\"; it is in %d)"
-		% [said, _at(put)], _at(put) == 18 and said.begins_with("step 18:")
+		% [said, _at(put)], _at(put) == 18 and said.begins_with("Step 18:")
 		and said.contains("starts step 19"))
 	_builder.undo()
 	_builder.undo()
@@ -412,7 +415,7 @@ func _worked_out() -> void:
 			% [case[3], plate_at, case[1], named, said],
 			said.contains("of the %s, in %s" % [case[1], named])
 			and RegEx.create_from_string("\\b%s(?!\\d)" % named).search(said) != null
-			and not said.begins_with("moved"))
+			and not said.begins_with("Moved"))
 		var after: String = await _say("edit_steps", {})
 		_check("...and the steps still the app's (%d undo steps more, the list %s)" % [
 			_builder.history_depth() - depth, "as it was" if after == listed else "changed"],

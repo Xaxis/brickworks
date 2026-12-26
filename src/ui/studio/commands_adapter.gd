@@ -9,14 +9,6 @@ extends RefCounted
 var shell: Shell
 
 
-## The command's words as a person reads them, in their language.
-func words(name: String) -> String:
-	var command: Variant = shell.command(name) if shell != null else null
-	if command == null:
-		return name
-	return TranslationServer.translate(str(command.words)).trim_suffix("…")
-
-
 ## Its words on the bar in English, for a control that says them in the
 ## language as it draws them (BwToolButton): said here as well, the bar held
 ## the language it was made in after another was chosen (langsweep).
@@ -56,8 +48,13 @@ func run(name: String) -> void:
 		shell.run(name)
 
 
-## The words and key together, for a tooltip: "Turn (R)".
+## The words and key together, for a tooltip: "Turn   R". In English, as a
+## control holds its words and says them in the language as it draws them
+## (Language): said here, the bar's tooltips held German, and a check reading
+## them found no English (studio_words, trainfix2).
 func tip(name: String, words_said: String = "") -> String:
-	var said: String = words_said if not words_said.is_empty() else words(name)
+	var command: Variant = shell.command(name) if shell != null else null
+	var said: String = words_said if not words_said.is_empty() \
+		else (str(command.words).trim_suffix("…") if command != null else name)
 	var keys: String = key(name)
 	return said if keys.is_empty() else "%s   %s" % [said, keys]

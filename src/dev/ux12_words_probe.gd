@@ -1,7 +1,7 @@
 ## The fixes from ux12's walks that can be judged without a window: the
 ## storage warning that waits for the account, the red of what cannot be
 ## undone, the Library's words at the start of a set's, and Instructions
-## found under Export.
+## found beside Export (File's own row since the menus' one plan).
 ##
 ##   godot --headless --path . --script src/dev/ux12_words_probe.gd
 ##
@@ -77,9 +77,16 @@ func _run() -> void:
 		ids.sort()
 		_check("\"%s\" finds %s (%s)" % [asked[0], str(asked[1]), str(ids)], ids == asked[1])
 
-	print("\n  Instructions under Export, beside the other files a model is written as")
-	var export: Array = Shell.SUBMENUS.get("export", [])
-	_check("File, Export lists Instructions (%s)" % ", ".join(export), export.has("instructions"))
+	# File's own row, Print instructions…, next to Export (ac2852238, 12-06:
+	# every menu in one plan, LAYOUT.md), where it was a row under Export.
+	print("\n  Instructions beside Export, with the other files a model is written as")
+	var file: Array = []
+	for menu: Array in Commands.MENUS:
+		if str(menu[0]) == "File":
+			file = menu[1]
+	var at: int = file.find(">export")
+	_check("File lists Instructions right after Export (%s)" % ", ".join(file),
+		at >= 0 and at + 1 < file.size() and str(file[at + 1]) == "instructions")
 
 	print("")
 	print("ux12_words: %s" % ("all checks passed" if _failures == 0 else "%d check(s) FAILED" % _failures))

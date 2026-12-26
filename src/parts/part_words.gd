@@ -46,6 +46,7 @@ const KINDS: Dictionary = {
 	"hinge plate": ["Scharnierplatte", "Plaque charnière|f", "Placa bisagra|f"],
 	"hinge brick": ["Scharnierstein", "Brique charnière|f", "Ladrillo bisagra|m"],
 	"window": ["Fenster", "Fenêtre|f", "Ventana|f"],
+	"plant flower": ["Blume", "Fleur|f", "Flor|f"],
 	"door": ["Tür", "Porte|f", "Puerta|f"],
 	"door frame": ["Türrahmen", "Cadre de porte|m", "Marco de puerta|m"],
 	"wheel": ["Rad", "Roue|f", "Rueda|f"],
@@ -143,6 +144,7 @@ const ADJECTIVES: Dictionary = {
 	"large": ["groß", "grand", "grande"],
 	"small": ["klein", "petit", "pequeño"],
 	"hollow": ["hohl", "creux/creuse/creux/creuses", "hueco"],
+	"trans-clear": ["glasklar", "transparent", "transparente"],
 	"solid": ["massiv", "plein", "macizo"],
 	"open": ["offen", "ouvert", "abierto"],
 	"closed": ["geschlossen", "fermé", "cerrado"],
@@ -307,6 +309,8 @@ const PREPOSITIONS: Dictionary = {
 	"between": ["zwischen|dat", "entre", "entre"],
 }
 const AND: Array[String] = ["und", "et", "y"]
+## LDraw's "(Complete)" after a part's name, in words that agree with any kind.
+const COMPLETE: Array[String] = ["(komplett)", "(au complet)", "(conjunto completo)"]
 ## A count in words; one and both by the noun's gender and German's case.
 const NUMBERS: Dictionary = {"two": ["zwei", "deux", "dos"], "three": ["drei", "trois", "tres"],
 	"four": ["vier", "quatre", "cuatro"]}
@@ -587,6 +591,13 @@ static func part(name: String, code: String) -> String:
 	var plain: RegExMatch = PLAIN_SAID.search(name)
 	if plain != null and KINDS.has(plain.get_string(2)):
 		name = plain.get_string(2).capitalize() + " " + plain.get_string(1)
+	# LDraw's "w/" is "with"; its "(Complete)", a part with all its pieces in
+	# one file (a door in its frame, a window with its glass), is said after
+	# the rest: the guide's door and window were named in English in every
+	# language for these alone (housepolish).
+	name = name.replace(" w/ ", " with ")
+	var complete: bool = name.ends_with(" (Complete)")
+	name = name.trim_suffix(" (Complete)")
 	var written: PackedStringArray = _words_of(name)
 	var at: int = 0
 	var brands := PackedStringArray()
@@ -667,6 +678,8 @@ static func part(name: String, code: String) -> String:
 			at += 1
 			continue
 		return ""
+	if complete:
+		out.append(COMPLETE[lang])
 	var text: String = " ".join(out)
 	return text.left(1).to_upper() + text.substr(1)
 
@@ -798,9 +811,10 @@ static func _size_start(words: PackedStringArray, end: int) -> int:
 ## by [method cut], in room only for what [param fits] says fits: its kind and
 ## size kept first, then the first word it has that the other has not ("with"
 ## passed over), and its end as room allows: "Hinge Plate 1×2 … 1 Finger on
-## Side" beside "… 2 Fingers on Side", "Slope 45 2×2 … Holes … Pin". ""
-## where nothing that keeps the kind fits, or the two do not differ: the
-## name stays as [method cut] has it. It gave the kind way from the front,
+## Side" beside "… 2 Fingers on Side", "Slope 45 2×2 … Holes … Pin"; with
+## less room the size giving way, then the kind after its first word. ""
+## where nothing that keeps the first word fits, or the two do not differ:
+## the name stays as [method cut] has it. It gave the kind way from the front,
 ## "Holes and Flat … Pin", "with Round …", and a builder could not tell a
 ## slope from a tile without hovering each (uxaudit14 #9).
 static func apart(name: String, other: String, fits: Callable) -> String:
@@ -820,17 +834,31 @@ static func apart(name: String, other: String, fits: Callable) -> String:
 	var head_end: int = size_at if size_at >= 0 else 0
 	if at <= head_end:
 		return ""
-	var head: String = " ".join(mine.slice(0, head_end + 1))
-	var gap: String = " " if at == head_end + 1 else " … "
+	# The heads, each its last word: the kind and size; where they leave no
+	# room for the word apart, the size gives way before the kind, as in the
+	# bin's cut ("Hinge Plate … 1 Finger …"); then the rest of the kind after
+	# its first word ("Technic … Housing"). The first word always stays: a tile's
+	# line at a desk holds "Technic" and not "Technic Gear", so every
+	# Technic Gear 24 Tooth read "Technic Gear 24 …", eight alike (trainfix).
+	var heads: Array[int] = [head_end]
+	if size_at >= 0:
+		var start: int = _size_start(mine, size_at)
+		if start > 0:
+			heads.append(start - 1)
+		if start > 1:
+			heads.append(0)
 	var last: int = mine.size() - 1
 	var tried: Array[String] = []
-	if at == last:
-		tried.append(head + gap + mine[at])
-	else:
-		tried.append(head + gap + " ".join(mine.slice(at)))
-		if at < last - 1:
-			tried.append("%s%s%s … %s" % [head, gap, mine[at], mine[last]])
-		tried.append("%s%s%s …" % [head, gap, mine[at]])
+	for end: int in heads:
+		var head: String = " ".join(mine.slice(0, end + 1))
+		var gap: String = " " if at == end + 1 else " … "
+		if at == last:
+			tried.append(head + gap + mine[at])
+		else:
+			tried.append(head + gap + " ".join(mine.slice(at)))
+			if at < last - 1:
+				tried.append("%s%s%s … %s" % [head, gap, mine[at], mine[last]])
+			tried.append("%s%s%s …" % [head, gap, mine[at]])
 	for text: String in tried:
 		if bool(fits.call(text)):
 			return text

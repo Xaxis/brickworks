@@ -1509,6 +1509,10 @@ func _tell_page_now() -> void:
 		# The first part's card up (FirstPart): web/tally.js counts it as the
 		# panel first_part, the step before a first part put down.
 		"first_part": _first_part != null and bool(_first_part.call("is_shown")),
+		# The first visit's Welcome up (FirstWelcome): web/tally.js counts it as
+		# the panel first_welcome, so a visit that saw it and left is told from
+		# one that never saw it (guidecount).
+		"first_welcome": _welcome_shown != null and bool(_welcome_shown.call("is_open")),
 		# What the last 3D model brickified came to, for brickify_flow.mjs.
 		"brickified": _brickify_made.last_summary if _brickify_made != null else "",
 		# The size the panel will lay it at, so a flow knows what it typed was taken.
@@ -2795,11 +2799,66 @@ func _enable_antialiasing() -> void:
 
 ## When each stage of the start was reached, on the page's clock (ms):
 ## window.brickworksBoot, read by tools/web/load_check.mjs to say where a
-## first visit's wait goes. Web builds only.
+## first visit's wait goes. Web builds only. The loading page is told at
+## once (brickworksBootMarked), so its count is moved in this same task and
+## drawn as soon as the page next has a frame (_start_step).
 static func _boot_mark(stage: String) -> void:
 	if OS.has_feature("web"):
-		JavaScriptBridge.eval("(window.brickworksBoot = window.brickworksBoot || {})[%s] = performance.now()"
-			% JSON.stringify(stage), true)
+		var said: String = JSON.stringify(stage)
+		JavaScriptBridge.eval(("(window.brickworksBoot = window.brickworksBoot || {})[%s] = performance.now();"
+			+ " if (window.brickworksBootMarked) window.brickworksBootMarked(%s)") % [said, said], true)
+
+
+## A step of the start reached (_boot_mark), and on the web a frame given
+## back to the page before the next, once START_STEP_MS of the start's work
+## have gone by since the page last had one: the loading page draws the
+## count that step reached while the next runs. From the scripts' compile
+## to the studio made, the start held the page's thread in one task (on a
+## return visit, the data pack handed in with the engine's), and its count
+## stood where the download had left it, "22 of 189", then jumped to whole
+## (the owner's, 12-25; loadcount). Nothing is drawn and nothing runs
+## from the first such frame until the window is made (_start_steps_done),
+## as in the data pack's wait (GpuFence.hold, the tree paused): let go
+## between steps, each frame drew the half-made window in software after
+## the next step, seconds a step on this box's threaded build. Only steps
+## before the window enters the tree take one (_build_ui's "ui look"); each
+## costs a frame of the browser's, a few ms beside the step's work. On the
+## desktop nothing waits.
+func _start_step(stage: String) -> void:
+	_boot_mark(stage)
+	if not OS.has_feature("web") or Time.get_ticks_msec() - _start_framed_at < START_STEP_MS:
+		return
+	get_tree().paused = true
+	if not _start_held:
+		_start_held = true
+		GpuFence.hold()
+	await get_tree().process_frame
+	# The engine runs its first frame at once, inside the same task as its
+	# start (web_main.cpp: "Immediately run the first iteration"): the page
+	# draws only from the next.
+	if Engine.get_process_frames() <= 1:
+		await get_tree().process_frame
+	_start_framed_at = Time.get_ticks_msec()
+
+
+## The start's steps over (_start_step): the window drawn and the tree run
+## again from the next frame.
+func _start_steps_done() -> void:
+	if not _start_held:
+		return
+	_start_held = false
+	GpuFence.let_go()
+	get_tree().paused = false
+
+
+## When the page last had a frame in the start (_start_step), ticks in ms.
+var _start_framed_at: int = 0
+## Whether the start holds the drawing and the tree through its steps.
+var _start_held: bool = false
+## The start's work between two frames given back to the page: under it
+## a step's count waits for the next (a step is 0.1 to 2.5 s on this box's
+## browser, speed7; a phone's four times that).
+const START_STEP_MS := 80
 
 
 ## Frames drawn since the window's start, counted for its log's steps
@@ -2935,7 +2994,7 @@ func _ready() -> void:
 	_log.on_error = _on_script_error
 	WindowLog.step("the recent lines' logger (OS.add_logger)")
 	OS.add_logger(_log)
-	_boot_mark("ready")
+	await _start_step("ready")
 	# Which graphics mode this window draws in, and why, in every log
 	# (GraphicsMode): a report from a Mac that started simpler says so.
 	if not OS.has_feature("web") and DisplayServer.get_name() != "headless":
@@ -2976,6 +3035,7 @@ func _ready() -> void:
 		await WebPacks.need(WebPacks.DATA)
 		GpuFence.let_go()
 		get_tree().paused = false
+		_start_framed_at = Time.get_ticks_msec()
 		_boot_mark("data")
 	# And the code no first visit runs before its Welcome (WebPacks.CODE),
 	# fetched after the data pack: waited for the same way unless this is a
@@ -2994,6 +3054,7 @@ func _ready() -> void:
 	_library.search_ahead_held = true
 	var started: int = Time.get_ticks_msec()
 	if not _library.load_catalogue():
+		_start_steps_done()
 		_boot_mark("stopped")
 		_title.text = "No catalogue"
 		_status.text = "Run tools/build_meshes.py to generate assets/generated/."
@@ -3002,7 +3063,7 @@ func _ready() -> void:
 		set_process(false)
 		return
 	_catalogue_ms = Time.get_ticks_msec() - started
-	_boot_mark("catalogue")
+	await _start_step("catalogue")
 	# Parts made here before, built again from their LDraw files, so they
 	# are in the bin and so a model that uses them reopens.
 	WindowLog.step("parts made here before")
@@ -3012,8 +3073,10 @@ func _ready() -> void:
 	# autosave's after Brickify among them.
 	# Not in the viewer, which puts no figure down: there it took the
 	# frames a shared model opens and works its steps out in, and the
-	# steps ask for it themselves when a sub-model needs it.
-	get_tree().create_timer(1.0).timeout.connect(func() -> void:
+	# steps ask for it themselves when a sub-model needs it. Its second
+	# counted only while the tree runs: not in the start's own frames
+	# (_start_step), whose window is not built yet.
+	get_tree().create_timer(1.0, false).timeout.connect(func() -> void:
 		if _viewing.is_empty():
 			WindowLog.step("the figures' index, paced")
 			Minifig.index_paced(_library))
@@ -3080,7 +3143,8 @@ func _ready() -> void:
 	# made, and so before its parts bin asks for any of its own.
 	_ask_early_model()
 	WindowLog.step("the studio")
-	_build_ui()
+	await _build_ui()
+	_start_steps_done()
 	WindowLog.step("the studio made")
 	# Offline heard from the page as it happens (Online: the app bar's mark).
 	Online.watch_page()
@@ -5413,7 +5477,7 @@ func _say_selected(count: int, whole: String) -> void:
 		_bar.say_fact("")
 	elif of_all > count:
 		_bar.say_hint("%s selected, %d of its %d parts on at this step"
-			% [Assemblies.label(whole), count, of_all])
+			% [_shell.assemblies.said(whole), count, of_all])
 	elif not whole.is_empty():
 		# A click took a sub-assembly whole: which, and the way to one
 		# of its parts, as a phone's line says (PhoneShell.hint, in a
@@ -5423,7 +5487,7 @@ func _say_selected(count: int, whole: String) -> void:
 		# whole, said neither, and a colour then painted 149 parts
 		# (appwalk).
 		_bar.say_hint("%s selected, %d parts — double-click edits inside a sub-assembly"
-			% [Assemblies.label(whole), count])
+			% [_shell.assemblies.said(whole), count])
 	else:
 		# A fact, no news: the line along the foot shows the count, and the
 		# keys are the ? sheet's and the tooltips'. A toast at every click
@@ -9423,9 +9487,14 @@ func _view_holding(path: String) -> DocView:
 		var store: ModelStore = view.doc.store
 		if store == null or not is_instance_valid(store):
 			continue
-		for held: String in [store.known_path(), _bar.opening_file(store) if _bar != null else ""]:
-			if not held.is_empty() and held.simplify_path() == wanted:
-				return view
+		# An open under way into it: the file coming, not the one it is
+		# replacing. File › Open of the house while Orthanc was being laid
+		# into the house's tab showed that tab and opened nothing, and
+		# Orthanc landed in it (empty_open's paced case).
+		var opening: String = _bar.opening_file(store) if _bar != null else ""
+		var held: String = opening if not opening.is_empty() else store.known_path()
+		if not held.is_empty() and held.simplify_path() == wanted:
+			return view
 	return null
 
 
@@ -10547,6 +10616,15 @@ func _build_ui() -> void:
 	BwTheme.follow(get_tree().root)
 	get_tree().root.size_changed.connect(func() -> void:
 		Look.apply.call_deferred(get_viewport()))
+	# The start's last frame for the loading page's count (_start_step),
+	# before any of the window is in the tree. From here it is made in one
+	# task, its later steps marked (the page's share, the start's splits) but
+	# given no frame: a frame let a half-made window be laid out, drawn and
+	# smoothed again after each step (3.6-4.6% more of the main thread
+	# before the studio was usable, loadcount), and laid out a right column
+	# whose sections and bars did not yet agree (PanelStack's errors). The
+	# page fades the count out by itself through it and its words breathe.
+	await _start_step("ui look")
 
 	var column := VBoxContainer.new()
 	column.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -11180,6 +11258,7 @@ func _build_ui() -> void:
 
 	_bin.populate()
 	_builder.held_color = _bin.selected_color()
+	_boot_mark("ui bin")
 
 	# Anything that changes the model marks it for saving. Placing and
 	# removing are somebody's own doing, so they also settle the
@@ -11297,9 +11376,12 @@ func _build_ui() -> void:
 	add_child(_shell)
 	_shell.build(column, _side if _side != null else _stack, _notices.get_child(0) as Control,
 		_over_model)
+	_boot_mark("ui shell")
 	# The radial menu made once the start has settled, not in its frames: its
 	# first right button then finds it ready (_radial_press makes it if not).
-	get_tree().create_timer(2.0).timeout.connect(_make_radial_soon)
+	# Its seconds counted only while the tree runs, never in the start's own
+	# frames (_start_step), whose window is still being made.
+	get_tree().create_timer(2.0, false).timeout.connect(_make_radial_soon)
 	# A bin built from a set follows the person's marks as they change
 	# (lbfix): what is marked missing is out of it at once.
 	if _shell.collection_store != null:
@@ -11369,6 +11451,7 @@ func _build_ui() -> void:
 		# its Parts page, the model tree its Model page; the bin's column stays
 		# made under it, out of sight.
 		var browser: Control = parts_dock()
+		_boot_mark("ui dock")
 		var left: Control = _frame.left
 		_parts_slot.add_child(left)
 		left.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -11388,8 +11471,10 @@ func _build_ui() -> void:
 		# them taking turns until the window was resized.
 		_columns = ""
 		_fit_panels()
+		_boot_mark("ui dock filled")
 	if _phone != null:
 		_phone.shell = _shell
+		_boot_mark("ui phone")
 		_dress_for_phone()
 		# No bar floats beside the selection on a phone either (studio2,
 		# docs/STUDIO_LAYOUT.md): Duplicate, Hinge, Properties and the rest are
@@ -11864,13 +11949,23 @@ func _make_assistant() -> void:
 	# What the design said it stands on, laid when it stands.
 	_assistant_made.floor_chosen.connect(_on_floor_chosen)
 	_assistant_made.finished.connect(func(ok: bool, _summary: String) -> void:
-		# A name its run kept no step for stays as it is (named_in).
+		# A run that did not finish and kept no step (Stop, or a failure that
+		# left nothing standing) leaves nothing of its design: the name and the
+		# floor it gave go back with its parts. Stopped mid-run, a bare model
+		# stayed called "Wall" with no floor (ukrev2 M2).
+		if not ok:
+			_run_side_back()
+		# Finished, a name its run kept no step for stays as it is (named_in),
+		# and a floor it chose with no step of the run's to go in is one alone.
 		_named_room = {}
+		_floor_alone()
 		# Whoever's floor it was, whoever acts as the design ends: the
-		# person's own design in the panel, a chat's at work beside it.
+		# person's own design in the panel, a chat's at work beside it. In
+		# the run's one step when it kept one ([method _plate_in]).
 		if not _plate_after_design.is_empty() and ok:
-			Builder.by(_plate_after_design["by"] as Builder.Intent, floor_part_of_model.bind(true))
+			Builder.by(_plate_after_design["by"] as Builder.Intent, _plate_in.bind(_run_step))
 		_plate_after_design = {}
+		_run_step = {}
 		# Framed again as it ends: the loop's own passes lay parts of their
 		# own after the design.
 		if ok and not _out_of_view and _frame_for_design():
@@ -11888,6 +11983,10 @@ func _make_assistant() -> void:
 	# With the name its design gave a bare model: undone, the name goes back
 	# as well.
 	_assistant_made.run_kept.connect(func() -> void: named_in(_builder.last_step()))
+	# And with the floor it chose: undone, the floor goes back too.
+	_assistant_made.run_kept.connect(func() -> void: _floor_in(_builder.last_step()))
+	# The step itself, for its baseplate made part of the model as it ends.
+	_assistant_made.run_kept.connect(func() -> void: _run_step = _builder.last_step())
 	# So a snapshot does not carry the baseplate off with it.
 	_assistant_made.scenery = _store.scenery
 	# And what the model stands on, read when asked: on a bare floor what only
@@ -17823,6 +17922,12 @@ func _model_bounds() -> AABB:
 func choose_floor(chosen: ModelFloor) -> void:
 	if _floor == null or _store.read_only:
 		return
+	# A floor the panel's run chose and has not yet kept goes in the history
+	# first, as a step of its own, in the order the two happened. Kept in the
+	# run's step at its end, on top, its undo put back the floor from before
+	# the run over this choice, and this step's undo then the design's
+	# (livereview MED 1: View › Grid floor while a design worked).
+	_floor_alone()
 	if _floor.choose(chosen):
 		_on_model_edited()
 		_bar.say("Now on %s." % chosen.words().to_lower())
@@ -17835,6 +17940,87 @@ func choose_floor(chosen: ModelFloor) -> void:
 ## (Builder.Intent), for its step to be theirs as the design ends, and on the
 ## model it was chosen for alone.
 var _plate_after_design: Dictionary = {}
+
+## The floor the panel's run chose as it worked, kept for the run's one step
+## ([method _on_floor_chosen], [method _floor_in]): {"was": the floor before
+## it (FloorLayer.put's), "by": the intent it was chosen as (Builder.carry),
+## "words": the floor chosen}; {} while it chose none.
+var _run_floor: Dictionary = {}
+
+
+## The step the panel's run kept as it ended (Assistant.run_kept), {} for
+## none: the design's baseplate goes into it as the run finishes
+## ([method _plate_in]).
+var _run_step: Dictionary = {}
+
+
+## The design's baseplate made part of the model ([member _plate_after_design])
+## in [param step], the run's own when it kept one, undone first: one Undo of
+## a scene's design took only "made the baseplate part of the model", its
+## parts and floor still standing (livereview MED 2). With no step of the
+## run's, or one another's step has gone on top of, a step of its own, as
+## before.
+func _plate_in(step: Dictionary) -> void:
+	if step.is_empty() or not is_same(_builder.last_step(), step) or _floor == null \
+			or _store.read_only:
+		floor_part_of_model(true)
+		return
+	var steps: Array = _floor.adopt_steps()
+	if steps.is_empty():
+		return
+	_builder.add_to(step, steps, true)
+	_on_model_edited()
+	_bar.say("The baseplate is part of the model: counted, saved, in step 1.")
+
+
+## The floor the panel's run chose ([member _run_floor]) put into [param step],
+## the step the run kept: its undo puts the floor back as it was, after the
+## parts are off. Once.
+func _floor_in(step: Dictionary) -> void:
+	if _run_floor.is_empty():
+		return
+	_builder.add_to(step, [{"undo": "floor", "floor": _run_floor["was"]}])
+	_run_floor = {}
+
+
+## What the panel's run gave the model beside its parts, a name
+## ([member _named_room]) and a floor ([member _run_floor]), given back when it
+## ended unfinished with no step kept: on the model it was given on alone (the
+## name as named_in judges it; the floor as the intent it was chosen as).
+func _run_side_back() -> void:
+	if not _named_room.is_empty() and _named_in_world == _world.generation() \
+			and _named_as == [_store.title, _store.share_id]:
+		_put_identity(_named_room)
+		_named_for_work = ""
+	_named_room = {}
+	if _run_floor.is_empty():
+		return
+	# Kept, both ways: the run's floor as the step it was ([method
+	# _floor_alone]), then the floor before it put back as a step of its own.
+	# Put back with no step, it dropped whatever floor came meanwhile by a
+	# way that is not choose_floor (an undo or a redo of an older floor), and
+	# left the history saying a floor the model was not on (livereview).
+	var chose: Dictionary = _run_floor
+	var was: Variant = chose["was"]
+	_floor_alone()
+	Builder.by(chose["by"] as Builder.Intent, func() -> void:
+		var back_to: ModelFloor = ModelFloor.parse(str((was as Array)[0]) if was is Array else str(was))
+		var undo: Variant = _floor.put(was)
+		_builder.record([{"undo": "floor", "floor": undo}], "floor: %s"
+			% (back_to.words().to_lower() if back_to != null else "as it was"))
+		_on_model_edited())
+
+
+## The floor the panel's run chose when the run kept no step of its own (it
+## laid nothing that stands): a step of its own, as the floor chosen by hand
+## is, made as it was chosen, so it is undone all the same.
+func _floor_alone() -> void:
+	if _run_floor.is_empty():
+		return
+	var chose: Dictionary = _run_floor
+	_run_floor = {}
+	Builder.by(chose["by"] as Builder.Intent, func() -> void:
+		_builder.record([{"undo": "floor", "floor": chose["was"]}], "floor: %s" % chose["words"]))
 
 
 ## What a design said it stands on (Assistant.floor_chosen): no floor for a
@@ -17853,7 +18039,21 @@ func _on_floor_chosen(choice: Dictionary) -> void:
 		chosen.colour = chosen.made_colour(_library)
 	var was_own: bool = _floor.has_own_plate()
 	var changed: bool = not chosen.same_as(_store.model_floor)
-	if changed:
+	if changed and _assistant_made != null and _assistant_made.runs_as(Builder.acting):
+		# The panel's run's own floor goes in the run's one step as it is kept
+		# ([method _floor_in]), as its name does (named_in). A step of its own,
+		# one Undo of the design left the model on the design's floor, and a
+		# chat's undo after it refused that step as the person's (ukrev D4, D5;
+		# ukrev2 M1).
+		var was: Variant = _floor.put(chosen.whole_words())
+		if _run_floor.is_empty():
+			_run_floor = {"was": was, "by": Builder.carry()}
+		_run_floor["words"] = chosen.words().to_lower()
+		_on_model_edited()
+	elif changed:
+		# Another's design (a chat's) while the panel's run works: the run's
+		# floor kept first, in its order ([method choose_floor]).
+		_floor_alone()
 		_floor.choose(chosen)
 		_on_model_edited()
 	if chosen.is_plate() and bool(choice.get("part", false)) and not was_own:
@@ -17876,6 +18076,8 @@ func _on_floor_chosen(choice: Dictionary) -> void:
 func floor_part_of_model(part: bool) -> void:
 	if _floor == null or _store.read_only:
 		return
+	# As a floor chosen while the panel's run works ([method choose_floor]).
+	_floor_alone()
 	var plates: int = _floor.adopt() if part else _floor.release()
 	if plates == 0:
 		return
@@ -19266,6 +19468,9 @@ func _make_radial(scene: PackedScene = null) -> void:
 	_rings.set("shell", _shell)
 	_rings.set("more", _radial_more)
 	_radial = scene.instantiate() as CanvasLayer
+	# A finger's hold read by its own clock where the frames missed it, as the
+	# part's sheet read it before the ring took the hold (touch_held_ms).
+	_radial.set("finger_held", touch_held_ms)
 	get_tree().root.add_child(_radial)
 	_radial.connect(&"armed", _radial_armed)
 	_radial.connect(&"chosen", func(id: String) -> void:
@@ -19774,7 +19979,7 @@ func _maybe_start() -> void:
 	if _has_argument("--tour") and not _tour_begun and _first_open_done and _built and not _gated() \
 			and _shell != null and _shell.first_build != null:
 		_tour_begun = true
-		_shell.first_build.call_deferred("begin")
+		_shell.first_build.call_deferred("begin", FirstBuild.BY_LINK)
 	if _start_decided or not _first_open_done or not _built or _gated() or not _start_wanted():
 		return
 	if _builder.history_depth() > 0:
@@ -19869,7 +20074,7 @@ func _welcome() -> void:
 	_welcome_shown = Later.make(&"FirstWelcome")
 	_welcome_shown.call("open", self, {
 		"opened": _bar.opened,
-		"guide": (func() -> void: guide.begin()) if guide != null and guide.offerable() else Callable(),
+		"guide": (func() -> void: guide.begin(FirstBuild.BY_WELCOME)) if guide != null and guide.offerable() else Callable(),
 		"blank": func() -> void: _bar.ask_for_new(),
 		"open": func() -> void: _bar._on_open(),
 		"controls": use_controls,
@@ -20668,7 +20873,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			var unit: Variant = _verbs.assemblies.unit_path_of(_verbs.brick_at(button.position))
 			if unit != null and not str(unit).is_empty():
 				_verbs.assemblies.enter(str(unit))
-				_bar.say("Editing %s — Esc when done" % Assemblies.label(str(unit)))
+				_bar.say("Editing %s — Esc when done" % _verbs.assemblies.said(str(unit)))
 		return
 
 	# A drag is never a placement.

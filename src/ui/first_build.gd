@@ -46,8 +46,21 @@
 ## firstbuild2 (12-06) built the house and its proofs on the old panels: a
 ## line in the strip over the model's top, its own Turn and Undo buttons, and
 ## a frame drawn round controls that no longer exist.
+##
+## The house is the person's own (yourhouse, docs/APP_UX16.md F2): two last
+## steps before Save, its roof's colour chosen from six swatches on the card
+## (the four slopes repaint, one Undo), and one part of their own from four,
+## a door, a window, a chimney or flowers, each on its own glow. Every first
+## house was the guide's eight parts in white and red, so the village was one
+## house repeated. At Save the view turns once round it, and the last card,
+## its head a title, stays until a choice: it was a small grey line that went
+## by itself after 45 s.
 class_name FirstBuild
 extends Node
+
+## The roof's swatches drawn as the studio's colour rows draw theirs (Main
+## preloads it at its start already).
+const SelectionCard := preload("res://src/ui/studio/selection_card.gd")
 
 ## What the model is called, a number after it where a saved one has it
 ## already (ModelStore.begin).
@@ -79,6 +92,30 @@ const SLOPE := "3039"
 ## which part Undo is taught.
 const TEACH: Array[String] = ["put", "again", "across", "same", "roof", "roof", "round", "round"]
 const UNDO_AFTER := 3
+## The two steps after the eight parts, and Save: the roof's colour chosen
+## ([constant ROOFS]), then a part of the person's own ([constant OWN]); its
+## step index each ([member _at]: a part's index before them, Save's after,
+## the end one past Save).
+const ROOF_AT := 8
+const OWN_AT := 9
+const SAVE_AT := 10
+## The parts of a finished house: the eight and one of the person's own
+## ("Part N of 9", nine marks).
+const PARTS := 9
+## The roof's six colours, as swatches on its card, red first (the roof as
+## the eight parts built it): blue, green, reddish brown, dark bluish grey,
+## yellow.
+const ROOFS: Array[int] = [RED, 1, 2, 70, 72, 14]
+## The parts of the person's own, each with its glow by the house: [its name
+## on the card (the counter's too: first_build_own_NAME), part, colour]. The
+## door, window and flowers are Simple's Specials (SimpleLayer.GROUPS); the
+## chimney a 1 x 2 brick across the ridge. Placed from the side of the house
+## the view looks at ([method _plan_own]).
+const OWN: Array = [["door", "33cc01", 70], ["window", "60592c01", 1], ["chimney", "3004", 71],
+	["flowers", "4728", 14]]
+## How long the view's one turn round the house takes at the end, in
+## seconds (none under Reduce motion: CadCamera.turn_round).
+const TURN_S := 2.0
 ## LDU: a stud's pitch, a brick's course, a stud's height over its top.
 const STUD := 20.0
 const COURSE := 24.0
@@ -91,8 +128,20 @@ const PULL := 2.0 * 20.0
 ## How long the card says why a place was refused, in ms, before the step's
 ## own words come back.
 const REFUSED_MS := 3500
-## How many studs round the house the view keeps as the build starts.
-const AROUND := 3.0
+## How many studs round the house the view keeps as the build starts, where
+## the card stands over it (an upright phone): round the parts of the
+## person's own too, which stand up to two studs out (3 round the house
+## alone before them).
+const AROUND := 2.0
+## The share of the free width beside the card the house's footprint fills,
+## where the card stands beside it (a desk): about a third (yourhouse; a
+## quarter left the house small, the lead 12-26), as far as the card stays
+## clear of the house and its glows at 1280 x 800 and 1680 x 1050.
+const FILL := 0.35
+## The points a step's card is taken to be tall, at least, as the house is
+## framed under it on an upright phone ([method _card_room]): its head, marks
+## and three lines of words.
+const CARD_TALL := 150.0
 ## How far over its place a part still being seated may be, in LDU: Simple
 ## seats one from SimpleLayer.SEAT_LDU (14) over, named here, not read from
 ## it, so the first screen does not compile all of Simple.
@@ -101,9 +150,6 @@ const SEATING := 15.0
 const GLOW_LOW := 0.28
 const GLOW_HIGH := 0.62
 const BREATH_MS := 1400.0
-## How long the end stays on the line by itself, in ms, before it goes: long
-## enough to read it and choose between its two answers.
-const END_STAYS_MS := 45000
 ## Share it pressed: how long the card waits for the panel to come up before
 ## it is back by itself (none came: [method _follow_share]).
 const SHARE_WAIT_MS := 3000
@@ -112,11 +158,39 @@ const SHARE_WAIT_MS := 3000
 ## welcome is the one offer.
 static var offered_for_probe: bool = false
 
+## What it tells the counter (guidecount, docs/APP_UX16.md unit 2), each an
+## act with a number and a time (web/tally.js GUIDE_ACTS): begun, and by which
+## way in (n, [constant BY_WELCOME]...); each part of the house in for the
+## first time this run (n: how many are in, ms since begun, so 9 is the Save
+## card reached, the part of their own in); done, saved by the person (ms);
+## and skipped, End guide pressed (n: the step the card said, 9 the roof, 10
+## the part of their own, 11 at Save; ms). Where 17 of the 25 who
+## began in 14 days stopped was counted nowhere: only presses were, and the
+## steps lived in the device's preference.
+const BEGUN := "studio.guide_begun"
+const STEP := "studio.guide_step"
+const DONE := "studio.guide_done"
+const SKIPPED := "studio.guide_skipped"
+## The ways in, as begun's n: the welcome's first door, /app?tour, Help › Take
+## the tour.
+const BY_WELCOME := 1
+const BY_LINK := 2
+const BY_HELP := 3
+
 var shell: Shell
 
-## Where it is: -1 not running, a part's index, HOUSE.size() for Save, and
-## HOUSE.size() + 1 at the end.
+## Where it is: -1 not running, a part's index, [constant ROOF_AT],
+## [constant OWN_AT], [constant SAVE_AT] for Save, and SAVE_AT + 1 at the end.
 var _at: int = -1
+## The roof's colour chosen on its step, -1 before ([constant ROOFS]).
+var roof: int = -1
+## The parts of the person's own, each [part, colour, Transform3D, AABB,
+## turns that count, name] ([constant OWN]'s order), made with the house's
+## plan; and the one standing where it goes, -1 none.
+var _offers: Array = []
+var _own_standing: int = -1
+## Each offer's glow, while the card asks which.
+var _offer_ghosts: Array[MeshInstance3D] = []
 ## Undo's lesson: 0 not yet, 1 asked, 2 taken back (put it back), 3 done.
 var _undo: int = 0
 ## Each step's [part, colour, Transform3D, AABB, turns that count]; made
@@ -163,6 +237,42 @@ var _turn_began: int = -1
 ## the model ([method _hand_on_glow]): its turn lesson's, kept after the press
 ## that matched it till the pointer comes back onto the model; -1 none.
 var _holding_at: int = -1
+
+## Every act told the counter, [name, n, ms] each, for a check: what the page
+## was given ([method _tell]).
+var told: Array = []
+## The way in being begun ([constant BY_WELCOME]...), told once its plate is
+## made; 0 for none (Bring it back is no new beginning).
+var _begun_by: int = 0
+## The parts in a row from the first told as steps this run: kept through
+## Skip, so Bring it back carries on from there.
+var _steps_told: int = 0
+
+## The part just put down, its box, while the pointer has stayed on it: no
+## hand is drawn there ([method _magnet]). The next part in hand stood there
+## refused, red and striped, after every part put down, where the person had
+## just done right (guidefix, docs/APP_UX16.md F1); by finger it stayed where
+## the finger had been, with no pointer to move off it.
+var _resting: AABB = AABB()
+## The part the hand was last seen holding ([method _hand_came]), and whether,
+## by finger, it came into the hand since a finger was last on the model: it
+## is then drawn nowhere until one is. Picked from the parts sheet, it was
+## aimed where the finger had tapped the sheet's tile, and stood alone on the
+## plate in the screen's corner, where a newcomer took it for a part put
+## down (yourhouse's walk at 390, steps 1 and 5; housepolish).
+var _hand_seen: String = ""
+var _finger_waits: bool = false
+## The steps the turn and the colour were taught at (their lesson first on
+## the card), -1 not yet this run: from the next step on each part comes into
+## the hand turned to its glow and in its colour, taught once as Minecraft's
+## hints are (guidefix: the hand kept the last brick's turn, the first slope
+## asked three presses of Rotate, and by finger each part two sheets). And
+## the step the hand was last readied at, so a turn given after is the
+## person's own.
+var _turn_taught: int = -1
+var _colour_taught: int = -1
+var _turn_handed: int = -1
+var _colour_handed: int = -1
 
 ## Places put down off the glow and refused, for a check.
 var refusals: int = 0
@@ -260,7 +370,17 @@ var name_saver: Callable = Callable()
 var _save: Button
 var _ring: Ring
 var _ghost: MeshInstance3D
+var _glows: Node3D
 var _glow: ShaderMaterial
+## The roof's swatches, a row on the card's foot, and the own part's chips,
+## in its answers' row.
+var _roofs: HBoxContainer
+var _own_chips: Array[Button] = []
+## The own parts' names on their chips, and their tips, in [constant OWN]'s
+## order.
+const OWN_SAID: Array[String] = ["Door", "Window", "Chimney", "Flowers"]
+const OWN_TIPS: Array[String] = ["A door in front of your house", "A window in its side wall",
+	"A chimney on its roof", "Flowers by its door"]
 
 
 ## The ring round the control a step names: drawn over the frame, at that
@@ -299,6 +419,46 @@ class Ring extends Control:
 		draw_style_box(edge, rect)
 
 
+## The step's eight marks under its head, filled as parts go in (guidefix;
+## Studio's tutorial: "The green line shows your progression"): one line
+## in segments, as thick as the theme's progress bar (BwProgress.THICK),
+## the accent for a part in, the theme's strong line for one to come.
+## Square ends: a segment this thin rounded draws ragged.
+class Marks extends Control:
+	## Points between two marks.
+	const GAP := 3.0
+	var of: int = 8
+	var filled: int = 0
+
+	func _init() -> void:
+		custom_minimum_size = Vector2(0.0, BwProgress.THICK)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _notification(what: int) -> void:
+		# Light or dark as the card is now.
+		if what == NOTIFICATION_THEME_CHANGED:
+			queue_redraw()
+
+	## [param now] of [param total] filled; hidden where [param shown] is not.
+	func show_count(now: int, total: int, shown: bool) -> void:
+		if visible != shown:
+			visible = shown
+		if now == filled and total == of:
+			return
+		filled = now
+		of = total
+		queue_redraw()
+
+	func _draw() -> void:
+		if of <= 0:
+			return
+		var each: float = (size.x - GAP * float(of - 1)) / float(of)
+		var done: Color = BwTokens.colour("accent", BwTheme.dark)
+		var to_come: Color = BwTokens.colour("line_strong", BwTheme.dark)
+		for n: int in of:
+			draw_rect(Rect2(float(n) * (each + GAP), 0.0, each, size.y), done if n < filled else to_come)
+
+
 ## The step said beside the glow: a card on the plate by the ghost, a small
 ## tail pointing at it, as a gizmo's label stands by what it measures
 ## (docs/STUDIO_LAYOUT.md: nothing else floats over the model). The theme's
@@ -329,6 +489,10 @@ class Callout extends Control:
 	var card: PanelContainer
 	var head: HBoxContainer
 	var tag: Label
+	## The end's head in its place ([method FirstBuild._follow]).
+	var title: Label
+	## Eight marks under the head, filled as parts go in ([Marks]).
+	var marks: Marks
 	var words: Label
 	## The end's answers: Build it with a friend and Share it together
 	## ([member answers]), and Keep building under them at the left.
@@ -366,6 +530,17 @@ class Callout extends Control:
 		tag.clip_text = true
 		tag.text_overrun_behavior = TextServer.OVERRUN_TRIM_WORD_ELLIPSIS
 		head.add_child(tag)
+		# The end's head, a title at the dialog title's size, wrapped: the
+		# finish was the steps' small grey line (yourhouse, APP_UX16 F2).
+		title = Label.new()
+		title.name = "first_build_title"
+		title.theme_type_variation = &"DialogTitle"
+		title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		title.visible = false
+		column.add_child(title)
+		marks = Marks.new()
+		marks.name = "first_build_marks"
+		column.add_child(marks)
 		words = Label.new()
 		words.name = "first_build_words"
 		words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -420,6 +595,21 @@ class Callout extends Control:
 		var inner: float = wide - card.get_theme_stylebox(&"panel").get_minimum_size().x
 		if not is_equal_approx(words.custom_minimum_size.x, inner):
 			words.custom_minimum_size.x = inner
+		# The words too, as the title below: shaped before their first layout
+		# they were a word a line at no width, and the card measured 436 points
+		# tall for "Tap Brick 2×4 in Parts." where it is 75 (simplefix).
+		if not is_equal_approx(words.size.x, inner):
+			words.size.x = inner
+			words.update_minimum_size()
+		# The end's title wraps at the card's width from the frame it comes:
+		# measured before its first layout, at no width, it was a word a
+		# line, the card taller than the room, and the card hid itself for
+		# that frame (sharer_probe (c): Keep building not there as it came).
+		if title.visible and (not is_equal_approx(title.custom_minimum_size.x, inner)
+				or not is_equal_approx(title.size.x, inner)):
+			title.custom_minimum_size.x = inner
+			title.size.x = inner
+			title.update_minimum_size()
 		# A card not drawn yet: its words measured again at the width they are
 		# laid out at now. Shaped before they had one, a long line was a letter
 		# a line, 1,468 units tall, and the card hid itself as taller than the
@@ -428,6 +618,7 @@ class Callout extends Control:
 		# drawing, and its parents keep the height they measured until told).
 		if not is_visible_in_tree():
 			words.update_minimum_size()
+			title.update_minimum_size()
 		var made: Vector2 = Vector2(wide, card.get_combined_minimum_size().y)
 		if card.size != made:
 			card.size = made
@@ -435,18 +626,26 @@ class Callout extends Control:
 			size = made
 		return made
 
+	## The surfaces' theme (BwToast's): the touch theme on a phone, light or
+	## dark as the window is now. Before [method fit] measures the words.
+	func dress() -> void:
+		var dressed: Theme = BwTheme.surface_theme()
+		if theme != dressed:
+			theme = dressed
+
 	## One soft shake: a place was refused.
 	func shake() -> void:
 		_shaken_ms = Time.get_ticks_msec()
 
 	## Placed by [param glow], the glow's box on the screen, inside [param
 	## room], both in the HUD's units; hidden where the room cannot hold it.
-	func place(glow: Rect2, room: Rect2) -> void:
+	## Beside [param house] too, the whole house's box (its glows and the parts
+	## put down), its tail at the glow: by the glow alone it stood over the
+	## house's other parts, the roof's at 1280 (guidefix, l19_guide_part7).
+	func place(glow: Rect2, room: Rect2, house: Rect2 = Rect2()) -> void:
 		# The surfaces' theme and size by the point (BwToast's): the touch
 		# theme and a phone's points, light or dark as the window is now.
-		var dressed: Theme = BwTheme.surface_theme()
-		if theme != dressed:
-			theme = dressed
+		dress()
 		var points: float = maxf(BwTheme.surface_scale_now(), 0.01)
 		if scale != Vector2.ONE * points:
 			scale = Vector2.ONE * points
@@ -461,13 +660,14 @@ class Callout extends Control:
 			visible = false
 			return
 		var gap: float = (GAP + TAIL) * points
+		var beside: Rect2 = glow.merge(house) if house.has_area() else glow
 		var order: Array[String] = SIDES.duplicate()
 		if not side.is_empty():
 			order.erase(side)
 			order.push_front(side)
 		var chosen: String = ""
 		for one: String in order:
-			if _fits(one, glow, made, inner, gap):
+			if _fits(one, beside, made, inner, gap):
 				chosen = one
 				break
 		# No side holds it whole (a phone's room over a sheet at its half
@@ -475,24 +675,25 @@ class Callout extends Control:
 		# covers as little of the glow as it can.
 		squeezed = chosen.is_empty()
 		if squeezed:
+			beside = glow
 			chosen = "above" if glow.position.y - inner.position.y >= inner.end.y - glow.end.y else "below"
 		side = chosen
 		var at: Vector2
 		match chosen:
 			"above":
-				at = Vector2(glow.get_center().x - made.x * 0.5, glow.position.y - gap - made.y)
+				at = Vector2(beside.get_center().x - made.x * 0.5, beside.position.y - gap - made.y)
 			"below":
-				at = Vector2(glow.get_center().x - made.x * 0.5, glow.end.y + gap)
+				at = Vector2(beside.get_center().x - made.x * 0.5, beside.end.y + gap)
 			"right":
-				at = Vector2(glow.end.x + gap, glow.get_center().y - made.y * 0.5)
+				at = Vector2(beside.end.x + gap, beside.get_center().y - made.y * 0.5)
 			_:
-				at = Vector2(glow.position.x - gap - made.x, glow.get_center().y - made.y * 0.5)
+				at = Vector2(beside.position.x - gap - made.x, beside.get_center().y - made.y * 0.5)
 		at.x = clampf(at.x, inner.position.x, inner.end.x - made.x)
 		at.y = clampf(at.y, inner.position.y, inner.end.y - made.y)
 		if held != null and held.visible:
 			at = _held_away(glow, at, made, inner, chosen, points)
 		if clear_of.has_area() and foot.visible:
-			at = _clear_away(glow, at, made, inner, chosen, points)
+			at = _clear_away(beside, at, made, inner, chosen, points)
 		# The tail's tip at the glow, along the card's facing edge, clear of
 		# its rounded corners: as long as the gap the card keeps (a card held
 		# away for Skip's sake points all the way to it).
@@ -543,12 +744,14 @@ class Callout extends Control:
 
 	## [param at] stepped back from [param glow] along [param chosen] until the
 	## held button stands [constant MIN_AWAY] points from it, inside [param
-	## inner], the button at the head's end away from the glow. Above or under
-	## the glow the card's own height left Skip 50 to 60 points from it.
+	## inner]. Above or under the glow the card's own height left Skip 50 to 60
+	## points from it. The button keeps the head's end, after the step's words,
+	## at every step and size: moved to whichever end was away from the glow,
+	## it swapped sides with the step's words from one part to the next on a
+	## phone (guidefix, walk4 at 390); only the tail moves.
 	func _held_away(glow: Rect2, at: Vector2, made: Vector2, inner: Rect2, chosen: String,
 			points: float) -> Vector2:
-		var first: bool = chosen == "left" or (chosen != "right" and glow.get_center().x > at.x + made.x * 0.5)
-		var wanted: int = 0 if first else head.get_child_count() - 1
+		var wanted: int = head.get_child_count() - 1
 		if held.get_index() != wanted:
 			head.move_child(held, wanted)
 		# Where the button stands in the card, in the card's own points.
@@ -824,6 +1027,38 @@ func _ready() -> void:
 	_back.theme_type_variation = &"PrimaryButton"
 	_back.pressed.connect(_resume)
 	_callout.answers.add_child(_back)
+	# Choose your roof: its six colours as swatches across the card's foot, a
+	# press painting the four slopes (yourhouse). Made bare here, dressed in
+	# the library's colours as the step comes (_dress_roofs).
+	_roofs = HBoxContainer.new()
+	_roofs.name = "first_build_roofs"
+	_roofs.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_roofs.visible = false
+	for code: int in ROOFS:
+		var swatch := TextureButton.new()
+		swatch.name = "first_build_roof_%d" % code
+		swatch.toggle_mode = true
+		swatch.focus_mode = Control.FOCUS_NONE
+		swatch.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		swatch.ignore_texture_size = true
+		swatch.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
+		swatch.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		swatch.texture_filter = SelectionCard.SWATCH_FILTER
+		swatch.pressed.connect(_roof_chosen.bind(code))
+		_roofs.add_child(swatch)
+	_callout.foot.add_child(_roofs)
+	_callout.foot.move_child(_roofs, 0)
+	# Add something of your own: its four parts, each a chip on the card, a
+	# press putting it in hand turned to its glow (yourhouse).
+	# In the answers' own row, at its spacing (one flow of the card's buttons).
+	for k: int in OWN.size():
+		var chip: Button = _button(OWN_SAID[k], OWN_TIPS[k])
+		chip.name = "first_build_own_%s" % str(OWN[k][0])
+		chip.theme_type_variation = &"Chip"
+		chip.toggle_mode = true
+		chip.pressed.connect(_own_chosen.bind(k))
+		_callout.answers.add_child(chip)
+		_own_chips.append(chip)
 	shell.app.get_node("HUD").add_child(_callout)
 	_ring = Ring.new()
 	_ring.name = "FirstBuildRing"
@@ -837,7 +1072,24 @@ func _ready() -> void:
 	_ghost.material_override = _glow
 	_ghost.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_ghost.visible = false
-	shell.builder.add_child(_ghost)
+	# The glows' holder, on the builder of the house's tab as the parts are,
+	# at the builder's own place: the step's ghost and the offers in it.
+	_glows = Node3D.new()
+	_glows.name = "FirstBuildGlows"
+	_glows.add_child(_ghost)
+	shell.builder.add_child(_glows)
+	# Each part of the person's own on its glow while the card asks which, as
+	# the step's ghost is, each in its own colour.
+	for _k: int in OWN.size():
+		var offer := MeshInstance3D.new()
+		offer.name = "FirstBuildOffer"
+		var look := ShaderMaterial.new()
+		look.shader = _glow.shader
+		offer.material_override = look
+		offer.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		offer.visible = false
+		_glows.add_child(offer)
+		_offer_ghosts.append(offer)
 	# Another model opened under it (File, Open, a file picked or dropped, a
 	# session's open_model): the house is not that model's, and it ends
 	# there, kept as skipped, never laid over somebody's model. One opened in
@@ -861,7 +1113,7 @@ func _ready() -> void:
 	# stays its while whatever is put down: the part a hand put down in the
 	# click after a stray Skip took it away (uxaudit9 #10).
 	shell.builder.placed.connect(func(_id: int, _part: String) -> void:
-		if _at > HOUSE.size():
+		if _at > SAVE_AT:
 			stop("done"))
 	_answers("")
 	set_process(false)
@@ -904,20 +1156,23 @@ func offerable() -> bool:
 	return not shell.read_only and kept != "done" and kept != "skipped"
 
 
-## Help, Take the tour, and the welcome's first door: the house begun on a
-## plate of its own, in the controls in use. Under way already, it carries
-## on.
+## Help, Take the tour: the house begun on a plate of its own, in the
+## controls in use. Under way already, it carries on.
 func start() -> void:
-	begin()
+	begin(BY_HELP)
 
 
-func begin() -> void:
+## The welcome's first door ([param by] [constant BY_WELCOME]), /app?tour
+## ([constant BY_LINK]) or Help ([constant BY_HELP]): told as begun once its
+## plate is made.
+func begin(by: int = BY_WELCOME) -> void:
 	_end_back(false, "begun")
 	# Its tab closed while it waited there: ended, and begun afresh.
 	if is_running() and (_doc == null or not _doc.is_open):
 		_withdraw()
 	if is_running() or _waiting_for_new:
 		return
+	_begun_by = by
 	# A plate of its own: the example car of a first visit, untouched, comes
 	# off (Main._make_room); somebody's model stays, and File, New asks first
 	# when it is not saved as it is.
@@ -948,8 +1203,10 @@ func _skipped() -> void:
 	var undo: int = _undo
 	var began: int = began_ms
 	var was: int = _at
+	if was >= 0 and was <= SAVE_AT:
+		_tell(SKIPPED, _step_said(), _since())
 	stop("skipped")
-	if was < 0 or was > HOUSE.size():
+	if was < 0 or was > SAVE_AT:
 		return
 	_skipped_undo = undo
 	_skipped_began = began
@@ -969,6 +1226,7 @@ func _offer_back() -> void:
 	_tag.text = ""
 	# No step and no Skip: the head's empty row goes, the words at the top.
 	_callout.head.visible = false
+	_callout.marks.visible = false
 	_words.text = atr(ENDED)
 	_skip.visible = false
 	_answers("back")
@@ -1046,6 +1304,8 @@ var _pressed_at: Vector2 = Vector2.INF
 
 
 func _input(event: InputEvent) -> void:
+	if _finger_waits and _pressed_on_model(event):
+		_finger_waits = false
 	if not _lingering or not event is InputEventMouse:
 		return
 	var at: Vector2 = (event as InputEventMouse).position
@@ -1096,6 +1356,19 @@ func _answers(mode: String) -> void:
 		_save.visible = mode == "save"
 	if _back.visible != (mode == "back"):
 		_back.visible = mode == "back"
+	# The two last steps' own (yourhouse): the roof's swatches, the own
+	# part's chips, each lit at what is chosen.
+	if _roofs.visible != (mode == "roof"):
+		_roofs.visible = mode == "roof"
+		if mode == "roof":
+			_dress_roofs()
+	var held: int = _offered_in_hand() if mode == "own" else -1
+	for k: int in _own_chips.size():
+		var chip: Button = _own_chips[k]
+		if chip.visible != (mode == "own"):
+			chip.visible = mode == "own"
+		if chip.button_pressed != (k == held):
+			chip.set_pressed_no_signal(k == held)
 	for button: Button in [_end_guide, _go_on]:
 		if button.visible != (mode == "ask"):
 			button.visible = mode == "ask"
@@ -1108,9 +1381,12 @@ func _answers(mode: String) -> void:
 ## stood there rests on one as the card comes, and its tooltip stood over the
 ## card's corner the moment the end card came (uxaudit12 #10).
 func _hush_tips() -> void:
-	var foot: Array[Button] = [_friend, _share, _village, _see_village, _keep, _week, _save, _back, _end_guide, _go_on,
+	var foot: Array[Control] = [_friend, _share, _village, _see_village, _keep, _week, _save, _back, _end_guide, _go_on,
 		_name_skip, _name_save]
-	for button: Button in foot:
+	for one: Node in _roofs.get_children():
+		foot.append(one as Control)
+	foot.append_array(_own_chips)
+	for button: Control in foot:
 		if not button.has_meta(&"tip"):
 			button.set_meta(&"tip", button.tooltip_text)
 		button.tooltip_text = ""
@@ -1120,7 +1396,7 @@ func _hush_tips() -> void:
 	get_tree().create_timer(ANSWERS_SETTLE_MS / 1000.0).timeout.connect(func() -> void:
 		if at != _answers_at:
 			return
-		for button: Button in foot:
+		for button: Control in foot:
 			if is_instance_valid(button):
 				button.tooltip_text = str(button.get_meta(&"tip", "")))
 
@@ -1152,6 +1428,7 @@ func _resume() -> void:
 	if is_running() or _doc == null or not _doc.is_open or _shown_doc() != _doc:
 		return
 	ShellPrefs.put("first_build", "")
+	_begun_by = 0
 	_room_made()
 	_undo = _skipped_undo
 	if _skipped_began >= 0:
@@ -1165,7 +1442,7 @@ func _resume() -> void:
 ## the card is the end card at the next look ([method _step]: saved, nothing
 ## unsaved).
 func _save_it() -> void:
-	if _at != HOUSE.size() or shell.bar == null or not _answers_settled():
+	if _at != SAVE_AT or shell.bar == null or not _answers_settled():
 		return
 	var name: String = ModelStore.free_name(shell.store.title) if not shell.store.has_own_file() \
 		else shell.store.title
@@ -1177,6 +1454,132 @@ func _save_it() -> void:
 		ShellPrefs.put("first_house_village", 0)
 		_step()
 		_follow()
+
+
+## The roof's swatches in the library's colours, at the card's size (a
+## fingertip's height on touch, the six sharing the card's width at the
+## row's own spacing), the one on the roof now ringed, each named by its
+## colour.
+func _dress_roofs() -> void:
+	var library: PartLibrary = shell.builder.library if shell != null and shell.builder != null else null
+	if library == null:
+		return
+	var side: float = 44.0 if _touch() else 30.0
+	var dense: float = Icons.density(_callout) * maxf(_callout.scale.x, 1.0)
+	var now: int = _roof_now()
+	for swatch: Node in _roofs.get_children():
+		var button := swatch as TextureButton
+		var code: int = int(str(button.name).get_slice("_", 3))
+		var colour: PartLibrary.BrickColor = library.color(code)
+		if colour == null:
+			continue
+		button.custom_minimum_size = Vector2(0.0, side)
+		button.texture_normal = SelectionCard.swatch_picture(colour, false, dense, side)
+		button.texture_hover = SelectionCard.swatch_picture(colour, true, dense, side)
+		button.texture_pressed = SelectionCard.swatch_picture(colour, true, dense, side)
+		button.set_pressed_no_signal(code == now)
+		var said: String = PartWords.colour_shown(colour)
+		button.set_meta(&"tip", said)
+		button.accessibility_name = said
+		if Time.get_ticks_msec() - _answers_at >= ANSWERS_SETTLE_MS:
+			button.tooltip_text = said
+
+
+## The colour the roof's slopes are now: the one they share, else -1.
+func _roof_now() -> int:
+	var found: int = -1
+	for brick: BrickWorld.Brick in shell.world.bricks():
+		if brick.part_id != SLOPE or shell.store.scenery.has(brick.id):
+			continue
+		if found >= 0 and brick.color_code != found:
+			return -1
+		found = brick.color_code
+	return found
+
+
+## A roof swatch pressed (Choose your roof): the house's four slopes painted
+## its colour, as one step one Undo takes back (Builder.paint_bricks), and the
+## step done: the part of the person's own is next. Later slopes the house
+## asks for (one taken back) come in it.
+func _roof_chosen(code: int) -> void:
+	if _at != ROOF_AT or not _answers_settled():
+		_dress_roofs()
+		return
+	var slopes := PackedInt64Array()
+	for brick: BrickWorld.Brick in shell.world.bricks():
+		if brick.part_id == SLOPE and not shell.store.scenery.has(brick.id):
+			slopes.append(brick.id)
+	shell.builder.paint_bricks(slopes, code)
+	roof = code
+	for t: Array in _targets:
+		if str(t[0]) == SLOPE:
+			t[1] = code
+	_step()
+	_follow()
+
+
+## A part of the person's own chosen on its chip (Add something of your own):
+## it comes into the hand, in its colour and turned to its glow (_ready_hand),
+## as a part taken from Parts or Simple's tray does; a phone opens no sheet
+## for it. Another chip chosen swaps it.
+func _own_chosen(k: int) -> void:
+	if _at != OWN_AT or not _answers_settled() or k < 0 or k >= _offers.size():
+		_follow()
+		return
+	var part: String = str(_offers[k][0])
+	shell.builder.library.request_mesh(part, true)
+	var simple: Node = _simple()
+	if simple != null:
+		simple.call("hand_part", part)
+	else:
+		shell.app.call("_on_part_chosen", part)
+		shell.builder.held_face = "up"
+	# Its colour and turn handed afresh, as a new step's part is.
+	_colour_handed = -1
+	_turn_handed = -1
+	_follow()
+
+
+## Which offer ([member _offers]) the part in hand is, at the own step; -1 for
+## none.
+func _offered_in_hand() -> int:
+	if _at != OWN_AT or _offers.is_empty():
+		return -1
+	var held: String = _held()
+	for k: int in _offers.size():
+		if str(_offers[k][0]) == held:
+			return k
+	return -1
+
+
+## The step's part and its place, as [part, colour, Transform3D, AABB, turns
+## that count]: one of the house's eight, or at the own step the offer the
+## hand holds; [] for none (the roof, the own step before a choice, Save).
+func _goal() -> Array:
+	if _at >= 0 and _at < _targets.size():
+		return _targets[_at]
+	var k: int = _offered_in_hand()
+	return _offers[k] if k >= 0 else []
+
+
+## The offers' glows shown, each where it goes in its colour, breathing with
+## the step's (the own step before a choice), or put away.
+func _show_offers(shown: bool, glow: float = GLOW_LOW) -> void:
+	for k: int in _offer_ghosts.size():
+		var offer: MeshInstance3D = _offer_ghosts[k]
+		var on: bool = shown and k < _offers.size()
+		if on:
+			var mesh: Lbm.PartMesh = shell.builder.library.mesh_for(str(_offers[k][0]))
+			on = mesh != null and not mesh.surfaces.is_empty()
+			if on:
+				if offer.mesh != mesh.surfaces[0]:
+					offer.mesh = mesh.surfaces[0]
+				offer.transform = _offers[k][2]
+				var look: ShaderMaterial = offer.material_override as ShaderMaterial
+				look.set_shader_parameter("tint", shell.builder.library.color(int(_offers[k][1])).shown)
+				look.set_shader_parameter("glow", glow)
+		if offer.visible != on:
+			offer.visible = on
 
 
 ## Share it, at the end: the house shared (Main.share_it: the Share panel,
@@ -1417,9 +1820,10 @@ func _put_away() -> void:
 	_ring.visible = false
 	lit = null
 	_ghost.visible = false
+	_show_offers(false)
 	# Off its tab's builder, which a closed tab frees with what it holds.
-	if _ghost.get_parent() != self:
-		_ghost.reparent(self, false)
+	if _glows.get_parent() != self:
+		_glows.reparent(self, false)
 	set_process(false)
 	_let_go()
 	# The status line's hint back, the bar woken to say it.
@@ -1469,8 +1873,8 @@ func _on_tab(view: DocView, _was: DocView) -> void:
 	var hand: Builder = view.doc.builder if view != null and view.doc != null else null
 	_away = view == null or view.doc != _doc
 	if not _away:
-		if _ghost.get_parent() != hand:
-			_ghost.reparent(hand, false)
+		if _glows.get_parent() != hand:
+			_glows.reparent(hand, false)
 		hand.magnet = _magnet
 		hand.may_put = _may_put
 		set_process(true)
@@ -1481,9 +1885,10 @@ func _on_tab(view: DocView, _was: DocView) -> void:
 	_ring.visible = false
 	lit = null
 	_ghost.visible = false
+	_show_offers(false)
 	# Kept off any tab's builder while away: one closed frees what it holds.
-	if _ghost.get_parent() != self:
-		_ghost.reparent(self, false)
+	if _glows.get_parent() != self:
+		_glows.reparent(self, false)
 	if hand != null:
 		if hand.magnet == _magnet:
 			hand.magnet = Callable()
@@ -1500,7 +1905,9 @@ func step_name() -> String:
 	return lesson if _at >= 0 else ""
 
 
-## Which part it is at, 0 to 5, 6 at Save, 7 at the end, -1 when not running.
+## Which step it is at: a part's index 0 to 7, [constant ROOF_AT],
+## [constant OWN_AT], [constant SAVE_AT], SAVE_AT + 1 at the end, -1 when not
+## running.
 func step_index() -> int:
 	return _at
 
@@ -1508,15 +1915,39 @@ func step_index() -> int:
 ## Where the ghost of [param at] stands and what it is, for a check:
 ## {part, colour, at (Transform3D), box (AABB)}; {} before the plate is read.
 func target(at: int) -> Dictionary:
-	if at < 0 or at >= _targets.size():
+	var t: Array = _goal() if at == OWN_AT and at == _at else []
+	if t.is_empty() and (at < 0 or at >= _targets.size()):
 		return {}
-	var t: Array = _targets[at]
+	if t.is_empty():
+		t = _targets[at]
 	return {"part": t[0], "colour": t[1], "at": t[2], "box": t[3]}
 
 
-## The house's parts that stand where their ghosts are.
+## The parts of the person's own offered, for a check: {name, part, colour,
+## at, box} each, in [constant OWN]'s order; and which stands (-1 none).
+func offers() -> Array:
+	return _offers.map(func(t: Array) -> Dictionary:
+		return {"name": t[5], "part": t[0], "colour": t[1], "at": t[2], "box": t[3]})
+
+
+func own_standing() -> int:
+	return _own_standing
+
+
+## The house's parts that stand where their ghosts are, the person's own
+## among them.
 func standing() -> int:
-	return _standing.count(true)
+	return _standing.count(true) + (1 if _own_standing >= 0 else 0)
+
+
+## The house's parts as the model holds them now, its baseplate left out:
+## [part, colour] each, sorted, for a check that two houses differ.
+func parts_now() -> Array:
+	var out: Array = []
+	for id: int in _model():
+		out.append([str(_model()[id][0]), int(_model()[id][1])])
+	out.sort()
+	return out
 
 
 ## What the card says now, for a check: {step, words, lesson, lit (the ringed
@@ -1530,12 +1961,17 @@ func said() -> Dictionary:
 		# Skip's box, which stands Callout.MIN_AWAY points from the glow.
 		"skip": _callout.held_rect(), "points": _callout.scale.x,
 		# The turn lesson's part in hand on the screen (hand_said), {} out of it.
-		"hand": hand_said()}
+		"hand": hand_said(),
+		# The eight marks under the step: how many are filled, of how many; and
+		# the house's box the card stands beside.
+		"marks": _callout.marks.filled if _callout.marks.visible else -1, "of": _callout.marks.of,
+		"house": _house_box}
 
 
 ## Where it is, for a browser check (window.brickworksState.guide; the canvas
-## has no card a page can read): {step (1 to 8 a part, 9 Save, 10 the end, 0
-## not running), of (8), lesson, words (the card's), away (on another tab),
+## has no card a page can read): {step (1 to 8 a part, 9 the roof, 10 the
+## part of their own, 11 Save, 12 the end, 0 not running), of (9, the parts),
+## lesson, words (the card's), away (on another tab),
 ## kept (ShellPrefs' "first_build": "", "skipped" or "done"), glow and card
 ## (each {x, y, w, h} on the page, {} while not drawn)}. A check puts a part
 ## on the glow's middle, as a person aims at it, never round the card,
@@ -1550,10 +1986,27 @@ func page_state(to_window: Transform2D, per_css: float) -> Dictionary:
 	var drawn: bool = is_running() and not _away
 	var backing: bool = _back_seen >= 0 and _callout.visible
 	var asked: bool = drawn and asking()
-	return {"step": _at + 1 if is_running() else 0, "of": HOUSE.size(), "lesson": lesson if is_running() else "",
+	return {"step": _at + 1 if is_running() else 0, "of": PARTS, "lesson": lesson if is_running() else "",
 		"words": _words.text if drawn or backing else "", "away": _away, "kept": str(ShellPrefs.value("first_build")),
 		"glow": on_page.call(_glow_box) if drawn and _ghost.visible else {},
+		# The house made theirs (yourhouse): its roof's colour (-1 not chosen),
+		# the part of their own standing ("" none), each offer's glow on the
+		# page while the card asks which, and the view's turn at the end, its
+		# share done (-1 not turning).
+		"roof": roof if is_running() else -1,
+		"own": str(_offers[_own_standing][5]) if is_running() and _own_standing >= 0 else "",
+		"offers": _offers_on_page(on_page) if drawn and lesson == "own" else {},
+		"turning": shell.camera.round_share() if shell.camera != null else -1.0,
 		"card": on_page.call(_callout.drawn_rect()) if (drawn or backing) and _callout.visible else {},
+		# The whole house's box (guidefix: the card keeps off it), and the
+		# step's marks filled ({} and -1 while not drawn).
+		"house": on_page.call(_house_box) if drawn else {},
+		"marks": _callout.marks.filled if drawn and _callout.marks.is_visible_in_tree() else -1,
+		# The house's parts standing where they go, and whether the part in hand
+		# is drawn and would be refused where it is (red): a walk's look after a
+		# part goes down (guidefix).
+		"standing": standing() if is_running() else 0,
+		"hand_red": drawn and shell.builder.has_preview() and not shell.builder.can_place(),
 		# After Skip: the card's Bring it back is up, for this many ms more on
 		# the person's clock (_seen), and why the last one went (_back_ended):
 		# a check on a busy box tells its own lateness ("time") from an offer
@@ -1579,6 +2032,14 @@ func page_state(to_window: Transform2D, per_css: float) -> Dictionary:
 		"hand": _hand_on_page(on_page) if drawn else {}}
 
 
+## Each offer's glow on the page by its name ({x, y, w, h}), for a check.
+func _offers_on_page(on_page: Callable) -> Dictionary:
+	var out: Dictionary = {}
+	for t: Array in _offers:
+		out[str(t[5])] = on_page.call(_on_screen([t[3]]))
+	return out
+
+
 func _hand_on_page(on_page: Callable) -> Dictionary:
 	var hand: Dictionary = hand_said()
 	if hand.is_empty():
@@ -1594,11 +2055,20 @@ func cards() -> Array:
 	for touch: bool in [true, false]:
 		for one: String in ["pick", "colour", "turn", "undo", "back", "astray", "save"] + TEACH:
 			out.append([_title_for(0), _say(one, touch, "3001", WHITE)])
-		for part: String in ["3001", SLOPE]:
+		for part: String in ["3001", SLOPE, "33cc01"]:
 			out.append([_title_for(0), _say("refused", touch, part, WHITE)])
 		# A press of Rotate that does not match yet: how many more.
 		for left: int in [1, 2, 3]:
 			out.append([_title_for(0), _turn_words(touch, left)])
+		# The two last steps (yourhouse): the roof, the part of their own,
+		# and each one's glow.
+		out.append([atr(ROOF_TITLE), _say("roof_colour", touch, SLOPE, RED)])
+		out.append([atr(OWN_TITLE), _say("own", touch, "", 0)])
+		for k: int in OWN.size():
+			out.append([atr(OWN_TITLE), _say("own_put", touch, str(OWN[k][1]), 0)])
+	for k: int in OWN.size():
+		out.append([atr(OWN_TITLE), atr(OWN_SAID[k])])
+		out.append([atr(OWN_TITLE), atr(OWN_TIPS[k])])
 	out.append([_end_title(), _end_words()])
 	# Put it in the village's lines (village): going, and in, a founder or not.
 	out.append([_end_title(), atr("Putting your house in the village…")])
@@ -1630,6 +2100,17 @@ func controls_by_name() -> Dictionary:
 		# Skip stood down where it cannot keep from the glow is not there.
 		if control.is_visible_in_tree() and (control != _skip or _callout.held_up):
 			out[str(pair[0])] = control
+	# The roof's swatches (first_build_roof_N, its colour's code) and the own
+	# part's chips (first_build_own_door...).
+	for code: int in ROOFS:
+		var swatch: Control = _roofs.get_node_or_null(NodePath("first_build_roof_%d" % code)) as Control
+		if swatch != null and swatch.is_visible_in_tree():
+			out["first_build_roof_%d" % code] = swatch
+	for pair: Array in [["first_build_own_door", 0], ["first_build_own_window", 1], ["first_build_own_chimney", 2],
+			["first_build_own_flowers", 3]]:
+		var chip: Button = _own_chips[int(pair[1])]
+		if chip.is_visible_in_tree():
+			out[str(pair[0])] = chip
 	return out
 
 
@@ -1656,19 +2137,36 @@ func _room_made() -> void:
 	plot_name = ""
 	_targets.clear()
 	_standing.clear()
+	_offers.clear()
+	_own_standing = -1
+	# Bring it back keeps the roof chosen: the slopes on the plate are its.
+	if _begun_by > 0:
+		roof = -1
 	_astray = false
 	began_ms = Time.get_ticks_msec()
 	ended_ms = -1
 	refusals = 0
 	_refused_ms = -1
+	# Begun afresh (not Bring it back): told, and its steps counted anew.
+	if _begun_by > 0:
+		_tell(BEGUN, _begun_by, 0)
+		_begun_by = 0
+		_steps_told = 0
+		_turn_taught = -1
+		_colour_taught = -1
+		_turn_handed = -1
+		_colour_handed = -1
+	_resting = AABB()
+	_hand_seen = ""
+	_finger_waits = false
 	_callout.side = ""
 	# The tab shown now is the house's: its builder holds the glow, so the
 	# glow goes and comes with the tab (a tab hidden hides its builder), and
 	# the guide follows the window's tabs from here ([method _on_tab]).
 	_doc = _shown_doc()
 	_away = false
-	if _ghost.get_parent() != shell.builder:
-		_ghost.reparent(shell.builder, false)
+	if _glows.get_parent() != shell.builder:
+		_glows.reparent(shell.builder, false)
 	var docs: DocumentManager = shell.app.get("_docs") as DocumentManager
 	if docs != null and not docs.active_changed.is_connected(_on_tab):
 		docs.active_changed.connect(_on_tab)
@@ -1734,8 +2232,90 @@ func _plan() -> bool:
 		var turned: AABB = Transform3D(basis, Vector3.ZERO) * part.bounds
 		var corner := Vector3(across + cell.x * STUD, top + cell.y * COURSE, back + cell.z * STUD)
 		var at := Transform3D(basis, corner - turned.position)
-		_targets.append([id, int(step[1]), at, at * part.bounds, counting])
+		# The roof chosen already (Bring it back): its slopes in that colour.
+		var colour: int = roof if id == SLOPE and roof >= 0 else int(step[1])
+		_targets.append([id, colour, at, at * part.bounds, counting])
+	_plan_own(Vector3(across, top, back), deep_on_x)
 	return true
+
+
+## The parts of the person's own, each where it goes by the house whose
+## corner nearest the origin is [param corner] (its four studs by four, as
+## [constant HOUSE] builds it), the roof's ridge across x where [param
+## ridge_on_z] is false: from the side the view looks at, the door and the
+## flowers before the front wall (the side most toward the eye), the door at
+## the end by the side wall, the window against the side wall in its middle,
+## and the chimney across the ridge at its far end. Placed by the parts'
+## boxes in the catalogue, so a part still coming over the wire has its glow
+## the moment it lands.
+func _plan_own(corner: Vector3, ridge_on_z: bool) -> void:
+	_offers.clear()
+	var library: PartLibrary = shell.builder.library
+	var eye: Vector3 = shell.camera.global_position if shell.camera != null and shell.camera.is_inside_tree() \
+		else corner + Vector3(-300.0, 300.0, 400.0)
+	var middle: Vector3 = corner + Vector3(2.0 * STUD, 0.0, 2.0 * STUD)
+	var look: Vector3 = eye - middle
+	# The front: the house's side most toward the eye; the side wall: the one
+	# beside it toward the eye. Each as [on x, its sign].
+	var front_x: bool = absf(look.x) > absf(look.z)
+	var front: float = signf(look.x if front_x else look.z)
+	var side: float = signf(look.z if front_x else look.x)
+	front = front if front != 0.0 else 1.0
+	side = side if side != 0.0 else 1.0
+	for k: int in OWN.size():
+		var id: String = str(OWN[k][1])
+		var info: PartLibrary.PartInfo = library.parts.get(id)
+		if info == null:
+			continue
+		library.request_mesh(id)
+		# Its studs: along the wall it stands by, and out from it; where it
+		# starts along that wall, and how far out.
+		var along: int = 2
+		var out: int = 1
+		var start: int = 0
+		var by_front: bool = true
+		var up: int = 0
+		var counting: Array = []
+		match str(OWN[k][0]):
+			"door":
+				start = 0 if side < 0.0 else 2
+			"flowers":
+				out = 2
+				start = 2 if side < 0.0 else 0
+			"window":
+				by_front = false
+				start = 1
+		var wall_x: bool = front_x if by_front else not front_x
+		var facing: float = front if by_front else side
+		# Studs on the plate: [x from, x to) and [z from, z to) round the house.
+		var outside: Vector2i = Vector2i(4, 4 + out) if facing > 0.0 else Vector2i(-out, 0)
+		var lying: Vector2i = Vector2i(start, start + along)
+		var cells_x: Vector2i = outside if wall_x else lying
+		var cells_z: Vector2i = lying if wall_x else outside
+		# The parts' long side along x as they come: turned a quarter to lie
+		# along a wall on x's sides.
+		var turns: int = 1 if wall_x else 0
+		if str(OWN[k][0]) == "chimney":
+			# Across the ridge's two rows of studs, at its end away from the eye.
+			up = 3
+			var far: int = 3 if (look.z < 0.0 if ridge_on_z else look.x < 0.0) else 0
+			cells_x = Vector2i(1, 3) if ridge_on_z else Vector2i(far, far + 1)
+			cells_z = Vector2i(far, far + 1) if ridge_on_z else Vector2i(1, 3)
+			turns = 0 if ridge_on_z else 1
+		counting = [0, 1, 2, 3] if str(OWN[k][0]) == "flowers" else [turns, posmod(turns + 2, 4)]
+		var basis: Basis = BrickLattice.basis_for("up", turns)
+		var turned: AABB = Transform3D(basis, Vector3.ZERO) * info.bounds
+		var low := Vector3(corner.x + cells_x.x * STUD, corner.y + up * COURSE, corner.z + cells_z.x * STUD)
+		if str(OWN[k][0]) == "flowers":
+			# Its hollow foot over one stud, as the real flower goes on: by its
+			# box on two studs by two its foot stood between four, sunk in their
+			# sides and held by none, and Tested said so (housepolish). Half a
+			# stud out from the wall, and along it toward the house's middle.
+			var out_way: float = facing * STUD * 0.5
+			var along_way: float = (STUD if start == 0 else -STUD) * 0.5
+			low += Vector3(out_way, 0.0, along_way) if wall_x else Vector3(along_way, 0.0, out_way)
+		var at := Transform3D(basis, low - turned.position)
+		_offers.append([id, int(OWN[k][2]), at, at * info.bounds, counting, str(OWN[k][0])])
 
 
 ## Which way a slope's high side is along its depth (x where [param on_x],
@@ -1788,17 +2368,72 @@ static func _quarters(basis: Basis) -> int:
 	return -1
 
 
-## The view on the house's footprint, [constant AROUND] studs round it, as
-## its plan is first made: on a phone the whole 48-stud plate left the house
-## a speck at its middle (the lead, 12-07, 390_dark_07_turn_2). The same rule
-## at every size.
+## The view on the house as its plan is first made, the card's room kept
+## clear of it: beside the card (a desk) its footprint about [constant FILL]
+## of the free width; over it (an upright phone) [constant AROUND] studs round
+## the footprint: on a phone the whole 48-stud plate left the house a speck at
+## its middle (the lead, 12-07, 390_dark_07_turn_2).
 func _frame_house() -> void:
 	if _targets.is_empty() or shell.camera == null:
 		return
 	var box: AABB = _targets[0][3]
 	for t: Array in _targets:
 		box = box.merge(t[3])
-	shell.camera.frame(box.grow(AROUND * STUD))
+	# The parts of their own round it in the view too: the chimney over the
+	# ridge, the door and the flowers before the front (yourhouse).
+	var whole: AABB = box
+	for t: Array in _offers:
+		whole = whole.merge(t[3])
+	# Framed in the room the card leaves (CadCamera.over: the part of the view
+	# a framing keeps clear), so the card stands beside the house and never
+	# on it at 1280 or 390 (guidefix: it covered the roof at 1280).
+	var camera: CadCamera = shell.camera
+	var was: Callable = camera.over
+	var kept: Rect2 = _card_room()
+	if kept.has_area():
+		camera.over = func() -> Array:
+			return (was.call() as Array if was.is_valid() else []) + [kept]
+	var room: Rect2 = shell.app.call("_model_rect")
+	if kept.has_area() and kept.position.x > room.position.x + 1.0:
+		# Beside the card (a desk's room): the house's footprint about FILL of
+		# the free width, by a square round its middle as wide as the footprint
+		# over FILL, less the framing's own margin, from the plate to the roof.
+		# Three studs round it left a small house in a field of baseplate at
+		# 1280 (the lead, 12-26). One frame for the whole guide: every step's
+		# framing is this one.
+		var foot: float = maxf(box.size.x, box.size.z)
+		var side: float = foot / (FILL * CadCamera.CORNER_FIT)
+		var middle: Vector3 = box.get_center()
+		camera.frame_corners(AABB(Vector3(middle.x - side * 0.5, whole.position.y, middle.z - side * 0.5),
+			Vector3(side, whole.size.y, side)), CadCamera.CORNER_FIT)
+	else:
+		camera.frame(whole.grow(AROUND * STUD))
+	camera.over = was
+
+
+## The part of the model's room the card is to stand in as the house is
+## framed: a strip down its right where the room is wide enough for the house
+## beside the card, else across its top (an upright phone). Empty before the
+## window has a room.
+func _card_room() -> Rect2:
+	var room: Rect2 = shell.app.call("_model_rect")
+	if not room.has_area():
+		return Rect2()
+	var points: float = maxf(BwTheme.surface_scale_now(), 0.01)
+	var gap: float = (Callout.GAP + Callout.TAIL + Callout.EDGE) * points
+	var wide: float = minf(Callout.WIDE * points, room.size.x - 2.0 * Callout.EDGE * points)
+	if room.size.x - wide - gap >= room.size.y * 0.6:
+		return Rect2(room.end.x - wide - gap, room.position.y, wide + gap, room.size.y)
+	# As tall as the card is now, fitted at the width it stands at
+	# (Callout.fit), or as a step's card with a few lines is. Read as its own
+	# minimum before its first fit, its words were measured at no width, a
+	# word a line: 882 of the room's 958 units at 390 in Simple, and the house
+	# was framed into the 75 left at the room's foot, below the screen, the
+	# view grey and its glow out of reach. It came and went with whether the
+	# card had been placed a frame before the house was framed (simplefix).
+	_callout.dress()
+	var tall: float = maxf(CARD_TALL, _callout.fit(wide / points).y) * points
+	return Rect2(room.position, Vector2(room.size.x, tall + gap))
 
 
 ## Which parts of the house stand where their ghosts are, and whether a part
@@ -1818,7 +2453,11 @@ func _read() -> void:
 			if used.has(id):
 				continue
 			var part: Array = model[id]
-			if str(part[0]) != str(t[0]) or int(part[1]) != int(t[1]):
+			# A slope in any of the roof's colours once one is chosen: one Undo
+			# takes the paint back, and the roof is still built.
+			var coloured: bool = int(part[1]) == int(t[1]) \
+				or (str(t[0]) == SLOPE and roof >= 0 and ROOFS.has(int(part[1])))
+			if str(part[0]) != str(t[0]) or not coloured:
 				continue
 			var at: Transform3D = part[2]
 			if at.origin.distance_to((t[2] as Transform3D).origin) > 1.0:
@@ -1828,6 +2467,17 @@ func _read() -> void:
 			_standing[n] = true
 			used[id] = true
 			break
+	# The part of the person's own standing where its glow is, in any colour:
+	# it is theirs.
+	_own_standing = -1
+	for id: int in model:
+		if used.has(id) or _own_standing >= 0:
+			continue
+		for k: int in _offers.size():
+			if _stands_as(_offers[k], str(model[id][0]), int(_offers[k][1]), model[id][2]):
+				_own_standing = k
+				used[id] = true
+				break
 	# Astray: a part standing where no ghost is. One still coming down onto
 	# its studs (Simple seats a part from SEATING LDU over 160 ms) is not.
 	_astray = false
@@ -1835,7 +2485,7 @@ func _read() -> void:
 		if used.has(id):
 			continue
 		var at: Vector3 = (model[id][2] as Transform3D).origin
-		var seating: bool = _targets.any(func(t: Array) -> bool:
+		var seating: bool = (_targets + _offers).any(func(t: Array) -> bool:
 			var goes: Vector3 = (t[2] as Transform3D).origin
 			return Vector2(at.x - goes.x, at.z - goes.z).length() <= 1.0 and at.y - goes.y > -1.0 \
 				and at.y - goes.y <= SEATING)
@@ -1858,17 +2508,17 @@ func _process(_delta: float) -> void:
 			"time" if _back_seen >= BACK_MS else "tab")
 		set_process(false)
 		return
+	_hand_came()
 	if sharing:
 		_follow_share()
-	if _at < HOUSE.size():
+	if _at < SAVE_AT:
 		var breath: float = 0.5 + 0.5 * sin(Time.get_ticks_msec() / BREATH_MS * TAU)
 		_glow.set_shader_parameter("glow", lerpf(GLOW_LOW, GLOW_HIGH, breath))
-	elif _at > HOUSE.size() and _end_waits():
-		# Its while held from the start again: it runs from the answer.
+	elif _at > SAVE_AT and _end_waits():
+		# Its answer's time from the answer: ended_ms says when the card last
+		# changed. It goes only by a choice (yourhouse: at 45 s by itself, the
+		# finish went before most people had read it).
 		ended_ms = Time.get_ticks_msec()
-	elif _at > HOUSE.size() and Time.get_ticks_msec() - ended_ms > END_STAYS_MS:
-		stop("done")
-		return
 	_tick += 1
 	if _tick % 4 == 0:
 		_step()
@@ -1887,18 +2537,29 @@ func _end_waits() -> bool:
 ## it goes, Undo's lesson once the fourth is down, Save when all are, the end
 ## once saved.
 func _step() -> void:
-	if _at > HOUSE.size():
+	if _at > SAVE_AT:
 		return
-	if _at == HOUSE.size():
+	if _at == SAVE_AT:
 		if _saved and not shell.store.has_unsaved_work():
 			_end()
 		return
 	_read()
 	if _standing.is_empty():
 		return
+	# The part just put down taken back (Undo's lesson): its place is a glow
+	# again, and the hand is drawn there as ever.
+	if _resting.has_volume() and not range(_targets.size()).any(func(n: int) -> bool:
+			return _standing[n] and _targets[n][3] == _resting) \
+			and not (_own_standing >= 0 and _offers[_own_standing][3] == _resting):
+		_resting = AABB()
 	var first: int = _standing.find(false)
 	if first < 0:
-		first = HOUSE.size()
+		# The eight in: the roof's colour chosen, then the part of their own,
+		# then Save.
+		first = ROOF_AT if roof < 0 else (OWN_AT if _own_standing < 0 else SAVE_AT)
+	# The parts in: a part's step its index, the eight at the roof and the own
+	# step, nine at Save.
+	_tell_steps(mini(first, HOUSE.size()) + (1 if first == SAVE_AT else 0))
 	match _undo:
 		0:
 			if first > UNDO_AFTER:
@@ -1915,26 +2576,88 @@ func _step() -> void:
 		_at = first
 		# A refusal is the step's it was made at: the next step says its own.
 		_refused_ms = -1
-		if _at >= HOUSE.size():
+		# The roof's step asks for a swatch, the own step for a chip: the
+		# last slope out of the hand.
+		if _at == ROOF_AT:
+			_empty_hand()
+		elif _at == SAVE_AT:
 			_all_standing()
 
 
 ## Every part where it goes: the hand emptied, and Save the step.
 func _all_standing() -> void:
 	_ghost.visible = false
+	_show_offers(false)
 	_let_go()
+	_empty_hand()
+	_saved = false
+
+
+## Nothing in hand: Simple's tray choice let go of, Full's Select.
+func _empty_hand() -> void:
 	var simple: Node = _simple()
 	if simple != null:
 		simple.call("choose", "", -1)
 	elif shell.verbs != null:
 		shell.verbs.set_mode("select")
-	_saved = false
 
 
 func _end() -> void:
-	_at = HOUSE.size() + 1
+	_at = SAVE_AT + 1
 	ended_ms = Time.get_ticks_msec()
 	ShellPrefs.put("first_build", "done")
+	_tell(DONE, 1, _since())
+	# The moment marked: the view turns once round the house (none under
+	# Reduce motion, the OS's or Settings'), the card standing beside it.
+	if shell.camera != null and not _less_motion() and not _targets.is_empty():
+		var house: AABB = _targets[0][3]
+		for t: Array in _targets:
+			house = house.merge(t[3])
+		shell.camera.turn_round(TURN_S, house.get_center())
+
+
+## Whether the system asks for less motion: the OS's answer 1, or a check's
+## override (Settings' Reduce motion is CadCamera.turn_round's own). The
+## engine answers -1 where it cannot say (the web, Linux), which
+## BwTheme.reduce_motion, typed bool, reads as yes: the turn never ran in a
+## browser (yourhouse's walk, the canvas still after Save).
+static func _less_motion() -> bool:
+	if BwTheme.reduce_override >= 0:
+		return BwTheme.reduce_override == 1
+	return int(DisplayServer.accessibility_should_reduce_animation()) == 1
+
+
+## Each part of the house in for the first time this run, told as a step:
+## [param parts_in], the parts in a row from the first; one Undo takes back
+## is not told again when it is put back.
+func _tell_steps(parts_in: int) -> void:
+	while _steps_told < parts_in:
+		_steps_told += 1
+		_tell(STEP, _steps_told, _since())
+
+
+## One act told the counter (web/tally.js GUIDE_ACTS: a row of its own with
+## its n and ms, as often as it is told), kept in [member told] for a check.
+func _tell(act: String, n: int, ms: int) -> void:
+	told.append([act, n, ms])
+	if OS.has_feature("web"):
+		JavaScriptBridge.eval("(window.brickworksActs = window.brickworksActs || []).push(%s)"
+			% JSON.stringify({"name": act, "n": n, "ms": ms}), true)
+
+
+## ms since it began, 0 before.
+func _since() -> int:
+	return maxi(Time.get_ticks_msec() - began_ms, 0) if began_ms >= 0 else 0
+
+
+## The step the card says, from 1: the part it is at, [constant HOUSE]'s size
+## and one more at Save.
+func _step_said() -> int:
+	# Undo's lesson is about the part it takes back, the fourth: its card said
+	# "Part 5 of 8" while the fourth went (guidefix).
+	if _undo == 1:
+		return UNDO_AFTER + 1
+	return mini(_at, SAVE_AT) + 1
 
 
 ## The part in hand now: Simple's tray choice, or Full's.
@@ -1971,14 +2694,71 @@ func _phone() -> Node:
 ## The hand drawn onto the step's ghost while the pointer is over it, in the
 ## hand's own turn: [member Builder.magnet]. Null leaves the aim as it is.
 func _magnet(origin: Vector3, direction: Vector3, part: String, basis: Basis) -> Variant:
-	if _at < 0 or _at >= _targets.size() or _undo == 1:
+	# The pointer still on the part just put down: no hand there (false),
+	# unless the step's glow, the part in hand's own, is nearer it than that
+	# part (the hand is drawn onto it below). Off it, for good, once the step
+	# has moved on from it: by finger the aim after a tap was read once at a
+	# pointer elsewhere (the page's, not the tap's), and that let go of it
+	# before the step moved, so the next aim at the tap drew the slope red on
+	# the slope just put down (guide_walk at 390 by touch).
+	# By finger, a part just come into the hand: no hand till a finger is on
+	# the model ([method _hand_came]). The glow and the card say where it
+	# goes; the finger's tap on the glow draws it there and puts it down.
+	if _finger_waits:
+		return false
+	var t: Array = _goal()
+	var just: bool = _resting.has_volume() and not t.is_empty() and t[3] == _resting
+	if _resting.has_volume():
+		var on_it: Variant = _resting.intersects_ray(origin, direction)
+		if on_it != null:
+			var glow: Variant = (t[3] as AABB).intersects_ray(origin, direction) \
+				if not t.is_empty() and _undo != 1 and not just and part == str(t[0]) else null
+			if glow == null or origin.distance_to(glow) >= origin.distance_to(on_it) - 0.5:
+				return false
+		if not just:
+			_resting = AABB()
+	# The step not moved on from it yet: no hand at all, never one drawn onto
+	# the place just taken, nor at the page's pointer elsewhere (by finger a
+	# slope stood on the plate behind the house).
+	if just:
+		return false
+	if t.is_empty() or _undo == 1:
 		return null
-	var t: Array = _targets[_at]
 	if part != str(t[0]):
 		return null
 	if (t[3] as AABB).grow(PULL).intersects_ray(origin, direction) == null:
 		return null
 	return Transform3D(basis, (t[2] as Transform3D).origin)
+
+
+## By finger, a part come into the hand since the last frame (the parts
+## sheet, a chip on the card): drawn nowhere till a finger presses on the
+## model ([method _input]). Read each frame, before any next press: a tap
+## puts its part down as the finger lifts (Main), aimed there then.
+func _hand_came() -> void:
+	var held: String = _held()
+	if held == _hand_seen:
+		return
+	_hand_seen = held
+	# Simple draws no hand while no finger is down already (SimpleLayer), and
+	# its tray's drag comes onto the model from a panel.
+	_finger_waits = not held.is_empty() and _phone() != null and _simple() == null
+	if _finger_waits:
+		shell.builder.hide_preview()
+
+
+## Whether [param event] is a finger, or the press a touch is read as, coming
+## down on the model rather than on a panel or a sheet.
+func _pressed_on_model(event: InputEvent) -> bool:
+	var at: Vector2
+	if event is InputEventScreenTouch and (event as InputEventScreenTouch).pressed:
+		at = (event as InputEventScreenTouch).position
+	elif event is InputEventMouseButton and (event as InputEventMouseButton).pressed \
+			and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+		at = (event as InputEventMouseButton).position
+	else:
+		return false
+	return not bool(shell.app.call("_over_panel_at", at))
 
 
 ## Whether [param part] in [param colour] may go down at [param at]
@@ -1988,13 +2768,21 @@ func _magnet(origin: Vector3, direction: Vector3, part: String, basis: Basis) ->
 ## it, and the card shakes once and says the way back ([constant REFUSED_MS]).
 ## Once every part stands, and at the end, any place is the person's own.
 func _may_put(part: String, colour: int, at: Transform3D) -> bool:
-	if _at < 0 or _at >= HOUSE.size() or _targets.is_empty():
+	if _at < 0 or _at >= SAVE_AT or _targets.is_empty():
 		return true
-	if _undo != 1:
+	if _undo != 1 and _at < HOUSE.size():
 		for n: int in _targets.size():
 			if n < _standing.size() and _standing[n]:
 				continue
 			if _stands_as(_targets[n], part, colour, at):
+				# Going down: no hand drawn over it till the pointer is off it.
+				_resting = _targets[n][3]
+				return true
+	# The part of their own on its glow, in any colour: theirs.
+	if _at == OWN_AT:
+		for offer: Array in _offers:
+			if _stands_as(offer, part, int(offer[1]), at):
+				_resting = offer[3]
 				return true
 	refusals += 1
 	_refused_ms = Time.get_ticks_msec()
@@ -2020,10 +2808,11 @@ static func _stands_as(t: Array, part: String, colour: int, at: Transform3D) -> 
 ## part in hand: Simple puts it down at once there (SimpleLayer._release),
 ## where elsewhere a finger's first tap shows its ghost.
 func catches(at: Vector2, part: String) -> bool:
-	if _at < 0 or _at >= _targets.size() or _undo == 1 or part != str(_targets[_at][0]):
+	var t: Array = _goal()
+	if t.is_empty() or _undo == 1 or part != str(t[0]):
 		return false
 	var camera: CadCamera = shell.camera
-	return (_targets[_at][3] as AABB).grow(PULL).intersects_ray(
+	return (t[3] as AABB).grow(PULL).intersects_ray(
 		camera.ray_origin(at), camera.ray_normal(at)) != null
 
 
@@ -2031,24 +2820,32 @@ func catches(at: Vector2, part: String) -> bool:
 
 ## The lesson the line is at, from the house and the hand.
 func _lesson() -> String:
-	if _at > HOUSE.size():
+	if _at > SAVE_AT:
 		return "end"
-	if _at == HOUSE.size():
+	if _at == SAVE_AT:
 		return "save"
 	if _undo == 1:
 		return "undo"
 	if _astray:
 		return "astray"
-	var t: Array = _targets[_at] if _at < _targets.size() else HOUSE[_at]
+	if _at == ROOF_AT:
+		return "roof_colour"
+	# The own step: a chip to choose, then its part (in any colour) on its glow.
+	var own: bool = _at == OWN_AT
+	var t: Array = _goal() if own else (_targets[_at] if _at < _targets.size() else HOUSE[_at])
+	if own and t.is_empty():
+		return "own"
 	if _held() != str(t[0]):
 		return "pick"
-	if _held_colour() != int(t[1]):
+	if not own and _held_colour() != int(t[1]):
 		return "colour"
-	if _at < _targets.size() and _turned_wrong():
+	if (own or _at < _targets.size()) and _turned_wrong():
 		return "turn"
 	# A place just refused, with the hand ready: the way back, for a while.
 	if _refused_ms >= 0 and Time.get_ticks_msec() - _refused_ms < REFUSED_MS:
 		return "refused"
+	if own:
+		return "own_put"
 	if _undo == 2 and _at == UNDO_AFTER:
 		return "back"
 	return TEACH[_at]
@@ -2057,7 +2854,12 @@ func _lesson() -> String:
 func _follow() -> void:
 	if _at < 0:
 		return
+	_ready_hand()
 	lesson = _lesson()
+	if lesson == "colour" and _colour_taught < 0:
+		_colour_taught = _at
+	if lesson == "turn" and _turn_taught < 0:
+		_turn_taught = _at
 	# Share it's panel over the card: the card waits behind it, not drawn.
 	if sharing:
 		_callout.visible = false
@@ -2067,10 +2869,12 @@ func _follow() -> void:
 	_hand_on_glow()
 	var ending: bool = lesson == "end"
 	var touch: bool = _touch()
-	var part: String = str(HOUSE[mini(_at, HOUSE.size() - 1)][0])
+	var goal: Array = _goal()
+	var part: String = str(goal[0]) if not goal.is_empty() else str(HOUSE[mini(_at, HOUSE.size() - 1)][0])
 	var colour: int = int(HOUSE[mini(_at, HOUSE.size() - 1)][1])
 	var tag: String = (atr("Your house is in the village") if village_state == "in" else _end_title()) if ending \
-		else (atr("Save") if lesson == "save" else _title_for(_at))
+		else atr("Save") if lesson == "save" else atr(ROOF_TITLE) if lesson == "roof_colour" \
+		else atr(OWN_TITLE) if _at == OWN_AT and lesson in ["own", "own_put"] else _title_for(_step_said() - 1)
 	# Skip's question, the guide going on under it: gone once the step moves
 	# on, Keep going is pressed or its while is out.
 	var asked: bool = not ending and asking()
@@ -2083,24 +2887,39 @@ func _follow() -> void:
 	var villaging: bool = ending and village_state in ["working", "in"]
 	var words: String = (_village_words if ending and not village_state.is_empty() else _end_words()) if ending \
 		else (atr(ASKED) if asked else _say(lesson, touch, part, colour))
-	if _tag.text != tag:
+	# The end's head a title in its own place (the steps' head and Skip put
+	# by): "Your first house is built" read as the moment it is.
+	var titled: bool = ending and _back_seen < 0
+	if _tag.text != tag and not titled:
 		_tag.text = tag
+	if _callout.title.text != tag and titled:
+		_callout.title.text = tag
+	if _callout.title.visible != titled:
+		_callout.title.visible = titled
+	if _callout.head.visible == titled and _back_seen < 0:
+		_callout.head.visible = not titled
 	if _words.text != words:
 		_words.text = words
+	# Nine marks under the step's words, as many filled as parts stand.
+	_callout.marks.show_count(standing(), PARTS, not ending and lesson != "save")
 	_answers(("name" if name_asked and village_state == "in" else "village") if villaging
-		else ("end" if ending else ("ask" if asked else ("save" if lesson == "save" else ""))))
+		else "end" if ending else "ask" if asked else "save" if lesson == "save"
+		else "roof" if lesson == "roof_colour" else "own" if _at == OWN_AT else "")
 	if _skip.visible == (ending or asked):
 		_skip.visible = not (ending or asked)
-	# The ghost of the step, in its colour, where it goes.
-	var showing: bool = _at < HOUSE.size() and _undo != 1 and _at < _targets.size()
+	# The ghost of the step, in its colour, where it goes; at the own step
+	# before a choice, each offer on its own glow.
+	var showing: bool = not goal.is_empty() and _at < SAVE_AT and _undo != 1
 	_ghost.visible = showing
 	if showing:
-		var t: Array = _targets[_at]
-		var mesh: Lbm.PartMesh = shell.builder.library.mesh_for(str(t[0]))
-		if mesh != null and _ghost.mesh != mesh.surfaces[0]:
+		var mesh: Lbm.PartMesh = shell.builder.library.mesh_for(str(goal[0]))
+		if mesh != null and not mesh.surfaces.is_empty() and _ghost.mesh != mesh.surfaces[0]:
 			_ghost.mesh = mesh.surfaces[0]
-		_ghost.transform = t[2]
-		_glow.set_shader_parameter("tint", shell.builder.library.color(int(t[1])).shown)
+		_ghost.visible = mesh != null
+		_ghost.transform = goal[2]
+		_glow.set_shader_parameter("tint", shell.builder.library.color(int(goal[1])).shown)
+	var breathing: Variant = _glow.get_shader_parameter("glow")
+	_show_offers(lesson == "own", float(breathing) if breathing != null else GLOW_LOW)
 	_place_card(showing)
 	# What to ring, looked for a few times a second (every control by name is
 	# a walk of the window); where it stands, every frame.
@@ -2131,12 +2950,17 @@ func _place_card(glowing: bool) -> void:
 	if camera == null or _targets.is_empty() or not camera.is_inside_tree():
 		_callout.visible = false
 		return
-	var box: AABB = _targets[_at][3] if glowing else AABB()
-	if not glowing:
+	var goal: Array = _goal() if glowing else []
+	var box: AABB = goal[3] if not goal.is_empty() else AABB()
+	if goal.is_empty():
 		var parts: Array = []
+		# The roof's step points at the roof; the own step, before a choice,
+		# at the offers' glows.
 		for n: int in _targets.size():
-			if n < _standing.size() and _standing[n]:
+			if n < _standing.size() and _standing[n] and (_at != ROOF_AT or str(_targets[n][0]) == SLOPE):
 				parts.append(_targets[n][3])
+		if _at == OWN_AT and is_running():
+			parts = _offers.map(func(t: Array) -> AABB: return t[3])
 		if parts.is_empty():
 			parts = _targets.map(func(t: Array) -> AABB: return t[3])
 		box = parts[0]
@@ -2156,11 +2980,35 @@ func _place_card(glowing: bool) -> void:
 		return
 	# The HUD draws at the window's units, as the model's room is measured.
 	_glow_box = screen
+	# Every glow the house will have, the offers' too: the card keeps off them.
+	_house_box = _on_screen((_targets + _offers).map(func(t: Array) -> AABB: return t[3]))
 	var phone: Node = _phone()
 	if phone != null and phone.get_parent() == _callout.get_parent() \
 			and _callout.get_index() > phone.get_index():
 		_callout.get_parent().move_child(_callout, phone.get_index())
-	_callout.place(_glow_box, shell.app.call("_model_rect"))
+	_callout.place(_glow_box, shell.app.call("_model_rect"), _house_box)
+
+
+## The house's box on the screen, every part's of it (the glows and the parts
+## put down), in the HUD's units: what the card stands beside.
+var _house_box: Rect2 = Rect2()
+
+
+## [param boxes] on the screen as one box; empty where none is in front of
+## the camera.
+func _on_screen(boxes: Array) -> Rect2:
+	var camera: Camera3D = shell.camera
+	var screen := Rect2()
+	var any: bool = false
+	for box: AABB in boxes:
+		for corner: int in 8:
+			var point: Vector3 = box.get_endpoint(corner)
+			if camera.is_position_behind(point):
+				continue
+			var at: Vector2 = camera.unproject_position(point)
+			screen = Rect2(at, Vector2.ZERO) if not any else screen.expand(at)
+			any = true
+	return screen
 
 
 ## A finger's words where the controls are Simple's or a phone's, a mouse's
@@ -2170,7 +3018,12 @@ func _touch() -> bool:
 
 
 func _title_for(at: int) -> String:
-	return atr("Part %d of %d") % [mini(at, HOUSE.size() - 1) + 1, HOUSE.size()]
+	return atr("Part %d of %d") % [mini(at, PARTS - 1) + 1, PARTS]
+
+
+## The two last steps' heads (yourhouse).
+const ROOF_TITLE := "Choose your roof"
+const OWN_TITLE := "Add something of your own"
 
 
 ## One line for [param said], with a finger's words or a mouse's: [param part]
@@ -2232,8 +3085,31 @@ func _say(said: String, touch: bool, part: String, _colour: int) -> String:
 			if part == SLOPE:
 				return atr("Not there: tap the glowing slope.") if touch \
 					else atr("Not there: put it on the glowing slope.")
+			if part != "3001":
+				return atr("Not there: tap its glow.") if touch else atr("Not there: put it on its glow.")
 			return atr("Not there: tap the glowing brick.") if touch \
 				else atr("Not there: put it on the glowing brick.")
+		"roof_colour":
+			# Its swatches on the card, a press painting the four slopes.
+			return atr("Tap a colour: all four slopes of the roof take it.") if touch \
+				else atr("Click a colour: all four slopes of the roof take it.")
+		"own":
+			# Its chips on the card, each part's glow by the house.
+			return atr("A door, a window, a chimney or flowers: tap one, then its glow.") if touch \
+				else atr("A door, a window, a chimney or flowers: click one, then its glow.")
+		"own_put":
+			match part:
+				"33cc01":
+					return atr("Tap the glowing door to put it there.") if touch \
+						else atr("Click the glowing door to put it there.")
+				"60592c01":
+					return atr("Tap the glowing window to put it there.") if touch \
+						else atr("Click the glowing window to put it there.")
+				"3004":
+					return atr("Tap the glowing chimney to put it there.") if touch \
+						else atr("Click the glowing chimney to put it there.")
+			return atr("Tap the glowing flowers to put them there.") if touch \
+				else atr("Click the glowing flowers to put them there.")
 		"save":
 			# Its Save is on the card, the card's primary (uxaudit10 #1): the
 			# words say what it does, and a desk's key beside it.
@@ -2281,13 +3157,14 @@ func _turns_said() -> int:
 ## The presses of Rotate (a quarter each, R) that turn the part in hand to
 ## stand as the step's ghost: 0 when it does, or its turn is not one about up.
 func turns_left() -> int:
-	if _at < 0 or _at >= _targets.size():
+	var t: Array = _goal()
+	if t.is_empty():
 		return 0
 	var now: int = _quarters(BrickLattice.basis_for(shell.builder.held_face, shell.builder.held_rotation))
 	if now < 0:
 		return 0
 	var least: int = 4
-	for counted: Variant in _targets[_at][4]:
+	for counted: Variant in t[4]:
 		least = mini(least, posmod(int(counted) - now, 4))
 	return least if least < 4 else 0
 
@@ -2303,18 +3180,19 @@ func _hand_on_glow() -> void:
 	# Another tab's hand is nobody's guide's (_on_tab).
 	if _away:
 		return
-	var turning: bool = lesson == "turn" and _at >= 0 and _at < _targets.size()
+	var goal: Array = _goal()
+	var turning: bool = lesson == "turn" and not goal.is_empty()
 	if not turning:
 		_turn_began = -1
 		# Turned to match by the last press: kept on its glow, matched, till
 		# the pointer comes back onto the model to put it there.
-		if _holding_at != _at or lesson not in TEACH:
+		if _holding_at != _at or (lesson not in TEACH and lesson != "own_put") or goal.is_empty():
 			_holding_at = -1
 			return
 	if shell.camera == null:
 		return
 	var camera: CadCamera = shell.camera
-	var box: AABB = _targets[_at][3]
+	var box: AABB = goal[3]
 	var room: Rect2 = shell.app.call("_model_rect")
 	if turning and _turn_began < 0:
 		_turn_began = shell.builder.held_rotation
@@ -2327,7 +3205,7 @@ func _hand_on_glow() -> void:
 			_holding_at = -1
 		return
 	var builder: Builder = shell.builder
-	var goes: Transform3D = _targets[_at][2]
+	var goes: Transform3D = goal[2]
 	var basis: Basis = BrickLattice.basis_for(builder.held_face, builder.held_rotation)
 	var now: Transform3D = builder.ghost_transform()
 	if builder.has_preview() and now.origin.distance_to(goes.origin) < 0.5 and now.basis.is_equal_approx(basis):
@@ -2352,7 +3230,8 @@ func _seen_whole(box: AABB, room: Rect2) -> bool:
 ## while it is held on its glow after it, for a check: {drawn, on_glow (where
 ## its ghost stands), box (the screen's units), turns_left}; {} out of it.
 func hand_said() -> Dictionary:
-	if (lesson != "turn" and _holding_at != _at) or _at < 0 or _at >= _targets.size() or shell.camera == null:
+	var goal: Array = _goal()
+	if (lesson != "turn" and _holding_at != _at) or goal.is_empty() or shell.camera == null:
 		return {}
 	var builder: Builder = shell.builder
 	var drawn: bool = builder.has_preview()
@@ -2369,7 +3248,7 @@ func hand_said() -> Dictionary:
 			var at: Vector2 = shell.camera.unproject_position(point)
 			screen = Rect2(at, Vector2.ZERO) if not any else screen.expand(at)
 			any = true
-	return {"drawn": drawn, "on_glow": drawn and now.origin.distance_to((_targets[_at][2] as Transform3D).origin) < 0.5,
+	return {"drawn": drawn, "on_glow": drawn and now.origin.distance_to((goal[2] as Transform3D).origin) < 0.5,
 		"box": screen, "turns_left": turns_left()}
 
 
@@ -2460,11 +3339,45 @@ func _target(said: String, part: String, colour: int) -> Control:
 ## Whether the part in hand is the step's and turned so it would not stand
 ## as its ghost does.
 func _turned_wrong() -> bool:
-	if _at < 0 or _at >= _targets.size():
+	var t: Array = _goal()
+	if t.is_empty():
 		return false
 	# Simple's hand is the builder's too (SimpleLayer._take).
 	var basis: Basis = BrickLattice.basis_for(shell.builder.held_face, shell.builder.held_rotation)
-	return not (_targets[_at][4] as Array).has(_quarters(basis))
+	return not (t[4] as Array).has(_quarters(basis))
+
+
+## The step's part as it comes into the hand, once the turn and the colour
+## have each been taught at an earlier step ([member _turn_taught]): turned
+## to its glow and in its colour, once a step, so a turn the person gives it
+## after is theirs (and the card says how to turn it back).
+func _ready_hand() -> void:
+	var t: Array = _goal()
+	if t.is_empty() or _undo == 1 or _away:
+		return
+	if _held() != str(t[0]):
+		return
+	# The colour handed once it was taught; on a phone in Full from the first
+	# part, and at the part of their own: Full's colours on a phone are a
+	# sheet of their own, so the first part opened two (Parts, then Colour;
+	# yourhouse), and the roof's swatches teach choosing a colour there.
+	var given: bool = (_colour_taught >= 0 and _at > _colour_taught) or _at == OWN_AT \
+		or (_phone() != null and _simple() == null)
+	if given and _colour_handed != _at and _held_colour() != int(t[1]):
+		_colour_handed = _at
+		var simple: Node = _simple()
+		if simple != null:
+			simple.call("hand_colour", int(t[1]))
+		else:
+			shell.app.call("_on_color_chosen", int(t[1]))
+	if _turn_taught >= 0 and _at > _turn_taught and _turn_handed != _at and _turned_wrong():
+		_turn_handed = _at
+		var left: int = turns_left()
+		if left > 0:
+			shell.builder.held_rotation = posmod(shell.builder.held_rotation + left, 4)
+			# Drawn turned where it is drawn (Simple aims on its own events).
+			if _simple() == null and shell.builder.has_preview():
+				shell.app.call("_refresh_preview")
 
 
 ## Parts in sight for the first part: the left panel on its Parts tab where

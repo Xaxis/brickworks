@@ -200,13 +200,54 @@ function postKey(post) {
 }
 const shownKeys = () => new Set([...stream.querySelectorAll(":scope > .post:not(.skeleton)")].map(postKey));
 
+/// Each post put in from an item, by the item it was made from: a post given
+/// back to what waits (even) goes back as its item.
+const itemOf = new WeakMap();
+
 /// [items] as posts, ready to put in: each a post element, its picture not
 /// yet asked for unless [eager].
 function postsOf(items, { eager = 0 } = {}) {
   const made = document.createElement("template");
-  made.innerHTML = items.map((item, i) => postHtml(item, { eager: i < eager })).join("");
-  return [...made.content.children];
+  return items.map((item, i) => {
+    made.innerHTML = postHtml(item, { eager: i < eager });
+    const post = made.content.firstElementChild;
+    if (post) itemOf.set(post, item);
+    return post;
+  }).filter(Boolean);
 }
+
+/// The builds open to watchers this moment, which lead the stream: web/live-now.js puts them in at its head and
+/// says so ("brickworks:live"), and a draw of the stream keeps them there (samecards).
+const livePosts = () => [...stream.querySelectorAll(":scope > .post.live")];
+/// The posts the stream shows, the live builds among them, the skeletons not.
+const shownPosts = () => [...stream.querySelectorAll(":scope > .post:not(.skeleton)")];
+/// How many more posts make the stream's rows whole at every width: PAGE (12) is a whole number of rows at one,
+/// two, three and four columns, so the stream's posts, the live builds leading it counted, are a multiple of it
+/// while there is more to show (a whole page, PAGE, when they are already).
+const toWhole = () => PAGE - (shownPosts().length % PAGE);
+
+/// The stream's rows whole again (samecards: two live builds in a row of three left a hole beside them): what
+/// waits put in to the next whole page, or, with too little waiting and more to ask for, the posts past the last
+/// whole page given back to what waits, for Show more. At the stream's end, its last row is what is left. Run
+/// after each draw and put-in, and when the live builds change.
+function even() {
+  const own = [...stream.querySelectorAll(":scope > .post:not(.skeleton, .live)")];
+  if (!own.length || stream.getAttribute("aria-busy") === "true") return;
+  const over = shownPosts().length % PAGE;
+  if (!over) return;
+  if (waiting.length >= PAGE - over) {
+    putIn(PAGE - over);
+    return;
+  }
+  if (ended && !waiting.length) return;
+  const back = own.slice(-over);
+  if (back.length === over && back.every((post) => itemOf.has(post))) {
+    waiting.unshift(...back.map((post) => itemOf.get(post)));
+    for (const post of back) post.remove();
+  }
+  more.hidden = waiting.length === 0 && ended;
+}
+document.addEventListener("brickworks:live", () => even());
 
 /// A post already in the page, told what is so now: its like (pressed for
 /// whoever likes it, and its count), its comments' count, and the newest
@@ -294,7 +335,9 @@ let run = 0;
 
 /// The stream's skeletons in its place, while its posts are asked for.
 function bones() {
-  stream.innerHTML = Array.from({ length: BONES }, postSkeletonHtml).join("");
+  const made = document.createElement("template");
+  made.innerHTML = Array.from({ length: BONES }, postSkeletonHtml).join("");
+  stream.replaceChildren(...livePosts(), ...made.content.children);
 }
 
 /// The feed that did not come, said in the stream's place as one row (the
@@ -313,7 +356,7 @@ function broken(words) {
     draw();
   });
   row.append(`${words} `, retry);
-  stream.replaceChildren(row);
+  stream.replaceChildren(...livePosts(), row);
 }
 
 /// Show more's page that did not come: said under the stream, the button
@@ -326,10 +369,10 @@ function moreTrouble(words) {
   more.textContent = words ? say("Retry") : say("Show more");
 }
 
-/// Puts in up to PAGE of what is waiting, under what is there, and says
+/// Puts in up to [count] of what is waiting (what makes the rows whole: a page), under what is there, and says
 /// whether there is more.
-function putIn() {
-  const items = waiting.splice(0, PAGE);
+function putIn(count = toWhole()) {
+  const items = waiting.splice(0, count);
   const posts = postsOf(items);
   stream.append(...posts);
   sayWhen(stream);
@@ -397,11 +440,15 @@ async function draw({ first = false, kept = false } = {}) {
     const head = postsOf(waiting.slice(0, Math.min(FIRST, waiting.length)), { eager: first ? 1 : 0 });
     if (first) await Promise.all(head.slice(0, 3).map((post) => drawn(post.querySelector(".post-pic img")).catch(() => false)));
     if (mine !== run) return;
-    stream.replaceChildren();
+    stream.replaceChildren(...livePosts());
     html.dataset.feedLive = items.length ? "changed" : "none";
   }
+  // Up to a whole page, the live builds leading the stream counted: the
+  // served posts made up to it, so the stream's rows are whole at one to
+  // four columns while there is more (samecards: 6 and 12 more left a row
+  // of two under 4 columns, Show more still there).
   if (!keep) putIn();
-  else if (stream.children.length < PAGE) putIn();
+  else if (toWhole() < PAGE) putIn();
   more.hidden = waiting.length === 0 && ended;
   if (!stream.querySelector(".post:not(.skeleton)")) {
     more.hidden = true;
@@ -419,6 +466,7 @@ async function draw({ first = false, kept = false } = {}) {
     streamSaid.textContent = say("Nothing from the people you follow yet. Follow builders from their posts, and what they make comes here.");
   }
   stream.setAttribute("aria-busy", "false");
+  even();
   html.dataset.feedTab = tab;
   challenge();
 }
@@ -484,7 +532,9 @@ async function following(mine, before = null) {
 /// mixed as the first was. A page that did not come is said, and the button
 /// stays, saying Retry: it used to go, as if the feed had ended.
 async function showMore() {
-  if (waiting.length) {
+  // A whole page when enough waits (or all of it at the end); else the next
+  // page asked first, so Show more never leaves a short row with more to come.
+  if (waiting.length >= toWhole() || (ended && waiting.length)) {
     putIn();
     return;
   }
@@ -503,7 +553,7 @@ async function showMore() {
       moreTrouble(say("That page did not load just now."));
       return;
     }
-    waiting = got.items;
+    waiting = [...waiting, ...got.items];
     if (waiting.length) putIn();
     more.hidden = waiting.length === 0 && ended;
     return;
@@ -519,7 +569,7 @@ async function showMore() {
     return;
   }
   ended = !(got.top?.more || got.newest?.more);
-  waiting = compose(got, { tab, skip: shownKeys() });
+  waiting = [...waiting, ...compose(got, { tab, skip: new Set([...shownKeys(), ...waiting.map(keyOf)]) })];
   if (!waiting.length) {
     ended = true;
     more.hidden = true;

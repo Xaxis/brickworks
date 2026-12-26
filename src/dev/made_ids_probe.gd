@@ -437,7 +437,9 @@ func _together(out: String) -> void:
 	var a_together: Together = a["together"]
 	a_world.add_brick("3001", 4, Transform3D.IDENTITY)
 	var their_brick: int = a_world.add_brick(OLD_ID, 2, Transform3D(Basis.IDENTITY, Vector3(0, -24, 0)))
-	var snapshot: Dictionary = a_together._begin_own()
+	# Begun on their own model, as their window begins it.
+	var a_doc: ModelDocument = a["doc"]
+	var snapshot: Dictionary = Builder.on(Builder.Intent.new("", a_doc.ticket()), a_together._begin_own)
 	snapshot["text"] = a_store.to_text("their-model")
 	snapshot = JSON.parse_string(JSON.stringify(snapshot))
 	_write_abs(out.path_join("together-snapshot.json"), JSON.stringify(snapshot, " "))
@@ -572,7 +574,12 @@ func _side(library: PartLibrary) -> Dictionary:
 	together.store = store
 	together.keeps_place = false
 	root.add_child(together)
-	return {"world": world, "builder": builder, "store": store, "together": together}
+	# A document of its own, as their app's window gives its model: begun with
+	# none, a side took the window's model as the one it acts on
+	# (Together._begin_own's Builder.carry), and every change of theirs was
+	# refused once this window opened the session's model.
+	var doc := ModelDocument.new(world, builder, store)
+	return {"world": world, "builder": builder, "store": store, "together": together, "doc": doc}
 
 
 ## Two prints of one old id whose text is the same and whose picture is not.

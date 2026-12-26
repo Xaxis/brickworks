@@ -81,7 +81,7 @@ def test_the_challenge_and_the_quick_builds_open_now_are_said_in_each_language()
     assert "challengeWords([open.id])" in (ROOT / "api/_prompts.js").read_text(encoding="utf-8")
     page = (ROOT / "web/challenge.js").read_text(encoding="utf-8")
     assert 'challengeInto($("week-title"), week, "title")' in page and 'challengeInto($("title"), p, "title")' in page
-    assert 'const title = challengeSaid(w, "title");' in (ROOT / "web/home-feed.js").read_text(encoding="utf-8")
+    assert 'const [title, brief] = [challengeSaid(week, "title"), challengeSaid(week, "brief")];' in (ROOT / "web/home-feed.js").read_text(encoding="utf-8")
     assert "challengeWordsAsked(given.words)" in (ROOT / "api/admin.js").read_text(encoding="utf-8").split("async function setPrompt", 1)[1]
 
 
@@ -105,7 +105,7 @@ console.log(JSON.stringify(out));""")
     assert said["de"]["title"] == {"text": "Oktober auf fremden Welten", "lang": ""}
     assert said["fr"]["title"] == {"text": "Off-world October", "lang": ' lang="en"'}
     assert '<h3 class="post-title" id="challenge-h">Oktober auf fremden Welten</h3>' in said["de"]["post"]
-    assert '<p id="challenge-brief">Fahre dorthin, wo es keine Straßen gibt.</p>' in said["de"]["post"]
+    assert '<span id="challenge-brief">Fahre dorthin, wo es keine Straßen gibt.</span>' in said["de"]["post"]
     assert '<h3 class="post-title" id="challenge-h" lang="en">Off-world October</h3>' in said["fr"]["post"]
     assert '<h3 class="post-title" id="challenge-h">Off-world October</h3>' in said["en"]["post"]
     assert '>Oktober auf fremden Welten</a>' in said["de"]["line"] and ' lang="en">Off-world October</a>' in said["fr"]["line"]

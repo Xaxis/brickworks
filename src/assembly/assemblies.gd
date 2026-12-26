@@ -176,11 +176,50 @@ static func child_of(at: String, path: String) -> String:
 	return join(at, first) if not first.is_empty() else ""
 
 
-## How a person reads an assembly's name: "Wing", "Wing (copy 2)".
+## How a person reads an assembly's name, wherever it is said (the status
+## line, the inspector, menus, the history, a session's answers): for a file
+## someone else wrote the words the Model tab names it by ([member labelled],
+## the shell's: "Z Chassis.ldr in m cab.ldr", "a wheels.ldr, 2 of 2"), and
+## else by its number, "Wing", "Wing (copy 2)" ([method numbered]). The tab
+## no longer said "(copy 2)" while every other place did (APP_UX15 F6).
 static func label(path: String) -> String:
+	if labelled.is_valid() and not path.is_empty():
+		var words: String = str(labelled.call(path))
+		if not words.is_empty():
+			return words
+	return numbered(path)
+
+
+## A copy by its number: "Wing", "Wing (copy 2)". A model made here is named
+## so, and a name a session types in that form is still found.
+static func numbered(path: String) -> String:
 	var segment: String = leaf(path)
 	var copy: int = copy_of(segment)
 	return definition(segment) if copy == 1 else "%s (copy %d)" % [definition(segment), copy]
+
+
+## The shell's words for a copy of the model shown ([method label]): "" for
+## a model it has none for.
+static var labelled: Callable = Callable()
+
+
+## The words for a copy where a person reads them (the status line, the path
+## over the model, a row's menu, the history): the Model tab's, set by the
+## shell (FileModels.copy_said). For someone else's file that is the file's
+## name for it and, where it is placed more than once, the one it is in,
+## "Z Chassis.ldr in m cab.ldr"; with [param alone] its name only, for a
+## step of a path that says where it is already. "" leaves it to [method
+## label]: a model made here, whose tree says "Wing (copy 2)" (APP_UX15 F6).
+var said_as: Callable = Callable()
+
+
+## [member said_as]'s words for [param path], or [method label]'s.
+func said(path: String, alone: bool = false) -> String:
+	if said_as.is_valid() and not path.is_empty():
+		var words: String = str(said_as.call(path, alone))
+		if not words.is_empty():
+			return words
+	return label(path)
 
 
 # -- reading the tree ---------------------------------------------------------
@@ -582,7 +621,7 @@ func ungroup(path: String) -> int:
 		if at == path:
 			return []
 		return [join(parent, at.substr(path.length() + 1))] if within(at, path) else [at]
-	if builder.regroup(changes, "took %s apart" % label(path), carry, numbers) > 0:
+	if builder.regroup(changes, "took %s apart" % said(path), carry, numbers) > 0:
 		if not looks.is_empty():
 			builder.extend_last([{"undo": "steplooks", "looks": world.step_looks}])
 			world.step_looks = looks
@@ -1618,7 +1657,7 @@ func make_unique(path: String) -> String:
 	var own_steps: bool = not AuthorSteps.in_parent(world, path)
 	var carry: Callable = func(at: String) -> Array:
 		return [fresh + at.substr(path.length())] if within(at, path) else [at]
-	var moved: int = builder.regroup(changes, "made %s a sub-assembly of its own" % label(path),
+	var moved: int = builder.regroup(changes, "made %s a sub-assembly of its own" % said(path),
 		carry)
 	# Built in steps of its own, it is shown as it was: its steps' looks,
 	# kept by the name it had, are its new name's too.
@@ -1646,8 +1685,8 @@ func move_into(path: String, into: String) -> String:
 		return [fresh + at.substr(path.length())] if within(at, path) else [at]
 	# Into a section out, its parts keep their place in the model and go out
 	# with it, or nothing moves (Builder.regroup_refused says why).
-	if builder.regroup(changes, "put %s in %s" % [label(path),
-			"the model" if into.is_empty() else label(into)], carry) == 0 \
+	if builder.regroup(changes, "put %s in %s" % [said(path),
+			"the model" if into.is_empty() else said(into)], carry) == 0 \
 			and not builder.regroup_refused.is_empty():
 		return path
 	# Being edited inside, it is still: the path it is edited by is the new
@@ -2641,9 +2680,9 @@ func _room_words_part(path: String, part_id: String) -> String:
 	var info: PartLibrary.PartInfo = library.parts.get(part_id) if library != null else null
 	if info == null:
 		return "No room in %s: move what is in the way there, or use Build › Make this copy unique" \
-			% label(path)
+			% said(path)
 	return "No room in %s: %s is in the way there. Move it, or use Build › Make this copy unique" \
-		% [label(path), PartWords.english(info.name)]
+		% [said(path), PartWords.english(info.name)]
 
 
 ## Each other copy of [param level] (what is in hand goes into it) that lies
@@ -2840,14 +2879,14 @@ func lock_words(path: String, part_id: String = "") -> String:
 func room_words(path: String, blocker: int) -> String:
 	if blocker < 0:
 		return "No room in %s: it would go below the ground. Move that copy up, or use Build › Make this copy unique" \
-			% label(path)
+			% said(path)
 	var brick: BrickWorld.Brick = world.get_brick(blocker)
 	var info: PartLibrary.PartInfo = library.parts.get(brick.part_id) if brick != null else null
 	if info == null:
 		return "No room in %s: move what is in the way there, or use Build › Make this copy unique" \
-			% label(path)
+			% said(path)
 	return "No room in %s: %s is in the way there. Move it, or use Build › Make this copy unique" \
-		% [label(path), PartWords.english(info.name)]
+		% [said(path), PartWords.english(info.name)]
 
 
 ## What [param undo], AuthorSteps.ensure's for a step edit, gave: the steps

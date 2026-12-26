@@ -55,7 +55,9 @@ func _run() -> void:
 		var info: PartLibrary.PartInfo = _library.parts.get(str(plate[0]))
 		every = every and info != null and not info.never_made_in(made)
 	print("  plates %s; laid in %d %s" % [named, made, _library.color(made).name])
-	_ok(made != 15 and every and named.contains("16 x 24") and named.contains("8 x 24"),
+	# A part's one name says a size "16×24" since 9cead6c29 (12-08), as the
+	# tile does; this read the catalogue's "16 x 24" (trainfix2).
+	_ok(made != 15 and every and named.contains("16×24") and named.contains("8×24"),
 		"laid in a colour each of its plates (%s) was made in, not White" % named)
 	var green := ModelFloor.make(ModelFloor.BASEPLATE, 32, 32, 2)
 	_ok(green.made_colour(_library) == 2, "a 32 x 32 in Green, which it was made in, stays Green")

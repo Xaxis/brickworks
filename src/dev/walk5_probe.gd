@@ -115,6 +115,9 @@ func _case_hold() -> void:
 		str(_main.call("_over_panel_at", at))])
 	# The page's times for each finger, as a loaded browser's touchend gives
 	# them (Main.touch_held_ms): a stand-in, there being no page headless.
+	# A finger held still is the radial menu's since 5a756ff53 (12-06), its More
+	# the part's actions: the hold the frames miss is read by the finger's own
+	# times there now (BwRadialMenu.finger_held), the ring up for a tap.
 	var times: Dictionary = {}
 	_main.set("touch_times", func(index: int) -> int: return int(times.get(index, -1)))
 	for row: Array in [[0, {0: 600}, true, "held 600 ms by its own times"],
@@ -127,29 +130,46 @@ func _case_hold() -> void:
 		times.merge(row[1])
 		_one_frame_touch(int(row[0]), at)
 		await _frames(4)
+		var ring: Dictionary = _ring()
+		var up: bool = ring.get("phase", "") == "OPEN" and bool(ring.get("sticky", false))
+		var on_part: bool = _builder.selection.has(blue)
 		var open: bool = (sheet as Object).call("is_open")
-		_check("Full on a phone, press and lift in one frame, %s: the part's actions %s (open %s)" % [row[3],
-			"open" if row[2] else "stay shut", str(open)], open == bool(row[2]))
-	# The frames' own timer, as ever: held past HOLD_MS with frames drawn.
+		_check("Full on a phone, press and lift in one frame, %s: the ring %s (%s, sticky %s, the part selected %s; its actions open %s)"
+			% [row[3], "up for the part, for a tap" if row[2] else "stays down", str(ring.get("phase", "none")),
+			str(ring.get("sticky", false)), str(on_part), str(open)],
+			(up and on_part) if row[2] else (not up and not open))
+	# The ring's own watch, as ever: held still with frames drawn, it is up.
 	await _shut(sheet)
 	times.clear()
 	var press := InputEventScreenTouch.new()
 	press.index = 0
 	press.pressed = true
 	press.position = at
-	_main.call("_unhandled_input", press)
+	root.push_input(press, true)
 	await create_timer(0.7).timeout
-	var by_timer: bool = (sheet as Object).call("is_open")
+	var by_timer: bool = str(_ring().get("phase", "")) == "OPEN"
 	var lift := InputEventScreenTouch.new()
 	lift.index = 0
 	lift.position = at
-	_main.call("_input", lift)
-	_main.call("_unhandled_input", lift)
+	root.push_input(lift, true)
 	await _frames(4)
-	_check("Full on a phone, held with frames drawn: the timer opens the part's actions (%s)" % str(by_timer),
-		by_timer)
+	var stayed: Dictionary = _ring()
+	_check("Full on a phone, held with frames drawn: the ring's own watch puts it up (%s), and lifted in its hole it stays for a tap (%s, sticky %s)"
+		% [str(by_timer), str(stayed.get("phase", "none")), str(stayed.get("sticky", false))],
+		by_timer and stayed.get("phase", "") == "OPEN" and bool(stayed.get("sticky", false)))
+	# Its More: the part's actions, as the hold opened them before the ring.
+	_main.call("_radial_more", at)
+	await _frames(4)
+	_check("...and the ring's More opens the part's actions (%s)" % str((sheet as Object).call("is_open")),
+		(sheet as Object).call("is_open"))
 	await _shut(sheet)
 	_main.set("touch_times", Callable())
+
+
+## The radial menu's state (BwRadialMenu.state), {} while there is none.
+func _ring() -> Dictionary:
+	var ring: CanvasLayer = _main.call("radial_menu")
+	return ring.call("state") if ring != null else {}
 
 
 ## A finger's press and lift handed to Main in one frame, as a page drawing a
@@ -162,13 +182,16 @@ func _one_frame_touch(index: int, at: Vector2) -> void:
 	var lift := InputEventScreenTouch.new()
 	lift.index = index
 	lift.position = at
-	_main.call("_input", press)
-	_main.call("_unhandled_input", press)
-	_main.call("_input", lift)
-	_main.call("_unhandled_input", lift)
+	# Through the window, so the ring hears them as Main does.
+	root.push_input(press, true)
+	root.push_input(lift, true)
 
 
 func _shut(sheet: Variant) -> void:
+	var ring: CanvasLayer = _main.call("radial_menu")
+	if ring != null:
+		ring.call("cancel")
+		await _frames(2)
 	if (sheet as Object).call("is_open"):
 		(sheet as Object).call("close")
 	_builder.clear_selection()

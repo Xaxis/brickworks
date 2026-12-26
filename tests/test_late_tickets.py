@@ -69,6 +69,10 @@ REVIEWED: dict[str, str] = {
     "library, Together's rejoin, the first model) run before the command socket listens "
     "(_open_commands, after them), so nothing else can have opened a model; --ask's run begins "
     "where it is asked, as a press of Send does",
+    "src/main.gd:_build_ui": "the app's start, part of _ready: its waits are the start's own steps "
+    "(Main._start_step, a frame for the loading page, loadcount), before any model is opened and before "
+    "the command socket listens; _on_account_changed at its end carries only on the way from signed in "
+    "to signed out (_was_signed_in, false at the start)",
 }
 
 

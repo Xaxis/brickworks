@@ -64,9 +64,17 @@ func _run() -> void:
 		not _kept_copy(theirs).is_empty())
 	var notice: Control = main.get("_restore_notice")
 	var words: String = notice.call("words") if notice != null else ""
-	_check("the window says so, above the model: \"%s\"" % words,
-		notice != null and notice.is_visible_in_tree() and words.contains(NAME)
-		and words.contains("nosuchpart1"))
+	# Said where a person sees it: under the studio's frame the strip above the
+	# model stays down and the bell's list is the line (905245277, 12-10:
+	# RestoreNotice.tell posts it to Notices), unread until it is opened.
+	var belled: Dictionary = {}
+	for item: Dictionary in Notices.items():
+		if notice != null and str(item["id"]) == str(notice.get("key")):
+			belled = item
+	var bell_says: String = str(belled.get("detail", ""))
+	_check("the window says so, in the bell's list, unread: \"%s\"" % bell_says,
+		notice != null and not belled.is_empty() and not bool(belled.get("read", true))
+		and bell_says == words and words.contains(NAME) and words.contains("nosuchpart1"))
 	_check("...and where it is", not kept.is_empty()
 		and words.contains("“%s”" % kept.get_file().get_basename()) and words.contains("File › Open"))
 	if notice != null:

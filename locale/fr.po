@@ -21755,6 +21755,72 @@ msgstr "Pas là : touchez la pente lumineuse."
 msgid "Not there: put it on the glowing slope."
 msgstr "Pas là : posez-la sur la pente lumineuse."
 
+msgid "Not there: tap its glow."
+msgstr "Pas là : touchez sa lueur."
+
+msgid "Not there: put it on its glow."
+msgstr "Pas là : posez-la sur sa lueur."
+
+msgid "Choose your roof"
+msgstr "Choisissez votre toit"
+
+msgid "Tap a colour: all four slopes of the roof take it."
+msgstr "Touchez une couleur : les quatre pentes du toit la prennent."
+
+msgid "Click a colour: all four slopes of the roof take it."
+msgstr "Cliquez sur une couleur : les quatre pentes du toit la prennent."
+
+msgid "Add something of your own"
+msgstr "Ajoutez une touche à vous"
+
+msgid "A door, a window, a chimney or flowers: tap one, then its glow."
+msgstr "Une porte, une fenêtre, une cheminée ou des fleurs : touchez votre choix, puis sa lueur."
+
+msgid "A door, a window, a chimney or flowers: click one, then its glow."
+msgstr "Une porte, une fenêtre, une cheminée ou des fleurs : cliquez sur votre choix, puis sur sa lueur."
+
+msgid "Tap the glowing door to put it there."
+msgstr "Touchez la porte lumineuse pour l'y poser."
+
+msgid "Click the glowing door to put it there."
+msgstr "Cliquez sur la porte lumineuse pour l'y poser."
+
+msgid "Tap the glowing window to put it there."
+msgstr "Touchez la fenêtre lumineuse pour l'y poser."
+
+msgid "Click the glowing window to put it there."
+msgstr "Cliquez sur la fenêtre lumineuse pour l'y poser."
+
+msgid "Tap the glowing chimney to put it there."
+msgstr "Touchez la cheminée lumineuse pour l'y poser."
+
+msgid "Click the glowing chimney to put it there."
+msgstr "Cliquez sur la cheminée lumineuse pour l'y poser."
+
+msgid "Tap the glowing flowers to put them there."
+msgstr "Touchez les fleurs lumineuses pour les y poser."
+
+msgid "Click the glowing flowers to put them there."
+msgstr "Cliquez sur les fleurs lumineuses pour les y poser."
+
+msgid "Chimney"
+msgstr "Cheminée"
+
+msgid "Flowers"
+msgstr "Fleurs"
+
+msgid "A door in front of your house"
+msgstr "Une porte devant votre maison"
+
+msgid "A window in its side wall"
+msgstr "Une fenêtre dans son mur de côté"
+
+msgid "A chimney on its roof"
+msgstr "Une cheminée sur son toit"
+
+msgid "Flowers by its door"
+msgstr "Des fleurs près de sa porte"
+
 msgid "Every part is in. Save your house: tap %s, then %s, then %s."
 msgstr "Toutes les pièces sont là. Enregistrez votre maison : touchez %s, puis %s, puis %s."
 
@@ -24845,3 +24911,92 @@ msgid "Drag onto the page for a guide across it, which what you drag snaps to"
 msgstr "Faites glisser sur la page pour un repère horizontal, sur lequel s'aligne ce que vous déplacez"
 msgid "Drag onto the page for a guide up it, which what you drag snaps to"
 msgstr "Faites glisser sur la page pour un repère vertical, sur lequel s'aligne ce que vous déplacez"
+
+msgid "A part as a builder counts it; a line as the file places it."
+msgstr "Une pièce comme un constructeur la compte ; une ligne comme le fichier la place."
+
+msgid "%d of the lines place no part a builder counts, such as the segments a hose is drawn with."
+msgstr "%d des lignes ne placent aucune pièce qu'un constructeur compte, comme les segments dont un tuyau est dessiné."
+
+msgid "(not placed)"
+msgstr "(non placé)"
+
+
+
+
+msgid "%s: %d parts, placed %d times. Click to select every copy, double-click to edit inside it"
+msgstr "%s : %d pièces, placé %d fois. Cliquez pour sélectionner chaque copie, double-cliquez pour le modifier de l'intérieur"
+
+msgid "in %s, line %d"
+msgstr "dans %s, ligne %d"
+
+msgid "%s: %d parts. Click to select it, double-click to edit inside it, "
+msgstr "%s : %d pièces. Cliquez pour le sélectionner, double-cliquez pour le modifier de l'intérieur, "
+
+msgid "F2 to rename it in place"
+msgstr "F2 pour le renommer sur place"
+
+
+msgid "Could not open %s: %s"
+msgstr "Impossible d'ouvrir %s : %s"
+
+
+msgid "%d LDraw line"
+msgid_plural "%d LDraw lines"
+msgstr[0] "%d ligne LDraw"
+msgstr[1] "%d lignes LDraw"
+
+
+msgid "%s in %s"
+msgstr "%s dans %s"
+
+# Tested's note to a model's designer (src/assembly/tested.gd, the share panel):
+# what is held by nothing and which step puts a part where, each part named in
+# its place (housepolish).
+msgid "%s stands against %s"
+msgstr "%s se dresse contre %s"
+
+msgid "%s leans on the rest to stand"
+msgstr "%s ne tient debout qu'en s'appuyant sur le reste"
+
+msgid "%s stands on %s where it has no stud"
+msgstr "%s pose sur les tenons de %s sans rien pour les tenir"
+
+msgid "%s rests on %s"
+msgstr "%s ne fait que reposer sur %s"
+
+msgid "%s rests where it is"
+msgstr "%s ne fait que reposer à sa place"
+
+msgid "%s falls off %s"
+msgstr "%s tombe de %s"
+
+msgid "%s falls"
+msgstr "%s tombe"
+
+msgid "%s into %s by %s LDU"
+msgstr "%1$s entre de %3$s LDU dans %2$s"
+
+msgid "Step %d: %s is put down in the air"
+msgstr "Étape %d : %s se retrouve en l'air"
+
+msgid "Step %d: %s is hidden behind what is already built"
+msgstr "Étape %d : %s disparaît derrière ce qui est déjà construit"
+
+msgid "%s pair of parts passes into each other: %s"
+msgid_plural "%s pairs of parts pass into each other: %s"
+msgstr[0] "%s paire de pièces s'interpénètre : %s"
+msgstr[1] "%s paires de pièces s'interpénètrent : %s"
+
+msgid "%s piece is held by nothing, and comes away when the model is lifted: %s"
+msgid_plural "%s pieces are held by nothing, and come away when the model is lifted: %s"
+msgstr[0] "%s morceau n'est tenu par rien et se détache quand on soulève le modèle : %s"
+msgstr[1] "%s morceaux ne sont tenus par rien et se détachent quand on soulève le modèle : %s"
+
+msgid "and %s piece is held by nothing, and comes away when the model is lifted: %s"
+msgid_plural "and %s pieces are held by nothing, and come away when the model is lifted: %s"
+msgstr[0] "et %s morceau n'est tenu par rien et se détache quand on soulève le modèle : %s"
+msgstr[1] "et %s morceaux ne sont tenus par rien et se détachent quand on soulève le modèle : %s"
+
+msgid "%s: in the file, placed by nothing. Click to list its parts"
+msgstr "%s : dans le fichier, placé nulle part. Cliquez pour lister ses pièces"

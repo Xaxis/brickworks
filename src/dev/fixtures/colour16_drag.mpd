@@ -1,0 +1,30 @@
+0 FILE main.ldr
+0 main
+0 Name: main.ldr
+0 Author: Expert Builder [expert]
+
+1 4 0 0 0 1 0 0 0 1 0 0 0 1 car.ldr
+1 1 160 0 0 1 0 0 0 1 0 0 0 1 car.ldr
+1 4 0 0 160 1 0 0 0 1 0 0 0 1 wing.ldr
+0 STEP
+0
+
+0 FILE car.ldr
+0 car
+0 Name: car.ldr
+0 Author: Expert Builder [expert]
+
+1 16 0 0 0 1 0 0 0 1 0 0 0 1 3001.dat
+1 15 0 -24 0 1 0 0 0 1 0 0 0 1 3001.dat
+0 STEP
+0
+
+0 FILE wing.ldr
+0 wing
+0 Name: wing.ldr
+0 Author: Expert Builder [expert]
+
+1 16 0 0 0 1 0 0 0 1 0 0 0 1 3003.dat
+1 0 0 -24 0 1 0 0 0 1 0 0 0 1 3003.dat
+0 STEP
+0
