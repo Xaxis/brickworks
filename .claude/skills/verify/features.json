@@ -1892,6 +1892,7 @@
         "tests/test_forev_gate_attacks.py",
         "tests/test_gates_never_ran.py",
         "tests/test_lean.py",
+        "tests/test_nightly_order.py",
         "tests/test_reopen_check.py",
         "tests/test_run_probes.py",
         "tests/test_spin_guards.py",
@@ -2247,6 +2248,7 @@
         "tests/test_deploy_reads.py",
         "tests/test_flows_for.py",
         "tests/test_lean.py",
+        "tests/test_nightly_order.py",
         "tests/test_reopen_check.py",
         "tests/test_run_probes.py",
         "tests/test_spin_guards.py",
@@ -3588,6 +3590,7 @@
         "tests/test_brickbench.py",
         "tests/test_failopen3.py",
         "tests/test_gates_never_ran.py",
+        "tests/test_nightly_order.py",
         "tests/test_pairwise.py"
       ]
     },
@@ -3685,6 +3688,14 @@
       "entry": "src/dev/liveguard_probe.gd",
       "reach": "tools/probe.sh liveguard_probe   (a probe's run with no BRICKWORKS_API asks Deployment.REFUSED, http://127.0.0.1:9, never brickworks.diy, said once; the account question and a code's ask sent there go nowhere; the person's app, the project's main loop on src/dev/liveguard_app.tscn, asks brickworks.diy and says nothing; the same app started from a Claude Code session, and a script's run, refused; BRICKWORKS_ALLOW_LIVE=1 lets a script's run ask it)",
       "area": "release",
+      "tests": []
+    },
+    {
+      "id": "cli:loading count browser flow",
+      "kind": "cli",
+      "entry": "tools/web/loadcount_flow.mjs",
+      "reach": "heavy node tools/web/loadcount_flow.mjs --url=http://127.0.0.1:PORT [--windows=laptop,phone] [--cases=cold,warm] [--engines=threads,nothreads] [--film] [--still=1500] [--label=L] [--out=DIR]   (against serve.py STATIC PORT --compressed --cached --site web --app /b/<sha>/index.html of a place_build.py folder with web-nothreads placed beside; nothreads through its own proxy that takes the isolation headers off; laptop 1280x800 on Starlink's line, phone 390x844 touch at a quarter CPU on 2 Mbps; keeps every change of the count and the words under the mark, the mark's frame, Long Tasks and animation-frame gaps, the start's files by CDP, its marks and window.brickworksCount's share, a timeline a visit (DIR/<tag>.timeline.txt) and with --film the window filmed, a picture every half second (DIR/film/<tag>_sheetNN.png); FAIL when nothing read changed for over --still ms while the start worked, unless the page said what it was doing before a held stretch (the note breathing, .working), when the count went back, read every part before the studio was up or never reached it, when the mark stood whole before the studio was up or never turned after it)",
+      "area": "web",
       "tests": []
     },
     {
@@ -4157,9 +4168,10 @@
       "id": "cli:nightly checks",
       "kind": "cli",
       "entry": "tools/release/nightly.sh",
-      "reach": "tools/release/nightly.sh run [REF] | plan [REF] | install [HH:MM] | status   (a systemd user timer at 18:00 local: every check and every headless probe on origin/pre261, their passes written as proof for lean.py; $RELEASE_OUT/nightly-YYYYMMDD.summary)",
+      "reach": "tools/release/nightly.sh run [REF] | plan [REF] | order [odd|even|YYYYMMDD] [REF] | summary [TAG] | install [HH:MM] | status   (a systemd user timer at 18:00 local: every check and every headless probe on origin/pre261, each probe within two nights, their passes written as proof for lean.py; $RELEASE_OUT/nightly-YYYYMMDD.summary, failed: apart from not run:)",
       "area": "release",
       "tests": [
+        "tests/test_nightly_order.py",
         "tests/test_launch.py",
         "tests/test_release.py"
       ]
@@ -4967,6 +4979,7 @@
         "tests/test_forev_gate_attacks.py",
         "tests/test_gates_never_ran.py",
         "tests/test_lean.py",
+        "tests/test_nightly_order.py",
         "tests/test_reopen_check.py",
         "tests/test_run_probes.py",
         "tests/test_spin_guards.py",
@@ -5945,6 +5958,7 @@
         "tests/test_forev_gate_attacks.py",
         "tests/test_gates_never_ran.py",
         "tests/test_lean.py",
+        "tests/test_nightly_order.py",
         "tests/test_reopen_check.py",
         "tests/test_run_probes.py",
         "tests/test_spin_guards.py",
@@ -13333,6 +13347,7 @@
       "tests": [
         "src/dev/gallery_probe.gd",
         "src/dev/gallery_tool_probe.gd",
+        "tests/test_designlib_gallery.py",
         "tests/test_gallery_builds.py",
         "tests/test_gallery_shelf.py",
         "tests/test_gallery_tabs.py",
@@ -13846,7 +13861,8 @@
         "src/dev/shapes_probe.gd",
         "src/dev/share_view_probe.gd",
         "src/dev/swapfind_probe.gd",
-        "src/dev/whole_write_probe.gd"
+        "src/dev/whole_write_probe.gd",
+        "tests/test_launch.py"
       ]
     },
     {
@@ -15953,6 +15969,7 @@
         "src/dev/phonechrome_probe.gd",
         "src/dev/scrollgutter_probe.gd",
         "tests/test_adminclaude.py",
+        "tests/test_commands.py",
         "tests/test_release.py",
         "tests/test_unasked_dialogs.py"
       ]
@@ -16309,6 +16326,7 @@
         "tests/test_gatefix.py",
         "tests/test_library_site.py",
         "tests/test_model_page.py",
+        "tests/test_nightly_order.py",
         "tests/test_share_unknowns.py",
         "tests/test_site_lang.py",
         "tests/test_suggest.py"
@@ -16323,6 +16341,7 @@
       "tests": [
         "src/dev/gallery_probe.gd",
         "src/dev/gallery_tool_probe.gd",
+        "tests/test_designlib_gallery.py",
         "tests/test_gallery_builds.py",
         "tests/test_gallery_tabs.py",
         "src/dev/app_link_probe.gd",

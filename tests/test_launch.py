@@ -170,6 +170,61 @@ def test_counts_and_box_facts() -> None:
     assert weekly("2026-12-06T03:30:00Z desktop nightly 0.0.1206 of a a: READY desk-0.0.1206", "2026-12-06T03:30:00Z")["state"] == "lead"
 
 
+def test_a_red_of_the_night_stands_out_apart_from_what_it_left_unrun() -> None:
+    """12-23's night: 10 probes and 7 checks ran and failed, 423 probes and 115 checks never begun.
+    Its old summary said "failed:" before all 433 probes; the board names the 17 reds alone."""
+    def item(value: dict | None, at: str = "2026-12-23T07:00:00Z") -> dict:
+        facts = {"checks.nightly": {"value": value, "at": at}} if value is not None else {}
+        return _items({"now": NOW, "facts": facts})["nightly_reds"]
+    night = {"line": "nightly nightly-20261223: ...", "ran_at": "2026-12-23T07:00:00Z",
+             "checks": {"passed": 71, "of": 193, "failed": 7, "not_run": 115},
+             "probes": {"passed": 68, "of": 501, "failed": 10, "not_run": 423},
+             "failed_checks": ["placing", "askhelp", "app_menu", "follows", "invite", "bin", "firstminute"],
+             "failed_probes": ["bigmodel", "controls", "detail", "edit", "empty_open", "features", "fetch_retry", "glyph", "mirror", "project"]}
+    red = item(night)
+    assert red["state"] == "lead" and red["next"].startswith("17 reds last night: bigmodel, controls"), red["next"]
+    assert "snap" not in red["next"] and "probes 68 of 501" in red["next"]
+    clean = {**night, "checks": {**night["checks"], "failed": 0, "passed": 170, "not_run": 23},
+             "probes": {**night["probes"], "failed": 0, "passed": 440, "not_run": 61}, "failed_checks": [], "failed_probes": []}
+    assert item(clean)["state"] == "done" and "None red" in item(clean)["next"]
+    # None red, but a night that reached under half of them is no proof: 12-26 began 6 of 502 probes.
+    thin = {**clean, "probes": {"passed": 6, "of": 502, "failed": 0, "not_run": 496}, "checks": {"passed": 5, "of": 193, "failed": 0, "not_run": 188}}
+    assert item(thin)["state"] == "lead" and "reached only" in item(thin)["next"]
+    # A summary of the kind before 12-26 has no counts; a night two days gone is the timer's.
+    assert item({**night, "checks": None, "probes": None})["state"] == "lead"
+    old = item({**clean, "ran_at": "2026-12-20T07:00:00Z"}, at="2026-12-20T07:00:00Z")
+    assert old["state"] == "lead" and "No night has run since 2026-12-20" in old["next"]
+    assert item(None)["state"] == "unknown"
+
+
+def test_launch_facts_reads_the_nights_summary(tmp_path: Path) -> None:
+    facts = _module("launch_facts")
+    assert facts.checks_nightly(tmp_path, tmp_path) is None
+    (tmp_path / "nightly-20261223.summary").write_text(
+        "nightly nightly-20261223: origin/pre261 at 944127e07, 239 minutes, ended, preview https://x\n"
+        "checks: 71 of 193 passed, 7 failed, 115 not run\n"
+        "probes: 68 of 501 passed, 10 failed, 423 not run\n"
+        "failed: 7 checks, beside others and alone: placing askhelp app_menu follows invite bin firstminute; "
+        "10 probes: bigmodel controls detail edit empty_open features fetch_retry glyph mirror project\n"
+        "not run: 115 checks: steps drawn; 423 probes: snap stability\n")
+    (tmp_path / "nightly.latest").symlink_to("nightly-20261223.summary")
+    got = facts.checks_nightly(tmp_path, tmp_path)
+    assert got["line"].startswith("nightly nightly-20261223:") and re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ", got["ran_at"])
+    assert got["checks"] == {"passed": 71, "of": 193, "failed": 7, "not_run": 115}
+    assert got["probes"] == {"passed": 68, "of": 501, "failed": 10, "not_run": 423}
+    assert got["failed_checks"][0] == "placing" and len(got["failed_checks"]) == 7
+    assert got["failed_probes"] == ["bigmodel", "controls", "detail", "edit", "empty_open", "features", "fetch_retry", "glyph",
+                                    "mirror", "project"]
+    assert "snap" not in json.dumps(got)
+    # The kind before 12-26: no counts read, and its "failed:" of every probe never begun is not taken for reds.
+    (tmp_path / "nightly-20261222.summary").write_text("nightly nightly-20261222: ...\nchecks: 5 of 193 passed; not run yet: art\n"
+                                                       "probes: 6 of 502 passed; failed: snap stability\n")
+    (tmp_path / "nightly.latest").unlink()
+    (tmp_path / "nightly.latest").symlink_to("nightly-20261222.summary")
+    old = facts.checks_nightly(tmp_path, tmp_path)
+    assert old["checks"] is None and old["probes"] is None and old["failed_probes"] == []
+
+
 def test_the_launch_draft_and_the_reading_on_the_board() -> None:
     doc = "https://github.com/Xaxis/brickworks/blob/main/docs/LAUNCH_DAY.md"
     none = _items({"now": NOW})

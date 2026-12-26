@@ -51,6 +51,19 @@ def test_a_command_has_one_menu_home() -> None:
     assert not twice, f"in two menus: {twice}"
 
 
+def test_every_command_shell_adds_has_a_home() -> None:
+    """A menu row, or the bar's control BAR_HOMES names, as Commands.faults() asks of the running app.
+    Notices (275016a30, 12-22) was added with neither, and only windowed probes, which no release ran,
+    said "notices is in no menu" (radial_menu_phone, red on the nightly's list for four days)."""
+    rows = set(re.findall(r'"([a-z_0-9]+)"', block("MENUS") + block("SUBMENUS", "{", "\n}\n")))
+    bar = set(re.findall(r'"([a-z_0-9]+)"', block("BAR_HOMES", "[", "]\n")))
+    # Whole names: "cut_" + axis and the like are made in a loop, each row of them a menu's.
+    added = set(re.findall(r'(?<![\w.])_add\(\s*"([a-z][a-z_0-9]*[a-z0-9])"\s*,', SHELL))
+    assert "notices" in added and bar == {"notices"}, (bar, len(added))
+    assert not bar & rows, f"a menu row and a home at the bar: {sorted(bar & rows)}"
+    assert sorted(added - rows - bar) == [], "in no menu"
+
+
 def test_more_on_a_touch_screen_holds_every_menu_item_once() -> None:
     # More is a grid of feature tiles (uxfixI, uxaudit5 item 4), no menu tree:
     # each item a touch screen's menus list (Help's search is the Find tile)

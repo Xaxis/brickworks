@@ -3916,6 +3916,24 @@ python3 tools/designlib/vocab.py compare MODEL.ldr --scenes   # its shapes by fa
 Proves it when: the tests pass, every demo `AUDIT PASS`, and `vocab.py compare` on a file prints the 26 scene sets
 of 1,500-2,500 parts (median 224 shapes) with the file's family counts beside theirs.
 
+The galleried town house (showcase11, 12-26): `tools/designlib/gallery.py` lays a French Quarter town house the way
+modulars build one: two tiers of cast-iron gallery over the whole sidewalk (an unbroken railing of ornamented fences
+under one row of tiles, returning to the wall at both ends, in front of slender posts built as 10297's columns on the
+kerb line, no arches), tall French doors with lattice
+fanlights and louvred shutters on holder bricks, masonry and quoins with bonded corners, a 45-degree hip roof in
+rings with dormers and chimneys on an eave with a cornice, rooms behind the doors, hidden Technic structure in the
+attic. `gallery.py OUT.ldr` writes the house (`townhouse()`).
+
+```sh
+python3 tools/minitest.py tests/test_designlib_gallery.py  # clean, a set's size, railing unbroken, shutters, roof closed
+python3 tools/designlib/gallery.py $OUT/townhouse.ldr      # prints its parts, 0 problems, 0 floating
+godot --headless --path . --script src/dev/roof_audit.gd -- --gate --json=$OUT/audit.json $OUT/townhouse.ldr
+```
+
+Proves it when: the tests pass, the generator prints `0 problems, 0 floating by box`, and the audit prints `AUDIT
+PASS` (one piece, stands); a Best render of it shows the railing as one band of scrollwork and the doors as glass
+with a lit room behind (bench/results/showcase11-2026-12-26/build/).
+
 ## Gotchas
 
 - **Four tests here once asserted against the thing under test** and passed with
