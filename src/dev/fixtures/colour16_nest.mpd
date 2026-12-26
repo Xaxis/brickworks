@@ -1,0 +1,59 @@
+0 FILE truck.ldr
+0 truck
+0 Name: truck.ldr
+0 Author: Expert Builder [expert]
+0 !LDRAW_ORG Unofficial_Model
+0 !COLOUR Deep_Red CODE 501 VALUE #8A1C12 EDGE #333333
+
+1 16 0 0 0 1 0 0 0 1 0 0 0 1 3001.dat
+1 16 0 -24 0 1 0 0 0 1 0 0 0 1 cab.ldr
+0 STEP
+1 4 0 24 80 1 0 0 0 1 0 0 0 1 axle.ldr
+1 1 0 24 -80 1 0 0 0 1 0 0 0 1 axle.ldr
+0 STEP
+1 501 120 0 0 1 0 0 0 1 0 0 0 1 lamp.ldr
+1 501 -120 0 0 -1 0 0 0 1 0 0 0 1 lamp.ldr
+0 STEP
+0
+
+0 FILE cab.ldr
+0 cab
+0 Name: cab.ldr
+0 Author: Expert Builder [expert]
+
+1 16 0 0 0 1 0 0 0 1 0 0 0 1 3003.dat
+1 14 -10 -24 0 1 0 0 0 1 0 0 0 1 seat.ldr
+1 14 10 -24 0 1 0 0 0 1 0 0 0 1 seat.ldr
+0 STEP
+0
+
+0 FILE seat.ldr
+0 seat
+0 Name: seat.ldr
+0 Author: Expert Builder [expert]
+
+1 16 0 0 0 1 0 0 0 1 0 0 0 1 3024.dat
+1 0 0 -8 0 1 0 0 0 1 0 0 0 1 3024.dat
+0 STEP
+0
+
+0 FILE axle.ldr
+0 axle
+0 Name: axle.ldr
+0 Author: Expert Builder [expert]
+
+1 16 0 0 0 1 0 0 0 1 0 0 0 1 3020.dat
+1 0 -50 8 0 0 0 -1 0 1 0 1 0 0 4624.dat
+1 0 50 8 0 0 0 1 0 1 0 -1 0 0 4624.dat
+0 STEP
+0
+
+0 FILE lamp.ldr
+0 lamp
+0 Name: lamp.ldr
+0 Author: Expert Builder [expert]
+
+1 16 0 0 0 1 0 0 0 1 0 0 0 1 3062b.dat
+1 0x2FFCC00 0 -24 0 1 0 0 0 1 0 0 0 1 3062b.dat
+0 STEP
+0
