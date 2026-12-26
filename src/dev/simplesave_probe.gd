@@ -244,12 +244,11 @@ func _case_bytes() -> void:
 			and full["unsaved"] == simple["unsaved"])
 		_check("%s: \"Kept already.ldr\" (another save of the same name for site) never written over in Simple"
 			% kind, not (simple["changed"] as Dictionary).has("Kept already.ldr"))
-		# Someone else's file, and one outside the saved models: left byte for
-		# byte. Not the app's own model (ss_own.ldr, "0 Author: Brickworks"),
-		# which every Save writes whole, its plan's steps and floor with it, in
-		# Full as in Simple (the check above): passed only while Simple found no
-		# Save to press (More's rows became tiles, bd58e69a0).
-		if kind in ["omr", "outside"]:
+		# The app's own saved model too: an unedited Save writes the file as it
+		# was read (ModelStore._kept_now), whoever wrote it. Bound to ss_own.ldr
+		# since ecadadbca, Save writes it in place, and the watch's second count
+		# of the open (world.outside, before 5fe22facd) rewrote it whole.
+		if kind in ["own", "omr", "outside"]:
 			_check("%s: unedited, Simple's Save left the file it came from byte for byte" % kind,
 				bool(simple["same"]))
 	await _to_full()
