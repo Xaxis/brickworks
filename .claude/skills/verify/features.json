@@ -12507,6 +12507,7 @@
         "src/dev/boot_mark_probe.gd",
         "src/dev/clickfast_probe.gd",
         "src/dev/connector_method_probe.gd",
+        "src/dev/filename_probe.gd",
         "src/dev/hero_capture_probe.gd",
         "src/dev/house_probe.gd",
         "src/dev/keep_reopen_probe.gd",
@@ -14193,7 +14194,9 @@
       "entry": "src/parts/studio_io.gd",
       "reach": "godot --headless --path . --script src/dev/io_probe.gd   (by hand: File, Import, then BrickLink Studio model, or Open, then From a file on this computer, and choose an .io)",
       "area": "model-io",
-      "tests": []
+      "tests": [
+        "src/dev/filename_probe.gd"
+      ]
     },
     {
       "id": "ui:open a tab by link",
@@ -15840,6 +15843,7 @@
         "src/dev/boot_mark_probe.gd",
         "src/dev/clickfast_probe.gd",
         "src/dev/connector_method_probe.gd",
+        "src/dev/filename_probe.gd",
         "src/dev/hero_capture_probe.gd",
         "src/dev/house_probe.gd",
         "src/dev/keep_reopen_probe.gd",
