@@ -3751,8 +3751,8 @@ class Cell extends Button:
 		name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		# A part's name, said in the language as it is set (PartsBin.said_name)
 		# and cut to fit: a name, as the checks read words, never words of the
-		# interface. A French "inclinée 45 2×2" was read as English with no
-		# entry (studio_words, trainfix2).
+		# interface. A French name cut short was read as English with no entry
+		# (studio_words, trainfix2).
 		name_label.set_meta(&"names", true)
 		add_child(name_label)
 		number_label = Label.new()
