@@ -1892,6 +1892,7 @@
         "tests/test_forev_gate_attacks.py",
         "tests/test_gates_never_ran.py",
         "tests/test_lean.py",
+        "tests/test_nightly_order.py",
         "tests/test_reopen_check.py",
         "tests/test_run_probes.py",
         "tests/test_spin_guards.py",
@@ -2247,6 +2248,7 @@
         "tests/test_deploy_reads.py",
         "tests/test_flows_for.py",
         "tests/test_lean.py",
+        "tests/test_nightly_order.py",
         "tests/test_reopen_check.py",
         "tests/test_run_probes.py",
         "tests/test_spin_guards.py",
@@ -3588,6 +3590,7 @@
         "tests/test_brickbench.py",
         "tests/test_failopen3.py",
         "tests/test_gates_never_ran.py",
+        "tests/test_nightly_order.py",
         "tests/test_pairwise.py"
       ]
     },
@@ -4165,9 +4168,10 @@
       "id": "cli:nightly checks",
       "kind": "cli",
       "entry": "tools/release/nightly.sh",
-      "reach": "tools/release/nightly.sh run [REF] | plan [REF] | install [HH:MM] | status   (a systemd user timer at 18:00 local: every check and every headless probe on origin/pre261, their passes written as proof for lean.py; $RELEASE_OUT/nightly-YYYYMMDD.summary)",
+      "reach": "tools/release/nightly.sh run [REF] | plan [REF] | order [odd|even|YYYYMMDD] [REF] | summary [TAG] | install [HH:MM] | status   (a systemd user timer at 18:00 local: every check and every headless probe on origin/pre261, each probe within two nights, their passes written as proof for lean.py; $RELEASE_OUT/nightly-YYYYMMDD.summary, failed: apart from not run:)",
       "area": "release",
       "tests": [
+        "tests/test_nightly_order.py",
         "tests/test_launch.py",
         "tests/test_release.py"
       ]
@@ -4975,6 +4979,7 @@
         "tests/test_forev_gate_attacks.py",
         "tests/test_gates_never_ran.py",
         "tests/test_lean.py",
+        "tests/test_nightly_order.py",
         "tests/test_reopen_check.py",
         "tests/test_run_probes.py",
         "tests/test_spin_guards.py",
@@ -5953,6 +5958,7 @@
         "tests/test_forev_gate_attacks.py",
         "tests/test_gates_never_ran.py",
         "tests/test_lean.py",
+        "tests/test_nightly_order.py",
         "tests/test_reopen_check.py",
         "tests/test_run_probes.py",
         "tests/test_spin_guards.py",
@@ -16318,6 +16324,7 @@
         "tests/test_gatefix.py",
         "tests/test_library_site.py",
         "tests/test_model_page.py",
+        "tests/test_nightly_order.py",
         "tests/test_share_unknowns.py",
         "tests/test_site_lang.py",
         "tests/test_suggest.py"

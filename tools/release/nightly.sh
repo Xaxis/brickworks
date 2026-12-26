@@ -9,8 +9,14 @@
 #                            written as proof as they come (lean.py)
 #   nightly.sh plan [REF]    what a run would run, in what order, each check's
 #                            bound and the time it would take, and nothing else
+#   nightly.sh order [odd|even|YYYYMMDD] [REF]   the probes in the order that
+#                            night would begin them, each with why, and nothing
+#                            else (the night a run begun now would be, by default)
+#   nightly.sh summary [TAG] a night's summary again from its files (the last
+#                            night's by default), archived ones too, written nowhere
 #   nightly.sh dry [CHECK...]  the run's scheduling, its phases and its alone
-#                            reruns, on the checks named (6 by default), each
+#                            reruns, on the checks named (6 by default) and
+#                            the probes NIGHTLY_DRY_PROBES names (none), each
 #                            a sleep of its bound over NIGHTLY_DRY_SCALE (60)
 #   nightly.sh install [HH:MM]   a systemd user timer that runs it daily at
 #                            HH:MM local time (18:00), from the main checkout
@@ -46,7 +52,18 @@
 #     project's other jobs NIGHTLY_SOLO_WAIT (120 s) at most;
 #   - the failures run again alone NIGHTLY_ALONE_AT_ONCE (4) at a time;
 #   - the probes run NIGHTLY_PROBES_AT_ONCE (3) at a time beside the checks,
-#     each at most NIGHTLY_PROBE_BOUND (1,200 s);
+#     each at most NIGHTLY_PROBE_BOUND (1,200 s), and once the browsers are
+#     done NIGHTLY_TAIL_AT_ONCE (6) at a time, for NIGHTLY_PROBE_HOURS (2)
+#     past the checks' time, never past NIGHTLY_UNTIL (05:00 local) the
+#     morning after;
+#   - the probes in an order that reaches each within two nights (lean.py
+#     night): first those that failed when last run, so a red is confirmed or
+#     cleared the next day, then the night's half of headless.txt (an odd
+#     night's first half, an even night's second), then the other half, each
+#     half those proven longest ago first. Before (livereds, 2026-12-26) the
+#     order was oldest-first alone, which with hundreds unproven fell back to
+#     the list's own: four nights ran its first 6 to 92 of 502, and the rest
+#     never;
 #   - what passed is recorded every minute something new does (lean.py
 #     record, the run's earlier record of it replaced), and the summary so far
 #     written, so a run stopped at any point leaves what it proved.
@@ -65,6 +82,9 @@ AT_ONCE=${NIGHTLY_AT_ONCE:-5}
 ALONE_AT_ONCE=${NIGHTLY_ALONE_AT_ONCE:-4}
 PROBES_AT_ONCE=${NIGHTLY_PROBES_AT_ONCE:-3}
 PROBE_BOUND=${NIGHTLY_PROBE_BOUND:-1200}
+PROBE_HOURS=${NIGHTLY_PROBE_HOURS:-2}
+TAIL_AT_ONCE=${NIGHTLY_TAIL_AT_ONCE:-6}
+UNTIL=${NIGHTLY_UNTIL:-05:00}
 SOLO_WAIT=${NIGHTLY_SOLO_WAIT:-120}
 ALONE_SHARE=${NIGHTLY_ALONE_SHARE:-10}
 TIMED_SHARE=${NIGHTLY_TIMED_SHARE:-30}
@@ -126,6 +146,46 @@ forecast() {
   awk -v solo=" $2 " -v k="$AT_ONCE" '{ if (index(solo, " " $1 " ")) t += $2; else p += $2 }
     END { printf "%d to %d minutes (the checks %d at a time, then the timing ones alone)", (p / k + t) / 120, (p / k + t) / 60, k }' "$1"
 }
+# night_order DAY NAME...: the probes named (headless.txt's order) as the
+# night of DAY (YYYYMMDD) begins them, NAME WHY a line: red (failed when it
+# last ran), own (the night's half) or other (lean.py night).
+# NIGHTLY_PARITY=odd|even runs it as such a night whatever the day.
+night_order() {
+  local day=$1; shift
+  python3 "${LEAN:-$HERE/lean.py}" night --day "$day" ${NIGHTLY_PARITY:+--parity "$NIGHTLY_PARITY"} "$@"
+}
+# summary_lines PX HEAD: a night's summary, after its line HEAD, from its
+# files PX_pv.out, PX_alone_NAME.out and PX_probe_NAME.exit, for the names in
+# the arrays checks and probes. A probe's answer is "CODE FAILS": "0 0"
+# passed, CODE 125 was never begun (the night's time ran out) and no answer
+# is not run yet either, and any other ran and failed. The reds have a line
+# of their own before the not-runs: the probes' one line listed every exit
+# 125 under "failed:", and 12-23's 10 real reds sat among 423 never begun
+# (livereds, 2026-12-26).
+summary_lines() {
+  local px=$1 n line c f cfailed=() cunrun=() pfailed=() punrun=() ok=0 said
+  for n in "${checks[@]}"; do
+    line=$(grep -h -m1 "^$n exit=" "${px}_alone_$n.out" 2>/dev/null || grep -h -m1 "^$n exit=" "${px}_pv.out" 2>/dev/null)
+    if line_passed "$line"; then :
+    else case "$line" in "") cunrun+=("$n") ;; *" exit=125 "*) cunrun+=("$n") ;; *) cfailed+=("$n") ;; esac; fi
+  done
+  for n in "${probes[@]}"; do
+    if ! read -r c f 2>/dev/null < "${px}_probe_$n.exit" || [ "$c" = 125 ]; then punrun+=("$n")
+    elif [ "$c" = 0 ] && [ "$f" = 0 ]; then ok=$((ok + 1))
+    else pfailed+=("$n"); fi
+  done
+  echo "$2"
+  echo "checks: $(( ${#checks[@]} - ${#cfailed[@]} - ${#cunrun[@]} )) of ${#checks[@]} passed, ${#cfailed[@]} failed, ${#cunrun[@]} not run"
+  echo "probes: $ok of ${#probes[@]} passed, ${#pfailed[@]} failed, ${#punrun[@]} not run"
+  said=""
+  [ ${#cfailed[@]} -eq 0 ] || said="${#cfailed[@]} checks, beside others and alone: ${cfailed[*]}"
+  [ ${#pfailed[@]} -eq 0 ] || said="${said:+$said; }${#pfailed[@]} probes: ${pfailed[*]}"
+  echo "failed: ${said:-none}"
+  said=""
+  [ ${#cunrun[@]} -eq 0 ] || said="${#cunrun[@]} checks: ${cunrun[*]}"
+  [ ${#punrun[@]} -eq 0 ] || said="${said:+$said; }${#punrun[@]} probes: ${punrun[*]}"
+  echo "not run: ${said:-none}"
+}
 
 case "${1:-}" in
   plan)
@@ -140,7 +200,9 @@ case "${1:-}" in
     echo "  the checks, $AT_ONCE at a time, longest first: ${#PAIRED[@]}"
     echo "  then the timing checks, each alone, waiting ${SOLO_WAIT}s at most: ${#TIMED[@]} (${TIMED[*]})"
     echo "  then each failure again alone, $ALONE_AT_ONCE at a time (the timing ones one by one)"
-    echo "  the probes beside them, $PROBES_AT_ONCE at a time, ${PROBE_BOUND}s each at most, none begun while a timing check runs"
+    echo "  the probes beside them, $PROBES_AT_ONCE at a time, ${PROBE_BOUND}s each at most, none begun while a timing check runs;"
+    echo "    once the browsers are done, $TAIL_AT_ONCE at a time, until $PROBE_HOURS hours past the checks' time, never past $UNTIL local"
+    echo "    in the order nightly.sh order prints: what failed when it last ran, the night's half of headless.txt, the other half"
     echo "  the battery: $(forecast "$tree/bounds" "$solo")"
     # How many the time holds, at what each took when it last passed, in the
     # order they run: what is left over is the next night's, and was proven
@@ -155,6 +217,45 @@ case "${1:-}" in
     echo "  each check's bound (s), the longest first:"
     awk '{ printf "    %-22s %5d\n", $1, $2 }' "$tree/bounds" | column -c 120
     rm -rf "$tree"; exit 0 ;;
+  order)
+    # The order alone, run by nothing: every probe in one of an odd night's
+    # and an even night's own halves, what failed when it last ran first.
+    day=$(date -u +%Y%m%d)
+    case "${2:-}" in
+      odd|even) export NIGHTLY_PARITY=$2 ;;
+      [0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]) day=$2 ;;
+      "") ;;
+      *) echo "nightly: order [odd|even|YYYYMMDD] [REF]"; exit 2 ;;
+    esac
+    ref=${3:-origin/pre261}
+    tree=$(mktemp -d) || exit 1
+    git -C "$R" archive "$ref" tools/suite/headless.txt | tar -x -C "$tree"
+    mapfile -t probes < <(suite_names "$tree/tools/suite/headless.txt")
+    rm -rf "$tree"
+    mapfile -t ordered < <(night_order "$day" "${probes[@]}")
+    [ ${#ordered[@]} -eq ${#probes[@]} ] || { echo "nightly: lean.py night gave ${#ordered[@]} of ${#probes[@]} probes"; exit 1; }
+    parity=${NIGHTLY_PARITY:-$( [ $(( $(date -u -d "$day" +%s) / 86400 % 2 )) = 1 ] && echo odd || echo even)}
+    count() { printf '%s\n' "${ordered[@]}" | awk -v w="$1" '$2 == w' | wc -l; }
+    echo "nightly order: the night of $day, run as an $parity night: $ref's ${#probes[@]} headless probes"
+    echo "  first, $(count red) that failed when they last ran (the 7 nights before):$(printf '%s\n' "${ordered[@]}" | awk '$2 == "red" { printf " %s", $1 }')"
+    echo "  then the night's own half, headless.txt's $( [ "$parity" = odd ] && echo first || echo second): $(count own), those proven longest ago first"
+    echo "  then the other half: $(count other)"
+    printf '%s\n' "${ordered[@]}" | awk '{ printf "%4d %-5s %s\n", NR, $2, $1 }'
+    exit 0 ;;
+  summary)
+    # A night's summary again from its own files, here or archived, written
+    # nowhere: the reds apart from the not-runs, for any night before.
+    tag=${2:-$(basename "$(realpath -e "$S/nightly.latest" 2>/dev/null)" .summary)}
+    px=""
+    for d in "$S" "$S/archive"; do
+      compgen -G "$d/${tag}_probe_*.exit" > /dev/null || [ -e "$d/${tag}_pv.out" ] && { px=$d/$tag; break; }
+    done
+    [ -n "$tag" ] && [ -n "$px" ] || { echo "nightly: no files of ${tag:-a run} in $S or its archive"; exit 1; }
+    . "$HERE/preview_lib.sh" UNIT || exit 1
+    mapfile -t checks < <(grep -ohE '^[a-z_0-9]+ exit=' "${px}_pv.out" 2>/dev/null | cut -d' ' -f1 | awk '!seen[$0]++')
+    mapfile -t probes < <(compgen -G "${px}_probe_*.exit" | sed "s|^${px}_probe_||; s|\.exit$||" | sort)
+    summary_lines "$px" "$(head -1 "$px.summary" 2>/dev/null || echo "nightly $tag")"
+    exit 0 ;;
   status)
     f=$(realpath -e "$S/nightly.latest" 2>/dev/null) || { echo "nightly: no run yet"; exit 1; }
     cat "$f"; exit 0 ;;
@@ -162,13 +263,15 @@ case "${1:-}" in
     at=${2:-18:00}
     case "$at" in [0-2][0-9]:[0-5][0-9]) ;; *) echo "nightly: install HH:MM"; exit 2 ;; esac
     u=$HOME/.config/systemd/user; mkdir -p "$u"
-    printf '[Unit]\nDescription=Brickworks: every check and probe on pre261 (tools/release/nightly.sh)\n\n[Service]\nType=oneshot\nWorkingDirectory=%s\nExecStart=/bin/bash %s/tools/release/nightly.sh run\nTimeoutStartSec=6h\n' "$R" "$R" > "$u/brickworks-nightly.service"
+    # Its hours, the probes' tail past them, and room for the import, the
+    # deploy and the last probes' bound: a 6 h limit would end the tail.
+    printf '[Unit]\nDescription=Brickworks: every check and probe on pre261 (tools/release/nightly.sh)\n\n[Service]\nType=oneshot\nWorkingDirectory=%s\nExecStart=/bin/bash %s/tools/release/nightly.sh run\nTimeoutStartSec=%dh\n' "$R" "$R" $(( HOURS + PROBE_HOURS + 6 )) > "$u/brickworks-nightly.service"
     printf '[Unit]\nDescription=Brickworks nightly checks at the quiet hours\n\n[Timer]\nOnCalendar=*-*-* %s:00\nPersistent=false\n\n[Install]\nWantedBy=timers.target\n' "$at" > "$u/brickworks-nightly.timer"
     systemctl --user daemon-reload && systemctl --user enable --now brickworks-nightly.timer \
       && systemctl --user list-timers brickworks-nightly.timer --no-pager | head -2
     exit ;;
   run|dry) ;;
-  *) sed -n '4,17p' "$0"; exit 2 ;;
+  *) sed -n '4,23p' "$0"; exit 2 ;;
 esac
 
 MODE=$1; shift
@@ -202,7 +305,21 @@ else
   [ $# -gt 0 ] || set -- age builds makes studiostart play load
   export PC_DRY_FAIL="${NIGHTLY_DRY_FAIL:-$1 $2 ${*: -1}}"
   DEADLINE=$(( t0 + HOURS * 3600 / PC_DRY ))
+  # Its probes, if NIGHTLY_DRY_PROBES names any: each a sleep of
+  # NIGHTLY_DRY_PROBE (300 s) over the scale, those NIGHTLY_DRY_PROBE_FAIL
+  # names failing, bounded by the bound over the scale.
+  PROBE_BOUND=$(( PROBE_BOUND / PC_DRY > 0 ? PROBE_BOUND / PC_DRY : 1 ))
 fi
+# The probes' own time: NIGHTLY_PROBE_HOURS (2) past the checks', alone once
+# the browsers are done, never past NIGHTLY_UNTIL (05:00 local) the morning
+# after it began, when the working day's trains and units want the box
+# (nightreds, 11-24: alone reruns into the morning held slots units waited
+# on), and never less than the checks' own.
+PROBE_DEADLINE=$(( DEADLINE + PROBE_HOURS * 3600 / ${PC_DRY:-1} ))
+morning=$(date -d "$(date -d "@$t0" +%F) $UNTIL" +%s 2>/dev/null) || morning=$PROBE_DEADLINE
+[ "$morning" -gt "$t0" ] || morning=$(date -d "$(date -d "@$(( t0 + 86400 ))" +%F) $UNTIL" +%s)
+[ "$PROBE_DEADLINE" -le "$morning" ] || PROBE_DEADLINE=$morning
+[ "$PROBE_DEADLINE" -ge "$DEADLINE" ] || PROBE_DEADLINE=$DEADLINE
 # Each check's bound from what this folder's runs took (a dry run's own lines
 # kept apart, so they never read as passes).
 mapfile -t checks < <(all_checks "$W")
@@ -213,7 +330,7 @@ if [ "$MODE" = dry ]; then
   S=$S/dry; mkdir -p "$S"; export RELEASE_OUT=$S; mv -f "$BOUNDS" "$S/"; BOUNDS=$S/${TAG}_bounds
 fi
 SHA=$(git rev-parse HEAD)
-say "every check and headless probe on ${REF:-this checkout} at ${SHA:0:9}, inside $HOURS hours (by $(date -u -d "@$DEADLINE" +%H:%MZ))"
+say "every check and headless probe on ${REF:-this checkout} at ${SHA:0:9}, inside $HOURS hours (by $(date -u -d "@$DEADLINE" +%H:%MZ)), the probes until $(date -u -d "@$PROBE_DEADLINE" +%H:%MZ)"
 # Its own tree's scripts decide what runs, as a release's do; the proof is
 # written by this one's lean.py where the tree has none yet.
 HERE=$W/tools/release
@@ -243,7 +360,7 @@ outs() { local f; echo "$S/${TAG}_pv.out"; for f in "$S/${TAG}"_alone_*.out; do 
 probes_passed() {
   local p code fails
   for p in "${probes[@]}"; do
-    read -r code fails < "$S/${TAG}_probe_$p.exit" 2>/dev/null || continue
+    read -r code fails 2>/dev/null < "$S/${TAG}_probe_$p.exit" || continue
     [ "$code" = 0 ] && [ "$fails" = 0 ] && echo "$p"
   done
 }
@@ -254,18 +371,8 @@ keep_one() {
   for f in "$S/proofs/$kind/$TAG".*; do [ -e "$f" ] && [ "${f##*/}" != "$made" ] && rm -f "$f"; done
 }
 summarize() {
-  local state=$1 n line failed=() unrun=() ok
-  for n in "${checks[@]}"; do
-    line=$(grep -h -m1 "^$n exit=" "$S/${TAG}_alone_$n.out" 2>/dev/null || grep -h -m1 "^$n exit=" "$S/${TAG}_pv.out" 2>/dev/null)
-    if line_passed "$line"; then :
-    else case "$line" in "") unrun+=("$n") ;; *" exit=125 "*) unrun+=("$n") ;; *) failed+=("$n") ;; esac; fi
-  done
-  ok=$(probes_passed | wc -l)
-  {
-    echo "nightly $TAG: ${REF:-dry} at ${SHA:0:9}, $(( (EPOCHSECONDS - t0) / 60 )) minutes, $state, preview $(grep -oE 'https://[^ ]+' "$S/${TAG}_deploy.out" 2>/dev/null | tail -1)"
-    echo "checks: $(( ${#checks[@]} - ${#failed[@]} - ${#unrun[@]} )) of ${#checks[@]} passed${failed[*]:+; failed, beside others and alone: ${failed[*]}}${unrun[*]:+; not run yet: ${unrun[*]}}"
-    echo "probes: $ok of ${#probes[@]} passed$(red=$(for p in "${probes[@]}"; do read -r c f < "$S/${TAG}_probe_$p.exit" 2>/dev/null && { [ "$c" = 0 ] && [ "$f" = 0 ] || printf ' %s' "$p"; }; done); [ -n "$red" ] && echo "; failed:$red")"
-  } > "$S/$TAG.summary.tmp" && mv -f "$S/$TAG.summary.tmp" "$S/$TAG.summary"
+  summary_lines "$S/$TAG" "nightly $TAG: ${REF:-dry} at ${SHA:0:9}, $(( (EPOCHSECONDS - t0) / 60 )) minutes, $1, preview $(grep -oE 'https://[^ ]+' "$S/${TAG}_deploy.out" 2>/dev/null | tail -1)" \
+    > "$S/$TAG.summary.tmp" && mv -f "$S/$TAG.summary.tmp" "$S/$TAG.summary"
   ln -sfn "$TAG.summary" "$S/nightly.latest"
 }
 record_now() {
@@ -281,13 +388,29 @@ record_now() {
 }
 
 probes=()
+[ "$MODE" = dry ] && read -r -a probes <<< "${NIGHTLY_DRY_PROBES:-}"
+# dry_probe NAME: a dry run's probe, a sleep, saying when it began and ended
+# and whether the probes' tail had begun.
+dry_probe() {
+  echo "began $EPOCHREALTIME$( [ -e "$TAIL" ] && echo " in the tail")"
+  sleep "$(awk -v s="${NIGHTLY_DRY_PROBE:-300}" -v k="$PC_DRY" 'BEGIN { print s / k }')"
+  echo "ended $EPOCHREALTIME"
+  case " ${NIGHTLY_DRY_PROBE_FAIL:-} " in *" $1 "*) echo "FAIL a dry probe named to fail"; return 1 ;; esac
+  echo "ok a dry probe"
+}
 if [ "$MODE" = run ]; then
   set -a; . "$R/.env"; set +a
   import_here > "$S/${TAG}_import.log" 2>&1 || { say "the import did not finish (${TAG}_import.log)"; exit 1; }
   mapfile -t probes < <(suite_names tools/suite/headless.txt)
-  # Those proven longest ago first, as the checks: the time may not hold all.
-  read -r -a oldest_first <<< "$(python3 "$LEAN" oldest probes "${probes[@]}" 2>/dev/null)"
-  [ ${#oldest_first[@]} -eq ${#probes[@]} ] && probes=("${oldest_first[@]}")
+  # The time may not hold all: what failed when it last ran first, then the
+  # night's half of the list, then the other (nightly.sh order).
+  mapfile -t ordered < <(night_order "${TAG#nightly-}" "${probes[@]}" 2>/dev/null)
+  if [ ${#ordered[@]} -eq ${#probes[@]} ]; then
+    probes=("${ordered[@]%% *}")
+    say "the probes: $(printf '%s\n' "${ordered[@]}" | awk '{ n[$2]++ } END { printf "%d that failed when last run, then the night'"'"'s half (%d), then the other (%d)", n["red"], n["own"], n["other"] }')"
+  else
+    say "the probes in headless.txt's order: lean.py night gave ${#ordered[@]} of ${#probes[@]}"
+  fi
 fi
 # An earlier same-day run's answers go before this one's recorder or any probe
 # begins: a probe's is written only at its end, so a rerun killed on its way
@@ -307,24 +430,30 @@ rm -f "$S/${TAG}"_probe_*.exit "$S/${TAG}_pv.out" "$S/${TAG}"_alone_*.out
   done
 ) &
 RECORDER=$!
-# The probes beside the checks, PROBES_AT_ONCE at a time, each under heavy as
-# probe.sh runs it, bounded inside heavy; none begun while a timing check
-# runs alone, nor once its bound would end past the run's time.
+# The probes beside the checks, PROBES_AT_ONCE at a time, and TAIL_AT_ONCE
+# once the browsers are done (TAIL there), each under heavy as probe.sh runs
+# it, bounded inside heavy; none begun while a timing check runs alone, nor
+# once its bound would end past the probes' time. One heavy gave no slot by
+# then never began either: its answer is 125, as the time's are, never a red.
+TAIL=$S/$TAG.tail; rm -f "$TAIL"
 (
   for p in "${probes[@]}"; do
-    while [ "$(jobs -rp | wc -l)" -ge "$PROBES_AT_ONCE" ]; do wait -n; done
-    while [ -e "$CALM" ]; do sleep 15; done
-    left=$(( DEADLINE - EPOCHSECONDS - PROBE_BOUND ))
+    while [ "$(jobs -rp | wc -l)" -ge "$( [ -e "$TAIL" ] && echo "$TAIL_AT_ONCE" || echo "$PROBES_AT_ONCE")" ]; do wait -n; done
+    while [ -e "$CALM" ]; do sleep "$( [ "$MODE" = dry ] && echo 1 || echo 15)"; done
+    left=$(( PROBE_DEADLINE - EPOCHSECONDS - PROBE_BOUND ))
     if [ "$left" -lt 0 ]; then echo "125 1" > "$S/${TAG}_probe_$p.exit"; echo "not run: the run's time" > "$S/${TAG}_probe_$p.log"; continue; fi
-    ( BOX_HEAVY_WAIT=$(( left < 60 ? 60 : left )) PROBE_TIMEOUT=$PROBE_BOUND PROBE_LISTED=1 bash tools/probe.sh "$p" > "$S/${TAG}_probe_$p.log" 2>&1
-      echo "$? $(grep -cE '^\s*FAIL' "$S/${TAG}_probe_$p.log")" > "$S/${TAG}_probe_$p.exit" ) &
+    ( if [ "$MODE" = dry ]; then dry_probe "$p"
+      else BOX_HEAVY_WAIT=$(( left < 60 ? 60 : left )) PROBE_TIMEOUT=$PROBE_BOUND PROBE_LISTED=1 bash tools/probe.sh "$p"; fi > "$S/${TAG}_probe_$p.log" 2>&1
+      code=$?
+      grep -qE '^probe\.sh: .* NEVER RAN \((heavy: no slot|gpu: no lease) within' "$S/${TAG}_probe_$p.log" && code=125
+      echo "$code $(grep -cE '^\s*FAIL' "$S/${TAG}_probe_$p.log")" > "$S/${TAG}_probe_$p.exit" ) &
   done
   wait
 ) &
 PROBES=$!
 URL=https://dry.invalid
 if [ "$MODE" = run ]; then
-  deploy_preview "$TAG" "${SHA:0:9}" > "$S/${TAG}_deploy.out" 2>&1 || { say "the preview did not deploy ($(tail -1 "$S/${TAG}_deploy.out"))"; wait "$PROBES"; record_now "stopped: no preview"; exit 1; }
+  deploy_preview "$TAG" "${SHA:0:9}" > "$S/${TAG}_deploy.out" 2>&1 || { say "the preview did not deploy ($(tail -1 "$S/${TAG}_deploy.out"))"; touch "$TAIL"; wait "$PROBES"; rm -f "$TAIL"; record_now "stopped: no preview"; exit 1; }
   URL=$(grep -oE 'https://[^ ]+' "$S/${TAG}_deploy.out" | tail -1)
 fi
 say "preview $URL: ${#PAIRED[@]} checks $AT_ONCE at a time, then ${#TIMED[@]} timing checks alone; ${#probes[@]} probes beside them"
@@ -354,7 +483,11 @@ for n in "${TIMED[@]}"; do pv_passed "$n" || again_timed+=("$n"); done
 )
 for n in "${again_timed[@]}"; do BOX_HEAVY_SOLO_WAIT=$SOLO_WAIT run_checks "$URL" "${TAG}_alone_$n" "$n" > /dev/null 2>&1; done
 say "the alone reruns ended"
+# The browsers are done: the probes' tail, more at once, until their time.
+touch "$TAIL"
+say "the probes alone now, $TAIL_AT_ONCE at a time, none begun past $(date -u -d "@$(( PROBE_DEADLINE - PROBE_BOUND ))" +%H:%MZ)"
 wait "$PROBES"
+rm -f "$TAIL"
 kill "$RECORDER" 2>/dev/null; wait "$RECORDER" 2>/dev/null
 record_now "ended"
 cat "$S/$TAG.summary"

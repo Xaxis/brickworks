@@ -7442,7 +7442,7 @@
       "kind": "cli",
       "label": "nightly checks",
       "entry": "tools/release/nightly.sh",
-      "reach": "tools/release/nightly.sh run [REF] | plan [REF] | install [HH:MM] | status   (a systemd user timer at 18:00 local: every check and every headless probe on origin/pre261, their passes written as proof for lean.py; $RELEASE_OUT/nightly-YYYYMMDD.summary)",
+      "reach": "tools/release/nightly.sh run [REF] | plan [REF] | order [odd|even|YYYYMMDD] [REF] | summary [TAG] | install [HH:MM] | status   (a systemd user timer at 18:00 local: every check and every headless probe on origin/pre261, each probe within two nights, their passes written as proof for lean.py; $RELEASE_OUT/nightly-YYYYMMDD.summary, failed: apart from not run:)",
       "area": "release"
     },
     {
