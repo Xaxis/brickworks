@@ -1158,7 +1158,9 @@ func _tree_shown_case() -> void:
 	await _show_tree()
 	(dock as SideDock).set_open(false, false)
 	await _frames(10)
-	await _open(TWINS_MODEL.replace("Other", "Shown here"), "shown")
+	# Its sub-model named apart in its FILE name too: someone else's file lists
+	# its sub-models by those (FileModels), the title by none.
+	await _open(TWINS_MODEL.replace("Other", "Shown here").replace("other.ldr", "shown here.ldr"), "shown")
 	await create_timer(0.7).timeout
 	# Opened just after one of its half-second looks, as the next is furthest
 	# off: opened at any moment, the look it waited for came 0 to 500 ms on.
@@ -1171,12 +1173,13 @@ func _tree_shown_case() -> void:
 	var began: int = Time.get_ticks_msec()
 	(dock as SideDock).set_open(true, false)
 	var frames: int = 0
-	while not _tree_has(tree, "Shown here") and Time.get_ticks_msec() - began < 3000:
+	while not (_tree_has(tree, "Shown here") or _tree_has(tree, "shown here.ldr")) \
+			and Time.get_ticks_msec() - began < 3000:
 		await process_frame
 		frames += 1
 	var ms: int = Time.get_ticks_msec() - began
 	_check("se4check 8: a model opened with the panel folded, the panel opened: the tree had its rows %d frames (%d ms) on" % [
-		frames, ms], _tree_has(tree, "Shown here") and frames <= 1)
+		frames, ms], (_tree_has(tree, "Shown here") or _tree_has(tree, "shown here.ldr")) and frames <= 1)
 
 
 static func _tree_has(tree: Tree, words: String) -> bool:
@@ -1663,7 +1666,7 @@ func _row_menu_one(tag: String, path: String) -> String:
 			Rect2(Vector2(menu.position), Vector2(menu.size)))
 		_check("%s at %dx%d: a right click on %s's row opens its menu, in the window: %s" % [tag,
 			size.x, size.y, Assemblies.label(path), " | ".join(rows)], rows.size() == 2
-			and rows[0] == "Export “%s” as its own file…" % Assemblies.label(path) and inside)
+			and rows[0] == "Export “%s” as its own file…" % _shell.assemblies.said(path, true) and inside)
 		await _shot("%s_menu_%dx%d" % [tag, size.x, size.y])
 		if size != SIZES.back():
 			menu.hide()
@@ -1754,6 +1757,10 @@ func _show_tree() -> void:
 
 
 func _right_click_row(outliner: Outliner, path: String) -> PopupMenu:
+	# Someone else's file lists a sub-model placed more than once as one row,
+	# its copies folded under it (FileModels): that row is the one a person
+	# right-clicks, and its menu is its sub-model's.
+	path = _row_meta(outliner, path)
 	var rects: Dictionary = await _row_in_sight(outliner, path)
 	if not rects.has(path):
 		print("    no row for %s among %d in sight (the tree %s, in the window %s)" % [path,
@@ -1806,6 +1813,16 @@ func _right_click_row(outliner: Outliner, path: String) -> PopupMenu:
 		if not path.is_empty() else "the right click chose the model's row",
 		chosen != null and str(chosen.get_metadata(0)) == path)
 	return menu if menu is PopupMenu and (menu as PopupMenu).visible else null
+
+
+## The row a person sees for [param path]: its own, or, where it is one of a
+## file's copies folded under its sub-model's row, that row (Outliner.DEF).
+func _row_meta(outliner: Outliner, path: String) -> String:
+	var defs: Dictionary = outliner.get("_def_paths")
+	for meta: String in defs:
+		if (defs[meta] as PackedStringArray).has(path):
+			return meta
+	return path
 
 
 ## [param path]'s row in sight, the tree scrolled to it with the wheel over it

@@ -24845,3 +24845,44 @@ msgid "Drag onto the page for a guide across it, which what you drag snaps to"
 msgstr "Faites glisser sur la page pour un repère horizontal, sur lequel s'aligne ce que vous déplacez"
 msgid "Drag onto the page for a guide up it, which what you drag snaps to"
 msgstr "Faites glisser sur la page pour un repère vertical, sur lequel s'aligne ce que vous déplacez"
+
+msgid "A part as a builder counts it; a line as the file places it."
+msgstr "Une pièce comme un constructeur la compte ; une ligne comme le fichier la place."
+
+msgid "%d of the lines place no part a builder counts, such as the segments a hose is drawn with."
+msgstr "%d des lignes ne placent aucune pièce qu'un constructeur compte, comme les segments dont un tuyau est dessiné."
+
+msgid "(not placed)"
+msgstr "(non placé)"
+
+
+
+
+msgid "%s: %d parts, placed %d times. Click to select every copy, double-click to edit inside it"
+msgstr "%s : %d pièces, placé %d fois. Cliquez pour sélectionner chaque copie, double-cliquez pour le modifier de l'intérieur"
+
+msgid "in %s, line %d"
+msgstr "dans %s, ligne %d"
+
+msgid "%s: %d parts. Click to select it, double-click to edit inside it, "
+msgstr "%s : %d pièces. Cliquez pour le sélectionner, double-cliquez pour le modifier de l'intérieur, "
+
+msgid "F2 to rename it in place"
+msgstr "F2 pour le renommer sur place"
+
+
+msgid "Could not open %s: %s"
+msgstr "Impossible d'ouvrir %s : %s"
+
+
+msgid "%d LDraw line"
+msgid_plural "%d LDraw lines"
+msgstr[0] "%d ligne LDraw"
+msgstr[1] "%d lignes LDraw"
+
+
+msgid "%s in %s"
+msgstr "%s dans %s"
+
+msgid "%s: in the file, placed by nothing. Click to list its parts"
+msgstr "%s : dans le fichier, placé nulle part. Cliquez pour lister ses pièces"

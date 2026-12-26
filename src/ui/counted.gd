@@ -20,6 +20,7 @@ const MANY: Dictionary = {
 	"lot": "lots", "pair": "pairs", "palette": "palettes", "part": "parts", "piece": "pieces", "place": "places",
 	"plate": "plates", "rare lot": "rare lots", "set": "sets", "spare": "spares", "step": "steps", "sticker": "stickers",
 	"stud": "studs", "sub-model": "sub-models", "triangle": "triangles",
+	"LDraw line": "LDraw lines",
 	"worked construction": "worked constructions",
 	# A picture's elements (MosaicArt.kind_of).
 	"joining plate": "joining plates", "16 × 16 panel": "16 × 16 panels", "star": "stars",

@@ -10581,6 +10581,7 @@
         "src/dev/mlattack_probe.gd",
         "src/dev/modelinfo_probe.gd",
         "src/dev/modelsteps_probe.gd",
+        "src/dev/modeltree_probe.gd",
         "src/dev/mosaic_window_probe.gd",
         "src/dev/motion_probe.gd",
         "src/dev/motions_panel_probe.gd",
