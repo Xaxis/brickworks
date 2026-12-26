@@ -200,6 +200,17 @@ func _run() -> void:
 	await _picture("sharer_%s_2_end_card.png" % tag)
 
 	# (d) Share it: the link, and the house still saved, its file holding it.
+	# Pressed once the view's one turn round the house at Save is done, as a
+	# person reads the card first: the card keeps beside the house as it
+	# turns, and with the door before the front wall it moves over the turn,
+	# so a press read at one frame landed on Build it with a friend beside
+	# Share it at the next (housepolish).
+	var camera: CadCamera = shell.camera
+	var still: Callable = func() -> bool: return camera == null or camera.round_share() < 0.0
+	var turned: bool = await _until(still, 10.0)
+	await _a_while(6)
+	if not turned:
+		print("     (the view still turning after 10 s)")
 	var share_it: Control = guide.controls_by_name().get("first_build_share")
 	if share_it != null:
 		await _press_now(share_it)
