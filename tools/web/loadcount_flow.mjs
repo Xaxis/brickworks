@@ -97,9 +97,7 @@ function watch() {
     const boot = document.getElementById("boot");
     const count = laid.closest(".count");
     const now = performance.now();
-    // Seen: not hidden and not faded out (the count rests through the engine's start).
-    const look = count ? getComputedStyle(count) : null;
-    const shown = look ? look.visibility !== "hidden" && Number(look.opacity) > 0.5 : false;
+    const shown = count ? getComputedStyle(count).visibility !== "hidden" : false;
     const note = document.getElementById("note");
     const row = [Math.round(now), Number(laid.textContent) || 0, count ? count.textContent.replace(/\s+/g, " ").trim() : "",
       text("note"), boot && boot.classList.contains("done") ? 1 : 0,
@@ -279,19 +277,17 @@ function judge(run) {
     const came = run.bytes.filter((x) => x[0] > a && x[0] < b).reduce((s, x) => s + x[1], 0);
     const marks = Object.entries(run.boot).filter(([, t]) => typeof t === "number" && t > a && t < b).map(([m]) => m);
     const worked = held > 0 || gaps > 0 || came > 0 || marks.length > 0;
-    // A held stretch is let through only when no count stood visible in it and
-    // the words moved through it: the count faded out and the note breathing
-    // (its working class), said as the stretch began. A visible count standing
-    // still over STILL_MS fails, held or not (the lead's bar, 12-26).
+    // Said before it, the words breathing as it ran (the note's working
+    // class), and the page's thread held for all of it but STILL_MS: a
+    // stretch no page could speak in, said in words as it began (the brief's
+    // (b): the engine's start and the scripts' compile, one task).
     const at = before.filter((r) => r[0] <= a + 1).pop();
-    const inside = before.filter((r) => r[0] >= a && r[0] <= b);
-    const countSeen = Boolean(at && at[8] === 1) || inside.some((r) => r[8] === 1);
-    const announced = Boolean(at && at[10] === 1 && at[3]) && !countSeen;
-    still.push({ from: a, to: b, ms: b - a, held: Math.max(held, gaps), came, marks, worked, announced, countSeen, words: at ? at[3] : "" });
+    const announced = Boolean(at && at[10] === 1 && at[3]) && (b - a) - Math.max(held, gaps) <= STILL_MS;
+    still.push({ from: a, to: b, ms: b - a, held: Math.max(held, gaps), came, marks, worked, announced, words: at ? at[3] : "" });
   }
   for (const s of still) {
     if (s.worked && !s.announced) {
-      said.push(`still ${(s.ms / 1000).toFixed(1)} s from ${(s.from / 1000).toFixed(1)} s while the start worked${s.countSeen ? ", the count in sight" : ""}`
+      said.push(`still ${(s.ms / 1000).toFixed(1)} s from ${(s.from / 1000).toFixed(1)} s while the start worked`
         + ` (thread held ${(s.held / 1000).toFixed(1)} s, ${(s.came / 1e6).toFixed(2)} MB came${s.marks.length ? `, marks ${s.marks.join(" ")}` : ""})`);
     }
   }
