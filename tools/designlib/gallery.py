@@ -280,7 +280,8 @@ def slim_post(m: Model, x: int, y: float, z: int, plates: float, colour=BLACK, n
 
 
 def gallery(m: Model, x0: int, W: int, zf: int, G: int, y_floor: float, h_low: float, h_up: float,
-            rng: random.Random, iron=BLACK, floor=REDDISH_BROWN, posts=None, keep=frozenset(), note='gallery'):
+            rng: random.Random, iron=BLACK, floor=REDDISH_BROWN, posts=None, keep=frozenset(), upper_arches_only=True,
+            note='gallery'):
     """The galleries in front of a wall at row zf, G rows deep, W wide from x0 (W a multiple of 4). The deck's
     plates (laid by the caller at y_floor + h_low, two plates) and the roof's (at y_floor + h_low + 2 + h_up) carry
     out over them to row zf + G. The railing runs unbroken along that edge, ornamented fences end to end with one
@@ -299,7 +300,7 @@ def gallery(m: Model, x0: int, W: int, zf: int, G: int, y_floor: float, h_low: f
     for px in posts:
         m.add('3024', col('3024', LBG), px, y_floor, zp, note=note + ' post foot plate')
         slim_post(m, px, y_floor + 1, zp, deck - y_floor - 1, iron, note=note + ' post')
-        m.add('3024', col('3024', floor), px, up0, zp, note=note + ' post foot plate')
+        m.add('3024', col('3024', iron), px, up0, zp, note=note + ' post foot plate')
         slim_post(m, px, up0 + 1, zp, roof - up0 - 1, iron, note=note + ' post')
     for x in range(x0, x0 + W, 4):
         m.add('19121', iron, x, up0, zr, note=note + ' railing')
@@ -308,7 +309,7 @@ def gallery(m: Model, x0: int, W: int, zf: int, G: int, y_floor: float, h_low: f
     for a, b in zip(posts, posts[1:]):
         if b - a - 1 != 4:
             continue
-        for yv in (deck, roof):
+        for yv in ((roof,) if upper_arches_only else (deck, roof)):
             m.add('3659', iron, a + 1, yv - 3, zr, 0, note=note + ' arch')
     newels = set()
     for ex in (x0, x0 + W - 1):
@@ -380,7 +381,7 @@ def hip_roof(m: Model, x0: int, z0: int, W: int, D: int, y: float, rng: random.R
 
 
 def dormer(m: Model, xd: int, zf: int, y: float, inner: int, rng: random.Random, roof=DBG, frame=WHITE,
-           cheek=WHITE, note='dormer'):
+           cheek=DBG, note='dormer'):
     """A dormer four studs wide from xd on a hip roof's front (the roof's front row zf, its first ring on the
     studs at y): the doors' own window, a round-topped frame with its diamond lattice, between two white cheeks
     eight plates high (a 1 x 2 x 2 frame with a wall behind read as a letterbox: critic round 1), a lit brick behind
@@ -390,7 +391,7 @@ def dormer(m: Model, xd: int, zf: int, y: float, inner: int, rng: random.Random,
     for cx in (xd, xd + 3):
         m.add('3005', col('3005', cheek), cx, y, zf, note=note + ' cheek')
         m.add('3005', col('3005', cheek), cx, y + 3, zf, note=note + ' cheek')
-        m.add('3023b', col('3023b', cheek), cx, y + 6, zf - 1, 1, note=note + ' cheek')
+        m.add('3024', col('3024', cheek), cx, y + 6, zf, note=note + ' cheek')
         m.add('3024', col('3024', cheek), cx, y + 7, zf, note=note + ' cheek')
     f = m.add('30044', col('30044', frame, WHITE), xd + 1, y, zf, 0, note=note + ' window')
     put(m, f, '30046', col('30046', frame, WHITE), LATTICE_IN_ROUND, ID, note=note + ' lattice')
@@ -405,8 +406,7 @@ def dormer(m: Model, xd: int, zf: int, y: float, inner: int, rng: random.Random,
     m.add('3045', roof, xd, y + 9, zf - 1, 3, note=note + ' roof')
     m.add('3045', roof, xd + 2, y + 9, zf - 1, 0, note=note + ' roof')
     # a finial on the peak: a jumper over the two corners' studs, a white round plate and cone on its middle stud
-    j = m.add('15573', roof, xd + 1, y + 12, zf - 1, 0, note=note + ' finial seat')
-    put(m, j, '4589', col('4589', WHITE), (0, -24, 0), ID, note=note + ' finial')
+    m.add('3069b', roof, xd + 1, y + 12, zf - 1, 0, note=note + ' roof cap')
     return {0: set(range(xd, xd + 4)), 1: set(range(s0, s0 + 3))}
 
 
@@ -621,11 +621,11 @@ def sidewalk(m: Model, x0: int, z0: int, W: int, D: int, rng: random.Random, kee
 
 def townhouse(m: Model, seed: int = 11) -> dict:
     """A two-storey French Quarter town house sixteen studs wide on its strip of sidewalk: a brick ground floor of
-    three glazed doors under a white lintel band, a terracotta stucco floor above of tall arched French doors, green
-    louvred shutters folded open beside the outer two, the middle one closed; two galleries in front, white quoins;
-    a slate hip roof on a white eave and cornice, two dormers with the doors' lattice windows and a chimney at each
-    side; French windows on the sides, a back door under an arch and windows; a parlour and a bedroom behind the
-    doors; two neighbours meeting on the sidewalk."""
+    three tall arched French doors between brick piers under a white lintel band, a terracotta stucco floor above
+    of the same doors, green louvred shutters folded open beside the outer two, the middle one closed; two
+    galleries in front, white quoins; a slate hip roof on a white eave and cornice, two dormers with the doors'
+    lattice windows and a chimney at each side; French windows on the sides and the back, a back door; a parlour
+    and a bedroom behind the doors; two neighbours meeting on the sidewalk."""
     rng = random.Random(seed)
     x0, z0 = 1, 1
     W, D, G = 16, 8, 3
@@ -637,10 +637,11 @@ def townhouse(m: Model, seed: int = 11) -> dict:
     top = roof_y + 2
     BRICK = REDDISH_BROWN
     ops = []
-    # the ground floor: three glazed four-pane doors filling the bays between the posts, brick piers behind the
-    # posts (two-stud doors with shutters on every pier made the front all green: critic round 1)
-    for a in (1, 6, 11):
-        ops.append(Opening('front', x0 + a, x0 + a + 3, y0, y0 + 18, 'door4', door=WHITE))
+    # the ground floor: the upper floor's arched French doors over each other, brick piers between them behind
+    # the posts (shutters on every pier made the front all green: critic round 1; four-pane doors filling the bays
+    # read as back doors and hid the brick: critic round 2)
+    for a in (3, 7, 11):
+        ops.append(Opening('front', x0 + a, x0 + a + 1, y0, y0 + 18, 'door', top='round', sill=True))
     # upstairs: the outer doors open between shutters folded outward, the middle one shut behind louvres, stucco
     # between them
     for a in (3, 11):
@@ -649,20 +650,20 @@ def townhouse(m: Model, seed: int = 11) -> dict:
     for (h, side) in ((2, -1), (13, 1)):
         ops.append(Opening('front', x0 + h, x0 + h, u0 + 1, u0 + 19, 'holder', side=side))
     for wall in ('left', 'right'):
-        ops.append(Opening(wall, z0 + 3, z0 + 4, y0 + 4, y0 + 20, 'french'))
+        ops.append(Opening(wall, z0 + 3, z0 + 4, y0 + 3, y0 + 19, 'french'))
         ops.append(Opening(wall, z0 + 3, z0 + 4, u0, u0 + 16, 'french'))
         # shutters beside the upper French window, folded toward the back and the front (a holder's own -x is
         # the house's -z on the left wall and +z on the right)
         lo_side, hi_side = (-1, 1) if wall == 'left' else (1, -1)
         ops.append(Opening(wall, z0 + 2, z0 + 2, u0, u0 + 18, 'holder', side=lo_side))
         ops.append(Opening(wall, z0 + 5, z0 + 5, u0, u0 + 18, 'holder', side=hi_side))
+    # the back: a green door under the white lintel band (an arch over it left a dark hole and bare studs: critic
+    # round 2), latticed casements, three French windows alike upstairs
     ops.append(Opening('back', x0 + 6, x0 + 9, y0, y0 + 18, 'door4', door=GREEN))
-    ops.append(Opening('back', x0 + 5, x0 + 10, y0 + 18, y0 + 24, 'arch'))
     for a in (1, 11):
-        ops.append(Opening('back', x0 + a, x0 + a + 3, y0 + 7, y0 + 16, 'casement'))
-    for a in (2, 12):
+        ops.append(Opening('back', x0 + a, x0 + a + 3, y0 + 6, y0 + 15, 'casement'))
+    for a in (2, 7, 12):
         ops.append(Opening('back', x0 + a, x0 + a + 1, u0, u0 + 16, 'french'))
-    ops.append(Opening('back', x0 + 7, x0 + 8, u0 + 7, u0 + 13, 'window'))
 
     posts = [x0, x0 + 5, x0 + 10, x0 + 15]
     zp, zr = zf + G - 1, zf + G
@@ -687,11 +688,13 @@ def townhouse(m: Model, seed: int = 11) -> dict:
         m.add('85984', DBG, x, y0, zk, 0, note='kerb')
     m.add('54200', DBG, bx0 + bW - 1, y0, zk, 0, note='kerb end')
 
-    # walls: brick below in masonry on the front and sides, stucco above, white quoins and a white lintel band
-    bands1 = [1, 3, 3, 3, 3, 3, 1, 1, 1, 1, 3, 1]
-    tables1 = {i: MASONRY for i in (1, 2, 3, 4, 5, 10)}
+    # walls: brick below in masonry on the front and sides, stucco above, white quoins and a white lintel band.
+    # Brick courses from the ground with plates only at the lintel and under the floor (a plate course every few
+    # bricks read as clapboard: critic round 2)
+    bands1 = [3, 3, 3, 3, 3, 3, 1, 1, 3, 1]
+    tables1 = {i: MASONRY for i in (0, 1, 2, 3, 4, 5, 8)}
     wall_ring(m, x0, z0, W, D, y0, bands1, ops, BRICK, rng, quoin=WHITE, tables=tables1, lintel=WHITE,
-              lintel_bands=(8, 9), table_walls=('front', 'left', 'right'), note='ground wall')
+              lintel_bands=(6, 7), table_walls=('front', 'left', 'right'), note='ground wall')
     # the floor's plates white: a string course round the house and the gallery's edge
     big_slab(m, x0, z0, W, D + G, deck, WHITE, rng, note='floor')
     bands2 = [1, 3, 3, 3, 3, 3, 1, 1]
@@ -704,18 +707,13 @@ def townhouse(m: Model, seed: int = 11) -> dict:
     fill_openings(m, ops, x0, z0, W, D, rng, holder=GREEN)
     parlour(m, x0, z0, W, y0, rng)
     bedroom(m, x0, z0, W, u0, rng)
-    # a drawn curtain inside the upper doors, white behind the glass on the side the street sees
-    for a in (4, 12):
-        m.add('2453b', WHITE, x0 + a, u0, zf - 1, note='curtain')
-        m.add('3005', WHITE, x0 + a, u0 + 15, zf - 1, note='curtain')
-    # two pots of flowers on the gallery before the shuttered middle door: terracotta pots, a green round plate and
-    # a flower each, nothing reaching past its own stud (tabbed leaves met the louvres and each other in the audit)
-    pots = [(x0 + 7, zf + 1), (x0 + 8, zf + 1)]
-    g = gallery(m, x0, W, zf, G, y0, H1, H2, rng, posts=posts, keep=set(pots))
-    for (px, pz), flower in zip(pots, (RED, col('24866', 5, RED))):
-        m.add('3062b', col('3062b', REDDISH_BROWN), px, g['up0'], pz, note='gallery flower pot')
-        m.add('6141', GREEN, px, g['up0'] + 3, pz, note='gallery flower leaves')
-        m.on_stud('24866', flower, px, g['up0'] + 4, pz, 0, note='gallery flower')
+    # a drawn curtain inside the glazed doors, white behind the glass on the side the street sees (two flower pots
+    # on the gallery read as stray parts: critic round 2)
+    for (fy, xs) in ((y0, (4, 8, 12)), (u0, (4, 12))):
+        for a in xs:
+            m.add('2453b', WHITE, x0 + a, fy, zf - 1, note='curtain')
+            m.add('3005', WHITE, x0 + a, fy + 15, zf - 1, note='curtain')
+    g = gallery(m, x0, W, zf, G, y0, H1, H2, rng, posts=posts)
     # the gallery's roof: flat tiles laid close (a field of grille tiles read as a comb: critic round 1)
     paving(m, {(x, z) for x in range(x0 - 1, xr + 2) for z in range(zf + 2, zr + 1)}, top, DBG, rng,
            note='gallery roof')
