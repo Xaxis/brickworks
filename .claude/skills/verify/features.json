@@ -10225,6 +10225,7 @@
         "src/dev/askhelp_probe.gd",
         "src/dev/asktime_probe.gd",
         "src/dev/assembly_probe.gd",
+        "src/dev/assistant_look_probe.gd",
         "src/dev/autosave_bytes_probe.gd",
         "src/dev/autosave_frames_probe.gd",
         "src/dev/autosave_paths_probe.gd",
@@ -11726,7 +11727,8 @@
         "src/dev/booklet_html_probe.gd",
         "tests/test_post_kit.py",
         "tests/test_prompts.py",
-        "tests/test_release.py"
+        "tests/test_release.py",
+        "tests/test_update_parts.py"
       ]
     },
     {
@@ -14206,9 +14208,11 @@
       "id": "ui:open an LDraw file page",
       "kind": "ui",
       "entry": "web/open-ldraw.html",
-      "reach": "https://brickworks.diy/open-ldraw   (open an LDraw .ldr or .mpd in the browser, more than a viewer: the drop zone on the first screen, sub-models, steps, renumbered parts; a part the library lacks listed; Save to the account and Export back; linked from /compare and the docs)",
+      "reach": "https://brickworks.diy/open-ldraw   (open an LDraw .ldr or .mpd in the browser, more than a viewer: the round trip (byte for byte, seven files, 59,847 lines) and the library's update (as About names it) above the drop zone on the first screen, sub-models, steps, renumbered parts; a part the library lacks listed; Save to the account and Export back; linked from /compare and the docs)",
       "area": "web",
-      "tests": []
+      "tests": [
+        "tests/test_update_parts.py"
+      ]
     },
     {
       "id": "ui:open an ldd model",
@@ -17229,6 +17233,7 @@
       "reach": "godot --path . --resolution 1400x900 --script src/dev/progress_probe.gd  (or open Orthanc and press Timeline: the bar at the foot, with Cancel)",
       "area": "building",
       "tests": [
+        "src/dev/assistant_look_probe.gd",
         "src/dev/designer_words_probe.gd",
         "src/dev/first_build_probe.gd",
         "src/dev/themefaces_probe.gd"
