@@ -1984,9 +1984,26 @@ function bootAheadShare() {
 	for (const at in got) came += got[at];
 	return whole > 0 ? Math.min(0.99, came / whole) : 0;
 }
+// The engine's files' per cent as the words say it: under 10%, a tenth of
+// one, as a slow line's first seconds bring a whole per cent in about two
+// (loadcount2, a phone on 2 Mbps), in the page's own way of writing a decimal.
+function bootPercent(fraction) {
+	const pct = Math.max(0, Math.min(0.99, fraction)) * 100;
+	const tenths = pct < 10;
+	return (tenths ? Math.floor(pct * 10) / 10 : Math.floor(pct)).toLocaleString(document.documentElement.lang || "en",
+		{ minimumFractionDigits: tenths ? 1 : 0, maximumFractionDigits: tenths ? 1 : 0 });
+}
 (function early() {
 	if (window.brickworksCount) return;
-	bootWall.lay(BOOT_FILES_SHARE * bootAheadShare());
+	const share = bootAheadShare();
+	bootWall.lay(BOOT_FILES_SHARE * share);
+	// Said from the first bytes too, before the engine's script has come to
+	// say them (startShare's sayFiles): on 2 Mbps those seconds stood still.
+	const note = document.getElementById("note");
+	if (share > 0 && note && !note.classList.contains("bad") && !note.classList.contains("working")) {
+		const words = loaderSays("Fetching parts… {pct}%", { pct: bootPercent(share) });
+		if (note.textContent !== words) note.textContent = words;
+	}
 	requestAnimationFrame(early);
 })();
 
@@ -2444,16 +2461,11 @@ brickworksEngine.ready.then(function (chosen) {
 	// While the engine's files come, the words say how much of them has, a
 	// whole per cent at a time: on a slow line a part of the count is 0.7 MB
 	// of them and stood two or three seconds while they came (loadcount).
-	// Under 10%, a tenth of one: a slow line's first seconds bring a whole per
-	// cent in about two (loadcount2, a phone on 2 Mbps), in the page's own
-	// way of writing a decimal.
+	// Under 10%, a tenth of one (bootPercent).
 	let filesSaid = "";
 	function sayFiles(fraction) {
 		if (failed || filesIn || window.brickworksBoot && window.brickworksBoot.compiled) return;
-		const pct = Math.max(0, Math.min(0.99, fraction)) * 100;
-		const tenths = pct < 10;
-		const shown = (tenths ? Math.floor(pct * 10) / 10 : Math.floor(pct)).toLocaleString(document.documentElement.lang || "en",
-			{ minimumFractionDigits: tenths ? 1 : 0, maximumFractionDigits: tenths ? 1 : 0 });
+		const shown = bootPercent(fraction);
 		if (shown === filesSaid || note.classList.contains("working")) return;
 		filesSaid = shown;
 		say(loaderSays("Fetching parts… {pct}%", { pct: shown }));
