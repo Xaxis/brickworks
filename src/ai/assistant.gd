@@ -1202,6 +1202,12 @@ func is_busy() -> bool:
 	return _busy
 
 
+## Whether this app's own run is at work as [param actor] ([member _run_by]):
+## a change made now as [param actor] is the run's, for its one step.
+func runs_as(actor: String) -> bool:
+	return _busy and _run_ledger != null and _run_ledger.by == actor
+
+
 ## Start a fresh design, discarding any conversation so far.
 ##
 ## Refused while one is running, and refused before anything is

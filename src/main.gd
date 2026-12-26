@@ -11875,6 +11875,8 @@ func _make_assistant() -> void:
 	_assistant_made.finished.connect(func(ok: bool, _summary: String) -> void:
 		# A name its run kept no step for stays as it is (named_in).
 		_named_room = {}
+		# A floor it chose, with no step of the run's to go in, is one alone.
+		_floor_alone()
 		# Whoever's floor it was, whoever acts as the design ends: the
 		# person's own design in the panel, a chat's at work beside it.
 		if not _plate_after_design.is_empty() and ok:
@@ -11897,6 +11899,8 @@ func _make_assistant() -> void:
 	# With the name its design gave a bare model: undone, the name goes back
 	# as well.
 	_assistant_made.run_kept.connect(func() -> void: named_in(_builder.last_step()))
+	# And with the floor it chose: undone, the floor goes back too.
+	_assistant_made.run_kept.connect(func() -> void: _floor_in(_builder.last_step()))
 	# So a snapshot does not carry the baseplate off with it.
 	_assistant_made.scenery = _store.scenery
 	# And what the model stands on, read when asked: on a bare floor what only
@@ -17845,6 +17849,34 @@ func choose_floor(chosen: ModelFloor) -> void:
 ## model it was chosen for alone.
 var _plate_after_design: Dictionary = {}
 
+## The floor the panel's run chose as it worked, kept for the run's one step
+## ([method _on_floor_chosen], [method _floor_in]): {"was": the floor before
+## it (FloorLayer.put's), "by": the intent it was chosen as (Builder.carry),
+## "words": the floor chosen}; {} while it chose none.
+var _run_floor: Dictionary = {}
+
+
+## The floor the panel's run chose ([member _run_floor]) put into [param step],
+## the step the run kept: its undo puts the floor back as it was, after the
+## parts are off. Once.
+func _floor_in(step: Dictionary) -> void:
+	if _run_floor.is_empty():
+		return
+	_builder.add_to(step, [{"undo": "floor", "floor": _run_floor["was"]}])
+	_run_floor = {}
+
+
+## The floor the panel's run chose when the run kept no step of its own (it
+## laid nothing that stands): a step of its own, as the floor chosen by hand
+## is, made as it was chosen, so it is undone all the same.
+func _floor_alone() -> void:
+	if _run_floor.is_empty():
+		return
+	var chose: Dictionary = _run_floor
+	_run_floor = {}
+	Builder.by(chose["by"] as Builder.Intent, func() -> void:
+		_builder.record([{"undo": "floor", "floor": chose["was"]}], "floor: %s" % chose["words"]))
+
 
 ## What a design said it stands on (Assistant.floor_chosen): no floor for a
 ## vehicle, a baseplate in its ground's colour for a scene, made part of
@@ -17862,7 +17894,18 @@ func _on_floor_chosen(choice: Dictionary) -> void:
 		chosen.colour = chosen.made_colour(_library)
 	var was_own: bool = _floor.has_own_plate()
 	var changed: bool = not chosen.same_as(_store.model_floor)
-	if changed:
+	if changed and _assistant_made != null and _assistant_made.runs_as(Builder.acting):
+		# The panel's run's own floor goes in the run's one step as it is kept
+		# ([method _floor_in]), as its name does (named_in). A step of its own,
+		# one Undo of the design left the model on the design's floor, and a
+		# chat's undo after it refused that step as the person's (ukrev D4, D5;
+		# ukrev2 M1).
+		var was: Variant = _floor.put(chosen.whole_words())
+		if _run_floor.is_empty():
+			_run_floor = {"was": was, "by": Builder.carry()}
+		_run_floor["words"] = chosen.words().to_lower()
+		_on_model_edited()
+	elif changed:
 		_floor.choose(chosen)
 		_on_model_edited()
 	if chosen.is_plate() and bool(choice.get("part", false)) and not was_own:
