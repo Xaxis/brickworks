@@ -679,6 +679,18 @@ static func _swap(builder: Builder, selected: Array, removes: PackedInt64Array, 
 	return made
 
 
+## A part's name as LDraw writes it, its marks off the front and its padding
+## out ("Slope Brick 45  2 x  2" is "Slope Brick 45 2 x 2"), which the names
+## above are read from. Never PartWords.english, a name to show ("Slope 45
+## 2×2"): read through that since 9cead6c29, no part matched them, and Split
+## and Merge did nothing to any part (livereds, mcphand).
+static func _ldraw_name(raw: String) -> String:
+	var name: String = raw.strip_edges().lstrip("=~_|").strip_edges()
+	while name.contains("  "):
+		name = name.replace("  ", " ")
+	return name
+
+
 ## Read the catalogue's names once a library: the plain plates, bricks and
 ## tiles and their sizes, and the slopes and their 1-wide ones.
 static func _tables(library: PartLibrary) -> void:
@@ -696,7 +708,7 @@ static func _tables(library: PartLibrary) -> void:
 		var info: PartLibrary.PartInfo = library.parts[id]
 		if info.is_redirect() or info.custom or not info.category in ["Brick", "Plate", "Tile", "Slope"]:
 			continue
-		var name: String = PartWords.english(info.name)
+		var name: String = _ldraw_name(info.name)
 		var found: RegExMatch = _plain_name.search(name)
 		if found != null:
 			var kind: String = found.get_string(1)
