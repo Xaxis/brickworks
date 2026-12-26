@@ -170,6 +170,7 @@ const HELPERS: Dictionary = {
 	"PanelTabRow": "HBoxContainer",
 	"PanelHeadPad": "MarginContainer",
 	"PanelPad": "MarginContainer",
+	"PanelPadScrolled": "MarginContainer",
 	"InspectColumn": "VBoxContainer",
 	"ActionRow": "HBoxContainer",
 	"FactGrid": "GridContainer",
@@ -348,11 +349,15 @@ func _touch_sizes() -> void:
 		theme.set_constant("v_separation", type, 28)
 	theme.set_constant("v_separation", "Tree", 28)
 	theme.set_constant("v_separation", "ItemList", 28)
+	# Under a finger a bar only says there is more, as a phone's does: a
+	# finger drags the list itself (FlingScroll, TouchSizing). Thinner than a
+	# desk's, the track what makes it thick, the grabber filling it; the
+	# gutter and the inset are a desk's (scrollgutter: at 10 units it was the
+	# widest thing beside a phone's rows, and touched them).
 	for type: String in ["VScrollBar", "HScrollBar"]:
 		for item: String in ["grabber", "grabber_highlight", "grabber_pressed"]:
 			var grabber := theme.get_stylebox(item, type) as StyleBoxFlat
-			grabber.set_content_margin_all(6)
-		# Wider, as the grabber is: the track is what makes a bar thick.
+			grabber.set_content_margin_all(BAR_TOUCH / 2.0)
 		for item: String in ["scroll", "scroll_focus"]:
 			var track: StyleBox = theme.get_stylebox(item, type)
 			var across: Array = [SIDE_LEFT, SIDE_RIGHT] if type == "VScrollBar" else [SIDE_TOP, SIDE_BOTTOM]
@@ -545,6 +550,11 @@ func _frame() -> void:
 	var tool: StyleBoxFlat = _box("ToolPanel", none, 0, 14, 12)
 	tool.border_color = _c("line")
 	tool.border_width_bottom = 1
+	# Always in the tools' column, a BwScroll whose bar's kept room and
+	# gutter (14 at a desk) stand at its right: that is its right room, or
+	# the column grew 14 and the tools lent to the right column ran past the
+	# window at 1280 (scrollgutter_probe).
+	tool.content_margin_right = 0
 	theme.set_stylebox("panel", "ToolPanel", tool)
 	# The frame's containers' room, the layout's.
 	# Each on the 4-unit grid (lookrules): the tools touch, their fills
@@ -562,6 +572,10 @@ func _frame() -> void:
 		theme.set_constant(side, "PanelHeadPad", 0)
 	for side: String in ["margin_left", "margin_right", "margin_top", "margin_bottom"]:
 		theme.set_constant(side, "PanelPad", 14)
+		# A panel's room inside a scroller at the panel's edge (BwScroll): the
+		# bar's kept room and its gutter are its right margin, so what it
+		# holds stands as far from the right as from the left.
+		theme.set_constant(side, "PanelPadScrolled", 0 if side == "margin_right" else 14)
 	# The inspector's numbers: a number box's words with less room round
 	# them, three to a row in the panel's 300 (studioshell's needed 312).
 	var number: StyleBoxFlat = _box("InspectNumber_normal", _c("field"), BwTokens.radius("r1"), 6, _pad("sm", "small"),
@@ -1340,9 +1354,9 @@ func _menus() -> void:
 ## menus 7% taller than menu.png's (redprobes, 12-07).
 const MENU_ROW := 30
 const MENU_LINE := 16
-## A scroll bar's thickness at a desk, and under a finger.
-const BAR := 6.0
-const BAR_TOUCH := 10.0
+## A scroll bar's thickness at a desk, and under a finger (BwTokens.SCROLL_BAR).
+const BAR := BwTokens.SCROLL_BAR
+const BAR_TOUCH := BwTokens.SCROLL_BAR_TOUCH
 
 
 ## A menu's lit row: in dark the faintest lift (menu.png's, one step over the
@@ -1386,17 +1400,36 @@ func _engine_types() -> void:
 	# with no room made every bar 0 wide, so a list longer than its room
 	# never said so. Render's choices hid Lighting, Lights in the model, the
 	# stage, Camera and the moving renders under Background (lostfeat). The
-	# grabber fills the track, a pill BAR units thick.
+	# grabber fills the track, a pill BAR units thick, and travels
+	# SCROLL_INSET short of the scroller's ends: its round end never meets
+	# a face's corner or the edge of what it scrolls.
 	for type: String in ["VScrollBar", "HScrollBar"]:
 		for item: String in ["scroll", "scroll_focus"]:
 			var track: StyleBoxEmpty = _empty(type + "_" + item)
-			var across: Array = [SIDE_LEFT, SIDE_RIGHT] if type == "VScrollBar" else [SIDE_TOP, SIDE_BOTTOM]
+			var vertical: bool = type == "VScrollBar"
+			var across: Array = [SIDE_LEFT, SIDE_RIGHT] if vertical else [SIDE_TOP, SIDE_BOTTOM]
+			var along: Array = [SIDE_TOP, SIDE_BOTTOM] if vertical else [SIDE_LEFT, SIDE_RIGHT]
 			for side: int in across:
 				track.set_content_margin(side, BAR / 2.0)
+			for side: int in along:
+				track.set_content_margin(side, BwTokens.SCROLL_INSET)
 			theme.set_stylebox(item, type, track)
 		theme.set_stylebox("grabber", type, _box(type + "_grabber", _c("line_strong"), r["pill"], 3, 3))
 		theme.set_stylebox("grabber_highlight", type, _box(type + "_grabber_highlight", _c("field_edge"), r["pill"], 3, 3))
 		theme.set_stylebox("grabber_pressed", type, _box(type + "_grabber_pressed", _c("ink_faint"), r["pill"], 3, 3))
+	# What a bar scrolls stops a gutter short of it, always (scrollgutter;
+	# the owner, 12-25: a modal's bar "rubs up right against the content").
+	# The engine's own was 0: every list, panel and card ran to the track.
+	# A scroller that is a face's body lends the bar the face's margin
+	# (BwScroll), and widens this gutter to keep the face's own margin.
+	theme.set_constant("scrollbar_h_separation", "ScrollContainer", int(BwTokens.SCROLL_GUTTER))
+	theme.set_constant("scrollbar_v_separation", "ScrollContainer", int(BwTokens.SCROLL_GUTTER))
+	# A tree draws its own bar, its rows the same gutter short of it, the bar
+	# the inset in from the tree's edge and ends.
+	theme.set_constant("scrollbar_h_separation", "Tree", int(BwTokens.SCROLL_GUTTER))
+	theme.set_constant("scrollbar_v_separation", "Tree", int(BwTokens.SCROLL_GUTTER))
+	for side: String in ["right", "top", "bottom"]:
+		theme.set_constant("scrollbar_margin_" + side, "Tree", int(BwTokens.SCROLL_INSET))
 	for type: String in ["HSeparator", "VSeparator"]:
 		var line := StyleBoxLine.new()
 		line.color = _c("line")

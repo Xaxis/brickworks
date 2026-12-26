@@ -234,7 +234,7 @@ func _lay_for_sheet(phone: bool) -> void:
 	if _column == null or phone == (_sheet_scroll != null and _sheet_scroll.visible):
 		return
 	if phone and _sheet_scroll == null:
-		_sheet_scroll = ScrollContainer.new()
+		_sheet_scroll = BwScroll.new()
 		_sheet_scroll.name = "SheetScroll"
 		_sheet_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 		_sheet_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -259,7 +259,7 @@ func _lay_for_sheet(phone: bool) -> void:
 	# The covers at their own height in the one scroll, a finger's drag over
 	# them let through to it.
 	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED if phone \
-		else ScrollContainer.SCROLL_MODE_AUTO
+		else ScrollContainer.SCROLL_MODE_RESERVE
 	_scroll.size_flags_vertical = Control.SIZE_FILL if phone else Control.SIZE_EXPAND_FILL
 	_scroll.mouse_filter = Control.MOUSE_FILTER_PASS if phone else _scroll_filter
 	_lay_grid.call_deferred()
@@ -381,7 +381,7 @@ func _build() -> void:
 	_trouble.visible = false
 	column.add_child(_trouble)
 
-	_scroll = ScrollContainer.new()
+	_scroll = BwScroll.new()
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_scroll.resized.connect(_lay_grid)
@@ -805,10 +805,10 @@ static func _credit_line(by: String, licence: String) -> String:
 func _lay_grid() -> void:
 	if _grid == null or _scroll == null:
 		return
-	# Its own scroll bar's room kept, where it has one: on a phone's sheet the
-	# covers scroll with the rest, and the 12 left two columns no room at 390.
-	var bar: float = 0.0 if _scroll.vertical_scroll_mode == ScrollContainer.SCROLL_MODE_DISABLED else 12.0
-	var room: float = _scroll.size.x - bar
+	# Its own scroll bar's room kept, where it has one (its bar and gutter,
+	# BwScroll): on a phone's sheet the covers scroll with the rest, and a
+	# bar's room there left two columns no room at 390.
+	var room: float = BwScroll.room_inside(_scroll)
 	if room <= 0.0:
 		return
 	# A card is never narrower than what it holds: Open and Put in this

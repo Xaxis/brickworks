@@ -47,7 +47,7 @@ func _ready() -> void:
 		await bar._on_save()
 		fill())
 	column.add_child(_save)
-	_scroll = ScrollContainer.new()
+	_scroll = BwScroll.new()
 	_scroll.custom_minimum_size = Vector2(420, 0)
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	column.add_child(_scroll)

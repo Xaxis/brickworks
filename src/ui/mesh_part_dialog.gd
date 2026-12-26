@@ -280,7 +280,7 @@ func _build() -> void:
 	_body.add_theme_constant_override("separation", 12)
 	_body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_child(_body)
-	_scroll = ScrollContainer.new()
+	_scroll = BwScroll.new()
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_scroll.follow_focus = true
 	_scroll.custom_minimum_size = Vector2(250, 0)

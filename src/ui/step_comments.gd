@@ -150,7 +150,7 @@ func _build_panel() -> void:
 	_close = _button("Close", "Back to the step")
 	_close.pressed.connect(close)
 	head.add_child(_close)
-	_scroll = ScrollContainer.new()
+	_scroll = BwScroll.new()
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	column.add_child(_scroll)
 	_list = VBoxContainer.new()

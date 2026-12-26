@@ -720,7 +720,7 @@ func _build() -> void:
 		+ "past its working load, red; past 50%, amber")
 	_figure_head.mouse_filter = Control.MOUSE_FILTER_PASS
 	head.add_child(_figure_head)
-	_scroll = ScrollContainer.new()
+	_scroll = BwScroll.new()
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	column.add_child(_scroll)
 	_rows = VBoxContainer.new()
