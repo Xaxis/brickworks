@@ -710,8 +710,8 @@ func _the_house(guide: FirstBuild, shell: Shell) -> void:
 	_check(undo_said == "Part 4 of 9", "...Undo's step names the part it takes back (\"%s\")" % undo_said)
 	if beside_card:
 		_check(fill_off.is_empty() and not fills.is_empty(),
-			"...the house's footprint about a quarter of the free width beside the card at every step (%s)"
-			% ", ".join(fills))
+			"...the house's footprint about %.2f of the free width beside the card (FirstBuild.FILL) at every step (%s)"
+			% [FirstBuild.FILL, ", ".join(fills)])
 		_check(moved.is_empty(), "...one frame for the whole guide: the camera's aim never moved between parts (%s)"
 			% (", ".join(moved) if not moved.is_empty() else "still"))
 	else:

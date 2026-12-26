@@ -1313,14 +1313,18 @@ func upright() -> void:
 	_target_frame = Basis.IDENTITY
 
 
-## The view turned once round its focus about up in [param seconds], eased
-## in and out, and left where it began: a first house finished (FirstBuild,
-## yourhouse). Never under Settings' Reduce motion; a drag, a pinch or a key
-## that turns the view takes over at once, the turn ended where it is.
-func turn_round(seconds: float) -> void:
+## The view turned once round [param pivot] about up in [param seconds],
+## eased in and out, and left where it began: a first house finished
+## (FirstBuild, yourhouse). The whole view turns about the pivot, so a model
+## framed off the focus (beside a card) turns where it stands, never swinging
+## across the screen round the focus. Never under Settings' Reduce motion; a
+## drag or two fingers take over at once, the turn ended where it is.
+func turn_round(seconds: float, pivot: Vector3 = Vector3.INF) -> void:
 	if ShellPrefs.reduce_motion() or seconds <= 0.0:
 		return
 	_round_from = _target_yaw
+	_round_focus = _target_focus
+	_round_pivot = pivot if pivot.is_finite() else _target_focus
 	_round_long_ms = seconds * 1000.0
 	_round_at = Time.get_ticks_msec()
 	set_process(true)
@@ -1338,6 +1342,9 @@ func round_share() -> float:
 var _round_from: float = 0.0
 var _round_long_ms: float = 0.0
 var _round_at: int = -1
+## Where the view looked as the turn began, and what it turns about.
+var _round_focus: Vector3 = Vector3.ZERO
+var _round_pivot: Vector3 = Vector3.ZERO
 
 
 ## The yaw the turn round puts the view at now, both where it is and where
@@ -1352,10 +1359,17 @@ func _round_now() -> void:
 		if share >= 1.0:
 			_yaw = _round_from
 			_target_yaw = _round_from
+			focus = _round_focus
+			_target_focus = _round_focus
 		return
-	var eased: float = 0.5 - 0.5 * cos(PI * share)
-	_yaw = _round_from + TAU * eased
+	# The eye stands at the focus plus Basis(up, yaw) of its offset
+	# (_eye_at): the focus turned about the pivot by the same angle as the
+	# yaw keeps the pivot where it is on the screen.
+	var angle: float = TAU * (0.5 - 0.5 * cos(PI * share))
+	_yaw = _round_from + angle
 	_target_yaw = _yaw
+	focus = _round_pivot + Basis(Vector3.UP, angle) * (_round_focus - _round_pivot)
+	_target_focus = focus
 
 
 ## Whether the turntable is turned ([method look_from]'s up): the model seen

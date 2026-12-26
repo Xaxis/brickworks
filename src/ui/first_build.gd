@@ -161,9 +161,10 @@ static var offered_for_probe: bool = false
 ## What it tells the counter (guidecount, docs/APP_UX16.md unit 2), each an
 ## act with a number and a time (web/tally.js GUIDE_ACTS): begun, and by which
 ## way in (n, [constant BY_WELCOME]...); each part of the house in for the
-## first time this run (n: how many are in, ms since begun, so 8 is the Save
-## card reached); done, saved by the person (ms); and skipped, End guide
-## pressed (n: the step the card said, 9 at Save; ms). Where 17 of the 25 who
+## first time this run (n: how many are in, ms since begun, so 9 is the Save
+## card reached, the part of their own in); done, saved by the person (ms);
+## and skipped, End guide pressed (n: the step the card said, 9 the roof, 10
+## the part of their own, 11 at Save; ms). Where 17 of the 25 who
 ## began in 14 days stopped was counted nowhere: only presses were, and the
 ## steps lived in the device's preference.
 const BEGUN := "studio.guide_begun"
@@ -2570,8 +2571,11 @@ func _end() -> void:
 	_tell(DONE, 1, _since())
 	# The moment marked: the view turns once round the house (none under
 	# Reduce motion, the OS's or Settings'), the card standing beside it.
-	if shell.camera != null and not BwTheme.reduce_motion():
-		shell.camera.turn_round(TURN_S)
+	if shell.camera != null and not BwTheme.reduce_motion() and not _targets.is_empty():
+		var house: AABB = _targets[0][3]
+		for t: Array in _targets:
+			house = house.merge(t[3])
+		shell.camera.turn_round(TURN_S, house.get_center())
 
 
 ## Each part of the house in for the first time this run, told as a step:

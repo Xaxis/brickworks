@@ -2559,20 +2559,39 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   (`_frame_house` fits a square round it with `CadCamera.frame_corners`); over it (an upright phone)
   `AROUND` studs round. `first build probe` measures the footprint's share at every step (0.25 at
   1280x800, 0.26 at 1680x1050) and that the camera's aim never moves between parts.
+  **Made theirs** (yourhouse, docs/APP_UX16.md F2 and unit 3: every first house was the same eight parts):
+  two last steps before Save. "Choose your roof" (`FirstBuild.ROOF_AT`, lesson `roof_colour`): six swatches
+  on the card (`first_build_roof_N`, `FirstBuild.ROOFS`), a press painting all four slopes as one step
+  (`Builder.paint_bricks`, one Undo); slopes in any roof colour still stand. "Add something of your own"
+  (`OWN_AT`, lessons `own` then `own_put`): four chips (`first_build_own_door|window|chimney|flowers`,
+  `FirstBuild.OWN`) and each part's glow at once (`_offer_ghosts`, placed by `_plan_own` from the side the
+  view looks at: door and flowers before the front wall, the window by the side wall, the chimney across
+  the ridge); a chip puts its part in hand turned and coloured (`_own_chosen`, Simple through
+  `SimpleLayer.hand_part`), its glow takes it in any colour. Nine parts, "Part N of 9", nine marks; the
+  page's `guide.step` is 1-8 parts, 9 the roof, 10 the own part, 11 Save, 12 the end, with `guide.roof`,
+  `guide.own`, `guide.offers` and `guide.turning`. On a phone in Full every part comes in its colour
+  (`_ready_hand`): Full's colours are a sheet of their own, and part 1 opened two. At Save the view turns
+  once round the house in 2 s (`CadCamera.turn_round`, `round_share`; none under Settings' or the OS's
+  Reduce motion), and the end card's head is a title (`Callout.title`, DialogTitle), the card staying
+  until a choice (no 45 s while). Welcome back's village rows show the person's own house, drawn from the
+  device's `first_house` file, else the village link's picture (`StudioStart._house_lead`; api's
+  studioStart village gives `model`). `first build probe` (y): `--roof=CODE --own=NAME` (two runs give
+  two part lists, "parts: ..."), a picture of the turn's middle, `--calm` (no turn), `--stay` (the card
+  still up at 120 s). FILL is 0.35.
   **Counted** (guidecount, docs/APP_UX16.md unit 2): `FirstBuild._tell` pushes `{name, n, ms}` to
   `window.brickworksActs`, and web/tally.js counts each as a row of its own (GUIDE_ACTS, not once a
   visit): `studio.guide_begun` (n: 1 the Welcome, 2 `/app?tour`, 3 Help › Take the tour; Bring it back is
   none), `studio.guide_step` (n: the parts in a row from the first, ms since begun, each told once a run,
-  so 8 is the Save card reached), `studio.guide_done` (ms) and `studio.guide_skipped` (n: the step the card
-  said, 9 at Save; ms). The server keeps their n as which, not how many (`api/_analytics.js WHICH`: a row
+  so 9 is the own part in, Save next), `studio.guide_done` (ms) and `studio.guide_skipped` (n: the step the card
+  said, 11 at Save; ms). The server keeps their n as which, not how many (`api/_analytics.js WHICH`: a row
   costs act's beacon budget one, n up to 64). The Welcome shown is the panel `first_welcome`. `first build
   probe` (m) reads what the guide told and the beacon web/tally.js builds of it in node
-  (`tests/fixtures/insights/guide_acts_check.mjs`): begun, steps 1-8 rising, done; `--skip-at=5` begun,
+  (`tests/fixtures/insights/guide_acts_check.mjs`): begun, steps 1-9 rising, done; `--skip-at=5` begun,
   steps 1-4, skipped n 5; `--skip` the Welcome's begun, two End guides, Help's begun 3.
   `tests/test_insights.py::test_the_first_builds_guide_is_counted_step_by_step` holds the names, the rows
   and the server's keep.
   **In a browser** (uxfixR, 12-10, uxaudit8 #1): the page is told where it is
-  (`window.brickworksState.guide`, `FirstBuild.page_state`: step 1-8, 9 Save, 10 the end, 0 not running;
+  (`window.brickworksState.guide`, `FirstBuild.page_state`: step 1-8 a part, 9 the roof, 10 the own part, 11 Save, 12 the end, 0 not running;
   lesson, the card's words, away, kept, and the glow's and card's boxes on the page), so a check puts a
   part on the glow's middle. uxaudit8's walk aimed round the card and its second click, 20 px left of
   Skip's word, was inside Skip's box: the guide ended with nothing said, and read as vanishing after one
