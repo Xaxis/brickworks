@@ -2755,7 +2755,7 @@ func _on_pick(id: int) -> void:
 	# The person's open, of the model open as they chose it: its question
 	# and its save are waits (open_with_progress carries from its start).
 	var by: Builder.Intent = Builder.carry()
-	if not await ask_to_replace("“%s”" % entry.name, by):
+	if not await ask_to_replace("“%s”" % entry.name, by, true, entry.path):
 		return
 	var landed: Variant = await Builder.on_wait(by, open_with_progress.bind(entry.path))
 	var placed: int = landed if landed is int else -1
@@ -3379,8 +3379,12 @@ func ldraw_extension() -> String:
 ## save is not made. Whichever, the open keeps what it takes off, and Undo
 ## brings it back (ModelStore.opened_over). Every way a person opens a
 ## model over this one asks this: File › Open, the examples, Open recent, a
-## file from the computer, Collection › Open and Versions.
-func ask_to_replace(opening: String, by: Builder.Intent = null, beside: bool = true) -> bool:
+## file from the computer, Collection › Open and Versions. [param path], the
+## saved model's file for a person's open of one (File › Open, Open recent):
+## false, and the tab holding it shown, when one does once an open under way
+## has landed or failed ([method shown_if_open]).
+func ask_to_replace(opening: String, by: Builder.Intent = null, beside: bool = true,
+		path: String = "") -> bool:
 	# One question at once: a second open while it is asked waits for none.
 	if _confirm_open != null:
 		return false
@@ -3392,6 +3396,13 @@ func ask_to_replace(opening: String, by: Builder.Intent = null, beside: bool = t
 	# landed: its tab is not left before (opening).
 	if beside and new_document.is_valid():
 		await until_landed()
+		# Asked again once it has: an open in place that failed leaves the
+		# file the person asked for where it was, in its tab, and opened
+		# beside it too, two tabs were bound to one file (livereview LOW 1;
+		# the tab holding it is the file coming while an open is under way,
+		# Main._view_holding).
+		if not path.is_empty() and shown_if_open(path):
+			return false
 	if beside and _beside(by):
 		return true
 	# Half a model being laid is nothing of anybody's.

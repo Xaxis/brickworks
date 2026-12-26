@@ -131,13 +131,14 @@ func _motions() -> void:
 	# on into it, "clear all the way" (docs/MECHANISMS.md §28).
 	_check("define_motion checks a motion after the ones it follows",
 		said.contains("then \"Open the dome panel\", which it follows") and not said.contains("Quarter Dome")
-		and (said.contains("clear all the way") or said.contains("(#150) meets the Technic Brick 1 x 2 with Hole (#151)")))
+		and (said.contains("clear all the way") or said.contains("(#150) meets the Technic Brick 1×2 with Hole (#151)")))
 	_check("...and says the rack slid with it", said.contains("Technic Gear Rack") and said.contains(" slid "))
 	said = await _say("play_motion", {"name": "Open the dome panel"})
 	said = await _say("play_motion", {"name": "Extend the telescope"})
 	print("    " + said.get_slice("\n", 0))
+	# Parts by their one name, the size written together (47334744e: "Rack 1×4").
 	_check("played, the wheel says the rack slid, how far and which way",
-		RegEx.create_from_string("Rack 1 x 4 \\(#\\d+\\) slid [0-9.]+ studs toward [+-][xz], and \\d+ parts with it")
+		RegEx.create_from_string("Rack 1×4 \\(#\\d+\\) slid [0-9.]+ studs toward [+-][xz], and \\d+ parts with it")
 		.search(said) != null)
 	await _say("undo", {"steps": 2})
 	# The session's one motion of both: the dome opened, then the wheel.

@@ -2708,6 +2708,7 @@
         "src/dev/keep_text_probe.gd",
         "src/dev/keptbuilt_probe.gd",
         "src/dev/liftframe_probe.gd",
+        "src/dev/livereview_probe.gd",
         "src/dev/made_with_probe.gd",
         "src/dev/mcp_agree_probe.gd",
         "src/dev/mcpreach2_probe.gd",
@@ -7145,6 +7146,7 @@
         "src/dev/sheetspeed_probe.gd",
         "src/dev/signout_probe.gd",
         "src/dev/simple_switch_probe.gd",
+        "src/dev/simplemore2_probe.gd",
         "src/dev/simplemore_probe.gd",
         "src/dev/simplep1_probe.gd",
         "src/dev/simplereview2_full_probe.gd",
@@ -10557,6 +10559,7 @@
         "src/dev/likethis_probe.gd",
         "src/dev/likewords_probe.gd",
         "src/dev/lineart_probe.gd",
+        "src/dev/livereview_probe.gd",
         "src/dev/loading_probe.gd",
         "src/dev/loadtest_probe.gd",
         "src/dev/localbricks_probe.gd",
@@ -15592,7 +15595,9 @@
       "entry": "src/assembly/split_merge.gd",
       "reach": "godot --path .  (select; Alt-S splits, Alt-M merges, or the menu on a part)",
       "area": "building",
-      "tests": []
+      "tests": [
+        "tests/test_one_part_name.py"
+      ]
     },
     {
       "id": "ui:split view",

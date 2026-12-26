@@ -22,7 +22,8 @@
 ## speed the platform would give it (Input.get_last_mouse_velocity), and
 ## events are given in the root's own units (a headless window is 0 x 0).
 ## Either way a move made just after the pointer stood still has no speed,
-## as a person's has. For each submenu of File, Edit and View: the pointer
+## as a person's has. For each submenu of File, Edit and View, and Tools'
+## Compare: the pointer
 ## comes down the menu from its title and rests on the row, and the submenu
 ## must open (in a window, be drawn within DRAWN_MS, with no frame over
 ## FRAME_MS from the first move until then); it must stay open while the
@@ -37,10 +38,12 @@ extends SceneTree
 
 const DRAWN_MS := 150
 const FRAME_MS := 50
-const SUBMENUS := [["File", "Open recent"], ["File", "Import"], ["File", "Compare"],
-	["File", "Export"], ["Edit", "History"], ["Edit", "Select by"], ["Edit", "Show and hide"],
+## Compare is Tools' since the menus' one plan (ac2852238, 12-06), and Edit's
+## History a row that opens the timeline, no submenu (962d87129, 12-07).
+const SUBMENUS := [["File", "Open recent"], ["File", "Import"],
+	["File", "Export"], ["Edit", "Select by"], ["Edit", "Show and hide"],
 	["View", "Viewpoint"], ["View", "Floor"], ["View", "Edges and studs"],
-	["View", "Cut away by"], ["View", "Panels"]]
+	["View", "Cut away by"], ["View", "Panels"], ["Tools", "Compare"]]
 const SHELF := ["sports_car", "three_core_rocket", "station", "orrery", "corner_shop", "barn_owl"]
 
 var _main: Node
@@ -272,6 +275,11 @@ func _band(popup: PopupMenu, index: int) -> Vector2:
 	var bottom: float = -1.0
 	var plain: float = -1.0
 	var y: float = popup.position.y + 2.0
+	# No row lit before the pointer lights one: a menu opened again keeps the
+	# row lit last (Import, after the hand went down to it), and over the
+	# menu's top edge, where no row is, that row read as under the pointer,
+	# so Import's band came out as the edge and the next case aimed there.
+	popup.set_focused_item(-1)
 	while y < popup.position.y + popup.size.y:
 		_move(Vector2(x, y))
 		await process_frame

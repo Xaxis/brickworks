@@ -484,10 +484,19 @@ func _case_no_title() -> void:
 		_keep("no_title_%s_2.ldr" % name.get_basename(), second)
 		_check("%s: written whole twice, one file%s" % [name, _first_unlike(first, second)],
 			first == second)
-		_check("...no TITLE line said (%d, %d)" % [first.count("!BRICKWORKS TITLE"),
-			second.count("!BRICKWORKS TITLE")], text.count("!BRICKWORKS TITLE")
-			== first.count("!BRICKWORKS TITLE") and first.count("!BRICKWORKS TITLE")
-			== second.count("!BRICKWORKS TITLE"))
+		# A model its file's head names ("0 Two Cars") is written with no TITLE
+		# line. One called by the name the open made of its file's name (no
+		# title line: "Ml No Title Cfc Noheader") says that name once on a
+		# TITLE line, as every model written elsewhere does since 18909b4d5
+		# (keepA: opened again it is called by its title line), and the same
+		# line in both writes.
+		var said: int = 0 if ModelStore.title_in(text, "") == title else 1
+		_check("...%s (%d, %d)" % ["no TITLE line said" if said == 0
+			else "its name \"%s\" said once on a TITLE line" % title,
+			first.count("!BRICKWORKS TITLE"), second.count("!BRICKWORKS TITLE")],
+			first.count("!BRICKWORKS TITLE") == text.count("!BRICKWORKS TITLE") + said
+			and first.count("!BRICKWORKS TITLE") == second.count("!BRICKWORKS TITLE")
+			and (said == 0 or first.contains(ModelStore.TITLE_META + title + "\n")))
 		var floors: int = first.count("!BRICKWORKS FLOOR")
 		_check("...one floor line (%d)" % floors, floors <= 1)
 

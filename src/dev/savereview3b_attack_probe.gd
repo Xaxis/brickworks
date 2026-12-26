@@ -240,7 +240,10 @@ func _one_part_both() -> void:
 		# (Builder.by, as CommandSocket._run runs a tool); the person's paint
 		# is kept by no session's code; the call's end folds its own
 		# (CommandSocket._one_step).
-		_builder.call("by", CHAT, func() -> void: _builder.paint_brick(brick_id, 14))
+		# Builder.by takes the call's intent since 0c85a770c (12-06), begun as
+		# the socket begins one; given the chat's name the call was a script
+		# error and K6 never ran.
+		Builder.by(Builder.begin(CHAT), func() -> void: _builder.paint_brick(brick_id, 14))
 		_builder.paint_brick(brick_id, 4)
 		_builder.call("fold_since", depth, "", CHAT)
 	elif _d43:

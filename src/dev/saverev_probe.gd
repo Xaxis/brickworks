@@ -269,7 +269,10 @@ func _misbind() -> Array:
 	# offer carries the document and its file); else the file its name names.
 	var acts: String = str(offer.get("_path")) if "_path" in offer and not str(offer.get("_path")).is_empty() \
 		else ModelStore.saved_path(named)
-	print("  offer: \"%s\" (names %s, Reload opens %s)" % [(offer.get("_words") as Label).text.left(160),
+	# Its words, a String since the offer is asked as every question is
+	# (56fc4fdf4, a BwDialog): read as the Label it was, the cast stopped the
+	# case here, before any check of Keep mine or Reload.
+	print("  offer: \"%s\" (names %s, Reload opens %s)" % [offer.words().left(160),
 		named, acts.get_file()])
 	_check("the offer's Reload and Keep mine act on stall.ldr, the file saved elsewhere (they act on %s)"
 		% acts.get_file(), acts == stall, true)

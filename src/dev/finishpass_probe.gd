@@ -1,4 +1,4 @@
-## finishpass (APP_UX10 #9): Edit › Finish the surfaces…, a set designer's
+## finishpass (APP_UX10 #9): Build › Change parts › Finish the surfaces…, a set designer's
 ## finishing pass for a person (FinishBar, over SurfacePass).
 ##
 ## On 10 hand-built models, through the window's own command: what the pass
@@ -214,16 +214,20 @@ func _case_selection() -> void:
 	_builder.clear_selection()
 
 
-## Edit › Finish the surfaces… is a command of the registry, in Edit, and
-## the person's Claude is told it is review_model's surface pass.
+## Build › Change parts › Finish the surfaces… is a command of the registry,
+## with what changes the parts selected into others (the menus' one plan,
+## ac2852238, 12-06: it was a row of Edit), and the person's Claude is told
+## it is review_model's surface pass.
 func _case_registry() -> void:
 	var command: Variant = _shell.get("_commands").get("finish_surfaces")
-	var in_edit: bool = false
+	var in_build: bool = false
 	for menu: Array in Shell.MENUS:
-		if menu[0] == "Edit":
-			in_edit = (menu[1] as Array).has("finish_surfaces")
-	_check("registry: Edit › Finish the surfaces… (%s)" % ("there" if command != null else "missing"),
-		command != null and in_edit and str(AppTools.COMMANDS.get("finish_surfaces", "")) == "review_model")
+		if menu[0] == "Build":
+			in_build = (menu[1] as Array).has(">change") \
+				and (Shell.SUBMENUS.get("change", []) as Array).has("finish_surfaces")
+	_check("registry: Build › Change parts › Finish the surfaces… (%s, %s)" % [
+		"there" if command != null else "missing", "in Build" if in_build else "not in Build"],
+		command != null and in_build and str(AppTools.COMMANDS.get("finish_surfaces", "")) == "review_model")
 
 
 ## The reading spread over frames on a big model, no frame over 100 ms of its
@@ -542,7 +546,7 @@ func _flank() -> Array:
 	return out
 
 
-## Edit › Finish the surfaces… run as the menu runs it, until the bar has
+## Finish the surfaces… run as the menu runs it, until the bar has
 ## read the model.
 func _open_bar() -> FinishBar:
 	_shell.run("finish_surfaces")

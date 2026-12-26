@@ -90,10 +90,14 @@ func _while_a_call_works() -> void:
 	for argument: String in OS.get_cmdline_user_args():
 		if argument.begins_with("--hold-first="):
 			hold = int(argument.get_slice("=", 1))
+	# Each while a call that is at work for frames: check_design's worker. The
+	# chat's view_model looked in D1 to D3 until livereds, but it answers in the
+	# frame it is asked, before any key of the person's can land, so those
+	# arms never ran and stood as three reds of their own since d5cc93590.
 	for arm: Array in [
-			["D1 Delete, 5 selected, while the chat's view_model looks", 5, "delete", "view_model"],
-			["D2 Delete, 320 selected, while the chat's view_model looks", 320, "delete", "view_model"],
-			["D3 C (paint), 620 selected, while the chat's view_model looks", 620, "paint", "view_model"],
+			["D1 Delete, 5 selected, while the chat's check_design checks", 5, "delete", "check_design"],
+			["D2 C (paint), 5 selected, while the chat's check_design checks", 5, "paint", "check_design"],
+			["D3 C (paint), 620 selected, while the chat's check_design checks", 620, "paint", "check_design"],
 			["D4 Delete, 320 selected, while the chat's check_design checks", 320, "delete", "check_design"]]:
 		var tag: String = str(arm[0]).left(2)
 		print("\n%s; then the chat asks undo" % arm[0])
@@ -101,7 +105,7 @@ func _while_a_call_works() -> void:
 		var before: int = 0
 		var colours_before: int = 0
 		var mid: bool = false
-		var input: Dictionary = {} if arm[3] == "view_model" else {"name": "grid", "bricks": [
+		var input: Dictionary = {"name": "grid", "bricks": [
 			{"part": "3005", "color": 1, "x": 0, "y": 0, "z": 0}]}
 		# The act pressed while the call was at work but landing after it
 		# ended is a race the probe lost, not a step the app gave away: the
@@ -110,7 +114,7 @@ func _while_a_call_works() -> void:
 		# loses it on any tree (rel-m374's train, at load 27 and 73; reds374's
 		# stall series on rel-m373 and rel-m374 alike). Tried again on a fresh
 		# grid, three tries in all; a call that ends before the act is even
-		# pressed (view_model) is never retried, as no try can win it.
+		# pressed is never retried, as no try can win it.
 		for attempt: int in 3:
 			await _person_grid()
 			ids = _select(int(arm[1]))

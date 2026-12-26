@@ -160,7 +160,11 @@ func _case(name: String, what: String, edit: Callable) -> void:
 	var unsaved: bool = _store.has_unsaved_work()
 	_check("%s: work not saved (%s)" % [what, unsaved], unsaved)
 	if unsaved:
-		_bar.ask_for_new()
+		# New in place, the question this asks (has_unsaved_work's own): since
+		# document tabs (aebeffaea, always on from tabfix 0135600e8, 12-07)
+		# File › New opens a tab beside, asking nothing and losing nothing,
+		# and the session's open_model below then landed in that new tab.
+		_bar.ask_for_new(false)
 		await _frames(3)
 		var asked: BwDialog = _bar.get("_confirm_new")
 		_check("%s: New asks first (\"%s\")" % [what, asked.message.left(70) if asked != null else "nothing asked"],
@@ -273,6 +277,10 @@ func _name_by_hand(number: int, name: String) -> String:
 		return "no step %d on the timeline" % number
 	# Not awaited: it waits for the answer, the question up meanwhile.
 	_steps.ask_step_name(at)
+	# A person types into it frames after it opens: the dialog takes the keys,
+	# and hears Return in its field, at the end of the frame it opens in
+	# (BwDialog._trap_focus, deferred).
+	await _frames(2)
 	var field: LineEdit = _steps.get("_naming_field")
 	if field == null:
 		return "Name the step… asked nothing"

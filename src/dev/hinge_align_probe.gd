@@ -160,7 +160,9 @@ func _refusals() -> void:
 	# Seven segments: 360° is no whole number of 22.5° clicks shared seven ways
 	# that closes (seven sixteenths-of-a-turn steps never sum to nothing).
 	ends = _lay_ring(7)
-	_refused(ends[1], ends[0], "a ring of seven click hinges", "between the hinges' clicks")
+	# Its words as the status bar says them since 9283ed7e6 (one line, a
+	# sentence): "They meet only between the clicks: ...".
+	_refused(ends[1], ends[0], "a ring of seven click hinges", "only between the clicks")
 	_clear()
 	var one: int = _put("3020", 4, Transform3D(Basis.IDENTITY, Vector3(0, 0, 0)))
 	var other: int = _put("3020", 4, Transform3D(Basis.IDENTITY, Vector3(200, 0, 0)))

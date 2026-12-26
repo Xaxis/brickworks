@@ -190,7 +190,18 @@ func _words_fit(tag: String, lang: String, roomy: bool = true) -> void:
 	# their first part"): German's and French's "drag it · tap a colour" do
 	# at 100%, which ngint never showed here (the bar's "1 selected" stood
 	# in the line then; now a fact is no news, and the hint shows).
-	if roomy:
+	# On a phone, outside the frame, the phone's one status line says Simple's
+	# words and the line over the model is held out of sight (4f1f2b692,
+	# 12-08): there it is the status line that says them, cut at its last
+	# " · " parts first where they are longer than it.
+	var phone: Node = _main.get("_phone")
+	var strip: Label = phone.get("_strip_words") if phone != null and not bool(_simple.call("framed")) else null
+	if roomy and strip != null:
+		var says: String = TranslationServer.translate(str(_simple.call("status_words")))
+		var lead: String = says.get_slice(" · ", 0) if says.contains(" · ") else says
+		_check("%s: ...the phone's status line says it whole with room (\"%s\" of \"%s\")" % [tag, strip.text,
+			says], not says.is_empty() and strip.is_visible_in_tree() and (strip.text == says or strip.text == lead))
+	elif roomy:
 		var said: String = str(_simple.call("line"))
 		var first: String = said.get_slice(" · ", 0) if said.contains(" · ") else said
 		_check("%s: ...shown whole with room (\"%s\" of \"%s\")" % [tag, line_words.text if line != null else "",
@@ -203,8 +214,12 @@ func _words_fit(tag: String, lang: String, roomy: bool = true) -> void:
 		share.atr(share.tooltip_text), _tab_words()])
 	_check("%s: Save and Share each say their word, shown or to the pointer" % tag,
 		not save.atr(save.text + save.tooltip_text).is_empty() and not share.atr(share.text + share.tooltip_text).is_empty())
+	# Its word is a tool button's own, drawn under its picture (BwToolButton,
+	# 13402261a, 12-07), not the button's text.
 	var more: Button = _simple.get("_more_parts")
-	var said: String = more.atr(more.text) if more != null else ""
+	var said: String = ""
+	if more != null:
+		said = more.atr(str(more.get("word"))) if "word" in more else more.atr(more.text)
 	var wanted: String = TranslationServer.translate("More")
 	_check("%s: the row's More says \"%s\" (\"%s\")" % [tag, wanted, said], said == wanted)
 	if lang != "en":

@@ -4080,7 +4080,10 @@ func _touched(step: Dictionary, out: Dictionary) -> void:
 ## Nothing when it is not in the history. The step stays the same
 ## Dictionary, made a group in place when it was not one: whoever holds it
 ## (the next add_to, a call's own steps, [member settled]) still finds it.
-func add_to(step: Dictionary, entries: Array) -> void:
+## With [param first], undone before what it holds: a change made after it,
+## as a design's baseplate made part of the model as its run ends
+## (Main._plate_in).
+func add_to(step: Dictionary, entries: Array, first: bool = false) -> void:
 	if entries.is_empty():
 		return
 	var at: int = _history.size() - 1
@@ -4096,7 +4099,12 @@ func add_to(step: Dictionary, entries: Array) -> void:
 		step["steps"] = [inner]
 		step["words"] = words
 		carry_whose(inner, step)
-	(step["steps"] as Array).append_array(entries)
+	var held: Array = step["steps"]
+	if first:
+		for place: int in entries.size():
+			held.insert(place, entries[place])
+	else:
+		held.append_array(entries)
 
 
 ## Fold more steps into the newest, so one undo takes back both: what a
@@ -4439,6 +4447,29 @@ static func carry_whose(from: Dictionary, to: Dictionary) -> void:
 		to[BY] = from[BY]
 	else:
 		to.erase(BY)
+
+
+## Of [param ids] (part numbers now, as keys), those a step of the person's
+## in the history moved or painted: a part another laid that the person took
+## in hand since (Assistant._own_at_fault).
+func touched_by_person(ids: Dictionary) -> Dictionary:
+	var out: Dictionary = {}
+	for step: Dictionary in _history:
+		if whose(step).is_empty():
+			_moved_or_painted(step, ids, out)
+	return out
+
+
+func _moved_or_painted(step: Dictionary, ids: Dictionary, out: Dictionary) -> void:
+	if step.get("undo", "") == "group":
+		for inner: Variant in step.get("steps", []):
+			if inner is Dictionary:
+				_moved_or_painted(inner, ids, out)
+		return
+	if step.has("brick") and str(step.get("undo", "")) in ["move", "recolor"]:
+		var id: int = _live(int(step["brick"]))
+		if ids.has(id):
+			out[id] = true
 
 
 ## Take these bricks off and put these down, without asking whether they
