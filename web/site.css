@@ -2836,6 +2836,9 @@ details[open] > .menu-list { animation: drop var(--motion-open) var(--ease); }
 @media (width >= 900px) { .file-hero > .wrap { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: var(--s-7); align-items: center; } }
 .file-hero h1 { margin: 0 0 var(--s-3); }
 .file-hero .lede { margin-bottom: 0; }
+/* What an expert checks first, under the answer (/open-ldraw: the round
+   trip and the library's update). */
+.file-hero .ticks { margin-top: var(--s-4); }
 .file-hero .shot { border-radius: var(--r-4); }
 .file-hero .shot img { display: block; height: auto; aspect-ratio: 16 / 10; object-fit: cover; }
 .open-drop { margin-top: var(--s-5); border: 2px dashed var(--line-strong); transition: border-color 0.15s, background-color 0.15s; }

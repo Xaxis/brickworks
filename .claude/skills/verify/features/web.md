@@ -7860,7 +7860,17 @@ plan with Claude as the client.
   LDCad, LeoCAD, MLCad, Bricksmith, Studio's export) and what does not (a
   part the library lacks: listed, not drawn; a browser saves to the account
   and File › Export gives the file back). JSON-LD, copies, sitemap as
-  /open-io.
+  /open-io. Under the answer, on the first screen at 1280x800 and 390x844
+  in all four languages (ldrawdoor 12-25, APP_UX15 F5: the LDraw forum
+  post links this page), two `.ticks` lines an LDraw person checks first:
+  the round trip (unchanged, byte for byte; an edit changes only its
+  lines; seven real files, 59,847 lines, uxplan15's `trips.txt`) and the
+  library (official parts to Parts Update 2026-11, the Parts Tracker's
+  unofficial parts as of 23 October 2026). Help › About's LDraw credit
+  names the same (`src/ui/credits.gd` `LDRAW_UPDATE`, `LDRAW_UNOFFICIAL`);
+  `tests/test_update_parts.py` holds the page to About and About to the
+  library's newest release notes (`vendor/ldraw/models/NoteYYRRCA.txt`).
+  Look: bench/results/ldrawdoor-2026-12-25/shots (door_shots.mjs).
 - `Brickworks on Linux page` (`web/linux.html`): "bricklink studio linux",
   "lego cad linux" (never "LEGO CAD" on the page, tools/trademarks.py: a CAD
   for LEGO® bricks), "lego digital designer linux". Studio has no Linux
