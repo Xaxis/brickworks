@@ -700,7 +700,7 @@ func tell_tips(tip: Callable) -> void:
 		# "Search commands and parts   Ctrl+K": the words in the field, the
 		# key in its chip as desk.png writes it, "Ctrl K".
 		var said: PackedStringArray = str(tip.call("palette")).split("   ", false)
-		finder.set_meta("words", said[0] if not said.is_empty() else tr("Search commands and parts"))
+		finder.set_meta("words", said[0] if not said.is_empty() else "Search commands and parts")
 		finder.text = str(finder.get_meta("words"))
 		(_finder_key.get_child(0) as Label).text = said[1].replace("+", " ") if said.size() > 1 else ""
 		_finder_key.visible = said.size() > 1
@@ -1008,7 +1008,7 @@ func show_unsaved() -> void:
 	if share_button != null:
 		if _share_tip.is_empty():
 			_share_tip = share_button.tooltip_text
-		var waits: String = ("\n" + tr(NOTHING_TO_SHARE)) if share_button.disabled else ""
+		var waits: String = ("\n" + NOTHING_TO_SHARE) if share_button.disabled else ""
 		if share_button.tooltip_text != _share_tip + waits:
 			share_button.tooltip_text = _share_tip + waits
 

@@ -282,7 +282,8 @@ func _tooltips(bar: Control) -> void:
 		var tip: String = (buttons[command] as Control).tooltip_text
 		var first: String = tip.get_slice("\n", 0)
 		var keys: String = str(commands.call("key", command))
-		var words: String = str(commands.call("label", command))
+		# Held in English, said as drawn (trainfix2): the button's own word.
+		var words: String = str(commands.call("bar_english", command))
 		var want: String = words if keys.is_empty() else "%s   %s" % [words, keys]
 		if first != want:
 			wrong.append("%s: \"%s\" not \"%s\"" % [command, first, want])
