@@ -95,6 +95,23 @@ var _shown_form: bool = false
 var _title: Label
 ## Under the title, what the account gives for the act asked ([member gives]).
 var _gives_line: Label
+## Over the title, what the act asked shows (Account.asked_picture), in its
+## well; hidden for an act that shows nothing.
+var _picture_frame: Panel
+var _picture: TextureRect
+## The most of the window's height the picture takes, where the form, a
+## phone's keyboard and Not now share the rest (a short window, a phone).
+const PICTURE_MOST_TALL := 0.24
+## The least the picture is shown at; with less room, none ([method _fit_picture]).
+const PICTURE_LEAST_TALL := 72.0
+## The column's gap between its rows, and the room kept above and below the
+## card in the window.
+const COLUMN_GAP := 12.0
+const EDGE := 24.0
+## Whether the door shows the act's picture now ([method _follow]), and
+## whether the window leaves it too little room ([method _fit_picture]).
+var _picture_wanted: bool = false
+var _picture_short: bool = false
 var _age: VBoxContainer
 var _months: Array[Button] = []
 var _year: LineEdit
@@ -167,6 +184,8 @@ func setup(with_account: Account) -> void:
 	_card = PanelContainer.new()
 	_card.theme_type_variation = &"Dialog"
 	centre.add_child(_card)
+	# The act's picture takes only the room the rest of the card leaves.
+	_card.resized.connect(func() -> void: _fit_picture.call_deferred())
 
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 12)
@@ -197,6 +216,24 @@ func setup(with_account: Account) -> void:
 	_beta_mark.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_beta_mark.visible = false
 	mark.add_child(_beta_mark)
+
+	# What the account is for, over the title, where the act shows it
+	# (Account.ask_showing; villagedoor: the village's street with the
+	# person's house on its next free plot). In a well, the picture's middle
+	# kept where the room cuts it (the house is in its middle).
+	_picture_frame = Panel.new()
+	_picture_frame.name = "signin_picture"
+	_picture_frame.theme_type_variation = &"Well"
+	_picture_frame.clip_contents = true
+	_picture_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_picture_frame.visible = false
+	column.add_child(_picture_frame)
+	_picture = TextureRect.new()
+	_picture.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_picture_frame.add_child(_picture)
 
 	_title = Label.new()
 	_title.text = purpose
@@ -574,8 +611,11 @@ func controls_by_name() -> Dictionary:
 ## What the screen says now, its title and the line under it, for a check to
 ## read off the page (Main's window.brickworksAccount "door", invitepage).
 func said() -> Dictionary:
+	var pictured: bool = _picture_frame != null and _picture_frame.is_visible_in_tree() and _picture.texture != null
 	return {"title": _title.text if _title != null else "",
-		"line": _gives_line.text if _gives_line != null and _gives_line.visible else ""}
+		"line": _gives_line.text if _gives_line != null and _gives_line.visible else "",
+		# The picture over the title, its size on the screen ([] for none).
+		"picture": [roundi(_picture_frame.size.x), roundi(_picture_frame.size.y)] if pictured else []}
 
 
 ## What an account is and where the models are kept, true in every way
@@ -615,8 +655,37 @@ func _fit() -> void:
 	if Phone.on():
 		_card.custom_minimum_size = Vector2(minf(Phone.px(get_viewport(), WIDE),
 			room.x - Phone.px(get_viewport(), 2.0 * TouchSizing.GUTTER)), 0)
+	else:
+		_card.custom_minimum_size = Vector2(minf(WIDE, room.x - 24.0), 0)
+	_fit_picture()
+
+
+## The picture as wide as the card's column and as tall as it is drawn for
+## that width, no more than PICTURE_MOST_TALL of the window, and only in the
+## room the rest of the card leaves in the window (its middle kept, the sides
+## cut): at 1280 x 720 the door with orangecheck's way in stood past the
+## window's foot, Not now under it. Less room than PICTURE_LEAST_TALL, none:
+## the title still says the plot. Measured from the card as it is laid out
+## (its wrapped words' height is known only then), so it runs again as the
+## card's size changes.
+func _fit_picture() -> void:
+	if _picture_frame == null:
 		return
-	_card.custom_minimum_size = Vector2(minf(WIDE, room.x - 24.0), 0)
+	if not _picture_wanted or _picture.texture == null:
+		_picture_frame.visible = false
+		return
+	var face: StyleBox = _card.get_theme_stylebox("panel")
+	var wide: float = maxf(_card.custom_minimum_size.x - (face.get_minimum_size().x if face != null else 0.0), 1.0)
+	var size: Vector2 = _picture.texture.get_size()
+	var room: float = get_viewport_rect().size.y
+	var own: float = _picture_frame.custom_minimum_size.y + COLUMN_GAP if _picture_frame.visible else 0.0
+	var rest: float = _card.size.y - own
+	var tall: float = roundf(minf(wide * size.y / maxf(size.x, 1.0), minf(room * PICTURE_MOST_TALL, room - EDGE - rest)))
+	_picture_short = tall < PICTURE_LEAST_TALL
+	if not _picture_short and _picture_frame.custom_minimum_size.y != tall:
+		_picture_frame.custom_minimum_size = Vector2(0, tall)
+	if _picture_frame.visible == _picture_short:
+		_picture_frame.visible = not _picture_short
 
 
 func _follow() -> void:
@@ -656,6 +725,11 @@ func _follow() -> void:
 	_put_off.visible = not welcoming and not thanking and not asking_age and not waiting
 	_gives_line.text = gives
 	_gives_line.visible = not gives.is_empty() and state != Account.State.SIGNED_IN and not told
+	# What the act shows, over its title while the door asks: gone with the
+	# steps after the code, which are about the account, not the act.
+	var shown: Texture2D = account.asked_picture if asking else null
+	if _picture.texture != shown:
+		_picture.texture = shown
 	_beta_mark.visible = welcoming or thanking
 	_welcome.visible = welcoming
 	_thanks.visible = thanking
@@ -672,6 +746,12 @@ func _follow() -> void:
 	_rule.visible = _keeps.visible
 	_ended.text = account.ended
 	_ended.visible = state == Account.State.SIGNED_OUT and not account.ended.is_empty()
+	# The act's picture, fitted to what the rest of the card leaves of the
+	# window once it is laid out (the form's steps are not one height).
+	_picture_wanted = shown != null and state != Account.State.SIGNED_IN and not told
+	if not _picture_wanted:
+		_picture_frame.visible = false
+	_fit_picture.call_deferred()
 	# The keys go to the screen as it shows, whatever had them under it: it is
 	# drawn over every panel and dialog, so Tab and F6 are its (FocusGuard). A
 	# step's keys were given as the step came, the screen hidden or not, so

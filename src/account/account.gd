@@ -329,14 +329,73 @@ const DOORS := {
 func ask_for(act: String, address: String = "") -> bool:
 	var words: Array = DOORS.get(act, DOORS["account"])
 	asked_email = address.strip_edges().to_lower()
+	asked_act = act
 	var yes: bool = await ask(tr(str(words[0])), tr(str(words[1])))
 	asked_email = ""
+	asked_act = ""
+	return yes
+
+
+## [method ask] for [param act] (one of [constant DOORS]' names) in words of
+## its own, with [param picture] over them: what the account is for, shown
+## before it is asked (villagedoor: the village's street with the person's
+## house on its next free plot, "Plot no. 3 is free: sign in to put your
+## house there"; docs/APP_UX16.md F3, the door asked and showed nothing).
+func ask_showing(act: String, picture: Texture2D, purpose: String, gives: String) -> bool:
+	asked_picture = picture
+	asked_act = act
+	var yes: bool = await ask(purpose, gives)
+	asked_picture = null
+	asked_act = ""
 	return yes
 
 
 ## The address the act asking now was given ([method ask_for]), "" for none:
 ## the door sends it a code as it comes up.
 var asked_email: String = ""
+## What the door shows over its title for the act asking now ([method
+## ask_showing]), null for nothing (SignInGate).
+var asked_picture: Texture2D = null
+## Which of [constant DOORS]' acts the door is up for now, "" for none or an
+## act of no name: a sign-in that takes the page away ([method leaving]) keeps
+## it, so the act goes on once the page is back, signed in.
+var asked_act: String = ""
+
+
+## The key a page keeps, for its tab alone, the act a sign-in that left the
+## page was asked for ([method leaving], [method taken_back]).
+const AFTER_KEY := "brickworks.after_sign_in"
+## How long an act kept so is still the person's: a sign-in with orangecheck
+## or the site takes a minute or two; one come back to the next day is not
+## the same press.
+const AFTER_MS := 30 * 60 * 1000
+
+
+## The page is about to go to a sign-in elsewhere (orangecheck and Google and
+## GitHub on the web: SignInForm), which brings it back here signed in: the
+## act the door is up for kept in the tab's own storage, as Account.came
+## keeps how the visit came, so the studio can take it up again once it is
+## back ([method taken_back]). Nothing for a door up for no named act.
+func leaving() -> void:
+	if not OS.has_feature("web") or asked_act.is_empty():
+		return
+	JavaScriptBridge.eval("try { sessionStorage.setItem(%s, %s); } catch (e) {}" % [JSON.stringify(AFTER_KEY),
+		JSON.stringify(JSON.stringify({"act": asked_act, "at": int(Time.get_unix_time_from_system() * 1000.0)}))], true)
+
+
+## The act a sign-in that left the page was asked for ([method leaving]),
+## taken (never twice): "" for none, or one kept longer ago than AFTER_MS.
+static func taken_back() -> String:
+	if not OS.has_feature("web"):
+		return ""
+	var kept: Variant = JavaScriptBridge.eval(("(() => { try { const k = %s; const v = sessionStorage.getItem(k);"
+		+ " sessionStorage.removeItem(k); return v || ''; } catch (e) { return ''; } })()") % JSON.stringify(AFTER_KEY), true)
+	var json := JSON.new()
+	if typeof(kept) != TYPE_STRING or json.parse(str(kept)) != OK or typeof(json.data) != TYPE_DICTIONARY:
+		return ""
+	var said: Dictionary = json.data
+	var age: float = Time.get_unix_time_from_system() * 1000.0 - float(said.get("at", 0))
+	return str(said.get("act", "")) if age >= 0.0 and age <= AFTER_MS else ""
 
 
 ## What the door is up for now ([method ask]), "" while it is not: the page

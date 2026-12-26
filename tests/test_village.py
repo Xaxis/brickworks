@@ -151,6 +151,109 @@ console.log(JSON.stringify({{ ends: [1, 2, 5, 6, 12].map(v.streetEnd), emptyLine
     assert "One builder has moved in so far" in out["withAnn"] and "Plot no. 3 is waiting" in out["withAnn"]
 
 
+def test_a_house_tried_on_the_next_plot_stands_there_and_is_laid_over_the_street() -> None:
+    """villagedoor (docs/APP_UX16.md F3): signed out, Put it in the village showed a door and nothing of the plot.
+    op=village_try draws the street with the person's house standing on the next free plot, marked out round it:
+    the house laid as villageText lays a placed one, its own ground left out and no plot of its own drawn twice, and
+    drawn over the street so the ground's dashes never cross it. Too much to draw, or nothing sent, is refused before
+    the database is asked."""
+    out = run(f"""
+const v = await import("./api/_village.js");
+const text = {json.dumps(HOUSE)};
+const tried = v.triedHouse(3, text);
+const own = v.standingOn(tried);
+const frame = v.triedGround(own.at);
+const width = 4, height = 1;
+const under = {{ width, height, data: new Uint8Array([10, 10, 10, 255, 10, 10, 10, 255, 10, 10, 10, 255, 10, 10, 10, 255]) }};
+const over = {{ width, height, data: new Uint8Array([200, 0, 0, 255, 200, 0, 0, 0, 0, 200, 0, 128, 0, 0, 0, 0]) }};
+v.laidOver(under, over);
+const answer = (resolve) => {{ const r = {{ code: 0, body: null, headers: {{}}, setHeader(k, val) {{ this.headers[k] = val; return this; }},
+  status(c) {{ this.code = c; return this; }}, json(b) {{ this.body = b; resolve(this); return this; }} }}; return r; }};
+const ask = (body) => new Promise((resolve) => v.villageTry({{ body, query: {{}} }}, answer(resolve), {{}}));
+const none = await ask({{}});
+const huge = await ask({{ model: "0 x\\n".repeat(v.TRY_MOST_TEXT) }});
+const many = await ask({{ model: Array.from({{ length: v.TRY_MOST_PARTS + 1 }}, (_, k) => `1 15 ${{k * 20}} -24 0 1 0 0 0 1 0 0 0 1 3001.dat`).join("\\n") }});
+console.log(JSON.stringify({{ plot: tried.plot, box: tried.box, at: own.at, parts: own.placed.map((one) => one.part).sort(), frame,
+  laid: Array.from(under.data), none: [none.code, none.headers["Cache-Control"]], huge: [huge.code, huge.body.refused],
+  many: [many.code, many.body.refused] }}));
+""")
+    assert out["plot"] == 3 and out["box"] == {"x0": -40, "x1": 40, "y0": -48, "y1": 4, "z0": -20, "z1": 60}
+    # On plot 3's middle (x 640), its foot on the plate: the two bricks and the slope, no baseplate, no road.
+    assert out["at"] == {"plot": 3, "x": 640, "z": 0, "top": -52, "across": 80, "deep": 80}
+    assert out["parts"] == ["3001", "3001", "3039"]
+    # Its ground marked out round its footprint, two studs of the plot round it, at the studs' tops.
+    assert out["frame"] == {"x0": 560, "x1": 720, "y0": -4, "y1": -4, "z0": -80, "z1": 80}
+    # The house's pixels over the street's, as much as each covers; where it is clear, the street.
+    assert out["laid"][:4] == [200, 0, 0, 255] and out["laid"][4:8] == [10, 10, 10, 255]
+    assert out["laid"][8:12] == [5, 105, 5, 255] and out["laid"][12:] == [10, 10, 10, 255]
+    assert out["none"] == [400, "no-store"]
+    assert out["huge"] == [413, "too_much"] and out["many"] == [413, "too_much"]
+
+
+def test_trying_a_house_on_a_plot_is_limited_kept_and_drawn_near_the_plot() -> None:
+    """The lead, 12-26 (the owner's cost rule): op=village_try asks no session and draws about a second of the
+    server's time, so a script could run up the bill. One address may have 10 drawn an hour, everyone together 300
+    (may_act counts both, its own first); over either, 429 with words, and nothing is read or drawn. The same house
+    asked again within two minutes is answered from what was drawn, nothing drawn or counted. And only the street near
+    the plot is drawn, however long the village grows."""
+    out = run(f"""
+const v = await import("./api/_village.js");
+const text = {json.dumps(HOUSE)};
+// may_act as supabase/moderation.sql has it: under both limits, counted and true.
+const counts = new Map();
+const mayAct = async (actor, act, limits) => {{
+  const k = `${{actor}}|${{act}}`;
+  const now = (counts.get(k) || 0);
+  if (now >= limits.per_hour || now >= limits.per_day) return false;
+  counts.set(k, now + 1);
+  return true;
+}};
+let read = 0, drawn = 0;
+const housesOf = async () => {{ read += 1; return {{ houses: [], next: 3 }}; }};
+const deps = (address, limits) => ({{ origin: "https://example.test", getFile: async () => null, storeRoot: () => "https://store.test/",
+  storeBytes: async () => Buffer.from("lbm"), paletteOf: () => ({{}}), jpegOf: () => Buffer.from("jpeg"),
+  drawModel: (placed, palette, {{ width, height }}) => {{ drawn += 1; return {{ width, height, data: new Uint8Array(width * height * 4) }}; }},
+  address, mayAct, housesOf, limits }});
+const answer = (resolve) => {{ const r = {{ code: 0, body: null, headers: {{}}, setHeader(k, val) {{ this.headers[k] = val; return this; }},
+  status(c) {{ this.code = c; return this; }}, json(b) {{ this.body = b; resolve(this); return this; }} }}; return r; }};
+const ask = (body, address, limits) => new Promise((resolve) => v.villageTry({{ body, query: {{}} }}, answer(resolve), deps(address, limits)));
+const one = (k) => text.replace("My first house", `House ${{k}}`);
+// One address: ten drawn, the eleventh refused, nothing read or drawn for it.
+const codes = [];
+for (let k = 0; k < 10; k += 1) codes.push((await ask({{ model: one(k) }}, "addr-a")).code);
+const before = {{ read, drawn }};
+const eleventh = await ask({{ model: one(10) }}, "addr-a");
+const afterRefused = {{ read, drawn }};
+// The same house again: what was drawn, nothing read, drawn or counted.
+const countedBefore = counts.get("village_try:all|village_try_all");
+const again = await ask({{ model: one(3) }}, "addr-a");
+const afterAgain = {{ read, drawn }};
+const countedAfter = counts.get("village_try:all|village_try_all");
+// Everyone's limit: with three for all, the fourth address is refused though its own limit is untouched.
+counts.clear();
+const small = {{ address: v.TRY_PER_ADDRESS, all: {{ per_hour: 3, per_day: 3 }} }};
+const all = [];
+for (const a of ["b", "c", "d", "e"]) all.push((await ask({{ model: one(`all-${{a}}`) }}, a, small)).code);
+const fourth = await ask({{ model: one("all-f") }}, "f", small);
+// Near the plot only: a part three plots off along the row, or two rows behind, is not drawn.
+const at = v.plotAt(3);
+const placed = [[at.x, at.z], [at.x + 3 * v.PLOT, at.z], [at.x + 3 * v.PLOT + 20, at.z], [at.x, at.z + 2 * (v.PLOT + v.ROAD) + 20]]
+  .map(([x, z]) => ({{ m: [x, 0, z, 1, 0, 0, 0, 1, 0, 0, 0, 1] }}));
+console.log(JSON.stringify({{ codes, before, eleventh: [eleventh.code, eleventh.body.refused, eleventh.body.error], afterRefused,
+  again: [again.code, again.body.kept, again.body.plot], afterAgain, countedBefore,
+  countedAfter, all, fourth: [fourth.code, fourth.body.refused],
+  near: v.nearTried(placed, at).length, limits: [v.TRY_PER_ADDRESS, v.TRY_ALL] }}));
+""")
+    assert out["limits"] == [{"per_hour": 10, "per_day": 30}, {"per_hour": 300, "per_day": 1500}]
+    assert out["codes"] == [200] * 10 and out["before"] == {"read": 10, "drawn": 20}
+    assert out["eleventh"][:2] == [429, "address"] and "Sign in" in out["eleventh"][2]
+    assert out["afterRefused"] == out["before"]
+    assert out["again"] == [200, True, 3] and out["afterAgain"] == out["before"]
+    assert out["countedBefore"] == 10 and out["countedAfter"] == 10
+    assert out["all"] == [200, 200, 200, 429] and out["fourth"] == [429, "all"]
+    assert out["near"] == 2
+
+
 def test_a_copy_of_the_village_opens_the_guide_at_the_app_in_its_language() -> None:
     # uxaudit13 #2: /de/village's Build your house went to /de/app?tour, a 404
     # live: the deploy routes /app alone (tools/deploy.sh), in every language.
