@@ -19343,6 +19343,9 @@ func _make_radial(scene: PackedScene = null) -> void:
 	_rings.set("shell", _shell)
 	_rings.set("more", _radial_more)
 	_radial = scene.instantiate() as CanvasLayer
+	# A finger's hold read by its own clock where the frames missed it, as the
+	# part's sheet read it before the ring took the hold (touch_held_ms).
+	_radial.set("finger_held", touch_held_ms)
 	get_tree().root.add_child(_radial)
 	_radial.connect(&"armed", _radial_armed)
 	_radial.connect(&"chosen", func(id: String) -> void:
