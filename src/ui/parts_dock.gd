@@ -3827,7 +3827,11 @@ class Cell extends Button:
 			tile.size = Vector2(square, tall)
 			name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 			name_label.position = Vector2(pad, pad + tall + 1.0)
-			name_label.size = Vector2(square, line * 2.0)
+			# The name wraps 2 units into the right pad: a left-aligned line
+			# only ends there. The scroll gutter took 2 units from each of a
+			# desk's three tiles (75 to 73), and a Brick 2×4×2's kind and size
+			# no longer fit its line: two such bricks read alike (trainfix).
+			name_label.size = Vector2(square + 2.0, line * 2.0)
 			number_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 			number_label.position = Vector2(pad, pad + tall + 1.0 + line * 2.0)
 			number_label.size = Vector2(square, _line_tall(number_label))
@@ -3875,16 +3879,20 @@ class Cell extends Button:
 	## The name cut keeping its kind and size first, then the first of its
 	## words [param other] (another listed part's name, shown alike) has not
 	## (PartWords.apart): "Wing 2×4 Left … Chamfer" beside "Wing 2×4 Right …
-	## Chamfer". Left as it was where nothing keeping the kind fits.
-	func fit_apart(other: String) -> void:
+	## Chamfer". Never words [param taken] has for another part (words shown
+	## in sight, by the whole name they stand for): a Brick 2×4×2 with Curved
+	## Top told apart without its size read as the 2×4×1.333's tile beside
+	## it. Left as it was where nothing keeping the kind fits.
+	func fit_apart(other: String, taken: Dictionary = {}) -> void:
 		var font: Font = name_label.get_theme_font("font")
 		if font == null:
 			return
 		var font_size: int = name_label.get_theme_font_size("font_size")
 		var lines: int = 1 if listed else 2
 		var width: float = name_label.size.x
-		var text: String = PartWords.apart(PartsBin.said_name(info), other, func(words: String) -> bool:
-			return PartsDock._lines_of(words, width, font, font_size) <= lines)
+		var said: String = PartsBin.said_name(info)
+		var text: String = PartWords.apart(said, other, func(words: String) -> bool:
+			return str(taken.get(words, said)) == said and PartsDock._lines_of(words, width, font, font_size) <= lines)
 		if not text.is_empty():
 			name_label.text = text
 
@@ -4223,22 +4231,42 @@ class Grid extends Control:
 	## that tell them apart in the middle that gave way ("Wing 2×4 Left
 	## without Chamfer" and "Wing 2×4 Right without Chamfer", both "Wing 2×4
 	## … Chamfer"): each keeps the first word it has that the other has not
-	## (Cell.fit_apart).
+	## (Cell.fit_apart), the other the one whose name is most like its own:
+	## told from the first other alone, the Technic Gear 24 Tooth Clutches
+	## each kept the word Clutch beside a gear with 3 Axleholes and stayed alike
+	## (trainfix).
 	func _apart() -> void:
 		var by_text: Dictionary = {}
+		# The words in sight, by the name each stands for, so none told apart
+		# takes another tile's.
+		var taken: Dictionary = {}
 		for one: Cell in _pool:
 			if one.visible and one.info != null and one.index >= 0:
 				var alike: Array = by_text.get_or_add(one.name_label.text, [])
 				alike.append(one)
+				taken[one.name_label.text] = PartsBin.said_name(one.info)
 		for text: String in by_text:
 			var alike: Array = by_text[text]
 			if alike.size() < 2:
 				continue
 			for one: Cell in alike:
+				var mine: PackedStringArray = PartsBin.said_name(one.info).split(" ", false)
+				var nearest: String = ""
+				var most: int = -1
 				for other: Cell in alike:
-					if other != one and other.info.id != one.info.id:
-						one.fit_apart(PartsBin.said_name(other.info))
-						break
+					if other == one or other.info.id == one.info.id:
+						continue
+					var theirs: String = PartsBin.said_name(other.info)
+					var words: PackedStringArray = theirs.split(" ", false)
+					var shared: int = 0
+					while shared < mini(mine.size(), words.size()) and mine[shared] == words[shared]:
+						shared += 1
+					if shared > most:
+						most = shared
+						nearest = theirs
+				if most >= 0:
+					one.fit_apart(nearest, taken)
+					taken[one.name_label.text] = PartsBin.said_name(one.info)
 
 	## Every cell in sight drawn in the colour shown now.
 	func recolour() -> void:

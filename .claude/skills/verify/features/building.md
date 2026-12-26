@@ -526,7 +526,11 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   word one has that the other has not, still after their kind and size
   (`PartWords.apart`, `PartsDock.Cell.fit_apart`: "Hinge Plate 1×2 … 1 Finger on Side",
   where tiles read "Holes and Flat … Pin" and "1×4 Car Roof Holder", uxaudit14 #9,
-  `cadfixb_probe`); the 797-part corner shop framed whole as "Opened" is said, the parts on
+  `cadfixb_probe`), beside the most like of them, never in words another tile in sight
+  shows, and where the kind and size leave no room the size gives way, then the kind
+  after its first word ("Technic … Housing": a desk's tile read "Technic Gear 24 …"
+  eight times; its name wraps 2 units into the tile's right pad, the room the scroll
+  gutter took, trainfix, `uxfixl_probe`'s "none alike"); the 797-part corner shop framed whole as "Opened" is said, the parts on
   their way framed with it (`ModelStore.awaited_box`, `Main._frame_opened`), its turn
   timed beside the car's: `bigshop_probe`, `PROBE_SIZE=390x844 ... -- --phone`). The model's
   zone: the view cube and the scene's gizmos only.
