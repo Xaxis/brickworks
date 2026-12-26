@@ -325,7 +325,7 @@ func _build() -> void:
 		# buttons and fields ran under the screen once Save sets as CSV
 		# and XML took their row, and left its list no room at all
 		# (keptbuilt, dialogs at 390 x 844).
-		var whole := ScrollContainer.new()
+		var whole := BwScroll.new()
 		whole.name = "Whole_" + page
 		whole.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 		whole.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -658,7 +658,7 @@ func _fit_pages() -> void:
 				listed += list.get_combined_minimum_size().y
 		var controls: float = page.get_combined_minimum_size().y - listed
 		var still: bool = controls + LIST_LEAST * lists.size() <= whole.size.y
-		var mode := ScrollContainer.SCROLL_MODE_AUTO if still else ScrollContainer.SCROLL_MODE_DISABLED
+		var mode := ScrollContainer.SCROLL_MODE_RESERVE if still else ScrollContainer.SCROLL_MODE_DISABLED
 		for list: ScrollContainer in lists:
 			if list.vertical_scroll_mode != mode:
 				list.vertical_scroll_mode = mode
@@ -674,7 +674,7 @@ func page_scrolls_whole(page: String) -> bool:
 
 
 func _scrolled(into: Control) -> VBoxContainer:
-	var scroll := ScrollContainer.new()
+	var scroll := BwScroll.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	into.add_child(scroll)

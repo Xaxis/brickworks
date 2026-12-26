@@ -846,9 +846,53 @@ older than `src/render/path_tracer*.glsl` draws a black frame of speckles at Bes
   `ClaudeCode.spent` counts input as it goes and output only from the
   session's result. Pictures and the log: `shots/runs/sketch_lighthouse/`
   in the drafts worktree.
-- `a running design, on screen`: `ChatPanel._open_run` and the card it puts in
-  the conversation: what it is doing now, the steps before it, a clock, what to
-  expect at this effort, and Stop. It ends as Done, Stopped or Did not finish
+- `the assistant panel's look` (assistantui, 12-25; the owner: "the 'assistant'
+  panel is just ugly ui/ux and needs to be fully improved"; drawn first,
+  `bench/results/assistantui-2026-12-25/layout.png`): a head (title, New chat as
+  a pencil once there is a conversation, the fold), the conversation, and the
+  composer pinned at the foot, every face a role of the theme's
+  (`BwThemeBuilder._chat`: ChatYou, ChatText, ChatSoft, ChatTitle, ChatFold,
+  ChatSend, ChatOption, ChatJump, ChatAlert, ChatChip, Composer,
+  ComposerFocus, ComposerText; no colour, size or box of the panel's own). The
+  person's words in a soft bubble at the right (`_hold_bubble`, 85% of the
+  column at most, again as it resizes), the assistant's plain. Empty: a
+  sparkle, "What shall we build?", one line of what it does, and three
+  openers (`SUGGESTIONS`, or `MODEL_SUGGESTIONS` about the model there:
+  `starts_fresh`, Main's) that fill the box and send nothing. The composer is
+  one rounded field (Composer, ComposerFocus while typed in) round the box, a
+  chip for a selection, Add a picture (a camera), Sketch first and the send
+  pill; Enter sends, Shift+Enter breaks the line, Escape leaves the box
+  (`_on_input_key`); while a run asked here works, Stop (`_halt`) stands in
+  the send's place. Model and effort ("Effort: high") are quiet pickers under
+  it, then the key and Change key. New words are followed only while the
+  reader is at the foot (`_follow`, `_keep_up`); scrolled up, Latest
+  (`_jump`) waits over the conversation's foot; their own send always goes to
+  the foot. A run that did not finish is one ChatAlert card, its reasons
+  each a sentence (`_plain`: the loop joins them with dashes), with Try again
+  (`_try_again`, the same words again); Stopped is said once, in the title;
+  the bill is a note on the run's foot, not the status line. The key's way in
+  and Connect your AI are two Cards (KeyForm, `_connector_card`); with no key
+  on a desktop with Claude Code the brief's box goes under them
+  (`_place_composer`) until My Claude is ticked or a selection is asked
+  about, when it comes back over them with its chip in sight (palette_probe).
+  The effort picker's words are whole English entries (`EFFORT_WORDS`), so a
+  language turned later reads them again (english_left).
+  A line the assistant says twice in a row (the passes after a design each
+  ask again) is said once (`_last_said`). Every count the loop shows on a
+  run (`Assistant._texture`, the brick summaries, checking, submitted, changed)
+  and the panel's own (sketches, a sketch's parts, Claude's steps) takes its
+  own form by `Language.count`. With no key the form is one line of what it
+  does, the key's card, a line on where the key goes and one on cost
+  (`KeyForm.COST`) with How billing works opening `/docs/connect#api-key`
+  (`KeyForm.BILLING`), which has the safest key and the measured costs. `assistant_look_probe` (windowed, the real
+  app on a stand-in for Anthropic's API, `--shots=DIR` for every state in
+  dark and light; `PROBE_SIZE=390x844 ... -- --phone` for the phone) checks
+  the openers, the keys, the fold, the bubble, following and Latest, the
+  error card and Try again.
+- `a running design, on screen`: `ChatPanel._open_run` and the run it puts in
+  the conversation: a status line (a picture, what it is doing, a clock,
+  Stop), what it is doing now, the steps before it folded into one quiet line
+  that opens (`_run_fold`, `_run_past`), and what to expect at this effort. It ends as Done, Stopped or Did not finish
   with the reason in the card. Before it, a design showed one line of 11-point
   grey text and nothing on the baseplate for minutes. The expectations are
   measured (Opus 5.5, "a small red house": high 684 s and $2.42 for 260 parts,

@@ -447,7 +447,7 @@ func _build() -> void:
 	# Built from the catalogue once it is loaded, not from a fixed list: the
 	# shelves first, every one in sight, then the categories, which scroll
 	# (_fit_shelves). Its width decides how many rows the shelves take.
-	var category_scroll := ScrollContainer.new()
+	var category_scroll := BwScroll.new()
 	category_scroll.custom_minimum_size = Vector2(0, _z(58))
 	category_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	# A finger's chips scroll with its list, never in a window of their own:
@@ -477,7 +477,7 @@ func _build() -> void:
 	# An open palette's line: its name, Add and the rest (palettes).
 	_build_shelf_line(root)
 
-	_scroll = ScrollContainer.new()
+	_scroll = BwScroll.new()
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	# Never a bar across, and on the desktop the grid's width not the
 	# scroller's least: disabled, a grid seven across held the bin 570 wide
@@ -704,7 +704,7 @@ func _build() -> void:
 	# Scrolls rather than grows: three hundred colours shown at once would
 	# push the parts grid off the bottom of the panel. Sized to what it
 	# holds where there is room (_fit_palette).
-	_palette_scroll = ScrollContainer.new()
+	_palette_scroll = BwScroll.new()
 	_palette_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_palette_scroll.custom_minimum_size = Vector2(0, PALETTE_FLOOR)
 	# Its bar dragged up over the bin (PanelStack), the swatches have the
@@ -973,8 +973,7 @@ func _fit_shelves() -> int:
 	# 130% Like this wrapped to a third row in a window two rows tall
 	# (binshelf_phone_probe). Laid out again it is fitted again (its
 	# sort_children).
-	var room: float = _category_scroll.size.x \
-		- _category_scroll.get_v_scroll_bar().get_combined_minimum_size().x
+	var room: float = BwScroll.room_inside(_category_scroll)
 	if _category_row.size.x > 0.0:
 		room = minf(room, _category_row.size.x)
 	if chips.is_empty() or room <= 0.0:
@@ -1016,8 +1015,7 @@ func _fit_chips() -> void:
 		return
 	var room: float = LaidOut.offered(_category_row)
 	if _category_scroll.size.x > 0.0:
-		room = minf(room, _category_scroll.size.x
-			- _category_scroll.get_v_scroll_bar().get_combined_minimum_size().x)
+		room = minf(room, BwScroll.room_inside(_category_scroll))
 	if room <= 0.0:
 		return
 	for child: Node in _category_row.get_children():
@@ -4074,7 +4072,7 @@ func _set_columns(tiles: bool) -> void:
 ## it: four across, a laptop saw 12 of them. A phone's sheet keeps its four, for a finger.
 func _tiles_across() -> int:
 	var gap: float = float(_grid.get_theme_constant("h_separation"))
-	var room: float = _scroll.size.x - _scroll.get_v_scroll_bar().get_combined_minimum_size().x
+	var room: float = BwScroll.room_inside(_scroll)
 	if by_finger:
 		# A phone's sheet: four across, or as many as its width holds. Its
 		# grid sets the scroller's least, so the width is the sheet's as the
@@ -4084,7 +4082,7 @@ func _tiles_across() -> int:
 		# held four tiles a finger wide and grew to 452 (greenreds2).
 		var frame: Vector2 = LaidOut.frame(_scroll)
 		room = frame.y - 2.0 * (_scroll.get_global_rect().position.x - frame.x) \
-			- _scroll.get_v_scroll_bar().get_combined_minimum_size().x
+			- BwScroll.taken(_scroll)
 		return clampi(floori((room + gap) / (_tile_wide() + gap)), 1, COLUMNS)
 	# A tile is _z(74) across (_make_cell): as many as the column holds, four
 	# where a column is given the bin, fewer in a narrow window's drawer.
@@ -4102,7 +4100,7 @@ func snug_across(across: float, sides: float) -> float:
 		return across
 	var gap: float = float(_grid.get_theme_constant("h_separation"))
 	var round_tiles: float = sides + get_theme_stylebox("panel").get_minimum_size().x \
-		+ _scroll.get_v_scroll_bar().get_combined_minimum_size().x
+		+ BwScroll.taken(_scroll)
 	var tile: float = _tile_wide()
 	var n: int = clampi(floori((across - round_tiles + gap) / (tile + gap)), 1, COLUMNS)
 	return minf(across, ceilf(round_tiles + n * tile + (n - 1) * gap + 0.5))

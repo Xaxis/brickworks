@@ -480,7 +480,7 @@ func _build() -> void:
 	# What only the layout for a finger has, filled by _arrange.
 	_name_row = HBoxContainer.new()
 	_name_row.add_theme_constant_override("separation", 8)
-	_finger_scroll = ScrollContainer.new()
+	_finger_scroll = BwScroll.new()
 	_finger_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_finger_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_finger = VBoxContainer.new()

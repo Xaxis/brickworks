@@ -218,7 +218,7 @@ func build(per_point: float) -> void:
 	_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_line.max_lines_visible = 2
 	column.add_child(_line)
-	_scroll = ScrollContainer.new()
+	_scroll = BwScroll.new()
 	_scroll.name = "simple_more_scroll"
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED

@@ -3275,8 +3275,9 @@ var bind_elsewhere: Callable = Callable()
 ## A model file's text, read by the picker or from a drop, opened over the
 ## model open as the person chose it (ModelStore.open_text_fetched); [param
 ## notes]: what reading it said (a Studio file's carried prints). [param path]:
-## the file on the desktop, which the model is then bound to and named after
-## ([method bind_file]); "" on the web.
+## the file on the desktop, which the model is then bound to ([method
+## bind_file]); "" on the web. Named after the file either way ([method
+## file_title]).
 func _open_file_text(text: String, file_name: String, notes: String, path: String = "") -> void:
 	var by: Builder.Intent = Builder.carry()
 	# Asked once the file is chosen: the browser opens its picker
@@ -3294,8 +3295,11 @@ func _open_file_text(text: String, file_name: String, notes: String, path: Strin
 	var job: Working.Job = Working.begin("Opening %s…" % file_name.get_file())
 	await job.shown()
 	var bound: bool = not path.is_empty() and not OS.has_feature("web")
+	# Called as the file is on the web too: "10283-1" of 10283-1.mpd, never its
+	# first line, which says "0 main" in 577 of the OMR's 1,576 files, so two
+	# of them opened as "main" and "main 2" (APP_UX15 F1).
 	var result: Dictionary = await s.open_text_fetched(
-		by, text, file_name.get_basename(), null, job, file_title(path) if bound else "")
+		by, text, file_name.get_basename(), null, job, file_title(path if bound else file_name))
 	opening -= 1
 	job.end()
 	if not str(result["error"]).is_empty():
@@ -3336,8 +3340,10 @@ func export_now(into: String = "", asking: bool = false) -> String:
 	var model: int = store.model_now()
 	# Named as Save as names it, its case and spaces kept (Exports._file).
 	var file_name: String = SubmodelFile.named(model_name(), ldraw_extension())
+	# A file's own name says no line of the app's (ModelStore.title_given).
+	var title: String = store.title_given(model_name())
 	if OS.has_feature("web"):
-		if await store.export_paced(file_name, model_name(), model):
+		if await store.export_paced(file_name, title, model):
 			return Download.DOWNLOADED % file_name
 		return "Not exported: another model was opened" if store.model_now() != model else ""
 	# Only the name's last part: a model's title is named by whoever
@@ -3349,7 +3355,7 @@ func export_now(into: String = "", asking: bool = false) -> String:
 			file_name.replace("\\", "/").get_file()))
 	if path.is_empty():
 		return ""
-	if await store.export_paced(path, model_name(), model):
+	if await store.export_paced(path, title, model):
 		SaveTo.wrote(path)
 		return Download.wrote_line(path)
 	if store.model_now() != model:

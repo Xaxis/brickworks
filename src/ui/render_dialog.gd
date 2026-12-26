@@ -627,7 +627,7 @@ func _build() -> void:
 	_save_button.visible = false
 
 	# The choices, the kind's own.
-	var scroll := ScrollContainer.new()
+	var scroll := BwScroll.new()
 	_choices = scroll
 	scroll.custom_minimum_size = Vector2(360, 0)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED

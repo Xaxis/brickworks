@@ -194,7 +194,7 @@ func _build() -> void:
 	_material.shader = BrickWorld.SHADERS["opaque"]
 	_material.set_shader_parameter("linearise", BrickWorld._linearise_colors())
 
-	var scroll := ScrollContainer.new()
+	var scroll := BwScroll.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	# Tabbing to a box below the fold brings it into view.

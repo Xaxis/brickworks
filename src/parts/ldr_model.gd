@@ -623,13 +623,13 @@ static func parse(text: String, source_name: String = "model") -> LdrModel:
 			elif keyword == "!LDCAD" and tokens.size() > 2 and tokens[2] == "GENERATED" \
 					and not model.generated.has(current_key):
 				model.generated[current_key] = [index, step]
-			elif keyword == "AUTHOR:" and current != model.main and not model.author.is_empty() \
+			elif keyword == "AUTHOR:" and current != model.main \
 					and current.placements.is_empty() and step == 0 \
 					and not " ".join(tokens.slice(2)) in [model.author, "Brickworks"]:
 				# A sub-model's own author, where it is not the model's nor
 				# the app's, and its licence below: whose that section is,
 				# kept with it (a model put into another, a section of
-				# another's file by someone else).
+				# another's file by someone else), the model naming none too.
 				model._section_line(current_key, raw)
 			elif keyword == "!LICENSE" and current != model.main and step == 0 \
 					and current.placements.is_empty() and model.section_lines.has(current_key):
@@ -643,7 +643,14 @@ static func parse(text: String, source_name: String = "model") -> LdrModel:
 				# where its section is written, once (write_tree's elsewhere).
 				model._section_line(current_key, raw)
 				keep.carry(raw, false, false, false)
-			elif keyword == "AUTHOR:" and model.author.is_empty():
+			elif keyword == "AUTHOR:" and model.author.is_empty() and current == model.main \
+					and current.placements.is_empty() and step == 0:
+				# Whose the file is: its own model's head says, never a
+				# sub-model's. A file an older build wrote whole for someone
+				# else's with no Author line headed each sub-model "Author:
+				# Brickworks": the open took it for someone else's, and the
+				# writer for the app's own, and wrote its header twice (the
+				# looseask recheck's NEW 1). Every reader asks this one field.
 				model.author = " ".join(tokens.slice(2))
 			elif keyword == "NAME:" and current != model.main and step == 0 \
 					and current.placements.is_empty():
