@@ -467,12 +467,14 @@ func _case_floorpref() -> void:
 		_check("same_model(%s) is %s" % [pair[0], said], said == bool(pair[2]))
 
 
-## floorrev F2: a file whose author line is read one way by the open
-## (LdrModel's author) and could be read another: "0 Author:Brickworks" (the
-## open lays the grid), and an MPD whose only "Author: Brickworks" is in a
-## sub-model (the open lays the preferred floor). Each floor changed to the one
-## a reading of its own would take for unsaid: brought back, the dot stays and
-## it stands on the floor chosen. On 81e38d7be: no dot, and the floor reverts.
+## floorrev F2: a file whose author line could be read two ways:
+## "0 Author:Brickworks", and an MPD whose only "Author: Brickworks" is in a
+## sub-model. Since looseask (0f13a186b) whose a file is comes from its own
+## model's head alone, so both open as someone else's, on the grid (the MPD
+## opened on the preferred floor before). Each floor changed to the one the
+## other reading would take for unsaid, the preferred: brought back, the dot
+## stays and it stands on the floor chosen. On 81e38d7be: no dot, and the
+## floor reverts.
 func _case_authorsplit() -> void:
 	var lh: String = FileAccess.get_file_as_string("res://models/lighthouse.ldr")
 	var nospace: String = lh.replace("0 Author: Brickworks", "0 Author:Brickworks")
@@ -480,7 +482,7 @@ func _case_authorsplit() -> void:
 		+ "1 16 0 -48 0 1 0 0 0 1 0 0 0 1 light.ldr\n0 NOFILE\n0 FILE light.ldr\n0 Light\n0 Name: light.ldr\n" \
 		+ "0 Author: Brickworks\n\n1 14 0 -24 0 1 0 0 0 1 0 0 0 1 3003.dat\n0 NOFILE\n"
 	for variant: Array in [["Author nospace.ldr", nospace, ModelFloor.preferred()],
-			["Author in sub.mpd", sub, ModelFloor.make(ModelFloor.GRID)]]:
+			["Author in sub.mpd", sub, ModelFloor.preferred()]]:
 		var path: String = _folder.path_join(str(variant[0]))
 		var out: FileAccess = FileAccess.open(path, FileAccess.WRITE)
 		out.store_string(str(variant[1]))
@@ -489,6 +491,9 @@ func _case_authorsplit() -> void:
 		var view: DocView = _docs().active()
 		var store: ModelStore = _store()
 		var chosen: ModelFloor = variant[2]
+		_check("%s: opened as someone else's (%s), on the grid (%s)" % [variant[0], store.someone_elses,
+			store.model_floor.to_meta()], store.someone_elses
+			and store.model_floor.same_as(ModelFloor.make(ModelFloor.GRID)))
 		if store.model_floor.same_as(chosen):
 			_check("%s: opened on %s, the floor to change to is another" % [variant[0], chosen.to_meta()], false)
 			continue
