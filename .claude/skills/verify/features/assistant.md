@@ -876,7 +876,15 @@ older than `src/render/path_tracer*.glsl` draws a black frame of speckles at Bes
   (`_place_composer`) until My Claude is ticked or a selection is asked
   about, when it comes back over them with its chip in sight (palette_probe).
   The effort picker's words are whole English entries (`EFFORT_WORDS`), so a
-  language turned later reads them again (english_left). `assistant_look_probe` (windowed, the real
+  language turned later reads them again (english_left).
+  A line the assistant says twice in a row (the passes after a design each
+  ask again) is said once (`_last_said`). Every count the loop shows on a
+  run (`Assistant._texture`, the brick summaries, checking, submitted, changed)
+  and the panel's own (sketches, a sketch's parts, Claude's steps) takes its
+  own form by `Language.count`. With no key the form is one line of what it
+  does, the key's card, a line on where the key goes and one on cost
+  (`KeyForm.COST`) with How billing works opening `/docs/connect#api-key`
+  (`KeyForm.BILLING`), which has the safest key and the measured costs. `assistant_look_probe` (windowed, the real
   app on a stand-in for Anthropic's API, `--shots=DIR` for every state in
   dark and light; `PROBE_SIZE=390x844 ... -- --phone` for the phone) checks
   the openers, the keys, the fold, the bubble, following and Latest, the
