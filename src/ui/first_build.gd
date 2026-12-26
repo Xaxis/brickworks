@@ -55,6 +55,21 @@
 ## house repeated. At Save the view turns once round it, and the last card,
 ## its head a title, stays until a choice: it was a small grey line that went
 ## by itself after 45 s.
+##
+## The house is the first of a short line of guided builds (nextbuild,
+## docs/APP_UX16.md F4: after the house, Keep building dropped a person into
+## 28,548 parts with nothing next): each its parts, colours, turns and the
+## one thing it teaches ([member build]). The second is a small car
+## ([constant CAR]), offered once, on the house's last card and in Welcome
+## back ("Next build: a small car"), never as a menu of lessons. It teaches
+## three things the house did not: a part found by Search (its seat and its
+## windscreen are in no tray), a part put under another (its wheel holders,
+## under the plate held where the car will stand), and Play (Play on its
+## card drives it a little way and back, its wheels turning on their pins,
+## as Motions drives a model: MotionPlayer). Its hand comes turned and
+## coloured from its first part (the house taught both), it has no Undo
+## lesson, and it ends as the house does, the view turning once round it.
+## No village for it: Share it is its end's primary.
 class_name FirstBuild
 extends Node
 
@@ -113,6 +128,52 @@ const ROOFS: Array[int] = [RED, 1, 2, 70, 72, 14]
 ## the view looks at ([method _plan_own]).
 const OWN: Array = [["door", "33cc01", 70], ["window", "60592c01", 1], ["chimney", "3004", 71],
 	["flowers", "4728", 14]]
+
+## The guided builds, as [member build] and studio.guide_done's n: the house,
+## then the small car.
+const BUILD_HOUSE := 1
+const BUILD_CAR := 2
+## The car's name, as [constant MODEL_NAME] is the house's.
+const CAR_NAME := "My first car"
+## The small car, a part a step: [part, colour, quarter turns about up (the
+## turns that count), where its box's corner nearest the origin stands, in
+## LDU from the car's middle on the plate's top]. A 2 x 8 plate across the
+## view's depth, held where the car will stand on its tyres (its underside 24
+## over the plate, on the 2 LDU lattice; the wheels' pins 5 under that, as
+## 4600's pins are, and a tyre's radius is 18, so each tyre stands 1 LDU
+## clear); a 2 x 2 plate with wheel pins under each end, its pins across; a
+## wheel on each pin, its bore wholly on the pin; then the seat behind and the
+## windscreen before it, each on two studs by two, the windscreen 4 wide over
+## the tyres' tops between the axles (2 LDU clear of each tyre). Every part
+## joined: Tested marks it one piece standing on its four tyres, and Motions
+## finds its four wheels turning on their pins (nextbuild's probe). The plate,
+## the holders and the wheels are Simple's tray's; the seat and the windscreen
+## are found by Search.
+const CAR: Array = [
+	["3034", RED, [1, 3], Vector3(-20.0, 24.0, -80.0)],
+	["4600", 71, [0, 2], Vector3(-34.0, 24.0 - 9.992, 40.0)],
+	["4600", 71, [0, 2], Vector3(-34.0, 24.0 - 9.992, -80.0)],
+	["4624c01", 15, [1, 3], Vector3(22.0, 1.0, 42.0)],
+	["4624c01", 15, [3, 1], Vector3(-38.0, 1.0, 42.0)],
+	["4624c01", 15, [1, 3], Vector3(22.0, 1.0, -78.0)],
+	["4624c01", 15, [3, 1], Vector3(-38.0, 1.0, -78.0)],
+	["4079", 0, [0], Vector3(-20.0, 32.0, -45.0)],
+	["3823", 47, [0], Vector3(-40.0, 32.0, 0.0)],
+]
+## What each of the car's parts' steps says once the hand is ready: the plate
+## held in the air, the holders under it, the wheels on their pins, the two
+## found by name.
+const CAR_TEACH: Array[String] = ["air", "under", "under_other", "wheel", "wheel", "wheel", "wheel", "seat",
+	"windscreen"]
+## The car's parts found by Search, and the word the card says to type for
+## each.
+const SEARCHED: Dictionary = {"4079": "seat", "3823": "windscreen"}
+## The car's step after its nine parts: Play on the card, before Save.
+const PLAY_AT := 9
+## How far Play drives the car, in studs, and how long each way, seconds:
+## out and back, so it stands where it was built.
+const DRIVE_STUDS := 6.0
+const DRIVE_S := 2.0
 ## How long the view's one turn round the house takes at the end, in
 ## seconds (none under Reduce motion: CadCamera.turn_round).
 const TURN_S := 2.0
@@ -176,8 +237,29 @@ const SKIPPED := "studio.guide_skipped"
 const BY_WELCOME := 1
 const BY_LINK := 2
 const BY_HELP := 3
+## The next build's ways in (nextbuild): the house's last card's Next build,
+## and Welcome back's. Done, the car tells guide_done n 2 ([constant
+## BUILD_CAR]), the house n 1.
+const BY_NEXT := 4
+const BY_RETURN := 5
 
 var shell: Shell
+## The guided build running, or last run: [constant BUILD_HOUSE] or
+## [constant BUILD_CAR]. Each keeps its own end in ShellPrefs ([method
+## _pref]): the house "first_build", the car "next_build".
+var build: int = BUILD_HOUSE
+## The build a begin waiting for its plate is for.
+var _build_wanted: int = BUILD_HOUSE
+## The car's Play pressed and its drive played out, this run.
+var played: bool = false
+## Play's drive while it plays: each frame (brick id -> Transform3D, as
+## MotionPlayer plays it), out and back; and how far along it is, frames.
+var _drive: Array = []
+var _drive_at: float = 0.0
+## What Play last found, for a check: {wheels (on the drive's path), frames,
+## turned (the degrees the wheel that turned least turned, out), turning (how
+## many wheels turned), said (MotionPlayer's words)}.
+var drive_said: Dictionary = {}
 
 ## Where it is: -1 not running, a part's index, [constant ROOF_AT],
 ## [constant OWN_AT], [constant SAVE_AT] for Save, and SAVE_AT + 1 at the end.
@@ -368,6 +450,10 @@ var _name_skip: Button
 var name_saver: Callable = Callable()
 ## The Save card's own Save, its primary (uxaudit10 #1).
 var _save: Button
+## The car's Play (its step's primary), and the house's last card's Next
+## build (nextbuild).
+var _play: Button
+var _next: Button
 var _ring: Ring
 var _ghost: MeshInstance3D
 var _glows: Node3D
@@ -994,6 +1080,21 @@ func _ready() -> void:
 	_week.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_week.pressed.connect(_start_week)
 	_callout.foot.add_child(_week)
+	# The next guided build, offered once on the house's last card beside Keep
+	# building (nextbuild, APP_UX16 F4): the house kept as done, the car begun
+	# on a plate of its own in a tab beside it.
+	_next = _button("Next build: a small car", "A guided car of nine parts: a part found by Search, wheels under it, and Play")
+	_next.name = "first_build_next"
+	_next.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_next.pressed.connect(_start_next)
+	_callout.foot.add_child(_next)
+	# The car's Play, its step's one primary: the car driven a little way and
+	# back, its wheels turning ([method _play_it]).
+	_play = _button("Play", "Drives your car a little way and back, its wheels turning on their pins")
+	_play.name = "first_build_play"
+	_play.theme_type_variation = &"PrimaryButton"
+	_play.pressed.connect(_play_it)
+	_callout.answers.add_child(_play)
 	# The Save card's one press (uxaudit10 #1): it asked a stranger to find the
 	# 10 px dot on the house's tab, 500 px from the card, and 1 of 17 who put
 	# a part down in 28 days saved. Save here keeps the house as the person's
@@ -1156,16 +1257,40 @@ func offerable() -> bool:
 	return not shell.read_only and kept != "done" and kept != "skipped"
 
 
+## Whether the next build, the car, may be offered (the house's last card,
+## Welcome back): once the house is done, while the car is neither done nor
+## skipped, never in a window that only looks. One offer, never a menu.
+func next_offerable() -> bool:
+	var car: String = str(ShellPrefs.value("next_build"))
+	return not shell.read_only and str(ShellPrefs.value("first_build")) == "done" \
+		and car != "done" and car != "skipped"
+
+
+## Where [member build] keeps how it ended ("skipped", "done", "" for
+## begun again): the house's and the car's apart, so a car skipped never
+## takes the house's offer away, nor the house's end the car's.
+func _pref() -> String:
+	return "next_build" if build == BUILD_CAR else "first_build"
+
+
 ## Help, Take the tour: the house begun on a plate of its own, in the
 ## controls in use. Under way already, it carries on.
 func start() -> void:
 	begin(BY_HELP)
 
 
+## The next build, the car, from the house's last card ([constant BY_NEXT])
+## or Welcome back ([constant BY_RETURN]): begun on a plate of its own, in a
+## tab beside the house.
+func begin_next(by: int = BY_RETURN) -> void:
+	begin(by, BUILD_CAR)
+
+
 ## The welcome's first door ([param by] [constant BY_WELCOME]), /app?tour
-## ([constant BY_LINK]) or Help ([constant BY_HELP]): told as begun once its
+## ([constant BY_LINK]) or Help ([constant BY_HELP]), the house; or the
+## next build's ([param which] [constant BUILD_CAR]): told as begun once its
 ## plate is made.
-func begin(by: int = BY_WELCOME) -> void:
+func begin(by: int = BY_WELCOME, which: int = BUILD_HOUSE) -> void:
 	_end_back(false, "begun")
 	# Its tab closed while it waited there: ended, and begun afresh.
 	if is_running() and (_doc == null or not _doc.is_open):
@@ -1173,6 +1298,7 @@ func begin(by: int = BY_WELCOME) -> void:
 	if is_running() or _waiting_for_new:
 		return
 	_begun_by = by
+	_build_wanted = which
 	# A plate of its own: the example car of a first visit, untouched, comes
 	# off (Main._make_room); somebody's model stays, and File, New asks first
 	# when it is not saved as it is.
@@ -1187,7 +1313,7 @@ func stop(how: String = "skipped") -> void:
 	_waiting_for_new = false
 	if is_running():
 		_put_away()
-	ShellPrefs.put("first_build", how)
+	ShellPrefs.put(_pref(), how)
 
 
 ## Skip pressed: ended in that press, and the status line says so and the
@@ -1334,9 +1460,24 @@ func _answers(mode: String) -> void:
 		# (its keyboard up only when asked for).
 		if mode == "name" and not _touch():
 			_name_field.grab_focus.call_deferred()
-	for button: Button in [_friend, _share, _village]:
+	for button: Button in [_friend, _share]:
 		if button.visible != (mode == "end"):
 			button.visible = mode == "end"
+	# The village is the house's alone; the car's end has Share it for its
+	# primary (nextbuild: no second village).
+	var house_end: bool = mode == "end" and build == BUILD_HOUSE
+	if _village.visible != house_end:
+		_village.visible = house_end
+	var share_look: StringName = &"SecondaryButton" if build == BUILD_HOUSE else &"PrimaryButton"
+	if _share.theme_type_variation != share_look:
+		_share.theme_type_variation = share_look
+	# The next build, offered once on the house's last card.
+	var next_shown: bool = house_end and next_offerable()
+	if _next.visible != next_shown:
+		_next.visible = next_shown
+	if _play.visible != (mode == "play"):
+		_play.visible = mode == "play"
+		_play.disabled = false
 	# The village's own (village_state): Keep building under its words, See
 	# it in the village once the house is in.
 	if _keep.visible != (mode in ["end", "village"]):
@@ -1382,7 +1523,7 @@ func _answers(mode: String) -> void:
 ## card's corner the moment the end card came (uxaudit12 #10).
 func _hush_tips() -> void:
 	var foot: Array[Control] = [_friend, _share, _village, _see_village, _keep, _week, _save, _back, _end_guide, _go_on,
-		_name_skip, _name_save]
+		_name_skip, _name_save, _next, _play]
 	for one: Node in _roofs.get_children():
 		foot.append(one as Control)
 	foot.append_array(_own_chips)
@@ -1427,7 +1568,7 @@ func _resume() -> void:
 	_end_back(false, "pressed")
 	if is_running() or _doc == null or not _doc.is_open or _shown_doc() != _doc:
 		return
-	ShellPrefs.put("first_build", "")
+	ShellPrefs.put(_pref(), "")
 	_begun_by = 0
 	_room_made()
 	_undo = _skipped_undo
@@ -1449,9 +1590,11 @@ func _save_it() -> void:
 	if await shell.bar.call("save_named", name):
 		_saved = true
 		# The first house this device saved, for Welcome back's offer of the
-		# village while it is not in it (StudioStart, uxaudit14 #2).
-		ShellPrefs.put("first_house", shell.store.known_path())
-		ShellPrefs.put("first_house_village", 0)
+		# village while it is not in it (StudioStart, uxaudit14 #2). Never
+		# the car's: it has no village.
+		if build == BUILD_HOUSE:
+			ShellPrefs.put("first_house", shell.store.known_path())
+			ShellPrefs.put("first_house_village", 0)
 		_step()
 		_follow()
 
@@ -1502,7 +1645,7 @@ func _roof_now() -> int:
 ## step done: the part of the person's own is next. Later slopes the house
 ## asks for (one taken back) come in it.
 func _roof_chosen(code: int) -> void:
-	if _at != ROOF_AT or not _answers_settled():
+	if not _roof_step() or not _answers_settled():
 		_dress_roofs()
 		return
 	var slopes := PackedInt64Array()
@@ -1523,7 +1666,7 @@ func _roof_chosen(code: int) -> void:
 ## as a part taken from Parts or Simple's tray does; a phone opens no sheet
 ## for it. Another chip chosen swaps it.
 func _own_chosen(k: int) -> void:
-	if _at != OWN_AT or not _answers_settled() or k < 0 or k >= _offers.size():
+	if not _own_step() or not _answers_settled() or k < 0 or k >= _offers.size():
 		_follow()
 		return
 	var part: String = str(_offers[k][0])
@@ -1543,7 +1686,7 @@ func _own_chosen(k: int) -> void:
 ## Which offer ([member _offers]) the part in hand is, at the own step; -1 for
 ## none.
 func _offered_in_hand() -> int:
-	if _at != OWN_AT or _offers.is_empty():
+	if not _own_step() or _offers.is_empty():
 		return -1
 	var held: String = _held()
 	for k: int in _offers.size():
@@ -1552,9 +1695,35 @@ func _offered_in_hand() -> int:
 	return -1
 
 
+## The house's roof step, its own part's step, and the car's Play: each only
+## in its own build (the car's ninth part is at the house's roof's index).
+func _roof_step() -> bool:
+	return build == BUILD_HOUSE and _at == ROOF_AT
+
+
+func _own_step() -> bool:
+	return build == BUILD_HOUSE and _at == OWN_AT
+
+
+func _play_step() -> bool:
+	return build == BUILD_CAR and _at == PLAY_AT
+
+
+## The build's parts as its plan reads them ([constant HOUSE] or [constant
+## CAR]), and what each part's step says ([constant TEACH], [constant
+## CAR_TEACH]).
+func _parts() -> Array:
+	return CAR if build == BUILD_CAR else HOUSE
+
+
+func _teach() -> Array[String]:
+	return CAR_TEACH if build == BUILD_CAR else TEACH
+
+
 ## The step's part and its place, as [part, colour, Transform3D, AABB, turns
-## that count]: one of the house's eight, or at the own step the offer the
-## hand holds; [] for none (the roof, the own step before a choice, Save).
+## that count]: one of the build's parts, or at the own step the offer the
+## hand holds; [] for none (the roof, the own step before a choice, Play,
+## Save).
 func _goal() -> Array:
 	if _at >= 0 and _at < _targets.size():
 		return _targets[_at]
@@ -1795,6 +1964,101 @@ func _start_week() -> void:
 	shell.app.call("start_week", template)
 
 
+## Next build, on the house's last card: the house kept as done, and the car
+## begun on a plate of its own, in a tab beside the house (File, New's).
+func _start_next() -> void:
+	if not _answers_settled() or build != BUILD_HOUSE or not next_offerable():
+		return
+	stop("done")
+	begin_next(BY_NEXT)
+
+
+## Play, on the car's card: the car driven a little way out and back
+## ([constant DRIVE_STUDS] each way), its wheels turning as they roll, by
+## the drive Motions plays (MotionPlayer: the wheels found on their pins,
+## each turned for the way its tyre rolls), drawn a frame at a time
+## (BrickWorld.set_drawn) and nothing kept: the car stands where it was built,
+## and no step goes into the history. Played out, Save is next.
+func _play_it() -> void:
+	if not _play_step() or not _answers_settled() or not _drive.is_empty():
+		return
+	var player: MotionPlayer = shell.app.get("_motions") as MotionPlayer if shell.app != null else null
+	if player == null:
+		return
+	var path: Motions.Path = player.drive_path([["STRAIGHT", DRIVE_STUDS, 0.0]], DRIVE_S)
+	var motion := Motions.Motion.new()
+	motion.name = "Drive"
+	motion.path = path
+	var run: MotionPlayer.Played = player.begin(motion)
+	player.advance(run)
+	player.finish(run, false)
+	var frames: Array = run.frames.duplicate()
+	var back: Array = frames.duplicate()
+	back.reverse()
+	_drive = frames + back
+	_drive_at = 0.0
+	_drive_shown = -1
+	var turned: Array = _turned_most(frames)
+	drive_said = {"wheels": path.wheels.size(), "frames": _drive.size(), "turned": turned[0], "turning": turned[1],
+		"said": str(player.results.get("drive", ""))}
+	if _drive.is_empty():
+		# Nothing to drive (no wheel on the ground): nothing to wait for.
+		played = true
+		_step()
+	_follow()
+
+
+## How far, in degrees, the wheels of the car turned over the drive, frame to
+## frame (a whole round and more is more than 360): the least of any that
+## turned, and how many turned, for a check. [least degrees, how many].
+func _turned_most(frames: Array) -> Array:
+	var turned: Dictionary = {}   ## wheel id -> degrees
+	for n: int in range(1, frames.size()):
+		var was: Dictionary = frames[n - 1]
+		var now: Dictionary = frames[n]
+		for key: Variant in now:
+			if not was.has(key):
+				continue
+			var brick: BrickWorld.Brick = shell.world.get_brick(int(key))
+			if brick == null or not Playable.wheel_named(_name_of(brick.part_id)):
+				continue
+			var a: Quaternion = (was[key] as Transform3D).basis.get_rotation_quaternion()
+			var b: Quaternion = (now[key] as Transform3D).basis.get_rotation_quaternion()
+			turned[key] = float(turned.get(key, 0.0)) + rad_to_deg(a.angle_to(b))
+	var least: float = INF
+	for key: Variant in turned:
+		least = minf(least, float(turned[key]))
+	return [least if not turned.is_empty() else 0.0, turned.size()]
+
+
+func _name_of(part: String) -> String:
+	var info: PartLibrary.PartInfo = shell.builder.library.parts.get(part)
+	return info.name if info != null else ""
+
+
+## Play's drive a frame on, at the pace Motions plays (MotionPlayer.PLAY_FPS):
+## each frame drawn as it stands, and at its end the car drawn where it was
+## built, played, and Save next.
+func _drive_on(delta: float) -> void:
+	if _drive.is_empty():
+		return
+	var n: int = int(_drive_at)
+	if n >= _drive.size():
+		_drive = []
+		shell.world.set_drawn({})
+		played = true
+		_step()
+		return
+	if n != _drive_shown:
+		_drive_shown = n
+		shell.world.set_drawn(_drive[n])
+	# A slow frame takes the drive no further than a frame: every one is seen.
+	_drive_at += minf(delta, 1.0 / float(MotionPlayer.PLAY_FPS)) * float(MotionPlayer.PLAY_FPS)
+
+
+var _drive_shown: int = -1
+
+
 ## Build it with a friend, at the end: the card put away as done, a session
 ## started on the house and its link copied (Main.build_with_friend).
 func _build_with_friend() -> void:
@@ -1812,6 +2076,7 @@ func _withdraw() -> void:
 
 
 func _put_away() -> void:
+	_stop_drive()
 	_at = -1
 	_away = false
 	sharing = false
@@ -1828,6 +2093,15 @@ func _put_away() -> void:
 	_let_go()
 	# The status line's hint back, the bar woken to say it.
 	Wake.all("guide")
+
+
+## Play's drive stopped where it is, the car drawn where it stands.
+func _stop_drive() -> void:
+	if _drive.is_empty():
+		return
+	_drive = []
+	if shell.world != null:
+		shell.world.set_drawn({})
 
 
 ## The hand no longer drawn to the glow nor kept off the plate.
@@ -1881,6 +2155,10 @@ func _on_tab(view: DocView, _was: DocView) -> void:
 		Wake.all("guide")
 		_follow()
 		return
+	# Play's drive is the car's tab's: drawn there no more.
+	if not _drive.is_empty() and _doc != null and is_instance_valid(_doc.world):
+		_drive = []
+		_doc.world.set_drawn({})
 	_callout.visible = false
 	_ring.visible = false
 	lit = null
@@ -1915,7 +2193,7 @@ func step_index() -> int:
 ## Where the ghost of [param at] stands and what it is, for a check:
 ## {part, colour, at (Transform3D), box (AABB)}; {} before the plate is read.
 func target(at: int) -> Dictionary:
-	var t: Array = _goal() if at == OWN_AT and at == _at else []
+	var t: Array = _goal() if _own_step() and at == _at else []
 	if t.is_empty() and (at < 0 or at >= _targets.size()):
 		return {}
 	if t.is_empty():
@@ -1970,9 +2248,11 @@ func said() -> Dictionary:
 
 ## Where it is, for a browser check (window.brickworksState.guide; the canvas
 ## has no card a page can read): {step (1 to 8 a part, 9 the roof, 10 the
-## part of their own, 11 Save, 12 the end, 0 not running), of (9, the parts),
-## lesson, words (the card's), away (on another tab),
-## kept (ShellPrefs' "first_build": "", "skipped" or "done"), glow and card
+## part of their own, 11 Save, 12 the end, 0 not running; the car's 1 to 9 a
+## part, 10 Play, 11 Save, 12 the end), build (1 the house, 2 the car), of
+## (9, the parts), lesson, words (the card's), away (on another tab),
+## kept (ShellPrefs' "first_build", the car's "next_build": "", "skipped" or
+## "done"), next (the car may be offered: next_offerable), glow and card
 ## (each {x, y, w, h} on the page, {} while not drawn)}. A check puts a part
 ## on the glow's middle, as a person aims at it, never round the card,
 ## whose Skip ended it in one press (uxaudit8 #1, its walk's own click).
@@ -1987,7 +2267,9 @@ func page_state(to_window: Transform2D, per_css: float) -> Dictionary:
 	var backing: bool = _back_seen >= 0 and _callout.visible
 	var asked: bool = drawn and asking()
 	return {"step": _at + 1 if is_running() else 0, "of": PARTS, "lesson": lesson if is_running() else "",
-		"words": _words.text if drawn or backing else "", "away": _away, "kept": str(ShellPrefs.value("first_build")),
+		"build": build, "next": next_offerable(), "played": played and build == BUILD_CAR,
+		"driving": not _drive.is_empty(),
+		"words": _words.text if drawn or backing else "", "away": _away, "kept": str(ShellPrefs.value(_pref())),
 		"glow": on_page.call(_glow_box) if drawn and _ghost.visible else {},
 		# The house made theirs (yourhouse): its roof's colour (-1 not chosen),
 		# the part of their own standing ("" none), each offer's glow on the
@@ -2083,6 +2365,20 @@ func cards() -> Array:
 	# Skip's question, and the line after it.
 	out.append([_title_for(0), atr(ASKED)])
 	out.append(["", atr(ENDED)])
+	# The car's (nextbuild), its lines said as the car says them.
+	var was: int = build
+	build = BUILD_CAR
+	for touch: bool in [true, false]:
+		for one: String in CAR_TEACH + ["save"]:
+			out.append([_title_for(0), _say(one, touch, "3034", RED)])
+		for part: String in SEARCHED:
+			out.append([_title_for(7), _say("search", touch, part, 0)])
+		out.append([atr(PLAY_TITLE), _say("play", touch, "", 0)])
+	out.append([_end_title(), _end_words()])
+	for word: String in SEARCHED.values():
+		out.append([_title_for(7), atr(word)])
+	build = was
+	out.append([_end_title(), atr("Next build: a small car")])
 	return out
 
 
@@ -2094,6 +2390,7 @@ func controls_by_name() -> Dictionary:
 			["first_build_share", _share], ["first_build_village", _village], ["first_build_see_village", _see_village],
 			["first_build_back", _back], ["first_build_end", _end_guide],
 			["first_build_go_on", _go_on], ["first_build_save", _save], ["first_build_week", _week],
+			["first_build_next", _next], ["first_build_play", _play],
 			["first_build_name", _name_field], ["first_build_name_save", _name_save],
 			["first_build_name_skip", _name_skip]]:
 		var control: Control = pair[1]
@@ -2122,12 +2419,19 @@ func _room_here() -> bool:
 
 
 func _room_made() -> void:
+	# The build begun afresh is the one asked for; Bring it back keeps its own.
+	if _begun_by > 0:
+		build = _build_wanted
 	# Named in the person's language, and so on their link (uxaudit11 #7: a
 	# German guide built "My first house").
-	shell.app.call("_make_room", atr(MODEL_NAME))
+	shell.app.call("_make_room", atr(CAR_NAME if build == BUILD_CAR else MODEL_NAME))
 	_at = 0
-	_undo = 0
+	# Undo is the house's lesson; the car has none.
+	_undo = 3 if build == BUILD_CAR else 0
 	_saved = false
+	played = false
+	_stop_drive()
+	drive_said = {}
 	# A new house: nothing of an earlier one's village (its answer, if still
 	# on its way, is told in the bell: _put_in_village's run).
 	village_state = ""
@@ -2186,6 +2490,8 @@ func _room_made() -> void:
 ## Each step's place, worked out once the plate is there: the house in the
 ## middle of it, on its studs.
 func _plan() -> bool:
+	if build == BUILD_CAR:
+		return _plan_car()
 	var plate: AABB = _plate()
 	if plate.size == Vector3.ZERO:
 		return false
@@ -2236,6 +2542,35 @@ func _plan() -> bool:
 		var colour: int = roof if id == SLOPE and roof >= 0 else int(step[1])
 		_targets.append([id, colour, at, at * part.bounds, counting])
 	_plan_own(Vector3(across, top, back), deep_on_x)
+	return true
+
+
+## The car's steps' places ([constant CAR]), the car in the middle of the
+## plate on its stud grid, its length across the view's depth. Placed by the
+## parts' boxes in the catalogue, as the own parts are, so a part still
+## coming over the wire has its glow at once; false until the plate is there.
+func _plan_car() -> bool:
+	var plate: AABB = _plate()
+	if plate.size == Vector3.ZERO:
+		return false
+	var library: PartLibrary = shell.builder.library
+	var top: float = plate.end.y - STUD_TALL
+	# The car's middle on a stud line: a 2 x 8 plate's ends on the grid.
+	var middle := Vector3(plate.position.x + roundf(plate.size.x * 0.5 / STUD) * STUD, top,
+		plate.position.z + roundf(plate.size.z * 0.5 / STUD) * STUD)
+	_targets.clear()
+	_offers.clear()
+	for step: Array in CAR:
+		var id: String = str(step[0])
+		var info: PartLibrary.PartInfo = library.parts.get(id)
+		if info == null:
+			return false
+		library.request_mesh(id)
+		var counting: Array = step[2]
+		var basis: Basis = BrickLattice.basis_for("up", int(counting[0]))
+		var turned: AABB = Transform3D(basis, Vector3.ZERO) * info.bounds
+		var at := Transform3D(basis, middle + (step[3] as Vector3) - turned.position)
+		_targets.append([id, int(step[1]), at, at * info.bounds, counting.duplicate()])
 	return true
 
 
@@ -2445,7 +2780,7 @@ func _read() -> void:
 		_frame_house()
 	var model: Dictionary = _model()
 	var used: Dictionary = {}
-	_standing.resize(HOUSE.size())
+	_standing.resize(_targets.size())
 	for n: int in _targets.size():
 		_standing[n] = false
 		var t: Array = _targets[n]
@@ -2509,6 +2844,7 @@ func _process(_delta: float) -> void:
 		set_process(false)
 		return
 	_hand_came()
+	_drive_on(_delta)
 	if sharing:
 		_follow_share()
 	if _at < SAVE_AT:
@@ -2543,6 +2879,14 @@ func _step() -> void:
 		if _saved and not shell.store.has_unsaved_work():
 			_end()
 		return
+	# The car's Play, as Save is, reads no part: its nine are in. Played out,
+	# Save is next.
+	if _play_step():
+		if played:
+			_at = SAVE_AT
+			_refused_ms = -1
+			_all_standing()
+		return
 	_read()
 	if _standing.is_empty():
 		return
@@ -2553,13 +2897,16 @@ func _step() -> void:
 			and not (_own_standing >= 0 and _offers[_own_standing][3] == _resting):
 		_resting = AABB()
 	var first: int = _standing.find(false)
-	if first < 0:
+	if first < 0 and build == BUILD_CAR:
+		# The car's nine in: Play.
+		first = PLAY_AT
+	elif first < 0:
 		# The eight in: the roof's colour chosen, then the part of their own,
 		# then Save.
 		first = ROOF_AT if roof < 0 else (OWN_AT if _own_standing < 0 else SAVE_AT)
 	# The parts in: a part's step its index, the eight at the roof and the own
-	# step, nine at Save.
-	_tell_steps(mini(first, HOUSE.size()) + (1 if first == SAVE_AT else 0))
+	# step, nine at Save; the car's nine at Play.
+	_tell_steps(mini(first, _targets.size()) + (1 if first == SAVE_AT and build == BUILD_HOUSE else 0))
 	match _undo:
 		0:
 			if first > UNDO_AFTER:
@@ -2577,10 +2924,10 @@ func _step() -> void:
 		# A refusal is the step's it was made at: the next step says its own.
 		_refused_ms = -1
 		# The roof's step asks for a swatch, the own step for a chip: the
-		# last slope out of the hand.
-		if _at == ROOF_AT:
+		# last slope out of the hand. The car's Play: every part where it goes.
+		if _roof_step():
 			_empty_hand()
-		elif _at == SAVE_AT:
+		elif _at == SAVE_AT or _play_step():
 			_all_standing()
 
 
@@ -2605,8 +2952,9 @@ func _empty_hand() -> void:
 func _end() -> void:
 	_at = SAVE_AT + 1
 	ended_ms = Time.get_ticks_msec()
-	ShellPrefs.put("first_build", "done")
-	_tell(DONE, 1, _since())
+	ShellPrefs.put(_pref(), "done")
+	# n: the build done, 1 the house, 2 the car (nextbuild).
+	_tell(DONE, build, _since())
 	# The moment marked: the view turns once round the house (none under
 	# Reduce motion, the OS's or Settings'), the card standing beside it.
 	if shell.camera != null and not _less_motion() and not _targets.is_empty():
@@ -2768,9 +3116,9 @@ func _pressed_on_model(event: InputEvent) -> bool:
 ## it, and the card shakes once and says the way back ([constant REFUSED_MS]).
 ## Once every part stands, and at the end, any place is the person's own.
 func _may_put(part: String, colour: int, at: Transform3D) -> bool:
-	if _at < 0 or _at >= SAVE_AT or _targets.is_empty():
+	if _at < 0 or _at >= SAVE_AT or _targets.is_empty() or _play_step():
 		return true
-	if _undo != 1 and _at < HOUSE.size():
+	if _undo != 1 and _at < _targets.size():
 		for n: int in _targets.size():
 			if n < _standing.size() and _standing[n]:
 				continue
@@ -2779,7 +3127,7 @@ func _may_put(part: String, colour: int, at: Transform3D) -> bool:
 				_resting = _targets[n][3]
 				return true
 	# The part of their own on its glow, in any colour: theirs.
-	if _at == OWN_AT:
+	if _own_step():
 		for offer: Array in _offers:
 			if _stands_as(offer, part, int(offer[1]), at):
 				_resting = offer[3]
@@ -2804,6 +3152,17 @@ static func _stands_as(t: Array, part: String, colour: int, at: Transform3D) -> 
 	return (t[4] as Array).has(_quarters(at.basis))
 
 
+## Whether the hand of [param hand] stands on the step's glow, its part, colour
+## and turn: Simple offers a part only where it stands on what is under it
+## (SimpleLayer._offered), and the car's plate is held in the air for its
+## wheels, its holders under it (nextbuild). The glow is where it goes.
+func holds_hand(hand: Builder) -> bool:
+	if not guiding() or hand == null or not hand.has_preview():
+		return false
+	var t: Array = _goal()
+	return not t.is_empty() and _undo != 1 and _stands_as(t, hand.held_part, hand.held_color, hand.ghost_transform())
+
+
 ## Whether a press at [param at] on the screen is on the step's ghost with its
 ## part in hand: Simple puts it down at once there (SimpleLayer._release),
 ## where elsewhere a finger's first tap shows its ghost.
@@ -2826,17 +3185,20 @@ func _lesson() -> String:
 		return "save"
 	if _undo == 1:
 		return "undo"
+	if _play_step():
+		return "play"
 	if _astray:
 		return "astray"
-	if _at == ROOF_AT:
+	if _roof_step():
 		return "roof_colour"
 	# The own step: a chip to choose, then its part (in any colour) on its glow.
-	var own: bool = _at == OWN_AT
-	var t: Array = _goal() if own else (_targets[_at] if _at < _targets.size() else HOUSE[_at])
+	var own: bool = _own_step()
+	var t: Array = _goal() if own else (_targets[_at] if _at < _targets.size() else _parts()[mini(_at, _parts().size() - 1)])
 	if own and t.is_empty():
 		return "own"
 	if _held() != str(t[0]):
-		return "pick"
+		# The car's seat and windscreen are in no tray: found by name first.
+		return "search" if SEARCHED.has(str(t[0])) and not _searched(str(t[0])) else "pick"
 	if not own and _held_colour() != int(t[1]):
 		return "colour"
 	if (own or _at < _targets.size()) and _turned_wrong():
@@ -2846,9 +3208,53 @@ func _lesson() -> String:
 		return "refused"
 	if own:
 		return "own_put"
-	if _undo == 2 and _at == UNDO_AFTER:
+	if _undo == 2 and _at == UNDO_AFTER and build == BUILD_HOUSE:
 		return "back"
-	return TEACH[_at]
+	return _teach()[mini(_at, _teach().size() - 1)]
+
+
+## The search a person types a part's name in, where they would: Simple's
+## More sheet's while it is open, else the parts browser's (a desk's left
+## panel, a phone's Parts sheet); null where none is in sight.
+func _search_box() -> LineEdit:
+	var named: Dictionary = shell.app.call("_page_controls")
+	var box: Variant = named.get("simple_more_search") if _simple() != null else named.get("parts_search")
+	if box is LineEdit and is_instance_valid(box) and (box as LineEdit).is_visible_in_tree():
+		return box
+	return null
+
+
+## Whether [param part] is found by a search typed in [method _search_box]:
+## words typed there and its tile listed (the browser's, or Simple's More's).
+func _searched(part: String) -> bool:
+	# Asked a few times a second, as the ring is (every control by name is a
+	# walk of the window), the answer kept between.
+	if _searched_for == part and _tick - _searched_tick < 6 and _searched_tick >= 0:
+		return _searched_was
+	_searched_for = part
+	_searched_tick = _tick
+	var box: LineEdit = _search_box()
+	_searched_was = box != null and not box.text.strip_edges().is_empty() and _found_tile(part) != null
+	return _searched_was
+
+
+var _searched_for: String = ""
+var _searched_tick: int = -1
+var _searched_was: bool = false
+
+
+## The tile of [param part] a search listed: Simple's More sheet's cell, else
+## the parts browser's own (PartsDock.show_part, scrolled into sight).
+func _found_tile(part: String) -> Control:
+	if _simple() != null:
+		var cell: Variant = (shell.app.call("_page_controls") as Dictionary).get("simple_more_part_" + part)
+		return cell if cell is Control and is_instance_valid(cell) and (cell as Control).is_visible_in_tree() else null
+	var finder: Node = shell.app.call("parts_finder")
+	if finder != null and finder.has_method("show_part"):
+		var shown: Variant = finder.call("show_part", part)
+		if shown is Control and (shown as Control).is_visible_in_tree():
+			return shown
+	return null
 
 
 func _follow() -> void:
@@ -2870,11 +3276,13 @@ func _follow() -> void:
 	var ending: bool = lesson == "end"
 	var touch: bool = _touch()
 	var goal: Array = _goal()
-	var part: String = str(goal[0]) if not goal.is_empty() else str(HOUSE[mini(_at, HOUSE.size() - 1)][0])
-	var colour: int = int(HOUSE[mini(_at, HOUSE.size() - 1)][1])
+	var plan: Array = _parts()[mini(_at, _parts().size() - 1)]
+	var part: String = str(goal[0]) if not goal.is_empty() else str(plan[0])
+	var colour: int = int(plan[1])
 	var tag: String = (atr("Your house is in the village") if village_state == "in" else _end_title()) if ending \
 		else atr("Save") if lesson == "save" else atr(ROOF_TITLE) if lesson == "roof_colour" \
-		else atr(OWN_TITLE) if _at == OWN_AT and lesson in ["own", "own_put"] else _title_for(_step_said() - 1)
+		else atr(PLAY_TITLE) if lesson == "play" \
+		else atr(OWN_TITLE) if _own_step() and lesson in ["own", "own_put"] else _title_for(_step_said() - 1)
 	# Skip's question, the guide going on under it: gone once the step moves
 	# on, Keep going is pressed or its while is out.
 	var asked: bool = not ending and asking()
@@ -2901,10 +3309,15 @@ func _follow() -> void:
 	if _words.text != words:
 		_words.text = words
 	# Nine marks under the step's words, as many filled as parts stand.
-	_callout.marks.show_count(standing(), PARTS, not ending and lesson != "save")
+	_callout.marks.show_count(standing(), PARTS, not ending and lesson not in ["save", "play"])
 	_answers(("name" if name_asked and village_state == "in" else "village") if villaging
 		else "end" if ending else "ask" if asked else "save" if lesson == "save"
-		else "roof" if lesson == "roof_colour" else "own" if _at == OWN_AT else "")
+		else "play" if lesson == "play"
+		else "roof" if lesson == "roof_colour" else "own" if _own_step() else "")
+	# Play takes no second press while it drives.
+	var driving: bool = not _drive.is_empty()
+	if _play.disabled != driving:
+		_play.disabled = driving
 	if _skip.visible == (ending or asked):
 		_skip.visible = not (ending or asked)
 	# The ghost of the step, in its colour, where it goes; at the own step
@@ -2957,9 +3370,9 @@ func _place_card(glowing: bool) -> void:
 		# The roof's step points at the roof; the own step, before a choice,
 		# at the offers' glows.
 		for n: int in _targets.size():
-			if n < _standing.size() and _standing[n] and (_at != ROOF_AT or str(_targets[n][0]) == SLOPE):
+			if n < _standing.size() and _standing[n] and (not _roof_step() or str(_targets[n][0]) == SLOPE):
 				parts.append(_targets[n][3])
-		if _at == OWN_AT and is_running():
+		if _own_step() and is_running():
 			parts = _offers.map(func(t: Array) -> AABB: return t[3])
 		if parts.is_empty():
 			parts = _targets.map(func(t: Array) -> AABB: return t[3])
@@ -3114,9 +3527,43 @@ func _say(said: String, touch: bool, part: String, _colour: int) -> String:
 			# Its Save is on the card, the card's primary (uxaudit10 #1): the
 			# words say what it does, and a desk's key beside it.
 			var save_key: String = Keymap.written("save")
+			if build == BUILD_CAR:
+				if touch or phone_full or save_key.is_empty():
+					return atr("It drives. Save keeps your car as yours.")
+				return atr("It drives. Save keeps your car as yours (or press %s).") % save_key
 			if touch or phone_full or save_key.is_empty():
 				return atr("Every part is in. Save keeps your house as yours.")
 			return atr("Every part is in. Save keeps your house as yours (or press %s).") % save_key
+		# The car's (nextbuild): a part found by name, a plate held in the
+		# air for its wheels, a part put under another, Play.
+		"search":
+			var word: String = atr(str(SEARCHED.get(part, "seat")))
+			if _simple() != null:
+				return atr("Find it by its name: tap More at a row's end, then type %s.") % word
+			if phone_full:
+				return atr("Find it by its name: tap %s, then type %s in its search.") % [parts, word]
+			return atr("Find it by its name: type %s in the search over %s.") % [word, parts]
+		"air":
+			return atr("Tap the glow: the plate waits there for its wheels.") if touch \
+				else atr("Click the glow: the plate waits there for its wheels.")
+		"under":
+			return atr("This one goes under the plate: tap the glow under it.") if touch \
+				else atr("This one goes under the plate: click the glow under it.")
+		"under_other":
+			return atr("And one under its other end: tap the glow.") if touch \
+				else atr("And one under its other end: click the glow.")
+		"wheel":
+			return atr("A wheel on each pin: tap the glowing wheel.") if touch \
+				else atr("A wheel on each pin: click the glowing wheel.")
+		"seat":
+			return atr("The seat goes behind: tap its glow.") if touch \
+				else atr("The seat goes behind: click its glow.")
+		"windscreen":
+			return atr("And the windscreen before it: tap its glow.") if touch \
+				else atr("And the windscreen before it: click its glow.")
+		"play":
+			return atr("Tap Play: your car drives a little way and back, its wheels turning.") if touch \
+				else atr("Press Play: your car drives a little way and back, its wheels turning.")
 	return ""
 
 
@@ -3186,7 +3633,7 @@ func _hand_on_glow() -> void:
 		_turn_began = -1
 		# Turned to match by the last press: kept on its glow, matched, till
 		# the pointer comes back onto the model to put it there.
-		if _holding_at != _at or (lesson not in TEACH and lesson != "own_put") or goal.is_empty():
+		if _holding_at != _at or (lesson not in _teach() and lesson != "own_put") or goal.is_empty():
 			_holding_at = -1
 			return
 	if shell.camera == null:
@@ -3253,11 +3700,17 @@ func hand_said() -> Dictionary:
 
 
 func _end_title() -> String:
-	return atr("Your first house is built")
+	return atr("Your first car is built") if build == BUILD_CAR else atr("Your first house is built")
 
 
 func _end_words() -> String:
+	if build == BUILD_CAR:
+		return atr("Saved as yours. Share it with a link, or keep building.")
 	return atr("Saved as yours. Put it in the village beside everyone's first house, share it with a link, or keep building.")
+
+
+## The car's Play step's head.
+const PLAY_TITLE := "Drive it"
 
 
 ## A command's word as its button says it, in the person's language: the
@@ -3286,7 +3739,27 @@ func _target(said: String, part: String, colour: int) -> Control:
 	# the frame's, the parts browser's, a phone's, Simple's.
 	var named: Dictionary = shell.app.call("_page_controls")
 	match said:
+		"search":
+			# Its search, where the person types the part's name: Simple's More
+			# (the row's last tile, then its sheet's field), a phone's Parts
+			# then its sheet's, a desk's browser's.
+			var box: LineEdit = _search_box()
+			if box != null:
+				return box
+			if simple != null:
+				# The row's More (its last tile), asked of the layer, not named
+				# here: the first screen does not compile all of Simple.
+				var more: Variant = simple.get("_more_parts")
+				return more if more is Control and is_instance_valid(more) else null
+			if phone != null and not named.has("phone_sheet_parts"):
+				return named.get("phone_parts")
+			return named.get("parts_search")
 		"pick":
+			# A part a search found: its tile in what the search listed.
+			if SEARCHED.has(part) and build == BUILD_CAR:
+				var found: Control = _found_tile(part)
+				if found != null:
+					return found
 			if simple != null:
 				return simple.call("tile_of", part)
 			# A phone's Parts: its button, then the part's tile in its sheet.
@@ -3361,7 +3834,9 @@ func _ready_hand() -> void:
 	# part, and at the part of their own: Full's colours on a phone are a
 	# sheet of their own, so the first part opened two (Parts, then Colour;
 	# yourhouse), and the roof's swatches teach choosing a colour there.
-	var given: bool = (_colour_taught >= 0 and _at > _colour_taught) or _at == OWN_AT \
+	# The car's from its first part: the house taught both (nextbuild).
+	var car: bool = build == BUILD_CAR
+	var given: bool = car or (_colour_taught >= 0 and _at > _colour_taught) or _own_step() \
 		or (_phone() != null and _simple() == null)
 	if given and _colour_handed != _at and _held_colour() != int(t[1]):
 		_colour_handed = _at
@@ -3370,7 +3845,7 @@ func _ready_hand() -> void:
 			simple.call("hand_colour", int(t[1]))
 		else:
 			shell.app.call("_on_color_chosen", int(t[1]))
-	if _turn_taught >= 0 and _at > _turn_taught and _turn_handed != _at and _turned_wrong():
+	if (car or (_turn_taught >= 0 and _at > _turn_taught)) and _turn_handed != _at and _turned_wrong():
 		_turn_handed = _at
 		var left: int = turns_left()
 		if left > 0:

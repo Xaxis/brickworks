@@ -67,6 +67,12 @@ var begin_new: Callable = Callable()
 ## village_wanted(path); FirstBuild.put_in_village_later), for the offer at
 ## What came back's head while it is not in ([method _house_offer]).
 var village_wanted: Callable = Callable()
+## The next guided build (nextbuild, docs/APP_UX16.md F4): whether it is
+## offered now (Main's: FirstBuild.next_offerable, the house done and the car
+## neither done nor skipped), and beginning it (FirstBuild.begin_next), for
+## the row at What came back's head ([method _offer_next]).
+var next_offered: Callable = Callable()
+var next_wanted: Callable = Callable()
 
 ## Put away: by a choice made, or by the person ("closed", "chosen").
 signal closed(how: String)
@@ -1011,6 +1017,8 @@ func _fill_came() -> void:
 	var house: Dictionary = answer.get("village") if answer.get("village") is Dictionary else {}
 	BwSkeleton.hold(_came_list, from_skeleton and not came.is_empty())
 	_clear(_came_list)
+	# The next guided build, once the house is done (nextbuild).
+	_offer_next(from_skeleton)
 	# Their house in the village leads (uxaudit13 #4: the return said nothing
 	# of it, and with the end card gone they were never told at all).
 	if int(house.get("plot", 0)) > 0:
@@ -1164,6 +1172,38 @@ func _offer_house(from_skeleton: bool) -> void:
 		BwSkeleton.reveal(row)
 
 
+## "Next build: a small car", at What came back's head once the house is
+## done (nextbuild, docs/APP_UX16.md F4: after the house nothing was next):
+## the one next guided build, never a menu of lessons; pressed, Welcome back
+## put away and the car begun on a plate of its own.
+func _offer_next(from_skeleton: bool) -> void:
+	if not next_offered.is_valid() or not next_wanted.is_valid() or not bool(next_offered.call()):
+		return
+	var side: float = roundf(FACE * text_k)
+	var mark := TextureRect.new()
+	mark.texture = StudioLook.icon("build", roundf(side * 0.7), self)
+	mark.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	mark.custom_minimum_size = Vector2.ONE * side
+	mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var made: Array = _row_of("StartNext", mark)
+	var row: Button = made[0]
+	var words: VBoxContainer = made[1]
+	var head := _label(tr("Next build: a small car"), 13)
+	head.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	words.add_child(head)
+	var meta := _label(tr("Nine parts, guided · Start"), 11, &"StatusText")
+	meta.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	words.add_child(meta)
+	row.tooltip_text = "A guided car of nine parts: a part found by Search, wheels under it, and Play"
+	row.pressed.connect(func() -> void:
+		_chose({"what": "next"})
+		next_wanted.call())
+	_came_list.add_child(row)
+	_name("start_next", row)
+	if from_skeleton:
+		BwSkeleton.reveal(row)
+
+
 ## A came-back row's skeleton: the row's own frame and height, the face's
 ## disc and its first two lines (the row with nothing in it).
 func _came_skeleton() -> Button:
@@ -1294,6 +1334,8 @@ func _fill_links(from_skeleton: bool) -> void:
 				"views": int(count.get("views", 0)), "remixes": int(count.get("remixes", 0))})
 	BwSkeleton.hold(_came_list, from_skeleton and not links.is_empty())
 	_clear(_came_list)
+	# The next guided build, once the house is done (nextbuild).
+	_offer_next(from_skeleton)
 	# Signed out, a first house saved here and not in the village: the
 	# village offered at the head (uxaudit14 #2).
 	_offer_house(from_skeleton)
@@ -1787,6 +1829,8 @@ func page_state() -> Dictionary:
 		"village": int((house as Dictionary).get("plot", 0)) if house is Dictionary else 0,
 		# Or the offer of it for the first house saved here and not in it.
 		"village_offer": _came_list != null and _came_list.find_child("StartVillageOffer", false, false) != null,
+		# The next guided build offered at its head (nextbuild).
+		"next_offer": _came_list != null and _came_list.find_child("StartNext", false, false) != null,
 		"continue": models.size(), "came": mini(came.size(), CAME_MOST), "pins": pins,
 		"prompt": SharedModels.worded(prompt as Dictionary, "title") if prompt is Dictionary else "",
 		"found": found.size(), "found_for": found_for,

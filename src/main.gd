@@ -20165,6 +20165,13 @@ func _studio_start_now() -> Control:
 		await (_studio_start.get("open_saved") as Callable).call(path)
 		if _shell.first_build != null and _store.is_own_file(path):
 			_shell.first_build.put_in_village_later())
+	# The next guided build, once the house is done (nextbuild): the car begun
+	# on a plate of its own, as the house's last card begins it.
+	_studio_start.set("next_wanted", func() -> void:
+		if _shell.first_build != null:
+			_shell.first_build.begin_next(FirstBuild.BY_RETURN))
+	_studio_start.set("next_offered", func() -> bool:
+		return _shell.first_build != null and _shell.first_build.next_offerable())
 	# Open beside New, and the account's own links opened as theirs.
 	_studio_start.set("open_file", func() -> void: _bar._on_open())
 	_studio_start.set("open_own", _start_copy.bind(true))
