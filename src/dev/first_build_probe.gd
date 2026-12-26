@@ -58,9 +58,8 @@
 ##       the glow taking it (--own=door|window|chimney|flowers); nine parts
 ##       in all, their list printed ("parts: ..."), so two runs choosing
 ##       differently give two different houses. At Save the view turns once
-##       round the house in about two seconds (a picture of its middle), and
-##       comes back where it began, the end card standing still beside it
-##       all the while (motionfix); the end card's head is a title. --calm:
+##       round the house in about two seconds (a picture of its middle), back
+##       where it began, the end card still by it; the card's head a title. --calm:
 ##       Settings' Reduce motion on, and no turn. --stay: the end card still
 ##       up at 120 s.
 ##
