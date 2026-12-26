@@ -99,8 +99,8 @@ var _gives_line: Label
 ## well; hidden for an act that shows nothing.
 var _picture_frame: Panel
 var _picture: TextureRect
-## The most of the window's height the picture takes on a phone, where the
-## form, the keyboard and Not now share the rest.
+## The most of the window's height the picture takes, where the form, a
+## phone's keyboard and Not now share the rest (a short window, a phone).
 const PICTURE_MOST_TALL := 0.24
 var _age: VBoxContainer
 var _months: Array[Button] = []
@@ -649,17 +649,15 @@ func _fit() -> void:
 
 
 ## The picture as wide as the card's column and as tall as it is drawn for
-## that width, or on a phone no more than PICTURE_MOST_TALL of the window
-## (its middle kept, the sides cut).
+## that width, and no more than PICTURE_MOST_TALL of the window (its middle
+## kept, the sides cut).
 func _fit_picture() -> void:
 	if _picture_frame == null or _picture.texture == null:
 		return
 	var face: StyleBox = _card.get_theme_stylebox("panel")
 	var wide: float = maxf(_card.custom_minimum_size.x - (face.get_minimum_size().x if face != null else 0.0), 1.0)
 	var size: Vector2 = _picture.texture.get_size()
-	var tall: float = wide * size.y / maxf(size.x, 1.0)
-	if Phone.on():
-		tall = minf(tall, get_viewport_rect().size.y * PICTURE_MOST_TALL)
+	var tall: float = minf(wide * size.y / maxf(size.x, 1.0), get_viewport_rect().size.y * PICTURE_MOST_TALL)
 	_picture_frame.custom_minimum_size = Vector2(0, roundf(tall))
 
 
