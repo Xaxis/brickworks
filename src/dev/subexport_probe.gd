@@ -1158,7 +1158,9 @@ func _tree_shown_case() -> void:
 	await _show_tree()
 	(dock as SideDock).set_open(false, false)
 	await _frames(10)
-	await _open(TWINS_MODEL.replace("Other", "Shown here"), "shown")
+	# Its sub-model named apart in its FILE name too: someone else's file lists
+	# its sub-models by those (FileModels), the title by none.
+	await _open(TWINS_MODEL.replace("Other", "Shown here").replace("other.ldr", "shown here.ldr"), "shown")
 	await create_timer(0.7).timeout
 	# Opened just after one of its half-second looks, as the next is furthest
 	# off: opened at any moment, the look it waited for came 0 to 500 ms on.
@@ -1171,12 +1173,13 @@ func _tree_shown_case() -> void:
 	var began: int = Time.get_ticks_msec()
 	(dock as SideDock).set_open(true, false)
 	var frames: int = 0
-	while not _tree_has(tree, "Shown here") and Time.get_ticks_msec() - began < 3000:
+	while not (_tree_has(tree, "Shown here") or _tree_has(tree, "shown here.ldr")) \
+			and Time.get_ticks_msec() - began < 3000:
 		await process_frame
 		frames += 1
 	var ms: int = Time.get_ticks_msec() - began
 	_check("se4check 8: a model opened with the panel folded, the panel opened: the tree had its rows %d frames (%d ms) on" % [
-		frames, ms], _tree_has(tree, "Shown here") and frames <= 1)
+		frames, ms], (_tree_has(tree, "Shown here") or _tree_has(tree, "shown here.ldr")) and frames <= 1)
 
 
 static func _tree_has(tree: Tree, words: String) -> bool:
