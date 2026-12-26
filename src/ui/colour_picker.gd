@@ -112,7 +112,7 @@ func build() -> void:
 	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_body.add_theme_constant_override("separation", 6 if by_finger else 4)
 	if own_scroll:
-		_scroll = ScrollContainer.new()
+		_scroll = BwScroll.new()
 		_scroll.name = "colour_scroll"
 		_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 		_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -439,12 +439,12 @@ func _notification(what: int) -> void:
 
 ## As many swatches across as the base width lets, each as wide as the row
 ## shares out (288 wide: three of 64 left 60 unused, and "Light Bluish Grey"
-## was cut). From the picker's own width, less its scroll bar's whether shown
-## or not, never from what the swatches hold, so it cannot change it again.
+## was cut). From the picker's own width, less its scroll bar's and its gutter's
+## whether shown or not, never from what the swatches hold, so it cannot change it again.
 func _fit_tiles() -> void:
 	var base: float = (TILE_FINGER if by_finger else TILE_DESK).x
 	var gap: float = 6.0 if by_finger else 4.0
-	var bar: float = _scroll.get_v_scroll_bar().get_combined_minimum_size().x if _scroll != null else 0.0
+	var bar: float = BwScroll.taken(_scroll) if _scroll != null else 0.0
 	var room: float = size.x - bar
 	if room < base:
 		return

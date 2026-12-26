@@ -1,0 +1,38 @@
+0 FILE tow truck.ldr
+0 Tow Truck
+0 Name: tow truck.ldr
+0 Author: Test Builder [tester]
+0 !LDRAW_ORG Unofficial_Model
+
+1 16 0 0 0 1 0 0 0 1 0 0 0 1 z chassis.ldr
+0 STEP
+1 16 0 -32 0 1 0 0 0 1 0 0 0 1 m cab.ldr
+0 STEP
+0 // an empty step follows
+0 STEP
+1 47 0 -56 -30 1 0 0 0 1 0 0 0 1 3024.dat
+0
+0 NOFILE
+0 FILE z chassis.ldr
+0 Z Chassis
+0 Name: z chassis.ldr
+0 Author: Test Builder [tester]
+0 !LDRAW_ORG Unofficial_Model
+
+1 72 0 0 40 1 0 0 0 1 0 0 0 1 3034.dat
+1 72 0 0 0 1 0 0 0 1 0 0 0 1 3034.dat
+0 STEP
+1 0 0 -8 0 1 0 0 0 1 0 0 0 1 3795.dat
+0
+0 NOFILE
+0 FILE m cab.ldr
+0 m cab
+0 Name: m cab.ldr
+0 Author: Test Builder [tester]
+0 !LDRAW_ORG Unofficial_Model
+
+1 16 0 -24 0 1 0 0 0 1 0 0 0 1 z chassis.ldr
+1 4 0 0 0 1 0 0 0 1 0 0 0 1 3001.dat
+1 47 0 -48 0 1 0 0 0 1 0 0 0 1 3069b.dat
+0
+0 NOFILE

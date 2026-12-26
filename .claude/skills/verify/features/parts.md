@@ -234,7 +234,10 @@ geometry in front of them.
   whether the *first* few answers are usable rather than on recall. The bin and
   the assistant ask in the library's words (`PartLibrary.in_ldraw_words`): a
   size as people type it, "2x4", "2X4", "2×4", is spelled LDraw's way, "2 x 4",
-  and a builder's word ("cheese slope", "jumper") is put in LDraw's. The bin
+  and a builder's word ("cheese slope", "jumper") is put in LDraw's; a part's file as
+  LDraw spells it, "3001.dat", "parts\3001.dat", "parts/3001.dat", "s\…", "s/…", in any
+  case, is its bare number (`PartLibrary.bare_number`, lduinspector: "3001.dat" found
+  nothing; `lduinspector_probe`). The bin
   asked in neither: "brick 2x4" found nothing there (brickworks.diy at dd5c10c,
   2026-10-12). `vocab_probe` holds both spellings to the same answer;
   `print_search_probe` asks the bin "brick 2x4", "2x4 brick", "plate 2x8" and

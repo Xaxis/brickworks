@@ -36,9 +36,23 @@ const FACES := {
 const KEYS: Dictionary = {">history": "history", ">select_by": "select", "@snap": "snap",
 	"@turn": "turn"}
 
+## 1 LDU and 22.5° and 1° as LDCad's fine grid, Studio's Fine and LeoCAD's
+## 22.5° have them (lduinspector, APP_UX15 F4): the finest step was ½ plate.
 const SNAP_CHOICES: Array = [["stud", "Stud"], ["half", "½ stud"],
-	["half_plate", "½ plate"], ["free", "Free"]]
-const TURN_CHOICES: Array = [90.0, 45.0, 15.0, 5.0]
+	["half_plate", "½ plate"], ["free", "Free"], ["ldu", "1 LDU"]]
+const TURN_CHOICES: Array = [90.0, 45.0, 22.5, 15.0, 5.0, 1.0]
+
+
+## A turn step as the pickers write it: "90°", "22.5°". Rounded to a whole
+## degree, 22.5° read "23°".
+static func turn_said(degrees: float) -> String:
+	return degrees_said(degrees) + "°"
+
+
+## Its number alone, "22.5", for a sentence's "%s°" (the languages' "%d°"
+## takes whole numbers only).
+static func degrees_said(degrees: float) -> String:
+	return ("%.1f" % degrees).trim_suffix(".0")
 
 var shell: Shell
 
@@ -129,7 +143,7 @@ func _item(item: String, icon: String) -> Control:
 	if name == "turn":
 		_turn = _chooser(icon)
 		for degrees: float in TURN_CHOICES:
-			_turn.add_item("%d°" % roundi(degrees))
+			_turn.add_item(turn_said(degrees))
 		_turn.item_selected.connect(func(index: int) -> void:
 			shell.set_turn_step(TURN_CHOICES[index]))
 		_turn.accessibility_description = Keymap.filled(str(Commands.BAR_ITEMS[item][1]), true)

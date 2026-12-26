@@ -491,7 +491,7 @@ func _build() -> void:
 		# French or Spanish a 390 window's bar was every unit of the
 		# model's room and more, the status bar pushed off the window's
 		# foot (wide150b).
-		_held = ScrollContainer.new()
+		_held = BwScroll.new()
 		# Never wider than the model's room either (stepsbar): the strip's
 		# row gives way to fit it (_fit_strip), and what still would not fit
 		# a window far too narrow is cut at the zone's edge rather than
@@ -1506,7 +1506,7 @@ func _build_booklet() -> void:
 	# The track the panel's width, the two side by side: as narrow as its
 	# words, the two stood one over the other.
 	(kinds.get_child(0) as Control).size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var scroll := ScrollContainer.new()
+	var scroll := BwScroll.new()
 	scroll.name = "BookletBody"
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -2461,7 +2461,7 @@ func open_more() -> void:
 		return
 	var slide: ScrollContainer = _more_box.get_parent() as ScrollContainer
 	if slide == null:
-		slide = ScrollContainer.new()
+		slide = BwScroll.new()
 		slide.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 		slide.add_child(_more_box)
 		_more_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -2528,7 +2528,7 @@ func open_go_to() -> void:
 		var column := VBoxContainer.new()
 		_go_runs = HFlowContainer.new()
 		column.add_child(_go_runs)
-		var slide := ScrollContainer.new()
+		var slide := BwScroll.new()
 		slide.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 		# The chips wrap at the width the sheet is, and the list is as tall
 		# as they are laid out, up to half the window (_fit_go_slide). A grid

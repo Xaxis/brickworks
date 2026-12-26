@@ -116,7 +116,11 @@ coming: they wait only for signing, below.
   ninety. Then `tools/storage_parts.py` and `tools/storage_ldraw.py` put
   the new meshes and LDraw files in the bucket, the next web deploy and
   release carry the catalogue, and the "N new parts" line it prints goes
-  in `CHANGELOG.md`. By hand, not a cron job: uploads cost money.
+  in `CHANGELOG.md`. By hand, not a cron job: uploads cost money. Help ›
+  About (`src/ui/credits.gd` `LDRAW_UPDATE`, `LDRAW_UNOFFICIAL`) and
+  /open-ldraw's first screen, in its four languages, then name the new
+  update and the unofficial zip's day: `tests/test_update_parts.py` fails
+  until both name the update the library holds.
 - **A change to how parts are drawn** (normals, shading; not their joints),
   in a private copy first, never the shared catalogue while anything runs:
   `heavy tools/build_meshes.py --out DIR --joints-from assets/generated`

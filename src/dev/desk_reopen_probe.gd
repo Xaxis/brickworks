@@ -19,8 +19,9 @@
 ##   page    A file a page of the site hands the studio (the web's
 ##           Main._open_given: called by its file's name, bound to no file, as
 ##           keep_reopen_probe opens one): no dot at its open, and its autosave
-##           and its download say "Red car page" on a title line, so either
-##           opens again so called (keepA's rule, kept).
+##           says "Red car page" on a title line, so it opens again so called
+##           (keepA's rule, kept); its download, Red car page.ldr, says no name
+##           of the app's, its file's name saying it (filename).
 ##   floor   Lighthouse.ldr ("0 Author: Brickworks", no FLOOR line: its open
 ##           lays the floor) given beside, never edited: its journal is the
 ##           file byte for byte, and brought back it has no dot (deskcloud,
@@ -675,6 +676,10 @@ func _case_page() -> void:
 	var kept: PackedByteArray = await _work_of(store)
 	_check("its autosave says its name on a title line: %s" % _titles_in(kept),
 		Array(_titles_in(kept)) == named)
-	var download: String = await store.text_for_file(store.title, "Writing the download…")
-	_check("...and its download: %s" % _titles_in(download.to_utf8_buffer()),
-		Array(_titles_in(download.to_utf8_buffer())) == named)
+	# As File › Export writes it (ModelBar.export_now): opened again from that
+	# file, it is called by the file's name.
+	var download: String = await store.text_for_file(store.title_given(store.title), "Writing the download…")
+	_check("...and its download, %s, says no name of the app's: %s" % [SubmodelFile.named(_bar.model_name(),
+		_bar.ldraw_extension()), _titles_in(download.to_utf8_buffer())],
+		_titles_in(download.to_utf8_buffer()).is_empty()
+		and SubmodelFile.named(_bar.model_name(), _bar.ldraw_extension()) == "Red car page.ldr")

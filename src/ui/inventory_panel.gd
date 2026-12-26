@@ -328,7 +328,7 @@ func _build() -> void:
 	_table_head = PartsTable.head(true)
 	column.add_child(_table_head)
 
-	_scroll = ScrollContainer.new()
+	_scroll = BwScroll.new()
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	column.add_child(_scroll)
@@ -762,7 +762,7 @@ func _named(lot: Inventory.Lot) -> String:
 
 func _shade(lot: Inventory.Lot) -> String:
 	var colour: PartLibrary.BrickColor = library.color(lot.color_code) if library != null else null
-	return PartWords.colour_shown(colour) if colour != null else lot.color_name
+	return PartWords.colour_coded(colour) if colour != null else lot.color_name
 
 
 func _row(lot: Inventory.Lot) -> Button:
@@ -979,7 +979,7 @@ func _build_rare(column: Container) -> void:
 
 ## The swaps' list, in the rows' place while it is open, and its buttons.
 func _build_swaps(column: Container) -> void:
-	_swaps_scroll = ScrollContainer.new()
+	_swaps_scroll = BwScroll.new()
 	_swaps_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_swaps_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	# The rows' whole room while it stands in their place: the dialog hugs

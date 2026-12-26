@@ -56,7 +56,7 @@ func open(unasked: bool = false) -> void:
 	var column := VBoxContainer.new()
 	column.theme_type_variation = &"DialogColumn"
 	dialog.body().add_child(column)
-	_scroll = ScrollContainer.new()
+	_scroll = BwScroll.new()
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	column.add_child(_scroll)
 	# The note scrolls with the rows: over them, on a phone on its side at

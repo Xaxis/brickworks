@@ -67,7 +67,7 @@ func _ready() -> void:
 	var about: Label = _words(column, 12, 0.75)
 	about.text = ("What people said about parts of this model on brickworks.diy, each "
 		+ "numbered as its dot on the model. Press where one is to select its part.")
-	_scroll = ScrollContainer.new()
+	_scroll = BwScroll.new()
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	column.add_child(_scroll)
 	_list = VBoxContainer.new()

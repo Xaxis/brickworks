@@ -52,6 +52,7 @@
         "src/dev/panels_probe.gd",
         "src/dev/phonemore_probe.gd",
         "src/dev/questions_look_probe.gd",
+        "src/dev/scrollgutter_probe.gd",
         "src/dev/setbin_probe.gd",
         "src/dev/sheet_fit_probe.gd",
         "src/dev/sizes_probe.gd",
@@ -218,6 +219,7 @@
         "src/dev/phonemore_probe.gd",
         "src/dev/polish6_probe.gd",
         "src/dev/pubbind_probe.gd",
+        "src/dev/scrollgutter_probe.gd",
         "src/dev/share_view_probe.gd",
         "src/dev/sheet_fit_probe.gd",
         "src/dev/sizes_probe.gd",
@@ -455,6 +457,7 @@
         "src/dev/radial_menu_probe.gd",
         "src/dev/rarity_probe.gd",
         "src/dev/savecopy3_probe.gd",
+        "src/dev/scrollgutter_probe.gd",
         "src/dev/seat_offer_probe.gd",
         "src/dev/sheet_fit_probe.gd",
         "src/dev/sidefold_probe.gd",
@@ -477,6 +480,7 @@
         "src/dev/toolbar_probe.gd",
         "src/dev/toolcolumn_probe.gd",
         "src/dev/toolslot_probe.gd",
+        "src/dev/truewarn_probe.gd",
         "src/dev/turnframe_probe.gd",
         "src/dev/typingkeys_probe.gd",
         "src/dev/undotimeline_probe.gd",
@@ -546,6 +550,7 @@
         "src/dev/polish6_probe.gd",
         "src/dev/pubbind_probe.gd",
         "src/dev/renewal_probe.gd",
+        "src/dev/scrollgutter_probe.gd",
         "src/dev/share_view_probe.gd",
         "src/dev/sheet_fit_probe.gd",
         "src/dev/sizes_probe.gd",
@@ -735,6 +740,7 @@
         "src/dev/phonemore_probe.gd",
         "src/dev/pointat_probe.gd",
         "src/dev/questions_look_probe.gd",
+        "src/dev/scrollgutter_probe.gd",
         "src/dev/sectgap5_probe.gd",
         "src/dev/selection_fit_probe.gd",
         "src/dev/setbin_probe.gd",
@@ -822,6 +828,7 @@
         "src/dev/polish6_probe.gd",
         "src/dev/pubbind_probe.gd",
         "src/dev/renewal_probe.gd",
+        "src/dev/scrollgutter_probe.gd",
         "src/dev/share_view_probe.gd",
         "src/dev/sheet_fit_probe.gd",
         "src/dev/sizes_probe.gd",
@@ -961,6 +968,7 @@
         "src/dev/refimage_probe.gd",
         "src/dev/savecopy3_probe.gd",
         "src/dev/savereview2_attack_probe.gd",
+        "src/dev/scrollgutter_probe.gd",
         "src/dev/seat_offer_probe.gd",
         "src/dev/sectgap6_probe.gd",
         "src/dev/seeing_probe.gd",
@@ -994,6 +1002,7 @@
         "src/dev/toolbar_probe.gd",
         "src/dev/toolcolumn_probe.gd",
         "src/dev/toolslot_probe.gd",
+        "src/dev/truewarn_probe.gd",
         "src/dev/turnframe_probe.gd",
         "src/dev/twinrev_probe.gd",
         "src/dev/typingkeys_probe.gd",
@@ -1192,6 +1201,7 @@
         "src/dev/roofcheck_probe.gd",
         "src/dev/roofpitch_probe.gd",
         "src/dev/rules_probe.gd",
+        "src/dev/scrollgutter_probe.gd",
         "src/dev/seatfix_probe.gd",
         "src/dev/section_probe.gd",
         "src/dev/shapes_probe.gd",
@@ -1254,6 +1264,7 @@
         "src/dev/polish6_probe.gd",
         "src/dev/pubbind_probe.gd",
         "src/dev/renewal_probe.gd",
+        "src/dev/scrollgutter_probe.gd",
         "src/dev/share_view_probe.gd",
         "src/dev/sheet_fit_probe.gd",
         "src/dev/sizes_probe.gd",
@@ -3530,7 +3541,7 @@
       "id": "cli:launch status",
       "kind": "cli",
       "entry": "tools/launch_status.py",
-      "reach": "python3 tools/launch_status.py [--since=2h] [--all] [--json]   (the Launch board in the terminal for the lead: the owner's new notes first, then what waits on the owner and the lead's; reads only)",
+      "reach": "python3 tools/launch_status.py [--since=2h] [--all] [--json]   (the Launch board in the terminal for the lead: the owner's new notes first, then what waits on the owner and the lead's, a line when no quick build or monthly challenge is set for the next 7 days; reads only)",
       "area": "web",
       "tests": [
         "tests/test_live_export.py"
@@ -3545,6 +3556,14 @@
       "tests": [
         "src/dev/layout_settle_probe.gd"
       ]
+    },
+    {
+      "id": "cli:lduinspector probe",
+      "kind": "cli",
+      "entry": "src/dev/lduinspector_probe.gd",
+      "reach": "PROBE_SIZE=1440x900 tools/probe.sh lduinspector_probe -- --pictures=DIR   (APP_UX15 F4: Position in studs and plates on a fresh profile; LDU pressed, the selected part's line's own x, y and z as the file writes them, Y down, kept for the device; Z typed changes that line alone in the file written; the colour \"4 Red\", a file's own !COLOUR \"500\", in the inspector and the parts list; Turn's 22.5\u00b0 and 1\u00b0 and Snap's 1 LDU, R at 22.5\u00b0 writing 0.92388 and 0.382683 and the 1 LDU arrow 1 LDU in the line; the parts' search reading 3001.dat, parts\\3001.dat and 3001.DAT as 3001)",
+      "area": "building",
+      "tests": []
     },
     {
       "id": "cli:lean release lists",
@@ -3868,6 +3887,7 @@
         "src/dev/keys3_probe.gd",
         "src/dev/languages_probe.gd",
         "src/dev/lazystart_probe.gd",
+        "src/dev/scrollgutter_probe.gd",
         "src/dev/share_view_probe.gd",
         "src/dev/sheet_fit_probe.gd",
         "src/dev/sizes_probe.gd",
@@ -4629,6 +4649,7 @@
         "src/dev/quit_probe.gd",
         "src/dev/refimage_probe.gd",
         "src/dev/savedviews_probe.gd",
+        "src/dev/scrollgutter_probe.gd",
         "src/dev/sheet_fit_probe.gd",
         "src/dev/sizes_probe.gd",
         "src/dev/studio2_probe.gd",
@@ -4747,6 +4768,17 @@
       "area": "web",
       "tests": [
         "tests/test_plans.py"
+      ]
+    },
+    {
+      "id": "cli:plan the challenges",
+      "kind": "cli",
+      "entry": "tools/challenges/plan_set.py",
+      "reach": "python3 tools/challenges/plan_set.py --dry-run   (every row the plan would add, by the functions /admin calls, or why it holds; reads only. Without --dry-run, the lead's: adds them by prompt_set, challenge_set and challenge_words_set, never changing or deleting a row)",
+      "area": "web",
+      "tests": [
+        "tests/test_challenge_plan.py",
+        "tests/test_launch.py"
       ]
     },
     {
@@ -4883,9 +4915,11 @@
       "id": "cli:prompts check",
       "kind": "cli",
       "entry": "tools/prompts_check.mjs",
-      "reach": "node tools/prompts_check.mjs [OUT]   (no network: the house's templates and entries checked part by part, and their stack)",
+      "reach": "node tools/prompts_check.mjs [OUT]   (no network: the house's templates and entries checked part by part, each week written ahead (api/_prompt_plan.js) its own plate first and what is on it held and inside it, and their stack; with OUT each template's and entry's picture)",
       "area": "web",
-      "tests": []
+      "tests": [
+        "tests/test_challenge_plan.py"
+      ]
     },
     {
       "id": "cli:provider apis probe",
@@ -6324,6 +6358,14 @@
       "tests": []
     },
     {
+      "id": "cli:the challenge plan stand-in",
+      "kind": "cli",
+      "entry": "tools/challenges/plan_stand_in.mjs",
+      "reach": "node tools/challenges/plan_stand_in.mjs 17941 [--today=2026-12-28], then env -i PATH HOME SUPABASE_URL=http://127.0.0.1:17941 SUPABASE_SECRET_KEY=stand-in SUPABASE_PUBLISHABLE_KEY=stand-in CRON_SECRET=stand-in-cron node tools/web/relay_server.mjs 17942 --real-store   (no live database: plan_set.py into it, GET /api/share?op=prompts with the cron's key publishes week 1's template, /challenge?id= draws it, launch_status.py reads its lines; /__stand_in says what it holds)",
+      "area": "web",
+      "tests": []
+    },
+    {
       "id": "cli:the desktop in one command",
       "kind": "cli",
       "entry": "tools/release/desktop.sh",
@@ -7042,6 +7084,7 @@
         "src/dev/keep_ask_probe.gd",
         "src/dev/keep_by_name_probe.gd",
         "src/dev/keyboard_field_probe.gd",
+        "src/dev/lduinspector_probe.gd",
         "src/dev/likethis_probe.gd",
         "src/dev/menuface_probe.gd",
         "src/dev/mesh_part_ui_probe.gd",
@@ -7071,6 +7114,7 @@
         "src/dev/radial_menu_probe.gd",
         "src/dev/railfit_probe.gd",
         "src/dev/rowflow_probe.gd",
+        "src/dev/scrollgutter_probe.gd",
         "src/dev/sharer_probe.gd",
         "src/dev/sharesimple_probe.gd",
         "src/dev/sheet_fit_probe.gd",
@@ -7450,6 +7494,7 @@
         "src/dev/polish6_probe.gd",
         "src/dev/pubbind_probe.gd",
         "src/dev/renewal_probe.gd",
+        "src/dev/scrollgutter_probe.gd",
         "src/dev/share_view_probe.gd",
         "src/dev/sheet_fit_probe.gd",
         "src/dev/sizes_probe.gd",
@@ -7700,6 +7745,7 @@
         "src/dev/savereview4_attack_probe.gd",
         "src/dev/savereview5_attack_probe.gd",
         "src/dev/savereview6_sr5_probe.gd",
+        "src/dev/scrollgutter_probe.gd",
         "src/dev/simplestart5_probe.gd",
         "src/dev/sizes_probe.gd",
         "src/dev/ukrev2_probe.gd",
@@ -7785,6 +7831,7 @@
         "src/dev/phonemore_probe.gd",
         "src/dev/pointat_probe.gd",
         "src/dev/questions_look_probe.gd",
+        "src/dev/scrollgutter_probe.gd",
         "src/dev/sectgap5_probe.gd",
         "src/dev/selection_fit_probe.gd",
         "src/dev/setbin_probe.gd",
@@ -7954,6 +8001,7 @@
         "src/dev/ppreview2_probe.gd",
         "src/dev/ppreview_probe.gd",
         "src/dev/questions_look_probe.gd",
+        "src/dev/scrollgutter_probe.gd",
         "src/dev/setbin_probe.gd",
         "src/dev/sheet_fit_probe.gd",
         "src/dev/sizes_probe.gd",
@@ -8452,6 +8500,7 @@
         "src/dev/keys3_probe.gd",
         "src/dev/languages_probe.gd",
         "src/dev/lazystart_probe.gd",
+        "src/dev/scrollgutter_probe.gd",
         "src/dev/share_view_probe.gd",
         "src/dev/sheet_fit_probe.gd",
         "src/dev/sizes_probe.gd",
@@ -8572,6 +8621,7 @@
         "src/dev/radial_menu_probe.gd",
         "src/dev/rarity_probe.gd",
         "src/dev/savecopy3_probe.gd",
+        "src/dev/scrollgutter_probe.gd",
         "src/dev/seat_offer_probe.gd",
         "src/dev/sheet_fit_probe.gd",
         "src/dev/sidefold_probe.gd",
@@ -8594,6 +8644,7 @@
         "src/dev/toolbar_probe.gd",
         "src/dev/toolcolumn_probe.gd",
         "src/dev/toolslot_probe.gd",
+        "src/dev/truewarn_probe.gd",
         "src/dev/turnframe_probe.gd",
         "src/dev/typingkeys_probe.gd",
         "src/dev/undotimeline_probe.gd",
@@ -8900,6 +8951,7 @@
         "src/dev/offgrid_probe.gd",
         "src/dev/panel_room_probe.gd",
         "src/dev/phonepanels_probe.gd",
+        "src/dev/scrollgutter_probe.gd",
         "src/dev/simplesib_probe.gd",
         "src/dev/sizes_probe.gd",
         "src/dev/smalls2_probe.gd",
@@ -9288,6 +9340,7 @@
         "src/dev/polish6_probe.gd",
         "src/dev/pubbind_probe.gd",
         "src/dev/renewal_probe.gd",
+        "src/dev/scrollgutter_probe.gd",
         "src/dev/share_view_probe.gd",
         "src/dev/sheet_fit_probe.gd",
         "src/dev/sizes_probe.gd",
@@ -9361,6 +9414,7 @@
       "reach": "godot --headless --path . --script src/dev/sticker_probe.gd   (writes shots/print_stickers.pdf)",
       "area": "prints",
       "tests": [
+        "src/dev/scrollgutter_probe.gd",
         "src/dev/studio_ui_probe.gd"
       ]
     },
@@ -9511,6 +9565,7 @@
         "src/dev/steps_kept_probe.gd",
         "src/dev/unit_steps_probe.gd",
         "tests/test_achievements.py",
+        "tests/test_challenge_plan.py",
         "tests/test_discovery.py",
         "tests/test_gallery_crons.py",
         "tests/test_gallery_shelf.py",
@@ -9701,7 +9756,7 @@
       "id": "lib:the launch list",
       "kind": "lib",
       "entry": "api/_launch.js",
-      "reach": "python3 tools/minitest.py tests/test_launch.py   (every step's words and how its status is worked out, in one list, pure: OAuth keys by name, releases.json Linux alone and all three, signing names, the owner's choices, counts, the weekly build's line; launch day: the draft linked on GitHub's main and a yes after the draft's own time, The site holds a launch day from the lead's reading)",
+      "reach": "python3 tools/minitest.py tests/test_launch.py   (every step's words and how its status is worked out, in one list, pure: OAuth keys by name, releases.json Linux alone and all three, signing names, the owner's choices, counts, the weekly build's line, a quick build and a monthly challenge set for the week ahead (coveredThrough), the owner's yes or no on a sentence proposed for It moves (PROPOSALS); launch day: the draft linked on GitHub's main and a yes after the draft's own time, The site holds a launch day from the lead's reading)",
       "area": "web",
       "tests": []
     },
@@ -9744,6 +9799,7 @@
         "src/dev/challenge_rules_probe.gd",
         "tests/test_challenge_rounds.py",
         "tests/test_challenge_words.py",
+        "tests/test_launch.py",
         "tests/test_release_train.py",
         "tests/test_talk.py"
       ]
@@ -9773,6 +9829,14 @@
       "tests": [
         "tests/test_mail_desk.py"
       ]
+    },
+    {
+      "id": "lib:the quick builds written ahead",
+      "kind": "lib",
+      "entry": "api/_prompt_plan.js",
+      "reach": "python3 tools/minitest.py tests/test_challenge_plan.py   (eight weeks from Monday 28 December 2026, each its plate, what is on it and its words in de, fr, es; Wheels and January's It moves link each other on their pages (beside); It moves kept as the owner set it; api/_prompts.js lays each template, docs/CHALLENGES.md says why)",
+      "area": "web",
+      "tests": []
     },
     {
       "id": "lib:the signed update manifest",
@@ -10216,6 +10280,7 @@
         "src/dev/askhelp_probe.gd",
         "src/dev/asktime_probe.gd",
         "src/dev/assembly_probe.gd",
+        "src/dev/assistant_look_probe.gd",
         "src/dev/autosave_bytes_probe.gd",
         "src/dev/autosave_frames_probe.gd",
         "src/dev/autosave_paths_probe.gd",
@@ -10452,6 +10517,7 @@
         "src/dev/layout_settle_probe.gd",
         "src/dev/lazystart_probe.gd",
         "src/dev/ldrawnew_probe.gd",
+        "src/dev/lduinspector_probe.gd",
         "src/dev/library_phone_probe.gd",
         "src/dev/library_probe.gd",
         "src/dev/library_search_probe.gd",
@@ -10653,6 +10719,7 @@
         "src/dev/savereview8_probe.gd",
         "src/dev/savereview9_probe.gd",
         "src/dev/savereview_probe.gd",
+        "src/dev/scrollgutter_probe.gd",
         "src/dev/sculpt_worker_probe.gd",
         "src/dev/searchahead_probe.gd",
         "src/dev/seat_offer_probe.gd",
@@ -10816,6 +10883,7 @@
         "src/dev/tree_rows_probe.gd",
         "src/dev/treedrag_probe.gd",
         "src/dev/true_colour_probe.gd",
+        "src/dev/truewarn_probe.gd",
         "src/dev/trystudio_probe.gd",
         "src/dev/turnframe_probe.gd",
         "src/dev/twinrev_probe.gd",
@@ -11112,6 +11180,7 @@
         "src/dev/rooms_probe.gd",
         "src/dev/savereview6_attack_probe.gd",
         "src/dev/savereview_probe.gd",
+        "src/dev/scrollgutter_probe.gd",
         "src/dev/set_floor_probe.gd",
         "src/dev/setcheck_probe.gd",
         "src/dev/sethub_probe.gd",
@@ -11203,6 +11272,7 @@
         "src/dev/challenge_rules_probe.gd",
         "src/dev/challengefit_probe.gd",
         "tests/test_challenge_notices.py",
+        "tests/test_challenge_plan.py",
         "tests/test_challenge_words.py",
         "tests/test_challenges.py",
         "src/dev/docs_shots_probe.gd",
@@ -11214,6 +11284,7 @@
         "src/dev/polish6_probe.gd",
         "src/dev/prompt_probe.gd",
         "src/dev/pubbind_probe.gd",
+        "src/dev/scrollgutter_probe.gd",
         "src/dev/studio_start_probe.gd",
         "tests/test_beta_strip_room.py",
         "tests/test_gallery_shelf.py",
@@ -11375,6 +11446,7 @@
         "src/dev/phonemore_probe.gd",
         "src/dev/pointat_probe.gd",
         "src/dev/questions_look_probe.gd",
+        "src/dev/scrollgutter_probe.gd",
         "src/dev/sectgap5_probe.gd",
         "src/dev/selection_fit_probe.gd",
         "src/dev/setbin_probe.gd",
@@ -11418,6 +11490,7 @@
         "src/dev/phonemore_probe.gd",
         "src/dev/pointat_probe.gd",
         "src/dev/questions_look_probe.gd",
+        "src/dev/scrollgutter_probe.gd",
         "src/dev/sectgap5_probe.gd",
         "src/dev/selection_fit_probe.gd",
         "src/dev/setbin_probe.gd",
@@ -11716,7 +11789,8 @@
         "src/dev/booklet_html_probe.gd",
         "tests/test_post_kit.py",
         "tests/test_prompts.py",
-        "tests/test_release.py"
+        "tests/test_release.py",
+        "tests/test_update_parts.py"
       ]
     },
     {
@@ -12391,6 +12465,7 @@
         "src/dev/library_phone_probe.gd",
         "src/dev/minifig_phone_probe.gd",
         "src/dev/notice_fit_probe.gd",
+        "src/dev/scrollgutter_probe.gd",
         "src/dev/settings_fit_probe.gd",
         "src/dev/sheet_fit_probe.gd",
         "src/dev/studio_words_probe.gd",
@@ -12470,6 +12545,7 @@
         "src/dev/boot_mark_probe.gd",
         "src/dev/clickfast_probe.gd",
         "src/dev/connector_method_probe.gd",
+        "src/dev/filename_probe.gd",
         "src/dev/hero_capture_probe.gd",
         "src/dev/house_probe.gd",
         "src/dev/keep_reopen_probe.gd",
@@ -12595,6 +12671,7 @@
         "src/dev/phonelook2_probe.gd",
         "src/dev/phonemore_probe.gd",
         "src/dev/phonewalk_probe.gd",
+        "src/dev/scrollgutter_probe.gd",
         "src/dev/share_view_probe.gd",
         "src/dev/sheet_fit_probe.gd",
         "src/dev/sizes_probe.gd",
@@ -13099,6 +13176,7 @@
       "reach": "in Simple, More at the end of the tray's parts row opens every part of the group shown (SimpleMore, the design system's sheet (Sheet) risen from the tray, its tiles the parts browser's CardButton and ThumbTile, a grip that puts it away dragged down past a third; More pressed while it is up; the tray's kinds switch it), the most used first by the parts bin's score, found by size, name or number, tapped to choose or dragged straight onto the model (a finger held still 480 ms first); More at the end of the colours opens every colour by name, solid first; what is taken leads its row from then on (SimpleTray, user://simple_tray.cfg); a part nothing under which takes a stud is dimmed and refused with its reason; keys / and Shift+C open them, Escape shuts only the sheet  (tools/probe.sh simplemore_probe; docs/simple#more; docs/SIMPLE_MORE.md)",
       "area": "building",
       "tests": [
+        "src/dev/scrollgutter_probe.gd",
         "src/dev/sharesimple_probe.gd",
         "tests/test_one_part_name.py"
       ]
@@ -13376,6 +13454,7 @@
         "src/dev/phonelook2_probe.gd",
         "src/dev/phonemore_probe.gd",
         "src/dev/phonewalk_probe.gd",
+        "src/dev/scrollgutter_probe.gd",
         "src/dev/share_view_probe.gd",
         "src/dev/sheet_fit_probe.gd",
         "src/dev/sizes_probe.gd",
@@ -14153,7 +14232,9 @@
       "entry": "src/parts/studio_io.gd",
       "reach": "godot --headless --path . --script src/dev/io_probe.gd   (by hand: File, Import, then BrickLink Studio model, or Open, then From a file on this computer, and choose an .io)",
       "area": "model-io",
-      "tests": []
+      "tests": [
+        "src/dev/filename_probe.gd"
+      ]
     },
     {
       "id": "ui:open a tab by link",
@@ -14193,9 +14274,11 @@
       "id": "ui:open an LDraw file page",
       "kind": "ui",
       "entry": "web/open-ldraw.html",
-      "reach": "https://brickworks.diy/open-ldraw   (open an LDraw .ldr or .mpd in the browser, more than a viewer: the drop zone on the first screen, sub-models, steps, renumbered parts; a part the library lacks listed; Save to the account and Export back; linked from /compare and the docs)",
+      "reach": "https://brickworks.diy/open-ldraw   (open an LDraw .ldr or .mpd in the browser, more than a viewer: the round trip (byte for byte, seven files, 59,847 lines) and the library's update (as About names it) above the drop zone on the first screen, sub-models, steps, renumbered parts; a part the library lacks listed; Save to the account and Export back; linked from /compare and the docs)",
       "area": "web",
-      "tests": []
+      "tests": [
+        "tests/test_update_parts.py"
+      ]
     },
     {
       "id": "ui:open an ldd model",
@@ -14317,6 +14400,7 @@
         "src/dev/cursor_probe.gd",
         "src/dev/dockfill_probe.gd",
         "src/dev/laptop_probe.gd",
+        "src/dev/lduinspector_probe.gd",
         "src/dev/mcppalettes_probe.gd",
         "src/dev/ngint_walk_probe.gd",
         "src/dev/palette_probe.gd",
@@ -14362,6 +14446,7 @@
         "src/dev/cursor_probe.gd",
         "src/dev/dockfill_probe.gd",
         "src/dev/laptop_probe.gd",
+        "src/dev/lduinspector_probe.gd",
         "src/dev/mcppalettes_probe.gd",
         "src/dev/ngint_walk_probe.gd",
         "src/dev/palette_probe.gd",
@@ -14662,6 +14747,7 @@
       "tests": [
         "src/dev/a11y_names_probe.gd",
         "src/dev/field_drag_probe.gd",
+        "src/dev/scrollgutter_probe.gd",
         "src/dev/sizes_probe.gd"
       ]
     },
@@ -14898,7 +14984,8 @@
         "src/dev/languages_probe.gd",
         "src/dev/pathtrace_probe.gd",
         "src/dev/quiet_probe.gd",
-        "src/dev/savedviews_probe.gd"
+        "src/dev/savedviews_probe.gd",
+        "src/dev/scrollgutter_probe.gd"
       ]
     },
     {
@@ -15167,6 +15254,7 @@
         "src/dev/roofcheck_probe.gd",
         "src/dev/roofpitch_probe.gd",
         "src/dev/rules_probe.gd",
+        "src/dev/scrollgutter_probe.gd",
         "src/dev/seatfix_probe.gd",
         "src/dev/section_probe.gd",
         "src/dev/shapes_probe.gd",
@@ -15344,6 +15432,7 @@
         "src/dev/polish6_probe.gd",
         "src/dev/pubbind_probe.gd",
         "src/dev/renewal_probe.gd",
+        "src/dev/scrollgutter_probe.gd",
         "src/dev/share_view_probe.gd",
         "src/dev/sheet_fit_probe.gd",
         "src/dev/sizes_probe.gd",
@@ -15794,6 +15883,7 @@
         "src/dev/boot_mark_probe.gd",
         "src/dev/clickfast_probe.gd",
         "src/dev/connector_method_probe.gd",
+        "src/dev/filename_probe.gd",
         "src/dev/hero_capture_probe.gd",
         "src/dev/house_probe.gd",
         "src/dev/keep_reopen_probe.gd",
@@ -15847,6 +15937,7 @@
         "src/dev/framefit_probe.gd",
         "src/dev/framesize_probe.gd",
         "src/dev/phonechrome_probe.gd",
+        "src/dev/scrollgutter_probe.gd",
         "tests/test_adminclaude.py",
         "tests/test_release.py",
         "tests/test_unasked_dialogs.py"
@@ -16131,6 +16222,7 @@
         "src/dev/challenge_rules_probe.gd",
         "src/dev/challengefit_probe.gd",
         "tests/test_challenge_notices.py",
+        "tests/test_challenge_plan.py",
         "tests/test_challenge_words.py",
         "tests/test_challenges.py",
         "src/dev/docs_shots_probe.gd",
@@ -16142,6 +16234,7 @@
         "src/dev/polish6_probe.gd",
         "src/dev/prompt_probe.gd",
         "src/dev/pubbind_probe.gd",
+        "src/dev/scrollgutter_probe.gd",
         "src/dev/studio_start_probe.gd",
         "tests/test_beta_strip_room.py",
         "tests/test_gallery_shelf.py",
@@ -16773,6 +16866,7 @@
         "src/dev/flex_ui_probe.gd",
         "src/dev/keys_probe.gd",
         "src/dev/languages_probe.gd",
+        "src/dev/lduinspector_probe.gd",
         "src/dev/menuface_probe.gd",
         "src/dev/narrowfit_probe.gd",
         "src/dev/ngint_walk_probe.gd",
@@ -16822,6 +16916,7 @@
         "src/dev/challenge_rules_probe.gd",
         "src/dev/challengefit_probe.gd",
         "tests/test_challenge_notices.py",
+        "tests/test_challenge_plan.py",
         "tests/test_challenge_words.py",
         "tests/test_challenges.py",
         "src/dev/docs_shots_probe.gd",
@@ -16833,6 +16928,7 @@
         "src/dev/polish6_probe.gd",
         "src/dev/prompt_probe.gd",
         "src/dev/pubbind_probe.gd",
+        "src/dev/scrollgutter_probe.gd",
         "src/dev/studio_start_probe.gd",
         "tests/test_beta_strip_room.py",
         "tests/test_gallery_shelf.py",
@@ -16927,6 +17023,7 @@
         "src/dev/challenge_rules_probe.gd",
         "src/dev/challengefit_probe.gd",
         "tests/test_challenge_notices.py",
+        "tests/test_challenge_plan.py",
         "tests/test_challenge_words.py",
         "tests/test_challenges.py",
         "src/dev/docs_shots_probe.gd",
@@ -16938,6 +17035,7 @@
         "src/dev/polish6_probe.gd",
         "src/dev/prompt_probe.gd",
         "src/dev/pubbind_probe.gd",
+        "src/dev/scrollgutter_probe.gd",
         "src/dev/studio_start_probe.gd",
         "tests/test_beta_strip_room.py",
         "tests/test_gallery_shelf.py",
@@ -16999,6 +17097,7 @@
         "src/dev/library_phone_probe.gd",
         "src/dev/minifig_phone_probe.gd",
         "src/dev/notice_fit_probe.gd",
+        "src/dev/scrollgutter_probe.gd",
         "src/dev/settings_fit_probe.gd",
         "src/dev/sheet_fit_probe.gd",
         "src/dev/studio_words_probe.gd",
@@ -17212,6 +17311,7 @@
       "reach": "godot --path . --resolution 1400x900 --script src/dev/progress_probe.gd  (or open Orthanc and press Timeline: the bar at the foot, with Cancel)",
       "area": "building",
       "tests": [
+        "src/dev/assistant_look_probe.gd",
         "src/dev/designer_words_probe.gd",
         "src/dev/first_build_probe.gd",
         "src/dev/themefaces_probe.gd"
@@ -17254,6 +17354,7 @@
         "src/dev/phonelook2_probe.gd",
         "src/dev/phonemore_probe.gd",
         "src/dev/phonewalk_probe.gd",
+        "src/dev/scrollgutter_probe.gd",
         "src/dev/share_view_probe.gd",
         "src/dev/sheet_fit_probe.gd",
         "src/dev/sizes_probe.gd",
@@ -17430,6 +17531,7 @@
         "src/dev/phonelook2_probe.gd",
         "src/dev/phonemore_probe.gd",
         "src/dev/phonewalk_probe.gd",
+        "src/dev/scrollgutter_probe.gd",
         "src/dev/share_view_probe.gd",
         "src/dev/sheet_fit_probe.gd",
         "src/dev/sizes_probe.gd",
@@ -17661,6 +17763,7 @@
         "src/dev/phonelook2_probe.gd",
         "src/dev/phonemore_probe.gd",
         "src/dev/phonewalk_probe.gd",
+        "src/dev/scrollgutter_probe.gd",
         "src/dev/share_view_probe.gd",
         "src/dev/sheet_fit_probe.gd",
         "src/dev/sizes_probe.gd",
