@@ -56,7 +56,7 @@ def test_every_command_shell_adds_has_a_home() -> None:
     Notices (275016a30, 12-22) was added with neither, and only windowed probes, which no release ran,
     said "notices is in no menu" (radial_menu_phone, red on the nightly's list for four days)."""
     rows = set(re.findall(r'"([a-z_0-9]+)"', block("MENUS") + block("SUBMENUS", "{", "\n}\n")))
-    bar = set(re.findall(r'"([a-z_0-9]+)":', block("BAR_HOMES", "{", "}\n")))
+    bar = set(re.findall(r'"([a-z_0-9]+)"', block("BAR_HOMES", "[", "]\n")))
     # Whole names: "cut_" + axis and the like are made in a loop, each row of them a menu's.
     added = set(re.findall(r'(?<![\w.])_add\(\s*"([a-z][a-z_0-9]*[a-z0-9])"\s*,', SHELL))
     assert "notices" in added and bar == {"notices"}, (bar, len(added))
