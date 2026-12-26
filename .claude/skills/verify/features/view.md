@@ -2355,6 +2355,14 @@ picture the assistant is shown.
   step and sub-model (`SourceFile.in_own_steps`), not at the end of the
   model's last step, a wholly unshown sub-model still carried as the file
   has it. `heldsteps_probe` section 6 drives each, own and someone else's.
+  Section 7 turns the autosave on, as a person's app has it (a probe's is
+  off): after a step edit past the held part's step, the autosave holds it
+  alone in its step with its looks, and its bytes open and save so. Every
+  save it makes is checked as written (heldsave, 12-26): from docbind
+  (629e94284, 12-06) a session's save_model over a file the model on the
+  baseplate does not know is refused, and the probe had read the last
+  case's file in its place for 20 days, red on a part "lost" that every
+  writer kept.
 - `a follower's bar` (follower, APP_UX12 unit 3): a person following someone
   else's steps (a set's Build it, a set or a gallery model opened as a
   credited copy, `ModelStore.credit`; a shared model's viewer, `editable`
