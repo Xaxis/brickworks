@@ -587,8 +587,15 @@ class Callout extends Control:
 		var inner: float = wide - card.get_theme_stylebox(&"panel").get_minimum_size().x
 		if not is_equal_approx(words.custom_minimum_size.x, inner):
 			words.custom_minimum_size.x = inner
-		if title.visible and not is_equal_approx(title.custom_minimum_size.x, inner):
+		# The end's title wraps at the card's width from the frame it comes:
+		# measured before its first layout, at no width, it was a word a
+		# line, the card taller than the room, and the card hid itself for
+		# that frame (sharer_probe (c): Keep building not there as it came).
+		if title.visible and (not is_equal_approx(title.custom_minimum_size.x, inner)
+				or not is_equal_approx(title.size.x, inner)):
 			title.custom_minimum_size.x = inner
+			title.size.x = inner
+			title.update_minimum_size()
 		# A card not drawn yet: its words measured again at the width they are
 		# laid out at now. Shaped before they had one, a long line was a letter
 		# a line, 1,468 units tall, and the card hid itself as taller than the
