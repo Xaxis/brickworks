@@ -6270,7 +6270,7 @@ plan with Claude as the client.
   return visit's instant files are caught up before the engine starts);
   `lay(1, true)` (app up) lays the steps left as the page fades (those
   before the last in a fifth of a second, 16x at most; the last at 1.5x)
-  and turns; the video is let go 1.2 s after up. A video plays on while the start holds the page's thread
+  and turns; the video is let go 1.2 s after that frame. A video plays on while the start holds the page's thread
   (compositor; bootbricks), past what the start had reached (pre261: the
   mark whole and turning at "141 of 189"), so the engine starts only once
   the video rests on a held frame (`bootWall.holding`: the step it is in
@@ -6306,8 +6306,9 @@ plan with Claude as the client.
   back, moved, and "Ready" with every part at the app up (the steps left laid
   from the page's next frame: the app's "shown" comes from inside the task
   that draws the studio). While the engine's files come the note says their
-  per cent, "Fetching parts… N%", in tenths under 10% in the page's language's
-  decimal. Before the engine's own
+  per cent, "Fetching parts… N.N%" (`bootPercent`, to a tenth in the page's
+  language's decimal, from the first bytes, written 250 ms apart at most).
+  Before the engine's own
   start (its start and the scripts' compile, one task no page can speak in)
   the note says "Starting the studio…" and breathes (`.note.working`, an
   opacity the compositor animates; none with reduced motion), drawn a frame

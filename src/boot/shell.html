@@ -1984,15 +1984,18 @@ function bootAheadShare() {
 	for (const at in got) came += got[at];
 	return whole > 0 ? Math.min(0.99, came / whole) : 0;
 }
-// The engine's files' per cent as the words say it: under 10%, a tenth of
-// one, as a slow line's first seconds bring a whole per cent in about two
-// (loadcount2, a phone on 2 Mbps), in the page's own way of writing a decimal.
+// The engine's files' per cent as the words say it, to a tenth of one: on a
+// slow line a whole per cent took up to two seconds, at the start and near
+// the end (loadcount2, a phone on 2 Mbps), in the page's own way of writing
+// a decimal. Written a quarter of a second apart at most (BOOT_SAY_MS), so a
+// fast line's download is not a write of the words every frame.
+const BOOT_SAY_MS = 250;
 function bootPercent(fraction) {
-	const pct = Math.max(0, Math.min(0.99, fraction)) * 100;
-	const tenths = pct < 10;
-	return (tenths ? Math.floor(pct * 10) / 10 : Math.floor(pct)).toLocaleString(document.documentElement.lang || "en",
-		{ minimumFractionDigits: tenths ? 1 : 0, maximumFractionDigits: tenths ? 1 : 0 });
+	const pct = Math.max(0, Math.min(0.999, fraction)) * 100;
+	return (Math.floor(pct * 10) / 10).toLocaleString(document.documentElement.lang || "en",
+		{ minimumFractionDigits: 1, maximumFractionDigits: 1 });
 }
+let bootEarlySaid = 0;
 (function early() {
 	if (window.brickworksCount) return;
 	const share = bootAheadShare();
@@ -2000,9 +2003,14 @@ function bootPercent(fraction) {
 	// Said from the first bytes too, before the engine's script has come to
 	// say them (startShare's sayFiles): on 2 Mbps those seconds stood still.
 	const note = document.getElementById("note");
-	if (share > 0 && note && !note.classList.contains("bad") && !note.classList.contains("working")) {
+	const now = performance.now();
+	if (share > 0 && now - bootEarlySaid >= BOOT_SAY_MS && note && !note.classList.contains("bad")
+			&& !note.classList.contains("working")) {
 		const words = loaderSays("Fetching parts… {pct}%", { pct: bootPercent(share) });
-		if (note.textContent !== words) note.textContent = words;
+		if (note.textContent !== words) {
+			note.textContent = words;
+			bootEarlySaid = now;
+		}
 	}
 	requestAnimationFrame(early);
 })();
@@ -2461,13 +2469,16 @@ brickworksEngine.ready.then(function (chosen) {
 	// While the engine's files come, the words say how much of them has, a
 	// whole per cent at a time: on a slow line a part of the count is 0.7 MB
 	// of them and stood two or three seconds while they came (loadcount).
-	// Under 10%, a tenth of one (bootPercent).
+	// To a tenth of one, a quarter of a second apart at most (bootPercent).
 	let filesSaid = "";
+	let filesSaidAt = 0;
 	function sayFiles(fraction) {
 		if (failed || filesIn || window.brickworksBoot && window.brickworksBoot.compiled) return;
 		const shown = bootPercent(fraction);
-		if (shown === filesSaid || note.classList.contains("working")) return;
+		const now = performance.now();
+		if (shown === filesSaid || now - filesSaidAt < BOOT_SAY_MS || note.classList.contains("working")) return;
 		filesSaid = shown;
+		filesSaidAt = now;
 		say(loaderSays("Fetching parts… {pct}%", { pct: shown }));
 	}
 	function startShare() {
@@ -5026,7 +5037,14 @@ brickworksEngine.ready.then(function (chosen) {
 			// begins in. Laid at once, they and the turn played out under the
 			// screen, still saying "Laying out the studio…" (loadcount2's film;
 			// 8205d76a4 wrote it, never run).
-			requestAnimationFrame(function () { render(1, true); });
+			// The video let go from there too, once the page has faded and the
+			// turn has begun (a fifth of a second and the last step's 0.44 s):
+			// a timer set here ran out inside the same held task, and the video
+			// stopped as that task ended, seven steps short.
+			requestAnimationFrame(function () {
+				render(1, true);
+				setTimeout(bootWall.still, 1200);
+			});
 			// Every part, in sight, with Ready.
 			if (countFade) countFade.cancel();
 			countLine.classList.remove("resting");
@@ -5034,10 +5052,6 @@ brickworksEngine.ready.then(function (chosen) {
 			say("Ready");
 			bootTips.stop();
 			boot.classList.add("done");
-			// The video let go once the page has faded and the turn has begun
-			// (the last steps laid from the next frame, a fifth of a second and
-			// the last step's 0.44 s; on a held phone a frame or two later).
-			setTimeout(bootWall.still, 1200);
 			// How the studio is used, counted (web/tally.js, /counting): after
 			// it is up, and not even fetched where the browser or the person said
 			// no (web/counting.js's cheap no: Do Not Track, GPC, a No kept, a
