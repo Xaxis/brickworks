@@ -226,11 +226,13 @@ func _standing(ids: bool = true) -> String:
 
 func _menu() -> void:
 	print("\nthe menu")
+	# Compare is a Tools submenu since the menus' one plan (ac2852238, 12-06);
+	# it was File's.
 	var rows: Array = Shell.SUBMENUS.get("compares", [])
-	_check("File › Compare has it after Compare two sets or models: %s (%s)"
+	_check("Tools › Compare has it after Compare two sets or models: %s (%s)"
 		% [Keymap.menu_row("compare_set"), ", ".join(rows)],
 		rows.find("compare_set") == rows.find("compare_sets") + 1 and rows.find("compare_sets") >= 0
-		and Keymap.menu_row("compare_set") == "File › Compare › Compare with the set"
+		and Keymap.menu_row("compare_set") == "Tools › Compare › Compare with the set"
 		and _shell.menu_id("compare_set") >= 0)
 
 
@@ -314,7 +316,7 @@ func _one_set(number: String) -> void:
 	var depth: int = _builder.history_depth()
 	if number == SETS[0]:
 		# The first from its menu row, as a person opens it.
-		_check("File › Compare › Compare with the set can be pressed", _shell.run("compare_set"))
+		_check("Tools › Compare › Compare with the set can be pressed", _shell.run("compare_set"))
 		for _n: int in 900:
 			await process_frame
 			if _compare.visible and _compare.checked != null and not _compare.checking:
