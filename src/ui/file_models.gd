@@ -115,6 +115,46 @@ static func has_submodels(source: SourceFile) -> bool:
 	return false
 
 
+## How a person reads the copy at [param path] of someone else's file (the
+## store's, ModelStore.opened_source) outside the Model tab: as the tab names
+## it, the file's name for its sub-model ("Z Chassis.ldr"), and where the
+## model places that sub-model more than once, the one this copy is in,
+## "Z Chassis.ldr in m cab.ldr", never "(copy 2)". With [param alone], its
+## name only (a step of the path over the model, which says where already).
+## "" for a model that is no such file: its words are Assemblies.label's.
+static func copy_said(path: String, alone: bool, assemblies: Assemblies, store: ModelStore) -> String:
+	var source: SourceFile = store.opened_source() if store != null else null
+	if source == null or path.is_empty() or assemblies == null or not has_submodels(source):
+		return ""
+	var def: String = Assemblies.definition(Assemblies.leaf(path))
+	var name: String = _def_name(path, source, assemblies.world)
+	if alone:
+		return name
+	var copies: int = 0
+	for other: String in assemblies.paths():
+		if Assemblies.definition(Assemblies.leaf(other)) == def:
+			copies += 1
+	if copies <= 1:
+		return name
+	var parent: String = Assemblies.parent_of(path)
+	var where: String = file_name(source, source.main_key) if parent.is_empty() \
+		else _def_name(parent, source, assemblies.world)
+	return TranslationServer.translate("%s in %s") % [name, where]
+
+
+## The file's name for the sub-model the copy at [param path] is of: its
+## section's, where the copy was read from one; else the name the open gave
+## its definition (BrickWorld.section_files); else the definition's.
+static func _def_name(path: String, source: SourceFile, world: BrickWorld) -> String:
+	var key: String = str(source.unit_sections.get(path, ""))
+	if source.sections.has(key):
+		return file_name(source, key)
+	var def: String = Assemblies.definition(Assemblies.leaf(path))
+	if world != null and world.section_files.has(def):
+		return str(world.section_files[def])
+	return def
+
+
 ## A section's name as its FILE line writes it, the model's own too.
 static func file_name(source: SourceFile, key: String) -> String:
 	var span: Array = source.sections[key]

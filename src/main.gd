@@ -5413,7 +5413,7 @@ func _say_selected(count: int, whole: String) -> void:
 		_bar.say_fact("")
 	elif of_all > count:
 		_bar.say_hint("%s selected, %d of its %d parts on at this step"
-			% [Assemblies.label(whole), count, of_all])
+			% [_shell.assemblies.said(whole), count, of_all])
 	elif not whole.is_empty():
 		# A click took a sub-assembly whole: which, and the way to one
 		# of its parts, as a phone's line says (PhoneShell.hint, in a
@@ -5423,7 +5423,7 @@ func _say_selected(count: int, whole: String) -> void:
 		# whole, said neither, and a colour then painted 149 parts
 		# (appwalk).
 		_bar.say_hint("%s selected, %d parts — double-click edits inside a sub-assembly"
-			% [Assemblies.label(whole), count])
+			% [_shell.assemblies.said(whole), count])
 	else:
 		# A fact, no news: the line along the foot shows the count, and the
 		# keys are the ? sheet's and the tooltips'. A toast at every click
@@ -20694,7 +20694,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			var unit: Variant = _verbs.assemblies.unit_path_of(_verbs.brick_at(button.position))
 			if unit != null and not str(unit).is_empty():
 				_verbs.assemblies.enter(str(unit))
-				_bar.say("Editing %s — Esc when done" % Assemblies.label(str(unit)))
+				_bar.say("Editing %s — Esc when done" % _verbs.assemblies.said(str(unit)))
 		return
 
 	# A drag is never a placement.

@@ -1300,7 +1300,16 @@ func restore_journal(text: String, said: Dictionary, file: String = "", dotted: 
 	left_empty = false
 	_left = {"own": false, "said": "", "record": {}, "sum": "", "time": 0, "journal": said}
 	var opened: String = _work_or_file(text, text.to_utf8_buffer(), file, dotted)
-	return _restored(text, await open_text_fetched(by, opened, own_autosave().get_file(), null, null, "",
+	# A tab that held one sub-model of someone else's file alone (Main
+	# .open_section_alone) holds it alone again: read whole, its first section
+	# the model, it came back as the file's model under the sub-model's name.
+	var parsed: LdrModel = null
+	var section: String = str(said.get("section", ""))
+	if not section.is_empty():
+		parsed = LdrModel.parse(opened, own_autosave().get_file())
+		if not parsed.reroot(section):
+			parsed = null
+	return _restored(text, await open_text_fetched(by, opened, own_autosave().get_file(), parsed, null, "",
 		not file.is_empty()))
 
 
@@ -8328,6 +8337,11 @@ const LEGACY_JOURNAL := "0 !BRICKWORKS JOURNAL "
 ## "unread"}.
 func journal_said(title_now: String) -> Dictionary:
 	var said: Dictionary = {"title": title_now, "doc": doc_id}
+	# One of someone else's file's sub-models held alone (LdrModel.reroot):
+	# which, so a restore holds it alone again ([method restore_journal]).
+	var source: SourceFile = _live_source()
+	if source != null and source.main_key != LdrModel.MAIN_KEY and source.sections.has(source.main_key):
+		said["section"] = source.main_key
 	if binding != null and binding.path.begins_with(SAVE_DIR):
 		said["file"] = binding.path.trim_prefix(SAVE_DIR)
 		# And the name the model has as that file, which a restore gives back:

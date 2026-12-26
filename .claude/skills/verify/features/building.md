@@ -3389,7 +3389,16 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
   (`LdrModel.reroot`, `SourceFile.make` keeping it the model's section), so
   its export is the file with only that section's lines changed, named
   .mpd as any file of FILE sections is (`ModelBar.ldraw_extension`), and the
-  file's other sections there say "(not in this model)". The file's parts
+  file's other sections there say "(not in this model)". Restored at the next
+  start (its journal says which section, `ModelStore.journal_said`,
+  `restore_journal`), the tab holds that section alone again and exports the
+  same bytes. Outside the tab a copy of such a file is named as the tab names
+  it (`Assemblies.said`, wired by the shell to `FileModels.copy_said`): the
+  status line "Z Chassis.ldr in m cab.ldr selected", "Editing …", the path
+  over the model a file name a step (Tow Truck › m cab.ldr › Z Chassis.ldr),
+  the row's menu "Export “Z Chassis.ldr” as its own file…", the history's and
+  a refusal's words; never "(copy 2)", which stays `Assemblies.label`'s for a
+  model made here and for names a session types. The file's parts
   (a FILE that declares itself a library file) are no row. A sub-model's row
   placed more than once selects every copy at the level holding them all,
   and a double click edits inside its first. Every count in the tree is

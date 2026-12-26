@@ -24767,3 +24767,6 @@ msgid_plural "%d LDraw lines"
 msgstr[0] "%d LDraw-Zeile"
 msgstr[1] "%d LDraw-Zeilen"
 
+
+msgid "%s in %s"
+msgstr "%s in %s"

@@ -1554,7 +1554,7 @@ func _on_activated() -> void:
 		assemblies.enter("")
 	else:
 		assemblies.enter(path)
-	shell.bar.say("Editing %s — Esc leaves" % Assemblies.label(path) if not path.is_empty()
+	shell.bar.say("Editing %s — Esc leaves" % assemblies.said(path) if not path.is_empty()
 		else "Editing the model")
 
 
@@ -1809,7 +1809,8 @@ func open_row_menu(path: String, at: Vector2, by_finger: bool = false) -> void:
 	_menu_path = path
 	row_menu.clear()
 	if not path.is_empty():
-		row_menu.add_item("Export “%s” as its own file…" % Assemblies.label(path), MENU_ONE)
+		# Its sub-model's file, whichever copy the row is: by its name alone.
+		row_menu.add_item("Export “%s” as its own file…" % assemblies.said(path, true), MENU_ONE)
 	row_menu.add_item("Export each sub-model (.zip)…", MENU_EACH)
 	for id: int in [MENU_ONE, MENU_EACH]:
 		var index: int = row_menu.get_item_index(id)
@@ -1891,8 +1892,8 @@ func _drop(at: Vector2, data: Variant) -> void:
 		shell.bar.say(assemblies.builder.regroup_refused)
 		return
 	shell.verbs.edited.call()
-	shell.bar.say("%s is in %s now" % [Assemblies.label(moved),
-		"the model" if into.is_empty() else Assemblies.label(into)])
+	shell.bar.say("%s is in %s now" % [assemblies.said(moved),
+		"the model" if into.is_empty() else assemblies.said(into)])
 	_refresh(true)
 
 
@@ -2176,7 +2177,7 @@ func _lift() -> Array:
 	words.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	# A part's name whole, as its row may show it fitted (_fit_name).
 	words.text = str(row.get_meta(&"full", row.get_text(0))) if row != null \
-		else Assemblies.label(_press_meta)
+		else assemblies.said(_press_meta)
 	words.add_theme_font_size_override("font_size", 12)
 	# Beside the pointer, and above a finger, which covers what is under it.
 	var shown := Control.new()

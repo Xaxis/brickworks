@@ -249,6 +249,9 @@ func build(column: Control, stack: PanelStack, notices: Control, over_model: Con
 	assemblies.library = library
 	assemblies.scenery = store.scenery
 	assemblies.lift = store.lift
+	# A copy's words as the Model tab says them, for whichever model is shown.
+	assemblies.said_as = func(path: String, alone: bool) -> String:
+		return FileModels.copy_said(path, alone, assemblies, store)
 	verbs.assemblies = assemblies
 	# An edit no copy of its sub-model could take, taken back: why, over
 	# whatever the edit's own command says of it.

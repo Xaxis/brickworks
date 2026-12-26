@@ -16,7 +16,10 @@
 ##   line 42"); the loose plates' row "3024 Plate 1×1"; its row pressed
 ##   selects every copy's parts, a copy's row that copy's, and a double click
 ##   edits inside its first copy; no line over the tree (parts and lines are
-##   one count);
+##   one count); outside the tab a copy is named as the tab names it: the
+##   status line "Z Chassis.ldr in m cab.ldr selected", "Editing Z Chassis.ldr
+##   in Tow Truck.ldr", the path over the model Tow Truck › m cab.ldr ›
+##   Z Chassis.ldr, the row's menu "Export “Z Chassis.ldr” as its own file…";
 ## - "spare parts.ldr" pressed opens it alone in a tab of its own, its one
 ##   3001 and nothing more; moved there, the file it exports is the file
 ##   with that one line changed, every other byte as it was, CRLF kept, and
@@ -211,15 +214,39 @@ func _order(order: String) -> void:
 		await _press("in m cab.ldr, line 42")
 		_check("its second copy's row selects that copy's 3 parts (got %d)" % builder.selection.size(),
 			builder.selection.size() == 3)
+		# Named outside the tab as the tab names it, never "(copy 2)".
+		await _frames(6)
+		var said: String = _shell.status.message.text
+		_check("the status line names that copy \"Z Chassis.ldr in m cab.ldr\" (\"%s\")" % said,
+			said.begins_with("Z Chassis.ldr in m cab.ldr selected") and not said.contains("(copy"))
 		await _settle()
 		chassis = _row_said(_tree.get_root(), "Z Chassis.ldr ×2")
 		var first_path: String = str(chassis.get_child(0).get_metadata(0))
+		var second_path: String = str(chassis.get_child(1).get_metadata(0))
 		await _press("Z Chassis.ldr ×2", true)
 		var assemblies: Assemblies = _shell.assemblies
 		_check("a double click on Z Chassis.ldr edits inside its first copy (%s, got %s)"
 			% [first_path, assemblies.entered], assemblies.entered == first_path)
+		said = _shell.status.message.text
+		_check("...said \"Editing Z Chassis.ldr in Tow Truck.ldr\" (\"%s\")" % said,
+			said.begins_with("Editing Z Chassis.ldr in Tow Truck.ldr") and not said.contains("(copy"))
+		# The path over the model, inside the copy in m cab: each step by its file.
+		assemblies.enter(second_path)
+		await _frames(8)
+		var words: PackedStringArray = _shell.banner.path_words()
+		_check("inside the copy in m cab, the path over the model reads Tow Truck › m cab.ldr › Z Chassis.ldr (%s)"
+			% " › ".join(words), words.size() == 3 and words[1] == "m cab.ldr" and words[2] == "Z Chassis.ldr")
 		assemblies.enter("")
 		await _frames(6)
+		# The row's menu: its sub-model's file by name.
+		_outliner.open_row_menu(second_path, Vector2(80, 200))
+		await _frames(4)
+		var item: String = _outliner.row_menu.get_item_text(0) if _outliner.row_menu != null else ""
+		_check("the copy's row menu reads \"Export “Z Chassis.ldr” as its own file…\" (\"%s\")" % item,
+			item == "Export “Z Chassis.ldr” as its own file…")
+		if _outliner.row_menu != null:
+			_outliner.row_menu.hide()
+		await _frames(4)
 
 
 ## "spare parts.ldr" pressed: alone in a tab of its own, its 3001; an edit
@@ -283,6 +310,35 @@ func _alone(order: String) -> void:
 		and not edited.replace("\r\n", "").contains("\n"))
 	_check("the line changed is spare parts.ldr's 3001, line 61", changed.size() == 1
 		and changed[0].begins_with("61: 1 14 ") and changed[0].ends_with("3001.dat"))
+	# A reload: the tab's own autosave and its journal, opened again as the
+	# next start opens them (ModelStore.restore_journal).
+	# A script's run keeps nothing unless asked (its own data folder here).
+	store.keeps = true
+	store.write_soon()
+	var kept_path: String = store.write_now()
+	var kept: String = FileAccess.get_file_as_string(kept_path) if not kept_path.is_empty() else ""
+	_check("the tab's autosave is written (%d bytes)" % kept.length(), not kept.is_empty())
+	if not kept.is_empty():
+		var journal: Dictionary = store.journal_said(store.title)
+		await store.restore_journal(kept, journal)
+		for _n: int in 600:
+			if not store.laying:
+				break
+			await process_frame
+		await _frames(20)
+		var restored: Array = world.bricks()
+		_check("after a reload the tab is still spare parts.ldr alone: its one 3001, moved (%s)" % [restored.map(
+			func(b: BrickWorld.Brick) -> String: return "%s/%d x %.0f" % [b.part_id, b.color_code, b.transform.origin.x])],
+			restored.size() == 1 and (restored[0] as BrickWorld.Brick).part_id == "3001")
+		var reloaded: String = await store.text_for_file(store.title, "Exporting", store.model_now())
+		var now2: PackedStringArray = reloaded.split("\r\n")
+		var changed2: Array[String] = []
+		for n: int in mini(was.size(), now2.size()):
+			if was[n] != now2[n]:
+				changed2.append("%d: %s -> %s" % [n + 1, was[n], now2[n]])
+		_check("after a reload its export is still the file with that one line changed, CRLF kept (%d lines; %s)"
+			% [now2.size(), changed2], now2.size() == was.size() and changed2 == changed
+			and not reloaded.replace("\r\n", "").contains("\n"))
 	# The tab it came from: the file as it was.
 	var back: String = await parent_store.text_for_file("Tow Truck", "Exporting", parent_store.model_now())
 	_check("the tab it came from still exports the file as it was", back == order)

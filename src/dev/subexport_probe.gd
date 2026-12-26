@@ -1663,7 +1663,7 @@ func _row_menu_one(tag: String, path: String) -> String:
 			Rect2(Vector2(menu.position), Vector2(menu.size)))
 		_check("%s at %dx%d: a right click on %s's row opens its menu, in the window: %s" % [tag,
 			size.x, size.y, Assemblies.label(path), " | ".join(rows)], rows.size() == 2
-			and rows[0] == "Export “%s” as its own file…" % Assemblies.label(path) and inside)
+			and rows[0] == "Export “%s” as its own file…" % _shell.assemblies.said(path, true) and inside)
 		await _shot("%s_menu_%dx%d" % [tag, size.x, size.y])
 		if size != SIZES.back():
 			menu.hide()
@@ -1754,6 +1754,10 @@ func _show_tree() -> void:
 
 
 func _right_click_row(outliner: Outliner, path: String) -> PopupMenu:
+	# Someone else's file lists a sub-model placed more than once as one row,
+	# its copies folded under it (FileModels): that row is the one a person
+	# right-clicks, and its menu is its sub-model's.
+	path = _row_meta(outliner, path)
 	var rects: Dictionary = await _row_in_sight(outliner, path)
 	if not rects.has(path):
 		print("    no row for %s among %d in sight (the tree %s, in the window %s)" % [path,
@@ -1806,6 +1810,16 @@ func _right_click_row(outliner: Outliner, path: String) -> PopupMenu:
 		if not path.is_empty() else "the right click chose the model's row",
 		chosen != null and str(chosen.get_metadata(0)) == path)
 	return menu if menu is PopupMenu and (menu as PopupMenu).visible else null
+
+
+## The row a person sees for [param path]: its own, or, where it is one of a
+## file's copies folded under its sub-model's row, that row (Outliner.DEF).
+func _row_meta(outliner: Outliner, path: String) -> String:
+	var defs: Dictionary = outliner.get("_def_paths")
+	for meta: String in defs:
+		if (defs[meta] as PackedStringArray).has(path):
+			return meta
+	return path
 
 
 ## [param path]'s row in sight, the tree scrolled to it with the wheel over it

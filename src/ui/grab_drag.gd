@@ -764,10 +764,12 @@ func _own_copies(held: Grab) -> String:
 				break
 		if whole and not bent.has(path):
 			continue
+		# Named while it is still one of the copies.
+		var named: String = assemblies.said(path)
 		assemblies.make_unique(path)
 		said.append(Language.count(others, "this copy of %s is now its own; the other one stays as it was",
-			"this copy of %s is now its own; the other %d stay as they were") % ([Assemblies.label(path)]
-			if others == 1 else [Assemblies.label(path), others]))
+			"this copy of %s is now its own; the other %d stay as they were") % ([named]
+			if others == 1 else [named, others]))
 	return "; ".join(said)
 
 
