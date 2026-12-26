@@ -2474,11 +2474,34 @@ brickworksEngine.ready.then(function (chosen) {
 		else if (bar.heard.length < 400) bar.heard.push([now, current, total]);
 	}
 
+	// Through the app's own steps the count shows each one it reaches, and
+	// fades out by itself when the next is more than a second away: an
+	// animation the compositor runs without the page's thread, which a step
+	// holds for as long as it takes (a phone's take seconds each, and the
+	// studio's window is made in one). A number in sight never stands still
+	// for long; the breathing words say the start goes on meanwhile, and the
+	// next step brings the count back, moved (loadcount2). fadesAt, when it is
+	// half gone on the page's clock, is for a check to read.
+	const COUNT_FADE_MS = 1500;
+	let stepsBegun = false;
+	let countSaid = -1;
+	let countFade = null;
+	function showCount() {
+		const n = bootWall.shown();
+		if (!stepsBegun || n === countSaid) return;
+		countSaid = n;
+		if (countFade) countFade.cancel();
+		countFade = countLine.animate ? countLine.animate([{ opacity: 1 }, { opacity: 1, offset: 0.7 }, { opacity: 0 }],
+			{ duration: COUNT_FADE_MS, fill: "forwards" }) : null;
+		counted.fadesAt = countFade ? Math.round(performance.now() + COUNT_FADE_MS * 0.85) : 0;
+	}
+
 	// From the next frame: the first runs once this whole script has (its
 	// words, startShare's, read state declared further on).
 	requestAnimationFrame(function tick() {
 		if (!running) return;
 		render(startShare());
+		showCount();
 		requestAnimationFrame(tick);
 	});
 
@@ -2492,7 +2515,9 @@ brickworksEngine.ready.then(function (chosen) {
 		if (stage === "ui") setTimeout(writeLater, 0);
 		if (!running) return;
 		counted.said.push([Math.round(performance.now()), String(stage)]);
-		// The app's first step: the count back, moving.
+		// The app's first step: the count back, moving, and from now each
+		// step shown and faded out by itself if the next is far (showCount).
+		stepsBegun = true;
 		countLine.classList.remove("resting");
 		// Ready with the catalogue's pack still coming (a first visit): its
 		// bytes waited for before it is read.
@@ -2500,6 +2525,7 @@ brickworksEngine.ready.then(function (chosen) {
 		const words = fetching ? "Fetching the parts catalogue…" : START_WORDS[stage];
 		if (words) say(words);
 		render(startShare());
+		showCount();
 	};
 	// The catalogue's pack still coming once the scripts are made (a first
 	// visit on a slow line): the app waits for it with this page's thread
@@ -4973,6 +4999,9 @@ brickworksEngine.ready.then(function (chosen) {
 			running = false;
 			downloaded = 1;
 			render(1, true);
+			// Every part, in sight, with Ready.
+			if (countFade) countFade.cancel();
+			countLine.classList.remove("resting");
 			note.classList.remove("working");
 			say("Ready");
 			bootTips.stop();

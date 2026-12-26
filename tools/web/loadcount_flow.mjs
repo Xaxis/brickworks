@@ -108,8 +108,11 @@ function watch() {
       video ? (typeof bootWall !== "undefined" && bootWall.frame ? bootWall.frame() : Math.round(video.currentTime * 24)) : -1,
       video && !video.paused ? 1 : 0, video ? video.readyState : -1,
       shown ? 1 : 0, window.brickworksCount ? Number(window.brickworksCount.share.toFixed(4)) : -1,
-      note && note.classList.contains("working") ? 1 : 0];
-    const key = [row[1], row[2], row[3], row[4], row[6], row[8], row[10]].join("|");
+      note && note.classList.contains("working") ? 1 : 0,
+      // When the count, in sight, is half faded out by itself (the page's
+      // compositor animation through a held step, loadcount2), or 0.
+      window.brickworksCount && window.brickworksCount.fadesAt ? window.brickworksCount.fadesAt : 0];
+    const key = [row[1], row[2], row[3], row[4], row[6], row[8], row[10], row[11]].join("|");
     if (key !== last || now - at > 250) {
       last = key;
       at = now;
@@ -285,13 +288,19 @@ function judge(run) {
     // still over STILL_MS fails, held or not (the lead's bar, 12-26).
     const at = before.filter((r) => r[0] <= a + 1).pop();
     const inside = before.filter((r) => r[0] >= a && r[0] <= b);
-    const countSeen = Boolean(at && at[8] === 1) || inside.some((r) => r[8] === 1);
+    // A count in sight as the stretch begins stays in sight until it fades
+    // by itself (its fadesAt: an animation the compositor runs with the
+    // page's thread held, which no row inside a held step can see; the
+    // films show it), or to the stretch's end.
+    const seenTo = at && at[8] === 1 ? (at[11] > a ? Math.min(b, at[11]) : b) : a;
+    const countSeen = seenTo - a > STILL_MS || inside.some((r) => r[8] === 1 && r[0] > seenTo + 1);
     const announced = Boolean(at && at[10] === 1 && at[3]) && !countSeen;
-    still.push({ from: a, to: b, ms: b - a, held: Math.max(held, gaps), came, marks, worked, announced, countSeen, words: at ? at[3] : "" });
+    still.push({ from: a, to: b, ms: b - a, held: Math.max(held, gaps), came, marks, worked, announced, countSeen,
+      seenMs: seenTo - a, words: at ? at[3] : "" });
   }
   for (const s of still) {
     if (s.worked && !s.announced) {
-      said.push(`still ${(s.ms / 1000).toFixed(1)} s from ${(s.from / 1000).toFixed(1)} s while the start worked${s.countSeen ? ", the count in sight" : ""}`
+      said.push(`still ${(s.ms / 1000).toFixed(1)} s from ${(s.from / 1000).toFixed(1)} s while the start worked${s.countSeen ? `, the count in sight ${(s.seenMs / 1000).toFixed(1)} s of it` : ""}`
         + ` (thread held ${(s.held / 1000).toFixed(1)} s, ${(s.came / 1e6).toFixed(2)} MB came${s.marks.length ? `, marks ${s.marks.join(" ")}` : ""})`);
     }
   }
@@ -401,7 +410,7 @@ for (const run of results) {
     + ` threads ${run.engine ? run.engine.threads : "?"}, load ${run.load.toFixed(0)}, longest still ${(longest / 1000).toFixed(1)} s,`
     + ` thread held ${(heldMs / 1000).toFixed(1)} s in long tasks (longest ${(heldMost / 1000).toFixed(1)} s)`);
   for (const s of run.said) console.log(`     ${s}`);
-  for (const s of run.still.filter((x) => x.announced)) console.log(`     held ${(s.ms / 1000).toFixed(1)} s from ${(s.from / 1000).toFixed(1)} s, said: "${s.words}"`);
+  for (const s of run.still.filter((x) => x.announced)) console.log(`     held ${(s.ms / 1000).toFixed(1)} s from ${(s.from / 1000).toFixed(1)} s, the count in sight ${(Math.max(0, s.seenMs) / 1000).toFixed(1)} s of it, said: "${s.words}"`);
   if (run.engineErrors.length) console.log(`     the engine's console: ${run.engineErrors.length} errors, first: ${run.engineErrors[0]}`);
   if (run.said.length) failed += 1;
   if (OUT) {
