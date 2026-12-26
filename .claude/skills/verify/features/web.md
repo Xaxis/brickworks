@@ -4763,6 +4763,8 @@ plan with Claude as the client.
   110, It moves, told on 1 December: the plan's brief, at most 150 parts and its words, only while it is still as told
   (its title, days and brief, no rule, no words, not opened, no entries); applied again or on any other row it
   changes nothing. The lead's choice; `--dry --try=tools/challenge_january_try.sql` first.
+  `tests/fixtures/challenge_january/check.mjs` (in `tests/test_challenge_plan.py`) applies it in a Postgres of its
+  own: the told row changed once, again nothing, and opened, entered, worded, ruled or re-briefed rows left alone.
 - `a remix's thanks line` (`src/ui/share_panel.gd`, `api/_thanks.js`, `api/_remix.js`, `api/share.js` op=thanks,
   `api/_notifications.js`; COMMUNITY.txt item 7): a remix shared signed in makes its link in
   the press as ever, then shows the Thanks line beside it and Send thanks (no new version); a

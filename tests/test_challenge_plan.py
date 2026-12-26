@@ -4,7 +4,8 @@ api/_prompt_plan.js holds the words and templates; api/_prompts.js lays each wee
 run publishes it; tools/challenges/plan_set.py sets them live through the functions /admin calls, adding rows and
 never changing one, against a stand-in PostgREST here that keeps the rows as supabase/challenge_prompts.sql's
 prompt_set and challenges.sql's challenge_set would (and refuses as they do); supabase/challenge_january.sql is the
-one guarded change to January's told row.
+one guarded change to January's told row, run in a Postgres of its own (tests/fixtures/challenge_january/check.mjs;
+node's pg and Postgres found by tools/pgwhere.mjs, skipped only on a box set NO_POSTGRES=1).
 """
 from __future__ import annotations
 
@@ -19,7 +20,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools/challenges"))
+sys.path.insert(0, str(ROOT / "tools"))
 import plan_set  # noqa: E402
+from pgwhere import postgres_env  # noqa: E402
 
 SQL = (ROOT / "supabase/challenge_january.sql").read_text()
 OLD_SEEDS = {"habitat", "snowed-in", "workshop", "gift-box"}
@@ -180,6 +183,18 @@ def test_januarys_file_changes_only_the_told_row_to_the_plans_words() -> None:
                   "not exists (select 1 from public.challenge_entries e where e.challenge = c.id)"):
         assert guard in code, guard
 
+
+
+def test_januarys_file_in_a_postgres_changes_the_told_row_once_and_nothing_else() -> None:
+    run = subprocess.run(["node", "tests/fixtures/challenge_january/check.mjs"], cwd=ROOT, env=postgres_env(), capture_output=True,
+                         text=True, timeout=180)
+    assert run.returncode == 0, run.stderr[-2000:]
+    got = json.loads(run.stdout)
+    assert got["first"] == 1 and got["changed"] == {"brief": True, "most_parts": 150, "words": True}, got
+    assert got["again"] == 0 and got["others"] == {"109": True, "111": True}, got
+    # Opened, entered, already worded or ruled, briefed otherwise, another row, a test row: left as they were.
+    for case in ("opened", "entered", "worded", "ruled", "rebriefed", "other_id", "test_row"):
+        assert got[case] == {"rows": 0, "kept": True}, (case, got[case])
 
 # ---------------------------------------------------------------------------
 # plan_set.py against a stand-in PostgREST.
