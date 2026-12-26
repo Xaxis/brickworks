@@ -44,16 +44,19 @@ def test_house_is_the_same_twice() -> None:
 def test_railing_runs_unbroken_in_front_of_the_posts() -> None:
     m, info = _house()
     g = info["gallery"]
-    fences = [p for p in m.parts if p["part"] == "19121"]
+    fences = [p for p in m.parts if p["part"] == "19121" and "return" not in p["note"]]
     rows = {round(p["lo"][2]) for p in fences}
-    assert rows == {g["zr"] * 20}, rows                       # every fence on the deck's front edge
+    assert rows == {g["zr"] * 20}, rows                       # every front fence on the deck's front edge
     xs = sorted(round(p["lo"][0]) for p in fences)
     assert xs == list(range(xs[0], xs[0] + 80 * len(xs), 80)), xs   # end to end, no gap at a post
     posts = [p for p in m.parts if p["part"] == "59900" and "post" in p["note"]]
     assert posts and {round(p["lo"][2]) for p in posts} == {g["zp"] * 20}   # the posts a row behind
+    returns = [p for p in m.parts if "railing return" in p["note"]]
+    assert len(returns) == 2                                    # the railing returns to the wall at both ends
     rail = [p for p in m.parts if "top rail" in p["note"]]
     assert rail and all(p["part"] in gallery.TILE1.values() for p in rail)  # one row of tiles, no stack
-    assert sum(round(p["hi"][0] - p["lo"][0]) for p in rail) == 80 * len(xs)
+    front_rail = [p for p in rail if round(p["lo"][2]) == g["zr"] * 20]
+    assert sum(round(p["hi"][0] - p["lo"][0]) for p in front_rail) == 80 * len(xs)
 
 
 def test_real_shutters_hang_on_holders_and_slender_posts_stand() -> None:
@@ -65,10 +68,9 @@ def test_real_shutters_hang_on_holders_and_slender_posts_stand() -> None:
     feet = [p for p in m.parts if p["part"] == "59900" and "gallery post" in p["note"]]
     assert len(feet) == n_posts
     assert sum(1 for p in m.parts if p["part"] == "37762" and "gallery post" in p["note"]) >= n_posts
-    bays = len(info["gallery"]["posts"]) - 1
-    arches = [p for p in m.parts if p["part"] == "3659" and "gallery arch" in p["note"]]
-    assert len(arches) == bays                                  # a black arch in every span under the roof
-    assert all("frieze" not in p["note"] for p in m.parts)     # the frieze of round tiles is gone
+    # no black mass round the lace: no arches hung under the galleries, no frieze of round tiles (critic rounds 2-3)
+    assert not any("gallery arch" in p["note"] for p in m.parts)
+    assert all("frieze" not in p["note"] for p in m.parts)
 
 
 def test_doors_show_glass_and_a_lit_room() -> None:
@@ -87,4 +89,6 @@ def test_hip_roof_is_closed() -> None:
     assert c["3048b"] == 2                                      # both ends of the ridge closed
     assert c["3043"] >= 1 and c["3045"] >= 4 * 4               # a ridge, double convex corners at every ring
     assert sum(1 for p in m.parts if "dormer window" in p["note"]) == 2
-    assert sum(1 for p in m.parts if "chimney" in p["note"] and "pot" in p["note"]) >= 1
+    assert sum(1 for p in m.parts if "dormer roof ridge" in p["note"]) == 2   # gabled dormers
+    caps = [p for p in m.parts if p["note"] == "chimney cap" and p["part"] == "3068b"]
+    assert len(caps) == 2                                       # two chimneys capped alike
