@@ -2549,7 +2549,9 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   as thick as `BwProgress.THICK`, accent for a part in, `line_strong` for one to come), as many filled as
   parts stand. The card stands beside the whole house's box (`Callout.place`'s third argument, its tail
   still on the glow), and the house is framed in the room the card leaves (`FirstBuild._card_room`: a
-  strip down the right where the room is wide, across the top on an upright phone, added to
+  strip down the right where the room is wide, across the top on an upright phone, as tall as the card
+  fitted at the width it stands at (`Callout.fit`; its own minimum read before its first fit was its
+  words at no width, and at 390 in Simple the house went below the screen, simplefix), added to
   `CadCamera.over` for that framing alone). The page is told `guide.house`, `guide.marks`,
   `guide.standing` and `guide.hand_red`. `first build probe` (n) checks, just after each part goes down
   with the pointer where it pressed, no red hand (a picture `*_put_N.png` each), one press of Rotate, one
