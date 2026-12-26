@@ -25099,3 +25099,9 @@ msgstr "Se levanta junto a la primera casa de todos, con tu nombre. Para constru
 
 msgid "Drawing your house on its plot…"
 msgstr "Poniendo tu casa en su parcela…"
+
+msgid "Keeps your car on this device, under its name"
+msgstr "Guarda tu coche en este dispositivo, con su nombre"
+
+msgid "A link to your car that anyone can open, with no account"
+msgstr "Un enlace a tu coche que cualquiera puede abrir, sin cuenta"

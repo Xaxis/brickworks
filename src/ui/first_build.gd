@@ -2524,6 +2524,16 @@ func _room_made() -> void:
 	_at = 0
 	# Undo is the house's lesson; the car has none.
 	_undo = 3 if build == BUILD_CAR else 0
+	# The card's Save and Share it say what they keep and share: the car said
+	# "your house" in their tips (nextbuild's walk at 1280). Their tips are
+	# kept as meta while the answers settle (_hush_tips).
+	var car: bool = build == BUILD_CAR
+	for pair: Array in [[_save, "Keeps your car on this device, under its name" if car
+			else "Keeps your house on this device, under its name"],
+			[_share, "A link to your car that anyone can open, with no account" if car
+			else "A link to your house that anyone can open, with no account"]]:
+		(pair[0] as Button).tooltip_text = str(pair[1])
+		(pair[0] as Button).set_meta(&"tip", str(pair[1]))
 	_saved = false
 	played = false
 	_stop_drive()

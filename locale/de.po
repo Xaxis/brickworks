@@ -25101,3 +25101,9 @@ msgstr "Es kommt neben das erste Haus aller anderen, mit deinem Namen. Zum Bauen
 
 msgid "Drawing your house on its plot…"
 msgstr "Dein Haus wird auf sein Grundstück gestellt…"
+
+msgid "Keeps your car on this device, under its name"
+msgstr "Behält dein Auto unter seinem Namen auf diesem Gerät"
+
+msgid "A link to your car that anyone can open, with no account"
+msgstr "Ein Link zu deinem Auto, den jeder ohne Konto öffnen kann"

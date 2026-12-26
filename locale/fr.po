@@ -25099,3 +25099,9 @@ msgstr "Neuf pièces, guidées · Commencer"
 
 msgid "wheel"
 msgstr "roue"
+
+msgid "Keeps your car on this device, under its name"
+msgstr "Garde votre voiture sur cet appareil, sous son nom"
+
+msgid "A link to your car that anyone can open, with no account"
+msgstr "Un lien vers votre voiture que tout le monde peut ouvrir, sans compte"
