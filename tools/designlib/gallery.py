@@ -112,9 +112,12 @@ def wall_ring(m: Model, x0: int, z0: int, W: int, D: int, y: float, bands: list,
             joints = set()
             for seg in lib2._segments(cells):
                 a, b = seg[0], seg[-1]
-                # quoins: the corner piece of a brick course in the quoin colour, two long where this wall owns the
-                # corner, one long (beside the other wall's end) where it does not
-                if quoin is not None and h == 3 and w != 'back':
+                # quoins: the corner piece of each course in the quoin colour, laid by the wall that owns the corner
+                # that course: two long on a brick course, one on a plate course. On each face a quoin then shows
+                # long and short in turn (the owner's two, the other wall's end), and the corner runs white from
+                # the ground up (the other wall adding a stud beside the corner made both faces two long every
+                # course: one broad white pilaster, and plate courses left orange gaps: critic round 1)
+                if quoin is not None and w != 'back':
                     for end in ('lo', 'hi'):
                         if not along_x and end == 'lo':
                             continue             # the sides' quoins only at the front corners
@@ -122,9 +125,7 @@ def wall_ring(m: Model, x0: int, z0: int, W: int, D: int, y: float, bands: list,
                         edge = (x0 if along_x else z0) if end == 'lo' else (xr if along_x else zf)
                         owns = (fronts_own if along_x else not fronts_own)
                         if owns and at == edge and b - a >= 1:
-                            k = 2
-                        elif not owns and abs(at - edge) == 1:
-                            k = 1
+                            k = 2 if h == 3 else 1
                         else:
                             continue
                         part = table.get(k) if table.get(k) and made_in(table.get(k), quoin) else BRICK1[k]
@@ -284,9 +285,11 @@ def gallery(m: Model, x0: int, W: int, zf: int, G: int, y_floor: float, h_low: f
     plates (laid by the caller at y_floor + h_low, two plates) and the roof's (at y_floor + h_low + 2 + h_up) carry
     out over them to row zf + G. The railing runs unbroken along that edge, ornamented fences end to end with one
     row of tiles on their studs; the posts (every 5 studs from x0 unless given) stand a row behind it, from the
-    ground to the deck and from the deck to the roof; under the deck's edge and the roof's, between post and post,
-    an arch of two inverted curves hung by their studs; at each end, between the wall and the corner post, a short
-    newel to the rail's height. The floor is planked in tiles but for keep (cells something stands on)."""
+    ground to the deck and from the deck to the roof, each on a plate flush with the paving or the planks round it
+    (a post's foot on a bare stud sat a plate down in a hole: critic round 1); under the deck's edge and the roof's,
+    between post and post, a black 1 x 4 arch hung by its studs (two inverted curves read as nubs: critic round 1);
+    at each end, between the wall and the corner post, a short newel to the rail's height. The floor is planked in
+    tiles but for keep (cells something stands on)."""
     zr = zf + G
     zp = zr - 1
     deck = y_floor + h_low
@@ -294,8 +297,10 @@ def gallery(m: Model, x0: int, W: int, zf: int, G: int, y_floor: float, h_low: f
     roof = up0 + h_up
     posts = posts or list(range(x0, x0 + W, 5))
     for px in posts:
-        slim_post(m, px, y_floor, zp, deck - y_floor, iron, note=note + ' post')
-        slim_post(m, px, up0, zp, roof - up0, iron, note=note + ' post')
+        m.add('3024', col('3024', LBG), px, y_floor, zp, note=note + ' post foot plate')
+        slim_post(m, px, y_floor + 1, zp, deck - y_floor - 1, iron, note=note + ' post')
+        m.add('3024', col('3024', floor), px, up0, zp, note=note + ' post foot plate')
+        slim_post(m, px, up0 + 1, zp, roof - up0 - 1, iron, note=note + ' post')
     for x in range(x0, x0 + W, 4):
         m.add('19121', iron, x, up0, zr, note=note + ' railing')
     # one row of tiles along the fences' studs: the top rail, a tile and no more
@@ -304,8 +309,7 @@ def gallery(m: Model, x0: int, W: int, zf: int, G: int, y_floor: float, h_low: f
         if b - a - 1 != 4:
             continue
         for yv in (deck, roof):
-            m.add('24201', iron, a + 1, yv - 2, zr, 1, note=note + ' valance')
-            m.add('24201', iron, a + 3, yv - 2, zr, 3, note=note + ' valance')
+            m.add('3659', iron, a + 1, yv - 3, zr, 0, note=note + ' arch')
     newels = set()
     for ex in (x0, x0 + W - 1):
         for z in range(zf + 1, zp):
@@ -334,7 +338,7 @@ def _slope_run(m: Model, cells: list, fixed: int, y: float, along: str, rot: int
             at += k
 
 
-def hip_roof(m: Model, x0: int, z0: int, W: int, D: int, y: float, rng: random.Random, colour=DBG, hips=BLACK,
+def hip_roof(m: Model, x0: int, z0: int, W: int, D: int, y: float, rng: random.Random, colour=DBG, hips=DBG,
              skip=None, note='roof') -> dict:
     """A hip roof over x0..x0+W-1, z0..z0+D-1 on the studs at y (D even): a ring of 45-degree slopes per course,
     each a stud in and a brick up on the last ring's studs, double convex corners at the hips, and on the last a
@@ -378,32 +382,39 @@ def hip_roof(m: Model, x0: int, z0: int, W: int, D: int, y: float, rng: random.R
 def dormer(m: Model, xd: int, zf: int, y: float, inner: int, rng: random.Random, roof=DBG, frame=WHITE,
            cheek=WHITE, note='dormer'):
     """A dormer four studs wide from xd on a hip roof's front (the roof's front row zf, its first ring on the
-    studs at y): a framed window with its glass between two cheeks, a brick behind on the first ring's row, the
-    second ring's front carried on a 2 x 3 brick over the window and the cheek on the `inner` side (+1: toward +x),
-    and over it a little hip of two double convex corners with a tile on their peaks. Returns the cells each ring
-    leaves to it: {0: front cells, 1: front cells}."""
-    m.add('3005', col('3005', cheek), xd, y, zf, note=note + ' cheek')
-    m.add('3005', col('3005', cheek), xd, y + 3, zf, note=note + ' cheek')
-    m.add('3005', col('3005', cheek), xd + 3, y, zf, note=note + ' cheek')
-    m.add('3005', col('3005', cheek), xd + 3, y + 3, zf, note=note + ' cheek')
-    f = m.add('60592', col('60592', frame, WHITE), xd + 1, y, zf, 0, note=note + ' window')
-    put(m, f, '60601', TRANS_CLEAR, (0, 0, 0), ID, note=note + ' glass')
+    studs at y): the doors' own window, a round-topped frame with its diamond lattice, between two white cheeks
+    eight plates high (a 1 x 2 x 2 frame with a wall behind read as a letterbox: critic round 1), a lit brick behind
+    it on the first ring's row, the second ring's front carried on a 2 x 3 brick over the window and the cheek on
+    the `inner` side (+1: toward +x), two plates over that, and a little hip of two double convex corners with a
+    white cone finial on a jumper over their peaks. Returns the cells each ring leaves to it: {0: .., 1: ..}."""
+    for cx in (xd, xd + 3):
+        m.add('3005', col('3005', cheek), cx, y, zf, note=note + ' cheek')
+        m.add('3005', col('3005', cheek), cx, y + 3, zf, note=note + ' cheek')
+        m.add('3023b', col('3023b', cheek), cx, y + 6, zf - 1, 1, note=note + ' cheek')
+        m.add('3024', col('3024', cheek), cx, y + 7, zf, note=note + ' cheek')
+    f = m.add('30044', col('30044', frame, WHITE), xd + 1, y, zf, 0, note=note + ' window')
+    put(m, f, '30046', col('30046', frame, WHITE), LATTICE_IN_ROUND, ID, note=note + ' lattice')
     m.add('3010', col('3010', TAN), xd, y, zf - 1, 0, note=note + ' back (lit, seen through the window)')
     s0 = xd + 1 if inner > 0 else xd
     m.add('3002', col('3002', roof), s0, y + 3, zf - 2, 0, note=note + ' carries the second ring')
-    m.add('3045', roof, xd, y + 6, zf - 1, 3, note=note + ' roof')
-    m.add('3045', roof, xd + 2, y + 6, zf - 1, 0, note=note + ' roof')
-    # a finial on the peak: a jumper over the two corners' studs, a cone on its middle stud
-    j = m.add('15573', roof, xd + 1, y + 9, zf - 1, 0, note=note + ' finial seat')
-    put(m, j, '4589', col('4589', roof, DBG), (0, -24, 0), ID, note=note + ' finial')
+    m.add('3023b', col('3023b', roof), xd + 1, y + 6, zf - 1, 0, note=note + ' roof seat')
+    m.add('3023b', col('3023b', roof), xd + 1, y + 7, zf - 1, 0, note=note + ' roof seat')
+    m.add('3023b', col('3023b', roof), xd + 1, y + 8, zf - 1, 0, note=note + ' roof seat')
+    # a plate across the front over the round top's one stud (as 10243 caps one, partvocab's dressed window)
+    m.add('3710', col('3710', frame, WHITE), xd, y + 8, zf, 0, note=note + ' head')
+    m.add('3045', roof, xd, y + 9, zf - 1, 3, note=note + ' roof')
+    m.add('3045', roof, xd + 2, y + 9, zf - 1, 0, note=note + ' roof')
+    # a finial on the peak: a jumper over the two corners' studs, a white round plate and cone on its middle stud
+    j = m.add('15573', roof, xd + 1, y + 12, zf - 1, 0, note=note + ' finial seat')
+    put(m, j, '4589', col('4589', WHITE), (0, -24, 0), ID, note=note + ' finial')
     return {0: set(range(xd, xd + 4)), 1: set(range(s0, s0 + 3))}
 
 
 def chimney(m: Model, x: int, z: int, y: float, top: float, rng: random.Random, colour=DARK_ORANGE, cap=WHITE,
             pot=REDDISH_BROWN, style: str = 'pairs', note='chimney') -> None:
     """A 2 x 2 chimney stack on the studs at (x, z), y up to top, bonded course by course: 'pairs' lays two
-    1 x 2 bricks turned each course, under a capping plate and a jumper carrying one round pot; 'corner' lays a
-    2 x 2 brick and a corner brick with a 1 x 1 in turn, under a round grille cowl and a round plate."""
+    1 x 2 bricks turned each course, 'corner' a 2 x 2 brick and two 1 x 2s in turn; both under a capping plate
+    with two round pots."""
     yy = y
     k = 0
     while yy + 3 <= top:
@@ -422,13 +433,14 @@ def chimney(m: Model, x: int, z: int, y: float, top: float, rng: random.Random, 
                 m.add('3004', col('3004', colour), x + 1, yy, z, 1, note=note)
         yy += 3
         k += 1
+    # both stacks capped alike: a plate, two round pots on its diagonal, tiles between (a grey round grille drum on
+    # one and a single pot on the other read as two unmatched chimneys, a tin can on one: critic round 1)
     m.add('3022', col('3022', cap), x, yy, z, note=note + ' cap')
-    if style == 'pairs':
-        j = m.add('87580', col('87580', DBG), x, yy + 1, z, note=note + ' pot seat')
-        put(m, j, '3062b', col('3062b', pot), (0, -24, 0), ID, note=note + ' pot')
-    else:
-        m.add('92947', col('92947', DBG), x, yy + 1, z, note=note + ' cowl')
-        m.add('14769', col('14769', DBG), x, yy + 4, z, note=note + ' cowl cap')
+    for (px, pz) in ((x, z), (x + 1, z + 1)):
+        m.add('3062b', col('3062b', pot), px, yy + 1, pz, note=note + ' pot')
+        m.add('6141', col('6141', DBG), px, yy + 4, pz, note=note + ' pot rim')
+    for (px, pz) in ((x + 1, z), (x, z + 1)):
+        m.add('3070b', col('3070b', cap), px, yy + 1, pz, note=note + ' cap')
 
 
 def big_slab(m: Model, x0: int, z0: int, W: int, D: int, y: float, colour, rng: random.Random, note='slab'):
@@ -489,7 +501,7 @@ def parlour(m: Model, x0: int, z0: int, W: int, y: float, rng: random.Random, li
             note='parlour'):
     """The ground-floor room seen through the front doors: a lamp-lit back wall, a fireplace on the left wall
     (under the chimney) with its fire and a round rug before it, an upright piano with its keys and music board,
-    a round table with a cup, a chair at it, a sideboard with a door and a vase of flowers."""
+    a round table with a cup, a sideboard with a door, a vase of flowers, a decanter and a goblet."""
     xr = x0 + W - 1
     # the wall stops short of the back door (a hall behind it: the door's leaf stands into the room)
     _back_wall(m, x0, z0, W, y, lit, rng, note, gap=range(x0 + 6, x0 + 10), clock=(xr - 2, 4))
@@ -511,10 +523,9 @@ def parlour(m: Model, x0: int, z0: int, W: int, y: float, rng: random.Random, li
     m.add('3069b', BLACK, xr - 2, y + 7, z0 + 3, 0, note=note + ' piano top')
     m.add('3010', BLACK, xr - 4, y, z0 + 4, 0, note=note + ' piano keyboard')
     m.add('2431px0', WHITE, xr - 4, y + 3, z0 + 4, 0, note=note + ' piano keys')
-    m.add('3941', REDDISH_BROWN, x0 + 7, y, z0 + 5, note=note + ' table')
-    m.add('4032a', REDDISH_BROWN, x0 + 7, y + 3, z0 + 5, note=note + ' table top')
-    m.on_stud('3899', WHITE, x0 + 7, y + 4, z0 + 5, 180, note=note + ' cup')
-    m.add('4079', DARK_RED, x0 + 7, y, z0 + 3, 0, note=note + ' chair')
+    m.add('3941', REDDISH_BROWN, x0 + 7, y, z0 + 4, note=note + ' table')
+    m.add('4032a', REDDISH_BROWN, x0 + 7, y + 3, z0 + 4, note=note + ' table top')
+    m.on_stud('3899', WHITE, x0 + 7, y + 4, z0 + 4, 180, note=note + ' cup')
     # a container box takes one stud in its middle: it stands on a 2 x 2 jumper (partvocab's audit)
     m.add('87580', WHITE, x0 + 9, y, z0 + 2, note=note + ' sideboard foot')
     sb = m.add('4345b', WHITE, x0 + 9, y + 1, z0 + 2, 0, note=note + ' sideboard')
@@ -553,7 +564,7 @@ def _round_rug(m: Model, x: int, z: int, y: float, colour, note: str):
 
 def bedroom(m: Model, x0: int, z0: int, W: int, y: float, rng: random.Random, lit=TAN, note='bedroom'):
     """The upper room seen through the gallery doors: a lamp-lit back wall, a bed with its headboard, pillow and
-    quilt, a washstand with its basin, a round rug, a wardrobe with its door."""
+    quilt, a washstand with its basin, a round rug, a chair, a wardrobe with its doors."""
     xr = x0 + W - 1
     _back_wall(m, x0, z0, W, y, lit, rng, note)
     m.add('3001', REDDISH_BROWN, x0 + 2, y, z0 + 2, 1, note=note + ' bed')
@@ -564,6 +575,7 @@ def bedroom(m: Model, x0: int, z0: int, W: int, y: float, rng: random.Random, li
     j = m.add('87580', WHITE, x0 + 9, y + 3, z0 + 2, note=note + ' basin seat')
     put(m, j, '4740', col('4740', WHITE), (0, -8, 0), ID, note=note + ' basin')
     _round_rug(m, x0 + 5, z0 + 3, y, col('27925', 320, DARK_RED), note)
+    m.add('4079', DARK_RED, x0 + 10, y, z0 + 4, 3, note=note + ' chair')
     m.add('87580', WHITE, xr - 2, y, z0 + 2, note=note + ' wardrobe foot')
     w = m.add('4345b', WHITE, xr - 2, y + 1, z0 + 2, 0, note=note + ' wardrobe')
     put(m, w, '4346', col('4346', DARK_ORANGE, WHITE), (0, 0, 0), ID, note=note + ' wardrobe door')
@@ -608,11 +620,12 @@ def sidewalk(m: Model, x0: int, z0: int, W: int, D: int, rng: random.Random, kee
 
 
 def townhouse(m: Model, seed: int = 11) -> dict:
-    """A two-storey French Quarter town house sixteen studs wide on its strip of sidewalk: three tall doors a
-    floor behind two galleries, louvred shutters folded open beside the outer two, the upper middle closed;
-    masonry below, stucco above, quoins; a slate hip roof on an eave with a cornice, two dormers over the outer
-    doors and a chimney at each side; French windows with shutters on the sides, a back door and windows; a
-    parlour behind the doors; two neighbours meeting on the sidewalk."""
+    """A two-storey French Quarter town house sixteen studs wide on its strip of sidewalk: a brick ground floor of
+    three glazed doors under a white lintel band, a terracotta stucco floor above of tall arched French doors, green
+    louvred shutters folded open beside the outer two, the middle one closed; two galleries in front, white quoins;
+    a slate hip roof on a white eave and cornice, two dormers with the doors' lattice windows and a chimney at each
+    side; French windows on the sides, a back door under an arch and windows; a parlour and a bedroom behind the
+    doors; two neighbours meeting on the sidewalk."""
     rng = random.Random(seed)
     x0, z0 = 1, 1
     W, D, G = 16, 8, 3
@@ -622,40 +635,40 @@ def townhouse(m: Model, seed: int = 11) -> dict:
     u0 = deck + 2
     roof_y = u0 + H2
     top = roof_y + 2
+    BRICK = REDDISH_BROWN
     ops = []
-    for (fy, kinds) in ((y0, ('door', 'door', 'door')), (u0, ('door', 'closed', 'door'))):
-        for a, kind in zip((3, 7, 11), kinds):
-            if kind == 'door':
-                ops.append(Opening('front', x0 + a, x0 + a + 1, fy, fy + 18, 'door', top='round', sill=True,
-                                   interior=None))
-            else:
-                ops.append(Opening('front', x0 + a, x0 + a + 1, fy + 1, fy + 19, 'closed'))
-        for (h, side) in ((2, -1), (5, 1), (10, -1), (13, 1)):
-            ops.append(Opening('front', x0 + h, x0 + h, fy + 1, fy + 19, 'holder', side=side))
+    # the ground floor: three glazed four-pane doors filling the bays between the posts, brick piers behind the
+    # posts (two-stud doors with shutters on every pier made the front all green: critic round 1)
+    for a in (1, 6, 11):
+        ops.append(Opening('front', x0 + a, x0 + a + 3, y0, y0 + 18, 'door4', door=WHITE))
+    # upstairs: the outer doors open between shutters folded outward, the middle one shut behind louvres, stucco
+    # between them
+    for a in (3, 11):
+        ops.append(Opening('front', x0 + a, x0 + a + 1, u0, u0 + 18, 'door', top='round', sill=True))
+    ops.append(Opening('front', x0 + 7, x0 + 8, u0 + 1, u0 + 19, 'closed'))
+    for (h, side) in ((2, -1), (13, 1)):
+        ops.append(Opening('front', x0 + h, x0 + h, u0 + 1, u0 + 19, 'holder', side=side))
     for wall in ('left', 'right'):
-        ops.append(Opening(wall, z0 + 4, z0 + 5, y0 + 7, y0 + 13, 'closed'))
+        ops.append(Opening(wall, z0 + 3, z0 + 4, y0 + 4, y0 + 20, 'french'))
         ops.append(Opening(wall, z0 + 3, z0 + 4, u0, u0 + 16, 'french'))
-        # shutters beside the French window, folded toward the back and the front (a holder's own -x is the
-        # house's -z on the left wall and +z on the right)
+        # shutters beside the upper French window, folded toward the back and the front (a holder's own -x is
+        # the house's -z on the left wall and +z on the right)
         lo_side, hi_side = (-1, 1) if wall == 'left' else (1, -1)
         ops.append(Opening(wall, z0 + 2, z0 + 2, u0, u0 + 18, 'holder', side=lo_side))
         ops.append(Opening(wall, z0 + 5, z0 + 5, u0, u0 + 18, 'holder', side=hi_side))
-    ops.append(Opening('back', x0 + 6, x0 + 9, y0, y0 + 18, 'door4'))
+    ops.append(Opening('back', x0 + 6, x0 + 9, y0, y0 + 18, 'door4', door=GREEN))
     ops.append(Opening('back', x0 + 5, x0 + 10, y0 + 18, y0 + 24, 'arch'))
-    for a in (5, 10):
-        ops.append(Opening('back', x0 + a, x0 + a, y0 + 10, y0 + 13, 'sconce'))
     for a in (1, 11):
         ops.append(Opening('back', x0 + a, x0 + a + 3, y0 + 7, y0 + 16, 'casement'))
     for a in (2, 12):
         ops.append(Opening('back', x0 + a, x0 + a + 1, u0, u0 + 16, 'french'))
-    ops.append(Opening('back', x0 + 7, x0 + 8, u0 + 7, u0 + 13, 'closed'))
+    ops.append(Opening('back', x0 + 7, x0 + 8, u0 + 7, u0 + 13, 'window'))
 
     posts = [x0, x0 + 5, x0 + 10, x0 + 15]
     zp, zr = zf + G - 1, zf + G
-    # two neighbours meeting on the banquette: one under the gallery's edge facing the street, one walking up to
-    # him along the sidewalk (a figure on a three-deep gallery put its hands through the railing or the shutters)
-    walker = (x0 + 6, zr)
-    stroller = (x0 + 2, zr)                       # turned to face +x: its two studs run along z
+    # two neighbours meeting on the banquette, left of the middle door, clear of the fleur-de-lis
+    walker = (x0 + 2, zr)                         # facing the street
+    stroller = (x0 + 7, zr)                       # turned to face him (-x): its two studs run along z
     figure_cells = {walker, (walker[0] + 1, walker[1]), stroller, (stroller[0], stroller[1] + 1)}
 
     # the ground: two plates (big plates under a tying layer), flagstones, a bevelled kerb
@@ -674,26 +687,27 @@ def townhouse(m: Model, seed: int = 11) -> dict:
         m.add('85984', DBG, x, y0, zk, 0, note='kerb')
     m.add('54200', DBG, bx0 + bW - 1, y0, zk, 0, note='kerb end')
 
+    # walls: brick below in masonry on the front and sides, stucco above, white quoins and a white lintel band
     bands1 = [1, 3, 3, 3, 3, 3, 1, 1, 1, 1, 3, 1]
     tables1 = {i: MASONRY for i in (1, 2, 3, 4, 5, 10)}
-    wall_ring(m, x0, z0, W, D, y0, bands1, ops, DARK_ORANGE, rng, quoin=WHITE, tables=tables1, lintel=WHITE,
-              lintel_bands=(8, 9), table_walls=('front',), note='ground wall')
-    big_slab(m, x0, z0, W, D + G, deck, DBG, rng, note='floor')
+    wall_ring(m, x0, z0, W, D, y0, bands1, ops, BRICK, rng, quoin=WHITE, tables=tables1, lintel=WHITE,
+              lintel_bands=(8, 9), table_walls=('front', 'left', 'right'), note='ground wall')
+    # the floor's plates white: a string course round the house and the gallery's edge
+    big_slab(m, x0, z0, W, D + G, deck, WHITE, rng, note='floor')
     bands2 = [1, 3, 3, 3, 3, 3, 1, 1]
     wall_ring(m, x0, z0, W, D, u0, bands2, ops, DARK_ORANGE, rng, quoin=WHITE, note='upper wall')
     # the front's last three plates (the lintels over its doors); the sides and back end in the eave's cornice
-    wall_ring(m, x0, z0, W, D, u0 + 18, [1, 1, 1], ops, DARK_ORANGE, rng, lintel=WHITE, lintel_bands=(0, 1),
-              walls=('front',), note='upper wall')
+    wall_ring(m, x0, z0, W, D, u0 + 18, [1, 1, 1], ops, DARK_ORANGE, rng, quoin=WHITE, lintel=WHITE,
+              lintel_bands=(0, 1), walls=('front',), note='upper wall')
     eave_cornice(m, x0, z0, W, D, u0 + 18)
-    big_slab(m, x0 - 1, z0 - 1, W + 2, D + G + 1, roof_y, DBG, rng, note='roof plates')
-    fill_openings(m, ops, x0, z0, W, D, rng)
+    big_slab(m, x0 - 1, z0 - 1, W + 2, D + G + 1, roof_y, WHITE, rng, note='roof plates')
+    fill_openings(m, ops, x0, z0, W, D, rng, holder=GREEN)
     parlour(m, x0, z0, W, y0, rng)
     bedroom(m, x0, z0, W, u0, rng)
-    # a drawn curtain inside the outer doors of both floors: white behind the glass
-    for fy in (y0, u0):
-        for a in (4, 12):
-            m.add('2453b', WHITE, x0 + a, fy, zf - 1, note='curtain')
-            m.add('3005', WHITE, x0 + a, fy + 15, zf - 1, note='curtain')
+    # a drawn curtain inside the upper doors, white behind the glass on the side the street sees
+    for a in (4, 12):
+        m.add('2453b', WHITE, x0 + a, u0, zf - 1, note='curtain')
+        m.add('3005', WHITE, x0 + a, u0 + 15, zf - 1, note='curtain')
     # two pots of flowers on the gallery before the shuttered middle door: terracotta pots, a green round plate and
     # a flower each, nothing reaching past its own stud (tabbed leaves met the louvres and each other in the audit)
     pots = [(x0 + 7, zf + 1), (x0 + 8, zf + 1)]
@@ -702,8 +716,9 @@ def townhouse(m: Model, seed: int = 11) -> dict:
         m.add('3062b', col('3062b', REDDISH_BROWN), px, g['up0'], pz, note='gallery flower pot')
         m.add('6141', GREEN, px, g['up0'] + 3, pz, note='gallery flower leaves')
         m.on_stud('24866', flower, px, g['up0'] + 4, pz, 0, note='gallery flower')
-    for x in range(x0 - 1, xr + 2):
-        run(m, GRILLE, DBG, x, top, zf + 2, G - 1, 'z', rng, note='gallery roof')
+    # the gallery's roof: flat tiles laid close (a field of grille tiles read as a comb: critic round 1)
+    paving(m, {(x, z) for x in range(x0 - 1, xr + 2) for z in range(zf + 2, zr + 1)}, top, DBG, rng,
+           note='gallery roof')
 
     # the roof on the eave: two dormers over the outer doors, a chimney at each side, the rings closed round them
     skip = {0: {'front': set(), 'left': {z0 + 3, z0 + 4}, 'right': {z0 + 3, z0 + 4}},
@@ -712,19 +727,20 @@ def townhouse(m: Model, seed: int = 11) -> dict:
         cells = dormer(m, xd, zf + 1, top, inner, rng)
         skip[0]['front'] |= cells[0]
         skip[1]['front'] |= cells[1]
-    for cx, sx, style in ((x0 - 1, x0 + 1, 'pairs'), (xr, xr - 1, 'corner')):
-        chimney(m, cx, z0 + 3, top, top + 21, rng, style=style)
+    for cx, sx in ((x0 - 1, x0 + 1), (xr, xr - 1)):
+        # three plates over the ridge (eight bricks over the eave stood taller than the roof: critic round 1)
+        chimney(m, cx, z0 + 3, top, top + 18, rng)
         m.add('3004', DBG, sx, top + 3, z0 + 3, 1, note='roof, beside the chimney')
     r = hip_roof(m, x0 - 1, z0 - 1, W + 2, D + 2, top, rng, skip=skip)
     attic_spine(m, x0 + 4, z0 + 3, top)
 
     # each figure on a 1 x 2 plate flush with the tiles round it
-    m.add('3023b', LBG, stroller[0], y0, stroller[1], 1, note='stroller pavement')
-    lib2.minifig(m, stroller[0], y0 + 1, stroller[1], 1, torso=TAN, legs=REDDISH_BROWN, hair=BLACK,
-                 note='stroller')
     m.add('3023b', LBG, walker[0], y0, walker[1], 0, note='passer-by pavement')
     lib2.minifig(m, walker[0], y0 + 1, walker[1], 0, torso=DARK_RED, legs=BLACK, hair=REDDISH_BROWN,
                  note='passer-by')
+    m.add('3023b', LBG, stroller[0], y0, stroller[1], 1, note='stroller pavement')
+    lib2.minifig(m, stroller[0], y0 + 1, stroller[1], 3, torso=TAN, legs=REDDISH_BROWN, hair=BLACK,
+                 note='stroller')
     return {'W': W, 'gallery': g, 'top': r['top']}
 
 

@@ -66,15 +66,17 @@ def test_real_shutters_hang_on_holders_and_slender_posts_stand() -> None:
     assert len(feet) == n_posts
     assert sum(1 for p in m.parts if p["part"] == "37762" and "gallery post" in p["note"]) >= n_posts
     bays = len(info["gallery"]["posts"]) - 1
-    assert c["24201"] == 2 * 2 * bays                           # an arch of two curves per bay, both galleries
+    arches = [p for p in m.parts if p["part"] == "3659" and "gallery arch" in p["note"]]
+    assert len(arches) == 2 * bays                              # a black arch in every span of both galleries
     assert all("frieze" not in p["note"] for p in m.parts)     # the frieze of round tiles is gone
 
 
 def test_doors_show_glass_and_a_lit_room() -> None:
     m, _ = _house()
     c = Counter(p["part"] for p in m.parts)
-    assert c["60593"] == c["60602"] and c["60593"] >= 5         # every door frame has its glass
-    assert c["30044"] == c["30046"] and c["30044"] >= 5         # every round top its lattice
+    assert c["60593"] == c["60602"] and c["60593"] >= 4         # every tall frame has its glass
+    assert c["60596"] == c["60623"] >= 4                         # every door frame its four-pane door (ground, back)
+    assert c["30044"] == c["30046"] and c["30044"] >= 4         # every round top its lattice (doors, dormers)
     assert any("curtain" in p["note"] for p in m.parts)
     assert any("parlour wall" in p["note"] for p in m.parts) and any("bedroom wall" in p["note"] for p in m.parts)
 
