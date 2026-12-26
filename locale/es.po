@@ -24952,3 +24952,51 @@ msgstr "%s en %s"
 
 msgid "%s: in the file, placed by nothing. Click to list its parts"
 msgstr "%s: en el archivo, sin colocar en ningún sitio. Haz clic para ver sus piezas"
+
+# Tested's note to a model's designer (src/assembly/tested.gd, the share panel):
+# what is held by nothing and which step puts a part where, each part named in
+# its place (housepolish).
+msgid "%s stands against %s"
+msgstr "%s se apoya contra %s"
+
+msgid "%s leans on the rest to stand"
+msgstr "%s solo se sostiene apoyándose en el resto"
+
+msgid "%s stands on %s where it has no stud"
+msgstr "%s se apoya en las espigas de %s sin nada que las sujete"
+
+msgid "%s rests on %s"
+msgstr "%s solo descansa sobre %s"
+
+msgid "%s rests where it is"
+msgstr "%s solo descansa donde está"
+
+msgid "%s falls off %s"
+msgstr "%s se cae de %s"
+
+msgid "%s falls"
+msgstr "%s se cae"
+
+msgid "%s into %s by %s LDU"
+msgstr "%1$s entra %3$s LDU en %2$s"
+
+msgid "Step %d: %s is put down in the air"
+msgstr "Paso %d: %s se coloca en el aire"
+
+msgid "Step %d: %s is hidden behind what is already built"
+msgstr "Paso %d: %s queda oculto tras lo ya construido"
+
+msgid "%s pair of parts passes into each other: %s"
+msgid_plural "%s pairs of parts pass into each other: %s"
+msgstr[0] "%s par de piezas se atraviesa: %s"
+msgstr[1] "%s pares de piezas se atraviesan: %s"
+
+msgid "%s piece is held by nothing, and comes away when the model is lifted: %s"
+msgid_plural "%s pieces are held by nothing, and come away when the model is lifted: %s"
+msgstr[0] "%s trozo no está sujeto a nada y se suelta al levantar el modelo: %s"
+msgstr[1] "%s trozos no están sujetos a nada y se sueltan al levantar el modelo: %s"
+
+msgid "and %s piece is held by nothing, and comes away when the model is lifted: %s"
+msgid_plural "and %s pieces are held by nothing, and come away when the model is lifted: %s"
+msgstr[0] "y %s trozo no está sujeto a nada y se suelta al levantar el modelo: %s"
+msgstr[1] "y %s trozos no están sujetos a nada y se sueltan al levantar el modelo: %s"

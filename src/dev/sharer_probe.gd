@@ -114,17 +114,16 @@ func _run() -> void:
 	guide.set("_undo", 3)
 	var world: BrickWorld = _main.get("_world")
 	# The roof's colour chosen and the part of the person's own on its glow
-	# too (yourhouse): the two steps before Save. The chimney, held on the
-	# ridge's studs: a door, a window or flowers stand on the baseplate
-	# against the wall, which Tested names "held by nothing" by its English
-	# part name when a link is updated, a gap of Tested's words in every
-	# language, not of the panel's this probe reads.
+	# too (yourhouse): the two steps before Save. The door, on the baseplate's
+	# studs against the wall, as most choose it: held by the baseplate, so the
+	# link updated is marked Tested and its note is in the person's language
+	# (housepolish; yourhouse had to take the chimney, the one Tested passed).
 	guide.roof = FirstBuild.RED
 	ModelDocument.edit_world(world, "the probe's house", func() -> void:
 		for t: Array in guide.get("_targets"):
 			world.add_brick(str(t[0]), int(t[1]), t[2])
 		for own: Array in guide.get("_offers"):
-			if str(own[5]) == "chimney":
+			if str(own[5]) == "door":
 				world.add_brick(str(own[0]), int(own[1]), own[2]))
 	var save_up: Callable = func() -> bool: return guide.lesson == "save" and guide.controls_by_name().has("first_build_save")
 	var at_save: bool = await _until(save_up, 20.0)
@@ -258,6 +257,11 @@ func _run() -> void:
 		and str(panel.page_state().get("link_now", "")) == "current",
 		"(e) Update the link pressed: updated (%d sent), Copy link the primary again (\"%s\")"
 		% [fake.bodies.size(), panel.page_state().get("primary", "")])
+	# Tested as it is updated: the door on the baseplate's studs is held.
+	var tested_said: String = str(panel.get("tested_said"))
+	_check(tested_said.begins_with("Marked Tested") and fake.bodies.size() == 2
+		and (fake.bodies[1] as Dictionary).has("tested"),
+		"(e) ...the house with its door, updated, is marked Tested: \"%s\"" % tested_said)
 	_panel_in_language(panel, lang, house, "the link updated")
 	named = panel.controls_by_name()
 	if named.has("share_finish"):

@@ -46,6 +46,7 @@ const KINDS: Dictionary = {
 	"hinge plate": ["Scharnierplatte", "Plaque charnière|f", "Placa bisagra|f"],
 	"hinge brick": ["Scharnierstein", "Brique charnière|f", "Ladrillo bisagra|m"],
 	"window": ["Fenster", "Fenêtre|f", "Ventana|f"],
+	"plant flower": ["Blume", "Fleur|f", "Flor|f"],
 	"door": ["Tür", "Porte|f", "Puerta|f"],
 	"door frame": ["Türrahmen", "Cadre de porte|m", "Marco de puerta|m"],
 	"wheel": ["Rad", "Roue|f", "Rueda|f"],
@@ -143,6 +144,7 @@ const ADJECTIVES: Dictionary = {
 	"large": ["groß", "grand", "grande"],
 	"small": ["klein", "petit", "pequeño"],
 	"hollow": ["hohl", "creux/creuse/creux/creuses", "hueco"],
+	"trans-clear": ["glasklar", "transparent", "transparente"],
 	"solid": ["massiv", "plein", "macizo"],
 	"open": ["offen", "ouvert", "abierto"],
 	"closed": ["geschlossen", "fermé", "cerrado"],
@@ -307,6 +309,8 @@ const PREPOSITIONS: Dictionary = {
 	"between": ["zwischen|dat", "entre", "entre"],
 }
 const AND: Array[String] = ["und", "et", "y"]
+## LDraw's "(Complete)" after a part's name, in words that agree with any kind.
+const COMPLETE: Array[String] = ["(komplett)", "(au complet)", "(conjunto completo)"]
 ## A count in words; one and both by the noun's gender and German's case.
 const NUMBERS: Dictionary = {"two": ["zwei", "deux", "dos"], "three": ["drei", "trois", "tres"],
 	"four": ["vier", "quatre", "cuatro"]}
@@ -587,6 +591,13 @@ static func part(name: String, code: String) -> String:
 	var plain: RegExMatch = PLAIN_SAID.search(name)
 	if plain != null and KINDS.has(plain.get_string(2)):
 		name = plain.get_string(2).capitalize() + " " + plain.get_string(1)
+	# LDraw's "w/" is "with"; its "(Complete)", a part with all its pieces in
+	# one file (a door in its frame, a window with its glass), is said after
+	# the rest: the guide's door and window were named in English in every
+	# language for these alone (housepolish).
+	name = name.replace(" w/ ", " with ")
+	var complete: bool = name.ends_with(" (Complete)")
+	name = name.trim_suffix(" (Complete)")
 	var written: PackedStringArray = _words_of(name)
 	var at: int = 0
 	var brands := PackedStringArray()
@@ -667,6 +678,8 @@ static func part(name: String, code: String) -> String:
 			at += 1
 			continue
 		return ""
+	if complete:
+		out.append(COMPLETE[lang])
 	var text: String = " ".join(out)
 	return text.left(1).to_upper() + text.substr(1)
 

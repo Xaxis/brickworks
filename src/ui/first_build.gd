@@ -254,6 +254,14 @@ var _steps_told: int = 0
 ## just done right (guidefix, docs/APP_UX16.md F1); by finger it stayed where
 ## the finger had been, with no pointer to move off it.
 var _resting: AABB = AABB()
+## The part the hand was last seen holding ([method _magnet]), and whether,
+## by finger, it came into the hand since a finger was last on the model: it
+## is then drawn nowhere until one is. Picked from the parts sheet, it was
+## aimed where the finger had tapped the sheet's tile, and stood alone on the
+## plate in the screen's corner, where a newcomer took it for a part put
+## down (yourhouse's walk at 390, steps 1 and 5; housepolish).
+var _hand_seen: String = ""
+var _finger_waits: bool = false
 ## The steps the turn and the colour were taught at (their lesson first on
 ## the card), -1 not yet this run: from the next step on each part comes into
 ## the hand turned to its glow and in its colour, taught once as Minecraft's
@@ -2136,6 +2144,8 @@ func _room_made() -> void:
 		_turn_handed = -1
 		_colour_handed = -1
 	_resting = AABB()
+	_hand_seen = ""
+	_finger_waits = false
 	_callout.side = ""
 	# The tab shown now is the house's: its builder holds the glow, so the
 	# glow goes and comes with the tab (a tab hidden hides its builder), and
@@ -2283,6 +2293,14 @@ func _plan_own(corner: Vector3, ridge_on_z: bool) -> void:
 		var basis: Basis = BrickLattice.basis_for("up", turns)
 		var turned: AABB = Transform3D(basis, Vector3.ZERO) * info.bounds
 		var low := Vector3(corner.x + cells_x.x * STUD, corner.y + up * COURSE, corner.z + cells_z.x * STUD)
+		if str(OWN[k][0]) == "flowers":
+			# Its hollow foot over one stud, as the real flower goes on: by its
+			# box on two studs by two its foot stood between four, sunk in their
+			# sides and held by none, and Tested said so (housepolish). Half a
+			# stud out from the wall, and along it toward the house's middle.
+			var out_way: float = facing * STUD * 0.5
+			var along_way: float = (STUD if start == 0 else -STUD) * 0.5
+			low += Vector3(out_way, 0.0, along_way) if wall_x else Vector3(along_way, 0.0, out_way)
 		var at := Transform3D(basis, low - turned.position)
 		_offers.append([id, int(OWN[k][2]), at, at * info.bounds, counting, str(OWN[k][0])])
 
@@ -2662,6 +2680,16 @@ func _magnet(origin: Vector3, direction: Vector3, part: String, basis: Basis) ->
 	# pointer elsewhere (the page's, not the tap's), and that let go of it
 	# before the step moved, so the next aim at the tap drew the slope red on
 	# the slope just put down (guide_walk at 390 by touch).
+	# By finger, a part just come into the hand: no hand till a finger is on
+	# the model. The glow and the card say where it goes; the finger's tap
+	# on the glow draws it there and puts it down.
+	if part != _hand_seen:
+		_hand_seen = part
+		_finger_waits = _touch() and not _finger_down()
+	if _finger_waits:
+		if not _finger_down():
+			return false
+		_finger_waits = false
 	var t: Array = _goal()
 	var just: bool = _resting.has_volume() and not t.is_empty() and t[3] == _resting
 	if _resting.has_volume():
@@ -2685,6 +2713,12 @@ func _magnet(origin: Vector3, direction: Vector3, part: String, basis: Basis) ->
 	if (t[3] as AABB).grow(PULL).intersects_ray(origin, direction) == null:
 		return null
 	return Transform3D(basis, (t[2] as Transform3D).origin)
+
+
+## Whether a finger is down now: on the model, where the studio aims the hand
+## at it (Main's touch, or the mouse a touch is read as).
+func _finger_down() -> bool:
+	return Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or int(shell.app.get("_touch_index")) != -1
 
 
 ## Whether [param part] in [param colour] may go down at [param at]
