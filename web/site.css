@@ -3056,18 +3056,26 @@ details[open] > .menu-list { animation: drop var(--motion-open) var(--ease); }
    size at rest, in every language, signed in or out, row after row
    (tools/web/feedsize_check.mjs measures each). What is more than that is
    said over the picture (the pick's note, what you own of it) or cut with
-   an ellipsis, the whole in the link and its title. */
-.post {
+   an ellipsis, the whole in the link and its title. Its heights are tokens
+   of their own, made in :root as the scale's are (design_flow). */
+:root {
 	/* The head: 12 px, the name's 24 px line, what they did's 20, 12 px. */
 	--post-head: 68px;
 	/* The line under the title: a small face's height (said-line). */
 	--post-line: 24px;
 	/* The controls' row: a control's height, a finger's on a touch screen. */
 	--post-foot: 36px;
+	/* The pick's caption over its picture: black at 66% under white words
+	   keeps them over 7:1 on the lightest picture ground (#ccd4de), in both
+	   themes, as a photo's caption is; --scrim's 45% in light left 4:1. */
+	--post-caption: rgba(0, 0, 0, 0.66);
+	--on-post-caption: #ffffff;
+}
+@media (pointer: coarse) { :root { --post-foot: var(--control-h); } }
+.post {
 	position: relative; display: flex; flex-direction: column; min-width: 0; overflow: hidden; container-type: inline-size;
 	border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); box-shadow: var(--highlight), var(--shadow-1);
 }
-@media (pointer: coarse) { .post { --post-foot: var(--control-h); } }
 .post-head { flex: none; display: flex; align-items: center; gap: var(--s-3); height: var(--post-head); padding: 0 var(--s-4); }
 .post-head .face { display: inline-flex; flex: none; text-decoration: none; }
 .post-head .face.glyph { width: 40px; height: 40px; }
@@ -3150,17 +3158,23 @@ a.picture-gone { text-decoration: none; }
    title). A build's is how it was made (.post-made, below), a thread's
    its latest reply, the challenge's its days and brief. */
 .post-meta {
-	display: block; flex: none; height: var(--post-line); margin: 0; overflow: hidden; color: var(--ink-faint); font-size: var(--t-small);
-	line-height: var(--post-line); text-overflow: ellipsis; white-space: nowrap;
+	display: -webkit-box; flex: none; height: var(--post-line); margin: 0; overflow: hidden; color: var(--ink-faint); font-size: var(--t-small);
+	line-height: var(--post-line); overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 1; line-clamp: 1;
 }
-.post-meta.post-text { display: block; -webkit-line-clamp: none; line-clamp: none; color: var(--ink-soft); overflow-wrap: normal; }
+/* One line by wrapping and a "…", never by a line held on one and cut at
+   the side: that cut the brief and the studio's sentence in German, French
+   and Spanish as English is not (site_lang_flow "nothing cut short"). */
+.post-meta.post-text { color: var(--ink-soft); }
 .post-meta > .pill { min-height: 0; padding: 0 8px; font-size: var(--t-micro); line-height: 20px; vertical-align: middle; }
-.post-meta > .said-room, .post-meta > .post-text, .post-meta > .said-none { display: block; height: var(--post-line); min-height: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.post-meta > .said-room { display: block; height: var(--post-line); min-height: 0; margin: 0; overflow: hidden; }
+.post-meta > :is(.post-text, .said-none) {
+	display: -webkit-box; height: var(--post-line); margin: 0; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 1; line-clamp: 1;
+}
 .post-meta > .said-room:not(:has(.said-line)) { display: none; }
 .post-meta > .said-room:has(.said-line) ~ * { display: none; }
 .post-meta .said-lines { display: block; }
 .post-meta .said-line:not(:last-child) { display: none; }
-.post.talk .post-meta .said-line p { display: block; white-space: nowrap; -webkit-line-clamp: none; line-clamp: none; }
+.post.talk .post-meta .said-line p { -webkit-line-clamp: 1; line-clamp: 1; }
 .post-meta #challenge-brief:not(:empty)::before { content: "·"; padding: 0 0.45em; }
 /* How it was made and what it does, then its size: one quiet line of
    words under the name, as a Printables card's, each a link to its docs
@@ -3349,8 +3363,7 @@ a.picture-gone { text-decoration: none; }
    height: the card's width at 4:3, less its padding and the rows' gaps. */
 .people-media { display: flex; align-items: center; padding: var(--s-3); background: var(--studs), var(--bg-soft); background-size: 24px 24px, auto; }
 .post-people {
-	--row: calc((75cqw - 2px - 2 * var(--s-3) - 3 * var(--s-2)) / 4);
-	display: grid; grid-auto-rows: var(--row); align-content: center; gap: var(--s-2); width: 100%; height: 100%; margin: 0; padding: 0;
+	display: grid; grid-auto-rows: calc((75cqw - 2px - 2 * var(--s-3) - 3 * var(--s-2)) / 4); align-content: center; gap: var(--s-2); width: 100%; height: 100%; margin: 0; padding: 0;
 	list-style: none;
 }
 .post-people li {
@@ -3367,19 +3380,17 @@ a.picture-gone { text-decoration: none; }
 /* A photo of a real build: its own shape, on the photo's ground. */
 .post.photo .post-pic { background: var(--photo-ground); }
 /* The pick's note, the owner's words why (card.js pickNoteHtml), said over
-   the picture's foot on a scrim as a caption, two lines, the whole in its
-   title and on the gallery's pick: under the title it made the pick's card
-   the row's tallest. Clear of 3D in the corner (its size and inset). The
-   scrim is a photo caption's in both themes: black at 66% under the words
-   keeps white words over 7:1 on the lightest picture ground (#ccd4de); the
-   light theme's --scrim (45%) left them near 4:1. */
+   the picture's foot on a scrim as a caption (--post-caption), two lines,
+   the whole read aloud and shown on the gallery's pick: under the title it
+   made the pick's card the row's tallest. Clear of 3D in the corner (its
+   size and inset). */
 .post .pick-note.post-note {
 	position: absolute; z-index: 1; inset-inline: 0; top: calc(var(--post-head) + 75cqw - 1px); margin: 0;
 	padding: var(--s-6) calc(var(--post-foot) + 2 * var(--s-2)) var(--s-2) var(--s-3); border: 0; border-radius: 0;
-	background: linear-gradient(180deg, transparent, rgb(0 0 0 / 0.66) 55%); transform: translateY(-100%); pointer-events: none;
+	background: linear-gradient(180deg, transparent, var(--post-caption) 55%); transform: translateY(-100%); pointer-events: none;
 }
 .post .post-note p {
-	display: -webkit-box; overflow: hidden; color: #fff; text-shadow: var(--shadow-1); -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
+	display: -webkit-box; overflow: hidden; color: var(--on-post-caption); text-shadow: var(--shadow-1); -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
 }
 .post .post-note footer { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 /* What the person owns of it (canbuild, card.js ownedHtml): a pill over
