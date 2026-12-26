@@ -973,7 +973,7 @@ func _spread_kinds() -> void:
 		if (chip as Control).visible != under_more:
 			(chip as Control).visible = under_more
 		away += 1 if under_more and not chip.is_queued_for_deletion() else 0
-	_more_kinds.tooltip_text = tr("Techniques, new parts and %d more kinds of part") % away
+	_more_kinds.tooltip_text = "Techniques, new parts and %d more kinds of part" % away
 
 
 ## Under a finger every control is a finger's height (BwTokens.CONTROL_TOUCH):
@@ -1247,8 +1247,11 @@ func _show_colour(force: bool = false) -> void:
 		return
 	_swatch.icon = _colour_icon(colour, 18)
 	var said: String = PartsDock.colour_said(colour)
-	_swatch.tooltip_text = tr("Colour for new parts: %s") % said
-	_swatch.accessibility_name = _swatch.tooltip_text
+	# Its words in English with the colour's name said, drawn in the language
+	# (Language): given tr()'s German, a check found it English with no entry
+	# (studio_words, trainfix2). A screen reader's are said here.
+	_swatch.tooltip_text = "Colour for new parts: %s" % said
+	_swatch.accessibility_name = tr("Colour for new parts: %s") % said
 	if _grid != null and _named_colour < 0:
 		_grid.recolour()
 
@@ -1372,7 +1375,7 @@ func _light_places() -> void:
 		# A kind or a place on the strip only while it is shown there whole
 		# (_fit_strip); else under More…, which says it is the one shown.
 		var on_strip: bool = _kind_chips.has(_kind) and (_kind_chips[_kind] as Control).visible
-		_more_kinds.text = tr("More…") if _kind.is_empty() or on_strip else "%s ×" % _kind
+		_more_kinds.text = "More…" if _kind.is_empty() or on_strip else "%s ×" % _kind
 		# A place under More… shown says so on it, as a kind from there does.
 		if MORE_PLACES.has(_place) or (_place_twins.has(_place) and (_place_twins[_place] as Control).visible):
 			_more_kinds.text = "%s ×" % tr(str(PLACE_WORDS[_place]))
@@ -2050,7 +2053,7 @@ func _show_hand() -> void:
 	if colour != null:
 		_hand_chip.texture = _colour_icon(colour, 22)
 		_hand_name.text = PartsDock.colour_said(colour)
-		_hand_chip.tooltip_text = tr("Colour for new parts: %s") % _hand_name.text
+		_hand_chip.tooltip_text = "Colour for new parts: %s" % _hand_name.text
 	# The act's one name, as the inspector and the command say it: the count
 	# was the palette's alone ("All 90 colours" beside the picker's "All 320").
 	_hand_all.text = "All colours"
@@ -2579,7 +2582,7 @@ func _say_status() -> void:
 			first.id]
 	elif count > 0 and badges:
 		tip = (line if tip.is_empty() else tip) + "\n" \
-			+ tr("A part's +N: how many prints and versions of it are inside its tile. Press it to show them.")
+			+ "A part's +N: how many prints and versions of it are inside its tile. Press it to show them."
 	_say(line, tip)
 
 
@@ -3746,8 +3749,14 @@ class Cell extends Button:
 		name_label.max_lines_visible = 2
 		name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		# A part's name, said in the language as it is set (PartsBin.said_name)
+		# and cut to fit: a name, as the checks read words, never words of the
+		# interface. A French "inclinée 45 2×2" was read as English with no
+		# entry (studio_words, trainfix2).
+		name_label.set_meta(&"names", true)
 		add_child(name_label)
 		number_label = Label.new()
+		number_label.set_meta(&"names", true)
 		number_label.theme_type_variation = &"TileNumber"
 		number_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		number_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -3981,7 +3990,7 @@ class Cell extends Button:
 				# the bin's tiles drew it so).
 				ThumbTile.sketch_for(tile, thumbs)
 		star.texture = star_icon if PartShelf.is_favourite(info.id) else null
-		tooltip_text = "%s · %s\n%s" % [said, info.id, tr("Drag it into the model, or click to take it")]
+		tooltip_text = "%s · %s\n%s" % [said, info.id, "Drag it into the model, or click to take it"]
 		# Its name and number, a pause between them, and the count its badge
 		# shows said with it: the badge was a "+25" of its own (uxaudit6 #9).
 		accessibility_name = "%s, %s" % [said, info.id]

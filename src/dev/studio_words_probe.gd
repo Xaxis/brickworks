@@ -478,9 +478,15 @@ func _gather_said_names() -> void:
 		_said_names[_plain(PartWords.colour_shown(library.colors[code]))] = true
 		# And as the inspector and the parts list name it, "4 Rot" (lduinspector).
 		_said_names[_plain(PartWords.colour_coded(library.colors[code]))] = true
+	var kinds: Dictionary = {}
 	for part_id: String in library.parts:
 		var info: PartLibrary.PartInfo = library.parts[part_id]
 		_said_names[_plain(PartWords.shown(info.name, info.id))] = true
+		kinds[info.category] = true
+	# And a kind of part, as the parts panel's chips name it by the same
+	# glossary since fa30db2b9 (PartsDock.kind_said: "Stein", "Platte").
+	for kind: Variant in kinds:
+		_said_names[_plain(PartsDock.kind_said(str(kind)))] = true
 
 
 ## Whether [param text] is names alone: each part a join divides it into a
