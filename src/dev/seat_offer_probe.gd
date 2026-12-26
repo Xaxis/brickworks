@@ -20,6 +20,13 @@
 ## sub-models: it was headed "0 Author: Brickworks" and opened again as the
 ## app's own, asked about and its default moving their parts (the looseask
 ## review's F2), with no header lines and with "0 !LDRAW_ORG" alone.
+## And the file an older build wrote whole for such a file
+## (fixtures/looseask_legacy.mpd): its own model headed "0 !LDRAW_ORG" alone,
+## each sub-model "0 Author: Brickworks". Someone else's, asked nothing; saved
+## unedited it is the file byte for byte; a copy made unique writes its
+## header once and keeps the sub-models' own Author lines (the looseask
+## recheck's NEW 1: the open read the model's head, the writer the first
+## Author line anywhere, and "0 !LDRAW_ORG" was written twice).
 ## bigmodel_probe only times SeatOffer.check on a big model.
 extends SceneTree
 
@@ -69,6 +76,7 @@ func _run() -> void:
 	await _someone_elses()
 	await _no_author(PackedStringArray())
 	await _no_author(PackedStringArray(["0 !LDRAW_ORG Unofficial_Model"]))
+	await _legacy()
 	print("")
 	print("seat_offer probe: %s" % ("an old model's loose parts offered, seated in a click, one undo back"
 		if _failures == 0 else "%d FAILED" % _failures))
@@ -239,6 +247,48 @@ func _no_author(extra: PackedStringArray) -> void:
 		store.someone_elses and not offer.showing() and still == int(made[1]))
 	await _shot("no_author_%d" % extra.size())
 	offer.dismiss()
+
+
+## The legacy file: someone else's, kept, its header once and its
+## sub-models' Author lines as it has them after a whole write.
+func _legacy() -> void:
+	var text: String = FileAccess.get_file_as_string("res://src/dev/fixtures/looseask_legacy.mpd")
+	var offer: SeatOffer = _main.get("_seat_offer")
+	if not await _open_file("legacy.mpd", text):
+		return
+	var store: ModelStore = _main.get("_store")
+	var shell: Shell = _main.get("_shell")
+	_check("the older build's whole write of their file is someone else's, asked nothing",
+		store.someone_elses and not offer.showing())
+	var unedited: String = store.saved_text()
+	_check("...saved unedited, the file byte for byte (%d of %d chars)" % [unedited.length(), text.length()],
+		unedited == text)
+	var bays: Array = []
+	for path: String in shell.assemblies.paths():
+		if path.get_slice("#", 0).to_lower() == "bay":
+			bays.append(path)
+	bays.sort()
+	_check("...its bay placed %d times" % bays.size(), bays.size() == 2)
+	if bays.size() != 2:
+		return
+	shell.verbs.make_unique(bays[1])
+	await _settle()
+	var saved: String = store.saved_text()
+	var head_lines: int = 0
+	var section: String = ""
+	var authors := PackedStringArray()
+	for line: String in saved.split("\n"):
+		var said: String = line.strip_edges()
+		if said.begins_with("0 FILE "):
+			section = said.substr(7)
+		elif said == "0 !LDRAW_ORG Unofficial_Model" and section == "their.ldr":
+			head_lines += 1
+		elif said.begins_with("0 Author:"):
+			authors.append("%s: %s" % [section, said])
+	_check("...a bay made unique, written afresh (%s): its header once (%d), the Author lines its sub-models had kept %s"
+		% [str(store.get("last_whole")), head_lines, str(authors)],
+		not str(store.get("last_whole")).is_empty() and head_lines == 1
+		and authors == PackedStringArray(["bay_2.ldr: 0 Author: Brickworks", "bay.ldr: 0 Author: Brickworks"]))
 
 
 ## [param text] written to a file of this run's own and opened as File ›

@@ -4288,6 +4288,31 @@ func left_out_of(text: String) -> Dictionary:
 	return out
 
 
+## The sub-models this file heads "0 Author: Brickworks" itself, by name in
+## lower case ("0 FILE ..."), its own model aside: one an older build wrote
+## whole into someone else's file, or one pasted in. A whole write keeps that
+## line where the file has it, and gives none to a sub-model the file names
+## no author for (ModelStore._with_header).
+func headed_ours() -> Dictionary:
+	var out: Dictionary = {}
+	var section: String = ""
+	var head: bool = false
+	for line: String in original:
+		var words: PackedStringArray = _words(line)
+		if words.size() >= 3 and words[0] == "0" and words[1].to_upper() == "FILE":
+			section = " ".join(words.slice(2)).to_lower()
+			head = not section.is_empty() and section != main_key.to_lower()
+			continue
+		if not head or words.is_empty():
+			continue
+		if words[0] != "0" or _is_step(line):
+			head = false
+		elif words.size() >= 2 and words[1].to_upper() == "AUTHOR:" \
+				and " ".join(words.slice(2)) == "Brickworks":
+			out[section] = true
+	return out
+
+
 ## The sub-model a line of [param words] is in, lower case, after one in
 ## [param section]: the name a "0 FILE" line gives, else the same.
 static func _file_section(words: PackedStringArray, section: String) -> String:

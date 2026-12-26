@@ -6623,8 +6623,11 @@ parts in a file someone else wrote: no question, the parts as the file put
 them; looseask, uxplan15 F2: the official 10179-1.mpd was asked),
 `shots/seat_offer/no_author_0.png` and `no_author_1.png` (their file with no
 Author line, written afresh by a Save, gains none in any sub-model, and
-opened again is asked nothing: ModelStore.headed_ours reads the main
-model's header alone, ModelStore._with_header; the looseask review's F2)
+opened again is asked nothing: LdrModel.author is the main model's head's
+alone, every reader's, ModelStore._with_header; the looseask review's F2),
+and an older build's whole write of such a file, its sub-models headed
+"0 Author: Brickworks", kept byte for byte and written afresh with its
+header once and those lines kept (the recheck's NEW 1)
 and keys' `--shots=DIR` pictures (`turned_in_place`,
 `key_strip`) too. In a browser, the deploy's `fit_check.mjs` finds New
 and Save on the toolbar at every size, and on a preview

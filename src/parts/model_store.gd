@@ -1655,39 +1655,11 @@ var file_heading: String = ""
 
 
 ## Whether the model on the baseplate was opened from a file someone else
-## wrote: its Author is not Brickworks, by the open's own rule (_open_into's
-## foreign, [method headed_ours]). Its parts are where its author put them,
-## and its open offers to move none (SeatOffer.check_opened).
+## wrote: its own model's head names an author other than Brickworks, or
+## none (LdrModel.author, _open_into's foreign); a sub-model's Author line
+## says nothing of the file. Its parts are where its author put them, and its
+## open offers to move none (SeatOffer.check_opened).
 var someone_elses: bool = false
-
-
-## Whether [param text]'s own model, its first, is headed as the app's own:
-## "0 Author: Brickworks" among the lines above its first part or step. A
-## sub-model's Author line says nothing of the file: someone else's with no
-## Author line of its own, written whole, had each sub-model headed so, and
-## opened again as the app's own (looseask review F2).
-static func headed_ours(text: String, model: LdrModel) -> bool:
-	var span: Vector2i = model.main.span if model.main != null else Vector2i(0, 0)
-	# Its head alone read, line by line: a 36,000-line file is not split.
-	var at: int = 0
-	for _n: int in span.x:
-		at = text.find("\n", at) + 1
-		if at <= 0:
-			return false
-	for _n: int in range(span.x, span.y):
-		if at >= text.length():
-			break
-		var end: int = text.find("\n", at)
-		if end < 0:
-			end = text.length()
-		var line: String = text.substr(at, end - at).strip_edges()
-		at = end + 1
-		if LdrModel.is_placing(line) or SourceFile._is_step(line):
-			break
-		var words: PackedStringArray = LdrModel._fields(line)
-		if words.size() >= 2 and words[0] == "0" and words[1].to_upper() == "AUTHOR:":
-			return " ".join(words.slice(2)) == "Brickworks"
-	return false
 
 
 ## The model as it stands written by the person's Save to [param path], the
@@ -4217,7 +4189,7 @@ func _open_into(out: Array, text: String, name: String, parsed: LdrModel,
 		return
 
 	var paced: bool = job != null and known.size() >= LAID_IN_SLICES_FROM
-	var foreign: bool = not headed_ours(text, model)
+	var foreign: bool = model.author.strip_edges() != "Brickworks"
 	# Someone else's file is kept, so a save writes back what nobody changed
 	# as it was (SourceFile); so is a file of the person's, whoever wrote it:
 	# one given or picked on the desktop ([param called], bound to it), and its
@@ -6863,7 +6835,7 @@ func _text_into(made: Array, title: String, with_steps: bool, worked: Dictionary
 	# Someone else's model written whole: still theirs, under their terms,
 	# its steps still no one's when Brickworks worked them out.
 	if _live_source() != null:
-		text = _with_header(text, _live_source().header(), authored)
+		text = _with_header(text, _live_source().header(), authored, _live_source().headed_ours())
 		# And what it holds that is not on the baseplate, kept: each where
 		# the model now stands (held_place), those the app cannot show as
 		# well as those on their way.
@@ -7725,7 +7697,8 @@ func _held_follow(moves: Dictionary) -> void:
 
 ## [param text], written whole, under [param header] (SourceFile.header)
 ## in place of its own author line.
-static func _with_header(text: String, header: PackedStringArray, authored: bool) -> String:
+static func _with_header(text: String, header: PackedStringArray, authored: bool,
+		ours: Dictionary = {}) -> String:
 	var at: int = text.find("\n0 Author: Brickworks\n")
 	if at < 0:
 		return text
@@ -7737,12 +7710,24 @@ static func _with_header(text: String, header: PackedStringArray, authored: bool
 	# A file that names no author is given none, in any sub-model: headed
 	# "0 Author: Brickworks", it opened again as the app's own, and its parts
 	# a fraction off their studs were offered to be moved (looseask review F2).
+	# But a sub-model the file itself heads so ([param ours],
+	# SourceFile.headed_ours) keeps its line, as the file has it.
 	var author: String = ""
 	for line: String in header:
 		if line.begins_with("0 Author:"):
-			author = line + "\n"
+			author = line
 			break
-	rest = rest.replace("\n0 Author: Brickworks\n", "\n" + author)
+	var written := PackedStringArray()
+	var section: String = ""
+	for line: String in rest.split("\n"):
+		if line.begins_with("0 FILE "):
+			section = line.substr(7).strip_edges().to_lower()
+		elif line == "0 Author: Brickworks" and not ours.has(section):
+			if author.is_empty():
+				continue
+			line = author
+		written.append(line)
+	rest = "\n".join(written)
 	var head: String = ""
 	for line: String in lines:
 		head += line + "\n"
