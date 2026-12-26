@@ -2679,7 +2679,9 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   `FirstBuild.holds_hand`), so the plate in the air and the holders under it go down there; and a guide's
   glow takes a wheel aimed at its pin (`Builder.update_preview`'s joint path asks the magnet). A whole
   wheel (rim and tyre one part, `Bodies._whole_wheel`) turns on its pin as its rim does: read as a bare
-  tyre held on its wheel, 4624c01 was joined to the holder and no car of them rolled. `next build probe`
+  tyre held on its wheel, 4624c01 was joined to the holder and no car of them rolled; a gallery card's words
+  are as before (`Playable._carries_whole_wheel`: a body with whole wheels on its pins still holds a tyre, so
+  5761-1's swivel is no steering, `moves probe`). `next build probe`
   (windowed; PROBE_SIZE 1280x800, 390x844 `--simple`, `--return` through Welcome back;
   `--pictures=DIR`) walks it by presses: the offer, every step's ring and card, the searches typed, the
   holders under the plate, Play's four wheels turning more than a round and the car back where it was
