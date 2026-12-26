@@ -5417,6 +5417,9 @@ msgstr "Die Engine, auf der Brickworks läuft, die Bibliotheken, aus denen es be
 msgid "Every part's shape"
 msgstr "Die Form jedes Teils"
 
+msgid "Official parts to LDraw's update %s, and unofficial parts from the Parts Tracker of %s"
+msgstr "Offizielle Teile bis zum LDraw-Update %s und inoffizielle Teile aus dem Parts Tracker vom %s"
+
 msgid "© the LDraw community, licensed under CC BY 2.0 and CC BY 4.0"
 msgstr "© die LDraw-Community, lizenziert unter CC BY 2.0 und CC BY 4.0"
 

@@ -241,6 +241,15 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 """
 
+## Which LDraw library the parts are, as About names it for people who
+## know LDraw (APP_UX15 F5): the official release the library holds (its
+## newest models/NoteYYRRCA.txt, as tools/update_parts.py reads it) and the
+## day of the Parts Tracker's unofficial zip update_parts last applied.
+## /open-ldraw says the same; tests/test_update_parts.py fails when an
+## update is installed until both name it.
+const LDRAW_UPDATE := "2026-11"
+const LDRAW_UNOFFICIAL := "2026-10-23"
+
 ## Each one: its id, its name, what of it is here, its terms, the licence
 ## to read in full ("" where a link says it), and its links as [words,
 ## address]. The order is About's.
@@ -253,7 +262,8 @@ const LIST: Array = [
 		"full": "Godot's licence and notices",
 		"links": [["godotengine.org/license", "https://godotengine.org/license"]]},
 	{"id": "ldraw", "name": "LDraw™ Parts Library",
-		"what": "Every part's shape.",
+		"what": "Every part's shape. Official parts to LDraw's update " + LDRAW_UPDATE
+			+ ", and unofficial parts from the Parts Tracker of " + LDRAW_UNOFFICIAL + ".",
 		"terms": "© the LDraw community, licensed under CC BY 2.0 and CC BY 4.0. LDraw™ is a"
 			+ " trademark owned and licensed by the Estate of James Jessiman. This application"
 			+ " is not affiliated with or endorsed by LDraw.org.",

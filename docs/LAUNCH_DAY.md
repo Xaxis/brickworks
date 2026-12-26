@@ -2,7 +2,7 @@
 
 **Where:** a feedback post on the LDraw forums and Eurobricks' Digital LEGO® forum first; then Show HN, r/godot (once its sidebar is read) and Product Hunt, with a Bluesky post.
 **When:** the feedback posts Tuesday 5 and Wednesday 6 January 2027; the main posts start the first Tuesday at least a week after macOS and Windows are on /download, one place a day, never in the holidays.
-**Links:** every post links https://brickworks.diy/ (the home: the studio to try, the gallery, the download), the feedback posts also https://brickworks.diy/app.
+**Links:** every post links https://brickworks.diy/ (the home: the studio to try, the gallery, the download), the LDraw post also https://brickworks.diy/open-ldraw (the page for an LDraw file in hand), Eurobricks' https://brickworks.diy/app.
 **Yours:** you post each one yourself, in the first person, and answer its comments that day; the lead watches the site (below).
 **Cost:** a 10,000-visitor day costs at most about $15 on Vercel; what breaks first is the cost guard's visitor check, at about 800 visitors in one hour (see the verdict).
 
@@ -117,7 +117,7 @@ Title: Brickworks: an LDraw editor in the browser, feedback welcome
 > Hi all. I've been making Brickworks, a CAD for LEGO® models that runs in the browser on the LDraw library: every
 > LDraw part is in it, and it opens .ldr and .mpd files (and BrickLink Studio .io and LEGO® Digital Designer .lxf).
 > It builds step by step, makes instruction booklets, and renders a model like a photograph. There is nothing to
-> install and no account needed to start: https://brickworks.diy/app
+> install and no account needed to start: https://brickworks.diy/open-ldraw
 >
 > There is a Linux desktop app too (AppImage, .deb and tar.xz, at https://brickworks.diy/download), with macOS and
 > Windows to come. It is free.
