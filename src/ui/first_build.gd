@@ -112,6 +112,24 @@ const SHARE_WAIT_MS := 3000
 ## welcome is the one offer.
 static var offered_for_probe: bool = false
 
+## What it tells the counter (guidecount, docs/APP_UX16.md unit 2), each an
+## act with a number and a time (web/tally.js GUIDE_ACTS): begun, and by which
+## way in (n, [constant BY_WELCOME]...); each part of the house in for the
+## first time this run (n: how many are in, ms since begun, so 8 is the Save
+## card reached); done, saved by the person (ms); and skipped, End guide
+## pressed (n: the step the card said, 9 at Save; ms). Where 17 of the 25 who
+## began in 14 days stopped was counted nowhere: only presses were, and the
+## steps lived in the device's preference.
+const BEGUN := "studio.guide_begun"
+const STEP := "studio.guide_step"
+const DONE := "studio.guide_done"
+const SKIPPED := "studio.guide_skipped"
+## The ways in, as begun's n: the welcome's first door, /app?tour, Help › Take
+## the tour.
+const BY_WELCOME := 1
+const BY_LINK := 2
+const BY_HELP := 3
+
 var shell: Shell
 
 ## Where it is: -1 not running, a part's index, HOUSE.size() for Save, and
@@ -163,6 +181,16 @@ var _turn_began: int = -1
 ## the model ([method _hand_on_glow]): its turn lesson's, kept after the press
 ## that matched it till the pointer comes back onto the model; -1 none.
 var _holding_at: int = -1
+
+## Every act told the counter, [name, n, ms] each, for a check: what the page
+## was given ([method _tell]).
+var told: Array = []
+## The way in being begun ([constant BY_WELCOME]...), told once its plate is
+## made; 0 for none (Bring it back is no new beginning).
+var _begun_by: int = 0
+## The parts in a row from the first told as steps this run: kept through
+## Skip, so Bring it back carries on from there.
+var _steps_told: int = 0
 
 ## Places put down off the glow and refused, for a check.
 var refusals: int = 0
@@ -904,20 +932,23 @@ func offerable() -> bool:
 	return not shell.read_only and kept != "done" and kept != "skipped"
 
 
-## Help, Take the tour, and the welcome's first door: the house begun on a
-## plate of its own, in the controls in use. Under way already, it carries
-## on.
+## Help, Take the tour: the house begun on a plate of its own, in the
+## controls in use. Under way already, it carries on.
 func start() -> void:
-	begin()
+	begin(BY_HELP)
 
 
-func begin() -> void:
+## The welcome's first door ([param by] [constant BY_WELCOME]), /app?tour
+## ([constant BY_LINK]) or Help ([constant BY_HELP]): told as begun once its
+## plate is made.
+func begin(by: int = BY_WELCOME) -> void:
 	_end_back(false, "begun")
 	# Its tab closed while it waited there: ended, and begun afresh.
 	if is_running() and (_doc == null or not _doc.is_open):
 		_withdraw()
 	if is_running() or _waiting_for_new:
 		return
+	_begun_by = by
 	# A plate of its own: the example car of a first visit, untouched, comes
 	# off (Main._make_room); somebody's model stays, and File, New asks first
 	# when it is not saved as it is.
@@ -948,6 +979,8 @@ func _skipped() -> void:
 	var undo: int = _undo
 	var began: int = began_ms
 	var was: int = _at
+	if was >= 0 and was <= HOUSE.size():
+		_tell(SKIPPED, _step_said(), _since())
 	stop("skipped")
 	if was < 0 or was > HOUSE.size():
 		return
@@ -1152,6 +1185,7 @@ func _resume() -> void:
 	if is_running() or _doc == null or not _doc.is_open or _shown_doc() != _doc:
 		return
 	ShellPrefs.put("first_build", "")
+	_begun_by = 0
 	_room_made()
 	_undo = _skipped_undo
 	if _skipped_began >= 0:
@@ -1661,6 +1695,11 @@ func _room_made() -> void:
 	ended_ms = -1
 	refusals = 0
 	_refused_ms = -1
+	# Begun afresh (not Bring it back): told, and its steps counted anew.
+	if _begun_by > 0:
+		_tell(BEGUN, _begun_by, 0)
+		_begun_by = 0
+		_steps_told = 0
 	_callout.side = ""
 	# The tab shown now is the house's: its builder holds the glow, so the
 	# glow goes and comes with the tab (a tab hidden hides its builder), and
@@ -1899,6 +1938,7 @@ func _step() -> void:
 	var first: int = _standing.find(false)
 	if first < 0:
 		first = HOUSE.size()
+	_tell_steps(first)
 	match _undo:
 		0:
 			if first > UNDO_AFTER:
@@ -1935,6 +1975,36 @@ func _end() -> void:
 	_at = HOUSE.size() + 1
 	ended_ms = Time.get_ticks_msec()
 	ShellPrefs.put("first_build", "done")
+	_tell(DONE, 1, _since())
+
+
+## Each part of the house in for the first time this run, told as a step:
+## [param parts_in], the parts in a row from the first; one Undo takes back
+## is not told again when it is put back.
+func _tell_steps(parts_in: int) -> void:
+	while _steps_told < parts_in:
+		_steps_told += 1
+		_tell(STEP, _steps_told, _since())
+
+
+## One act told the counter (web/tally.js GUIDE_ACTS: a row of its own with
+## its n and ms, as often as it is told), kept in [member told] for a check.
+func _tell(act: String, n: int, ms: int) -> void:
+	told.append([act, n, ms])
+	if OS.has_feature("web"):
+		JavaScriptBridge.eval("(window.brickworksActs = window.brickworksActs || []).push(%s)"
+			% JSON.stringify({"name": act, "n": n, "ms": ms}), true)
+
+
+## ms since it began, 0 before.
+func _since() -> int:
+	return maxi(Time.get_ticks_msec() - began_ms, 0) if began_ms >= 0 else 0
+
+
+## The step the card says, from 1: the part it is at, [constant HOUSE]'s size
+## and one more at Save.
+func _step_said() -> int:
+	return mini(_at, HOUSE.size()) + 1
 
 
 ## The part in hand now: Simple's tray choice, or Full's.

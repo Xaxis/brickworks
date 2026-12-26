@@ -8581,7 +8581,11 @@ plan with Claude as the client.
   houses' own parts by `api/_flatlay.js drawModel`, the house ringed);
   `GET /api/share?op=village` (the home's row in `web/index.html #village-row`
   and the feed's moved-in post, `web/home-feed.js movedPostHtml`) and
-  `op=village_mine` (Find my house). A report from the village (`report` with
+  `op=village_mine` (Find my house). The page is a view the counter keeps
+  (`tools/insights_names.py SERVER_PAGES`), and its buttons are presses:
+  `village_build` (Build your house),
+  `village_find` (Find my house), `village_share` (Share your house;
+  guidecount). A report from the village (`report` with
   `village: true`) hides the house until the owner dismisses it in /admin ›
   Moderation (`hidden_by`). **Founding builders**: the first 100 to make
   something public (a house, a model listed, an entry, a Talk post:

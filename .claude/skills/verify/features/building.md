@@ -2530,6 +2530,18 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   the card names in 40 presses or fewer, the ring never over the model's room, the card in it beside the
   glow at every step, no status-line hint under it, a place 4.5 studs off the glow refused (h), saved,
   kept as done, and Skip then Help.
+  **Counted** (guidecount, docs/APP_UX16.md unit 2): `FirstBuild._tell` pushes `{name, n, ms}` to
+  `window.brickworksActs`, and web/tally.js counts each as a row of its own (GUIDE_ACTS, not once a
+  visit): `studio.guide_begun` (n: 1 the Welcome, 2 `/app?tour`, 3 Help › Take the tour; Bring it back is
+  none), `studio.guide_step` (n: the parts in a row from the first, ms since begun, each told once a run,
+  so 8 is the Save card reached), `studio.guide_done` (ms) and `studio.guide_skipped` (n: the step the card
+  said, 9 at Save; ms). The server keeps their n as which, not how many (`api/_analytics.js WHICH`: a row
+  costs act's beacon budget one, n up to 64). The Welcome shown is the panel `first_welcome`. `first build
+  probe` (m) reads what the guide told and the beacon web/tally.js builds of it in node
+  (`tests/fixtures/insights/guide_acts_check.mjs`): begun, steps 1-8 rising, done; `--skip-at=5` begun,
+  steps 1-4, skipped n 5; `--skip` the Welcome's begun, two End guides, Help's begun 3.
+  `tests/test_insights.py::test_the_first_builds_guide_is_counted_step_by_step` holds the names, the rows
+  and the server's keep.
   **In a browser** (uxfixR, 12-10, uxaudit8 #1): the page is told where it is
   (`window.brickworksState.guide`, `FirstBuild.page_state`: step 1-8, 9 Save, 10 the end, 0 not running;
   lesson, the card's words, away, kept, and the glow's and card's boxes on the page), so a check puts a

@@ -1509,6 +1509,10 @@ func _tell_page_now() -> void:
 		# The first part's card up (FirstPart): web/tally.js counts it as the
 		# panel first_part, the step before a first part put down.
 		"first_part": _first_part != null and bool(_first_part.call("is_shown")),
+		# The first visit's Welcome up (FirstWelcome): web/tally.js counts it as
+		# the panel first_welcome, so a visit that saw it and left is told from
+		# one that never saw it (guidecount).
+		"first_welcome": _welcome_shown != null and bool(_welcome_shown.call("is_open")),
 		# What the last 3D model brickified came to, for brickify_flow.mjs.
 		"brickified": _brickify_made.last_summary if _brickify_made != null else "",
 		# The size the panel will lay it at, so a flow knows what it typed was taken.
@@ -19770,7 +19774,7 @@ func _maybe_start() -> void:
 	if _has_argument("--tour") and not _tour_begun and _first_open_done and _built and not _gated() \
 			and _shell != null and _shell.first_build != null:
 		_tour_begun = true
-		_shell.first_build.call_deferred("begin")
+		_shell.first_build.call_deferred("begin", FirstBuild.BY_LINK)
 	if _start_decided or not _first_open_done or not _built or _gated() or not _start_wanted():
 		return
 	if _builder.history_depth() > 0:
@@ -19865,7 +19869,7 @@ func _welcome() -> void:
 	_welcome_shown = Later.make(&"FirstWelcome")
 	_welcome_shown.call("open", self, {
 		"opened": _bar.opened,
-		"guide": (func() -> void: guide.begin()) if guide != null and guide.offerable() else Callable(),
+		"guide": (func() -> void: guide.begin(FirstBuild.BY_WELCOME)) if guide != null and guide.offerable() else Callable(),
 		"blank": func() -> void: _bar.ask_for_new(),
 		"open": func() -> void: _bar._on_open(),
 		"controls": use_controls,

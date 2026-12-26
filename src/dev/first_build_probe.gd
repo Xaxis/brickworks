@@ -35,12 +35,19 @@
 ##       model): the part in hand drawn on its glow in sight, turning there,
 ##       and a press short of it says how many more (uxaudit10 #4); a picture
 ##       after each press.
+##   (m) what it tells the counter (guidecount): begun by the Welcome (n 1),
+##       steps 1 to 8 with rising ms, done; and the beacon web/tally.js builds
+##       of them (run in node, tests/fixtures/insights/guide_acts_check.mjs)
+##       holds each as a row with its n and ms, every one kept by the server.
+##       --skip-at=5: the house walked to the card's "Part 5 of 8", then Skip
+##       and End guide: begun, steps 1 to 4, then skipped with n 5.
 ##
 ##   PROBE_SIZE=1280x800 tools/probe.sh first_build_probe -- --pictures=DIR
 ##   PROBE_SIZE=390x844 tools/probe.sh first_build_probe -- --pictures=DIR      a phone
 ##   PROBE_SIZE=1280x800 tools/probe.sh first_build_probe -- --simple --pictures=DIR
 ##   PROBE_SIZE=1440x900 tools/probe.sh first_build_probe -- --light --pictures=DIR
 ##   PROBE_SIZE=1280x800 tools/probe.sh first_build_probe -- --skip
+##   PROBE_SIZE=1280x800 tools/probe.sh first_build_probe -- --skip-at=5
 ##   PROBE_SIZE=1280x800 tools/probe.sh first_build_probe -- --friend [--together-api=http://127.0.0.1:PORT]
 ##       (i') Build it with a friend in place of Share it (reds10): the card put
 ##       away, Build together open, and against a relay holding the together
@@ -69,6 +76,8 @@ var _friend: bool = false
 var _together_api: String = ""
 ## --village: the end's Put it in the village pressed, not Share it (village).
 var _village: bool = false
+## --skip-at=N: the house walked to the card's "Part N of 8", then skipped (m).
+var _skip_at: int = 0
 
 
 func _run() -> void:
@@ -94,6 +103,8 @@ func _run() -> void:
 			_village = true
 		elif given.begins_with("--together-api="):
 			_together_api = given.substr("--together-api=".length())
+		elif given.begins_with("--skip-at="):
+			_skip_at = int(given.substr("--skip-at=".length()))
 	await process_frame
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	Engine.max_fps = 0
@@ -364,6 +375,13 @@ func _skip_and_back(guide: FirstBuild, shell: Shell) -> void:
 			asked.close(BwDialog.Result.EXTRA if asked.extra_button().visible else BwDialog.Result.PRIMARY)
 	await _a_while(60)
 	_check(guide.is_running(), "...and Help, Take the tour brings it back (%s)" % guide.step_name())
+	# (m) Told: begun by the Welcome, each End guide with its step, Bring it
+	# back no new beginning, Help's tour begun by Help (n 3).
+	var told: Array = guide.told.map(func(one: Array) -> String: return "%s:%d" % [str(one[0]).trim_prefix("studio.guide_"), one[1]])
+	_check(told.size() >= 4 and told[0] == "begun:1" and told[-1] == "begun:3" and told.count("begun:1") == 1
+		and told.filter(func(one: String) -> bool: return one.begins_with("skipped:")).size() == 2,
+		"(m) told: begun by the Welcome, skipped twice with the step, Bring it back no beginning, the tour begun by Help (%s)"
+		% " ".join(told))
 
 
 ## (l) After a press of the turn lesson's control (the pointer on it, off the
@@ -415,6 +433,10 @@ func _the_house(guide: FirstBuild, shell: Shell) -> void:
 		var lesson: String = str(said.get("lesson"))
 		if lesson == "end" or not guide.is_running():
 			break
+		# --skip-at: the card at that part, past Undo's lesson (m).
+		if _skip_at > 0 and int(guide.call("_step_said")) == _skip_at and lesson not in ["undo", "back"]:
+			await _skipped_at(guide)
+			return
 		var model: Rect2 = _main.call("_model_rect")
 		var ring: Control = guide.get("_ring")
 		# A phone's sheets rise over the model by design (phone.png): a
@@ -525,6 +547,11 @@ func _the_house(guide: FirstBuild, shell: Shell) -> void:
 		and FileAccess.file_exists(ModelStore.saved_path(store.title)),
 		"...saved as the person's own by their Save (\"%s\")" % store.title)
 	_check(str(ShellPrefs.value("first_build")) == "done", "...kept as done (%s)" % ShellPrefs.value("first_build"))
+	var wanted: Array = [[FirstBuild.BEGUN, FirstBuild.BY_WELCOME]]
+	for n: int in range(1, FirstBuild.HOUSE.size() + 1):
+		wanted.append([FirstBuild.STEP, n])
+	wanted.append([FirstBuild.DONE, 1])
+	_told_as(guide.told, wanted, "(m) done")
 	await _settle()
 	await _picture("%s_%02d_end.png" % [_tag, seen.size() + 3])
 	if _friend:
@@ -534,6 +561,60 @@ func _the_house(guide: FirstBuild, shell: Shell) -> void:
 		await _village_the_house(guide, seen.size() + 4)
 		return
 	await _share_the_house(guide, store, seen.size() + 4)
+
+
+## (m) --skip-at: the card at that part, Skip pressed and End guide: what it
+## told the counter, begun, the steps to the part before and skipped at it.
+func _skipped_at(guide: FirstBuild) -> void:
+	await _settle()
+	await _picture("%s_m_skip_at_%d.png" % [_tag, _skip_at])
+	await _press_now(guide.controls_by_name()["first_build_skip"])
+	await _a_while(10)
+	var named: Dictionary = guide.controls_by_name()
+	if named.has("first_build_end"):
+		await _press_now(named["first_build_end"])
+		await _a_while(10)
+	_check(not guide.is_running() and str(ShellPrefs.value("first_build")) == "skipped",
+		"(m) Skip and End guide at the card's \"%s\": ended, kept as skipped (%s)" % [guide.said().get("step"),
+		ShellPrefs.value("first_build")])
+	var wanted: Array = [[FirstBuild.BEGUN, FirstBuild.BY_WELCOME]]
+	for n: int in range(1, _skip_at):
+		wanted.append([FirstBuild.STEP, n])
+	wanted.append([FirstBuild.SKIPPED, _skip_at])
+	_told_as(guide.told, wanted, "(m) skipped at %d" % _skip_at)
+
+
+## (m) What the guide told the counter, [param told] ([name, n, ms] each),
+## against [param wanted] ([name, n] each), its ms rising from 0; then the
+## beacon web/tally.js builds of it, run for real in node, and what the server
+## keeps of that beacon (tests/fixtures/insights/guide_acts_check.mjs).
+func _told_as(told: Array, wanted: Array, what: String) -> void:
+	var names: Array = told.map(func(one: Array) -> Array: return [one[0], one[1]])
+	var rising: bool = true
+	for n: int in range(1, told.size()):
+		rising = rising and int(told[n][2]) >= int(told[n - 1][2])
+	rising = rising and not told.is_empty() and int(told[0][2]) == 0 and int(told[-1][2]) > 0
+	_check(names == wanted and rising, "%s: the guide told %s, its ms rising from 0 (%s)" % [what,
+		" ".join(names.map(func(one: Array) -> String: return "%s:%d" % [str(one[0]).trim_prefix("studio.guide_"), one[1]])),
+		" ".join(told.map(func(one: Array) -> String: return str(one[2])))])
+	var out: Array = []
+	var script: String = ProjectSettings.globalize_path("res://tests/fixtures/insights/guide_acts_check.mjs")
+	# In a file: OS.execute takes the quotes out of an argument.
+	var told_file: String = OS.get_user_data_dir().path_join("guide_told.json")
+	var file := FileAccess.open(told_file, FileAccess.WRITE)
+	file.store_string(JSON.stringify({"later": told}))
+	file.close()
+	var code: int = OS.execute("node", PackedStringArray([script, "@" + told_file]), out, true)
+	var lines: PackedStringArray = (str(out[0]) if not out.is_empty() else "").strip_edges().split("\n")
+	var got: Variant = JSON.parse_string(lines[-1]) if code == 0 and not lines.is_empty() else null
+	var rows: Array = (got as Dictionary).get("rows", []) if got is Dictionary else []
+	var kept: Array = (got as Dictionary).get("kept", []) if got is Dictionary else []
+	var beacon: Array = rows.map(func(row: Array) -> Array: return [row[2], int(row[3]), int(row[4]) if row[4] != null else -1])
+	var asked: Array = told.map(func(one: Array) -> Array: return [one[0], int(one[1]), int(one[2])])
+	_check(code == 0 and beacon == asked and kept.size() == rows.size() and rows.all(func(row: Array) -> bool:
+			return row[0] == "studio" and row[1] == "act" and row[5] == true),
+		"...the beacon web/tally.js builds of it holds each as a row with its n and ms, all %d kept by the server (%d rows, %d kept; node %d)"
+		% [told.size(), rows.size(), kept.size(), code])
 
 
 ## (i'') --village (village, 12-13): Put it in the village pressed at the end,
