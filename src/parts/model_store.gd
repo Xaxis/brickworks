@@ -1398,6 +1398,14 @@ func _restored(text: String, result: Dictionary) -> int:
 		world.outside += 1
 		# Which saved model it is, if any: as the tab kept it.
 		_bind_restored(text)
+		# Opened from a file it went by the name of (journal_said): that file's
+		# still, whatever the work says on its lines of the app's (_meta_families).
+		var source: SourceFile = _live_source()
+		var journal: Dictionary = _left.get("journal", {})
+		if source != null and journal.has("file_name"):
+			source.file_name = str(journal["file_name"])
+			source.file_says = str(journal.get("file_says", ""))
+			source.kept_copy = bool(journal.get("kept_copy", false))
 	var back: int = int(result["placed"]) + (awaited.size() if opened else 0)
 	if back > 0:
 		return back
@@ -1652,6 +1660,29 @@ func called_as_bound(name: String) -> void:
 ## What the file the last open read calls its model on its first line, "" for
 ## none ([method heading_for]).
 var file_heading: String = ""
+
+
+## Whether the model goes by the name of the file it was opened from
+## (SourceFile.file_name), not renamed since: kept by that name or by none,
+## never numbered (KeepByName.keepable).
+func named_by_file() -> bool:
+	var source: SourceFile = _live_source()
+	return source != null and not source.file_name.is_empty() and title == source.file_name
+
+
+## The title a file given back to the person is written with, [param name]
+## the model's (File › Export): while the model goes by its file's name, what
+## that file says itself, read at its open (SourceFile.file_says), so the
+## export keeps every line the file had and says no name of the app's: its
+## file's name says it. Else [param name], said on a line of the app's
+## (TITLE_META) where the title line says another. Two OMR files headed "0
+## main" came back as main.mpd and main 2.mpd, the second with "0 !BRICKWORKS
+## TITLE main 2" in it (APP_UX15 F1).
+func title_given(name: String) -> String:
+	var source: SourceFile = _live_source()
+	if source == null or source.file_name.is_empty() or name != source.file_name:
+		return name
+	return source.file_says
 
 
 ## The model as it stands written by the person's Save to [param path], the
@@ -3123,7 +3154,8 @@ func _held_by_a_save() -> bool:
 ## order its steps put their copies on, and one written without steps in
 ## another, so a nested model saved said at once it had changes not saved
 ## (unit_steps, keepbytes). Not the TITLE, which a save under another name
-## writes, nor WORKED_STEPS, a save's worked-out order, which
+## writes, nor FROM_FILE, which only the app's own copy carries, nor
+## WORKED_STEPS, a save's worked-out order, which
 ## [method has_unsaved_work] does not work out again, nor the copies' COPY
 ## and IN, which the parts' own lines are compared for.
 static func _app_lines(text: String, placed: bool = true) -> PackedStringArray:
@@ -3150,7 +3182,7 @@ static func _app_lines(text: String, placed: bool = true) -> PackedStringArray:
 			step += 1
 		elif keyword == "!BRICKWORKS" and fields.size() > 2:
 			var word: String = fields[2].to_upper()
-			if word in ["TITLE", "WORKED_STEPS", "COPY", "IN"]:
+			if word in ["TITLE", "FROM_FILE", "WORKED_STEPS", "COPY", "IN"]:
 				continue
 			if not placed:
 				lines.append(bare)
@@ -4447,16 +4479,31 @@ func _open_into(out: Array, text: String, name: String, parsed: LdrModel,
 		var named: String = read["title"]
 		if not named.is_empty():
 			title = named
+		source.file_says = named if not named.is_empty() else source.said_title
 	# A file of the person's on the desktop: called as the file is, the name
 	# Files shows and Save writes (ModelBar.disk). Called by its first line,
 	# "Red car.ldr" was "Car", "Bay from Studio.io" "Bay From Studio", and
 	# Ctrl+S wrote a "Car.ldr" in the app's own folder, never the file
 	# (desktopwalk 1 and 7). That first line stays the file's own: a save
 	# under the file's name says no other (_meta_families' TITLE).
-	if not called.strip_edges().is_empty():
+	# On the web only a file kept as it is: one the app wrote, written whole,
+	# went out headed with the file's name in place of its title line.
+	if not called.strip_edges().is_empty() and (source != null or not OS.has_feature("web")):
 		title = called.strip_edges()
 		if source != null:
 			source.own_title = title
+			source.file_name = title
+	# The app's own copy of a file it went by the name of (a kept model:
+	# FROM_FILE_META), opened by no file name of the person's (File › Open, a
+	# start, a version): that file's still, its line of the app's naming it the
+	# app's own, not the file's. A file the person opened goes by its own
+	# name, and its lines are its own: 10179-1.ldr from an All my models zip
+	# lost two of them, and falcon.ldr took the name "10179-1".
+	var from_file: Dictionary = read["from_file"]
+	if source != null and not from_file.is_empty() and called.strip_edges().is_empty():
+		source.file_name = str(from_file.get("name", ""))
+		source.file_says = str(from_file.get("title", ""))
+		source.kept_copy = true
 	# Bound again by whoever opened a person's file, once it is open; its first
 	# line kept to head a write of it (heading_for).
 	file_opened = ""
@@ -4652,6 +4699,7 @@ static func _read_text(text: String, model: LdrModel, known: Array, mirrored_lin
 			if authored else BookletLooks.booklet_wide(BookletLooks.read(text,
 				model._assembly_names(), model.main_key)),
 		"title": title_meta_from(metas) if foreign else "",
+		"from_file": from_file_from(metas),
 		"share": share_from(metas),
 		"remix": remix_from(metas),
 		"remix_version": remix_version_from(metas),
@@ -4777,9 +4825,9 @@ func register_later(least_us: int = FramePace.LEAST_US) -> void:
 ## open then. Taken here, after a caller's fetch or read on a worker, it was
 ## a ticket on whatever was open by then, and the open went down over a model
 ## a session had opened and changed meanwhile (editrev4 F2).
-## [param called]: the model's name as the person's file on the desktop is
-## named ([method ModelBar.file_title]), whatever its first line says; "" for
-## the file's own ([method _title_of]). [param persons]: the work of a tab
+## [param called]: the model's name as the person's file is named ([method
+## ModelBar.file_title]), whatever its first line says; "" for the file's own
+## ([method _title_of]). [param persons]: the work of a tab
 ## bound to a file of the person's, which a start brings back: kept as that
 ## file is, whoever wrote it ([method _open_into]).
 func open_text_fetched(by: Builder.Intent, text: String, name: String = "model",
@@ -5269,6 +5317,10 @@ var _opened_in: int = -1
 ## when it is someone else's, and said when it opens.
 var unshown: Dictionary = {}
 const TITLE_META := "0 !BRICKWORKS TITLE "
+## In the app's own copy of a file the model goes by the name of (a kept
+## model): {"name": that file's name, "title": what it says itself}
+## (SourceFile.file_name, file_says). Written there alone (_meta_families).
+const FROM_FILE_META := "0 !BRICKWORKS FROM_FILE "
 
 
 ## Why steps [param early] and [param late] of [param section] (AuthorSteps'
@@ -5944,6 +5996,9 @@ func _metas_asked(source: SourceFile, kept_apart: bool = false) -> Dictionary:
 	return {"metas": _metas_now(), "elsewhere": source != null,
 		"own_title": source.own_title if by_file else "",
 		"said_title": source.said_title if source != null else "",
+		"kept_apart": kept_apart, "file_name": source.file_name if source != null else "",
+		"file_says": source.file_says if source != null else "",
+		"kept_copy": source != null and source.kept_copy,
 		"floor": model_floor, "floor_unsaid": _floor_unsaid,
 		"hidden": hidden_scheme.duplicate(true),
 		"cut": world.cut_kept.duplicate(true),
@@ -6081,6 +6136,18 @@ static func _meta_families(asked: Dictionary, here: MetaIndex, text: String) -> 
 			if not title_now.is_empty() and (said_now or not title_now in [
 				str(asked["own_title"]), str(asked.get("said_title", ""))])
 			else PackedStringArray(), MetaIndex.TITLE, _title_read))
+		# The app's own copy of a file it went by the name of (kept_apart): which
+		# file, and what that file says itself, so the copy opened again is that
+		# file's still (_open_into), renamed since or not. Said in no other write:
+		# taken out of a file given back that the app's own copy was, and left as
+		# written in a file of the person's (SourceFile.kept_copy).
+		var file_name: String = str(asked.get("file_name", ""))
+		if bool(asked.get("kept_apart", false)) and not file_name.is_empty():
+			out.append(_family(metas, ["FROM_FILE"], PackedStringArray([FROM_FILE_META + JSON.stringify(
+				{"name": file_name, "title": str(asked.get("file_says", ""))})]), MetaIndex.TITLE,
+				_from_file_read))
+		elif bool(asked.get("kept_copy", false)):
+			out.append(_family(metas, ["FROM_FILE"], PackedStringArray(), MetaIndex.TITLE, _from_file_read))
 		# The steps a shared link carries (SharedPages) go: a save is no share.
 		# Its PAGE lines alone, each "PAGE {...}": a step's "PAGE NEW" or
 		# "PAGE ALONE" is the booklet's (BookletLooks), kept where it is. Up
@@ -6180,6 +6247,18 @@ static func title_meta_from(metas: MetaIndex) -> String:
 
 static func _title_read(said: String) -> Variant:
 	return said if not said.is_empty() else null
+
+
+## What a model's FROM_FILE_META line says, taken; {} for none.
+static func from_file_from(metas: MetaIndex) -> Dictionary:
+	var found: Variant = metas.first_read("FROM_FILE", _from_file_read)
+	return found if found is Dictionary else {}
+
+
+static func _from_file_read(said: String) -> Variant:
+	var parsed: Variant = JSON.parse_string(said) if said.begins_with("{") else null
+	return parsed if parsed is Dictionary and not str((parsed as Dictionary).get("name", "")).is_empty() \
+		else null
 
 
 ## Placements whose geometry is on its way, put down as each part arrives.
@@ -6880,7 +6959,7 @@ func _text_into(made: Array, title: String, with_steps: bool, worked: Dictionary
 	# And every other line of the app's own, in one go (_meta_families), each
 	# its open could not read where the file had it. Written whole, the
 	# model's name is its first line, so none says it again.
-	var metas_asked: Dictionary = _metas_asked(_live_source())
+	var metas_asked: Dictionary = _metas_asked(_live_source(), kept_apart)
 	metas_asked["title"] = title
 	metas_asked["own_title"] = title
 	var here: MetaIndex = MetaIndex.of_text(text)
@@ -8343,6 +8422,14 @@ const LEGACY_JOURNAL := "0 !BRICKWORKS JOURNAL "
 ## "unread"}.
 func journal_said(title_now: String) -> Dictionary:
 	var said: Dictionary = {"title": title_now, "doc": doc_id}
+	# Opened from a file it went by the name of ([method named_by_file]): that
+	# name and what the file says itself come back with it ([method _restored]),
+	# named so or renamed since.
+	var source: SourceFile = _live_source()
+	if source != null and not source.file_name.is_empty():
+		said["file_name"] = source.file_name
+		said["file_says"] = source.file_says
+		said["kept_copy"] = source.kept_copy
 	if binding != null and binding.path.begins_with(SAVE_DIR):
 		said["file"] = binding.path.trim_prefix(SAVE_DIR)
 		# And the name the model has as that file, which a restore gives back:

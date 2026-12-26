@@ -251,8 +251,8 @@ func studio_io(asking: bool = false) -> String:
 	if to.is_empty():
 		return ""
 	say.call("Writing the Studio file…")
-	var text: String = await store.text_for_file(str(named.call()), "Writing the Studio file…",
-		model)
+	var text: String = await store.text_for_file(store.title_given(str(named.call())),
+		"Writing the Studio file…", model)
 	if text.is_empty():
 		say.call(_stopped(model, "Stopped writing the Studio file"))
 		return ""
@@ -388,7 +388,7 @@ func _whole_model(doing: String, asked: int = -1) -> SubmodelFile.Whole:
 		say.call("Nothing to export")
 		return null
 	var model: int = store.model_now() if asked < 0 else asked
-	var text: String = await store.text_for_file(str(named.call()), doing, model)
+	var text: String = await store.text_for_file(store.title_given(str(named.call())), doing, model)
 	if text.is_empty():
 		say.call(_stopped(model, "Stopped exporting"))
 		return null
