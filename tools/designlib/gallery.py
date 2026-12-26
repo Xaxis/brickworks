@@ -667,8 +667,8 @@ def townhouse(m: Model, seed: int = 11) -> dict:
     posts = [x0, x0 + 5, x0 + 10, x0 + 15]
     zp, zr = zf + G - 1, zf + G
     # two neighbours meeting on the banquette, left of the middle door, clear of the fleur-de-lis
-    walker = (x0 + 2, zr)                         # facing the street
-    stroller = (x0 + 7, zr)                       # turned to face him (-x): its two studs run along z
+    walker = (x0 + 1, zr)                         # facing the street
+    stroller = (x0 + 4, zr)                       # turned to face him (-x): its two studs run along z
     figure_cells = {walker, (walker[0] + 1, walker[1]), stroller, (stroller[0], stroller[1] + 1)}
 
     # the ground: two plates (big plates under a tying layer), flagstones, a bevelled kerb
