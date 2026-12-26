@@ -2570,11 +2570,22 @@ func _end() -> void:
 	_tell(DONE, 1, _since())
 	# The moment marked: the view turns once round the house (none under
 	# Reduce motion, the OS's or Settings'), the card standing beside it.
-	if shell.camera != null and not BwTheme.reduce_motion() and not _targets.is_empty():
+	if shell.camera != null and not _less_motion() and not _targets.is_empty():
 		var house: AABB = _targets[0][3]
 		for t: Array in _targets:
 			house = house.merge(t[3])
 		shell.camera.turn_round(TURN_S, house.get_center())
+
+
+## Whether the system asks for less motion: the OS's answer 1, or a check's
+## override (Settings' Reduce motion is CadCamera.turn_round's own). The
+## engine answers -1 where it cannot say (the web, Linux), which
+## BwTheme.reduce_motion, typed bool, reads as yes: the turn never ran in a
+## browser (yourhouse's walk, the canvas still after Save).
+static func _less_motion() -> bool:
+	if BwTheme.reduce_override >= 0:
+		return BwTheme.reduce_override == 1
+	return int(DisplayServer.accessibility_should_reduce_animation()) == 1
 
 
 ## Each part of the house in for the first time this run, told as a step:
