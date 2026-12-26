@@ -272,7 +272,7 @@ export const ITEMS = [
   // A change to a month the owner set, proposed and never made without their yes (api/_prompt_plan.js PROPOSALS).
   ...PROPOSALS.map((asked) => ({
     id: asked.id, area: "web", title: `${asked.month.title}: one sentence for a first model`,
-    why: `No person has entered a monthly challenge yet, and ${asked.month.title}'s brief asks for hinges, turntables and Play. `
+    why: `No person has entered a monthly challenge yet, and the brief of ${asked.month.title} asks for hinges, turntables and Play. `
       + "One sentence would tell a newcomer that a first car counts. Week 2's quick build, Wheels, already links to it.",
     choices: [{ id: "add", said: "Add the sentence" }, { id: "keep", said: `Keep ${asked.month.title} as it is` }],
     values: [
@@ -288,7 +288,7 @@ export const ITEMS = [
       const month = months.find((one) => one && String(one.starts_on).slice(0, 10) === asked.month.starts_on
         && one.title === asked.month.title);
       if (!month) return status("parked", `${asked.month.title} is not set as it was: nothing to decide.`, how);
-      if (String(month.brief || "").includes(asked.sentence)) return status("done", `The sentence is in ${asked.month.title}'s brief.`, how);
+      if (String(month.brief || "").includes(asked.sentence)) return status("done", `The sentence is in the brief of ${asked.month.title}.`, how);
       if (month.ended_at || String(s.now).slice(0, 10) > String(month.ends_on).slice(0, 10)) {
         return status("parked", `${asked.month.title} has ended as it was set.`, how);
       }
@@ -297,7 +297,7 @@ export const ITEMS = [
         return status("lead", `You said yes: the lead adds “${asked.sentence}” to the end of challenge ${asked.month.id}'s brief, `
           + "and nothing else.", "your choice", n.chose_at);
       }
-      return status("you", `Your call: add one sentence to the end of ${asked.month.title}'s brief, “${asked.sentence}” Only the `
+      return status("you", `Your call: add one sentence to the end of the brief of ${asked.month.title}, “${asked.sentence}” Only the `
         + "brief changes: its title, days, rules and groups stay. Or keep it as it is.", how);
     },
   })),
