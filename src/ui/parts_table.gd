@@ -137,19 +137,26 @@ static func follow_scroll(head: HBoxContainer, scroll: ScrollContainer) -> void:
 	room.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	head.add_child(room)
 	var bar: VScrollBar = scroll.get_v_scroll_bar()
+	# The bar's room is its width and its gutter, kept whether it shows or
+	# not on a BwScroll, less any face's margin the scroll reaches into
+	# (BwScroll.taken): the head gives up the same.
 	var fit := func() -> void:
-		if not is_instance_valid(room):
+		if not is_instance_valid(room) or not is_instance_valid(scroll):
 			return
-		room.visible = bar.visible
-		room.custom_minimum_size.x = maxf(0.0, bar.size.x - float(head.get_theme_constant(&"separation")))
+		var taken: float = BwScroll.taken(scroll) - float(head.get_theme_constant(&"separation"))
+		room.visible = taken > 0.0
+		room.custom_minimum_size.x = maxf(0.0, taken)
 	bar.visibility_changed.connect(fit)
 	bar.resized.connect(fit)
+	scroll.resized.connect(fit)
 	# A head made again (the parts list's, each fill) lets go of the bar.
 	room.tree_exiting.connect(func() -> void:
 		if bar.visibility_changed.is_connected(fit):
 			bar.visibility_changed.disconnect(fit)
 		if bar.resized.is_connected(fit):
-			bar.resized.disconnect(fit))
+			bar.resized.disconnect(fit)
+		if is_instance_valid(scroll) and scroll.resized.is_connected(fit):
+			scroll.resized.disconnect(fit))
 	fit.call()
 
 

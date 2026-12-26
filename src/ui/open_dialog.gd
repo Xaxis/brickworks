@@ -71,7 +71,7 @@ func _ready() -> void:
 	_trouble.name = "open_trouble"
 	_trouble.visible = false
 	add_child(_trouble)
-	_scroll = ScrollContainer.new()
+	_scroll = BwScroll.new()
 	_scroll.name = "open_scroll"
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -233,7 +233,7 @@ static func facts_of(entry: ModelStore.Entry) -> String:
 ## As many columns as cards of the least width fit, at least two; each card
 ## as wide as its column.
 func _lay_grids() -> void:
-	var room: float = _scroll.size.x - _scroll.get_v_scroll_bar().get_combined_minimum_size().x
+	var room: float = BwScroll.room_inside(_scroll)
 	if room <= 0.0:
 		return
 	var gap: float = float(_grids[0].get_theme_constant(&"h_separation")) if not _grids.is_empty() else GAP

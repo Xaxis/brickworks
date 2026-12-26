@@ -3344,7 +3344,7 @@ func _ready() -> void:
 	# The model that came back may be one saved before parts were seated
 	# by their footprint.
 	if _seat_offer != null:
-		_seat_offer.check()
+		_seat_offer.check_opened()
 	# Open in Brickworks, from a shared model's viewer: once whatever was
 	# here is back, and once somebody is signed in (_on_account_changed).
 	_first_open_done = true
@@ -10760,7 +10760,7 @@ func _build_ui() -> void:
 	# legend, beside the model's rather than over it, shown only while one
 	# is open (the panels go in it below). It scrolls when the window is
 	# shorter than they are.
-	_tool_column = ScrollContainer.new()
+	_tool_column = BwScroll.new()
 	_tool_column.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_tool_column.custom_minimum_size = Vector2(SIMULATE_WIDTH, 0)
 	_tool_column.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -11501,8 +11501,9 @@ func _build_ui() -> void:
 	_seat_offer.scenery = _store.scenery
 	_seat_offer.say = _bar.say
 	_seat_offer.edited = _on_model_edited
+	_seat_offer.someone_elses = func() -> bool: return _store.someone_elses
 	_notices.get_child(0).add_child(_seat_offer)
-	_bar.opened.connect(func(_bricks: int) -> void: _seat_offer.check())
+	_bar.opened.connect(func(_bricks: int) -> void: _seat_offer.check_opened())
 	_offer_assistant(_notices.get_child(0))
 	# A copy just made by Open in Brickworks: three first things to do with
 	# it, once (src/ui/first_acts.gd, _maybe_copy). Gone at the first edit
@@ -12001,6 +12002,9 @@ func _make_chat() -> void:
 	chat.steps_wanted.connect(_toggle_steps)
 	chat.parts_list_wanted.connect(_toggle_parts)
 	chat.offers_hidden_colours = _offers_hidden_colours
+	# Its empty conversation's openers: new models on a bare baseplate or the
+	# untouched example car (which a design takes off), else about the model.
+	chat.starts_fresh = func() -> bool: return car_untouched() or _world.brick_count() <= _store.scenery.size()
 	chat.hidden_colours_wanted.connect(func() -> void: open_hidden_colours("sections"))
 	chat.asked.connect(_note_design_asked)
 	# A design, a change or sketches the person asked for here says when it
@@ -14831,7 +14835,7 @@ func _fit_docked_tools() -> void:
 	var edge: StyleBox = inspector.get_theme_stylebox(&"panel")
 	var across: float = (_tool_rest if _tool_rest > 0.0 else _right_wide()) \
 		- (edge.get_minimum_size().x if edge != null else 0.0) \
-		- _tool_column.get_v_scroll_bar().get_combined_minimum_size().x \
+		- BwScroll.beside(_tool_column) \
 		- (frame.get_minimum_size().x if frame != null else 0.0)
 	for panel: Node in _tool_panels.get_children():
 		if panel is Control and (panel as Control).is_visible_in_tree():
@@ -21310,7 +21314,7 @@ func _tool_crowds_model() -> bool:
 ## the window's width (_fit_tool_panel), never narrower than beside.
 func _tool_column_beside() -> float:
 	var least: float = _tool_panels.get_combined_minimum_size().x \
-		+ _tool_column.get_v_scroll_bar().get_combined_minimum_size().x
+		+ BwScroll.beside(_tool_column)
 	var frame: StyleBox = _tool_column.get_theme_stylebox(&"panel")
 	if frame != null:
 		least += frame.get_minimum_size().x
@@ -21331,7 +21335,7 @@ func _fit_tool_panel(panel: Control) -> void:
 	if not _tool_sheet:
 		var row: Control = _tool_column.get_parent() as Control
 		room -= row.get_combined_minimum_size().x - _tool_column.get_combined_minimum_size().x
-	room -= _tool_column.get_v_scroll_bar().get_combined_minimum_size().x
+	room -= BwScroll.beside(_tool_column)
 	var over: float = panel.get_combined_minimum_size().x - room
 	if over <= 0.5:
 		return

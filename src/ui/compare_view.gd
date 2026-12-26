@@ -809,7 +809,7 @@ func _build_parts() -> void:
 		_tabs.add_tab(words)
 	_tabs.tab_changed.connect(func(_tab: int) -> void: _show_list())
 	_parts_column.add_child(_tabs)
-	_list_scroll = ScrollContainer.new()
+	_list_scroll = BwScroll.new()
 	_list_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_list_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	# Four rows at the least, however short the window: the list is what it
@@ -1373,7 +1373,7 @@ func _build_set() -> void:
 	_set_head.custom_minimum_size.x = SET_WIDE - 28.0
 	_set_notes = _words(_set_column, 11, 0.7)
 	_set_notes.custom_minimum_size.x = SET_WIDE - 28.0
-	_set_scroll = ScrollContainer.new()
+	_set_scroll = BwScroll.new()
 	_set_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_set_scroll.custom_minimum_size = Vector2(SET_WIDE - 28.0, 320)
 	_set_column.add_child(_set_scroll)

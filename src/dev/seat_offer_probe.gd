@@ -4,14 +4,29 @@
 ##   godot --path . --resolution 1280x720 --script src/dev/seat_offer_probe.gd
 ##   tools/probe.sh seat_offer_probe
 ##
-## An old model is written as models saved before 10 October 2026 can be:
-## parts drawn inside their footprint, put where the old corner rule put them,
-## a fraction of a stud off their studs, beside a brick on its studs. Opened
-## as File › Open opens a file (ModelBar.open_with_progress, then opened, in a
-## tab of its own), it is asked about in one question (a BwDialog) saying how
-## many; a click on "Seat them on their studs" seats them and the question
-## goes; every part then stands on stud middles; one Ctrl+Z puts them back as
-## saved. A model on its studs, opened the same way, is asked nothing.
+## An old model is written as Brickworks saved models before 10 October
+## 2026: headed "0 Author: Brickworks", parts drawn inside their footprint put
+## where the old corner rule put them, a fraction of a stud off their studs,
+## beside a brick on its studs. Opened as File › Open opens a file
+## (ModelBar.open_with_progress, then opened, in a tab of its own), it is
+## asked about in one question (a BwDialog) saying how many; a click on "Seat
+## them on their studs" seats them and the question goes; every part then
+## stands on stud middles; one Ctrl+Z puts them back as saved. A model on its
+## studs, opened the same way, is asked nothing; and so is the same old model
+## in a file someone else wrote, its parts left where its author put them
+## (uxplan15 F2: the official 10179-1.mpd was asked, and the default moved
+## its author's part). And their file with no Author line, written afresh by
+## a Save (a copy of its sub-model made unique), gains none, in any of its
+## sub-models: it was headed "0 Author: Brickworks" and opened again as the
+## app's own, asked about and its default moving their parts (the looseask
+## review's F2), with no header lines and with "0 !LDRAW_ORG" alone.
+## And the file an older build wrote whole for such a file
+## (fixtures/looseask_legacy.mpd): its own model headed "0 !LDRAW_ORG" alone,
+## each sub-model "0 Author: Brickworks". Someone else's, asked nothing; saved
+## unedited it is the file byte for byte; a copy made unique writes its
+## header once and keeps the sub-models' own Author lines (the looseask
+## recheck's NEW 1: the open read the model's head, the writer the first
+## Author line anywhere, and "0 !LDRAW_ORG" was written twice).
 ## bigmodel_probe only times SeatOffer.check on a big model.
 extends SceneTree
 
@@ -58,19 +73,24 @@ func _run() -> void:
 	print("  seating an old model's parts, in a %d x %d window" % [size.x, size.y])
 	await _old_model()
 	await _on_its_studs()
+	await _someone_elses()
+	await _no_author(PackedStringArray())
+	await _no_author(PackedStringArray(["0 !LDRAW_ORG Unofficial_Model"]))
+	await _legacy()
 	print("")
 	print("seat_offer probe: %s" % ("an old model's loose parts offered, seated in a click, one undo back"
 		if _failures == 0 else "%d FAILED" % _failures))
 	quit(1 if _failures > 0 else 0)
 
 
-## An old model with parts off their studs, opened as a file is: offered,
-## seated by a click, undone in one.
-func _old_model() -> void:
+## The lines of a model with parts off their studs as the old corner rule
+## put them, beside a brick on its studs, under [param head]: [those lines,
+## how many parts are off].
+func _loose_model(head: PackedStringArray) -> Array:
 	var builder: Builder = _main.get("_builder")
 	var library: PartLibrary = _main.get("_library")
 	var footprint := Footprint.new(builder)
-	var lines := PackedStringArray(["0 Old model", "0 Name: old.ldr", "0 Author: a builder"])
+	var lines := PackedStringArray(head)
 	var off: int = 0
 	var x: float = -100.0
 	for part: String in ["30503", "2417", "3680", "2335", "6064", "4495"]:
@@ -88,9 +108,21 @@ func _old_model() -> void:
 		off += 1
 		x += 120.0
 	lines.append("1 4 %s 3001.dat" % LdrModel._line_numbers(Transform3D(Basis.IDENTITY, Vector3(-100, 24, -60))))
+	return [lines, off]
+
+
+## An old model of the app's own with parts off their studs, opened as a file
+## is: offered, seated by a click, undone in one. Headed as every save before
+## 10 October 2026 headed it (ModelStore.to_text then wrote
+## LdrModel.write_ldr(placements, title, "Brickworks")).
+func _old_model() -> void:
+	var library: PartLibrary = _main.get("_library")
+	var made: Array = await _loose_model(PackedStringArray(["0 Old model", "0 Name: old_model.ldr",
+		"0 Author: Brickworks", ""]))
+	var off: int = made[1]
 	_check("an old model with parts off their studs (%d of them)" % off, off >= 2)
 	var offer: SeatOffer = _main.get("_seat_offer")
-	if not await _open_file("old.ldr", "\n".join(lines) + "\n"):
+	if not await _open_file("old.ldr", "\n".join(made[0]) + "\n"):
 		return
 	var seat: Button = null
 	for _n: int in 300:
@@ -133,6 +165,130 @@ func _on_its_studs() -> void:
 	await _frames(30)
 	_check("a model on its studs is asked nothing (%d parts in it)" % _snapshot().size(),
 		_snapshot().size() == 1 and not offer.showing() and offer.controls_by_name().is_empty())
+
+
+## The same parts off their studs in a file someone else wrote, its Author
+## not Brickworks as an official model's is: opened as File › Open opens it,
+## nothing asked, and every part where its file put it. Only the app's own
+## models were saved by the old corner rule.
+func _someone_elses() -> void:
+	var offer: SeatOffer = _main.get("_seat_offer")
+	var made: Array = await _loose_model(PackedStringArray(["0 Their model", "0 Name: theirs.ldr",
+		"0 Author: A Builder [abuilder]"]))
+	if not await _open_file("theirs.ldr", "\n".join(made[0]) + "\n"):
+		return
+	await _frames(60)
+	var asked: bool = offer.showing() or not offer.controls_by_name().is_empty()
+	for dialog: BwDialog in BwDialog.open_now():
+		asked = asked or dialog.title == tr("Loose parts")
+	_check("a file someone else wrote, %d parts off their studs, is asked nothing" % int(made[1]),
+		int(made[1]) >= 2 and not asked)
+	var world: BrickWorld = _main.get("_world")
+	var store: ModelStore = _main.get("_store")
+	var still: int = Seating.misplaced(world, _main.get("_builder"), store.scenery).size()
+	_check("...every part where its file put it (%d of %d still off their studs)" % [still, int(made[1])],
+		still == int(made[1]))
+	await _shot("someone_elses")
+
+
+## Their parts off their studs in an .mpd with no Author line, headed only by
+## [param extra], its bay placed three times: opened, nothing asked; a bay
+## made a copy of its own, so Save writes it afresh: no Author line in it,
+## in any sub-model; that written file opened again, nothing asked, every
+## part where the file put it.
+func _no_author(extra: PackedStringArray) -> void:
+	var store: ModelStore = _main.get("_store")
+	var shell: Shell = _main.get("_shell")
+	var offer: SeatOffer = _main.get("_seat_offer")
+	var head := PackedStringArray(["0 FILE their.ldr", "0 Their shelf", "0 Name: their.ldr"])
+	head.append_array(extra)
+	head.append("")
+	var made: Array = await _loose_model(head)
+	var lines: PackedStringArray = made[0]
+	for x: int in [0, 80, 160]:
+		lines.append("1 16 %d 0 200 1 0 0 0 1 0 0 0 1 bay.ldr" % x)
+	lines.append("")
+	lines.append_array(PackedStringArray(["0 FILE bay.ldr", "0 Bay", "0 Name: bay.ldr"]))
+	lines.append_array(extra)
+	lines.append_array(PackedStringArray(["", "1 72 0 0 0 1 0 0 0 1 0 0 0 1 3034.dat",
+		"1 4 0 -8 0 1 0 0 0 1 0 0 0 1 3001.dat"]))
+	var named: String = "their_%d.mpd" % extra.size()
+	if not await _open_file(named, "\n".join(lines) + "\n"):
+		return
+	store = _main.get("_store")
+	shell = _main.get("_shell")
+	_check("their file with no Author line (%d header lines) is asked nothing, %d parts off their studs"
+		% [extra.size(), int(made[1])], store.someone_elses and not offer.showing() and int(made[1]) >= 2)
+	var bays: Array = []
+	for path: String in shell.assemblies.paths():
+		if path.get_slice("#", 0).to_lower() == "bay":
+			bays.append(path)
+	bays.sort()
+	_check("...its bay placed %d times" % bays.size(), bays.size() == 3)
+	if bays.size() != 3:
+		return
+	shell.verbs.make_unique(bays[2])
+	await _settle()
+	var saved: String = store.saved_text()
+	var authors := PackedStringArray()
+	for line: String in saved.split("\n"):
+		if line.strip_edges().to_upper().begins_with("0 AUTHOR:"):
+			authors.append(line.strip_edges())
+	_check("...a bay made unique, Save writes it afresh (%s) with no Author line in any sub-model %s"
+		% [str(store.get("last_whole")), str(authors)], not str(store.get("last_whole")).is_empty()
+		and authors.is_empty())
+	if not await _open_file("their_saved_%d.mpd" % extra.size(), saved):
+		return
+	await _frames(30)
+	store = _main.get("_store")
+	var still: int = Seating.misplaced(_main.get("_world"), _main.get("_builder"), store.scenery).size()
+	_check("...that file opened again is asked nothing (%s), every part where it put them (%d of %d off their studs)"
+		% ["asked" if offer.showing() else "not asked", still, int(made[1])],
+		store.someone_elses and not offer.showing() and still == int(made[1]))
+	await _shot("no_author_%d" % extra.size())
+	offer.dismiss()
+
+
+## The legacy file: someone else's, kept, its header once and its
+## sub-models' Author lines as it has them after a whole write.
+func _legacy() -> void:
+	var text: String = FileAccess.get_file_as_string("res://src/dev/fixtures/looseask_legacy.mpd")
+	var offer: SeatOffer = _main.get("_seat_offer")
+	if not await _open_file("legacy.mpd", text):
+		return
+	var store: ModelStore = _main.get("_store")
+	var shell: Shell = _main.get("_shell")
+	_check("the older build's whole write of their file is someone else's, asked nothing",
+		store.someone_elses and not offer.showing())
+	var unedited: String = store.saved_text()
+	_check("...saved unedited, the file byte for byte (%d of %d chars)" % [unedited.length(), text.length()],
+		unedited == text)
+	var bays: Array = []
+	for path: String in shell.assemblies.paths():
+		if path.get_slice("#", 0).to_lower() == "bay":
+			bays.append(path)
+	bays.sort()
+	_check("...its bay placed %d times" % bays.size(), bays.size() == 2)
+	if bays.size() != 2:
+		return
+	shell.verbs.make_unique(bays[1])
+	await _settle()
+	var saved: String = store.saved_text()
+	var head_lines: int = 0
+	var section: String = ""
+	var authors := PackedStringArray()
+	for line: String in saved.split("\n"):
+		var said: String = line.strip_edges()
+		if said.begins_with("0 FILE "):
+			section = said.substr(7)
+		elif said == "0 !LDRAW_ORG Unofficial_Model" and section == "their.ldr":
+			head_lines += 1
+		elif said.begins_with("0 Author:"):
+			authors.append("%s: %s" % [section, said])
+	_check("...a bay made unique, written afresh (%s): its header once (%d), the Author lines its sub-models had kept %s"
+		% [str(store.get("last_whole")), head_lines, str(authors)],
+		not str(store.get("last_whole")).is_empty() and head_lines == 1
+		and authors == PackedStringArray(["bay_2.ldr: 0 Author: Brickworks", "bay.ldr: 0 Author: Brickworks"]))
 
 
 ## [param text] written to a file of this run's own and opened as File ›

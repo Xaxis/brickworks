@@ -1,0 +1,185 @@
+# Challenges and quick builds: why nobody enters, and the next eight weeks
+
+Written 2026-12-25 by challengecycle, after [APP_UX16.md](APP_UX16.md)'s F6
+and F7 and units 7 (weekplan) and 8 (featuredtell). The owner asked on 25
+December: "cycle and make new challenges, think critically, layer this in to
+all your gamification work and perfect ui/ux".
+
+The words and templates live in `api/_prompt_plan.js`. They are set live by
+`tools/challenges/plan_set.py` (run `--dry-run` first). January's It moves
+stays as the owner set it; one sentence for a first model waits on the
+owner's yes on the Launch board. The Launch board also shows a line when either
+calendar is about to run out.
+
+## Why nobody enters today
+
+This is read from the live pages (curl, 2026-12-25) and from the code at
+`cae268608`, as a newcomer meets them.
+
+- **The week is gone.** The last quick build, What's in the box, ended on 20
+  December. The four weeks the house wrote were set one at a time, and then
+  nothing came after them. So the home's week card is not drawn
+  (`weekRowHtml` returns ""). Welcome back says "No quick build this week".
+  The first build's last card leaves out "This week: … · Start". The live
+  `/api/share?op=shelves` says `prompt_now: null`.
+- **The month asks for five things before an entry:**
+  1. an account, signed in by emailed code;
+  2. a model shared with Show it in the gallery ticked;
+  3. your name on that model;
+  4. the one question every account answers first;
+  5. on the challenge page, the model chosen and then "How did you build
+     it?".
+
+  If you have no model yet, the page says "You have no model in the gallery
+  with your name on it yet. Build one in the app, share it with Show it in
+  the gallery ticked, then enter it here."
+- **The month's themes are big, and nothing is there to start from.**
+  Winter village, Microscale and Haunted house are open briefs on an empty
+  plate. January's told brief, "Build it to move with hinges, turntables,
+  pins and axles, and show it moving with Play", asks for three skills a
+  newcomer does not have yet.
+- **Nobody is there.** No person has ever entered a quick build or a monthly
+  challenge (APP_UX16, `q3_outcomes.sql`). The past challenges list
+  Microscale and Haunted house with 0 entries. An empty room tells the next
+  visitor not to bother.
+
+## What makes a first entry likely
+
+- **Small enough to finish in one sitting.** Each week is 10 to 20 minutes on
+  a small plate, from a 2×4 sill to an 8×8. A newcomer who has just built the
+  guide's house can do it.
+- **Something already on the plate.** Every template has its first parts
+  laid: a chimney, a chassis on four wheels, a mat and a bowl, a plate and a
+  cup, a lighthouse's first ring, a road, a flowerpot, a landing pad. Start
+  opens a copy, so nobody begins at an empty plate. Roblox's guide: players
+  "don't like to read instructions", and showing beats describing
+  [roblox-onboarding].
+- **One act to enter, as now.** Publishing the copy with the gallery ticked
+  enters it. Nothing else is asked. This is kept.
+- **Rewards that are real.**
+  - Your model is on the week's page at once.
+  - It goes into the week's stack when the week ends.
+  - Two weeks in a row reach the Streak honour (`prompt_streak`).
+  - The first 100 people to make anything public are founding builders, and
+    an entry counts (`claimFounder(…, "entry")`).
+  - A featured model's maker is told (featuredtell).
+
+  No points, no number that is not counted, no countdown other than the
+  week's real last day. The FTC names fake countdowns a dark pattern
+  [ftc-dark]. Duolingo warns that fear of losing a streak can stop people
+  starting [duo-streak]. So the Streak is only ever reached, never lost
+  aloud.
+- **A steady supply.** LEGO Life's challenges are its hook, and "kids who
+  aren't obsessed might run out of reasons to log in" when they thin
+  [csm-lego-life]. Ours ran out once. Now eight weeks are written ahead, and
+  the Launch board says so 7 days before they run out.
+
+## How it touches the rest of onboarding
+
+- **The first build's next build.** The guide's last card says "This week:
+  … · Start" whenever a week is open (`src/ui/first_build.gd`). From 28
+  December it always is. Until nextbuild's line of guided builds lands, the
+  week's template is the second build. It is small, it has a start, and it
+  teaches one thing the house did not: building on what is there.
+- **Welcome back's one next thing.** Its This week row comes back on its own
+  once a week is open. returnnext can make that row the one next thing for a
+  builder with no model in progress.
+- **The village.** The guide's house goes in the village, and the week's
+  build goes in the gallery. Either one makes a founding builder.
+- **Being featured.** An entry in the gallery can be the day's featured model
+  or the week's pick. featuredtell tells its maker, so a newcomer's first
+  public model has a real way to be noticed.
+- **The month.** Week 2, Wheels, is a chassis on four wheels. A car built on
+  it rolls, so it can also be entered in January's It moves, whose own brief
+  names "a car whose wheels turn". Each challenge keys its entries by
+  (challenge, model), so one model can be in both. The two pages link each
+  other in plain words, under the brief: Wheels says "A car whose wheels turn
+  is an entry to It moves: once yours is in the gallery, enter it there
+  too", and It moves says "A car whose wheels turn is an entry. To start on
+  four wheels, build Wheels, the quick build of 4 to 10 January". Each is in
+  German, French and Spanish too, and each shows only while both are set as
+  the plan says and neither has ended. That makes the week a newcomer's way
+  into the month.
+
+## The eight weeks, from Monday 28 December 2026
+
+| week | title | plate | already on it | why this one |
+|---|---|---|---|---|
+| 28 Dec to 3 Jan | Rooftop at midnight | 6×6 dark bluish grey | a chimney (two dark red 1×2 bricks, a tile) | New Year's Eve; a scene, not an object |
+| 4 to 10 Jan | Wheels | 2×6 red chassis | two 4600 wheel plates, four wheels and tyres, placed as LDraw's `car.ldr` places them | a vehicle; it doubles as an entry to It moves |
+| 11 to 17 Jan | Pets | 4×4 tan | a mat (2×2 tile) and a bowl (1×1 round plate) | a creature: round plates for eyes and noses |
+| 18 to 24 Jan | Breakfast | 4×6 reddish brown | a plate (2×2 round tile) and a cup (1×1 round brick) | still life; teaches tiles for a smooth top |
+| 25 to 31 Jan | Lighthouse | 4×4 blue sea | a grey rock, two stones, the first white ring | tall and narrow: up to 15 bricks |
+| 1 to 7 Feb | Tiny town | 6×6 green | the main road (1×6 tile) | microscale: a 1×1 brick is a house |
+| 8 to 14 Feb | Flowers for someone | 2×4 white sill | one dark orange pot (2×2 round brick) | the week of 14 February, said without a date: a gift |
+| 15 to 21 Feb | Landing site | 8×8 dark orange | a landing pad (four 2×2 tiles) | space; the biggest plate, last |
+
+- Every subject is different, and the plates run from 2×4 to 8×8. Each one
+  can be finished in 10 to 20 minutes.
+- There is no licensed theme, character or set.
+- Each brief is in German (du), French (vous) and Spanish (tú), as
+  `supabase/challenge_words.sql` writes them.
+- There are no house entries. An example goes up only once it passes the
+  showcase gate (`docs/showcase/BAR.md`), so each week starts with its
+  template and nothing it does not have.
+- `node tools/prompts_check.mjs OUT` lays each template as the hourly run
+  lays it. It checks every part against the catalogue and that each part
+  sits on the plate or on a part below. It draws each template's picture.
+
+## January: It moves, as the owner set it
+
+January already has a monthly challenge. The owner's year of themes set It
+moves (challenge 110), and it has been told since 1 December. The plan
+keeps it exactly as it is: its title, days and brief, and no rule. A part
+cap would shut out the experts its brief invites. Its two groups are every
+challenge's: Built by hand and Built with the assistant, judged apart, in
+one round where people vote until it ends. `plan_set.py` holds it, with
+nothing to change.
+
+The way in for a newcomer comes from the week's side: Wheels and the two
+pages' links, above. One sentence would help on its own page too, so it is
+proposed to the owner on the Launch board (`it_moves_first_model`), not
+written:
+
+- **the sentence:** "A first model counts too: a car whose wheels turn is an
+  entry."
+- **what it changes:** challenge 110's brief gains that sentence at its end.
+  Its title, days, rules and groups stay as they are.
+- **its brief would read:** "A crane that lifts, a drawbridge that drops, a
+  car whose wheels turn. Build it to move with hinges, turntables, pins and
+  axles, and show it moving with Play. A first model counts too: a car whose
+  wheels turn is an entry."
+
+On Add the lead adds the sentence; on Keep, or once January has ended, the
+board parks it. Nothing writes to challenge 110 by itself.
+
+## What would change the plan
+
+Count these the first two weeks the plan runs, with
+`bench/results/onboard16-2026-12-25/funnel/q7_house_apart.sql`:
+
+- `week_start` presses (the home's week card has been counted since 23
+  December);
+- people's entries to a prompt, the house left out;
+- people's entries to It moves.
+
+If Start is pressed and nothing is published, the trouble is the publish
+step (sign-in, the gallery tick), not the brief. If Start is not pressed,
+the trouble is the card and the brief.
+
+## Sources
+
+The quotes below are as APP_UX16 found them with curl on 2026-12-25. Its
+Sources section has the full addresses.
+
+- [roblox-onboarding] create.roblox.com, Onboarding techniques: "Players
+  generally don't like to read instructions"; "Highlighting something that
+  players should look at is more effective than describing it in text".
+- [csm-lego-life] Common Sense Media's review of LEGO Life: "kids who aren't
+  obsessed might run out of reasons to log in."
+- [duo-streak] blog.duolingo.com, How the streak builds habit: "the fear of
+  losing a streak could prevent learners from even attempting one".
+- [ftc-dark] The FTC's "Bringing Dark Patterns to Light" (2022-09-14):
+  countdown timers that fake a limited time.
+- LDraw's own `models/car.ldr` (in `vendor/ldraw`): where Wheels' wheels go
+  on the 4600's pins.

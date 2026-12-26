@@ -5,7 +5,10 @@
 //
 // For each of the house's four prompts: its template, and its two entries
 // (every part the catalogue knows, none overlapping another, every one on
-// the plate or on a part below, within 10 bricks of the plate's top). Then
+// the plate or on a part below, within 10 bricks of the plate's top). For
+// each week written ahead (api/_prompt_plan.js): its template, its own
+// plate first, every part the catalogue knows, what is on the plate already
+// held the same way and inside the plate, and its picture. Then
 // the eight entries stacked as one model: every entry its own sub-model,
 // the stack's parts the sum of its entries' (counted as a card counts them,
 // api/share.js piecesIn), each entry's foot on the studs of the one below.
@@ -16,7 +19,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { drawModel, pngOf } from "../api/_flatlay.js";
 import { parseLbm } from "../api/_lbm.js";
 import { inventoryOf, paletteOf, partsTable, placedOf } from "../api/_parts.js";
-import { HOUSE, PLATE, heightOf, houseEntry, sectionsOf, stackText, templateText } from "../api/_prompts.js";
+import { HOUSE, PLATE, heightOf, houseEntry, sectionsOf, stackText, studsOf, templateText } from "../api/_prompts.js";
 
 const out = process.argv[2] || "";
 const parts = new URL("../assets/generated/parts/", import.meta.url);
@@ -67,8 +70,9 @@ const picture = (name, text) => {
 };
 if (out) mkdirSync(out, { recursive: true });
 
-// Each stud-sized cell a part fills, by plate level, from its own line.
-const filled = (line) => {
+// Each stud-sized cell a part fills, by plate level, from its own line, on
+// a plate [studs] across (x, z) as it lies.
+const filled = (line, studs = [8, 8]) => {
   const f = line.split(/\s+/);
   const [x, y, z] = [Number(f[2]), Number(f[3]), Number(f[4])];
   const part = f[14].replace(/\.dat$/, "");
@@ -77,12 +81,12 @@ const filled = (line) => {
     3010: [4, 1, 3], 3622: [3, 1, 3], "2453b": [1, 1, 15], "3062b": [1, 1, 3], 3941: [2, 2, 3], 4589: [1, 1, 3],
     3020: [4, 2, 1], 3022: [2, 2, 1], 3023: [2, 1, 1], 3024: [1, 1, 1], 3031: [4, 4, 1], 3034: [8, 2, 1], 3460: [8, 1, 1],
     3666: [6, 1, 1], 3710: [4, 1, 1], 6141: [1, 1, 1], "3068b": [2, 2, 1], "3069b": [2, 1, 1], "3070b": [1, 1, 1],
-    98138: [1, 1, 1] }[part];
+    98138: [1, 1, 1], 14769: [2, 2, 1], 6636: [6, 1, 1] }[part];
   if (!size) return null;
   const [w, d] = turned ? [size[1], size[0]] : [size[0], size[1]];
   const foot = Math.round((-y) / 8) - size[2];
-  const x0 = Math.round((x + 80) / 20 - w / 2);
-  const z0 = Math.round((z + 80) / 20 - d / 2);
+  const x0 = Math.round((x + studs[0] * 10) / 20 - w / 2);
+  const z0 = Math.round((-z + studs[1] * 10) / 20 - d / 2);
   const cells = [];
   for (let level = foot; level < foot + size[2]; level += 1) {
     for (let i = 0; i < w; i += 1) for (let k = 0; k < d; k += 1) cells.push([x0 + i, z0 + k, level]);
@@ -91,7 +95,47 @@ const filled = (line) => {
 };
 
 const entries = [];
-for (const [seed, house] of Object.entries(HOUSE)) {
+// A week written ahead: its template's parts, what is on its plate already
+// inside it, on it or on a part below, none in another's place.
+for (const [seed, house] of Object.entries(HOUSE).filter(([, one]) => one.base)) {
+  const template = templateText({ seed, title: seed, brief: "A brief." });
+  const own = lines(template);
+  const name = `${seed}'s template`;
+  if (!own[0].endsWith(` ${house.base.part}.dat`) || !own[0].startsWith(`1 ${house.base.colour} 0 0 0 `)) {
+    fail(`${name} does not start with its plate`);
+  }
+  const known = placedOf(template, table).length;
+  if (known !== own.length) fail(`${name}: ${own.length - known} of its parts are not in the catalogue`);
+  if (own.length !== 1 + house.start.length + house.under.length) fail(`${name} has ${own.length} parts, not its plate, start and under`);
+  const studs = studsOf(house.base);
+  const taken = new Set();
+  const laidOn = own.slice(1 + house.under.length);
+  for (const line of laidOn) {
+    const one = filled(line, studs);
+    if (!one) {
+      fail(`${name}: ${line} is not a part the check knows the size of`);
+      continue;
+    }
+    for (const [x, z, level] of one.cells) {
+      const key = `${x},${z},${level}`;
+      if (x < 0 || x >= studs[0] || z < 0 || z >= studs[1]) fail(`${name}: ${one.part} hangs off the plate at ${x},${z}`);
+      if (taken.has(key)) fail(`${name}: ${one.part} is where another part is (${key})`);
+      taken.add(key);
+    }
+  }
+  for (const line of laidOn) {
+    const one = filled(line, studs);
+    if (!one || one.foot === 0) continue;
+    if (!one.cells.filter(([, , level]) => level === one.foot).some(([x, z]) => taken.has(`${x},${z},${one.foot - 1}`))) {
+      fail(`${name}: ${one.part} at ${one.x0},${one.z0} level ${one.foot} stands on nothing`);
+    }
+  }
+  const { low, high } = measure(template);
+  console.log(`${seed}: the template, ${pieces(template)} parts on a ${studs.join("x")} plate, ${Math.round(high - low)} LDU tall`);
+  picture(`${seed}-template`, template);
+}
+
+for (const [seed, house] of Object.entries(HOUSE).filter(([, one]) => !one.base)) {
   const template = templateText({ seed, title: seed, brief: "A brief." });
   if (lines(template).length !== 1 || !lines(template)[0].endsWith(PLATE)) fail(`${seed}: the template is not one 8x8 plate`);
   for (let k = 0; k < house.entries.length; k += 1) {

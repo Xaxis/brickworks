@@ -25,13 +25,13 @@ Every AI is your own, set up once in [Connect your AI](/docs/connect):
 
 ![The assistant panel: a box to describe what to build, Build it with Sketch first ticked, the model and how hard it thinks, a place for your Anthropic key, and under it Or connect your AI, with Your AI: Claude.](/docs/img/ai-assistant.webp "The assistant panel: say what to build, then Build it.")
 
-1. Describe what you want in the box at the top of the panel: *a red fire engine with a ladder that lifts*. Say the size if it matters (*16 by 16 studs*, *about 30 cm long*).
-2. For something real, **Add a picture of it**: a photo or drawing, whose proportions are measured rather than remembered.
-3. Press **Build it**. With **Sketch first** ticked, as it is for a new model, you choose from three sketches first (below).
-4. Watch it build: each part goes down as it is placed, and the panel says what it is doing.
+1. Describe what you want in the box at the foot of the panel: *a red fire engine with a ladder that lifts*. Say the size if it matters (*16 by 16 studs*, *about 30 cm long*). On an empty conversation, three ideas to start from fill the box when pressed; nothing is sent until you send it.
+2. For something real, **Add a picture of it** (the camera beside the box): a photo or drawing, whose proportions are measured rather than remembered.
+3. Press **Build it**, or Enter (Shift+Enter starts a new line; Esc leaves the box). With **Sketch first** ticked, as it is for a new model, you choose from three sketches first (below).
+4. Watch it build: each part goes down as it is placed, and the panel says what it is doing now, its earlier steps folded into one line you can open. While it works, **Stop** stands in Build it's place.
 5. When it has finished, the whole design is one step of **Undo**. Change any part by hand, or ask for changes in the box.
 
-**New chat**, at the top of the panel, starts a fresh conversation; the model stays.
+A run that does not finish says why in one card, and **Try again** asks the same again. Scrolled up to read, the panel stays where you are, and **Latest** takes you back to the newest words. **New chat**, the pencil at the top of the panel, starts a fresh conversation; the model stays.
 
 <!-- covers
 lib:design loop

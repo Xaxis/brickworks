@@ -49,6 +49,10 @@
 .rounds li b { color: var(--ink); font-weight: 650; }
 .rounds li[aria-current="step"] b::before { content: "● "; color: var(--accent-edge); }
 .challenge-head .judge { margin: var(--s-3) 0 0; color: var(--ink-soft); font-size: var(--t-small); }
+/* A week and the month it runs beside, each linking the other in a line
+   under the brief (api/_prompt_plan.js beside). */
+.challenge-words .beside { margin: calc(-1 * var(--s-3)) 0 var(--s-5); max-width: 60ch; color: var(--ink-soft); text-wrap: pretty; }
+.challenge-words .beside a { color: var(--ink); font-weight: 650; }
 </style>
 <noscript><style>:root:not([data-challenge]) .challenge-top { visibility: visible; }</style></noscript>
 <script defer src="/es/words.js?v=0bec93754e"></script>
@@ -133,6 +137,7 @@
 					<p class="challenge-status"><span class="badge" id="status" hidden></span><span class="eyebrow" id="eyebrow">Desafío mensual</span></p>
 					<h1 class="obj-title" id="title">Desafío de este mes</h1>
 					<p class="lede" id="brief"><span class="bone wide"></span><span class="bone"></span></p>
+					<p class="beside" id="beside" hidden></p>
 					<p class="judge" id="judge" hidden></p>
 					<div class="rules-box" id="rules-part" hidden>
 						<p class="rules-h" id="rules-h">Las reglas que Brickworks comprueba</p>

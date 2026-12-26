@@ -315,6 +315,20 @@ has rest, hover, pressed (and on, for a toggle), disabled and focus.
 | RailButtonCompact | Button | the same where the window is under 720 units high: the picture alone, square, its word its name and tooltip |
 | FloatingBar | PanelContainer | the compact bar beside the selection, raised (e2) |
 | RadialMenu | Control | the radial menu, drawn by its own code from the role's colours (slice, slice_hover, ink, ink_hover, ink_faint, edge, hole_edge, shadow, focus), sizes (ring 88, ring_touch 120, hole_least 36, icon 20) and type |
+| ChatSend | Button | the assistant's send, a pill filled in the ink with its words in the panel's colour (never a second yellow beside Share); Stop in its place while a run works |
+| ChatFold | Button | one quiet line a run's steps fold into, a chevron before its faint words; also the composer's picture buttons |
+| ChatOption | OptionButton | a quiet choice in words with its chevron (the assistant's model and effort under its box) |
+| ChatJump | Button | Latest: round and raised over a conversation's foot while the reader is scrolled up |
+
+The assistant's panel (assistantui, 12-25; drawn first in
+bench/results/assistantui-2026-12-25/layout.png) has its own helpers: ChatYou
+(the person's words, a soft bubble with no edge), ChatText and ChatSoft (the
+assistant's words and its quieter lines), ChatTitle (h3, strong), ChatAlert (a
+run that did not finish: the bad colour's soft ground, the one line), ChatChip
+and ChatChipText (what a request is about), Composer and ComposerFocus (one
+rounded field round the brief, ringed in the focus colour while typed in),
+ComposerText (the brief's TextEdit, no face of its own), ChatTurn (a run, no
+face), and the rooms ChatLog, ChatColumn, ChatRun and ChatRow.
 
 Helpers, the parts of components, are roles too: Scrim, SheetHandle,
 SegmentedTrack, SegmentedThumb, SegmentedInTrack, FieldLabel, FieldHelp,
@@ -345,11 +359,62 @@ pictures' colours; its fields, lists and buttons are the controls above).
 `brickworks_light_touch.tres` and `brickworks_dark_touch.tres`, made by the
 same builder: every target padded to a finger's 44 units (a unit spare,
 measured by app_theme_probe on each role), menu, tree and list rows as tall,
-wider scroll bars (10 units; 6 at a desk, a pill filling its track: the
-engine makes a bar as thick as its `scroll` track, so an empty track with
-no room drew every bar 0 wide until lostfeat, 12-08), a larger slider knob. A phone's or a tablet's layout
+thinner scroll bars (4 units against a desk's 6: under a finger a bar only
+says there is more, the list dragged itself; see Scroll bars below), a
+larger slider knob. A phone's or a tablet's layout
 takes `BwTheme.theme(dark, true)` (or sets `BwTheme.touch`); the colours,
 corners and type are the desk's, so the two read as one product.
+
+### Scroll bars
+
+One rule for every bar a person sees (scrollgutter, 12-25; the owner: the
+bar in a modal "appears to be in the wrong place and rubs up right against
+the content"). The tokens are `BwTokens.SCROLL_*`:
+
+| Token | Units | What |
+|---|---|---|
+| `SCROLL_BAR` | 6 | a bar's thickness at a desk: a pill filling its track |
+| `SCROLL_BAR_TOUCH` | 4 | under a finger (the touch themes): it only says there is more; the finger drags the list |
+| `SCROLL_GUTTER` | 8 | the least room between what a bar scrolls and the bar, always; a focus ring (2 out) stays 6 clear |
+| `SCROLL_INSET` | 4 | the bar's room from the edge of the face it is drawn on, and from its scroller's top and foot |
+
+- **The theme draws it for every scroller.** A bar is as thick as its
+  `scroll` track (the engine sizes a ScrollBar by its track and arrows, never
+  its grabber: an empty track drew every bar 0 wide until lostfeat, 12-08);
+  the track's ends are `SCROLL_INSET` in, so the pill never meets a corner.
+  `ScrollContainer`'s `scrollbar_h_separation` and `scrollbar_v_separation`
+  are `SCROLL_GUTTER` (the engine's were 0: every list ran to the track), and
+  a Tree's the same, its bar `SCROLL_INSET` in from its edge.
+- **BwScroll** (ui/components/bw_scroll.gd) is the one scroller: every list,
+  panel and card that scrolls down is one (`BwScroll.new()`,
+  `BwScroll.make(content)`), a ScrollContainer in all else. It **keeps the
+  bar's room** whether the bar shows or not (`SCROLL_MODE_RESERVE`), so
+  nothing in it moves sideways as a list grows past its room or is found down
+  to three rows. And **a scroller that is its face's body lends the bar the
+  face's margin**: where nothing but margins stands between its right edge
+  and the edge of the face it is drawn on (a dialog's, a sheet's, Welcome
+  back's card, a popover), it reaches out into that margin, its bar
+  `SCROLL_INSET` from the face's edge, and widens its gutter so that what it
+  scrolls keeps the face's own margin on the right as on the left (a
+  dialog's 20: the bar at 4, a gutter of 10). A face that does not scroll
+  looks as it did. A list with something beside it keeps its bar inside its
+  own room, the gutter between. At a rounded face's edge with less margin
+  than the inset, the bar is drawn the inset in, off the corner; a square
+  side panel (the frame's columns) keeps its bar at its edge, as a window's
+  own. What sits in such a column gives its own right room to the bar's
+  strip: the ToolPanel role and `PanelPadScrolled` have none on the right,
+  so a column is as wide as it was before the bar's room was kept.
+- **Laying out to a scroller's room** asks `BwScroll.room_inside(scroll)`
+  (its width less the bar and gutter), `BwScroll.beside(scroll)` (what the
+  bar and gutter take from it) or `BwScroll.taken(scroll)` (what they take
+  from the room its holder gave it, less the margin it reaches into: a
+  table's head over its rows gives up this), never the bar's width alone.
+- **Shown while there is more, on every device.** Not hidden at rest on a
+  phone: a list whose foot is out of sight says so (a bar that never showed
+  hid Render's Lighting under the fold, lostfeat).
+- `scrollgutter_probe` opens every scrolling dialog, panel, popover, sheet
+  and Welcome back in Full and Simple, at 1280 x 800 and 390 x 844, gives
+  each enough to scroll, and measures the gap, the inset and the room kept.
 
 ## Components
 

@@ -9,7 +9,9 @@ read back from what it prints.
 
 from __future__ import annotations
 
+import datetime
 import json
+import re
 import sys
 import zipfile
 from pathlib import Path
@@ -254,3 +256,35 @@ def test_knowledge_that_cannot_be_made_fails_the_run_and_keeps_the_old_file(buil
     assert {e["id"]: e["mesh"] for e in json.loads((out / "catalogue.json").read_text())["parts"]}["b"] == "newb"
     assert "To put them live" in said.out
     assert not any((known / (name + ".new")).exists() for _t, name, _l in refresh_catalogue.KNOWLEDGE)
+
+
+# -- the update the app and the site name ---------------------------------
+
+def said_update() -> tuple[str, str]:
+    """Help › About's LDraw update and unofficial day (src/ui/credits.gd)."""
+    source = (ROOT / "src/ui/credits.gd").read_text(encoding="utf-8")
+    return (re.search(r'^const LDRAW_UPDATE := "(\d{4}-\d\d)"$', source, re.M).group(1),
+            re.search(r'^const LDRAW_UNOFFICIAL := "(\d{4}-\d\d-\d\d)"$', source, re.M).group(1))
+
+
+def test_open_ldraw_names_the_update_about_names():
+    # LDraw people check which library the parts are (APP_UX15 F5): About
+    # and /open-ldraw's first screen say one release and one day. A copy's
+    # words follow the English's (tools/site_lang.py --check fails a copy
+    # whose English entry changed).
+    update, unofficial = said_update()
+    page = (ROOT / "web/open-ldraw.html").read_text(encoding="utf-8")
+    day = datetime.date.fromisoformat(unofficial)
+    assert f"to Parts Update {update}," in page
+    assert f"unofficial parts as of {day.day} {day:%B %Y}." in page
+
+
+@pytest.mark.skipif(not update_parts.library_release(ROOT / "vendor" / "ldraw")
+                    if (ROOT / "vendor" / "ldraw" / "models").is_dir() else True,
+                    reason="no LDraw library with release notes in vendor/ldraw (tools/fetch_data.sh)")
+def test_the_update_named_is_the_librarys_own():
+    # The library on disk is what the catalogue was built from, and its
+    # newest release notes say which release it is. Installing the next
+    # update fails this until About and /open-ldraw (in each language) name it.
+    update, _ = said_update()
+    assert update_parts.library_release(ROOT / "vendor" / "ldraw") == int(update.replace("-", ""))

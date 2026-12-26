@@ -160,6 +160,11 @@ static func keepable(store: ModelStore) -> bool:
 		return false
 	if store.has_own_file():
 		return own > 0 and is_guide_house(store.title) and is_guide_file(store.own_file())
+	# A file's own name is kept as it is or not at all: 10283-1.mpd opened again
+	# was no "10283-1 2", and Untitled.ldr no "My build" (APP_UX15 F1).
+	if store.named_by_file() and (store.title == ModelStore.UNTITLED
+			or ModelStore.free_name(store.title) != store.title):
+		return false
 	if store.title == ModelStore.UNTITLED:
 		return own >= PARTS
 	if is_guide_house(store.title):

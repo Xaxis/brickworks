@@ -27,7 +27,7 @@
 ## is 1.5 to 2 s of work (10194-1): worked out on the press, the tab held the
 ## window that long. While a changed model's steps are worked out again the
 ## rows it had stay, and the line over them says so.
-extends ScrollContainer
+extends BwScroll
 
 const StepPicturesScript := preload("res://src/ui/studio/step_pictures.gd")
 const BrickShape := preload("res://src/ui/studio/brick_shape.gd")
@@ -88,7 +88,10 @@ func _init() -> void:
 func _ready() -> void:
 	var pad := MarginContainer.new()
 	pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	pad.theme_type_variation = &"PanelPad"
+	pad.theme_type_variation = &"PanelPadScrolled"
+	# The bar's kept room and its gutter are the rows' right margin, the
+	# bar at the panel's edge (BwScroll): with a whole pad too the rows
+	# stood twice as far from the right as from the left.
 	add_child(pad)
 	var column := VBoxContainer.new()
 	column.theme_type_variation = &"ToolGroupRow"

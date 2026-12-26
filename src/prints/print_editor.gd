@@ -155,11 +155,11 @@ func _fit_room() -> void:
 	var narrow: bool = held.on_phone() if held != null else BwTheme.narrow(
 		get_viewport().get_visible_rect().size.x / BwTheme.surface_scale_now())
 	_body.vertical = narrow
-	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO if narrow \
+	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_RESERVE if narrow \
 		else ScrollContainer.SCROLL_MODE_DISABLED
 	_tool_scroll.custom_minimum_size.x = 0.0 if narrow else 176.0
 	_tool_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED if narrow \
-		else ScrollContainer.SCROLL_MODE_AUTO
+		else ScrollContainer.SCROLL_MODE_RESERVE
 	_tool_column.custom_minimum_size.x = 0.0 if narrow else 160.0
 	for button: Button in _tools.values():
 		button.custom_minimum_size.x = 0.0 if narrow else 160.0
@@ -293,7 +293,7 @@ func _begin(part_id: String) -> void:
 func _build() -> void:
 	# Scrolled only on a phone, where its parts stack taller than the sheet
 	# (_fit_room); at a desk as tall as what it holds, as before.
-	_scroll = ScrollContainer.new()
+	_scroll = BwScroll.new()
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	add_child(_scroll)
@@ -400,7 +400,7 @@ func _build() -> void:
 
 
 func _build_tools() -> Control:
-	_tool_scroll = ScrollContainer.new()
+	_tool_scroll = BwScroll.new()
 	_tool_scroll.custom_minimum_size = Vector2(176, 0)
 	_tool_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	var column := VBoxContainer.new()
@@ -772,7 +772,7 @@ func _build_side() -> Control:
 		if _paper() != null and _paper().remove_layer(_paper().active):
 			_canvas.refresh()
 			_fill_layers(), "Delete this layer")
-	var scroll := ScrollContainer.new()
+	var scroll := BwScroll.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.custom_minimum_size = Vector2(0, 80)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED

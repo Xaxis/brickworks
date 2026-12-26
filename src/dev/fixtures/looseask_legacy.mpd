@@ -1,0 +1,42 @@
+0 FILE their.ldr
+0 Their shelf
+0 Name: their.ldr
+0 !LDRAW_ORG Unofficial_Model
+0 !BRICKWORKS WORKED_STEPS
+
+1 7 148 -8 -70 1 0 0 0 1 0 0 0 1 4495.dat
+0 STEP
+0 !BRICKWORKS COPY 1
+1 16 160 0 200 1 0 0 0 1 0 0 0 1 bay_2.ldr
+0 STEP
+0 !BRICKWORKS COPY 1
+1 16 0 0 200 1 0 0 0 1 0 0 0 1 bay.ldr
+0 !BRICKWORKS COPY 2
+1 16 80 0 200 1 0 0 0 1 0 0 0 1 bay.ldr
+0 STEP
+1 4 -100 -24 60 1 0 0 0 1 0 0 0 1 3001.dat
+0 STEP
+1 7 -92 -8 -68 1 0 0 0 1 0 0 0 1 2417.dat
+0 STEP
+1 7 38 -8 -78 1 0 0 0 1 0 0 0 1 6064.dat
+0
+0 NOFILE
+0 FILE bay_2.ldr
+0 Bay 2
+0 Name: bay_2.ldr
+0 Author: Brickworks
+
+1 72 0 0 0 1 0 0 0 1 0 0 0 1 3034.dat
+1 4 0 -8 0 1 0 0 0 1 0 0 0 1 3001.dat
+0
+0 NOFILE
+0 FILE bay.ldr
+0 Bay
+0 Name: bay.ldr
+0 Author: Brickworks
+0 !LDRAW_ORG Unofficial_Model
+
+1 72 0 0 0 1 0 0 0 1 0 0 0 1 3034.dat
+1 4 0 -8 0 1 0 0 0 1 0 0 0 1 3001.dat
+0
+0 NOFILE
