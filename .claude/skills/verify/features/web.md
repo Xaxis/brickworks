@@ -6303,7 +6303,11 @@ plan with Claude as the client.
   than a second away (`showCount`: a 1.5 s animation the compositor runs
   while a step holds the page's thread, opacity 1 to 70%, then 0;
   `brickworksCount.fadesAt` when it is half gone); the next step brings it
-  back, moved, and "Ready" with every part at the app up. Before the engine's own
+  back, moved, and "Ready" with every part at the app up (the steps left laid
+  from the page's next frame: the app's "shown" comes from inside the task
+  that draws the studio). While the engine's files come the note says their
+  per cent, "Fetching parts… N%", in tenths under 10% in the page's language's
+  decimal. Before the engine's own
   start (its start and the scripts' compile, one task no page can speak in)
   the note says "Starting the studio…" and breathes (`.note.working`, an
   opacity the compositor animates; none with reduced motion), drawn a frame

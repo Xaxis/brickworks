@@ -111,8 +111,11 @@ function watch() {
       note && note.classList.contains("working") ? 1 : 0,
       // When the count, in sight, is half faded out by itself (the page's
       // compositor animation through a held step, loadcount2), or 0.
-      window.brickworksCount && window.brickworksCount.fadesAt ? window.brickworksCount.fadesAt : 0];
-    const key = [row[1], row[2], row[3], row[4], row[6], row[8], row[10], row[11]].join("|");
+      window.brickworksCount && window.brickworksCount.fadesAt ? window.brickworksCount.fadesAt : 0,
+      // Put to rest (faded out in 240 ms, the compositor's) before a hold
+      // the page knows is coming: the engine's start (54d5346ac).
+      count && count.classList.contains("resting") ? 1 : 0];
+    const key = [row[1], row[2], row[3], row[4], row[6], row[8], row[10], row[11], row[12]].join("|");
     if (key !== last || now - at > 250) {
       last = key;
       at = now;
@@ -287,12 +290,15 @@ function judge(run) {
     // (its working class), said as the stretch began. A visible count standing
     // still over STILL_MS fails, held or not (the lead's bar, 12-26).
     const at = before.filter((r) => r[0] <= a + 1).pop();
-    const inside = before.filter((r) => r[0] >= a && r[0] <= b);
+    // The rows inside it, not the change that ends it.
+    const inside = before.filter((r) => r[0] >= a && r[0] < b);
     // A count in sight as the stretch begins stays in sight until it fades
     // by itself (its fadesAt: an animation the compositor runs with the
     // page's thread held, which no row inside a held step can see; the
-    // films show it), or to the stretch's end.
-    const seenTo = at && at[8] === 1 ? (at[11] > a ? Math.min(b, at[11]) : b) : a;
+    // films show it), or until its rest's 240 ms fade is over, or to the
+    // stretch's end.
+    let seenTo = at && at[8] === 1 ? (at[11] > a ? Math.min(b, at[11]) : b) : a;
+    if (at && at[8] === 1 && at[12] === 1) seenTo = Math.min(seenTo, a + 300);
     const countSeen = seenTo - a > STILL_MS || inside.some((r) => r[8] === 1 && r[0] > seenTo + 1);
     const announced = Boolean(at && at[10] === 1 && at[3]) && !countSeen;
     still.push({ from: a, to: b, ms: b - a, held: Math.max(held, gaps), came, marks, worked, announced, countSeen,

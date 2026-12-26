@@ -2440,13 +2440,19 @@ brickworksEngine.ready.then(function (chosen) {
 	// While the engine's files come, the words say how much of them has, a
 	// whole per cent at a time: on a slow line a part of the count is 0.7 MB
 	// of them and stood two or three seconds while they came (loadcount).
-	let filesSaid = -1;
+	// Under 10%, a tenth of one: a slow line's first seconds bring a whole per
+	// cent in about two (loadcount2, a phone on 2 Mbps), in the page's own
+	// way of writing a decimal.
+	let filesSaid = "";
 	function sayFiles(fraction) {
 		if (failed || filesIn || window.brickworksBoot && window.brickworksBoot.compiled) return;
-		const pct = Math.floor(Math.max(0, Math.min(0.99, fraction)) * 100);
-		if (pct === filesSaid || note.classList.contains("working")) return;
-		filesSaid = pct;
-		say(loaderSays("Fetching parts… {pct}%", { pct: pct }));
+		const pct = Math.max(0, Math.min(0.99, fraction)) * 100;
+		const tenths = pct < 10;
+		const shown = (tenths ? Math.floor(pct * 10) / 10 : Math.floor(pct)).toLocaleString(document.documentElement.lang || "en",
+			{ minimumFractionDigits: tenths ? 1 : 0, maximumFractionDigits: tenths ? 1 : 0 });
+		if (shown === filesSaid || note.classList.contains("working")) return;
+		filesSaid = shown;
+		say(loaderSays("Fetching parts… {pct}%", { pct: shown }));
 	}
 	function startShare() {
 		const files = Math.max(downloaded, window.brickworksAheadStop ? 0 : bootAheadShare());
@@ -4998,7 +5004,13 @@ brickworksEngine.ready.then(function (chosen) {
 			stallStop();
 			running = false;
 			downloaded = 1;
-			render(1, true);
+			// The app says it is up from inside the task that draws the studio
+			// (its "shown"), which held this page 4.8 s more on a phone: the
+			// last steps are laid from the page's next frame, the one its fade
+			// begins in. Laid at once, they and the turn played out under the
+			// screen, still saying "Laying out the studio…" (loadcount2's film;
+			// 8205d76a4 wrote it, never run).
+			requestAnimationFrame(function () { render(1, true); });
 			// Every part, in sight, with Ready.
 			if (countFade) countFade.cancel();
 			countLine.classList.remove("resting");
