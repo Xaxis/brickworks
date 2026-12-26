@@ -1334,7 +1334,6 @@ const loaderSays = (function () {
 			"Your browser does not support the canvas element.": "Dein Browser unterstützt das Canvas-Element nicht.",
 			"legal": "Teilegeometrie aus der LDraw™ Teilebibliothek, lizenziert unter {by2} und {by4}. LEGO® ist eine Marke der LEGO Unternehmensgruppe, die diese Website weder sponsert noch autorisiert oder unterstützt.",
 			"Fetching parts…": "Teile werden geladen…",
-			"Fetching parts… {pct}%": "Teile werden geladen… {pct} %",
 			"Sorting the bin…": "Der Teilekasten wird sortiert…",
 			"Starting the studio…": "Das Studio startet…",
 			"Reading the parts catalogue…": "Der Teilekatalog wird gelesen…",
@@ -1436,7 +1435,6 @@ const loaderSays = (function () {
 			"Your browser does not support the canvas element.": "Votre navigateur ne prend pas en charge l’élément canvas.",
 			"legal": "Géométrie des pièces issue de la bibliothèque de pièces LDraw™, sous licence {by2} et {by4}. LEGO® est une marque du groupe de sociétés LEGO, qui ne parraine, n’autorise ni n’approuve ce site.",
 			"Fetching parts…": "Chargement des pièces…",
-			"Fetching parts… {pct}%": "Chargement des pièces… {pct} %",
 			"Sorting the bin…": "Tri du bac à pièces…",
 			"Starting the studio…": "Démarrage du studio…",
 			"Reading the parts catalogue…": "Lecture du catalogue de pièces…",
@@ -1538,7 +1536,6 @@ const loaderSays = (function () {
 			"Your browser does not support the canvas element.": "Tu navegador no admite el elemento canvas.",
 			"legal": "Geometría de las piezas de la biblioteca de piezas LDraw™, con licencia {by2} y {by4}. LEGO® es una marca del grupo de empresas LEGO, que no patrocina, autoriza ni respalda este sitio.",
 			"Fetching parts…": "Cargando piezas…",
-			"Fetching parts… {pct}%": "Cargando piezas… {pct} %",
 			"Sorting the bin…": "Ordenando la caja de piezas…",
 			"Starting the studio…": "Iniciando el estudio…",
 			"Reading the parts catalogue…": "Leyendo el catálogo de piezas…",
@@ -2430,21 +2427,8 @@ brickworksEngine.ready.then(function (chosen) {
 	// count while it holds the page's thread: the step after it.
 	const START_WORDS = { compiled: "Reading the parts catalogue…", data: "Reading the parts catalogue…",
 		catalogue: "Laying out the studio…", "ui dock": "Sorting the bin…", "ui dock filled": "Drawing the studio…" };
-	// While the engine's files come, the words say how much of them has, a
-	// whole per cent at a time: on a slow line a part of the count is 0.7 MB
-	// of them and stood two or three seconds while they came (loadcount).
-	let filesSaid = -1;
-	function sayFiles(fraction) {
-		if (failed || filesIn || window.brickworksBoot && window.brickworksBoot.compiled) return;
-		const pct = Math.floor(Math.max(0, Math.min(0.99, fraction)) * 100);
-		if (pct === filesSaid || note.classList.contains("working")) return;
-		filesSaid = pct;
-		say(loaderSays("Fetching parts… {pct}%", { pct: pct }));
-	}
 	function startShare() {
-		const files = Math.max(downloaded, window.brickworksAheadStop ? 0 : bootAheadShare());
-		sayFiles(files);
-		let share = FILES_SHARE * files;
+		let share = FILES_SHARE * Math.max(downloaded, window.brickworksAheadStop ? 0 : bootAheadShare());
 		const marks = window.brickworksBoot || {};
 		for (let k = 0; k < START_STEPS.length; k++) {
 			if (marks[START_STEPS[k][0]]) share = Math.max(share, START_STEPS[k][1]);
@@ -2467,13 +2451,11 @@ brickworksEngine.ready.then(function (chosen) {
 		else if (bar.heard.length < 400) bar.heard.push([now, current, total]);
 	}
 
-	// From the next frame: the first runs once this whole script has (its
-	// words, startShare's, read state declared further on).
-	requestAnimationFrame(function tick() {
+	(function tick() {
 		if (!running) return;
 		render(startShare());
 		requestAnimationFrame(tick);
-	});
+	})();
 
 	// A step of the start reached, told by the app as it marks it
 	// (Main._boot_mark), inside the task that holds this page's thread: the
@@ -4940,14 +4922,7 @@ brickworksEngine.ready.then(function (chosen) {
 				stallMoved();
 				eta.progress(current, whole);
 				if (whole > 0) downloaded = Math.max(downloaded, Math.min(total > 0 ? 1 : 0.99, current / whole));
-				if (total > 0 && current >= total) {
-					fetchStart();
-					// The engine's files here: what follows (its module made, its
-					// pack put in place, its start) holds this page in turns, so
-					// said now, breathing.
-					say("Starting the studio…");
-					note.classList.add("working");
-				}
+				if (total > 0 && current >= total) fetchStart();
 			},
 		});
 	}).then(function () {
