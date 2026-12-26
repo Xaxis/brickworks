@@ -1344,6 +1344,13 @@ func _autosaved() -> String:
 	# A picture laid to build over comes back with it: the first thing a
 	# person tracing a plan does, before any part.
 	_begin_as(name if not name.is_empty() else UNTITLED, ReferenceImage.read(text))
+	# And what the person set on it before any part, as naming it for the
+	# work keeps (name_for_work): the colours hidden inside it and the sets
+	# its bin was built from, each in the autosave. Begun afresh they were
+	# gone after a reload (picrev AS0), with nothing to bring them back.
+	var metas: MetaIndex = MetaIndex.of_text(text)
+	hidden_scheme = HiddenColours.read_from(metas)
+	bin_sets = SetBin.read_from(metas)
 	_bind_restored(text)
 	left_empty = true
 	return ""
