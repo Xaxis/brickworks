@@ -14,8 +14,8 @@ challenge_words: supabase/challenge_prompts.sql, challenges.sql, challenge_words
 only when nothing is there yet: no prompt with its seed, none sharing a day with it, no month sharing a day with
 a month. Anything else is held, and said with what differs. It never changes or deletes a row: the only writes
 it makes are prompt_set and challenge_set (each refuses a row sharing a day with another, as /admin's do), and
-challenge_words_set on a challenge this run made. A held month that should change has its own guarded file
-(supabase/challenge_january.sql), applied by the lead.
+challenge_words_set on a challenge this run made. A change to a month already set is the owner's to accept: the
+plan's PROPOSALS are on the Launch board (api/_launch.js), and the dry run names them.
 
 Reads SUPABASE_URL and SUPABASE_SECRET_KEY from the environment, else the main checkout's .env (as
 tools/launch_status.py does). Prints no key and no address of the database.
@@ -101,10 +101,10 @@ class Database:
 
 def plan_of(module: Path) -> dict:
     """WEEKS and MONTHS from the plan module, each week with the template the hourly run will lay."""
-    code = ("import { WEEKS, MONTHS } from " + json.dumps(module.resolve().as_uri()) + ";"
+    code = ("import { WEEKS, MONTHS, PROPOSALS } from " + json.dumps(module.resolve().as_uri()) + ";"
             "import { templateText } from " + json.dumps((ROOT / "api/_prompts.js").as_uri()) + ";"
             "const weeks = WEEKS.map((w) => ({ ...w, template: templateText({ seed: w.seed, title: w.title, brief: w.brief }) }));"
-            "process.stdout.write(JSON.stringify({ weeks, months: MONTHS }));")
+            "process.stdout.write(JSON.stringify({ weeks, months: MONTHS, proposals: PROPOSALS }));")
     done = subprocess.run(["node", "--input-type=module", "-e", code], capture_output=True, text=True, timeout=60, check=False)
     if done.returncode != 0:
         raise Refused(f"the plan could not be read: {done.stderr.strip()[-400:]}")
@@ -241,15 +241,14 @@ def worked_out(plan: dict, prompts: list, months: list, said_words: dict, today:
             wanted = {"title": row["title"], "brief": row["brief"], "most_parts": row["most_parts"], "set_number": None,
                       "tested": row["tested"], "words": out["words"]}
             differs = [key for key in wanted if wanted[key] != told[key]]
-            expected = month.get("told") or {}
-            guard = (expected.get("id") == clash.get("id") and expected.get("brief") == clash.get("brief")
-                     and told["most_parts"] is None and told["words"] is None and clash.get("state") == "upcoming")
+            asked = [one for one in plan.get("proposals", []) if (one.get("month") or {}).get("starts_on") == row["starts_on"]
+                     and (one.get("month") or {}).get("title") == clash.get("title")]
             out.update(action="held", with_id=clash.get("id"), told=told, differs=differs,
                        why=f"challenge {clash.get('id')} ({clash.get('title')}, {clash.get('starts_on')} to "
                            f"{clash.get('ends_on')}, {clash.get('state')}) has these days",
-                       change=("supabase/challenge_january.sql applies to it as it is (the lead's choice)" if guard and differs
-                               else "nothing to change" if not differs
-                               else "supabase/challenge_january.sql would change nothing: the row is not as told"))
+                       change="nothing to change: kept as it was set" if not differs
+                       else "held: this script never changes a row",
+                       proposals=[{"id": one["id"], "sentence": one["sentence"], "brief": one["brief"]} for one in asked])
         else:
             out["action"] = "add"
         out_months.append(out)
@@ -289,6 +288,9 @@ def report(work: dict, dry: bool) -> str:
                 lines.append(f"     the plan's words: {json.dumps(one['words'], ensure_ascii=False)}")
                 lines.append(f"     differs in: {', '.join(one['differs']) or 'nothing'}")
                 lines.append(f"     change: {one['change']}")
+                for asked in one.get("proposals") or []:
+                    lines.append(f"     the owner's to accept on the Launch board ({asked['id']}): add \"{asked['sentence']}\"; "
+                                 f"its brief would read: {json.dumps(asked['brief'], ensure_ascii=False)}")
         lines.append(f"     groups: {', '.join(one['groups'])}")
     adds = sum(one["action"] == "add" for one in work["weeks"] + work["months"])
     lines += ["", f"{adds} to add, {len(work['weeks']) + len(work['months']) - adds} held. "

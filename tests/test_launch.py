@@ -240,6 +240,35 @@ def test_a_quick_build_and_a_month_set_for_the_week_ahead() -> None:
     assert unread["quick_builds_ahead"]["state"] == "unknown" and unread["challenge_ahead"]["state"] == "unknown"
 
 
+def test_a_sentence_for_it_moves_is_the_owners_to_accept_and_nothing_changes_without_it() -> None:
+    """challengecycle: January's It moves stays as the owner set it. One sentence for a first model is proposed on the
+    board, with its exact text and what it changes; the lead adds it only after the owner's yes."""
+    done = subprocess.run(["node", "--input-type=module", "-e", "import { PROPOSALS, MONTHS } from './api/_prompt_plan.js';"
+                           "process.stdout.write(JSON.stringify({ asked: PROPOSALS[0], month: MONTHS[0] }));"],
+                          cwd=ROOT, capture_output=True, text=True, timeout=60)
+    assert done.returncode == 0, done.stderr
+    plan = json.loads(done.stdout)
+    asked, told = plan["asked"], plan["month"]
+    month = {"id": 110, "title": "It moves", "brief": told["brief"], "starts_on": "2027-01-01", "ends_on": "2027-01-31", "ended_at": None}
+    state = lambda months, notes=None, now="2026-12-26T09:00:00Z": {  # noqa: E731
+        "now": now, "challenges": {"weeks": [], "months": months}, "notes": notes or []}
+    item = _items(state([month]))["it_moves_first_model"]
+    assert item["state"] == "you" and item["area"] == "web" and [c["id"] for c in item["choices"]] == ["add", "keep"]
+    assert f"“{asked['sentence']}”" in item["next"] and "Only the brief changes: its title, days, rules and groups stay." in item["next"]
+    values = {one["name"]: one["value"] for one in item["values"]}
+    assert values["The sentence"] == asked["sentence"] and values["Its brief would read"] == f"{told['brief']} {asked['sentence']}"
+    assert values["What it changes"].startswith("Challenge 110's brief gains that sentence at its end.")
+    chose = lambda choice: [{"item": "it_moves_first_model", "choice": choice, "at": "2026-12-26T10:00:00Z"}]  # noqa: E731
+    yes = _items(state([month], chose("add")))["it_moves_first_model"]
+    assert yes["state"] == "lead" and asked["sentence"] in yes["next"] and "and nothing else" in yes["next"]
+    assert _items(state([month], chose("keep")))["it_moves_first_model"]["state"] == "parked"
+    added = _items(state([{**month, "brief": f"{told['brief']} {asked['sentence']}"}]))["it_moves_first_model"]
+    assert added["state"] == "done"
+    assert _items(state([month], now="2027-02-02T09:00:00Z"))["it_moves_first_model"]["state"] == "parked"
+    assert _items(state([{**month, "title": "Something else"}]))["it_moves_first_model"]["state"] == "parked"
+    assert _items({"now": "2026-12-26T09:00:00Z", "challenges": None})["it_moves_first_model"]["state"] == "unknown"
+
+
 def test_launch_facts_reads_the_draft(tmp_path: Path) -> None:
     facts = _module("launch_facts")
     # The draft in this tree gives both facts, and its summary is at most five lines.

@@ -102,7 +102,8 @@ def state_of(repo: Path, base: str, secret: str, tests: bool) -> dict:
     months = rpc(base, secret, "challenge_list", {"tests": False})
     challenges = None
     if isinstance(weeks, list) and isinstance(months, list):
-        keep = lambda rows: [{"starts_on": r.get("starts_on"), "ends_on": r.get("ends_on"), "ended_at": r.get("ended_at")}  # noqa: E731
+        keep = lambda rows: [{"id": r.get("id"), "title": r.get("title"), "brief": r.get("brief"), "starts_on": r.get("starts_on"),  # noqa: E731
+                              "ends_on": r.get("ends_on"), "ended_at": r.get("ended_at")}
                              for r in rows if isinstance(r, dict) and not r.get("test")]
         challenges = {"weeks": keep(weeks), "months": keep(months)}
     live = None

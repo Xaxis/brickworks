@@ -1,7 +1,8 @@
 // What a full launch of Brickworks needs, every step in one list: the console's
 // Launch section (/admin#launch, api/_console_launch.js) and the lead's
 // terminal (tools/launch_status.py) both draw this board, so an item's words
-// change in one place, here. Pure: no import, no read. Each item's status is
+// change in one place, here. Pure: no read, and no import but the challenge
+// plan's words (api/_prompt_plan.js PROPOSALS). Each item's status is
 // worked out from what is given (launchBoard's state), never set by hand:
 //
 //   env       {names: {NAME: true | false}, how, at}: which variables the site
@@ -15,11 +16,13 @@
 //   notes     launch_notes: the owner's notes and choices, newest first
 //   site      {terms, privacy, license}: the deployment's own files
 //   challenges {weeks, months}: the live quick builds (prompt_list) and
-//             monthly challenges (challenge_list), each {starts_on, ends_on,
-//             ended_at}, the checks' own left out
+//             monthly challenges (challenge_list), each {id, title, brief,
+//             starts_on, ends_on, ended_at}, the checks' own left out
 //
 // A part that could not be read is null, and an item that needs it says
 // "Not known" and why, never a guess.
+
+import { PROPOSALS } from "./_prompt_plan.js";
 
 /// Each status, its words and its look (a site.css pill).
 export const STATES = {
@@ -265,6 +268,39 @@ export const ITEMS = [
         done: (day) => `Monthly challenges are set through ${day}.` });
     },
   },
+
+  // A change to a month the owner set, proposed and never made without their yes (api/_prompt_plan.js PROPOSALS).
+  ...PROPOSALS.map((asked) => ({
+    id: asked.id, area: "web", title: `${asked.month.title}: one sentence for a first model`,
+    why: `No person has entered a monthly challenge yet, and ${asked.month.title}'s brief asks for hinges, turntables and Play. `
+      + "One sentence would tell a newcomer that a first car counts. Week 2's quick build, Wheels, already links to it.",
+    choices: [{ id: "add", said: "Add the sentence" }, { id: "keep", said: `Keep ${asked.month.title} as it is` }],
+    values: [
+      { name: "The sentence", value: asked.sentence },
+      { name: "What it changes", value: `Challenge ${asked.month.id}'s brief gains that sentence at its end. Its title, days, rules `
+        + "and groups stay as they are." },
+      { name: "Its brief would read", value: asked.brief },
+    ],
+    read(s, n) {
+      const months = s.challenges?.months;
+      const how = "challenge_list (the live monthly challenges)";
+      if (!Array.isArray(months)) return status("unknown", "The monthly challenges could not be read.", how);
+      const month = months.find((one) => one && String(one.starts_on).slice(0, 10) === asked.month.starts_on
+        && one.title === asked.month.title);
+      if (!month) return status("parked", `${asked.month.title} is not set as it was: nothing to decide.`, how);
+      if (String(month.brief || "").includes(asked.sentence)) return status("done", `The sentence is in ${asked.month.title}'s brief.`, how);
+      if (month.ended_at || String(s.now).slice(0, 10) > String(month.ends_on).slice(0, 10)) {
+        return status("parked", `${asked.month.title} has ended as it was set.`, how);
+      }
+      if (n.chose === "keep") return status("parked", `You chose to keep ${asked.month.title} as it is.`, "your choice", n.chose_at);
+      if (n.chose === "add") {
+        return status("lead", `You said yes: the lead adds “${asked.sentence}” to the end of challenge ${asked.month.id}'s brief, `
+          + "and nothing else.", "your choice", n.chose_at);
+      }
+      return status("you", `Your call: add one sentence to the end of ${asked.month.title}'s brief, “${asked.sentence}” Only the `
+        + "brief changes: its title, days, rules and groups stay. Or keep it as it is.", how);
+    },
+  })),
 
   // --- Desktop ---------------------------------------------------------------
   {

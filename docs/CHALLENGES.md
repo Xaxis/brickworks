@@ -6,8 +6,9 @@ December: "cycle and make new challenges, think critically, layer this in to
 all your gamification work and perfect ui/ux".
 
 The words and templates live in `api/_prompt_plan.js`. They are set live by
-`tools/challenges/plan_set.py` (run `--dry-run` first). January's change is
-`supabase/challenge_january.sql`. The Launch board shows a line when either
+`tools/challenges/plan_set.py` (run `--dry-run` first). January's It moves
+stays as the owner set it; one sentence for a first model waits on the
+owner's yes on the Launch board. The Launch board also shows a line when either
 calendar is about to run out.
 
 ## Why nobody enters today
@@ -89,9 +90,16 @@ This is read from the live pages (curl, 2026-12-25) and from the code at
   or the week's pick. featuredtell tells its maker, so a newcomer's first
   public model has a real way to be noticed.
 - **The month.** Week 2, Wheels, is a chassis on four wheels. A car built on
-  it rolls, so it can also be entered in January's It moves. Each challenge
-  keys its entries by (challenge, model), so one model can be in both. That
-  makes the week a newcomer's way into the month.
+  it rolls, so it can also be entered in January's It moves, whose own brief
+  names "a car whose wheels turn". Each challenge keys its entries by
+  (challenge, model), so one model can be in both. The two pages link each
+  other in plain words, under the brief: Wheels says "A car whose wheels turn
+  is an entry to It moves: once yours is in the gallery, enter it there
+  too", and It moves says "A car whose wheels turn is an entry. To start on
+  four wheels, build Wheels, the quick build of 4 to 10 January". Each is in
+  German, French and Spanish too, and each shows only while both are set as
+  the plan says and neither has ended. That makes the week a newcomer's way
+  into the month.
 
 ## The eight weeks, from Monday 28 December 2026
 
@@ -118,32 +126,32 @@ This is read from the live pages (curl, 2026-12-25) and from the code at
   lays it. It checks every part against the catalogue and that each part
   sits on the plate or on a part below. It draws each template's picture.
 
-## January: It moves, opened to a first model
+## January: It moves, as the owner set it
 
 January already has a monthly challenge. The owner's year of themes set It
-moves (challenge 110), and it has been told since 1 December. It has no
-rules, and its brief asks for hinges, turntables, pins, axles and Play. The
-plan keeps its title and its days. It gives It moves:
+moves (challenge 110), and it has been told since 1 December. The plan
+keeps it exactly as it is: its title, days and brief, and no rule. A part
+cap would shut out the experts its brief invites. Its two groups are every
+challenge's: Built by hand and Built with the assistant, judged apart, in
+one round where people vote until it ends. `plan_set.py` holds it, with
+nothing to change.
 
-- **a brief a first model fits:** "Something with a part that moves: a door
-  on its hinge, a car on its wheels, a windmill that turns, a crane that
-  lifts, a drawbridge that drops. A first model can enter: a small car on
-  four wheels counts. At most 150 parts, so a model made in ten minutes
-  stands beside one made in a week. Say what moves in its description, or
-  show it with Play."
-- **one rule the site checks:** at most 150 parts (`most_parts`). A first
-  car fits easily, and an expert has to be clever within it.
-- **its two groups, as every challenge has:** Built by hand and Built with
-  the assistant, judged apart. It runs in one round: people vote until it
-  ends, and there are no judges.
-- **its words** in German, French and Spanish.
+The way in for a newcomer comes from the week's side: Wheels and the two
+pages' links, above. One sentence would help on its own page too, so it is
+proposed to the owner on the Launch board (`it_moves_first_model`), not
+written:
 
-`plan_set.py` never changes a row, so it holds January and says what
-differs. `supabase/challenge_january.sql` is the one change. It is guarded,
-and it changes row 110 only while that row is still exactly as told: no
-rule, no words, not opened, no entries. Applying it is the lead's choice.
-Left as it is: the first post of It moves' thread in Talk, if there is one,
-which quotes the brief as told.
+- **the sentence:** "A first model counts too: a car whose wheels turn is an
+  entry."
+- **what it changes:** challenge 110's brief gains that sentence at its end.
+  Its title, days, rules and groups stay as they are.
+- **its brief would read:** "A crane that lifts, a drawbridge that drops, a
+  car whose wheels turn. Build it to move with hinges, turntables, pins and
+  axles, and show it moving with Play. A first model counts too: a car whose
+  wheels turn is an entry."
+
+On Add the lead adds the sentence; on Keep, or once January has ended, the
+board parks it. Nothing writes to challenge 110 by itself.
 
 ## What would change the plan
 

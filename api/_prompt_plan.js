@@ -7,9 +7,12 @@
 //                         sets them live by the same functions /admin calls
 //                         (prompt_set, challenge_set, challenge_words_set),
 //                         adding rows and never changing one
-//   supabase/challenge_january.sql
-//                         January's told challenge given the brief and the
-//                         rule below, a guarded one-row change the lead applies
+//   api/_prompts.js, api/_challenges.js
+//                         a week's page and the month's link each other in
+//                         plain words where a week says it runs beside one
+//                         (beside)
+//   api/_launch.js        PROPOSALS, each the owner's to accept on the
+//                         Launch board; nothing here writes to a month set
 //
 // A week: its seed (the house's files for it, challenges.seed), its title
 // and brief as /admin takes them (at most 80 and 600 characters), its
@@ -25,6 +28,10 @@
 //           car.ldr places them)
 //   words   its title and brief in German (du), French (vous) and Spanish
 //           (tú), as supabase/challenge_words.sql gives them
+//   beside  the month it runs beside, by its first day and title (month),
+//           and a sentence for each page in each language (said.week,
+//           said.month): on the week's page {month} is the month's title as
+//           a link, on the month's {week} the week's
 //
 // No house entries: an example goes up only once it passes the showcase
 // gate (docs/showcase/BAR.md), so these weeks start with their template
@@ -68,6 +75,25 @@ export const WEEKS = [
       ["4624", 71, -30, 14, 40, LEFT], ["3641", 0, -30, 14, 40, LEFT],
       ["4624", 71, 30, 14, 40, RIGHT], ["3641", 0, 30, 14, 40, RIGHT],
     ],
+    beside: {
+      month: { starts_on: "2027-01-01", title: "It moves" },
+      said: { week: {
+        en: "A car whose wheels turn is an entry to {month}: once yours is in the gallery, enter it there too.",
+        de: "Ein Auto, dessen Räder sich drehen, ist ein Beitrag für {month}: Sobald deins in der Galerie ist, reich es dort auch ein.",
+        fr: "Une voiture dont les roues tournent est une participation à {month}\u00a0: une fois la vôtre dans la galerie, "
+          + "inscrivez-la aussi là-bas.",
+        es: "Un coche cuyas ruedas giran es una participación en {month}: cuando el tuyo esté en la galería, inscríbelo allí también.",
+      },
+      month: {
+        en: "A car whose wheels turn is an entry. To start on four wheels, build {week}, the quick build of 4 to 10 January.",
+        de: "Ein Auto, dessen Räder sich drehen, ist ein Beitrag. Auf vier Rädern fängst du mit {week} an, dem Schnellbau vom "
+          + "4. bis 10. Januar.",
+        fr: "Une voiture dont les roues tournent est une participation. Pour partir de quatre roues, construisez {week}, la "
+          + "construction express du 4 au 10 janvier.",
+        es: "Un coche cuyas ruedas giran es una participación. Para empezar sobre cuatro ruedas, construye {week}, la construcción "
+          + "rápida del 4 al 10 de enero.",
+      } },
+    },
     words: {
       de: { title: "Räder",
         brief: "Vier Räder und ein Fahrgestell sind fertig: Bau, was darauf fährt. Ein Auto, ein Lieferwagen, ein Traktor, "
@@ -199,39 +225,23 @@ export const WEEKS = [
   },
 ];
 
-/// The month the weeks run beside. January was told on 1 December as the
-/// owner's year of themes set it (challenge 110, It moves, its brief
-/// [told]); this is it opened to a first model, with one rule the site
-/// checks. Its two groups are every challenge's: built by hand, and built
-/// with the assistant, judged apart. A plan never changes a row: where a
-/// month is set already, plan_set.py holds it and says what differs, and
-/// supabase/challenge_january.sql is the one guarded change.
+/// The month the weeks run beside, as the owner's year of themes set it:
+/// challenge 110, It moves, told since 1 December. The plan keeps it as it
+/// is, so plan_set.py holds it with nothing to change. Its two groups are
+/// every challenge's: built by hand, and built with the assistant.
+const TOLD = "A crane that lifts, a drawbridge that drops, a car whose wheels turn. Build it to move with hinges, turntables, "
+  + "pins and axles, and show it moving with Play.";
 export const MONTHS = [
+  { title: "It moves", starts_on: "2027-01-01", ends_on: "2027-01-31", brief: TOLD, most_parts: null, set_number: null, tested: false },
+];
+
+/// What the owner may accept for a month already set, on the Launch board
+/// (api/_launch.js): the exact sentence and the brief it would make. Nothing
+/// here changes the month; the lead adds the sentence only on the owner's yes.
+export const PROPOSALS = [
   {
-    title: "It moves", starts_on: "2027-01-01", ends_on: "2027-01-31",
-    brief: "Something with a part that moves: a door on its hinge, a car on its wheels, a windmill that turns, a crane "
-      + "that lifts, a drawbridge that drops. A first model can enter: a small car on four wheels counts. At most 150 "
-      + "parts, so a model made in ten minutes stands beside one made in a week. Say what moves in its description, or "
-      + "show it with Play.",
-    most_parts: 150, set_number: null, tested: false,
-    told: { id: 110, brief: "A crane that lifts, a drawbridge that drops, a car whose wheels turn. Build it to move with "
-      + "hinges, turntables, pins and axles, and show it moving with Play." },
-    words: {
-      de: { title: "Es bewegt sich",
-        brief: "Etwas mit einem Teil, das sich bewegt: eine Tür an ihrem Scharnier, ein Auto auf seinen Rädern, eine "
-          + "Windmühle, die sich dreht, ein Kran, der hebt, eine Zugbrücke, die sich senkt. Auch ein erstes Modell kann "
-          + "mitmachen: Ein kleines Auto auf vier Rädern zählt. Höchstens 150 Teile, damit ein Modell aus zehn Minuten "
-          + "neben einem aus einer Woche steht. Sag in der Beschreibung, was sich bewegt, oder zeig es mit Abspielen." },
-      fr: { title: "Ça bouge",
-        brief: "Quelque chose avec une pièce qui bouge : une porte sur sa charnière, une voiture sur ses roues, un "
-          + "moulin qui tourne, une grue qui soulève, un pont-levis qui s’abaisse. Un premier modèle peut participer : "
-          + "une petite voiture sur quatre roues compte. 150 pièces au plus, pour qu’un modèle fait en dix minutes se "
-          + "tienne à côté d’un modèle fait en une semaine. Dites ce qui bouge dans sa description, ou montrez-le avec Lire." },
-      es: { title: "Se mueve",
-        brief: "Algo con una pieza que se mueve: una puerta en su bisagra, un coche sobre sus ruedas, un molino que gira, "
-          + "una grúa que levanta, un puente levadizo que baja. Un primer modelo puede participar: un cochecito de cuatro "
-          + "ruedas cuenta. Como mucho 150 piezas, para que un modelo hecho en diez minutos esté junto a uno hecho en una "
-          + "semana. Di en su descripción qué se mueve, o muéstralo con Reproducir." },
-    },
+    id: "it_moves_first_model", month: { starts_on: "2027-01-01", title: "It moves", id: 110 },
+    sentence: "A first model counts too: a car whose wheels turn is an entry.",
+    brief: `${TOLD} A first model counts too: a car whose wheels turn is an entry.`,
   },
 ];

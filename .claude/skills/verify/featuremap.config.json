@@ -7008,7 +7008,7 @@
       "kind": "lib",
       "label": "the quick builds written ahead",
       "entry": "api/_prompt_plan.js",
-      "reach": "python3 tools/minitest.py tests/test_challenge_plan.py   (eight weeks from Monday 28 December 2026, each its plate, what is on it and its words in de, fr, es; January's It moves opened to a first model; api/_prompts.js lays each template, docs/CHALLENGES.md says why)",
+      "reach": "python3 tools/minitest.py tests/test_challenge_plan.py   (eight weeks from Monday 28 December 2026, each its plate, what is on it and its words in de, fr, es; Wheels and January's It moves link each other on their pages (beside); It moves kept as the owner set it; api/_prompts.js lays each template, docs/CHALLENGES.md says why)",
       "area": "web"
     },
     {
@@ -7022,14 +7022,7 @@
       "kind": "cli",
       "label": "the challenge plan stand-in",
       "entry": "tools/challenges/plan_stand_in.mjs",
-      "reach": "node tools/challenges/plan_stand_in.mjs 17941 [--january=told|plan], then env -i PATH HOME SUPABASE_URL=http://127.0.0.1:17941 SUPABASE_SECRET_KEY=stand-in SUPABASE_PUBLISHABLE_KEY=stand-in CRON_SECRET=stand-in-cron node tools/web/relay_server.mjs 17942 --real-store   (no live database: plan_set.py into it, GET /api/share?op=prompts with the cron's key publishes week 1's template, /challenge?id= draws it, launch_status.py reads its lines; /__stand_in says what it holds)",
-      "area": "web"
-    },
-    {
-      "kind": "lib",
-      "label": "January's challenge opened to a first model",
-      "entry": "supabase/challenge_january.sql",
-      "reach": "node tools/apply_sql.mjs supabase/challenge_january.sql --dry --try=tools/challenge_january_try.sql --table=challenges   (the lead's choice: challenge 110's brief, at most 150 parts and its words, only while it is as told, not opened, no entries)",
+      "reach": "node tools/challenges/plan_stand_in.mjs 17941 [--today=2026-12-28], then env -i PATH HOME SUPABASE_URL=http://127.0.0.1:17941 SUPABASE_SECRET_KEY=stand-in SUPABASE_PUBLISHABLE_KEY=stand-in CRON_SECRET=stand-in-cron node tools/web/relay_server.mjs 17942 --real-store   (no live database: plan_set.py into it, GET /api/share?op=prompts with the cron's key publishes week 1's template, /challenge?id= draws it, launch_status.py reads its lines; /__stand_in says what it holds)",
       "area": "web"
     },
     {
@@ -8933,7 +8926,7 @@
       "kind": "lib",
       "label": "the launch list",
       "entry": "api/_launch.js",
-      "reach": "python3 tools/minitest.py tests/test_launch.py   (every step's words and how its status is worked out, in one list, pure: OAuth keys by name, releases.json Linux alone and all three, signing names, the owner's choices, counts, the weekly build's line, a quick build and a monthly challenge set for the week ahead (coveredThrough); launch day: the draft linked on GitHub's main and a yes after the draft's own time, The site holds a launch day from the lead's reading)",
+      "reach": "python3 tools/minitest.py tests/test_launch.py   (every step's words and how its status is worked out, in one list, pure: OAuth keys by name, releases.json Linux alone and all three, signing names, the owner's choices, counts, the weekly build's line, a quick build and a monthly challenge set for the week ahead (coveredThrough), the owner's yes or no on a sentence proposed for It moves (PROPOSALS); launch day: the draft linked on GitHub's main and a yes after the draft's own time, The site holds a launch day from the lead's reading)",
       "area": "web"
     },
     {

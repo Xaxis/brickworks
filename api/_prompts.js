@@ -136,14 +136,58 @@ export function promptShown(origin, row) {
 
 /// Prompt [id]'s page, or null for no such prompt (a month's challenge, one
 /// not open yet, a test one unasked). Before challenge_prompts.sql, null.
+/// With the month it runs beside, where its week says one (besideOfWeek).
 export async function promptAnswer(origin, id, tests) {
+  let row;
   try {
-    const row = await rpc("prompt_page_at", { challenge_id: id, tests });
-    return row && row.id ? promptShown(origin, row) : null;
+    row = await rpc("prompt_page_at", { challenge_id: id, tests });
   } catch (trouble) {
     if (missing(trouble)) return null;
     throw trouble;
   }
+  if (!row || !row.id) return null;
+  const shown = promptShown(origin, row);
+  const beside = await besideOfWeek(row, tests).catch(() => null);
+  return beside ? { ...shown, beside } : shown;
+}
+
+// ---------------------------------------------------------------------------
+// A week and the month it runs beside (api/_prompt_plan.js beside): each page
+// links the other in plain words, in the page's language.
+
+/// The week written ahead that prompt [row] ({title, starts_on}) is, if it
+/// says a month it runs beside. Pure.
+const weekOf = (row) => WEEKS.find((one) => one.beside && one.starts_on === String(row?.starts_on || "").slice(0, 10)
+  && one.title === row?.title) || null;
+
+/// For a week's page ([row], prompt_page_at's): the month it runs beside,
+/// while that month is set as the week says (its first day and title) and
+/// has not ended: {id, title, words?, state, said: {en, de, fr, es}}, said
+/// with {month} its title as a link. Null otherwise.
+export async function besideOfWeek(row, tests) {
+  const week = weekOf(row);
+  if (!week) return null;
+  const months = (await rpc("challenge_list", { tests: Boolean(tests) })) || [];
+  const month = months.find((one) => one && String(one.starts_on).slice(0, 10) === week.beside.month.starts_on
+    && one.title === week.beside.month.title && Boolean(one.test) === Boolean(row.test) && one.state !== "ended");
+  if (!month) return null;
+  return worded({ id: n(month.id), title: String(month.title), state: month.state, said: week.beside.said.week },
+    await challengeWords([month.id]));
+}
+
+/// For a month's page ([month], as the page shows it: {id, title,
+/// starts_on, test}): the week written ahead that runs beside it, while
+/// that week is set (by its seed) and has not ended: {id, title, words?,
+/// state, said}, said with {week} its title as a link. Null otherwise.
+export async function besideOfMonth(month, tests) {
+  const week = WEEKS.find((one) => one.beside && one.beside.month.starts_on === String(month?.starts_on || "").slice(0, 10)
+    && one.beside.month.title === month?.title);
+  if (!week) return null;
+  const rows = (await rpc("prompt_list", { tests: Boolean(tests) })) || [];
+  const set = rows.find((one) => one && one.seed === week.seed && Boolean(one.test) === Boolean(month.test) && one.state !== "ended");
+  if (!set) return null;
+  return worded({ id: n(set.id), title: String(set.title), state: set.state, said: week.beside.said.month },
+    await challengeWords([set.id]));
 }
 
 /// The prompt open now in [tests]'s pool, as the hub and the home name it:

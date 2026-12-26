@@ -77,7 +77,8 @@ export async function launchRead(request, tests = false) {
     maybe(db("rpc/challenge_list", { method: "POST", body: { tests: false } })),
   ]);
   const days = (rows) => rows.filter((one) => one && !one.test)
-    .map((one) => ({ starts_on: one.starts_on, ends_on: one.ends_on, ended_at: one.ended_at ?? null }));
+    .map((one) => ({ id: one.id, title: one.title, brief: one.brief, starts_on: one.starts_on, ends_on: one.ends_on,
+      ended_at: one.ended_at ?? null }));
   const files = siteFiles();
   const live = Array.isArray(releases) && releases[0] ? { tag: releases[0].tag, sha: releases[0].sha, title: releases[0].title,
     live_at: releases[0].live_at } : null;

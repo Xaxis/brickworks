@@ -5,16 +5,15 @@
 // 1's template into it, /challenge?id= draws the quick build and January
 // from it, and tools/launch_status.py reads its two lines from it.
 //
-//   node tools/challenges/plan_stand_in.mjs 17941 [--january=told|plan] [--today=2026-12-28] [--log=FILE]
+//   node tools/challenges/plan_stand_in.mjs 17941 [--today=2026-12-28] [--log=FILE]
 //   env -i PATH=$PATH HOME=$HOME SUPABASE_URL=http://127.0.0.1:17941 SUPABASE_SECRET_KEY=stand-in \
 //     SUPABASE_PUBLISHABLE_KEY=stand-in CRON_SECRET=stand-in-cron node tools/web/relay_server.mjs 17942 --real-store
 //
 // It answers PostgREST (/rest/v1/<table> and /rest/v1/rpc/<function>) and
 // Storage (/storage/v1/object/...) from memory. Its world is the live one as
 // it was read on 2026-12-25: the four quick builds the house wrote (ended),
-// November's and December's months and January's It moves as told (with
-// --january=plan, as supabase/challenge_january.sql leaves it), the house's
-// account. Its functions are the challenge files' own, written again here in
+// November's and December's months and January's It moves as the owner
+// set it, the house's account. Its functions are the challenge files' own, written again here in
 // JavaScript from supabase/challenge_prompts.sql, challenges.sql,
 // challenge_year.sql and challenge_words.sql for what the plan, the hourly
 // run and the pages ask; a table any of them reads or writes is kept as
@@ -28,7 +27,6 @@ import { existsSync, readFileSync, appendFileSync } from "node:fs";
 import { MONTHS } from "../../api/_prompt_plan.js";
 
 const port = Number(process.argv[2] || 17941);
-const january = (process.argv.find((a) => a.startsWith("--january=")) || "--january=told").slice(10);
 const logTo = (process.argv.find((a) => a.startsWith("--log=")) || "").slice(6);
 const PARTS = new URL("../../assets/generated/parts/", import.meta.url);
 const HOUSE = "00000000-0000-4000-8000-00000000b0b0";
@@ -53,7 +51,7 @@ let nextId = 2000;
 let cronRun = 0;
 
 rows("people").push({ account: HOUSE, handle: "brickworks", name: "Brickworks" });
-const told = MONTHS[0];
+const january = MONTHS[0];
 rows("challenges").push(
   ...[[737, "Habitat", "habitat", "2026-11-23"], [738, "Snowed in", "snowed-in", "2026-11-30"],
     [739, "Tiny workshop", "workshop", "2026-12-07"], [740, "What's in the box", "gift-box", "2026-12-14"]]
@@ -63,9 +61,8 @@ rows("challenges").push(
   { id: 108, kind: "month", title: "Microscale", brief: "Something big, built small.", starts_on: "2026-11-01", ends_on: "2026-11-30" },
   { id: 109, kind: "month", title: "Winter village", brief: "A cabin in the snow, a market stall, a skating pond, a train "
     + "through the hills. Light it up: transparent parts make lamps, lanterns and lit windows.", starts_on: "2026-12-01", ends_on: "2026-12-31" },
-  { id: 110, kind: "month", title: "It moves", brief: january === "plan" ? told.brief : told.told.brief,
-    most_parts: january === "plan" ? told.most_parts : null, words: january === "plan" ? told.words : null,
-    starts_on: "2027-01-01", ends_on: "2027-01-31", announced_at: "2026-12-01T00:00:00Z" },
+  { id: 110, kind: "month", title: january.title, brief: january.brief, starts_on: january.starts_on, ends_on: january.ends_on,
+    announced_at: "2026-12-01T00:00:00Z" },
   { id: 111, kind: "month", title: "Tiny homes", brief: "A home of your own, small.", starts_on: "2027-02-01", ends_on: "2027-02-28",
     announced_at: "2027-01-01T00:00:00Z" },
 );
@@ -333,4 +330,4 @@ http.createServer(async (incoming, out) => {
   if (/^\/storage\/v1\/object\/list\//.test(url.pathname)) return send(out, 200, []);
   log(`unknown ${incoming.method} ${url.pathname}`);
   return send(out, 404, { message: "not here" });
-}).listen(port, "127.0.0.1", () => console.log(`plan_stand_in: http://127.0.0.1:${port} (January ${january}${pinned ? `, today ${pinned}` : ""}; nothing live)`));
+}).listen(port, "127.0.0.1", () => console.log(`plan_stand_in: http://127.0.0.1:${port} (${pinned ? `today ${pinned}; ` : ""}nothing live)`));

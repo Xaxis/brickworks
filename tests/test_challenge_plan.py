@@ -1,16 +1,18 @@
-"""The quick builds written ahead and January's challenge (challengecycle, 2026-12-25; docs/CHALLENGES.md).
+"""The quick builds written ahead, and the month they run beside (challengecycle, 2026-12-25; docs/CHALLENGES.md).
 
 api/_prompt_plan.js holds the words and templates; api/_prompts.js lays each week's template from it as the hourly
-run publishes it; tools/challenges/plan_set.py sets them live through the functions /admin calls, adding rows and
-never changing one, against a stand-in PostgREST here that keeps the rows as supabase/challenge_prompts.sql's
-prompt_set and challenges.sql's challenge_set would (and refuses as they do); supabase/challenge_january.sql is the
-one guarded change to January's told row, run in a Postgres of its own (tests/fixtures/challenge_january/check.mjs;
-node's pg and Postgres found by tools/pgwhere.mjs, skipped only on a box set NO_POSTGRES=1).
+run publishes it, and a week's page and its month's link each other (beside); tools/challenges/plan_set.py sets the
+weeks live through the functions /admin calls, adding rows and never changing one, against a stand-in PostgREST here
+that keeps the rows as supabase/challenge_prompts.sql's prompt_set and challenges.sql's challenge_set would (and
+refuses as they do). January's It moves stays as the owner set it: the plan holds it, and its one proposed sentence
+is the owner's to accept on the Launch board (tests/test_launch.py).
 """
 from __future__ import annotations
 
 import datetime as dt
+import importlib.util
 import json
+import os
 import re
 import subprocess
 import sys
@@ -19,12 +21,17 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "tools/challenges"))
-sys.path.insert(0, str(ROOT / "tools"))
-import plan_set  # noqa: E402
-from pgwhere import postgres_env  # noqa: E402
 
-SQL = (ROOT / "supabase/challenge_january.sql").read_text()
+
+def _plan_set():
+    spec = importlib.util.spec_from_file_location("plan_set", ROOT / "tools/challenges/plan_set.py")
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+plan_set = _plan_set()
 OLD_SEEDS = {"habitat", "snowed-in", "workshop", "gift-box"}
 
 
@@ -34,10 +41,10 @@ def node(script: str):
     return json.loads(run.stdout)
 
 
-PLAN = node("import { WEEKS, MONTHS } from './api/_prompt_plan.js';"
+PLAN = node("import { WEEKS, MONTHS, PROPOSALS } from './api/_prompt_plan.js';"
             "import { templateText } from './api/_prompts.js';"
             "process.stdout.write(JSON.stringify({ weeks: WEEKS.map((w) => ({ ...w, template: templateText({ seed: w.seed, "
-            "title: w.title, brief: w.brief }) })), months: MONTHS }));")
+            "title: w.title, brief: w.brief }) })), months: MONTHS, proposals: PROPOSALS }));")
 
 
 def test_eight_weeks_a_week_apart_from_monday_28_december() -> None:
@@ -56,7 +63,9 @@ def test_eight_weeks_a_week_apart_from_monday_28_december() -> None:
 
 def test_every_title_and_brief_as_admin_and_the_words_check_take_them() -> None:
     plan_set.checked(PLAN)
-    for one in PLAN["weeks"] + PLAN["months"]:
+    for one in PLAN["months"]:
+        assert 1 <= len(one["title"]) <= 80 and 1 <= len(one["brief"]) <= 600, one["title"]
+    for one in PLAN["weeks"]:
         assert 1 <= len(one["title"]) <= 80 and 1 <= len(one["brief"]) <= 600, one["title"]
         assert set(one["words"]) == {"de", "fr", "es"}, one["title"]
         assert plan_set.words_trouble(one["words"]) is None, one["title"]
@@ -68,7 +77,7 @@ def test_no_licensed_name_and_no_promise_the_week_does_not_keep() -> None:
     licensed = re.compile(r"\b(LEGO|Star Wars|Marvel|Disney|Harry Potter|Ninjago|Minecraft|Pok[eé]mon|Batman|Friends|"
                           r"Technic|Duplo|Jurassic|Nintendo|Mario)\b", re.I)
     for one in PLAN["weeks"] + PLAN["months"]:
-        everything = json.dumps({k: one[k] for k in ("title", "brief", "words")}, ensure_ascii=False)
+        everything = json.dumps({k: one.get(k) for k in ("title", "brief", "words", "beside")}, ensure_ascii=False)
         assert not licensed.search(everything), one["title"]
         # No example promised: none has passed the showcase gate.
         assert not re.search(r"example|prize|win\b", one["brief"], re.I), one["title"]
@@ -77,10 +86,11 @@ def test_no_licensed_name_and_no_promise_the_week_does_not_keep() -> None:
     january = PLAN["months"][0]
     assert "It moves" in wheels["brief"] and january["title"] == "It moves"
     assert dt.date.fromisoformat(january["starts_on"]) <= dt.date.fromisoformat(wheels["starts_on"]) <= dt.date.fromisoformat(january["ends_on"])
-    assert "car on four wheels counts" in january["brief"]
-    assert wheels["words"]["de"]["brief"].endswith(january["words"]["de"]["title"] + ".")
-    assert wheels["words"]["fr"]["brief"].endswith(january["words"]["fr"]["title"] + ".")
-    assert wheels["words"]["es"]["brief"].endswith(january["words"]["es"]["title"] + ".")
+    # It moves as the owner set it: its told brief already names a car whose wheels turn, and it has no rule.
+    assert "a car whose wheels turn" in january["brief"] and january["most_parts"] is None and not january.get("words")
+    proposal = PLAN["proposals"][0]
+    assert proposal["brief"] == f"{january['brief']} {proposal['sentence']}" and len(proposal["brief"]) <= 600
+    assert proposal["month"] == {"starts_on": january["starts_on"], "title": january["title"], "id": 110}
 
 
 def test_each_template_is_its_plate_then_what_is_on_it() -> None:
@@ -168,33 +178,47 @@ process.stdout.write(JSON.stringify({ first, second, published, copies, asked })
     assert "prompt_template_set" in got["asked"]
 
 
-def test_januarys_file_changes_only_the_told_row_to_the_plans_words() -> None:
-    january = PLAN["months"][0]
-    code = "\n".join(line for line in SQL.splitlines() if not line.startswith("--"))
-    assert re.findall(r"^\s*(update|insert|delete|drop|alter|create|truncate)\b", code, re.I | re.M) == ["update"]
-    brief = re.search(r"\$brief\$(.*?)\$brief\$", code, re.S).group(1)
-    told = re.search(r"\$told\$(.*?)\$told\$", code, re.S).group(1)
-    words = json.loads(re.search(r"\$words\$(.*?)\$words\$", code, re.S).group(1))
-    assert brief == january["brief"] and words == january["words"] and told == january["told"]["brief"]
-    assert "most_parts = 150" in code and january["most_parts"] == 150
-    for guard in ("c.id = 110", "c.kind = 'month'", "not c.test", "c.title = 'It moves'", "c.starts_on = date '2027-01-01'",
-                  "c.ends_on = date '2027-01-31'", "c.most_parts is null", "c.words is null", "c.ended_at is null",
-                  "public.challenge_today() < c.starts_on",
-                  "not exists (select 1 from public.challenge_entries e where e.challenge = c.id)"):
-        assert guard in code, guard
 
-
-
-def test_januarys_file_in_a_postgres_changes_the_told_row_once_and_nothing_else() -> None:
-    run = subprocess.run(["node", "tests/fixtures/challenge_january/check.mjs"], cwd=ROOT, env=postgres_env(), capture_output=True,
-                         text=True, timeout=180)
-    assert run.returncode == 0, run.stderr[-2000:]
-    got = json.loads(run.stdout)
-    assert got["first"] == 1 and got["changed"] == {"brief": True, "most_parts": 150, "words": True}, got
-    assert got["again"] == 0 and got["others"] == {"109": True, "111": True}, got
-    # Opened, entered, already worded or ruled, briefed otherwise, another row, a test row: left as they were.
-    for case in ("opened", "entered", "worded", "ruled", "rebriefed", "other_id", "test_row"):
-        assert got[case] == {"rows": 0, "kept": True}, (case, got[case])
+def test_wheels_and_it_moves_link_each_other_in_plain_words() -> None:
+    """A week that runs beside a month names it on its page, and the month names the week, each in every language
+    with the other's title a link; once either ends, or the month is not as the week says, neither does."""
+    wheels = next(w for w in PLAN["weeks"] if w["seed"] == "wheels")
+    assert [w["seed"] for w in PLAN["weeks"] if w.get("beside")] == ["wheels"]
+    for key, slot in (("week", "{month}"), ("month", "{week}")):
+        said = wheels["beside"]["said"][key]
+        assert set(said) == {"en", "de", "fr", "es"} and all(text.count(slot) == 1 for text in said.values()), key
+        assert not re.search(r" [:;?]", said["fr"]), key
+    assert wheels["beside"]["month"] == {"starts_on": "2027-01-01", "title": "It moves"}
+    assert wheels["beside"]["said"]["week"]["en"].startswith("A car whose wheels turn is an entry to {month}")
+    got = node(r"""
+process.env.SUPABASE_URL = 'https://db.test'; process.env.SUPABASE_SECRET_KEY = 'k';
+const reply = (v) => new Response(JSON.stringify(v), { status: 200, headers: { 'content-type': 'application/json' } });
+let monthState = 'upcoming'; let weekState = 'upcoming'; let monthTitle = 'It moves';
+globalThis.fetch = async (url, init = {}) => {
+  const name = String(url).split('/rpc/')[1];
+  const body = JSON.parse(String(init.body || '{}'));
+  if (name === 'challenge_list') return reply([
+    { id: 109, title: 'Winter village', starts_on: '2026-12-01', ends_on: '2026-12-31', state: 'open', test: false },
+    { id: 110, title: monthTitle, starts_on: '2027-01-01', ends_on: '2027-01-31', state: monthState, test: false }]);
+  if (name === 'prompt_list') return reply([
+    { id: 2002, title: 'Wheels', seed: 'wheels', starts_on: '2027-01-04', ends_on: '2027-01-10', state: weekState, test: false }]);
+  if (name === 'challenge_words') return reply(body.ids.includes(2002) ? { 2002: { de: { title: 'Räder', brief: 'x' } } } : {});
+  return new Response('{}', { status: 404 });
+};
+const { besideOfWeek, besideOfMonth } = await import('./api/_prompts.js');
+const wheels = { id: 2002, title: 'Wheels', starts_on: '2027-01-04', test: false };
+const month = { id: 110, title: 'It moves', starts_on: '2027-01-01', test: false };
+const out = { week: await besideOfWeek(wheels, false), month: await besideOfMonth(month, false),
+  other: await besideOfWeek({ id: 2001, title: 'Rooftop at midnight', starts_on: '2026-12-28', test: false }, false) };
+weekState = 'ended'; out.week_ended = await besideOfMonth(month, false);
+monthState = 'ended'; out.month_ended = await besideOfWeek(wheels, false);
+monthState = 'upcoming'; monthTitle = 'Something else'; out.retitled = await besideOfWeek(wheels, false);
+process.stdout.write(JSON.stringify(out));
+""")
+    assert got["week"] == {"id": 110, "title": "It moves", "state": "upcoming", "said": wheels["beside"]["said"]["week"]}
+    assert got["month"] == {"id": 2002, "title": "Wheels", "state": "upcoming", "said": wheels["beside"]["said"]["month"],
+                            "words": {"de": {"title": "Räder", "brief": "x"}}}
+    assert got["other"] is None and got["week_ended"] is None and got["month_ended"] is None and got["retitled"] is None
 
 # ---------------------------------------------------------------------------
 # plan_set.py against a stand-in PostgREST.
@@ -211,7 +235,7 @@ class Stand:
             {"id": 740, "title": "What's in the box", "seed": "gift-box", "starts_on": "2026-12-14", "ends_on": "2026-12-20",
              "state": "ended", "test": False, "ended_at": None},
         ]
-        told = PLAN["months"][0]["told"]["brief"]
+        told = PLAN["months"][0]["brief"]
         self.months: list[dict] = [
             {"id": 109, "title": "Winter village", "brief": "A cabin in the snow.", "starts_on": "2026-12-01",
              "ends_on": "2026-12-31", "state": "open", "test": False, "ended_at": None, "announced_at": None,
@@ -282,7 +306,7 @@ def serve(stand: Stand):
             self.end_headers()
             self.wfile.write(data)
 
-        def log_message(self, *args):
+        def log_message(self, format, *args):  # noqa: A002 (the base class's name)
             pass
 
     server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
@@ -295,7 +319,6 @@ def run_plan(stand: Stand, *args: str) -> subprocess.CompletedProcess:
     try:
         env = {"PATH": "/usr/bin:/bin:/usr/local/bin", "HOME": str(Path.home()),
                "SUPABASE_URL": f"http://127.0.0.1:{server.server_address[1]}", "SUPABASE_SECRET_KEY": "test-key"}
-        import os
         env["PATH"] = os.environ.get("PATH", env["PATH"])
         return subprocess.run([sys.executable, "tools/challenges/plan_set.py", f"--today={stand.today}", *args], cwd=ROOT, env=env,
                               capture_output=True, text=True, timeout=120)
@@ -319,8 +342,10 @@ def test_a_dry_run_reads_and_says_every_row_and_writes_nothing() -> None:
         assert f"prompt_set {json.dumps(row, ensure_ascii=False)}" in run.stdout
         assert f"challenge_words_set (on the row it makes) {json.dumps(week['words'], ensure_ascii=False)}" in run.stdout
     assert "HELD month It moves, 1 January 2027 to 31 January 2027" in run.stdout
-    assert "differs in: brief, most_parts, words" in run.stdout
-    assert "supabase/challenge_january.sql applies to it as it is" in run.stdout
+    assert "differs in: nothing" in run.stdout and "change: nothing to change: kept as it was set" in run.stdout
+    proposal = PLAN["proposals"][0]
+    assert (f"the owner's to accept on the Launch board (it_moves_first_model): add \"{proposal['sentence']}\"; its brief "
+            f"would read: {json.dumps(proposal['brief'], ensure_ascii=False)}") in run.stdout
     assert "8 to add, 1 held. With them, quick builds are set through 2027-02-21." in run.stdout
     assert "test-key" not in run.stdout + run.stderr and "127.0.0.1" not in run.stdout + run.stderr
 
@@ -334,7 +359,8 @@ def test_a_run_adds_the_weeks_and_their_words_and_never_touches_january_then_add
     made = [p for p in stand.prompts if p["id"] > 1000]
     assert [p["seed"] for p in made] == [w["seed"] for w in PLAN["weeks"]]
     assert {i for i in stand.words} == {p["id"] for p in made}
-    assert stand.months[1]["brief"] == PLAN["months"][0]["told"]["brief"] and stand.months[1]["rules"]["most_parts"] is None
+    assert stand.months[1]["brief"] == PLAN["months"][0]["brief"] and stand.months[1]["rules"]["most_parts"] is None
+    assert 110 not in stand.words
     stand.calls.clear()
     again = run_plan(stand)
     assert again.returncode == 0 and not {name for name, _ in stand.calls} & WRITES, stand.calls
