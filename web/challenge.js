@@ -283,6 +283,26 @@ function drawRounds(c) {
   }));
 }
 
+/// The month a week runs beside, or the week beside a month (the answer's
+/// beside, api/_prompts.js), said under the brief in the page's language,
+/// its title a link where [key] ("month" or "week") stands; English, marked
+/// so, where its words have no such language. Hidden for none.
+function drawBeside(item, key) {
+  const line = $("beside");
+  const beside = item?.beside;
+  line.replaceChildren();
+  line.hidden = !beside?.id || !beside?.said;
+  if (line.hidden) return;
+  const code = (document.documentElement.lang || "en").slice(0, 2);
+  const words = beside.said[code] || beside.said.en || "";
+  if (code !== "en" && !beside.said[code]) line.lang = "en";
+  else line.removeAttribute("lang");
+  const link = el("a");
+  link.href = pageOf(beside.id);
+  challengeInto(link, beside, "title");
+  sayInto(line, words, { [key]: link });
+}
+
 function drawHead(c) {
   const open = c.state === "open";
   const ended = c.state === "ended";
@@ -301,6 +321,7 @@ function drawHead(c) {
   const named = challengeInto($("title"), c, "title");
   document.title = say("{title} · a Brickworks challenge", { title: named });
   challengeInto($("brief"), c, "brief");
+  drawBeside(c, "week");
   drawJudge(c);
   // Said from the rules themselves (web/card.js rulesSaid), as the model's
   // page says them, not as the server wrote them.
@@ -1276,6 +1297,7 @@ function drawPrompt(p) {
   const named = challengeInto($("title"), p, "title");
   document.title = say("{title} · a Brickworks quick build", { title: named });
   challengeInto($("brief"), p, "brief");
+  drawBeside(p, "month");
   // The way in: the template, a copy of it in the studio.
   $("start").hidden = !open || !p.start;
   if (p.start) $("start").href = p.start;
