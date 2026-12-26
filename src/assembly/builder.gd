@@ -4080,7 +4080,10 @@ func _touched(step: Dictionary, out: Dictionary) -> void:
 ## Nothing when it is not in the history. The step stays the same
 ## Dictionary, made a group in place when it was not one: whoever holds it
 ## (the next add_to, a call's own steps, [member settled]) still finds it.
-func add_to(step: Dictionary, entries: Array) -> void:
+## With [param first], undone before what it holds: a change made after it,
+## as a design's baseplate made part of the model as its run ends
+## (Main._plate_in).
+func add_to(step: Dictionary, entries: Array, first: bool = false) -> void:
 	if entries.is_empty():
 		return
 	var at: int = _history.size() - 1
@@ -4096,7 +4099,12 @@ func add_to(step: Dictionary, entries: Array) -> void:
 		step["steps"] = [inner]
 		step["words"] = words
 		carry_whose(inner, step)
-	(step["steps"] as Array).append_array(entries)
+	var held: Array = step["steps"]
+	if first:
+		for place: int in entries.size():
+			held.insert(place, entries[place])
+	else:
+		held.append_array(entries)
 
 
 ## Fold more steps into the newest, so one undo takes back both: what a

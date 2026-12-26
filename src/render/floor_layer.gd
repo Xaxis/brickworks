@@ -294,8 +294,20 @@ func choose(chosen: ModelFloor) -> bool:
 ## the booklet, and saved with it. One step of the history. Laid first
 ## when the floor was not a baseplate. Returns how many plates it took in.
 func adopt() -> int:
-	if has_own_plate():
+	var steps: Array = adopt_steps()
+	if steps.is_empty():
 		return 0
+	builder.record(steps, "made the baseplate part of the model")
+	return steps.filter(func(step: Dictionary) -> bool: return step["undo"] == "scenery").size()
+
+
+## [method adopt]'s work and its undo, kept in no step: the caller keeps
+## them, as a panel design's run keeps them in its one step (Main, so one
+## Undo of a scene's design takes its baseplate with it; livereview MED 2).
+## [] when it took no plate in.
+func adopt_steps() -> Array:
+	if has_own_plate():
+		return []
 	world.outside += 1
 	var steps: Array = []
 	if not store.model_floor.is_plate():
@@ -311,11 +323,10 @@ func adopt() -> int:
 		taken.append(brick_id)
 		steps.push_front({"undo": "scenery", "brick": brick_id, "scenery": true})
 	if taken.is_empty():
-		return 0
+		return []
 	_own_at = []
-	builder.record(steps, "made the baseplate part of the model")
 	changed.emit()
-	return taken.size()
+	return steps
 
 
 ## The other way: the model's own baseplates become the floor again, not
