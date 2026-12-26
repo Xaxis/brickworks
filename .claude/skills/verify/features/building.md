@@ -47,7 +47,7 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   `weak_joints_simple` off in Simple): after each weighing (`Main._tint_weak`,
   the status bar's own on a worker) the parts `StressView.tints_of` finds weak
   are drawn a little towards amber or red (`BrickWorld.set_weak`), never in a
-  picture. Nothing moves under reduced motion, so headless probes see what they
+  picture. Nothing moves under reduced motion, nor in a headless run, so headless probes see what they
   saw. Check: `tools/probe.sh buildfeel_probe` (1280x800, `-- --pictures=DIR`
   for the frames and a strip; `--feel-bytes=FILE` thirty placed and written,
   compare its sha256 with nextgen's; `--feel-big` aim and tint times over
@@ -2110,7 +2110,12 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   45 of 2,792 without and 273 without in German, How many among them;
   666 of 1,888 on m166), `a11y_keys_probe` (from
   launch by keys alone: toolbar, a part, put down, a colour, the view cube),
-  `a11y_motion_probe` (each of the three moving, then still),
+  `a11y_motion_probe` (each of the three moving, then still), `reduce_motion_probe` (headless, 19 checks;
+  the design system's `BwTheme.reduce_motion` from each answer: the engine's -1, which the web and Linux give,
+  is no preference and motion plays, its 1 and a browser's prefers-reduced-motion keep still, Settings' Reduce
+  motion wins over all, a check's `reduce_override` stands in for the system, headless keeps still; on pre261 3
+  FAIL: no answer by parts, Settings never reached the design system; run in a window it reads the engine's own
+  answer there),
   `a11y_size_probe` (85% and 150% at 1280 x 800, nothing off the window,
   pictures in shots/a11y_size/), `a11y_modal_probe` (APP_UX7 #15,
   2026-11-08, `bench/results/a11ymodal-2026-11-08/`: windowed, 1280x720 and
@@ -2583,7 +2588,9 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   `guide.own`, `guide.offers` and `guide.turning`. On a phone in Full every part comes in its colour
   (`_ready_hand`): Full's colours are a sheet of their own, and part 1 opened two. At Save the view turns
   once round the house in 2 s (`CadCamera.turn_round`, `round_share`; none under Settings' or the OS's
-  Reduce motion), and the end card's head is a title (`Callout.title`, DialogTitle), the card staying
+  Reduce motion, `BwTheme.reduce_motion`), the end card standing still beside it all the while (its boxes
+  held from the turn's first frame, `FirstBuild._turn_held`: kept beside the turning house it slid under a
+  press, housepolish), and the end card's head is a title (`Callout.title`, DialogTitle), the card staying
   until a choice (no 45 s while). Welcome back's village rows show the person's own house, drawn from the
   device's `first_house` file, else the village link's picture (`StudioStart._house_lead`; api's
   studioStart village gives `model`). `first build probe` (y): `--roof=CODE --own=NAME` (two runs give
