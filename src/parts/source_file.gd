@@ -94,6 +94,20 @@ var own_title: String = ""
 ## so a save under it says no more (cfcheck: a reopened whole write gained
 ## "0 !BRICKWORKS TITLE model" on its next save).
 var said_title: String = ""
+## The name of the person's file the open called the model by (ModelBar
+## .file_title: "10283-1" of 10283-1.mpd), "" when it was called otherwise:
+## a file given back under it says no name of the app's (ModelStore.title_given).
+var file_name: String = ""
+## What the file calls itself, read at its open: its own line of the app's
+## naming it (TITLE_META) where it has one, else its title line. A file given
+## back under [member file_name] is written with it, so no line the file had
+## goes and none of the app's comes (ModelStore.title_given).
+var file_says: String = ""
+## Opened from the app's own copy of the file it goes by the name of, its
+## FROM_FILE line read (ModelStore.FROM_FILE_META): that line is the app's,
+## taken out of every file given back. A file of the person's that has one
+## (an All my models zip opened) keeps it as written.
+var kept_copy: bool = false
 
 
 ## [param placements] are what the model opened as: every part put down or
