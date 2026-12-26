@@ -612,6 +612,13 @@ class Callout extends Control:
 			size = made
 		return made
 
+	## The surfaces' theme (BwToast's): the touch theme on a phone, light or
+	## dark as the window is now. Before [method fit] measures the words.
+	func dress() -> void:
+		var dressed: Theme = BwTheme.surface_theme()
+		if theme != dressed:
+			theme = dressed
+
 	## One soft shake: a place was refused.
 	func shake() -> void:
 		_shaken_ms = Time.get_ticks_msec()
@@ -624,9 +631,7 @@ class Callout extends Control:
 	func place(glow: Rect2, room: Rect2, house: Rect2 = Rect2()) -> void:
 		# The surfaces' theme and size by the point (BwToast's): the touch
 		# theme and a phone's points, light or dark as the window is now.
-		var dressed: Theme = BwTheme.surface_theme()
-		if theme != dressed:
-			theme = dressed
+		dress()
 		var points: float = maxf(BwTheme.surface_scale_now(), 0.01)
 		if scale != Vector2.ONE * points:
 			scale = Vector2.ONE * points
@@ -2393,8 +2398,15 @@ func _card_room() -> Rect2:
 	var wide: float = minf(Callout.WIDE * points, room.size.x - 2.0 * Callout.EDGE * points)
 	if room.size.x - wide - gap >= room.size.y * 0.6:
 		return Rect2(room.end.x - wide - gap, room.position.y, wide + gap, room.size.y)
-	# As tall as the card is now, or as a step's card with a few lines is.
-	var tall: float = maxf(CARD_TALL, _callout.card.get_combined_minimum_size().y) * points
+	# As tall as the card is now, fitted at the width it stands at
+	# (Callout.fit), or as a step's card with a few lines is. Read as its own
+	# minimum before its first fit, its words were measured at no width, a
+	# word a line: 882 of the room's 958 units at 390 in Simple, and the house
+	# was framed into the 75 left at the room's foot, below the screen, the
+	# view grey and its glow out of reach. It came and went with whether the
+	# card had been placed a frame before the house was framed (simplefix).
+	_callout.dress()
+	var tall: float = maxf(CARD_TALL, _callout.fit(wide / points).y) * points
 	return Rect2(room.position, Vector2(room.size.x, tall + gap))
 
 
