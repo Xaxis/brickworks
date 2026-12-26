@@ -890,7 +890,12 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   tools/probe.sh menus2_probe --pictures=DIR`) pictures every top menu, the
   menu on a part and on empty space, the search and the list in dark and
   light, and checks every menu is 300 wide with 30-unit rows, every command
-  in exactly one of the six menus, and a notice's act and replace.
+  in exactly one of the six menus, and a notice's act and replace. The one
+  command with no menu row is Notices, whose home is the bell
+  (`Commands.BAR_HOMES`; a phone's Menu holds its row, `Shell.app_rows`);
+  `tests/test_commands.py` holds every command Shell adds to a menu row or
+  such a home, as `Commands.faults()` does in the radial_menu, cmdwords and
+  menus2 probes.
   A menu is placed by its face, the panel it draws (`BwMenu.face_of`), never
   by its window, which the engine grows round the face by the e3 shadow's
   room (28 left and right, 14 above, 42 below): TouchSizing lays a finger's

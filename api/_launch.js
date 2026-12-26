@@ -490,6 +490,35 @@ export const ITEMS = [
     },
   },
   {
+    // A red the night saw stands out here: on 12-26, 44 probes had gone red on the live app with
+    // nobody seeing it, as the summary listed every probe the time left unrun under "failed:" (livereds).
+    id: "nightly_reds", area: "ops", title: "Every check and probe each night, and its reds",
+    why: "The night runs every browser check and headless probe on what the next release holds: a red there is a fault a person may meet.",
+    read(s) {
+      const f = fact(s, "checks.nightly");
+      const how = "the night's summary (tools/release/nightly.sh status, tools/launch_facts.py)";
+      if (!f) return status("unknown", "No night's summary written yet: the lead runs tools/launch_facts.py after tools/release/nightly.sh.", "launch_facts (nothing written yet)");
+      const v = f.value || {};
+      const ran = Date.parse(v.ran_at || f.at);
+      const when = Number.isFinite(ran) ? new Date(ran).toISOString() : f.at;
+      if (!v.checks || !v.probes) return status("lead", "The last night's summary says no counts: the lead reads it (nightly.sh status).", how, when);
+      const counts = `Checks ${v.checks.passed} of ${v.checks.of} passed, probes ${v.probes.passed} of ${v.probes.of}`;
+      if (Number.isFinite(ran) && Date.parse(s.now) - ran > 2 * DAY) {
+        return status("lead", `No night has run since ${short(when)}: the lead looks at its timer. ${counts}.`, how, when);
+      }
+      const reds = v.checks.failed + v.probes.failed;
+      const named = [...(v.failed_probes || []), ...(v.failed_checks || [])].slice(0, 12).join(", ");
+      if (reds) {
+        return status("lead", `${plural(reds, "red", "reds")} last night: ${named}${reds > 12 ? ` and ${reds - 12} more` : ""}. The lead fixes each. ${counts}.`, how, when);
+      }
+      const unrun = v.checks.not_run + v.probes.not_run;
+      if (unrun * 2 > v.checks.of + v.probes.of) {
+        return status("lead", `None red, but the night reached only ${counts.toLowerCase()}: the lead looks at what held it.`, how, when);
+      }
+      return status("done", `None red. ${counts}; ${unrun} not run, the next night's first.`, how, when);
+    },
+  },
+  {
     id: "observability", area: "ops", title: "Vercel's Observability Plus",
     why: "Its events were $37.90 of brickworks' $128.56 in the last cycle (the lead's reading of 12-21).",
     owner: true, choices: [{ id: "keep", said: "Keep it" }, { id: "off", said: "Turn it off" }],

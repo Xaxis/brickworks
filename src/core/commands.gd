@@ -400,6 +400,15 @@ const ASSISTANT_COMMANDS: Array[String] = ["ask_claude", "brace", "panel_assista
 ## tester's (Shell.set_early).
 const EARLY_COMMANDS: Dictionary = {"beta_hub": "beta_hub"}
 
+## Commands whose home is a control of the top bar, not a row of the six
+## menus: the bell's list (Notices) is the bell at a desk, as
+## GitHub's, Figma's and VS Code's are, and a phone's bar has no bell, so
+## its Menu holds the row (Shell.app_rows). Find a command reaches it either
+## way; a menu row at a desk would only say again what the bell does
+## (275016a30 made Notices a command, and every menus check said "notices is
+## in no menu" from then: radial_menu_phone, nightlyfix 12-26).
+const BAR_HOMES: Array[String] = ["notices"]
+
 ## The toolbar: labelled groups, each [its caption, how long it stays when
 ## room runs short (higher stays), its items as [command, icon]]. An item
 ## that is no command: ">history" and ">select_by" open those menus, "@snap"
@@ -1012,11 +1021,17 @@ func faults() -> PackedStringArray:
 				out.append("%s is in %s and in %s" % [item, homes[item], lists[at][0]])
 			else:
 				homes[item] = lists[at][0]
-	# Every command in exactly one of the six menus (menus2): the app's own
-	# menu (the mark's, a phone's Menu) shows some of Help's again.
+	# Every command in exactly one of the six menus (menus2), or at a control
+	# of the bar (BAR_HOMES): the app's own menu (the mark's, a phone's Menu)
+	# shows some of Help's again.
 	for name: String in by_name:
-		if not homes.has(name):
+		if not homes.has(name) and not BAR_HOMES.has(name):
 			out.append("%s is in no menu" % name)
+	for name: String in BAR_HOMES:
+		if not by_name.has(name):
+			out.append("BAR_HOMES lists %s, which no command is" % name)
+		elif homes.has(name):
+			out.append("%s is in %s and has its home at the bar too" % [name, homes[name]])
 	for item: String in APP_MENU:
 		if item != "-" and not by_name.has(item):
 			out.append("%s lists %s, which no command is" % [APP_MENU_NAME, item])

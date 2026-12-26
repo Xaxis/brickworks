@@ -68,7 +68,11 @@ to `TAG.train/checks` after staging, or names with `--checks`, always runs.
 (`tools/release/nightly.sh`, a systemd user timer at 18:00 local, the
 box's quietest hours by sar: load 44-47 on 24 cores), never per release, and
 its passes are proof for the next day's releases. `nightly.sh status`
-prints the last summary; `nightly.sh plan` what a run would take on.
+prints the last summary, its `failed:` line (ran and failed) apart from
+its `not run:` (the night's time); `nightly.sh plan` what a run would take
+on; `nightly.sh order odd|even` the probes in the order such a night
+begins them: what failed when it last ran, the night's half of
+headless.txt, the other half, so each begins within two nights.
 
 **The release's jobs before its units'.** heavy's `BOX_HEAVY_PRIORITY`
 puts a release first in the queue; `ship.sh` and the train also run its jobs

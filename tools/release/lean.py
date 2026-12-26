@@ -5,6 +5,7 @@
     lean.py probes --live L --head H --tree DIR [--list tools/suite/headless.txt]
     lean.py record checks NAME BUILT AT OUT...    a preview's passes, as proof
     lean.py record probes NAME SHA SHA --passed "a b"   a train's (or the night's) probes
+    lean.py night --day YYYYMMDD [--parity odd|even] NAME...   the night's probe order (nightly.sh)
 
 A release used to run every check flows_for.py named for what its branch
 changed since main, and every headless probe, whatever had been proven.
@@ -39,6 +40,7 @@ list leaves out and that breaks is found that night at the latest.
 from __future__ import annotations
 
 import argparse
+import calendar
 import json
 import os
 import re
@@ -284,6 +286,64 @@ def oldest(names: list[str], proofs: list[dict], now: float | None = None) -> li
     return sorted(names, key=lot)
 
 
+# A night's answer for one probe: nightly.sh's TAG_probe_NAME.exit, "CODE FAILS".
+NIGHT_EXIT = re.compile(r"^nightly-(\d{8})_probe_(.+)\.exit$")
+
+
+def night_number(day: str) -> int:
+    """YYYYMMDD's days since 1970 (UTC): one more each night, so odd and even
+    by turns. A day of the year is odd on both 31 December and 1 January."""
+    return calendar.timegm(time.strptime(day, "%Y%m%d")) // 86400
+
+
+def last_reds(folder: Path, before: str, nights: int = 7) -> list[str]:
+    """The probes whose last run, of the nightly runs of the `nights` nights
+    before YYYYMMDD `before`, failed. "0 0" passed and CODE 125 was never
+    begun (the night's time ran out), so it says nothing; any other answer ran
+    and failed. Archived nights count too. A red seen once is run first every
+    night after, until a run of it passes."""
+    first = time.strftime("%Y%m%d", time.gmtime((night_number(before) - nights) * 86400 + 43200))
+    last: dict[str, tuple[str, bool]] = {}
+    for where in (folder, folder / "archive"):
+        try:
+            entries = list(os.scandir(where))
+        except OSError:
+            continue
+        for e in entries:
+            m = NIGHT_EXIT.match(e.name)
+            if not m or not first <= m.group(1) < before:
+                continue
+            try:
+                said = Path(e.path).read_text().split()
+            except OSError:
+                continue
+            if not said or said[0] == "125":
+                continue
+            day, name = m.group(1), m.group(2)
+            if name not in last or last[name][0] < day:
+                last[name] = (day, said[:2] == ["0", "0"])
+    return sorted(n for n, (_, passed) in last.items() if not passed)
+
+
+def night_order(names: list[str], proofs: list[dict], night: int, reds: list[str]) -> list[tuple[str, str]]:
+    """[names] (headless.txt's order) as the night numbered `night` runs
+    them, each with why it is there: "red", a probe that failed when it last
+    ran (last_reds), so a red is confirmed or cleared the next day; then
+    "own", the night's half of the list (an odd night's is the list's first
+    half, an even night's its second); then "other", the rest. Inside each
+    half, those proven longest ago first (oldest). A night whose time holds
+    only a slice still begins its own half first, so every probe begins
+    within two nights: the order that was oldest-first alone fell back to the
+    list's own once hundreds had no pass, and four nights ran its first 6 to
+    92 of 502 and never the rest (livereds, 2026-12-26)."""
+    held = set(reds)
+    cut = (len(names) + 1) // 2
+    own, other = (names[:cut], names[cut:]) if night % 2 else (names[cut:], names[:cut])
+    lot = lambda part: oldest([n for n in part if n not in held], proofs)  # noqa: E731
+    return ([(n, "red") for n in names if n in held] + [(n, "own") for n in lot(own)]
+            + [(n, "other") for n in lot(other)])
+
+
 def passed_in(outs: list[Path]) -> list[str]:
     """The checks a battery's files say passed: NAME exit=0 lines with no
     FAIL counted (fails=0), a later file (a check run again alone) over an
@@ -398,6 +458,10 @@ def main() -> int:
     o = sub.add_parser("oldest", help="the names given, those proven longest ago first (nightly.sh's order)")
     o.add_argument("kind", choices=("checks", "probes"))
     o.add_argument("names", nargs="*")
+    g = sub.add_parser("night", help="the probes given (headless.txt's order) as the night of DAY runs them, NAME WHY a line")
+    g.add_argument("--day", required=True, help="the night's YYYYMMDD (UTC), as its TAG nightly-YYYYMMDD says")
+    g.add_argument("--parity", choices=("odd", "even"), help="run as an odd or an even night, whatever DAY is")
+    g.add_argument("names", nargs="*")
     n = sub.add_parser("never-live", help="those of the checks named whose script refuses brickworks.diy")
     n.add_argument("--tree", required=True)
     n.add_argument("names", nargs="*")
@@ -416,6 +480,12 @@ def main() -> int:
 
     if a.cmd == "oldest":
         print(" ".join(oldest(a.names, records(a.kind))))
+        return 0
+
+    if a.cmd == "night":
+        night = {"odd": 1, "even": 0}[a.parity] if a.parity else night_number(a.day)
+        for name, why in night_order(a.names, records("probes"), night, last_reds(out_dir(), a.day)):
+            print(name, why)
         return 0
 
     if a.cmd == "record":
