@@ -2487,6 +2487,21 @@ msgstr "grille : %s"
 msgid "turn %d°"
 msgstr "rotation %d°"
 
+msgid "turn %s°"
+msgstr "rotation %s°"
+
+msgid "Rotate: click a part for its rings, again to turn it %s° (Shift-click back)"
+msgstr "Rotation : cliquez sur une pièce pour ses anneaux, encore pour la tourner de %s° (Shift-clic en arrière)"
+
+msgid "click it again to turn it %s°"
+msgstr "cliquez de nouveau pour la tourner de %s°"
+
+msgid "Turn: by the turn step, %s° a time"
+msgstr "Rotation : par pas de rotation, %s° à la fois"
+
+msgid "1 LDU"
+msgstr "1 LDU"
+
 msgid "What a part snaps to, and how far a turn goes: both on the toolbar"
 msgstr "Sur quoi une pièce s'aligne, et de combien tourne une rotation : les deux dans la barre d'outils"
 
@@ -5401,6 +5416,9 @@ msgstr "Le moteur sur lequel tourne Brickworks, les bibliothèques qui le compos
 
 msgid "Every part's shape"
 msgstr "La forme de chaque pièce"
+
+msgid "Official parts to LDraw's update %s, and unofficial parts from the Parts Tracker of %s"
+msgstr "Pièces officielles jusqu'à la mise à jour LDraw %s, et pièces non officielles du Parts Tracker au %s"
 
 msgid "© the LDraw community, licensed under CC BY 2.0 and CC BY 4.0"
 msgstr "© la communauté LDraw, sous licence CC BY 2.0 et CC BY 4.0"
@@ -21444,6 +21462,18 @@ msgstr "Hauteur au-dessus de la plaque de base, en plaques (trois par brique)"
 
 msgid "Front to back, in studs"
 msgstr "D'avant en arrière, en tenons"
+
+msgid "Position units"
+msgstr "Unités de la position"
+
+msgid "LDraw's X, in LDU, as the part's line in the file writes it"
+msgstr "X de LDraw, en LDU, comme la ligne de la pièce l'écrit dans le fichier"
+
+msgid "LDraw's Y, in LDU, as the part's line writes it: down is plus, a brick up is -24"
+msgstr "Y de LDraw, en LDU, comme la ligne de la pièce l'écrit : vers le bas est positif, une brique plus haut est -24"
+
+msgid "LDraw's Z, in LDU, as the part's line writes it"
+msgstr "Z de LDraw, en LDU, comme la ligne de la pièce l'écrit"
 
 msgid "%s: drag to change it"
 msgstr "%s : faites glisser pour le changer"

@@ -2487,6 +2487,21 @@ msgstr "rejilla: %s"
 msgid "turn %d°"
 msgstr "giro %d°"
 
+msgid "turn %s°"
+msgstr "giro %s°"
+
+msgid "Rotate: click a part for its rings, again to turn it %s° (Shift-click back)"
+msgstr "Girar: haz clic en una pieza para ver sus anillos, otra vez para girarla %s° (Shift-clic hacia atrás)"
+
+msgid "click it again to turn it %s°"
+msgstr "otro clic la gira %s°"
+
+msgid "Turn: by the turn step, %s° a time"
+msgstr "Giro: por paso de giro, %s° cada vez"
+
+msgid "1 LDU"
+msgstr "1 LDU"
+
 msgid "What a part snaps to, and how far a turn goes: both on the toolbar"
 msgstr "A qué se ajusta una pieza y cuánto gira cada giro: ambos en la barra de herramientas"
 
@@ -5401,6 +5416,9 @@ msgstr "El motor sobre el que funciona Brickworks, las bibliotecas de las que es
 
 msgid "Every part's shape"
 msgstr "La forma de cada pieza"
+
+msgid "Official parts to LDraw's update %s, and unofficial parts from the Parts Tracker of %s"
+msgstr "Piezas oficiales hasta la actualización %s de LDraw, y piezas no oficiales del Parts Tracker a %s"
 
 msgid "© the LDraw community, licensed under CC BY 2.0 and CC BY 4.0"
 msgstr "© la comunidad LDraw, con licencia CC BY 2.0 y CC BY 4.0"
@@ -21444,6 +21462,18 @@ msgstr "Altura sobre la placa base, en placas (tres por ladrillo)"
 
 msgid "Front to back, in studs"
 msgstr "De delante hacia atrás, en espigas"
+
+msgid "Position units"
+msgstr "Unidades de la posición"
+
+msgid "LDraw's X, in LDU, as the part's line in the file writes it"
+msgstr "X de LDraw, en LDU, como la escribe la línea de la pieza en el archivo"
+
+msgid "LDraw's Y, in LDU, as the part's line writes it: down is plus, a brick up is -24"
+msgstr "Y de LDraw, en LDU, como la escribe la línea de la pieza: hacia abajo es positivo, un ladrillo más arriba es -24"
+
+msgid "LDraw's Z, in LDU, as the part's line writes it"
+msgstr "Z de LDraw, en LDU, como la escribe la línea de la pieza"
 
 msgid "%s: drag to change it"
 msgstr "%s: arrastra para cambiarlo"

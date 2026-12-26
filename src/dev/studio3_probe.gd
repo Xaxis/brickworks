@@ -363,7 +363,8 @@ func _several_colours(shell: Shell, builder: Builder, world: BrickWorld, card: C
 	var said: Label = card.get("_colour_name")
 	builder.select_bricks(same)
 	await _settle()
-	var one_colour: String = PartWords.colour_shown(shell.library.color(world.get_brick(int(same[0])).color_code))
+	# Named with its LDraw code, "0 Black" (PartWords.colour_coded, lduinspector).
+	var one_colour: String = PartWords.colour_coded(shell.library.color(world.get_brick(int(same[0])).color_code))
 	var rung: int = 0
 	for swatch: Variant in (card.call("swatches_by_colour") as Dictionary).values():
 		if (swatch as BaseButton).button_pressed:
@@ -374,7 +375,7 @@ func _several_colours(shell: Shell, builder: Builder, world: BrickWorld, card: C
 	await _settle()
 	var names := PackedStringArray()
 	for id: Variant in mixed:
-		names.append(PartWords.colour_shown(shell.library.color(world.get_brick(int(id)).color_code)))
+		names.append(PartWords.colour_coded(shell.library.color(world.get_brick(int(id)).color_code)))
 	rung = 0
 	for swatch: Variant in (card.call("swatches_by_colour") as Dictionary).values():
 		if (swatch as BaseButton).button_pressed:

@@ -289,9 +289,10 @@ func _turn_and_paint(put: BrickWorld.Brick) -> void:
 	fields = await _boxes()
 	var colour: String = _library.color(chosen).name.replace("_", " ")
 	var says: String = (fields["prop_colour"] as Label).text if fields.has("prop_colour") else ""
+	# Its LDraw code before its name, "15 White" (lduinspector).
 	_check("   ...%s clicked in the bin's colours: it is painted %s (%d), and its colour says \"%s\""
 		% [colour, colour, put.color_code, says.get_slice("\n", 0)],
-		put.color_code == chosen and says.begins_with(colour))
+		put.color_code == chosen and says.begins_with("%d %s" % [chosen, colour]))
 	await _shot("2_turned_and_painted")
 
 
