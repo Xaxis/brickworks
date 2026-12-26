@@ -381,7 +381,7 @@ func _notification(what: int) -> void:
 				(chip as Button).text = "%s  %s" % [said, Language.grouped(int(_kind_counts.get(kind, 0)))] \
 					if bool(chip.get_meta(&"counted", false)) else said
 			elif chip.has_meta(&"words"):
-				(chip as Button).text = "%s ▾" % tr(str(chip.get_meta(&"words")))
+				(chip as Button).text = tr(str(chip.get_meta(&"words")))
 				(chip as Control).accessibility_name = tr(str(chip.get_meta(&"words")))
 	if _more_kinds != null:
 		_light_places()
@@ -486,6 +486,7 @@ func _build() -> void:
 	_filter.theme_type_variation = &"Chip"
 	_filter.toggle_mode = true
 	_filter.focus_mode = Control.FOCUS_ACCESSIBILITY
+	_chevron(_filter)
 	_filter.visible = false
 	_filter.toggled.connect(func(open: bool) -> void:
 		_kinds_panel.visible = open
@@ -1378,7 +1379,7 @@ func _light_places() -> void:
 	if _filter != null:
 		# The filter names what is shown: the kind, else the place.
 		var shown: String = _kind if not _kind.is_empty() else tr(str(PLACE_WORDS.get(_place, _place)))
-		_filter.text = "%s ▾" % shown
+		_filter.text = shown
 		_filter.tooltip_text = tr("Show: %s. Places and kinds of part") % shown
 		_filter.accessibility_name = tr("Show: %s") % shown
 
@@ -3154,7 +3155,7 @@ func _build_palette_line(into: Container) -> void:
 	_palette_name.text_change_rejected.connect(func(_rejected: String) -> void:
 		_say(tr("A name is %d letters at most.") % PartShelf.NAME_MOST))
 	row.add_child(_palette_name)
-	# In English, each said as it is drawn (a menu chip's words with its ▾
+	# In English, each said as it is drawn (a menu chip's words, with its chevron,
 	# said again when another language is chosen, _notification).
 	_palette_new = _chip("PaletteNew", "New palette")
 	_palette_new.tooltip_text = ("A palette of your own, named: fill it with the part in hand or the parts "
@@ -3182,7 +3183,7 @@ func _build_palette_line(into: Container) -> void:
 	row.add_child(_palette_more)
 
 
-## A chip that opens a menu (the menus' look, BwMenu), its words and ▾.
+## A chip that opens a menu (the menus' look, BwMenu), its words and chevron.
 func _menu_chip(called: String, words: String, tip: String) -> MenuButton:
 	var chip := MenuButton.new()
 	chip.name = called
@@ -3191,11 +3192,20 @@ func _menu_chip(called: String, words: String, tip: String) -> MenuButton:
 	chip.focus_mode = Control.FOCUS_ACCESSIBILITY
 	chip.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	chip.set_meta(&"words", words)
-	chip.text = "%s ▾" % tr(words)
+	chip.text = tr(words)
+	_chevron(chip)
 	chip.tooltip_text = tip
 	chip.accessibility_name = tr(words)
 	BwMenu.dress(chip.get_popup())
 	return chip
+
+
+## The design system's drawn chevron after [param chip]'s words: it opens
+## something. It was a "▾" in the words, which neither Inter nor the engine's
+## font has, so every such chip drew an empty box (glyph_probe).
+static func _chevron(chip: Button) -> void:
+	chip.icon = BwTheme.theme().get_icon(&"chevron_down", &"BwIcons")
+	chip.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 
 
 ## The line as the place and the palette open say.
