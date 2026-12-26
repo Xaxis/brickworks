@@ -105,9 +105,12 @@ const FIRST_SCREEN: Array[StringName] = [&"PartsDock"]
 
 ## What watches every window from its start, in any layout: a person's
 ## unnamed build kept by a name at a pause (KeepByName, loop1, 5cb43d6f2),
-## looking every 2 s. The web's start waits for it with the data pack
-## (tools/web/start_closure.py START_LATER: loaded before the Welcome).
-const EVERY_START: Array[StringName] = [&"KeepByName"]
+## looking every 2 s; and a guest's one ask to keep that build with an
+## account (KeepAsk, guestask 58557161d, 12-17), which counts the studio's
+## minutes open from the start and is asked by KeepByName at a pause. The
+## web's start waits for both with the data pack (tools/web/start_closure.py
+## START_LATER: loaded before the Welcome).
+const EVERY_START: Array[StringName] = [&"KeepByName", &"KeepAsk"]
 
 
 ## Later's classes whose scripts are loaded, but the desktop's own, the
