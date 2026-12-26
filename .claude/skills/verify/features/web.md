@@ -6230,10 +6230,13 @@ plan with Claude as the client.
   its start not counted; the tree paused and nothing drawn from the first
   such frame until the window is made, as in the data pack's wait), so the
   count is drawn step by step. Before the engine's own
-  start (its start and the scripts' compile, one task no page can speak in)
-  the note says "Starting the studio…" and breathes (`.note.working`, an
-  opacity the compositor animates; none with reduced motion), drawn a frame
-  before it begins; then each step's words: "Fetching the parts catalogue…"
+  start (its start and the scripts' compile, one task no page can speak in),
+  said already at the engine files' last byte, the note says "Starting the
+  studio…" and breathes (`.note.working`, an opacity the compositor animates;
+  none with reduced motion) and the count fades out, its box kept
+  (`.count.resting`), back at the app's first mark; drawn a frame before it
+  begins; while the files come the note says their per cent ("Fetching
+  parts… 27%"); then each step's words: "Fetching the parts catalogue…"
   or "Reading the parts catalogue…", "Laying out the studio…", "Sorting the
   bin…", "Drawing the studio…", "Ready" (en/de/fr/es); the catalogue's
   pack still coming after the compile says its MB each second. `#laid` of
@@ -6293,9 +6296,9 @@ plan with Claude as the client.
   and with `--film` films the window and cuts a picture every half second to
   the studio up and 2 s on (DIR/film/<tag>_sheetNN.png). FAIL: nothing read
   changed for over `--still` ms (1500) before the studio was up while the
-  start worked (bytes came, a mark, the thread held), unless the page said
-  what it was doing as the held stretch began (`.working` with words) and
-  its thread was held for all of it but `--still`; a count that went back,
+  start worked (bytes came, a mark, the thread held) with the count in sight;
+  a stretch with the count faded out passes only with the note breathing
+  (`.working`) from its start; a count that went back,
   read 189 before the studio was up or never reached it; the mark whole
   before the studio was up, or no turn after it. The engine's console
   errors are said. pre261's page failed every visit (laptop warm: one 26.5 s
