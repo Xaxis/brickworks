@@ -4936,12 +4936,7 @@ brickworksEngine.ready.then(function (chosen) {
 			stallStop();
 			running = false;
 			downloaded = 1;
-			// The app says it is up from inside the task that draws the studio
-			// (its "shown"), which can hold this page seconds more: the last
-			// steps are laid from the page's next frame, the one its fade
-			// begins in. Laid at once, they and the whole turn played out
-			// under the screen before it faded (loadcount, the final run).
-			requestAnimationFrame(function () { render(1, true); });
+			render(1, true);
 			note.classList.remove("working");
 			say("Ready");
 			bootTips.stop();

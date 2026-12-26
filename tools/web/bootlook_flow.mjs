@@ -360,14 +360,9 @@ async function manners(browser, url, base) {
         check(!said.running.length && /^0s(, 0s)*$/.test(said.fade) && now.still?.whole && !now.still.hidden && now.video?.hidden && !videos.length,
           `reduced motion: nothing animates (${said.running.join(", ") || "none"}), the mark stands finished (its still ${now.still?.whole ? "drawn" : "not drawn"}, ${videos.length} videos asked for), a tip changes without a fade (${said.fade})`);
       } else {
-        // The engine kept away (its script): only the main pack's bytes have
-        // come, counted ahead from a copy of their answer, 4 MB at most
-        // (loadcount), so the mark lays its first step at most and waits there,
-        // on a held frame (step one's last part is home by frame 13).
-        const frame = (now.video?.at || 0) * 24;
-        check(videos.length === 1 && now.video?.ready >= 1 && now.video.paused && (frame < 0.5 || (frame >= 13 && frame < 17))
-          && now.laid <= 14 && now.still?.hidden && !now.still.src,
-          `the mark's video asked for once (${videos.join(", ")}) and waiting, at most its first step laid (frame ${frame.toFixed(1)}, ${now.laid} parts), the still never asked for`);
+        // The engine kept away: nothing has come, so it waits on its first frame.
+        check(videos.length === 1 && now.video?.ready >= 1 && now.video.paused && now.video.at === 0 && now.still?.hidden && !now.still.src,
+          `the mark's video asked for once (${videos.join(", ")}) and waiting on the files at its first frame, the still never asked for`);
       }
     } catch (trouble) {
       check(false, `motion ${motion}: ${String(trouble.message || trouble).split("\n")[0]}`);
