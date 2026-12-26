@@ -11997,6 +11997,9 @@ func _make_chat() -> void:
 	chat.steps_wanted.connect(_toggle_steps)
 	chat.parts_list_wanted.connect(_toggle_parts)
 	chat.offers_hidden_colours = _offers_hidden_colours
+	# Its empty conversation's openers: new models on a bare baseplate or the
+	# untouched example car (which a design takes off), else about the model.
+	chat.starts_fresh = func() -> bool: return car_untouched() or _world.brick_count() <= _store.scenery.size()
 	chat.hidden_colours_wanted.connect(func() -> void: open_hidden_colours("sections"))
 	chat.asked.connect(_note_design_asked)
 	# A design, a change or sketches the person asked for here says when it

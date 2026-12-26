@@ -315,6 +315,20 @@ has rest, hover, pressed (and on, for a toggle), disabled and focus.
 | RailButtonCompact | Button | the same where the window is under 720 units high: the picture alone, square, its word its name and tooltip |
 | FloatingBar | PanelContainer | the compact bar beside the selection, raised (e2) |
 | RadialMenu | Control | the radial menu, drawn by its own code from the role's colours (slice, slice_hover, ink, ink_hover, ink_faint, edge, hole_edge, shadow, focus), sizes (ring 88, ring_touch 120, hole_least 36, icon 20) and type |
+| ChatSend | Button | the assistant's send, a pill filled in the ink with its words in the panel's colour (never a second yellow beside Share); Stop in its place while a run works |
+| ChatFold | Button | one quiet line a run's steps fold into, a chevron before its faint words; also the composer's picture buttons |
+| ChatOption | OptionButton | a quiet choice in words with its chevron (the assistant's model and effort under its box) |
+| ChatJump | Button | Latest: round and raised over a conversation's foot while the reader is scrolled up |
+
+The assistant's panel (assistantui, 12-25; drawn first in
+bench/results/assistantui-2026-12-25/layout.png) has its own helpers: ChatYou
+(the person's words, a soft bubble with no edge), ChatText and ChatSoft (the
+assistant's words and its quieter lines), ChatTitle (h3, strong), ChatAlert (a
+run that did not finish: the bad colour's soft ground, the one line), ChatChip
+and ChatChipText (what a request is about), Composer and ComposerFocus (one
+rounded field round the brief, ringed in the focus colour while typed in),
+ComposerText (the brief's TextEdit, no face of its own), ChatTurn (a run, no
+face), and the rooms ChatLog, ChatColumn, ChatRun and ChatRow.
 
 Helpers, the parts of components, are roles too: Scrim, SheetHandle,
 SegmentedTrack, SegmentedThumb, SegmentedInTrack, FieldLabel, FieldHelp,

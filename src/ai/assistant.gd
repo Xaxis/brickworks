@@ -257,7 +257,8 @@ func _make_art(args: Dictionary, by: Builder.Intent) -> Variant:
 	art_laid.emit(art)
 	built.emit(_placed_ids.size())
 	var said: String = ArtPlan.said_of(art)
-	progress.emit("laid a Brick Art picture: %d parts" % _placed_ids.size())
+	progress.emit(Language.count(_placed_ids.size(), "laid a Brick Art picture: %d part",
+		"laid a Brick Art picture: %d parts") % _placed_ids.size())
 	# Laid again under the same name is a revision of the same picture.
 	if plan.name.to_lower() != _art_name:
 		_art_name = plan.name.to_lower()
@@ -1368,7 +1369,7 @@ func _hold_sketch(args: Dictionary) -> Variant:
 		_sketches_outside = false
 	await _ensure_parts(model)
 	await _mirrors_ready(model)
-	progress.emit("checking a sketch of %d parts" % parts)
+	progress.emit(Language.count(parts, "checking a sketch of %d part", "checking a sketch of %d parts") % parts)
 	var report: Dictionary = await _checked(model)
 	if running and not _busy:
 		return ""
@@ -1548,7 +1549,8 @@ func _sketches_shown() -> void:
 	_messages.clear()
 	var spend: Brain.Spend = _spend
 	_spend = Brain.Spend.new()
-	progress.emit("%d sketches to choose from" % _held_sketches.size())
+	progress.emit(Language.count(_held_sketches.size(), "%d sketch to choose from", "%d sketches to choose from")
+		% _held_sketches.size())
 	sketches_ready.emit(_held_sketches.duplicate(), _spent_on, spend, true)
 
 
@@ -2344,14 +2346,14 @@ func _on_response(result: Array) -> void:
 		# It looked, and had nothing to change. What is on the baseplate
 		# is the design it submitted a moment ago.
 		if _looked_back and not _placed_ids.is_empty():
-			_stop(true, "%d bricks" % _placed_ids.size())
+			_stop(true, Language.count(_placed_ids.size(), "%d brick", "%d bricks") % _placed_ids.size())
 			return
 		# An edit that landed is a finished piece of work. Without this
 		# a run that changed the model and then said so was nudged to
 		# build something, twice, and then recorded as having built
 		# nothing — with the change sitting on the baseplate.
 		if _edited:
-			_stop(true, "%d bricks" % world.brick_count())
+			_stop(true, Language.count(world.brick_count(), "%d brick", "%d bricks") % world.brick_count())
 			return
 		# Nothing called and nothing submitted. Taken as "it has finished
 		# talking", which it is not: a run that looked up five parts,
@@ -2386,13 +2388,13 @@ func _on_response(result: Array) -> void:
 			var settled: Array = tool_results.duplicate()
 			if await _detail_next(settled):
 				return
-			_stop(true, "%d bricks" % world.brick_count())
+			_stop(true, Language.count(world.brick_count(), "%d brick", "%d bricks") % world.brick_count())
 			return
 		# Every finding of the surface pass settled: that is its answer.
 		if surface and surface_pass().open().is_empty():
 			if await _detail_next(tool_results.duplicate()):
 				return
-			_stop(true, "%d bricks" % world.brick_count())
+			_stop(true, Language.count(world.brick_count(), "%d brick", "%d bricks") % world.brick_count())
 			return
 		if _detail_turns >= (TURNS_FOR_TOUCHES if creative else SurfacePass.TURNS if surface
 				else TURNS_PER_FEATURE if feature else TURNS_PER_ASSEMBLY):
@@ -2404,7 +2406,7 @@ func _on_response(result: Array) -> void:
 						else "feature" if feature else "assembly")})
 			if await _detail_next(moved_on):
 				return
-			_stop(true, "%d bricks" % world.brick_count())
+			_stop(true, Language.count(world.brick_count(), "%d brick", "%d bricks") % world.brick_count())
 			return
 	_messages.append({"role": "user", "content": tool_results})
 
@@ -2413,7 +2415,8 @@ func _on_response(result: Array) -> void:
 		return
 
 	# A design arrived. Check it against the real lattice.
-	progress.emit("checking %d bricks" % _pending.placements.size())
+	progress.emit(Language.count(_pending.placements.size(), "checking %d brick", "checking %d bricks")
+		% _pending.placements.size())
 	await _ready_to_check(_pending)
 	var report: Dictionary = await _checked(_pending)
 	# Stopped while it was being checked: nothing more to do with it.
@@ -3103,7 +3106,8 @@ func _detail_next(also: Array = []) -> bool:
 		_send()
 		return true
 	if not _before_detail.is_empty():
-		progress.emit("detailed %d assemblies: from %s to %s" % [
+		progress.emit(Language.count(_detail_count, "detailed %d assembly: from %s to %s",
+			"detailed %d assemblies: from %s to %s") % [
 			_detail_count, _before_detail, _texture(_bricks_inside({}))])
 		_before_detail = ""
 	if not _features.is_empty() and not _features_told:
@@ -3487,8 +3491,13 @@ func _texture(bricks: Array[BrickWorld.Brick]) -> String:
 		if int(of_one[part_id]) > most:
 			most = int(of_one[part_id])
 			commonest = part_id
-	return "%d parts, %d shapes, %d colours, %d of %s" % [bricks.size(),
-		of_one.size(), colours.size(), most, commonest]
+	# Each count in its own form: "1 shapes, 1 colours" read on the run's line
+	# for a wall of one part in one colour (assistantui).
+	return ", ".join(PackedStringArray([
+		Language.count(bricks.size(), "%d part", "%d parts") % bricks.size(),
+		Language.count(of_one.size(), "%d shape", "%d shapes") % of_one.size(),
+		Language.count(colours.size(), "%d colour", "%d colours") % colours.size(),
+		"%d of %s" % [most, commonest]]))
 
 
 ## What to ask of one assembly, close up.
@@ -3817,7 +3826,8 @@ func _tool_answer(block: Dictionary, by: Builder.Intent) -> Variant:
 			# the run ends after it (_on_response).
 			if applied and not await _apply(trial, false, true, _run) and not _run.holds():
 				return "Not applied: %s" % ModelDocument.last_refusal
-			progress.emit("checked %d bricks%s: %s" % [
+			progress.emit(Language.count(trial.placements.size(), "checked %d brick%s: %s",
+				"checked %d bricks%s: %s") % [
 				trial.placements.size(), _shorthand_used(args),
 				report["summary"]])
 			# Here rather than only on a submission: this is where a
@@ -4151,8 +4161,8 @@ func _tool_answer(block: Dictionary, by: Builder.Intent) -> Variant:
 			_name_assemblies(edited.assemblies)
 			_pending = null
 			_edited = true
-			progress.emit("changed it: %d bricks%s"
-				% [edited.placements.size(), _shorthand_used(args)])
+			progress.emit(Language.count(edited.placements.size(), "changed it: %d brick%s",
+				"changed it: %d bricks%s") % [edited.placements.size(), _shorthand_used(args)])
 			var said: String = _done_words(edited.placements.size()) + "."
 			_done_said = said
 			_done_count = edited.placements.size()
@@ -4253,8 +4263,8 @@ func _tool_answer(block: Dictionary, by: Builder.Intent) -> Variant:
 				_count_asked(int(args["parts"]), PARTS_ABOUT)
 			if not str(args.get("brief", "")).strip_edges().is_empty():
 				_words_passed = str(args["brief"]).strip_edges()
-			progress.emit("submitted %d bricks%s"
-				% [_pending.placements.size(), _shorthand_used(args)])
+			progress.emit(Language.count(_pending.placements.size(), "submitted %d brick%s",
+				"submitted %d bricks%s") % [_pending.placements.size(), _shorthand_used(args)])
 			_say_shorthand_trouble()
 			return "Received. Checking it now."
 		"choose_sketch":

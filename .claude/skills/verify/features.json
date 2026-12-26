@@ -10225,6 +10225,7 @@
         "src/dev/askhelp_probe.gd",
         "src/dev/asktime_probe.gd",
         "src/dev/assembly_probe.gd",
+        "src/dev/assistant_look_probe.gd",
         "src/dev/autosave_bytes_probe.gd",
         "src/dev/autosave_frames_probe.gd",
         "src/dev/autosave_paths_probe.gd",
@@ -17232,6 +17233,7 @@
       "reach": "godot --path . --resolution 1400x900 --script src/dev/progress_probe.gd  (or open Orthanc and press Timeline: the bar at the foot, with Cancel)",
       "area": "building",
       "tests": [
+        "src/dev/assistant_look_probe.gd",
         "src/dev/designer_words_probe.gd",
         "src/dev/first_build_probe.gd",
         "src/dev/themefaces_probe.gd"
