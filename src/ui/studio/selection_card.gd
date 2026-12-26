@@ -23,6 +23,12 @@ const STUD := 20.0
 const PLATE := 8.0
 ## Units of a drag on an axis's letter for each step of its number.
 const SCRUB_UNITS := 8.0
+## What each of Position's boxes says it is, in studs and plates and in LDU.
+const PLACE_SAYS := ["Across, in studs", "Up from the baseplate, in plates (three to a brick)",
+	"Front to back, in studs"]
+const LDU_SAYS := ["LDraw's X, in LDU, as the part's line in the file writes it",
+	"LDraw's Y, in LDU, as the part's line writes it: down is plus, a brick up is -24",
+	"LDraw's Z, in LDU, as the part's line writes it"]
 
 
 ## An axis's number box (studio3): a SpinBox for its value and its typing
@@ -31,6 +37,9 @@ const SCRUB_UNITS := 8.0
 ## a SpinBox writes "2.0" for every whole number.
 class AxisBox extends SpinBox:
 	var unit: String = ""
+	## How many places after the point it shows at most: 6 in LDU, so a line's
+	## "10.123456" reads as the file writes it (lduinspector).
+	var places: int = 3
 
 	func _ready() -> void:
 		# A number taken (Enter, a drag) or the field entered: the box's own
@@ -55,7 +64,7 @@ class AxisBox extends SpinBox:
 	func tidy(taken: bool) -> void:
 		var edit: LineEdit = get_line_edit()
 		var focused: bool = edit.has_focus()
-		var words: String = AxisBox.said(value) + ("" if focused else unit)
+		var words: String = AxisBox.said(value, places) + ("" if focused else unit)
 		if edit.text == words:
 			return
 		if focused and (not taken or not edit.text.is_valid_float()
@@ -66,8 +75,8 @@ class AxisBox extends SpinBox:
 		if all:
 			edit.select_all()
 
-	static func said(number: float) -> String:
-		var words: String = ("%.3f" % number).rstrip("0").trim_suffix(".")
+	static func said(number: float, places: int = 3) -> String:
+		var words: String = (("%." + str(places) + "f") % number).rstrip("0").trim_suffix(".")
 		return "0" if words == "-0" else words
 
 var shell: Shell
@@ -101,6 +110,14 @@ var _place: Control
 var _turn: Control
 var _place_head: Control
 var _turn_head: Control
+## Position's units, studs · plates or LDU, kept for the device (ShellPrefs
+## "position_ldu").
+var _units: BwSegmented
+## In LDU: the line's x, y and z as shown (LDraw's axes), and the turn from
+## the line's space to the world's (ModelStore.line_place), what a number
+## typed is moved from. Doubles: a Vector3 held "-56.000001" as -56.
+var _line_at := PackedFloat64Array([0.0, 0.0, 0.0])
+var _line_turn := Basis.IDENTITY
 var _x: SpinBox
 var _y: SpinBox
 var _z: SpinBox
@@ -217,17 +234,23 @@ func _ready() -> void:
 	_swatches.theme_type_variation = &"ToolRow"
 	_swatch_room.add_child(_swatches)
 
-	# Position in studs across and plates up, Rotation in degrees: X | Y | Z,
-	# each a number box with its axis's letter inside (desk.png).
+	# Position in studs across and plates up, or in LDU as the part's line of
+	# the file writes it (lduinspector, APP_UX15 F4: Studio's coordinates are
+	# in LDU, Y down); Rotation in degrees: X | Y | Z, each a number box with
+	# its axis's letter inside (desk.png).
 	_place_head = _header("Position")
-	var units := Label.new()
-	units.theme_type_variation = &"PanelNote"
-	units.text = tr("studs · plates")
-	_place_head.add_child(units)
+	_units = BwSegmented.make(PackedStringArray(["studs · plates", "LDU"]),
+		1 if bool(ShellPrefs.value("position_ldu")) else 0, tr("Position units"))
+	_units.name = "position_units"
+	_units.names = PackedStringArray(["position_studs", "position_ldu"])
+	_units.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_units.changed.connect(_units_chosen)
+	_place_head.add_child(_units)
 	_place = _axis_row()
-	_x = _axis_field(_place, "X", "Across, in studs", "")
-	_y = _axis_field(_place, "Y", "Up from the baseplate, in plates (three to a brick)", "")
-	_z = _axis_field(_place, "Z", "Front to back, in studs", "")
+	_x = _axis_field(_place, "X", PLACE_SAYS[0], "")
+	_y = _axis_field(_place, "Y", PLACE_SAYS[1], "")
+	_z = _axis_field(_place, "Z", PLACE_SAYS[2], "")
+	_say_units()
 	for spin: SpinBox in [_x, _y, _z]:
 		spin.value_changed.connect(func(_value: float) -> void: _moved())
 	_turn_head = _header("Rotation")
@@ -359,7 +382,6 @@ func _axis_field(into: Container, letter: String, says: String, unit: String) ->
 	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	# A field's height on the size scale (lookrules: it was 30).
 	box.custom_minimum_size = Vector2(0, BwTokens.CONTROL)
-	box.tooltip_text = tr(says)
 	into.add_child(box)
 	var row := HBoxContainer.new()
 	row.theme_type_variation = &"ToolRow"
@@ -372,7 +394,6 @@ func _axis_field(into: Container, letter: String, says: String, unit: String) ->
 	name_of.size_flags_vertical = Control.SIZE_FILL
 	name_of.mouse_filter = Control.MOUSE_FILTER_STOP
 	name_of.mouse_default_cursor_shape = Control.CURSOR_HSIZE
-	name_of.tooltip_text = tr("%s: drag to change it") % tr(says)
 	row.add_child(name_of)
 	var spin := AxisBox.new()
 	spin.theme_type_variation = &"AxisSpin"
@@ -385,18 +406,50 @@ func _axis_field(into: Container, letter: String, says: String, unit: String) ->
 	spin.alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	spin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	spin.custom_minimum_size.x = 30.0
-	spin.tooltip_text = tr(says)
 	spin.select_all_on_focus = true
-	# "X: Tipped forward, in degrees", its letter and its words apart, so
-	# each is found in the languages ("X Tipped forward..." had no German).
-	spin.accessibility_name = "%s: %s" % [letter, tr(says)]
 	row.add_child(spin)
+	_say_axis(spin, letter, says)
 	var edit: LineEdit = spin.get_line_edit()
 	edit.theme_type_variation = &"AxisNumber"
 	edit.focus_entered.connect(func() -> void: box.theme_type_variation = &"AxisFieldFocus")
 	edit.focus_exited.connect(func() -> void: box.theme_type_variation = &"AxisField")
 	name_of.gui_input.connect(_scrub.bind(spin, letter))
 	return spin
+
+
+## What an axis's box, its letter and its number say it is: [param says].
+## "X: Tipped forward, in degrees" to a screen reader, its letter and its
+## words apart, so each is found in the languages ("X Tipped forward..." had
+## no German).
+static func _say_axis(spin: SpinBox, letter: String, says: String) -> void:
+	var box: Control = spin.get_parent().get_parent()
+	box.tooltip_text = box.tr(says)
+	(spin.get_parent().get_child(0) as Control).tooltip_text = box.tr("%s: drag to change it") % box.tr(says)
+	spin.tooltip_text = box.tr(says)
+	spin.accessibility_name = "%s: %s" % [letter, box.tr(says)]
+
+
+## Whether Position is in LDU (ShellPrefs "position_ldu").
+func in_ldu() -> bool:
+	return _units != null and _units.selected == 1
+
+
+## Studs · plates or LDU chosen: kept for the device, and the boxes said and
+## shown again in it.
+func _units_chosen(index: int) -> void:
+	ShellPrefs.put("position_ldu", index == 1)
+	_say_units()
+	_shown_for = ""
+	refresh()
+
+
+## Position's boxes said in the units chosen, and to how many places.
+func _say_units() -> void:
+	var says: Array = LDU_SAYS if in_ldu() else PLACE_SAYS
+	for n: int in 3:
+		var spin: AxisBox = [_x, _y, _z][n]
+		spin.places = 6 if in_ldu() else 3
+		_say_axis(spin, ["X", "Y", "Z"][n], str(says[n]))
 
 
 ## A drag on an axis's letter: the number a step for every few units across,
@@ -428,6 +481,8 @@ func _scrub_step(spin: SpinBox) -> float:
 	if spin in [_yaw, _tilt, _roll, _hinge]:
 		return shell.verbs.turn_step
 	var snap: Array = EditVerbs.SNAPS[shell.verbs.snap]
+	if in_ldu():
+		return float(snap[1]) if spin == _y else float(snap[0])
 	return float(snap[1]) / PLATE if spin == _y else float(snap[0]) / STUD
 
 
@@ -544,7 +599,7 @@ func refresh() -> void:
 		row.visible = one
 	if one:
 		_set_place(first.transform.origin, Inspector._yaw_of(first.transform.basis),
-			Inspector._tilt_of(first.transform.basis))
+			Inspector._tilt_of(first.transform.basis), first)
 	_note_field.visible = one and pin_note.is_valid()
 	_note_head.visible = _note_field.visible
 	_show_step(first.id if one else 0)
@@ -615,17 +670,19 @@ func _show_colour(first: BrickWorld.Brick, codes: Array) -> void:
 		_colour_name.text = Counted.of(codes.size(), "colour")
 		var names := PackedStringArray()
 		for code: Variant in codes.slice(0, NAMED_MOST):
-			names.append(PartWords.colour_shown(library.color(int(code))))
+			names.append(PartWords.colour_coded(library.color(int(code))))
 		_colour_name.tooltip_text = ", ".join(names) + ("…" if codes.size() > NAMED_MOST else "")
 	else:
 		# The app's one name for a colour (PartWords.colour_shown); LEGO's own
 		# for it, where it differs, labelled as LEGO's, never a second name of
 		# the app's (uxaudit3 item 6: "LEGO® Bright Red" here, "Red" in the
-		# palette).
-		_colour_name.text = PartWords.colour_shown(colour)
+		# palette). Its LDraw code before it, "4 Red", as an LDraw reader
+		# names it; a file's own colour by its code alone, "500"
+		# (PartWords.colour_coded, lduinspector).
+		_colour_name.text = PartWords.colour_coded(colour)
 		var lego: String = colour.lego_name.replace("_", " ")
 		_colour_name.tooltip_text = "LEGO® name: %s" % lego \
-			if not lego.is_empty() and lego != _colour_name.text else ""
+			if not lego.is_empty() and lego != PartWords.colour_shown(colour) else ""
 	_all.visible = all_colours.is_valid()
 	# Made again only for another part or colour: a move or a turn keeps the
 	# swatch a press may be on.
@@ -768,14 +825,25 @@ static func swatch_picture(colour: PartLibrary.BrickColor, ringed: bool, dense: 
 const SWATCH_FILTER := CanvasItem.TEXTURE_FILTER_NEAREST
 
 
-func _set_place(at: Vector3, facing: float, tilted: Vector2) -> void:
+func _set_place(at: Vector3, facing: float, tilted: Vector2, brick: BrickWorld.Brick = null) -> void:
 	_at = at
 	_facing = facing
 	_tilted = tilted
-	# In studs across and plates up, to the thousandth (an LDU is 0.05 of a
-	# stud and an eighth of a plate).
-	for pair: Array in [[_x, at.x / STUD], [_y, at.y / PLATE], [_z, at.z / STUD]]:
-		(pair[0] as SpinBox).set_value_no_signal(snappedf(float(pair[1]), 0.001))
+	if in_ldu() and brick != null and shell.store != null:
+		# In LDU, the part's line's own x, y and z, as the file writes them.
+		var line: Array = shell.store.line_place(brick)
+		var words: PackedStringArray = line[0]
+		_line_at = PackedFloat64Array([words[0].to_float(), words[1].to_float(), words[2].to_float()])
+		_line_turn = line[1]
+		for n: int in 3:
+			var spin: AxisBox = [_x, _y, _z][n]
+			spin.set_value_no_signal(_line_at[n])
+			spin.tidy(false)
+	else:
+		# In studs across and plates up, to the thousandth (an LDU is 0.05 of
+		# a stud and an eighth of a plate).
+		for pair: Array in [[_x, at.x / STUD], [_y, at.y / PLATE], [_z, at.z / STUD]]:
+			(pair[0] as SpinBox).set_value_no_signal(snappedf(float(pair[1]), 0.001))
 	for pair: Array in [[_yaw, facing], [_tilt, tilted.x], [_roll, tilted.y]]:
 		(pair[0] as SpinBox).set_value_no_signal(snappedf(float(pair[1]), 0.1))
 
@@ -784,6 +852,11 @@ func _set_place(at: Vector3, facing: float, tilted: Vector2) -> void:
 ## properties' boxes move it (Builder.move_selection_by), or put back.
 func _moved() -> void:
 	var by := Vector3(_x.value * STUD, _y.value * PLATE, _z.value * STUD) - _at
+	if in_ldu():
+		# The line's numbers typed: the part moved by the difference, LDraw's
+		# Y and Z the other way round to ours, turned into the world by the
+		# space its line is in (a sub-model's copy).
+		by = _line_turn * Vector3(_x.value - _line_at[0], _line_at[1] - _y.value, _line_at[2] - _z.value)
 	for n: int in 3:
 		if absf(by[n]) <= 0.0051:
 			by[n] = 0.0
@@ -791,8 +864,9 @@ func _moved() -> void:
 		return
 	if shell.builder.move_selection_by(by) > 0:
 		shell.verbs.edited.call()
-		shell.bar.say("Moved to %s, %s, %s" % [AxisBox.said(_x.value), AxisBox.said(_y.value),
-			AxisBox.said(_z.value)])
+		var places: int = (_x as AxisBox).places
+		shell.bar.say("Moved to %s, %s, %s" % [AxisBox.said(_x.value, places),
+			AxisBox.said(_y.value, places), AxisBox.said(_z.value, places)])
 	else:
 		shell.bar.say("No room there")
 	_shown_for = ""
@@ -966,6 +1040,13 @@ func controls_by_name() -> Dictionary:
 	if _place.visible:
 		out = {"prop_x": _x, "prop_y": _y, "prop_z": _z, "prop_turn": _yaw, "prop_tilt": _tilt,
 			"prop_roll": _roll, "prop_colour": _colour_name, "inspect_note": _note}
+		# Position's units, studs · plates and LDU, for a check to press: by
+		# names written out, as the page's analytics keep only names the code
+		# writes (tools/insights_names.py).
+		var segments: Array[Button] = _units.buttons()
+		if segments.size() == 2:
+			out["position_studs"] = segments[0]
+			out["position_ldu"] = segments[1]
 	# All colours with several parts selected too: named only with one, its
 	# press opened nothing for 61 (Main._all_colours_shown asks by this name).
 	if _all.is_visible_in_tree():

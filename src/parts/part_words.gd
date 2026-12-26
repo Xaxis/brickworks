@@ -561,6 +561,19 @@ static func colour_shown(shade: PartLibrary.BrickColor) -> String:
 	return name if said.is_empty() else said
 
 
+## A colour as an LDraw reader names it, where the inspector and the parts
+## list name the selection's or a lot's (lduinspector, APP_UX15 F4): its code
+## before its one name, "4 Red"; a code the palette has not got, as a file's
+## own !COLOUR, by its number alone, "500", never "Unknown 500"; a colour
+## typed into a file as the file writes it, "0x2FF8000".
+static func colour_coded(shade: PartLibrary.BrickColor) -> String:
+	if LdrModel.is_direct_colour(shade.code):
+		return LdrModel.colour_said(shade.code)
+	if shade.group == PartLibrary.UNKNOWN_COLOUR:
+		return str(shade.code)
+	return "%d %s" % [shade.code, colour_shown(shade)]
+
+
 ## A part's name, as LDraw writes it or the bin shows it ("Brick 1×2",
 ## "Plate 1 x 2 with Door Rail"), in [param code]'s language, or "". Also
 ## as a pin and Ask the builders say a plain one after "the" ("2 × 4

@@ -1417,7 +1417,9 @@ func turn_by(degrees: float) -> int:
 	FeelEvents.fire(FeelEvents.STEP, {"turn": degrees})
 	edited.call()
 	aim_again.call()
-	say.call("Turned %s %+d° — or type its angle" % [_parts(count), roundi(degrees)]
+	# 22.5° said as it is, never "+23°" (Toolbar.degrees_said).
+	say.call("Turned %s %s° — or type its angle" % [_parts(count),
+		("+" if degrees > 0.0 else "") + Toolbar.degrees_said(degrees)]
 		+ (" — " + builder.riding_said() if builder.riding_later > 0 else ""))
 	return count
 
@@ -1579,8 +1581,10 @@ var turn_step: float = 90.0:
 
 ## The grid a part is put down and nudged on: across, and up for Shift and
 ## the arrows, in LDU. Named as the toolbar names them.
+## "ldu" is finer than the lattice's 2 LDU cell: its nudges go by LDU
+## ([method across_ldu], Builder.move_selection_by).
 const SNAPS: Dictionary = {
-	"stud": [20, 8], "half": [10, 8], "half_plate": [10, 4], "free": [2, 2]}
+	"stud": [20, 8], "half": [10, 8], "half_plate": [10, 4], "free": [2, 2], "ldu": [1, 1]}
 var snap: String = "stud"
 
 
@@ -1602,6 +1606,16 @@ func across_cells() -> int:
 
 func up_cells() -> int:
 	return roundi(float(SNAPS[snap][1]) / BrickLattice.CELL)
+
+
+## One nudge across, and one up, in LDU: what [method across_cells] and
+## [method up_cells] round to whole cells, 1 LDU to 2.
+func across_ldu() -> float:
+	return float(SNAPS[snap][0])
+
+
+func up_ldu() -> float:
+	return float(SNAPS[snap][1])
 
 
 func set_mode(to: String) -> void:
@@ -1946,10 +1960,10 @@ func hint() -> String:
 			return "Move: click a part for its arrows, again to pick it up (the selection with it) · %s" % look
 		"rotate":
 			if _handles_shown():
-				return "Rotate: drag a ring to turn it, finer further out, the outer ring about the view, inside the rings freely · a number typed makes it exact · click it again to turn it %d° · Alt-click picks the point it turns about · %s" % [
-					roundi(turn_step), look]
-			return "Rotate: click a part for its rings, again to turn it %d° (Shift-click back) · %s" % [
-				roundi(turn_step), look]
+				return "Rotate: drag a ring to turn it, finer further out, the outer ring about the view, inside the rings freely · a number typed makes it exact · click it again to turn it %s° · Alt-click picks the point it turns about · %s" % [
+					Toolbar.degrees_said(turn_step), look]
+			return "Rotate: click a part for its rings, again to turn it %s° (Shift-click back) · %s" % [
+				Toolbar.degrees_said(turn_step), look]
 		"hinge":
 			# What swings is outlined (Main._outline_swings), or said to be none.
 			var marked: String = "" if swingable < 0 else (" · what swings is outlined" if swingable > 0

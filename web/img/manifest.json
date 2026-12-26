@@ -292,8 +292,8 @@
   },
   "width": 480,
   "height": 300,
-  "source": "tools/site/home_cards.py: docs-site/img/parts-missing-phone.webp (and its light take where it has one), cut at [0, 0, 374, 234] to 16:10",
-  "subject": "a model's parts against the person's collection: 138 of its 187 parts owned, 49 missing, and Add to a BrickLink wanted list",
+  "source": "tools/site/home_cards.py: docs-site/img/gallery-owned.webp (and its light take where it has one), cut at [10, 0, 610, 375] to 16:10",
+  "subject": "two gallery cards as What can I build? shows them: the corner shop, You have every part, and the fire station",
   "alt": "",
   "caption": "the home's picture cards"
  },

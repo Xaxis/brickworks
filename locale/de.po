@@ -2487,6 +2487,21 @@ msgstr "Raster: %s"
 msgid "turn %d°"
 msgstr "Drehung %d°"
 
+msgid "turn %s°"
+msgstr "Drehung %s°"
+
+msgid "Rotate: click a part for its rings, again to turn it %s° (Shift-click back)"
+msgstr "Drehen: Ein Klick auf ein Teil zeigt seine Ringe, ein zweiter dreht es um %s° (Shift-Klick zurück)"
+
+msgid "click it again to turn it %s°"
+msgstr "ein weiterer Klick dreht es um %s°"
+
+msgid "Turn: by the turn step, %s° a time"
+msgstr "Drehung: im Drehschritt, je %s°"
+
+msgid "1 LDU"
+msgstr "1 LDU"
+
 msgid "What a part snaps to, and how far a turn goes: both on the toolbar"
 msgstr "Worauf ein Teil einrastet und wie weit eine Drehung geht: beides in der Werkzeugleiste"
 
@@ -21444,6 +21459,18 @@ msgstr "Höhe über der Grundplatte, in Platten (drei je Stein)"
 
 msgid "Front to back, in studs"
 msgstr "Von vorn nach hinten, in Noppen"
+
+msgid "Position units"
+msgstr "Einheiten der Position"
+
+msgid "LDraw's X, in LDU, as the part's line in the file writes it"
+msgstr "X von LDraw, in LDU, wie die Zeile des Teils in der Datei es schreibt"
+
+msgid "LDraw's Y, in LDU, as the part's line writes it: down is plus, a brick up is -24"
+msgstr "Y von LDraw, in LDU, wie die Zeile des Teils es schreibt: nach unten ist plus, ein Stein höher ist -24"
+
+msgid "LDraw's Z, in LDU, as the part's line writes it"
+msgstr "Z von LDraw, in LDU, wie die Zeile des Teils es schreibt"
 
 msgid "%s: drag to change it"
 msgstr "%s: ziehen, um ihn zu ändern"

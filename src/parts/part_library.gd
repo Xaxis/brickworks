@@ -2877,6 +2877,11 @@ func cached_mesh_count() -> int:
 	return _mesh_cache.size()
 
 
+## The group of a colour the palette has not got ([method color]): a code a
+## file's own !COLOUR defines, or none does.
+const UNKNOWN_COLOUR := "unknown"
+
+
 func color(code: int) -> BrickColor:
 	var found: BrickColor = colors.get(code)
 	if found != null:
@@ -2893,6 +2898,7 @@ func color(code: int) -> BrickColor:
 	fallback.shown = Color.MAGENTA
 	fallback.alpha = 255
 	fallback.finish = "solid"
+	fallback.group = UNKNOWN_COLOUR
 	return fallback
 
 
@@ -3190,7 +3196,7 @@ static var SIZE_TYPED := RegEx.create_from_string("(\\d)\\s*[x×]\\s*(?=\\d)")
 ## "brick 2x4" looked for the text "2x4" in "Brick  2 x  4" and the bin
 ## said nothing matches (brickworks.diy at dd5c10c, 2026-10-12).
 static func in_ldraw_words(query: String) -> String:
-	var text: String = " %s " % SIZE_TYPED.sub(query.strip_edges().to_lower(), "$1 x ", true)
+	var text: String = " %s " % SIZE_TYPED.sub(bare_number(query).strip_edges().to_lower(), "$1 x ", true)
 	var phrases: Array = ALSO_KNOWN_AS.keys()
 	phrases.sort_custom(func(a: String, b: String) -> bool:
 		return a.length() > b.length())
@@ -3227,6 +3233,21 @@ func staples(most: int = 30) -> Array[PartInfo]:
 	return ranked
 
 
+## A part's file as LDraw spells it, typed alone, as its bare number: "3001.dat",
+## "parts\\3001.dat", "parts/3001.dat", "s\\3001s01.dat", "s/…", in any case, as
+## "3001" (lduinspector, APP_UX15 F4: "3001.dat" found nothing where "3001"
+## found the brick). Anything else as it was typed.
+static func bare_number(query: String) -> String:
+	var found: RegExMatch = LDRAW_SPELLED.search(query.strip_edges())
+	if found == null or found.get_string(1).length() == found.get_string(0).length():
+		return query
+	return found.get_string(1).to_lower()
+
+
+static var LDRAW_SPELLED := RegEx.create_from_string(
+	"(?i)^(?:parts[\\\\/](?:s[\\\\/])?|s[\\\\/])?([^\\s\\\\/]+?)(?:\\.dat)?$")
+
+
 ## The parts that answer a builder's query, best first (PartSearch): ranked
 ## by how much of it each has, so a word the catalogue does not use lowers
 ## a part and never hides it, and then by how much sets use it. With
@@ -3236,6 +3257,7 @@ func staples(most: int = 30) -> Array[PartInfo]:
 ## With [param spoken], in the reader's language too (PartSearch.terms_of).
 func search(query: String, limit: int = 100, every_word: bool = false,
 		loose: bool = true, spoken: Dictionary = {}) -> Array[PartInfo]:
+	query = bare_number(query)
 	var found: Array[PartInfo] = _finder().find(in_ldraw_words(query), limit, every_word, loose,
 		spoken)
 	# A number LDraw keeps only for old files, typed: the part made now in its

@@ -3,7 +3,8 @@
 Written 2026-12-25 by uxplan15 against `pre261` at `da08366c6`, which is
 what ships next. [APP_UX14.md](APP_UX14.md) judged every feature against the
 best product; [APP_UX.md](APP_UX.md) to [APP_UX13.md](APP_UX13.md) are the
-rounds before it.
+rounds before it. The next round, [APP_UX16.md](APP_UX16.md), walks a
+newcomer's first build and what brings them back.
 
 On Tuesday 5 and Wednesday 6 January 2027 the owner posts a feedback request
 on the LDraw forums and on Eurobricks' Digital LEGO® forum. The drafts are in
