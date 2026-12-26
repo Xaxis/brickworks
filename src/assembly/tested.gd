@@ -1148,7 +1148,9 @@ static func holds_into(out: Dictionary, bricks: Array, lattice: BrickLattice,
 
 ## The four tests of [param world]'s parts as [param steps] build them.
 ## [param lattice] holds the parts' covers (what rests on what, the stud
-## joints); [param skip] is the baseplate, which is the floor. {"v", "app",
+## joints); [param skip] is the baseplate, which is the floor: never tested,
+## counted or named, and what stands on its studs is held by it, as on a real
+## one ([method _exact_whole]). {"v", "app",
 ## "parts", "steps", "tests": {stands, steps, parts, whole: {"ok", "why"}},
 ## "ms"}, or {} when there is nothing to test or [param job] was cancelled.
 static func check(world: BrickWorld, lattice: BrickLattice, library: PartLibrary,
@@ -1157,8 +1159,13 @@ static func check(world: BrickWorld, lattice: BrickLattice, library: PartLibrary
 	var began: int = Time.get_ticks_msec()
 	var asked: Working.Job = job if job != null else Working.Job.new()
 	var bricks: Array = []
+	var ground: Array = []             ## the baseplate's: [part, Transform3D] each
 	for brick: BrickWorld.Brick in world.bricks():
-		if not skip.has(brick.id) and library.mesh_for(brick.part_id) != null:
+		if library.mesh_for(brick.part_id) == null:
+			continue
+		if skip.has(brick.id):
+			ground.append([brick.part_id, brick.transform])
+		else:
 			bricks.append(brick)
 	if bricks.is_empty() or steps.is_empty():
 		return {}
@@ -1212,7 +1219,7 @@ static func check(world: BrickWorld, lattice: BrickLattice, library: PartLibrary
 
 	# The whole of it by the parts' exact shapes, on a worker.
 	var lap_exact: int = Time.get_ticks_usec()
-	var whole: Dictionary = await _exactly(bricks, otherwise, near, held, library, asked)
+	var whole: Dictionary = await _exactly(bricks, otherwise, near, held, library, asked, ground)
 	laps["exact"] = Time.get_ticks_usec() - lap_exact
 	if asked.cancelled or whole.is_empty():
 		return {}
@@ -1428,13 +1435,16 @@ static func _unfinished(tests: Dictionary, built_to: int, of: int) -> bool:
 ## flexible things and every joint but a stud's hold (holds_into's
 ## "jointed"), [param near] every joint
 ## read, and [param held] what they and what rests on what hold, by brick id:
-## a part with no exact shape is judged by those. {} when [param asked] was
-## cancelled.
+## a part with no exact shape is judged by those. [param ground] is the
+## baseplate the model stands on ([method check]'s skip): [part, Transform3D]
+## each. {} when [param asked] was cancelled.
 static func _exactly(bricks: Array, otherwise: Dictionary, near: Dictionary, held: Dictionary,
-		library: PartLibrary, asked: Working.Job) -> Dictionary:
+		library: PartLibrary, asked: Working.Job, ground: Array = []) -> Dictionary:
 	var ids: Dictionary = {}
 	for brick: BrickWorld.Brick in bricks:
 		ids[brick.part_id] = true
+	for plate: Array in ground:
+		ids[str(plate[0])] = true
 	asked.say("Testing it: reading its parts' exact shapes…")
 	for part_id: String in ids:
 		if asked.due():
@@ -1474,7 +1484,7 @@ static func _exactly(bricks: Array, otherwise: Dictionary, near: Dictionary, hel
 			resting[int(number[id])] = true
 	asked.say("Testing it: what holds what, by the parts' exact shapes…")
 	var found: Variant = await WorkerTasks.awaited(func() -> Dictionary:
-		return _exact_whole(parts, shapes, glued, joints, resting), "test a model's parts", library)
+		return _exact_whole(parts, shapes, glued, joints, resting, ground), "test a model's parts", library)
 	return found if found is Dictionary else {}
 
 
@@ -1546,8 +1556,12 @@ const FETCH_WAIT_MS := 120000
 ## does one with a part of no exact shape that [param resting] holds, as the
 ## design check holds such a part by the lattice. BrickBench's one piece is
 ## the design check's count (Assistant._pieces_of), not this.
+##
+## [param ground] is the baseplate the model stands on, [part, Transform3D]
+## each: the parts its studs take are held by it, as on a real one, and so
+## held to each other ([method _on_studs_of]). Nothing else is asked of it.
 static func _exact_whole(parts: Array, shapes: Dictionary, glued: Array, joints: Array,
-		resting: Dictionary) -> Dictionary:
+		resting: Dictionary, ground: Array = []) -> Dictionary:
 	var count: int = parts.size()
 	var exact := ExactCheck.new(shapes, count)
 	var low := PackedFloat64Array()    ## each part's box's lowest
@@ -1592,6 +1606,7 @@ static func _exact_whole(parts: Array, shapes: Dictionary, glued: Array, joints:
 	for pair: Array in joints:
 		if exact.items[pair[0]] == null or exact.items[pair[1]] == null:
 			extra.append(pair)
+	extra.append_array(_on_studs_of(exact, shapes, ground))
 	var root: PackedInt32Array = exact.pieces(extra)
 	var members: Dictionary = {}       ## root -> its parts
 	var on_floor: Dictionary = {}      ## root -> true
@@ -1708,6 +1723,49 @@ static func _exact_whole(parts: Array, shapes: Dictionary, glued: Array, joints:
 				one["on"] = missed
 		one.erase("key")
 	return {"into": into, "builds": 1 + builds.size() + parked.size(), "apart": apart, "parked": parked}
+
+
+## The parts of [param exact] that the studs of the baseplate [param ground]
+## take ([part, Transform3D] each, by [param shapes]), each paired with the
+## first: held by the plate, and so to each other, as on a real baseplate. A
+## door on its studs against a house's wall is held, as in the real thing; one
+## in the air or only touching the wall's side, or off the studs, is not. By
+## BrickNet's own joints (Exact.connections), of the plate and the parts low
+## enough to meet its studs, so a part with no hole for a stud is held by
+## nothing there either.
+static func _on_studs_of(exact: ExactCheck, shapes: Dictionary, ground: Array) -> Array:
+	var items: Array = exact.items.duplicate()
+	var count: int = items.size()
+	var asked := PackedInt32Array()
+	var top: float = -INF
+	for plate: Array in ground:
+		var shape: Exact.Shape = shapes.get(str(plate[0]))
+		if shape == null:
+			continue
+		var item := Exact.Item.new(shape, plate[1])
+		asked.append(items.size())
+		items.append(item)
+		top = maxf(top, item.hi.y)
+	if asked.is_empty():
+		return []
+	for n: int in count:
+		var item: Exact.Item = items[n]
+		if item != null and item.lo.y <= top + Exact.POS_THR:
+			asked.append(n)
+	var held: Dictionary = {}          ## part -> true
+	for edge: Array in Exact.connections(items, asked):
+		var a: int = edge[0]
+		var b: int = edge[2]
+		if (a < count) != (b < count):
+			held[mini(a, b)] = true
+	var out: Array = []
+	var first: int = -1
+	for n: int in held:
+		if first < 0:
+			first = n
+		else:
+			out.append([first, n])
+	return out
 
 
 ## Where part [param n] of [param parts] really reaches: [lo, hi]. By its
@@ -1828,26 +1886,33 @@ static func _whole_said(whole: Dictionary, bricks: Array, library: PartLibrary) 
 				return ("%s rests on %s" % [who, on]) if not on.is_empty() else "%s rests where it is" % who
 		return ("%s falls off %s" % [who, on]) if not on.is_empty() else "%s falls" % who)
 	said_all["whole"] = pairs + pieces
+	# Each head a whole sentence with its list's place in it, as the share
+	# panel draws it in the person's language (Language): a head and its list
+	# put together after had no entry, and the note stayed English in every
+	# language, its parts' names too (housepolish).
 	var heads := PackedStringArray()
 	if not into.is_empty():
-		heads.append(Language.count(into.size(), "%s pair of parts passes into each other: ",
-			"%s pairs of parts pass into each other: ") % Working.comma(into.size()))
-	if not apart.is_empty():
-		var also: String = "and " if not into.is_empty() else ""
+		heads.append(Language.count(into.size(), "%s pair of parts passes into each other: %s",
+			"%s pairs of parts pass into each other: %s"))
+	if not apart.is_empty() and into.is_empty():
 		heads.append(Language.count(apart.size(),
-			also + "%s piece is held by nothing, and comes away when the model is lifted: ",
-			also + "%s pieces are held by nothing, and come away when the model is lifted: ")
-			% Working.comma(apart.size()))
+			"%s piece is held by nothing, and comes away when the model is lifted: %s",
+			"%s pieces are held by nothing, and come away when the model is lifted: %s"))
+	elif not apart.is_empty():
+		heads.append(Language.count(apart.size(),
+			"and %s piece is held by nothing, and comes away when the model is lifted: %s",
+			"and %s pieces are held by nothing, and come away when the model is lifted: %s"))
 	# The site keeps MOST_WHY characters of it (api/_tested.js): each list
 	# names what fits in its share, after the heads and its "and N more".
 	var room: int = maxi(40, (MOST_WHY - "".join(heads).length() - 2) / heads.size() - 24)
 	var said := PackedStringArray()
 	var at: int = 0
 	if not into.is_empty():
-		said.append(heads[at] + _list_within(pairs, into.size(), "pair", room))
+		said.append(heads[at] % [Working.comma(into.size()), _list_within(pairs, into.size(), "pair", room)])
 		at += 1
 	if not apart.is_empty():
-		said.append(heads[at] + _list_within(pieces, apart.size(), "piece", room))
+		said.append(heads[at] % [Working.comma(apart.size()),
+			_list_within(pieces, apart.size(), "piece", room)])
 	return {"ok": false, "why": "; ".join(said)}
 
 

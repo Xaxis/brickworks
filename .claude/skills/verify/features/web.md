@@ -10744,6 +10744,22 @@ each joined to nothing, fall; and four 1 x 1 bricks against a stack each "stand
 against Brick 2 x 4", the fourth named as the first. `tested_seeds_probe` prints
 each seed's parked builds as "parked:" lines, never counted as failures.
 
+A model on a baseplate floor is tested on it (housepolish, 12-26): the share
+lays the plate its text says (`0 !BRICKWORKS FLOOR BASEPLATE ...`, or the
+floor new models get when it says none) as an open lays it, passed to
+`Tested.check` as its skip, never tested, counted or named; a part its studs
+take by BrickNet's joints is held by it (`Tested._on_studs_of`). A part in the
+air, touching only a wall's side, off the studs, or on a grid floor is still
+held by nothing. The whole test's and the steps test's sentences have
+entries in de/fr/es, so the share panel's note names parts in the person's
+language (LDraw's "(Complete)" and "w/" said too, `PartWords.part`):
+
+```sh
+tools/probe.sh housetested_probe
+```
+
+Proves it when it ends "a first house is Tested with each of its own parts".
+
 The SQL, dry (never applied by an agent):
 
 ```sh

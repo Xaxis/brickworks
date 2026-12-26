@@ -135,6 +135,12 @@ static func is_upright(at: Transform3D) -> bool:
 ## after a move on Orthanc (10,320 parts) that pass was 26 ms of the next
 ## frame with nothing picked (liftframe3).
 func is_ground_plate(brick: BrickWorld.Brick) -> bool:
+	return lies_as_ground(library, brick)
+
+
+## [method is_ground_plate], by [param library]'s catalogue, where no floor is
+## laid: the share's Tested asks it of a model's own text.
+static func lies_as_ground(library: PartLibrary, brick: BrickWorld.Brick) -> bool:
 	if brick == null or absf(brick.transform.origin.y) >= 0.5:
 		return false
 	var info: PartLibrary.PartInfo = library.parts.get(brick.part_id)
@@ -351,6 +357,15 @@ func release() -> int:
 ## The plates a baseplate floor is, centred on the model and repeated to
 ## cover it: [[part, colour, transform]].
 func _plates_for(chosen: ModelFloor, model: AABB) -> Array:
+	var laid: Array = laid_under(chosen, model)
+	area = laid[1]
+	return laid[0]
+
+
+## [param chosen]'s plates laid under [param model] as an open lays them:
+## [the plates, [[part, colour, transform]], and the ground they cover]. The
+## share's Tested stands a model on them (SharedPages.pages_for).
+static func laid_under(chosen: ModelFloor, model: AABB) -> Array:
 	var size: Vector2i = chosen.laid_size()
 	var tile := Vector2(size.x * BrickLattice.STUD, size.y * BrickLattice.STUD)
 	var wide: int = 1
@@ -364,7 +379,7 @@ func _plates_for(chosen: ModelFloor, model: AABB) -> Array:
 	var middle: Vector3 = model.get_center()
 	var first_x: float = snappedf(middle.x - float(wide - 1) * tile.x * 0.5, BrickLattice.STUD)
 	var first_z: float = snappedf(middle.z - float(deep - 1) * tile.y * 0.5, BrickLattice.STUD)
-	area = AABB(Vector3(first_x - tile.x * 0.5, 0.0, first_z - tile.y * 0.5),
+	var ground := AABB(Vector3(first_x - tile.x * 0.5, 0.0, first_z - tile.y * 0.5),
 		Vector3(float(wide) * tile.x, 0.0, float(deep) * tile.y))
 	var pieces: Array = chosen.plates()
 	var out: Array = []
@@ -376,7 +391,7 @@ func _plates_for(chosen: ModelFloor, model: AABB) -> Array:
 				var turned: Basis = Basis(Vector3.UP, PI * 0.5) if bool(piece[2]) else Basis.IDENTITY
 				out.append([str(piece[0]), chosen.colour,
 					Transform3D(turned, centre + (piece[1] as Vector3))])
-	return out
+	return [out, ground]
 
 
 ## Make the scenery these plates and no others. A plate already down
