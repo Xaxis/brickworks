@@ -42,9 +42,12 @@ CARDS = {
     "booklet": ("../../web/img/booklet-1200", (0, 0, 1200, 750),
                 "a page of a printed booklet: steps 5 to 8 of a red car, each with its parts in a box"),
     "sets": ("set-3d", (24, 0, 664, 400), "LEGO® set 10297 Boutique Hotel open whole in 3D on its set page"),
-    "collection": ("parts-missing-phone", (0, 0, 374, 234),
-                   "a model's parts against the person's collection: 138 of its 187 parts owned, 49 missing, "
-                   "and Add to a BrickLink wanted list"),
+    # The gallery as What can I build? sorts it (/gallery?sort=owned), two models whole with what the person has of
+    # them. It was the top of a phone's parts list (parts-missing-phone at 0,0,374,234): words and buttons, no model,
+    # cut through a row (owner, 2026-12-25: "completely broken").
+    "collection": ("gallery-owned", (10, 0, 610, 375),
+                   "two gallery cards as What can I build? shows them: the corner shop, You have every part, "
+                   "and the fire station"),
     "together": ("live-watch", (0, 95, 800, 595),
                  "a model built live, Building now over it, with the builders' chat beside it"),
 }
