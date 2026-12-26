@@ -14577,8 +14577,9 @@ static func _mate_ways(t: Attach.Point) -> Array[Dictionary]:
 ## into one of [param around] ([part, mesh, where, box] each, the part it
 ## goes on first) by their real shapes, a joint's own parts inside the joint,
 ## a fit the sets build and gears in mesh forgiven as the check forgives them
-## (ExactCheck.forgiven, Joints.meshing); by their covers where either has no
-## shape, but for the part it goes on, whose joint the covers cannot judge.
+## (ExactCheck.forgiven, Joints.meshing), and a joint's own parts by their
+## covers too, as the check's covers judge them ([method _joint_covers_meet]);
+## by their covers where either has no shape, but for the part it goes on.
 func _mate_hits(part: String, mesh: Lbm.PartMesh, at: Transform3D, around: Array) -> bool:
 	if mesh.lowest_at(at) < -1.0:
 		return true
@@ -14601,9 +14602,14 @@ func _mate_hits(part: String, mesh: Lbm.PartMesh, at: Transform3D, around: Array
 		var other: Array = near[n]
 		var found: Variant = exact.between(0, n + 1)
 		if found is Dictionary:
-			if not (found as Dictionary).is_empty() and not exact.forgiven(0, n + 1) \
-					and Joints.meshing([[1, at, mesh, part],
-						[2, other[2], other[1], str(other[0])]]).is_empty():
+			if (found as Dictionary).is_empty():
+				continue
+			var turning: bool = not Joints.meshing([[1, at, mesh, part],
+				[2, other[2], other[1], str(other[0])]]).is_empty()
+			if not exact.forgiven(0, n + 1) and not turning:
+				return true
+			if not turning and not exact.known_fit(0, n + 1) \
+					and _joint_covers_meet(part, mesh, at, other):
 				return true
 			continue
 		if n == 0:
@@ -14616,6 +14622,44 @@ func _mate_hits(part: String, mesh: Lbm.PartMesh, at: Transform3D, around: Array
 		if lattice.collides_boxes(cover):
 			return true
 	return false
+
+
+## Whether part [param part] ([param mesh]) at [param at] and [param other]
+## ([part, mesh, where, box]), whose real shapes meet only as a joint's own
+## parts (ExactCheck.at_joint), still meet by their covers as the check
+## refuses them ([method _joints_out]): their covers share a cell outside the
+## round the joint turns in (Joints.rounds), and no pin, axle or ball holds
+## the two (Joints.both_ways, Joints.balls), no insert sits in its frame
+## ([method _seated]), no track joins the other. The shapes forgive a joint's
+## parts anywhere along its line; the covers only inside the joint, so a bar
+## seated by its end in 11090's tube and running on down through the clip
+## under it was offered as a mate and refused by the check (livereds, tfrev2
+## mates: 87994 and 30374 on 11090's clip[1]). Asked of parts square to the
+## grid, as the check's own round slack is; a turned pair is left to the
+## shapes, as before.
+func _joint_covers_meet(part: String, mesh: Lbm.PartMesh, at: Transform3D, other: Array) -> bool:
+	var there: Transform3D = other[2]
+	if not (BrickLattice.is_square_to_grid(at.basis) and BrickLattice.is_square_to_grid(there.basis)):
+		return false
+	var mine: PackedInt32Array = builder.boxes_for(mesh, at)
+	var theirs: PackedInt32Array = builder.boxes_for(other[1], there)
+	var lattice := BrickLattice.new()
+	lattice.keeps_columns = false
+	lattice.occupy_boxes(1, theirs)
+	if not lattice.collides_boxes(mine):
+		return false
+	var own: String = library.resolve(part)
+	var its: String = library.resolve(str(other[0]))
+	var entries: Array = [[0, at, mesh, own], [1, there, other[1], its]]
+	var held: Dictionary = Joints.both_ways(entries)
+	Joints.merge(held, Joints.balls(entries))
+	if (held.get(0, {}) as Dictionary).has(1):
+		return false
+	if _seated(part, at, str(other[0]), there) or TrackSnap.joined(own, at, its, there):
+		return false
+	var zones: Array = (Joints.rounds(entries).get(0, {}) as Dictionary).get(1, [])
+	return zones.is_empty() or not Joints.overlap_within(mine, theirs, zones, Transform3D.IDENTITY,
+		Joints.ROUND_SLACK)
 
 
 ## What stands round a part being attached in [param model], other than
