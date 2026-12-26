@@ -334,7 +334,7 @@ def _slope_run(m: Model, cells: list, fixed: int, y: float, along: str, rot: int
             at += k
 
 
-def hip_roof(m: Model, x0: int, z0: int, W: int, D: int, y: float, rng: random.Random, colour=DBG,
+def hip_roof(m: Model, x0: int, z0: int, W: int, D: int, y: float, rng: random.Random, colour=DBG, hips=BLACK,
              skip=None, note='roof') -> dict:
     """A hip roof over x0..x0+W-1, z0..z0+D-1 on the studs at y (D even): a ring of 45-degree slopes per course,
     each a stud in and a brick up on the last ring's studs, double convex corners at the hips, and on the last a
@@ -350,7 +350,7 @@ def hip_roof(m: Model, x0: int, z0: int, W: int, D: int, y: float, rng: random.R
             break
         sk = skip.get(k, {})
         for (cx, cz, rot) in ((X0, Z1 - 1, 3), (X1 - 1, Z1 - 1, 0), (X1 - 1, Z0, 1), (X0, Z0, 2)):
-            m.add('3045', colour, cx, yk, cz, rot, note=note + ' hip')
+            m.add('3045', col('3045', hips, colour), cx, yk, cz, rot, note=note + ' hip')
         xs = range(X0 + 2, X1 - 1)
         zs = range(Z0 + 2, Z1 - 1)
         _slope_run(m, [x for x in xs if x not in sk.get('front', ())], Z1 - 1, yk, 'x', 0, colour, rng, note)
