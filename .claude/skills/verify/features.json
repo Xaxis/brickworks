@@ -3688,6 +3688,14 @@
       "tests": []
     },
     {
+      "id": "cli:loading count browser flow",
+      "kind": "cli",
+      "entry": "tools/web/loadcount_flow.mjs",
+      "reach": "heavy node tools/web/loadcount_flow.mjs --url=http://127.0.0.1:PORT [--windows=laptop,phone] [--cases=cold,warm] [--engines=threads,nothreads] [--film] [--still=1500] [--label=L] [--out=DIR]   (against serve.py STATIC PORT --compressed --cached --site web --app /b/<sha>/index.html of a place_build.py folder with web-nothreads placed beside; nothreads through its own proxy that takes the isolation headers off; laptop 1280x800 on Starlink's line, phone 390x844 touch at a quarter CPU on 2 Mbps; keeps every change of the count and the words under the mark, the mark's frame, Long Tasks and animation-frame gaps, the start's files by CDP, its marks and window.brickworksCount's share, a timeline a visit (DIR/<tag>.timeline.txt) and with --film the window filmed, a picture every half second (DIR/film/<tag>_sheetNN.png); FAIL when nothing read changed for over --still ms while the start worked, unless the page said what it was doing before a held stretch (the note breathing, .working), when the count went back, read every part before the studio was up or never reached it, when the mark stood whole before the studio was up or never turned after it)",
+      "area": "web",
+      "tests": []
+    },
+    {
       "id": "cli:loading counter browser flow",
       "kind": "cli",
       "entry": "tools/web/loadbar_flow.mjs",

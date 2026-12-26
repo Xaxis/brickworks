@@ -2799,11 +2799,66 @@ func _enable_antialiasing() -> void:
 
 ## When each stage of the start was reached, on the page's clock (ms):
 ## window.brickworksBoot, read by tools/web/load_check.mjs to say where a
-## first visit's wait goes. Web builds only.
+## first visit's wait goes. Web builds only. The loading page is told at
+## once (brickworksBootMarked), so its count is moved in this same task and
+## drawn as soon as the page next has a frame (_start_step).
 static func _boot_mark(stage: String) -> void:
 	if OS.has_feature("web"):
-		JavaScriptBridge.eval("(window.brickworksBoot = window.brickworksBoot || {})[%s] = performance.now()"
-			% JSON.stringify(stage), true)
+		var said: String = JSON.stringify(stage)
+		JavaScriptBridge.eval(("(window.brickworksBoot = window.brickworksBoot || {})[%s] = performance.now();"
+			+ " if (window.brickworksBootMarked) window.brickworksBootMarked(%s)") % [said, said], true)
+
+
+## A step of the start reached (_boot_mark), and on the web a frame given
+## back to the page before the next, once START_STEP_MS of the start's work
+## have gone by since the page last had one: the loading page draws the
+## count that step reached while the next runs. From the scripts' compile
+## to the studio made, the start held the page's thread in one task (on a
+## return visit, the data pack handed in with the engine's), and its count
+## stood where the download had left it, "22 of 189", then jumped to whole
+## (the owner's, 12-25; loadcount). Nothing is drawn and nothing runs
+## from the first such frame until the window is made (_start_steps_done),
+## as in the data pack's wait (GpuFence.hold, the tree paused): let go
+## between steps, each frame drew the half-made window in software after
+## the next step, seconds a step on this box's threaded build. Only steps
+## before the window enters the tree take one (_build_ui's "ui look"); each
+## costs a frame of the browser's, a few ms beside the step's work. On the
+## desktop nothing waits.
+func _start_step(stage: String) -> void:
+	_boot_mark(stage)
+	if not OS.has_feature("web") or Time.get_ticks_msec() - _start_framed_at < START_STEP_MS:
+		return
+	get_tree().paused = true
+	if not _start_held:
+		_start_held = true
+		GpuFence.hold()
+	await get_tree().process_frame
+	# The engine runs its first frame at once, inside the same task as its
+	# start (web_main.cpp: "Immediately run the first iteration"): the page
+	# draws only from the next.
+	if Engine.get_process_frames() <= 1:
+		await get_tree().process_frame
+	_start_framed_at = Time.get_ticks_msec()
+
+
+## The start's steps over (_start_step): the window drawn and the tree run
+## again from the next frame.
+func _start_steps_done() -> void:
+	if not _start_held:
+		return
+	_start_held = false
+	GpuFence.let_go()
+	get_tree().paused = false
+
+
+## When the page last had a frame in the start (_start_step), ticks in ms.
+var _start_framed_at: int = 0
+## Whether the start holds the drawing and the tree through its steps.
+var _start_held: bool = false
+## The start's work between two frames given back to the page: under it
+## a step's count waits for the next (a step is 0.1 to 2.5 s on this box's
+## browser, speed7; a phone's four times that).
+const START_STEP_MS := 80
 
 
 ## Frames drawn since the window's start, counted for its log's steps
@@ -2939,7 +2994,7 @@ func _ready() -> void:
 	_log.on_error = _on_script_error
 	WindowLog.step("the recent lines' logger (OS.add_logger)")
 	OS.add_logger(_log)
-	_boot_mark("ready")
+	await _start_step("ready")
 	# Which graphics mode this window draws in, and why, in every log
 	# (GraphicsMode): a report from a Mac that started simpler says so.
 	if not OS.has_feature("web") and DisplayServer.get_name() != "headless":
@@ -2980,6 +3035,7 @@ func _ready() -> void:
 		await WebPacks.need(WebPacks.DATA)
 		GpuFence.let_go()
 		get_tree().paused = false
+		_start_framed_at = Time.get_ticks_msec()
 		_boot_mark("data")
 	# And the code no first visit runs before its Welcome (WebPacks.CODE),
 	# fetched after the data pack: waited for the same way unless this is a
@@ -2998,6 +3054,7 @@ func _ready() -> void:
 	_library.search_ahead_held = true
 	var started: int = Time.get_ticks_msec()
 	if not _library.load_catalogue():
+		_start_steps_done()
 		_boot_mark("stopped")
 		_title.text = "No catalogue"
 		_status.text = "Run tools/build_meshes.py to generate assets/generated/."
@@ -3006,7 +3063,7 @@ func _ready() -> void:
 		set_process(false)
 		return
 	_catalogue_ms = Time.get_ticks_msec() - started
-	_boot_mark("catalogue")
+	await _start_step("catalogue")
 	# Parts made here before, built again from their LDraw files, so they
 	# are in the bin and so a model that uses them reopens.
 	WindowLog.step("parts made here before")
@@ -3016,8 +3073,10 @@ func _ready() -> void:
 	# autosave's after Brickify among them.
 	# Not in the viewer, which puts no figure down: there it took the
 	# frames a shared model opens and works its steps out in, and the
-	# steps ask for it themselves when a sub-model needs it.
-	get_tree().create_timer(1.0).timeout.connect(func() -> void:
+	# steps ask for it themselves when a sub-model needs it. Its second
+	# counted only while the tree runs: not in the start's own frames
+	# (_start_step), whose window is not built yet.
+	get_tree().create_timer(1.0, false).timeout.connect(func() -> void:
 		if _viewing.is_empty():
 			WindowLog.step("the figures' index, paced")
 			Minifig.index_paced(_library))
@@ -3084,7 +3143,8 @@ func _ready() -> void:
 	# made, and so before its parts bin asks for any of its own.
 	_ask_early_model()
 	WindowLog.step("the studio")
-	_build_ui()
+	await _build_ui()
+	_start_steps_done()
 	WindowLog.step("the studio made")
 	# Offline heard from the page as it happens (Online: the app bar's mark).
 	Online.watch_page()
@@ -10551,6 +10611,15 @@ func _build_ui() -> void:
 	BwTheme.follow(get_tree().root)
 	get_tree().root.size_changed.connect(func() -> void:
 		Look.apply.call_deferred(get_viewport()))
+	# The start's last frame for the loading page's count (_start_step),
+	# before any of the window is in the tree. From here it is made in one
+	# task, its later steps marked (the page's share, the start's splits) but
+	# given no frame: a frame let a half-made window be laid out, drawn and
+	# smoothed again after each step (3.6-4.6% more of the main thread
+	# before the studio was usable, loadcount), and laid out a right column
+	# whose sections and bars did not yet agree (PanelStack's errors). The
+	# page fades the count out by itself through it and its words breathe.
+	await _start_step("ui look")
 
 	var column := VBoxContainer.new()
 	column.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -11184,6 +11253,7 @@ func _build_ui() -> void:
 
 	_bin.populate()
 	_builder.held_color = _bin.selected_color()
+	_boot_mark("ui bin")
 
 	# Anything that changes the model marks it for saving. Placing and
 	# removing are somebody's own doing, so they also settle the
@@ -11301,9 +11371,12 @@ func _build_ui() -> void:
 	add_child(_shell)
 	_shell.build(column, _side if _side != null else _stack, _notices.get_child(0) as Control,
 		_over_model)
+	_boot_mark("ui shell")
 	# The radial menu made once the start has settled, not in its frames: its
 	# first right button then finds it ready (_radial_press makes it if not).
-	get_tree().create_timer(2.0).timeout.connect(_make_radial_soon)
+	# Its seconds counted only while the tree runs, never in the start's own
+	# frames (_start_step), whose window is still being made.
+	get_tree().create_timer(2.0, false).timeout.connect(_make_radial_soon)
 	# A bin built from a set follows the person's marks as they change
 	# (lbfix): what is marked missing is out of it at once.
 	if _shell.collection_store != null:
@@ -11373,6 +11446,7 @@ func _build_ui() -> void:
 		# its Parts page, the model tree its Model page; the bin's column stays
 		# made under it, out of sight.
 		var browser: Control = parts_dock()
+		_boot_mark("ui dock")
 		var left: Control = _frame.left
 		_parts_slot.add_child(left)
 		left.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -11392,8 +11466,10 @@ func _build_ui() -> void:
 		# them taking turns until the window was resized.
 		_columns = ""
 		_fit_panels()
+		_boot_mark("ui dock filled")
 	if _phone != null:
 		_phone.shell = _shell
+		_boot_mark("ui phone")
 		_dress_for_phone()
 		# No bar floats beside the selection on a phone either (studio2,
 		# docs/STUDIO_LAYOUT.md): Duplicate, Hinge, Properties and the rest are

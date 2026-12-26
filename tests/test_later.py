@@ -92,6 +92,10 @@ def test_the_first_screen_names_no_class_it_loads_later():
 _LATER_ASKED = re.compile(r'\bLater\.(?:make|script)\(\s*&?"(\w+)"')
 _LAMBDA = re.compile(r"\bfunc\b(?:\s+\w+)?\s*\(")
 _AWAIT = re.compile(r"\bawait\b")
+# The start's own steps (Main._start_step, and _build_ui, which runs them):
+# each gives the loading page a frame and goes on, the late code still not
+# waited for (loadcount), so what follows is still the start's call.
+_START_STEP = re.compile(r"\bawait\s+(?:self\.)?(?:_start_step|_build_ui)\s*\(")
 _OWN_CALL = re.compile(r"(?<![\w.])(?:self\.)?(\w+)\s*\(")
 _STRING = re.compile(r'"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'')
 _WEB = 'OS.has_feature("web")'
@@ -146,7 +150,8 @@ def _runs_in_the_call(body: list[str], address: set[str] = frozenset()) -> list[
     desktop's Updater, UpdateNotice and UpdateDialog), not one only an
     address takes (`if not M.is_empty()` of an [param address] member, and
     the rest of a function after `if M.is_empty(): return`), and not what
-    follows an await in its block (a frame or more on). A call deferred
+    follows an await in its block (a frame or more on), but for the start's
+    own steps (_START_STEP), which wait for nothing but a frame. A call deferred
     (call_deferred("use_controls"), a timer's or a signal's connect) names
     its method and does not call it, so the walk does not follow it."""
     out: list[str] = []
@@ -184,7 +189,7 @@ def _runs_in_the_call(body: list[str], address: set[str] = frozenset()) -> list[
                     and left_by_plain & {term.strip() for term in re.split(r"\bor\b", said)}:
                 out.append(code)
                 break
-        if _AWAIT.search(bare):
+        if _AWAIT.search(bare) and not _START_STEP.search(bare):
             after_await = depth
         out.append(code)
     return out
