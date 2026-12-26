@@ -42,8 +42,9 @@ const DESKTOP_ROWS = ["About Brickworks", "Send feedback…", "-", "Search comma
 // A phone's Menu (PhoneShell) has Settings… after Send feedback…: it has no menu bar, and in
 // Simple no More, so Settings was out of reach there (Shell.app_rows, phonewalk 2026-12-04).
 // And Save first (the lead, 12-06): the desk's Save is the tab's unsaved dot, which a phone's
-// bar has not.
-const PHONE_ROWS = ["Save", "-", ...DESKTOP_ROWS.slice(0, 2), "Settings…", ...DESKTOP_ROWS.slice(2)];
+// bar has not. Then Notices, the bell's list, which a phone's bar has not either (275016a30,
+// 12-22: this list went unchanged, and rel-m535 held on the row it never named).
+const PHONE_ROWS = ["Save", "Notices", "-", ...DESKTOP_ROWS.slice(0, 2), "Settings…", ...DESKTOP_ROWS.slice(2)];
 let ROWS = DESKTOP_ROWS;
 
 let failed = 0;
