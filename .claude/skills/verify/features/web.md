@@ -4758,7 +4758,8 @@ plan with Claude as the client.
   with the relay over it under `env -i` so no live key is in reach: plan_set.py sets the weeks into it, `GET
   /api/share?op=prompts` with the cron's key publishes week 1's template (once; a second run is unchanged),
   `/challenge?id=` draws the week and January, and launch_status.py's line goes. `--january=plan` holds January as
-  supabase/challenge_january.sql leaves it. bench/results/challengecycle-2026-12-25/.
+  supabase/challenge_january.sql leaves it; `--today=2026-12-28` pins its day, so a week is seen open (its template's
+  picture and Start) before its Monday. bench/results/challengecycle-2026-12-25/.
 - `January's challenge opened to a first model` (`supabase/challenge_january.sql`): one guarded update of challenge
   110, It moves, told on 1 December: the plan's brief, at most 150 parts and its words, only while it is still as told
   (its title, days and brief, no rule, no words, not opened, no entries); applied again or on any other row it

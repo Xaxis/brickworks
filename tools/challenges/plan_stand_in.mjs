@@ -5,7 +5,7 @@
 // 1's template into it, /challenge?id= draws the quick build and January
 // from it, and tools/launch_status.py reads its two lines from it.
 //
-//   node tools/challenges/plan_stand_in.mjs 17941 [--january=told|plan] [--log=FILE]
+//   node tools/challenges/plan_stand_in.mjs 17941 [--january=told|plan] [--today=2026-12-28] [--log=FILE]
 //   env -i PATH=$PATH HOME=$HOME SUPABASE_URL=http://127.0.0.1:17941 SUPABASE_SECRET_KEY=stand-in \
 //     SUPABASE_PUBLISHABLE_KEY=stand-in CRON_SECRET=stand-in-cron node tools/web/relay_server.mjs 17942 --real-store
 //
@@ -32,7 +32,9 @@ const january = (process.argv.find((a) => a.startsWith("--january=")) || "--janu
 const logTo = (process.argv.find((a) => a.startsWith("--log=")) || "").slice(6);
 const PARTS = new URL("../../assets/generated/parts/", import.meta.url);
 const HOUSE = "00000000-0000-4000-8000-00000000b0b0";
-const today = () => new Date().toISOString().slice(0, 10);
+// --today=2026-12-28: the day its functions count from (a week's open state before its Monday); else today, UTC.
+const pinned = (process.argv.find((a) => a.startsWith("--today=")) || "").slice(8);
+const today = () => pinned || new Date().toISOString().slice(0, 10);
 const dayNum = (iso) => Date.parse(`${String(iso).slice(0, 10)}T00:00:00Z`);
 const plusDays = (iso, n) => new Date(dayNum(iso) + n * 864e5).toISOString().slice(0, 10);
 const log = (line) => logTo && appendFileSync(logTo, `${new Date().toISOString()} ${line}\n`);
@@ -331,4 +333,4 @@ http.createServer(async (incoming, out) => {
   if (/^\/storage\/v1\/object\/list\//.test(url.pathname)) return send(out, 200, []);
   log(`unknown ${incoming.method} ${url.pathname}`);
   return send(out, 404, { message: "not here" });
-}).listen(port, "127.0.0.1", () => console.log(`plan_stand_in: http://127.0.0.1:${port} (January ${january}; nothing live)`));
+}).listen(port, "127.0.0.1", () => console.log(`plan_stand_in: http://127.0.0.1:${port} (January ${january}${pinned ? `, today ${pinned}` : ""}; nothing live)`));
