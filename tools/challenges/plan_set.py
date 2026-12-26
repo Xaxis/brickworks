@@ -6,6 +6,7 @@ without the owner's browser (challengecycle, 2026-12-25; docs/CHALLENGES.md).
     python3 tools/challenges/plan_set.py                adds those rows, and only those
     ... --json                                          the same as JSON, for a record
     ... --plan=FILE.mjs                                  another plan module (a test's), exporting WEEKS and MONTHS
+    ... --today=2026-12-26                               the day a week counts as past from (a test's; else today, UTC)
 
 The plan is api/_prompt_plan.js (WEEKS, MONTHS), read through node, so the words the site's templates are laid
 from and the words set here are one. The live rows are read first (prompt_list, challenge_list and
