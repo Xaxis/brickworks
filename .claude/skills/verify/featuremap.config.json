@@ -8314,6 +8314,13 @@
       "area": "building"
     },
     {
+      "kind": "cli",
+      "label": "lduinspector probe",
+      "entry": "src/dev/lduinspector_probe.gd",
+      "reach": "PROBE_SIZE=1440x900 tools/probe.sh lduinspector_probe -- --pictures=DIR   (APP_UX15 F4: Position in studs and plates on a fresh profile; LDU pressed, the selected part's line's own x, y and z as the file writes them, Y down, kept for the device; Z typed changes that line alone in the file written; the colour \"4 Red\", a file's own !COLOUR \"500\", in the inspector and the parts list; Turn's 22.5° and 1° and Snap's 1 LDU, R at 22.5° writing 0.92388 and 0.382683 and the 1 LDU arrow 1 LDU in the line; the parts' search reading 3001.dat, parts\\3001.dat and 3001.DAT as 3001)",
+      "area": "building"
+    },
+    {
       "kind": "ui",
       "label": "parts browser",
       "entry": "src/ui/parts_dock.gd",
@@ -8961,7 +8968,7 @@
       "kind": "ui",
       "label": "open an LDraw file page",
       "entry": "web/open-ldraw.html",
-      "reach": "https://brickworks.diy/open-ldraw   (open an LDraw .ldr or .mpd in the browser, more than a viewer: the drop zone on the first screen, sub-models, steps, renumbered parts; a part the library lacks listed; Save to the account and Export back; linked from /compare and the docs)",
+      "reach": "https://brickworks.diy/open-ldraw   (open an LDraw .ldr or .mpd in the browser, more than a viewer: the round trip (byte for byte, seven files, 59,847 lines) and the library's update (as About names it) above the drop zone on the first screen, sub-models, steps, renumbered parts; a part the library lacks listed; Save to the account and Export back; linked from /compare and the docs)",
       "area": "web"
     },
     {

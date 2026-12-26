@@ -511,6 +511,9 @@ _source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"12\" height=\"10\">
 [sub_resource type="DPITexture" id="icon_spin_up"]
 _source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"12\" height=\"10\"><path d=\"M3 6.5L6 3.5l3 3\" stroke=\"#fff\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/></svg>"
 
+[sub_resource type="DPITexture" id="line_arrow_up"]
+_source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 19V5M6 11l6-6 6 6\"/></svg>"
+
 [sub_resource type="DPITexture" id="line_bell"]
 _source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9\"/><path d=\"M10.3 21a1.94 1.94 0 0 0 3.4 0\"/></svg>"
 
@@ -531,6 +534,9 @@ _source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" 
 
 [sub_resource type="DPITexture" id="line_camera"]
 _source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z\"/><circle cx=\"12\" cy=\"13\" r=\"3\"/></svg>"
+
+[sub_resource type="DPITexture" id="line_check"]
+_source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 12.5l4.5 4.5L19 7.5\"/></svg>"
 
 [sub_resource type="DPITexture" id="line_clock"]
 _source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"9.5\"/><path d=\"M12 7v5l3.5 2\"/></svg>"
@@ -700,6 +706,9 @@ _source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" 
 [sub_resource type="DPITexture" id="line_steps"]
 _source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z\"/><path d=\"m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65M22 12.65l-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65\"/></svg>"
 
+[sub_resource type="DPITexture" id="line_stop"]
+_source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"7\" y=\"7\" width=\"10\" height=\"10\" rx=\"2\" fill=\"#fff\"/></svg>"
+
 [sub_resource type="DPITexture" id="line_tag"]
 _source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12.6 2.6A2 2 0 0 0 11.2 2H4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 .6 1.4l8.7 8.7a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4z\"/><path d=\"M7.5 7.5h.01\"/></svg>"
 
@@ -833,6 +842,324 @@ corner_radius_top_left = 10
 corner_radius_top_right = 10
 corner_radius_bottom_right = 10
 corner_radius_bottom_left = 10
+
+[sub_resource type="StyleBoxFlat" id="ChatAlert"]
+content_margin_left = 12.0
+content_margin_top = 10.0
+content_margin_right = 12.0
+content_margin_bottom = 10.0
+bg_color = Color(0.9372549, 0.47843137, 0.44705883, 0.12156863)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 1, 1, 0.101960786)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[sub_resource type="StyleBoxFlat" id="ChatChip"]
+content_margin_left = 10.0
+content_margin_top = 0.0
+content_margin_right = 10.0
+content_margin_bottom = 0.0
+bg_color = Color(0.10980392, 0.12156863, 0.14117648, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 1, 1, 0.101960786)
+corner_radius_top_left = 999
+corner_radius_top_right = 999
+corner_radius_bottom_right = 999
+corner_radius_bottom_left = 999
+
+[sub_resource type="StyleBoxFlat" id="ChatFold_disabled"]
+content_margin_left = 4.0
+content_margin_top = 4.5
+content_margin_right = 4.0
+content_margin_bottom = 4.5
+bg_color = Color(1, 1, 1, 0)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="ChatFold_focus"]
+draw_center = false
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.4862745, 0.72156864, 1, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+expand_margin_left = 4.0
+expand_margin_top = 4.0
+expand_margin_right = 4.0
+expand_margin_bottom = 4.0
+
+[sub_resource type="StyleBoxFlat" id="ChatFold_hover"]
+content_margin_left = 4.0
+content_margin_top = 4.5
+content_margin_right = 4.0
+content_margin_bottom = 4.5
+bg_color = Color(1, 1, 1, 0.101960786)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="ChatFold_pressed"]
+content_margin_left = 4.0
+content_margin_top = 4.5
+content_margin_right = 4.0
+content_margin_bottom = 4.5
+bg_color = Color(1, 1, 1, 0.16078432)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="ChatFold_normal"]
+content_margin_left = 4.0
+content_margin_top = 4.5
+content_margin_right = 4.0
+content_margin_bottom = 4.5
+bg_color = Color(1, 1, 1, 0)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="ChatJump_disabled"]
+content_margin_left = 12.0
+content_margin_top = 6.5
+content_margin_right = 12.0
+content_margin_bottom = 6.5
+bg_color = Color(1, 1, 1, 0)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 1, 1, 0.101960786)
+corner_radius_top_left = 999
+corner_radius_top_right = 999
+corner_radius_bottom_right = 999
+corner_radius_bottom_left = 999
+
+[sub_resource type="StyleBoxFlat" id="ChatJump_focus"]
+draw_center = false
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.4862745, 0.72156864, 1, 1)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
+expand_margin_left = 4.0
+expand_margin_top = 4.0
+expand_margin_right = 4.0
+expand_margin_bottom = 4.0
+
+[sub_resource type="StyleBoxFlat" id="ChatJump_hover"]
+content_margin_left = 12.0
+content_margin_top = 6.5
+content_margin_right = 12.0
+content_margin_bottom = 6.5
+bg_color = Color(0.10980392, 0.12156863, 0.14117648, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 1, 1, 0.101960786)
+corner_radius_top_left = 999
+corner_radius_top_right = 999
+corner_radius_bottom_right = 999
+corner_radius_bottom_left = 999
+shadow_size = 12
+shadow_offset = Vector2(0, 6)
+
+[sub_resource type="StyleBoxFlat" id="ChatJump_pressed"]
+content_margin_left = 12.0
+content_margin_top = 6.5
+content_margin_right = 12.0
+content_margin_bottom = 6.5
+bg_color = Color(0.0627451, 0.07058824, 0.08235294, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 1, 1, 0.101960786)
+corner_radius_top_left = 999
+corner_radius_top_right = 999
+corner_radius_bottom_right = 999
+corner_radius_bottom_left = 999
+
+[sub_resource type="StyleBoxFlat" id="ChatJump_normal"]
+content_margin_left = 12.0
+content_margin_top = 6.5
+content_margin_right = 12.0
+content_margin_bottom = 6.5
+bg_color = Color(0.13333334, 0.14901961, 0.17254902, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 1, 1, 0.101960786)
+corner_radius_top_left = 999
+corner_radius_top_right = 999
+corner_radius_bottom_right = 999
+corner_radius_bottom_left = 999
+shadow_size = 12
+shadow_offset = Vector2(0, 6)
+
+[sub_resource type="StyleBoxFlat" id="ChatOption_disabled"]
+content_margin_left = 6.0
+content_margin_top = 4.5
+content_margin_right = 6.0
+content_margin_bottom = 4.5
+bg_color = Color(1, 1, 1, 0)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="ChatOption_focus"]
+draw_center = false
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.4862745, 0.72156864, 1, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+expand_margin_left = 4.0
+expand_margin_top = 4.0
+expand_margin_right = 4.0
+expand_margin_bottom = 4.0
+
+[sub_resource type="StyleBoxFlat" id="ChatOption_hover"]
+content_margin_left = 6.0
+content_margin_top = 4.5
+content_margin_right = 6.0
+content_margin_bottom = 4.5
+bg_color = Color(1, 1, 1, 0.101960786)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="ChatOption_pressed"]
+content_margin_left = 6.0
+content_margin_top = 4.5
+content_margin_right = 6.0
+content_margin_bottom = 4.5
+bg_color = Color(1, 1, 1, 0.16078432)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="ChatOption_normal"]
+content_margin_left = 6.0
+content_margin_top = 4.5
+content_margin_right = 6.0
+content_margin_bottom = 4.5
+bg_color = Color(1, 1, 1, 0)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="ChatSend_disabled"]
+content_margin_left = 12.0
+content_margin_top = 6.0
+content_margin_right = 12.0
+content_margin_bottom = 6.0
+bg_color = Color(0.10980392, 0.12156863, 0.14117648, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 1, 1, 0.101960786)
+corner_radius_top_left = 999
+corner_radius_top_right = 999
+corner_radius_bottom_right = 999
+corner_radius_bottom_left = 999
+
+[sub_resource type="StyleBoxFlat" id="ChatSend_focus"]
+draw_center = false
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.4862745, 0.72156864, 1, 1)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
+expand_margin_left = 4.0
+expand_margin_top = 4.0
+expand_margin_right = 4.0
+expand_margin_bottom = 4.0
+
+[sub_resource type="StyleBoxFlat" id="ChatSend_hover"]
+content_margin_left = 12.0
+content_margin_top = 6.0
+content_margin_right = 12.0
+content_margin_bottom = 6.0
+bg_color = Color(0.7058824, 0.7254902, 0.7607843, 1)
+corner_radius_top_left = 999
+corner_radius_top_right = 999
+corner_radius_bottom_right = 999
+corner_radius_bottom_left = 999
+
+[sub_resource type="StyleBoxFlat" id="ChatSend_pressed"]
+content_margin_left = 12.0
+content_margin_top = 6.0
+content_margin_right = 12.0
+content_margin_bottom = 6.0
+bg_color = Color(0.54509807, 0.57254905, 0.6156863, 1)
+corner_radius_top_left = 999
+corner_radius_top_right = 999
+corner_radius_bottom_right = 999
+corner_radius_bottom_left = 999
+
+[sub_resource type="StyleBoxFlat" id="ChatSend_normal"]
+content_margin_left = 12.0
+content_margin_top = 6.0
+content_margin_right = 12.0
+content_margin_bottom = 6.0
+bg_color = Color(0.9529412, 0.95686275, 0.9647059, 1)
+corner_radius_top_left = 999
+corner_radius_top_right = 999
+corner_radius_bottom_right = 999
+corner_radius_bottom_left = 999
+
+[sub_resource type="FontVariation" id="font_strong"]
+base_font = ExtResource("3_f12s0")
+baseline_offset = 0.035
+
+[sub_resource type="StyleBoxEmpty" id="ChatTurn"]
+
+[sub_resource type="StyleBoxFlat" id="ChatYou"]
+content_margin_left = 12.0
+content_margin_top = 8.0
+content_margin_right = 12.0
+content_margin_bottom = 8.0
+bg_color = Color(0.13333334, 0.14901961, 0.17254902, 1)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
 
 [sub_resource type="DPITexture" id="mark_checked"]
 _source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\"><rect x=\"1\" y=\"1\" width=\"14\" height=\"14\" rx=\"4\" fill=\"#0000ff\"/><path d=\"M4.3 8.2l2.6 2.6 4.9-5.4\" fill=\"none\" stroke=\"#00ff00\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>"
@@ -1104,6 +1431,57 @@ corner_radius_top_right = 999
 corner_radius_bottom_right = 999
 corner_radius_bottom_left = 999
 
+[sub_resource type="StyleBoxFlat" id="Composer"]
+content_margin_left = 8.0
+content_margin_top = 6.0
+content_margin_right = 8.0
+content_margin_bottom = 6.0
+bg_color = Color(0.0627451, 0.07058824, 0.08235294, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 1, 1, 0.101960786)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+
+[sub_resource type="StyleBoxFlat" id="ComposerFocus"]
+content_margin_left = 8.0
+content_margin_top = 6.0
+content_margin_right = 8.0
+content_margin_bottom = 6.0
+bg_color = Color(0.0627451, 0.07058824, 0.08235294, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.4862745, 0.72156864, 1, 1)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+
+[sub_resource type="StyleBoxFlat" id="ComposerText_focus"]
+content_margin_left = 4.0
+content_margin_top = 4.0
+content_margin_right = 4.0
+content_margin_bottom = 4.0
+bg_color = Color(1, 1, 1, 0)
+
+[sub_resource type="StyleBoxEmpty" id="ComposerText_normal"]
+content_margin_left = 4.0
+content_margin_top = 4.0
+content_margin_right = 4.0
+content_margin_bottom = 4.0
+
+[sub_resource type="StyleBoxEmpty" id="ComposerText_read_only"]
+content_margin_left = 4.0
+content_margin_top = 4.0
+content_margin_right = 4.0
+content_margin_bottom = 4.0
+
 [sub_resource type="StyleBoxFlat" id="DangerButton_disabled"]
 content_margin_left = 14.0
 content_margin_top = 8.0
@@ -1207,10 +1585,6 @@ corner_radius_bottom_right = 14
 corner_radius_bottom_left = 14
 shadow_size = 12
 shadow_offset = Vector2(0, 6)
-
-[sub_resource type="FontVariation" id="font_strong"]
-base_font = ExtResource("3_f12s0")
-baseline_offset = 0.035
 
 [sub_resource type="StyleBoxFlat" id="DocTab_disabled"]
 content_margin_left = 12.0
@@ -4589,6 +4963,7 @@ BwIcons/icons/dot = SubResource("icon_dot")
 BwIcons/icons/more = SubResource("icon_more")
 BwIcons/icons/spin_down = SubResource("icon_spin_down")
 BwIcons/icons/spin_up = SubResource("icon_spin_up")
+BwLineIcons/icons/arrow_up = SubResource("line_arrow_up")
 BwLineIcons/icons/bell = SubResource("line_bell")
 BwLineIcons/icons/bigger = SubResource("line_bigger")
 BwLineIcons/icons/book = SubResource("line_book")
@@ -4596,6 +4971,7 @@ BwLineIcons/icons/boxes = SubResource("line_boxes")
 BwLineIcons/icons/brick = SubResource("line_brick")
 BwLineIcons/icons/callout = SubResource("line_callout")
 BwLineIcons/icons/camera = SubResource("line_camera")
+BwLineIcons/icons/check = SubResource("line_check")
 BwLineIcons/icons/clock = SubResource("line_clock")
 BwLineIcons/icons/close = SubResource("line_close")
 BwLineIcons/icons/columns = SubResource("line_columns")
@@ -4652,6 +5028,7 @@ BwLineIcons/icons/sliders = SubResource("line_sliders")
 BwLineIcons/icons/smaller = SubResource("line_smaller")
 BwLineIcons/icons/sparkle = SubResource("line_sparkle")
 BwLineIcons/icons/steps = SubResource("line_steps")
+BwLineIcons/icons/stop = SubResource("line_stop")
 BwLineIcons/icons/tag = SubResource("line_tag")
 BwLineIcons/icons/trash = SubResource("line_trash")
 BwLineIcons/icons/tree = SubResource("line_tree")
@@ -4689,6 +5066,135 @@ CardButton/styles/hover = SubResource("CardButton_hover")
 CardButton/styles/hover_pressed = SubResource("CardButton_pressed")
 CardButton/styles/normal = SubResource("CardButton_normal")
 CardButton/styles/pressed = SubResource("CardButton_pressed")
+ChatAlert/base_type = &"PanelContainer"
+ChatAlert/styles/panel = SubResource("ChatAlert")
+ChatChip/base_type = &"PanelContainer"
+ChatChip/styles/panel = SubResource("ChatChip")
+ChatChipText/base_type = &"Label"
+ChatChipText/colors/font_color = Color(0.7058824, 0.7254902, 0.7607843, 1)
+ChatChipText/font_sizes/font_size = 12
+ChatChipText/fonts/font = SubResource("font_medium")
+ChatColumn/base_type = &"VBoxContainer"
+ChatColumn/constants/separation = 12
+ChatFold/base_type = &"Button"
+ChatFold/colors/font_color = Color(0.54509807, 0.57254905, 0.6156863, 1)
+ChatFold/colors/font_disabled_color = Color(0.54509807, 0.57254905, 0.6156863, 1)
+ChatFold/colors/font_focus_color = Color(0.54509807, 0.57254905, 0.6156863, 1)
+ChatFold/colors/font_hover_color = Color(0.9529412, 0.95686275, 0.9647059, 1)
+ChatFold/colors/font_hover_pressed_color = Color(0.9529412, 0.95686275, 0.9647059, 1)
+ChatFold/colors/font_pressed_color = Color(0.9529412, 0.95686275, 0.9647059, 1)
+ChatFold/colors/icon_disabled_color = Color(0.54509807, 0.57254905, 0.6156863, 1)
+ChatFold/colors/icon_focus_color = Color(0.54509807, 0.57254905, 0.6156863, 1)
+ChatFold/colors/icon_hover_color = Color(0.9529412, 0.95686275, 0.9647059, 1)
+ChatFold/colors/icon_hover_pressed_color = Color(0.9529412, 0.95686275, 0.9647059, 1)
+ChatFold/colors/icon_normal_color = Color(0.54509807, 0.57254905, 0.6156863, 1)
+ChatFold/colors/icon_pressed_color = Color(0.9529412, 0.95686275, 0.9647059, 1)
+ChatFold/constants/h_separation = 4
+ChatFold/constants/icon_max_width = 14
+ChatFold/font_sizes/font_size = 12
+ChatFold/fonts/font = SubResource("font_medium")
+ChatFold/styles/disabled = SubResource("ChatFold_disabled")
+ChatFold/styles/focus = SubResource("ChatFold_focus")
+ChatFold/styles/hover = SubResource("ChatFold_hover")
+ChatFold/styles/hover_pressed = SubResource("ChatFold_pressed")
+ChatFold/styles/normal = SubResource("ChatFold_normal")
+ChatFold/styles/pressed = SubResource("ChatFold_pressed")
+ChatJump/base_type = &"Button"
+ChatJump/colors/font_color = Color(0.9529412, 0.95686275, 0.9647059, 1)
+ChatJump/colors/font_disabled_color = Color(0.54509807, 0.57254905, 0.6156863, 1)
+ChatJump/colors/font_focus_color = Color(0.9529412, 0.95686275, 0.9647059, 1)
+ChatJump/colors/font_hover_color = Color(0.9529412, 0.95686275, 0.9647059, 1)
+ChatJump/colors/font_hover_pressed_color = Color(0.9529412, 0.95686275, 0.9647059, 1)
+ChatJump/colors/font_pressed_color = Color(0.9529412, 0.95686275, 0.9647059, 1)
+ChatJump/colors/icon_disabled_color = Color(0.54509807, 0.57254905, 0.6156863, 1)
+ChatJump/colors/icon_focus_color = Color(0.9529412, 0.95686275, 0.9647059, 1)
+ChatJump/colors/icon_hover_color = Color(0.9529412, 0.95686275, 0.9647059, 1)
+ChatJump/colors/icon_hover_pressed_color = Color(0.9529412, 0.95686275, 0.9647059, 1)
+ChatJump/colors/icon_normal_color = Color(0.9529412, 0.95686275, 0.9647059, 1)
+ChatJump/colors/icon_pressed_color = Color(0.9529412, 0.95686275, 0.9647059, 1)
+ChatJump/constants/h_separation = 6
+ChatJump/constants/icon_max_width = 18
+ChatJump/font_sizes/font_size = 12
+ChatJump/fonts/font = SubResource("font_medium")
+ChatJump/styles/disabled = SubResource("ChatJump_disabled")
+ChatJump/styles/focus = SubResource("ChatJump_focus")
+ChatJump/styles/hover = SubResource("ChatJump_hover")
+ChatJump/styles/hover_pressed = SubResource("ChatJump_pressed")
+ChatJump/styles/normal = SubResource("ChatJump_normal")
+ChatJump/styles/pressed = SubResource("ChatJump_pressed")
+ChatLog/base_type = &"VBoxContainer"
+ChatLog/constants/separation = 16
+ChatOption/base_type = &"OptionButton"
+ChatOption/colors/font_color = Color(0.7058824, 0.7254902, 0.7607843, 1)
+ChatOption/colors/font_disabled_color = Color(0.54509807, 0.57254905, 0.6156863, 1)
+ChatOption/colors/font_focus_color = Color(0.7058824, 0.7254902, 0.7607843, 1)
+ChatOption/colors/font_hover_color = Color(0.9529412, 0.95686275, 0.9647059, 1)
+ChatOption/colors/font_hover_pressed_color = Color(0.9529412, 0.95686275, 0.9647059, 1)
+ChatOption/colors/font_pressed_color = Color(0.9529412, 0.95686275, 0.9647059, 1)
+ChatOption/colors/icon_disabled_color = Color(0.54509807, 0.57254905, 0.6156863, 1)
+ChatOption/colors/icon_focus_color = Color(0.7058824, 0.7254902, 0.7607843, 1)
+ChatOption/colors/icon_hover_color = Color(0.9529412, 0.95686275, 0.9647059, 1)
+ChatOption/colors/icon_hover_pressed_color = Color(0.9529412, 0.95686275, 0.9647059, 1)
+ChatOption/colors/icon_normal_color = Color(0.7058824, 0.7254902, 0.7607843, 1)
+ChatOption/colors/icon_pressed_color = Color(0.9529412, 0.95686275, 0.9647059, 1)
+ChatOption/constants/arrow_margin = 4
+ChatOption/constants/h_separation = 6
+ChatOption/constants/icon_max_width = 18
+ChatOption/constants/modulate_arrow = 1
+ChatOption/font_sizes/font_size = 12
+ChatOption/fonts/font = SubResource("font_medium")
+ChatOption/icons/arrow = SubResource("icon_chevron_down")
+ChatOption/styles/disabled = SubResource("ChatOption_disabled")
+ChatOption/styles/focus = SubResource("ChatOption_focus")
+ChatOption/styles/hover = SubResource("ChatOption_hover")
+ChatOption/styles/hover_pressed = SubResource("ChatOption_pressed")
+ChatOption/styles/normal = SubResource("ChatOption_normal")
+ChatOption/styles/pressed = SubResource("ChatOption_pressed")
+ChatRow/base_type = &"HBoxContainer"
+ChatRow/constants/separation = 8
+ChatRun/base_type = &"VBoxContainer"
+ChatRun/constants/separation = 4
+ChatSend/base_type = &"Button"
+ChatSend/colors/font_color = Color(0.08235294, 0.09019608, 0.105882354, 1)
+ChatSend/colors/font_disabled_color = Color(0.54509807, 0.57254905, 0.6156863, 1)
+ChatSend/colors/font_focus_color = Color(0.08235294, 0.09019608, 0.105882354, 1)
+ChatSend/colors/font_hover_color = Color(0.08235294, 0.09019608, 0.105882354, 1)
+ChatSend/colors/font_hover_pressed_color = Color(0.08235294, 0.09019608, 0.105882354, 1)
+ChatSend/colors/font_pressed_color = Color(0.08235294, 0.09019608, 0.105882354, 1)
+ChatSend/colors/icon_disabled_color = Color(0.54509807, 0.57254905, 0.6156863, 1)
+ChatSend/colors/icon_focus_color = Color(0.08235294, 0.09019608, 0.105882354, 1)
+ChatSend/colors/icon_hover_color = Color(0.08235294, 0.09019608, 0.105882354, 1)
+ChatSend/colors/icon_hover_pressed_color = Color(0.08235294, 0.09019608, 0.105882354, 1)
+ChatSend/colors/icon_normal_color = Color(0.08235294, 0.09019608, 0.105882354, 1)
+ChatSend/colors/icon_pressed_color = Color(0.08235294, 0.09019608, 0.105882354, 1)
+ChatSend/constants/h_separation = 6
+ChatSend/constants/icon_max_width = 16
+ChatSend/font_sizes/font_size = 13
+ChatSend/fonts/font = SubResource("font_medium")
+ChatSend/styles/disabled = SubResource("ChatSend_disabled")
+ChatSend/styles/focus = SubResource("ChatSend_focus")
+ChatSend/styles/hover = SubResource("ChatSend_hover")
+ChatSend/styles/hover_pressed = SubResource("ChatSend_pressed")
+ChatSend/styles/normal = SubResource("ChatSend_normal")
+ChatSend/styles/pressed = SubResource("ChatSend_pressed")
+ChatSoft/base_type = &"Label"
+ChatSoft/colors/font_color = Color(0.7058824, 0.7254902, 0.7607843, 1)
+ChatSoft/constants/line_spacing = 3
+ChatSoft/font_sizes/font_size = 13
+ChatSoft/fonts/font = SubResource("font_text")
+ChatText/base_type = &"Label"
+ChatText/colors/font_color = Color(0.9529412, 0.95686275, 0.9647059, 1)
+ChatText/constants/line_spacing = 4
+ChatText/font_sizes/font_size = 13
+ChatText/fonts/font = SubResource("font_text")
+ChatTitle/base_type = &"Label"
+ChatTitle/colors/font_color = Color(0.9529412, 0.95686275, 0.9647059, 1)
+ChatTitle/font_sizes/font_size = 15
+ChatTitle/fonts/font = SubResource("font_strong")
+ChatTurn/base_type = &"PanelContainer"
+ChatTurn/styles/panel = SubResource("ChatTurn")
+ChatYou/base_type = &"PanelContainer"
+ChatYou/styles/panel = SubResource("ChatYou")
 CheckBox/colors/font_color = Color(0.9529412, 0.95686275, 0.9647059, 1)
 CheckBox/colors/font_disabled_color = Color(0.54509807, 0.57254905, 0.6156863, 1)
 CheckBox/colors/font_focus_color = Color(0.9529412, 0.95686275, 0.9647059, 1)
@@ -4773,6 +5279,23 @@ ColourOption/colors/icon_hover_color = Color(1, 1, 1, 1)
 ColourOption/colors/icon_hover_pressed_color = Color(1, 1, 1, 1)
 ColourOption/colors/icon_normal_color = Color(1, 1, 1, 1)
 ColourOption/colors/icon_pressed_color = Color(1, 1, 1, 1)
+Composer/base_type = &"PanelContainer"
+Composer/styles/panel = SubResource("Composer")
+ComposerFocus/base_type = &"PanelContainer"
+ComposerFocus/styles/panel = SubResource("ComposerFocus")
+ComposerText/base_type = &"TextEdit"
+ComposerText/colors/background_color = Color(1, 1, 1, 0)
+ComposerText/colors/caret_color = Color(0.9529412, 0.95686275, 0.9647059, 1)
+ComposerText/colors/font_color = Color(0.9529412, 0.95686275, 0.9647059, 1)
+ComposerText/colors/font_placeholder_color = Color(0.54509807, 0.57254905, 0.6156863, 1)
+ComposerText/colors/font_readonly_color = Color(0.54509807, 0.57254905, 0.6156863, 1)
+ComposerText/colors/selection_color = Color(0.4862745, 0.72156864, 1, 0.35)
+ComposerText/constants/line_spacing = 4
+ComposerText/font_sizes/font_size = 13
+ComposerText/fonts/font = SubResource("font_text")
+ComposerText/styles/focus = SubResource("ComposerText_focus")
+ComposerText/styles/normal = SubResource("ComposerText_normal")
+ComposerText/styles/read_only = SubResource("ComposerText_read_only")
 DangerButton/base_type = &"Button"
 DangerButton/colors/font_color = Color(0.9372549, 0.47843137, 0.44705883, 1)
 DangerButton/colors/font_disabled_color = Color(0.54509807, 0.57254905, 0.6156863, 1)

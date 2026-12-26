@@ -3547,6 +3547,14 @@
       ]
     },
     {
+      "id": "cli:lduinspector probe",
+      "kind": "cli",
+      "entry": "src/dev/lduinspector_probe.gd",
+      "reach": "PROBE_SIZE=1440x900 tools/probe.sh lduinspector_probe -- --pictures=DIR   (APP_UX15 F4: Position in studs and plates on a fresh profile; LDU pressed, the selected part's line's own x, y and z as the file writes them, Y down, kept for the device; Z typed changes that line alone in the file written; the colour \"4 Red\", a file's own !COLOUR \"500\", in the inspector and the parts list; Turn's 22.5\u00b0 and 1\u00b0 and Snap's 1 LDU, R at 22.5\u00b0 writing 0.92388 and 0.382683 and the 1 LDU arrow 1 LDU in the line; the parts' search reading 3001.dat, parts\\3001.dat and 3001.DAT as 3001)",
+      "area": "building",
+      "tests": []
+    },
+    {
       "id": "cli:lean release lists",
       "kind": "cli",
       "entry": "tools/release/lean.py",
@@ -7042,6 +7050,7 @@
         "src/dev/keep_ask_probe.gd",
         "src/dev/keep_by_name_probe.gd",
         "src/dev/keyboard_field_probe.gd",
+        "src/dev/lduinspector_probe.gd",
         "src/dev/likethis_probe.gd",
         "src/dev/menuface_probe.gd",
         "src/dev/mesh_part_ui_probe.gd",
@@ -10216,6 +10225,7 @@
         "src/dev/askhelp_probe.gd",
         "src/dev/asktime_probe.gd",
         "src/dev/assembly_probe.gd",
+        "src/dev/assistant_look_probe.gd",
         "src/dev/autosave_bytes_probe.gd",
         "src/dev/autosave_frames_probe.gd",
         "src/dev/autosave_paths_probe.gd",
@@ -10452,6 +10462,7 @@
         "src/dev/layout_settle_probe.gd",
         "src/dev/lazystart_probe.gd",
         "src/dev/ldrawnew_probe.gd",
+        "src/dev/lduinspector_probe.gd",
         "src/dev/library_phone_probe.gd",
         "src/dev/library_probe.gd",
         "src/dev/library_search_probe.gd",
@@ -11716,7 +11727,8 @@
         "src/dev/booklet_html_probe.gd",
         "tests/test_post_kit.py",
         "tests/test_prompts.py",
-        "tests/test_release.py"
+        "tests/test_release.py",
+        "tests/test_update_parts.py"
       ]
     },
     {
@@ -12470,6 +12482,7 @@
         "src/dev/boot_mark_probe.gd",
         "src/dev/clickfast_probe.gd",
         "src/dev/connector_method_probe.gd",
+        "src/dev/filename_probe.gd",
         "src/dev/hero_capture_probe.gd",
         "src/dev/house_probe.gd",
         "src/dev/keep_reopen_probe.gd",
@@ -14153,7 +14166,9 @@
       "entry": "src/parts/studio_io.gd",
       "reach": "godot --headless --path . --script src/dev/io_probe.gd   (by hand: File, Import, then BrickLink Studio model, or Open, then From a file on this computer, and choose an .io)",
       "area": "model-io",
-      "tests": []
+      "tests": [
+        "src/dev/filename_probe.gd"
+      ]
     },
     {
       "id": "ui:open a tab by link",
@@ -14193,9 +14208,11 @@
       "id": "ui:open an LDraw file page",
       "kind": "ui",
       "entry": "web/open-ldraw.html",
-      "reach": "https://brickworks.diy/open-ldraw   (open an LDraw .ldr or .mpd in the browser, more than a viewer: the drop zone on the first screen, sub-models, steps, renumbered parts; a part the library lacks listed; Save to the account and Export back; linked from /compare and the docs)",
+      "reach": "https://brickworks.diy/open-ldraw   (open an LDraw .ldr or .mpd in the browser, more than a viewer: the round trip (byte for byte, seven files, 59,847 lines) and the library's update (as About names it) above the drop zone on the first screen, sub-models, steps, renumbered parts; a part the library lacks listed; Save to the account and Export back; linked from /compare and the docs)",
       "area": "web",
-      "tests": []
+      "tests": [
+        "tests/test_update_parts.py"
+      ]
     },
     {
       "id": "ui:open an ldd model",
@@ -14317,6 +14334,7 @@
         "src/dev/cursor_probe.gd",
         "src/dev/dockfill_probe.gd",
         "src/dev/laptop_probe.gd",
+        "src/dev/lduinspector_probe.gd",
         "src/dev/mcppalettes_probe.gd",
         "src/dev/ngint_walk_probe.gd",
         "src/dev/palette_probe.gd",
@@ -14362,6 +14380,7 @@
         "src/dev/cursor_probe.gd",
         "src/dev/dockfill_probe.gd",
         "src/dev/laptop_probe.gd",
+        "src/dev/lduinspector_probe.gd",
         "src/dev/mcppalettes_probe.gd",
         "src/dev/ngint_walk_probe.gd",
         "src/dev/palette_probe.gd",
@@ -15794,6 +15813,7 @@
         "src/dev/boot_mark_probe.gd",
         "src/dev/clickfast_probe.gd",
         "src/dev/connector_method_probe.gd",
+        "src/dev/filename_probe.gd",
         "src/dev/hero_capture_probe.gd",
         "src/dev/house_probe.gd",
         "src/dev/keep_reopen_probe.gd",
@@ -16773,6 +16793,7 @@
         "src/dev/flex_ui_probe.gd",
         "src/dev/keys_probe.gd",
         "src/dev/languages_probe.gd",
+        "src/dev/lduinspector_probe.gd",
         "src/dev/menuface_probe.gd",
         "src/dev/narrowfit_probe.gd",
         "src/dev/ngint_walk_probe.gd",
@@ -17212,6 +17233,7 @@
       "reach": "godot --path . --resolution 1400x900 --script src/dev/progress_probe.gd  (or open Orthanc and press Timeline: the bar at the foot, with Cancel)",
       "area": "building",
       "tests": [
+        "src/dev/assistant_look_probe.gd",
         "src/dev/designer_words_probe.gd",
         "src/dev/first_build_probe.gd",
         "src/dev/themefaces_probe.gd"

@@ -2487,6 +2487,21 @@ msgstr "Raster: %s"
 msgid "turn %d°"
 msgstr "Drehung %d°"
 
+msgid "turn %s°"
+msgstr "Drehung %s°"
+
+msgid "Rotate: click a part for its rings, again to turn it %s° (Shift-click back)"
+msgstr "Drehen: Ein Klick auf ein Teil zeigt seine Ringe, ein zweiter dreht es um %s° (Shift-Klick zurück)"
+
+msgid "click it again to turn it %s°"
+msgstr "ein weiterer Klick dreht es um %s°"
+
+msgid "Turn: by the turn step, %s° a time"
+msgstr "Drehung: im Drehschritt, je %s°"
+
+msgid "1 LDU"
+msgstr "1 LDU"
+
 msgid "What a part snaps to, and how far a turn goes: both on the toolbar"
 msgstr "Worauf ein Teil einrastet und wie weit eine Drehung geht: beides in der Werkzeugleiste"
 
@@ -5402,6 +5417,9 @@ msgstr "Die Engine, auf der Brickworks läuft, die Bibliotheken, aus denen es be
 msgid "Every part's shape"
 msgstr "Die Form jedes Teils"
 
+msgid "Official parts to LDraw's update %s, and unofficial parts from the Parts Tracker of %s"
+msgstr "Offizielle Teile bis zum LDraw-Update %s und inoffizielle Teile aus dem Parts Tracker vom %s"
+
 msgid "© the LDraw community, licensed under CC BY 2.0 and CC BY 4.0"
 msgstr "© die LDraw-Community, lizenziert unter CC BY 2.0 und CC BY 4.0"
 
@@ -5519,8 +5537,10 @@ msgstr "Drei schnelle Volumenskizzen mit %s, zur Auswahl vor dem ganzen Entwurf.
 msgid "Three quick massing sketches on %s at %s effort, to choose from before the full design. Nothing is built until you choose one."
 msgstr "Drei schnelle Volumenskizzen mit %s bei Aufwand %s, zur Auswahl vor dem ganzen Entwurf. Nichts wird gebaut, bis du eine wählst."
 
-msgid "%d sketches"
-msgstr "%d Skizzen"
+msgid "%d sketch"
+msgid_plural "%d sketches"
+msgstr[0] "%d Skizze"
+msgstr[1] "%d Skizzen"
 
 msgid "Choose one below to design in full."
 msgstr "Wähle unten eine aus, um sie ganz zu entwerfen."
@@ -5531,8 +5551,10 @@ msgstr "Die Skizzen kosteten %s: %s · %s rein, %s raus."
 msgid "Choose the one that is closest to what you want:"
 msgstr "Wähle die, die dem am nächsten kommt, was du willst:"
 
-msgid "Claude sketched %d ideas and is choosing one:"
-msgstr "Claude hat %d Ideen skizziert und wählt eine aus:"
+msgid "Claude sketched %d idea:"
+msgid_plural "Claude sketched %d ideas and is choosing one:"
+msgstr[0] "Claude hat %d Idee skizziert:"
+msgstr[1] "Claude hat %d Ideen skizziert und wählt eine aus:"
 
 msgid "does not hold yet"
 msgstr "hält noch nicht"
@@ -5599,6 +5621,97 @@ msgstr "Einstellungen, KI: wer entwirft, Anbieter, Modell und Schlüssel"
 
 msgid "Try one of these, or write your own:"
 msgstr "Probier eines davon, oder schreib dein eigenes:"
+
+msgid "Ask for a change…"
+msgstr "Bitte um eine Änderung…"
+
+msgid "Add details to this model"
+msgstr "Diesem Modell Details hinzufügen"
+
+msgid "Make this model sturdier where it is weak"
+msgstr "Dieses Modell an schwachen Stellen stabiler machen"
+
+msgid "Give this model a small scene to stand in"
+msgstr "Diesem Modell eine kleine Szene geben"
+
+msgid "Add a picture of it: a photo or drawing of the thing you want built. Its proportions get measured off this rather than remembered."
+msgstr "Ein Bild davon hinzufügen: ein Foto oder eine Zeichnung dessen, was du bauen willst. Seine Proportionen werden daran gemessen statt aus dem Gedächtnis genommen."
+
+msgid "New chat: start a fresh conversation. The model stays."
+msgstr "Neuer Chat: ein frisches Gespräch beginnen. Das Modell bleibt."
+
+msgid "Latest"
+msgstr "Neueste"
+
+msgid "Back to the newest words"
+msgstr "Zurück zu den neuesten Worten"
+
+msgid "What to build, or what to change"
+msgstr "Was gebaut oder geändert werden soll"
+
+msgid "Send (Enter). Shift+Enter starts a new line."
+msgstr "Senden (Eingabe). Umschalt+Eingabe beginnt eine neue Zeile."
+
+msgid "How hard it thinks"
+msgstr "Wie gründlich es nachdenkt"
+
+msgid "Effort: low"
+msgstr "Aufwand: niedrig"
+
+msgid "Effort: medium"
+msgstr "Aufwand: mittel"
+
+msgid "Effort: high"
+msgstr "Aufwand: hoch"
+
+msgid "Effort: extra high"
+msgstr "Aufwand: sehr hoch"
+
+msgid "Effort: max"
+msgstr "Aufwand: maximal"
+
+msgid "What shall we build?"
+msgstr "Was sollen wir bauen?"
+
+msgid "Describe a model and %s designs it on the baseplate, brick by brick. Each answer is one step you can undo."
+msgstr "Beschreib ein Modell, und %s entwirft es auf der Grundplatte, Stein für Stein. Jede Antwort ist ein Schritt, den du rückgängig machen kannst."
+
+msgid "Ask the same again"
+msgstr "Dasselbe noch einmal fragen"
+
+msgid "Describe a model and Claude builds it, brick by brick."
+msgstr "Beschreib ein Modell, und Claude baut es Stein für Stein."
+
+msgid "Sent only to Anthropic, never to us."
+msgstr "Nur an Anthropic gesendet, nie an uns."
+
+msgid "About $2–3 for a small house at the default effort."
+msgstr "Etwa 2–3 $ für ein kleines Haus beim Standardaufwand."
+
+msgid "How billing works"
+msgstr "So wird abgerechnet"
+
+msgid "No key needed: connect the AI app you already use. It builds here, on your plan."
+msgstr "Kein Schlüssel nötig: verbinde die KI-App, die du schon nutzt. Sie baut hier, mit deinem Abo."
+
+msgid "%d part · %s%s"
+msgid_plural "%d parts · %s%s"
+msgstr[0] "%d Teil · %s%s"
+msgstr[1] "%d Teile · %s%s"
+
+msgid "What was there before is back."
+msgstr "Was vorher da war, ist zurück."
+
+msgid "What it built so far stays; undo takes it back."
+msgstr "Was bisher gebaut wurde, bleibt; Rückgängig nimmt es zurück."
+
+msgid "Your Anthropic API key"
+msgstr "Dein Anthropic-API-Schlüssel"
+
+msgid "%d earlier step"
+msgid_plural "%d earlier steps"
+msgstr[0] "%d früherer Schritt"
+msgstr[1] "%d frühere Schritte"
 
 msgid "The parts asked about are gone. Select them and ask again."
 msgstr "Die erfragten Teile sind weg. Wähle sie aus und frag noch einmal."
@@ -21444,6 +21557,18 @@ msgstr "Höhe über der Grundplatte, in Platten (drei je Stein)"
 
 msgid "Front to back, in studs"
 msgstr "Von vorn nach hinten, in Noppen"
+
+msgid "Position units"
+msgstr "Einheiten der Position"
+
+msgid "LDraw's X, in LDU, as the part's line in the file writes it"
+msgstr "X von LDraw, in LDU, wie die Zeile des Teils in der Datei es schreibt"
+
+msgid "LDraw's Y, in LDU, as the part's line writes it: down is plus, a brick up is -24"
+msgstr "Y von LDraw, in LDU, wie die Zeile des Teils es schreibt: nach unten ist plus, ein Stein höher ist -24"
+
+msgid "LDraw's Z, in LDU, as the part's line writes it"
+msgstr "Z von LDraw, in LDU, wie die Zeile des Teils es schreibt"
 
 msgid "%s: drag to change it"
 msgstr "%s: ziehen, um ihn zu ändern"

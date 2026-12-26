@@ -814,6 +814,8 @@ func _names_known() -> void:
 		var colour: PartLibrary.BrickColor = library.colors[code]
 		_names[colour.name] = true
 		_names["%s (%d)" % [colour.name, code]] = true
+		# As the inspector and the parts list name it, "4 Red" (lduinspector).
+		_names["%d %s" % [code, colour.name.replace("_", " ")]] = true
 		if not colour.lego_name.is_empty():
 			_names[colour.lego_name.replace("_", " ")] = true
 	for part_id: String in library.parts:

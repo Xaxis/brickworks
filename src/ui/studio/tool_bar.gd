@@ -349,7 +349,7 @@ func _add_picker_menu(kind: String) -> void:
 			sub.set_item_checked(n, shell.verbs.snap == str(Toolbar.SNAP_CHOICES[n][0]))
 	else:
 		for n: int in Toolbar.TURN_CHOICES.size():
-			sub.add_radio_check_item("%d°" % roundi(Toolbar.TURN_CHOICES[n]), n)
+			sub.add_radio_check_item(Toolbar.turn_said(Toolbar.TURN_CHOICES[n]), n)
 			sub.set_item_checked(n, is_equal_approx(shell.verbs.turn_step, Toolbar.TURN_CHOICES[n]))
 	sub.id_pressed.connect(func(id: int) -> void:
 		if kind == "snap":
@@ -513,7 +513,7 @@ func open_picker(kind: String) -> void:
 			_menu.set_item_checked(_menu.item_count - 1, shell.verbs.snap == str(Toolbar.SNAP_CHOICES[n][0]))
 	else:
 		for n: int in Toolbar.TURN_CHOICES.size():
-			_menu.add_radio_check_item("%d°" % roundi(Toolbar.TURN_CHOICES[n]), 100 + n)
+			_menu.add_radio_check_item(Toolbar.turn_said(Toolbar.TURN_CHOICES[n]), 100 + n)
 			_menu.set_item_checked(_menu.item_count - 1,
 				is_equal_approx(shell.verbs.turn_step, Toolbar.TURN_CHOICES[n]))
 	_menu.reset_size()
@@ -657,7 +657,7 @@ func show_state() -> void:
 		if str(choice[0]) == shell.verbs.snap:
 			snap_words = str(choice[1])
 	_say(snap_picker, snap_words)
-	_say(turn_picker, "%d°" % roundi(shell.verbs.turn_step))
+	_say(turn_picker, Toolbar.turn_said(shell.verbs.turn_step))
 
 
 func _say(picker: Button, words: String) -> void:

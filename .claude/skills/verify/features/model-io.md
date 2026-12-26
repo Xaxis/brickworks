@@ -116,7 +116,9 @@ Whether what you built is still there tomorrow, and still means the same thing.
   calls `KeepAsk.look`; never under a drag, a placement or a question:
   `Main.keep_wanted`). KeepByName keeps a model with no file of its own and
   8 parts whatever its name (a tool's result or a dropped model by its own
-  name, `free_name` on a clash; never one with somebody's credit), and the
+  name, `free_name` on a clash, but never a file's name: one called by its
+  file's name that a saved model has is not kept, `ModelStore.named_by_file`;
+  never one with somebody's credit), and the
   guided house in the file the guide's own Save wrote (pref `first_house`,
   `KeepByName.is_guide_file`), kept again at each pause from then on
   (keepA, uxaudit15 #2 and #3). Written elsewhere than its file under a name
@@ -2394,7 +2396,33 @@ Whether what you built is still there tomorrow, and still means the same thing.
   (`ModelStore._metas_asked`: its Save and its tab's autosave and journal, so
   an unedited one is the file byte for byte), and is said on a TITLE line in
   the app's own copy (`save_as` into `user://models/`, `kept_apart`) and by a
-  model bound to no file (keepA). A bound tab brought back takes its tab's name
+  model bound to no file (keepA), never in a file given back. On the web
+  too every file picked, dropped or handed that is kept as it is (a
+  SourceFile: not one headed "Author: Brickworks", written whole) is called
+  as its file is (`_open_file_text`'s `called`, `SourceFile.file_name`;
+  filename, APP_UX15 F1: two OMR files headed "0 main" were "main" and "main
+  2"), and every Export (File › Export, each sub-model, a Studio .io) writes
+  a model that still goes by its file's name with what the file says itself,
+  read at its open (`SourceFile.file_says`, `ModelStore.title_given`): no
+  line the file had goes and none of the app's comes. 10283-1.mpd comes back
+  10283-1.mpd, byte for byte, after a reload or a restart too (`journal_said`'s
+  `file_name` and `file_says`, read back in `_restored`), and so does its
+  kept copy opened again, from File › Open, Welcome back, a cloud copy or a
+  start through the saved model: the app's own copy says which file it is on
+  a line written there alone (`FROM_FILE_META`, `kept_apart`, renamed since or
+  not) and taken out of every file given back. Only an open given no file
+  name of the person's reads it (`SourceFile.kept_copy`): that copy opened as
+  a file (an All my models zip) goes by its own name and keeps both lines. A file's name is kept by that name or not at all
+  (`KeepByName.keepable`: no "10283-1 2", no "My build" for Untitled.ldr).
+  Two tabs of one name are told apart in the tab's label alone
+  (`Main._title_of`). **Check:** `tools/probe.sh filename_probe` (headless,
+  about fifteen minutes under load; `--filename-files=` the round's seven
+  files, `--filename-out=` the exports for tripdiff.py; on da08366c6 20
+  checks fail: "main", "main 2", the TITLE line; on c360f340f the review's:
+  a kept copy reopened, a TITLE line taken out, Untitled.ldr, the sub-model
+  and .io exports, a restart; on e96532b3c the recheck's: the kept copy
+  opened from a zip as 10179-1.ldr and falcon.ldr, a kept model renamed,
+  Saved, reopened and named back). A bound tab brought back takes its tab's name
   as that name (`ModelStore.called_as_bound`). A file of the person's is kept
   as its file (SourceFile) whoever wrote it: given or picked on the desktop
   (`_open_into`'s `called`), and its tab's work a start brings back bound

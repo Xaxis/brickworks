@@ -43,17 +43,18 @@ const TWO := Color(0.95, 0.72, 0.25)
 
 func setup(with: Node) -> void:
 	connector = with
-	add_theme_constant_override("separation", 6)
+	theme_type_variation = &"ChatColumn"
 
 	_name = _line("", 12, 0.85)
 	add_child(_name)
 
 	_chats = VBoxContainer.new()
-	_chats.add_theme_constant_override("separation", 4)
+	_chats.theme_type_variation = &"ChatRun"
 	add_child(_chats)
 
 	_start = Button.new()
 	_start.text = "New chat for this tab"
+	_start.theme_type_variation = &"SecondaryButton"
 	_start.focus_mode = Control.FOCUS_NONE
 	_start.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_start.tooltip_text = "Opens claude.ai on a new chat whose first message names this tab"
@@ -61,7 +62,7 @@ func setup(with: Node) -> void:
 	add_child(_start)
 
 	_ways = HBoxContainer.new()
-	_ways.add_theme_constant_override("separation", 12)
+	_ways.theme_type_variation = &"ChatRow"
 	add_child(_ways)
 	# Unwrapped: in a row, a wrapping label is given no width and stood its
 	# letters one under another.
@@ -81,7 +82,7 @@ func setup(with: Node) -> void:
 	_said.visible = false
 	add_child(_said)
 	_command_row = HBoxContainer.new()
-	_command_row.add_theme_constant_override("separation", 6)
+	_command_row.theme_type_variation = &"ChatRow"
 	_command_row.visible = false
 	add_child(_command_row)
 	_command = LineEdit.new()
@@ -207,7 +208,7 @@ func show_now() -> void:
 			+ "Keep one; the other is moved off and asked to choose another tab.", TWO))
 		for one: Variant in now:
 			var row := HBoxContainer.new()
-			row.add_theme_constant_override("separation", 8)
+			row.theme_type_variation = &"ChatRow"
 			# Each named where they are not all one app's.
 			var said: String = chat_words(one)
 			var words: Label = _line("%s, %s" % [who(one), said] if callers.is_empty()
@@ -302,7 +303,7 @@ static func _clock(iso: String) -> String:
 
 func _dotted(text: String, colour: Color) -> HBoxContainer:
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
+	row.theme_type_variation = &"ChatRow"
 	var dot := ColorRect.new()
 	dot.custom_minimum_size = Vector2(8, 8)
 	dot.color = colour
@@ -318,6 +319,7 @@ func _line(text: String, size: int, alpha: float) -> Label:
 	var label := Label.new()
 	label.text = text
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.add_theme_font_size_override("font_size", size)
-	label.modulate = Color(1, 1, 1, alpha)
+	# A role by how much it says (assistantui), as ConnectorForm._line.
+	label.theme_type_variation = (&"ChatText" if size >= 13
+		else &"ChatSoft" if size >= 12 and alpha >= 0.85 else &"PanelNote")
 	return label

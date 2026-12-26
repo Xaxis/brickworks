@@ -187,6 +187,10 @@ const DEFAULTS: Dictionary = {
 	"phone_selected_told": 0,
 	"snap": "stud",
 	"turn_step": 90.0,
+	# The inspector's Position in LDU, as the selected part's line of the file
+	# writes it (SelectionCard, lduinspector): chosen on this device, kept
+	# for it; studs and plates out of the box.
+	"position_ldu": false,
 	# What a new model stands on (ModelFloor, Settings): the words after
 	# FLOOR in its meta line. The dark green 32 x 32 every model had
 	# before there was a choice.
