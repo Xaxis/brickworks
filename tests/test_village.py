@@ -190,6 +190,70 @@ console.log(JSON.stringify({{ plot: tried.plot, box: tried.box, at: own.at, part
     assert out["huge"] == [413, "too_much"] and out["many"] == [413, "too_much"]
 
 
+def test_trying_a_house_on_a_plot_is_limited_kept_and_drawn_near_the_plot() -> None:
+    """The lead, 12-26 (the owner's cost rule): op=village_try asks no session and draws about a second of the
+    server's time, so a script could run up the bill. One address may have 10 drawn an hour, everyone together 300
+    (may_act counts both, its own first); over either, 429 with words, and nothing is read or drawn. The same house
+    asked again within two minutes is answered from what was drawn, nothing drawn or counted. And only the street near
+    the plot is drawn, however long the village grows."""
+    out = run(f"""
+const v = await import("./api/_village.js");
+const text = {json.dumps(HOUSE)};
+// may_act as supabase/moderation.sql has it: under both limits, counted and true.
+const counts = new Map();
+const mayAct = async (actor, act, limits) => {{
+  const k = `${{actor}}|${{act}}`;
+  const now = (counts.get(k) || 0);
+  if (now >= limits.per_hour || now >= limits.per_day) return false;
+  counts.set(k, now + 1);
+  return true;
+}};
+let read = 0, drawn = 0;
+const housesOf = async () => {{ read += 1; return {{ houses: [], next: 3 }}; }};
+const deps = (address, limits) => ({{ origin: "https://example.test", getFile: async () => null, storeRoot: () => "https://store.test/",
+  storeBytes: async () => Buffer.from("lbm"), paletteOf: () => ({{}}), jpegOf: () => Buffer.from("jpeg"),
+  drawModel: (placed, palette, {{ width, height }}) => {{ drawn += 1; return {{ width, height, data: new Uint8Array(width * height * 4) }}; }},
+  address, mayAct, housesOf, limits }});
+const answer = (resolve) => {{ const r = {{ code: 0, body: null, headers: {{}}, setHeader(k, val) {{ this.headers[k] = val; return this; }},
+  status(c) {{ this.code = c; return this; }}, json(b) {{ this.body = b; resolve(this); return this; }} }}; return r; }};
+const ask = (body, address, limits) => new Promise((resolve) => v.villageTry({{ body, query: {{}} }}, answer(resolve), deps(address, limits)));
+const one = (k) => text.replace("My first house", `House ${{k}}`);
+// One address: ten drawn, the eleventh refused, nothing read or drawn for it.
+const codes = [];
+for (let k = 0; k < 10; k += 1) codes.push((await ask({{ model: one(k) }}, "addr-a")).code);
+const before = {{ read, drawn }};
+const eleventh = await ask({{ model: one(10) }}, "addr-a");
+const afterRefused = {{ read, drawn }};
+// The same house again: what was drawn, nothing read, drawn or counted.
+const countedBefore = counts.get("village_try:all|village_try_all");
+const again = await ask({{ model: one(3) }}, "addr-a");
+const afterAgain = {{ read, drawn }};
+const countedAfter = counts.get("village_try:all|village_try_all");
+// Everyone's limit: with three for all, the fourth address is refused though its own limit is untouched.
+counts.clear();
+const small = {{ address: v.TRY_PER_ADDRESS, all: {{ per_hour: 3, per_day: 3 }} }};
+const all = [];
+for (const a of ["b", "c", "d", "e"]) all.push((await ask({{ model: one(`all-${{a}}`) }}, a, small)).code);
+const fourth = await ask({{ model: one("all-f") }}, "f", small);
+// Near the plot only: a part three plots off along the row, or two rows behind, is not drawn.
+const at = v.plotAt(3);
+const placed = [[at.x, at.z], [at.x + 3 * v.PLOT, at.z], [at.x + 3 * v.PLOT + 20, at.z], [at.x, at.z + 2 * (v.PLOT + v.ROAD) + 20]]
+  .map(([x, z]) => ({{ m: [x, 0, z, 1, 0, 0, 0, 1, 0, 0, 0, 1] }}));
+console.log(JSON.stringify({{ codes, before, eleventh: [eleventh.code, eleventh.body.refused, eleventh.body.error], afterRefused,
+  again: [again.code, again.body.kept, again.body.plot], afterAgain, countedBefore,
+  countedAfter, all, fourth: [fourth.code, fourth.body.refused],
+  near: v.nearTried(placed, at).length, limits: [v.TRY_PER_ADDRESS, v.TRY_ALL] }}));
+""")
+    assert out["limits"] == [{"per_hour": 10, "per_day": 30}, {"per_hour": 300, "per_day": 1500}]
+    assert out["codes"] == [200] * 10 and out["before"] == {"read": 10, "drawn": 20}
+    assert out["eleventh"][:2] == [429, "address"] and "Sign in" in out["eleventh"][2]
+    assert out["afterRefused"] == out["before"]
+    assert out["again"] == [200, True, 3] and out["afterAgain"] == out["before"]
+    assert out["countedBefore"] == 10 and out["countedAfter"] == 10
+    assert out["all"] == [200, 200, 200, 429] and out["fourth"] == [429, "all"]
+    assert out["near"] == 2
+
+
 def test_a_copy_of_the_village_opens_the_guide_at_the_app_in_its_language() -> None:
     # uxaudit13 #2: /de/village's Build your house went to /de/app?tour, a 404
     # live: the deploy routes /app alone (tools/deploy.sh), in every language.

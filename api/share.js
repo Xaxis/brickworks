@@ -5643,9 +5643,12 @@ async function handler(request, response) {
     if (op === "village_place") {
       return await villagePlace(request, response, { origin: originOf(request), claims: await verify(bearer(request), request), getFile });
     }
-    // Its door, signed out: the street with the house on the next free plot (villagedoor).
+    // Its door, signed out: the street with the house on the next free plot (villagedoor), counted by the
+    // sender's address and by everyone's (api/_village.js TRY_PER_ADDRESS, TRY_ALL) before anything is drawn.
     if (op === "village_try") {
-      return await villageTry(request, response, { origin: originOf(request), getFile, storeBytes, storeRoot, drawModel, jpegOf, paletteOf });
+      return await villageTry(request, response, { origin: originOf(request), getFile, storeBytes, storeRoot, drawModel, jpegOf,
+        paletteOf, address: unlistedAddress(request),
+        mayAct: async (actor, act, limits) => (await db("rpc/may_act", { method: "POST", body: { actor, act, ...limits } })) === true });
     }
     if (op === "finish") return response.status(200).json(await finishWip(await signedIn(request), request.body?.id, originOf(request)));
     if (op === "pictures") return await pictures(request, response);

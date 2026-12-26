@@ -45,6 +45,7 @@
 // public (a house here, a model in the gallery, an entry, a post in Talk)
 // carry "Founding builder · no. N" for good.
 
+import { createHash } from "node:crypto";
 import { STALE_IF_ERROR, db } from "./_db.js";
 import { isTestAccount } from "./_auth.js";
 import { publicTrouble } from "./_trust.js";
@@ -583,12 +584,13 @@ export async function villagePicture(request, response, { origin, getFile, store
 
 /// Each part of [placed] (placedOf's) given its geometry's bytes from the
 /// store, read once a mesh; null where the store has none.
-async function withMeshes(placed, storeBytes, storeRoot) {
+/// [asked] goes to storeBytes ({seconds}); past [until] (a Date.now()), nothing more is fetched.
+async function withMeshes(placed, storeBytes, storeRoot, asked = undefined, until = Infinity) {
   const root = storeRoot();
   const meshes = new Map();
   for (const one of placed) {
     if (!meshes.has(one.mesh)) {
-      const bytes = root ? await storeBytes(`${one.mesh}.lbm`).catch(() => null) : null;
+      const bytes = root && Date.now() < until ? await storeBytes(`${one.mesh}.lbm`, asked).catch(() => null) : null;
       meshes.set(one.mesh, bytes ? bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length) : null);
     }
     one.bytes = meshes.get(one.mesh);
@@ -636,6 +638,71 @@ export function laidOver(under, over) {
 /// plotBox rings a placed house's. Pure.
 export const triedGround = (placed) => ({ ...plotBox(placed), y0: -4, y1: -4 });
 
+/// What one sender may have drawn (villageTry), by its address (no account
+/// asks): a person presses Put it in the village once or twice. And what all
+/// senders together may, an hour and a day: the most the drawing can cost,
+/// whoever asks (the owner's cost rule: a script on many addresses stops
+/// here). Counted by supabase/moderation.sql may_act, as clips and follows are.
+export const TRY_PER_ADDRESS = { per_hour: 10, per_day: 30 };
+export const TRY_ALL = { per_hour: 300, per_day: 1500 };
+/// Said when a limit is reached; the door then asks in its own words.
+export const TRY_LIMIT_SAID = {
+  address: "Many houses were tried on a plot from this network in the last hour. Sign in to put yours in.",
+  all: "Many houses were tried on a plot in the last hour. Sign in to put yours in.",
+};
+/// A picture drawn is kept this long, the last TRY_KEPT_MOST of them, by its
+/// house's text: the same house asked again (a second press, Not now and the
+/// press again) is answered without drawing or counting. In the instance's
+/// memory: a cold instance draws once more, which the limits count.
+export const TRY_KEPT_MS = 2 * 60 * 1000;
+export const TRY_KEPT_MOST = 32;
+/// How long one ask may spend: each part's geometry fetched at most this long,
+/// and nothing drawn once the fetches have taken the whole budget.
+export const TRY_FETCH_S = 5;
+export const TRY_BUDGET_MS = 9000;
+/// The street drawn round the tried plot: the plots this far either way along
+/// its row, and the rows before and behind it. The picture shows about a plot
+/// either side; parts farther off are not drawn, however long the street grows.
+const NEAR_X = 3 * PLOT;
+const NEAR_Z = 2 * (PLOT + ROAD);
+
+const kept = new Map();
+
+/// The key a tried house is kept by: its text, in the test village or not. Pure.
+export const triedKey = (text, tests) => createHash("sha256").update(`${tests ? "tests" : "people"}\n${text}`).digest("hex");
+
+/// The answer kept for [key], or null when there is none or it is older than TRY_KEPT_MS.
+export function keptTry(key, now = Date.now()) {
+  const one = kept.get(key);
+  if (!one || now - one.at > TRY_KEPT_MS) {
+    kept.delete(key);
+    return null;
+  }
+  return one.body;
+}
+
+/// [body] kept for [key], the oldest let go past TRY_KEPT_MOST.
+export function keepTry(key, body, now = Date.now()) {
+  kept.delete(key);
+  kept.set(key, { at: now, body });
+  while (kept.size > TRY_KEPT_MOST) kept.delete(kept.keys().next().value);
+}
+
+/// Whether [address] may have a house drawn now: "ok", else "address" (its own
+/// limit) or "all" (everyone's). [mayAct] (actor, act, {per_hour, per_day}) is
+/// may_act's: true, and counted, when under both. Its own limit is asked first,
+/// so one sender's refused asks never spend everyone's.
+export async function mayTry(address, mayAct, limits = { address: TRY_PER_ADDRESS, all: TRY_ALL }) {
+  if (!(await mayAct(`village_try:${address || "unknown"}`, "village_try", limits.address))) return "address";
+  if (!(await mayAct("village_try:all", "village_try_all", limits.all))) return "all";
+  return "ok";
+}
+
+/// The parts of [placed] (placedOf's, as villageText lays the street) near the
+/// plot [at] (plotAt's): what the tried picture can show. Pure.
+export const nearTried = (placed, at) => placed.filter((one) => Math.abs(one.m[0] - at.x) <= NEAR_X
+  && Math.abs(one.m[2] - at.z) <= NEAR_Z);
+
 /// POST ?op=village_try {model}: the village's picture with [model] (the
 /// LDraw text of a house that is not in it: a signed-out person's first
 /// house, from the guide's end card) standing on the next free plot, the plot
@@ -647,8 +714,10 @@ export const triedGround = (placed) => ({ ...plotBox(placed), y0: -4, y1: -4 });
 /// gives the one after. Kept nowhere and by no cache: drawn, answered, gone.
 /// Asks no session: the door shows it before there is one. A house over its
 /// plot answers 422 with why, as village_place would; too much to draw, 413.
-export async function villageTry(request, response, { origin, getFile, storeBytes, storeRoot, drawModel, jpegOf, paletteOf }) {
+export async function villageTry(request, response, { origin, getFile, storeBytes, storeRoot, drawModel, jpegOf, paletteOf,
+  address = "", mayAct, housesOf = villageHouses, limits = undefined, now = Date.now }) {
   response.setHeader("Cache-Control", NO_STORE);
+  const began = now();
   const text = request.body?.model;
   if (typeof text !== "string" || !text.trim()) return response.status(400).json({ error: "send the house: {model: <its LDraw text>}" });
   if (text.length > TRY_MOST_TEXT) return response.status(413).json({ error: "That is too big to try on a plot.", refused: "too_much" });
@@ -657,16 +726,31 @@ export async function villageTry(request, response, { origin, getFile, storeByte
     return response.status(413).json({ error: "That is too big to try on a plot.", refused: "too_much" });
   }
   const tests = testsAsked(request.query || {});
-  const { houses, next } = await villageHouses(tests);
+  // The same house asked again within TRY_KEPT_MS: the picture it had, nothing drawn or counted.
+  const key = triedKey(text, tests);
+  const again = keptTry(key, began);
+  if (again) return response.status(200).json({ ...again, kept: true });
+  // Counted before anything is read or drawn: a refused ask costs one count.
+  const may = mayAct ? await mayTry(address, mayAct, limits) : "address";
+  if (may !== "ok") return response.status(429).json({ error: TRY_LIMIT_SAID[may], refused: may });
+  const { houses, next } = await housesOf(tests);
   const tried = triedHouse(next, text, table);
   const why = houseTrouble(tried.box);
   if (why) return response.status(422).json({ error: why, refused: "too_big", plot: n(next) });
-  // The street as it is, the next plot laid and waiting; then the house on it.
-  const street = villageText(await withTexts(houses, getFile), origin, table, { through: streetEnd(next) });
+  // The street as it is near the next plot, laid and waiting; then the house on it.
+  const at = plotAt(next);
+  const near = houses.filter((one) => {
+    const there = plotAt(one.plot);
+    return Math.abs(there.x - at.x) <= NEAR_X && Math.abs(there.z - at.z) <= NEAR_Z;
+  });
+  const street = villageText(await withTexts(near, getFile), origin, table, { through: streetEnd(next) });
   const own = standingOn(tried, table);
-  const placed = await withMeshes(placedOf(street.text, table), storeBytes, storeRoot);
-  const standing = await withMeshes(own.placed, storeBytes, storeRoot);
-  if (!own.at || !placed.some((one) => one.bytes) || !standing.some((one) => one.bytes)) {
+  // Its parts' geometry first (what the door is about), then the street's, each fetch bounded, none begun past the budget.
+  const fetching = { seconds: TRY_FETCH_S };
+  const until = began + TRY_BUDGET_MS;
+  const standing = await withMeshes(own.placed, storeBytes, storeRoot, fetching, until);
+  const placed = await withMeshes(nearTried(placedOf(street.text, table), at), storeBytes, storeRoot, fetching, until);
+  if (!own.at || !placed.some((one) => one.bytes) || !standing.some((one) => one.bytes) || now() - began > TRY_BUDGET_MS) {
     return response.status(503).json({ error: "This site cannot draw the village just now.", plot: n(next) });
   }
   // Both drawn framed on the same box, so they meet: the street with the
@@ -679,8 +763,10 @@ export async function villageTry(request, response, { origin, getFile, storeByte
   const picture = drawModel(placed, palette, { width: TRY_WIDTH, height: TRY_HEIGHT, mark: triedGround(own.at), fit });
   if (picture.marked) markOut(picture, groundOf(picture.marked));
   laidOver(picture, drawModel(standing, palette, { width: TRY_WIDTH, height: TRY_HEIGHT, fit, clear: true }));
-  return response.status(200).json({ plot: n(next), picture: Buffer.from(jpegOf(picture)).toString("base64"),
-    width: picture.width, height: picture.height });
+  const body = { plot: n(next), picture: Buffer.from(jpegOf(picture)).toString("base64"), width: picture.width,
+    height: picture.height };
+  keepTry(key, body, now());
+  return response.status(200).json(body);
 }
 
 // ---------------------------------------------------------------------------

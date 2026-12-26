@@ -8730,8 +8730,13 @@ plan with Claude as the client.
   {model}` (no session; `villageTry`: the street drawn with the house standing on
   the next free plot, its ground marked out under it, framed as a house's card;
   `{plot, picture (JPEG base64), width, height}`; 413 over `TRY_MOST_TEXT` /
-  `TRY_MOST_PARTS`, 422 over the plot, never kept or cached; a reading relay lets
-  this POST through, `READS_BY_POST`) and puts the door up with that picture over
+  `TRY_MOST_PARTS`, 422 over the plot; counted before anything is read or drawn
+  by `may_act`, 10 an hour from one address (`TRY_PER_ADDRESS`, the address keyed
+  as `_unlisted.js addressOf` keys it) and 300 an hour from all (`TRY_ALL`), 429
+  over either; the same house again within 2 minutes answered from memory
+  (`keptTry`, nothing drawn or counted); only the street near the plot drawn
+  (`nearTried`); each geometry fetch 5 s, nothing fetched past 9 s; it writes a
+  count, so a reading relay refuses it and the door asks in its old words) and puts the door up with that picture over
   "Plot no. N is free: sign in to put your house there" (`Account.ask_showing`,
   `SignInGate` `signin_picture`, said to the page as `brickworksAccount.door.picture`
   [w, h]); N is the live next plot, never held. No picture in 10 s: the door in its
