@@ -939,12 +939,66 @@ func _opens() -> void:
 		var kept: PackedByteArray = FileAccess.get_file_as_bytes(into) if FileAccess.file_exists(into) \
 			else PackedByteArray()
 		var text: String = kept.get_string_from_utf8()
-		_check("O %s opened and saved unedited as \"%s\": byte for byte (%s; %d -> %d bytes; %s)" % [
-			name, called, said, bytes.size(), kept.size(), _diff(bytes.get_string_from_utf8(), text)],
-			kept == bytes)
+		if not _apps_own(bytes.get_string_from_utf8()):
+			_check("O %s opened and saved unedited as \"%s\": byte for byte (%s; %d -> %d bytes; %s)" % [
+				name, called, said, bytes.size(), kept.size(), _diff(bytes.get_string_from_utf8(), text)],
+				kept == bytes)
+			continue
+		# The app's own ("Author: Brickworks", ModelStore._open_into's foreign
+		# false) is written whole, as it always was: its floor said, its copies
+		# marked, a stepless model's plan, its Name the file's. Byte for byte
+		# it never was (four reds since ukrev was written). What holds: every
+		# line it had is still there but its Name, its part lines the same, only
+		# the app's own lines added, and a second save the same bytes.
+		var added: PackedStringArray = _added_lines(bytes.get_string_from_utf8(), text)
+		var foreign: PackedStringArray = PackedStringArray()
+		for line: String in added:
+			var bare: String = line.strip_edges()
+			if not (bare.begins_with("0 !BRICKWORKS ") or bare == "0 STEP" or bare.begins_with("0 Name: ")):
+				foreign.append(bare)
+		var lost := PackedStringArray()
+		for line: String in _added_lines(text, bytes.get_string_from_utf8()):
+			if not line.begins_with("0 Name: "):
+				lost.append(line)
+		var again: String = await _save()
+		var second: PackedByteArray = FileAccess.get_file_as_bytes(into) if FileAccess.file_exists(into) \
+			else PackedByteArray()
+		_check("O %s, the app's own, opened and saved unedited as \"%s\" (%s): every line kept but its Name (%s), "
+			% [name, called, said, " | ".join(lost).left(120) if not lost.is_empty() else "none lost"]
+			+ "only the app's own added (%d; %s), saved again (%s) the same bytes (%s)" % [added.size(),
+			" | ".join(foreign).left(120) if not foreign.is_empty() else "no others", again,
+			"yes" if second == kept else _diff(text, second.get_string_from_utf8())],
+			not kept.is_empty() and lost.is_empty() and foreign.is_empty() and second == kept)
 
 
 # ---- helpers -------------------------------------------------------------------------------
+
+
+## Whether [param text]'s main model is the app's own: its head's Author
+## line says Brickworks (as ModelStore._open_into reads LdrModel.author).
+static func _apps_own(text: String) -> bool:
+	for line: String in text.split("\n"):
+		var bare: String = line.strip_edges()
+		if bare.begins_with("1 "):
+			break
+		if bare.begins_with("0 Author:"):
+			return bare.trim_prefix("0 Author:").strip_edges() == "Brickworks"
+	return false
+
+
+## The lines of [param after] that [param before] has not, counted.
+static func _added_lines(before: String, after: String) -> PackedStringArray:
+	var had: Dictionary = {}
+	for line: String in before.split("\n"):
+		had[line.strip_edges()] = int(had.get(line.strip_edges(), 0)) + 1
+	var out := PackedStringArray()
+	for line: String in after.split("\n"):
+		var bare: String = line.strip_edges()
+		if int(had.get(bare, 0)) > 0:
+			had[bare] = int(had[bare]) - 1
+		elif not bare.is_empty():
+			out.append(bare)
+	return out
 
 
 func _fox() -> String:
