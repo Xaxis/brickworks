@@ -27,7 +27,14 @@
 //                                              the plot, typed and saved (#3); /village?house=N&tests=1 rings the
 //                                              house and credits that name (a check's account lives in the test
 //                                              village); the studio opened again, Welcome back leads with the house
-//                                              (#4). The account is erased at the end,
+//                                              (#4). villagedoor: the door shows the street first (its
+//                                              picture over "Plot no. N is free: sign in…", the card behind it
+//                                              "door", saying nothing of putting it in), and the code typed sends
+//                                              share.village_place with no other press.
+//   ... --to-end --village-back                 a sign-in that takes the page away (villagedoor): at the door,
+//                                              Sign in with orangecheck (the act kept for the tab), then the
+//                                              site's sign-in stood in for (a minted session) and /app again:
+//                                              the house's card back, placing it with no press. The account is erased at the end,
 //                                              with everything of it, as Delete account erases one (api/_erase.js),
 //                                              and nothing of it left is read back, read-only
 //
@@ -53,7 +60,7 @@
 // Exits 1 on any FAIL.
 import { caughtUp, clickStill, framesDrawn, launch } from "./browser.mjs";
 import { takenDownAtEnd } from "./take_down.mjs";
-import { mintCode, ownAccount } from "./session.mjs";
+import { STORAGE_KEY, mintCode, mintSession, ownAccount } from "./session.mjs";
 import { mkdirSync } from "node:fs";
 import { cpus, loadavg } from "node:os";
 import path from "node:path";
@@ -517,6 +524,51 @@ async function intoTheVillage(v) {
   }
 }
 
+// --village-back (villagedoor): a sign-in that takes the page away (orangecheck on the web goes to the site's
+// /profile and comes back signed in). On the end card, signed out: Put it in the village; at the door (the street),
+// Sign in with orangecheck pressed, so the app keeps the act for the tab (Account.leaving) and the page goes. The
+// site's sign-in stood in for: the throwaway's minted session put where the app keeps one, and /app again in the same
+// tab. Back signed in, with no press: the house this device saved opens, its end card comes up again saying it is
+// putting the house in, and it is placed (FirstBuild.resume_village), the card asking the name on the plot.
+async function backToTheVillage(v) {
+  try {
+    await v.page.waitForTimeout(1200);
+    // When each place was sent: only after the page came back, and the flow presses nothing then.
+    const placedAt = [];
+    v.page.on("request", (request) => {
+      if (/\/api\/share\?op=village_place\b/.test(request.url()) && request.method() === "POST") placedAt.push(Date.now());
+    });
+    check("village back: Put it in the village pressed on the end card", await v.press("first_build_village", 10));
+    const door = await v.until(v.controls, (c) => c.signin_email, 60);
+    if (!check("village back: signed out, the door asks for the account", Boolean(door))) return;
+    throwaway = await ownAccount();
+    const oc = (await v.controls()).signin_orangecheck;
+    if (oc) {
+      await v.press("signin_orangecheck", 10);
+      await v.page.waitForURL((url) => !/\/app\b/.test(url.pathname), { timeout: 60000 }).catch(() => {});
+    }
+    const kept = await v.page.evaluate(() => { try { return sessionStorage.getItem("brickworks.after_sign_in") || ""; } catch { return ""; } })
+      .catch(() => "");
+    check(`village back: Sign in with orangecheck ${oc ? "pressed, the page gone to " + new URL(v.page.url()).pathname : "not offered here"}, `
+      + `the act kept for the tab (${kept})`, Boolean(oc) && /"act":"village"/.test(kept));
+    if (!oc) return;
+    const { kept: session } = await mintSession(throwaway);
+    await v.page.evaluate(([name, value]) => localStorage.setItem(name, value), [STORAGE_KEY, JSON.stringify(session)]);
+    const back = Date.now();
+    await v.page.goto(`${site}/app`, { waitUntil: "domcontentloaded", timeout: 180000 });
+    const said = await v.until(async () => ({ g: await v.guide(), c: await v.controls() }),
+      (s) => /no\. \d+/.test(s.g.words || "") && (s.c.first_build_name || s.c.first_build_see_village), 300);
+    await v.shot("village_back_in");
+    const words = String(said?.g?.words || (await v.guide()).words || "");
+    check(`village back: signed in, with no press the house's card is up again and the house is in: "${words}"`,
+      /no\. \d+/.test(words) && Boolean(said?.c?.first_build_name || said?.c?.first_build_see_village));
+    check(`village back: share.village_place sent once, after the page came back, with no press (${placedAt.map((at) => at - back)} ms)`,
+      placedAt.length === 1 && placedAt[0] > back);
+  } catch (trouble) {
+    check(`village back: the run went on to its end (${String(trouble?.message || trouble).slice(0, 200)})`, false);
+  }
+}
+
 // The throwaway account erased as Delete account erases one (api/_erase.js: its models' files, then the account and
 // every row that names it), then read back, read-only: no account, no model, no house, no file of its models left.
 async function eraseThrowaway(email) {
@@ -624,7 +676,8 @@ if (args["to-end"]) {
       await v.shot("end_card");
       const kept = String(await v.page.evaluate(() => (window.brickworksShare || {}).title || "").catch(() => ""));
       check(`end: the house kept by its name ("${kept}")`, kept === HOUSE || kept.startsWith(`${HOUSE} `));
-      if (end && args.village) await intoTheVillage(v);
+      if (end && args["village-back"]) await backToTheVillage(v);
+      else if (end && args.village) await intoTheVillage(v);
       // Signed out, Share it makes an unlisted link at once (uxfixW, uxaudit10's eleventh line): the share
       // panel shows it with Copy link within 10 s, and asks for no account. Needs a deployment or relay with
       // supabase/unlisted_links.sql (relay_server.mjs --hold=unlisted_links,unlisted_shares).

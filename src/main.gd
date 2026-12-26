@@ -20094,6 +20094,9 @@ func _maybe_village_back() -> void:
 	var path: String = str(ShellPrefs.value("first_house"))
 	if path.is_empty() or int(ShellPrefs.value("first_house_village")) > 0 or not FileAccess.file_exists(path):
 		return
+	# The start is the house: Welcome back, if up, goes, and comes up no later
+	# over its card (_maybe_start waits on the account's look when signed in).
+	_start_decided = true
 	if _studio_start != null and is_instance_valid(_studio_start):
 		_studio_start.call("close", "chosen")
 	await _open_saved(path)
