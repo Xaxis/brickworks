@@ -4,6 +4,8 @@
 ##   godot --path . --resolution 1280x800 --script src/dev/villagedoor_probe.gd -- --pictures=DIR
 ##   tools/probe.sh villagedoor_probe -- --pictures=@out
 ##   ... -- --street=FILE   the picture shown (a JPEG or PNG: api/_village.js villageTry's); one drawn here by default
+##   PROBE_SIZE=1280x600 tools/probe.sh villagedoor_probe   a short window: the picture takes only the room
+##                          the rest of the card leaves (none under 72), the whole card in the window
 ##
 ## Signed out, Put it in the village asked "Sign in to put your house in the
 ## Brickworks village" over an address field: no plot number, no street, no
@@ -14,8 +16,9 @@
 ## N is free: sign in to put your house there" (Account.ask_showing). Here,
 ## the sign-in screen as Main makes it, asked so:
 ##   (a) the picture is up over the title, as wide as the card's column and as
-##       tall as it is drawn for that width, the title and the line under it
-##       the act's own; the page is told its size (SignInGate.said);
+##       tall as it is drawn for that width (or as the window's room allows),
+##       the whole card in the window, the title and the line under it the
+##       act's own; the page is told its size (SignInGate.said);
 ##   (b) Not now: false, the picture let go, the screen down; the next act's
 ##       door (ask_for, no picture) shows none;
 ##   (c) signed in at the door (a code typed): the act goes on (true), and
@@ -55,6 +58,14 @@ func _shot(name: String) -> void:
 	var path: String = _pictures.path_join(name)
 	root.get_texture().get_image().save_png(path)
 	print("     picture: %s" % path)
+
+
+## The sign-in screen's card (its Dialog face): where it stands on the window.
+func _card_of(gate: SignInGate) -> Rect2:
+	for panel: Node in gate.find_children("*", "PanelContainer", true, false):
+		if (panel as PanelContainer).theme_type_variation == &"Dialog":
+			return (panel as Control).get_global_rect()
+	return Rect2()
 
 
 ## The street: the file asked for, else a stand-in of villageTry's size.
@@ -106,9 +117,14 @@ func _run() -> void:
 		if (label as Label).text == title:
 			title_label = label
 	var drawn: float = float(shown[0]) * street.get_height() / street.get_width() if shown.size() == 2 else 0.0
-	_check(gate.visible and shown.size() == 2 and float(shown[0]) > 300.0 and absf(float(shown[1]) - drawn) <= 1.5,
-		"(a) the door is up with the street over its title, as tall as it is drawn for the card's width (%s, drawn %.0f)"
-		% [shown, drawn])
+	var window: Rect2 = gate.get_viewport_rect()
+	var most: float = minf(drawn, window.size.y * SignInGate.PICTURE_MOST_TALL)
+	_check(gate.visible and shown.size() == 2 and float(shown[0]) > 300.0 and float(shown[1]) <= drawn + 1.5
+		and (absf(float(shown[1]) - most) <= 1.5 or float(shown[1]) < most),
+		"(a) the door is up with the street over its title, as tall as it is drawn for the card's width or the window allows (%s, drawn %.0f, at most %.0f)"
+		% [shown, drawn, most])
+	var card: Rect2 = _card_of(gate)
+	_check(window.encloses(card), "...and the whole card is in the window (%s in %s)" % [card, window.size])
 	_check(title_label != null and frame != null and frame.get_global_rect().end.y <= title_label.get_global_rect().position.y,
 		"...above the title \"%s\"" % said.get("title", ""))
 	_check(str(said.get("line", "")) == gives and account.asked_act == "village",

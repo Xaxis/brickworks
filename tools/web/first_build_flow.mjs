@@ -544,8 +544,10 @@ async function backToTheVillage(v) {
     throwaway = await ownAccount();
     const oc = (await v.controls()).signin_orangecheck;
     if (oc) {
-      await v.press("signin_orangecheck", 10);
+      // The press takes the page away: the press's own look after it may find no page to read.
+      await v.press("signin_orangecheck", 10).catch(() => {});
       await v.page.waitForURL((url) => !/\/app\b/.test(url.pathname), { timeout: 60000 }).catch(() => {});
+      await v.page.waitForLoadState("domcontentloaded", { timeout: 60000 }).catch(() => {});
     }
     const kept = await v.page.evaluate(() => { try { return sessionStorage.getItem("brickworks.after_sign_in") || ""; } catch { return ""; } })
       .catch(() => "");

@@ -102,6 +102,16 @@ var _picture: TextureRect
 ## The most of the window's height the picture takes, where the form, a
 ## phone's keyboard and Not now share the rest (a short window, a phone).
 const PICTURE_MOST_TALL := 0.24
+## The least the picture is shown at; with less room, none ([method _fit_picture]).
+const PICTURE_LEAST_TALL := 72.0
+## The column's gap between its rows, and the room kept above and below the
+## card in the window.
+const COLUMN_GAP := 12.0
+const EDGE := 24.0
+## Whether the door shows the act's picture now ([method _follow]), and
+## whether the window leaves it too little room ([method _fit_picture]).
+var _picture_wanted: bool = false
+var _picture_short: bool = false
 var _age: VBoxContainer
 var _months: Array[Button] = []
 var _year: LineEdit
@@ -174,6 +184,8 @@ func setup(with_account: Account) -> void:
 	_card = PanelContainer.new()
 	_card.theme_type_variation = &"Dialog"
 	centre.add_child(_card)
+	# The act's picture takes only the room the rest of the card leaves.
+	_card.resized.connect(func() -> void: _fit_picture.call_deferred())
 
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 12)
@@ -649,16 +661,31 @@ func _fit() -> void:
 
 
 ## The picture as wide as the card's column and as tall as it is drawn for
-## that width, and no more than PICTURE_MOST_TALL of the window (its middle
-## kept, the sides cut).
+## that width, no more than PICTURE_MOST_TALL of the window, and only in the
+## room the rest of the card leaves in the window (its middle kept, the sides
+## cut): at 1280 x 720 the door with orangecheck's way in stood past the
+## window's foot, Not now under it. Less room than PICTURE_LEAST_TALL, none:
+## the title still says the plot. Measured from the card as it is laid out
+## (its wrapped words' height is known only then), so it runs again as the
+## card's size changes.
 func _fit_picture() -> void:
-	if _picture_frame == null or _picture.texture == null:
+	if _picture_frame == null:
+		return
+	if not _picture_wanted or _picture.texture == null:
+		_picture_frame.visible = false
 		return
 	var face: StyleBox = _card.get_theme_stylebox("panel")
 	var wide: float = maxf(_card.custom_minimum_size.x - (face.get_minimum_size().x if face != null else 0.0), 1.0)
 	var size: Vector2 = _picture.texture.get_size()
-	var tall: float = minf(wide * size.y / maxf(size.x, 1.0), get_viewport_rect().size.y * PICTURE_MOST_TALL)
-	_picture_frame.custom_minimum_size = Vector2(0, roundf(tall))
+	var room: float = get_viewport_rect().size.y
+	var own: float = _picture_frame.custom_minimum_size.y + COLUMN_GAP if _picture_frame.visible else 0.0
+	var rest: float = _card.size.y - own
+	var tall: float = roundf(minf(wide * size.y / maxf(size.x, 1.0), minf(room * PICTURE_MOST_TALL, room - EDGE - rest)))
+	_picture_short = tall < PICTURE_LEAST_TALL
+	if not _picture_short and _picture_frame.custom_minimum_size.y != tall:
+		_picture_frame.custom_minimum_size = Vector2(0, tall)
+	if _picture_frame.visible == _picture_short:
+		_picture_frame.visible = not _picture_short
 
 
 func _follow() -> void:
@@ -703,8 +730,6 @@ func _follow() -> void:
 	var shown: Texture2D = account.asked_picture if asking else null
 	if _picture.texture != shown:
 		_picture.texture = shown
-		_fit_picture()
-	_picture_frame.visible = shown != null and state != Account.State.SIGNED_IN and not told
 	_beta_mark.visible = welcoming or thanking
 	_welcome.visible = welcoming
 	_thanks.visible = thanking
@@ -721,6 +746,12 @@ func _follow() -> void:
 	_rule.visible = _keeps.visible
 	_ended.text = account.ended
 	_ended.visible = state == Account.State.SIGNED_OUT and not account.ended.is_empty()
+	# The act's picture, fitted to what the rest of the card leaves of the
+	# window once it is laid out (the form's steps are not one height).
+	_picture_wanted = shown != null and state != Account.State.SIGNED_IN and not told
+	if not _picture_wanted:
+		_picture_frame.visible = false
+	_fit_picture.call_deferred()
 	# The keys go to the screen as it shows, whatever had them under it: it is
 	# drawn over every panel and dialog, so Tab and F6 are its (FocusGuard). A
 	# step's keys were given as the step came, the screen hidden or not, so
