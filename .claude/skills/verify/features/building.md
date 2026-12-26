@@ -2582,6 +2582,15 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   studioStart village gives `model`). `first build probe` (y): `--roof=CODE --own=NAME` (two runs give
   two part lists, "parts: ..."), a picture of the turn's middle, `--calm` (no turn), `--stay` (the card
   still up at 120 s). FILL is 0.35.
+  **Tested whichever part is theirs** (housepolish, 12-26): the door, window and flowers stand on the
+  baseplate's studs against the wall, and the share's test now stands the model on the baseplate its
+  text says (`SharedPages._floor_laid`, `FloorLayer.laid_under`), holding what its studs take
+  (`Tested._on_studs_of`); the flowers' one hollow foot goes on a stud, as the real flower's does
+  (`_plan_own`), not between four. By finger a part just come into the hand (the parts sheet, a chip)
+  is drawn nowhere until a finger is on the model (`FirstBuild._finger_waits` in `_magnet`): it stood in
+  the screen's corner where the sheet's tile was tapped. `housetested probe` (headless): the house with
+  each own part Tested, four held-by-nothing cases still caught, the note in German;
+  `sharer probe` builds with the door and checks the updated link is marked Tested.
   **Counted** (guidecount, docs/APP_UX16.md unit 2): `FirstBuild._tell` pushes `{name, n, ms}` to
   `window.brickworksActs`, and web/tally.js counts each as a row of its own (GUIDE_ACTS, not once a
   visit): `studio.guide_begun` (n: 1 the Welcome, 2 `/app?tour`, 3 Help › Take the tour; Bring it back is
