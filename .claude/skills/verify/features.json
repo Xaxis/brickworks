@@ -2930,6 +2930,14 @@
       "tests": []
     },
     {
+      "id": "cli:feedsize check",
+      "kind": "cli",
+      "entry": "tools/web/feedsize_check.mjs",
+      "reach": "~/.claude/claude-core/bin/heavy node tools/web/feedsize_check.mjs [--out=DIR] [--worlds=full,sparse,kept,live1,live5] [--widths=390,768,1280,1440,1680] [--langs=en,de,fr,es] [--themes=light,dark] [--who=out,in] [--from=https://brickworks.diy] [--url=<preview>]   (every post of the home's feed one size: each kind over the design stand-in, every post's box, picture area, head, title and controls against a build's at five widths, four languages, two themes, signed out and in, with 0, 1, 2 and 5 shows building now leading the stream and no row with a hole; ends \"feedsize: N measured, N first pages, M cards, 0 FAIL\")",
+      "area": "web",
+      "tests": []
+    },
+    {
       "id": "cli:feel_audio probe",
       "kind": "cli",
       "entry": "src/dev/feel_audio_probe.gd",
