@@ -9,8 +9,9 @@ drawn from the same list, api/_launch.js).
     python3 tools/launch_status.py --json          the board as JSON
     python3 tools/launch_status.py --tests         the checks' own notes (a console asked with ?tests=1)
 
-Cheap enough for every turn: four reads of the database (launch_read, launch_counts, site_releases_list,
-site_env_list; supabase/launch.sql, console2.sql, console3.sql), git for origin/main's web/releases.json
+Cheap enough for every turn: six reads of the database (launch_read, launch_counts, site_releases_list,
+site_env_list, prompt_list, challenge_list; supabase/launch.sql, console2.sql, console3.sql, challenge_prompts.sql,
+challenges.sql), git for origin/main's web/releases.json
 and its files, and one node run of api/_launch.js. Reads as the service role (SUPABASE_URL and
 SUPABASE_SECRET_KEY from the environment, else the main checkout's .env); writes nothing to the database.
 
@@ -96,6 +97,14 @@ def state_of(repo: Path, base: str, secret: str, tests: bool) -> dict:
     counts = rpc(base, secret, "launch_counts", {})
     releases = rpc(base, secret, "site_releases_list", {"p_limit": 1})
     env = rpc(base, secret, "site_env_list", {})
+    # The live quick builds and monthly challenges, for the two "set for the week ahead" lines (never the checks').
+    weeks = rpc(base, secret, "prompt_list", {"tests": False})
+    months = rpc(base, secret, "challenge_list", {"tests": False})
+    challenges = None
+    if isinstance(weeks, list) and isinstance(months, list):
+        keep = lambda rows: [{"starts_on": r.get("starts_on"), "ends_on": r.get("ends_on"), "ended_at": r.get("ended_at")}  # noqa: E731
+                             for r in rows if isinstance(r, dict) and not r.get("test")]
+        challenges = {"weeks": keep(weeks), "months": keep(months)}
     live = None
     if isinstance(releases, list) and releases:
         one = releases[0]
@@ -122,6 +131,7 @@ def state_of(repo: Path, base: str, secret: str, tests: bool) -> dict:
         "facts": read.get("facts") if isinstance(read, dict) else None,
         "notes": read.get("notes") if isinstance(read, dict) else None,
         "site": {"terms": has("web/terms.html"), "privacy": has("web/privacy.html"), "license": first},
+        "challenges": challenges,
     }
 
 

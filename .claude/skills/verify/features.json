@@ -3530,7 +3530,7 @@
       "id": "cli:launch status",
       "kind": "cli",
       "entry": "tools/launch_status.py",
-      "reach": "python3 tools/launch_status.py [--since=2h] [--all] [--json]   (the Launch board in the terminal for the lead: the owner's new notes first, then what waits on the owner and the lead's; reads only)",
+      "reach": "python3 tools/launch_status.py [--since=2h] [--all] [--json]   (the Launch board in the terminal for the lead: the owner's new notes first, then what waits on the owner and the lead's, a line when no quick build or monthly challenge is set for the next 7 days; reads only)",
       "area": "web",
       "tests": [
         "tests/test_live_export.py"
@@ -4758,6 +4758,17 @@
       ]
     },
     {
+      "id": "cli:plan the challenges",
+      "kind": "cli",
+      "entry": "tools/challenges/plan_set.py",
+      "reach": "python3 tools/challenges/plan_set.py --dry-run   (every row the plan would add, by the functions /admin calls, or why it holds; reads only. Without --dry-run, the lead's: adds them by prompt_set, challenge_set and challenge_words_set, never changing or deleting a row)",
+      "area": "web",
+      "tests": [
+        "tests/test_challenge_plan.py",
+        "tests/test_launch.py"
+      ]
+    },
+    {
       "id": "cli:plans browser flow",
       "kind": "cli",
       "entry": "tools/web/plans_flow.mjs",
@@ -4891,9 +4902,11 @@
       "id": "cli:prompts check",
       "kind": "cli",
       "entry": "tools/prompts_check.mjs",
-      "reach": "node tools/prompts_check.mjs [OUT]   (no network: the house's templates and entries checked part by part, and their stack)",
+      "reach": "node tools/prompts_check.mjs [OUT]   (no network: the house's templates and entries checked part by part, each week written ahead (api/_prompt_plan.js) its own plate first and what is on it held and inside it, and their stack; with OUT each template's and entry's picture)",
       "area": "web",
-      "tests": []
+      "tests": [
+        "tests/test_challenge_plan.py"
+      ]
     },
     {
       "id": "cli:provider apis probe",
@@ -6332,6 +6345,14 @@
       "tests": []
     },
     {
+      "id": "cli:the challenge plan stand-in",
+      "kind": "cli",
+      "entry": "tools/challenges/plan_stand_in.mjs",
+      "reach": "node tools/challenges/plan_stand_in.mjs 17941 [--january=told|plan], then env -i PATH HOME SUPABASE_URL=http://127.0.0.1:17941 SUPABASE_SECRET_KEY=stand-in SUPABASE_PUBLISHABLE_KEY=stand-in CRON_SECRET=stand-in-cron node tools/web/relay_server.mjs 17942 --real-store   (no live database: plan_set.py into it, GET /api/share?op=prompts with the cron's key publishes week 1's template, /challenge?id= draws it, launch_status.py reads its lines; /__stand_in says what it holds)",
+      "area": "web",
+      "tests": []
+    },
+    {
       "id": "cli:the desktop in one command",
       "kind": "cli",
       "entry": "tools/release/desktop.sh",
@@ -7161,6 +7182,16 @@
       "reach": "tests/test_adminclaude.py: social_inbox, social_thread, social_sends, social_overview, social_rules, whats_new and make_draft (the one write: a draft through the desk's own socialDraft, marked by Claude); people_counts (api/_claude_people.js), plans_read (_claude_plans.js), mail_health (_claude_mail.js), site_health (_claude_site.js), feedback_list (_claude_feedback.js), each over what its console section reads, never an email address; inbox, Reddit and feedback words wrapped as <untrusted> data",
       "area": "web",
       "tests": []
+    },
+    {
+      "id": "lib:January's challenge opened to a first model",
+      "kind": "lib",
+      "entry": "supabase/challenge_january.sql",
+      "reach": "node tools/apply_sql.mjs supabase/challenge_january.sql --dry --try=tools/challenge_january_try.sql --table=challenges   (the lead's choice: challenge 110's brief, at most 150 parts and its words, only while it is as told, not opened, no entries)",
+      "area": "web",
+      "tests": [
+        "tests/test_challenge_plan.py"
+      ]
     },
     {
       "id": "lib:LEGO Art layout",
@@ -9520,6 +9551,7 @@
         "src/dev/steps_kept_probe.gd",
         "src/dev/unit_steps_probe.gd",
         "tests/test_achievements.py",
+        "tests/test_challenge_plan.py",
         "tests/test_discovery.py",
         "tests/test_gallery_crons.py",
         "tests/test_gallery_shelf.py",
@@ -9710,7 +9742,7 @@
       "id": "lib:the launch list",
       "kind": "lib",
       "entry": "api/_launch.js",
-      "reach": "python3 tools/minitest.py tests/test_launch.py   (every step's words and how its status is worked out, in one list, pure: OAuth keys by name, releases.json Linux alone and all three, signing names, the owner's choices, counts, the weekly build's line; launch day: the draft linked on GitHub's main and a yes after the draft's own time, The site holds a launch day from the lead's reading)",
+      "reach": "python3 tools/minitest.py tests/test_launch.py   (every step's words and how its status is worked out, in one list, pure: OAuth keys by name, releases.json Linux alone and all three, signing names, the owner's choices, counts, the weekly build's line, a quick build and a monthly challenge set for the week ahead (coveredThrough); launch day: the draft linked on GitHub's main and a yes after the draft's own time, The site holds a launch day from the lead's reading)",
       "area": "web",
       "tests": []
     },
@@ -9751,8 +9783,10 @@
         "tests/test_challenges.py",
         "tests/test_challenge_year.py",
         "src/dev/challenge_rules_probe.gd",
+        "tests/test_challenge_plan.py",
         "tests/test_challenge_rounds.py",
         "tests/test_challenge_words.py",
+        "tests/test_launch.py",
         "tests/test_release_train.py",
         "tests/test_talk.py"
       ]
@@ -9782,6 +9816,14 @@
       "tests": [
         "tests/test_mail_desk.py"
       ]
+    },
+    {
+      "id": "lib:the quick builds written ahead",
+      "kind": "lib",
+      "entry": "api/_prompt_plan.js",
+      "reach": "python3 tools/minitest.py tests/test_challenge_plan.py   (eight weeks from Monday 28 December 2026, each its plate, what is on it and its words in de, fr, es; January's It moves opened to a first model; api/_prompts.js lays each template, docs/CHALLENGES.md says why)",
+      "area": "web",
+      "tests": []
     },
     {
       "id": "lib:the signed update manifest",
@@ -11213,6 +11255,7 @@
         "src/dev/challenge_rules_probe.gd",
         "src/dev/challengefit_probe.gd",
         "tests/test_challenge_notices.py",
+        "tests/test_challenge_plan.py",
         "tests/test_challenge_words.py",
         "tests/test_challenges.py",
         "src/dev/docs_shots_probe.gd",
@@ -16143,6 +16186,7 @@
         "src/dev/challenge_rules_probe.gd",
         "src/dev/challengefit_probe.gd",
         "tests/test_challenge_notices.py",
+        "tests/test_challenge_plan.py",
         "tests/test_challenge_words.py",
         "tests/test_challenges.py",
         "src/dev/docs_shots_probe.gd",
@@ -16835,6 +16879,7 @@
         "src/dev/challenge_rules_probe.gd",
         "src/dev/challengefit_probe.gd",
         "tests/test_challenge_notices.py",
+        "tests/test_challenge_plan.py",
         "tests/test_challenge_words.py",
         "tests/test_challenges.py",
         "src/dev/docs_shots_probe.gd",
@@ -16940,6 +16985,7 @@
         "src/dev/challenge_rules_probe.gd",
         "src/dev/challengefit_probe.gd",
         "tests/test_challenge_notices.py",
+        "tests/test_challenge_plan.py",
         "tests/test_challenge_words.py",
         "tests/test_challenges.py",
         "src/dev/docs_shots_probe.gd",

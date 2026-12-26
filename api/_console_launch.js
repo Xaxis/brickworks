@@ -68,11 +68,16 @@ export function siteFiles(env = process.env) {
 
 /// GET /api/admin?op=launch: {ready, board, live, notes...}. [tests]: the checks' own notes.
 export async function launchRead(request, tests = false) {
-  const [read, counts, releases] = await Promise.all([
+  const [read, counts, releases, weeks, months] = await Promise.all([
     maybe(db("rpc/launch_read", { method: "POST", body: { p_since: null, p_tests: tests } })),
     maybe(db("rpc/launch_counts", { method: "POST", body: {} })),
     maybe(db("rpc/site_releases_list", { method: "POST", body: { p_limit: 1 } })),
+    // The live quick builds and monthly challenges, never the checks': whether each is set for the week ahead.
+    maybe(db("rpc/prompt_list", { method: "POST", body: { tests: false } })),
+    maybe(db("rpc/challenge_list", { method: "POST", body: { tests: false } })),
   ]);
+  const days = (rows) => rows.filter((one) => one && !one.test)
+    .map((one) => ({ starts_on: one.starts_on, ends_on: one.ends_on, ended_at: one.ended_at ?? null }));
   const files = siteFiles();
   const live = Array.isArray(releases) && releases[0] ? { tag: releases[0].tag, sha: releases[0].sha, title: releases[0].title,
     live_at: releases[0].live_at } : null;
@@ -87,6 +92,7 @@ export async function launchRead(request, tests = false) {
     facts: read?.facts ?? null,
     notes: read?.notes ?? null,
     site: { terms: files.terms, privacy: files.privacy, license: files.license },
+    challenges: Array.isArray(weeks) && Array.isArray(months) ? { weeks: days(weeks), months: days(months) } : null,
   });
   return { ready: read !== null, tests, ...board };
 }

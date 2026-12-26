@@ -14,6 +14,9 @@
 //   facts     launch_facts: what the box knows (tools/launch_facts.py)
 //   notes     launch_notes: the owner's notes and choices, newest first
 //   site      {terms, privacy, license}: the deployment's own files
+//   challenges {weeks, months}: the live quick builds (prompt_list) and
+//             monthly challenges (challenge_list), each {starts_on, ends_on,
+//             ended_at}, the checks' own left out
 //
 // A part that could not be read is null, and an item that needs it says
 // "Not known" and why, never a guess.
@@ -110,6 +113,43 @@ function notesOf(s, item, choices = []) {
   return { chose: chose?.choice ?? null, chose_at: chose?.at ?? null, done_at: mark?.at ?? null };
 }
 
+/// The last day ("2027-02-21") of the unbroken run of [rows] ({starts_on, ends_on, ended_at}) that is open on
+/// [now]'s day or begins within the next 7 days, or null when none is. One the owner ended early counts no more.
+/// Pure; tools/challenges/plan_set.py covered_through says the same of a plan.
+export function coveredThrough(rows, now) {
+  const dayOf = (iso) => Date.parse(`${String(iso).slice(0, 10)}T00:00:00Z`);
+  const spans = (rows || []).filter((one) => one && !one.ended_at && one.starts_on && one.ends_on)
+    .map((one) => [dayOf(one.starts_on), dayOf(one.ends_on)]).filter(([a, b]) => Number.isFinite(a) && Number.isFinite(b));
+  const today = dayOf(String(now).slice(0, 10));
+  let at = null;
+  for (let k = 0; k <= 7 && at === null; k += 1) {
+    const d = today + k * DAY;
+    if (spans.some(([a, b]) => a <= d && d <= b)) at = d;
+  }
+  if (at === null) return null;
+  for (;;) {
+    const reach = Math.max(...spans.filter(([a, b]) => a <= at && at <= b).map(([, b]) => b));
+    if (!Number.isFinite(reach)) return new Date(at - DAY).toISOString().slice(0, 10);
+    at = reach + DAY;
+  }
+}
+
+/// A day as the board says it: "21 February 2027".
+const sayDay = (iso) => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })
+  .format(new Date(`${iso}T00:00:00Z`));
+
+/// Whether [kind] ("weeks" or "months") is set for the week ahead: done while it runs unbroken at least 7 days
+/// from now, the lead's when none is open or begins within 7 days, or the run ends sooner.
+function aheadRead(s, kind, { none, short, done, how }) {
+  const rows = s.challenges?.[kind];
+  if (!Array.isArray(rows)) return status("unknown", "They could not be read.", how);
+  const through = coveredThrough(rows, s.now);
+  if (!through) return status("lead", none, how);
+  const left = Math.round((Date.parse(`${through}T00:00:00Z`) - Date.parse(`${String(s.now).slice(0, 10)}T00:00:00Z`)) / DAY);
+  if (left < 7) return status("lead", short(sayDay(through)), how);
+  return status("done", done(sayDay(through)), how);
+}
+
 /// An item's status; [links], when what it read names a page to open (the lead's draft), go beside the item's own.
 const status = (state, next, how, at = null, links = null) => ({ state, next, how, at: when(at), ...(links ? { links } : {}) });
 
@@ -197,6 +237,32 @@ export const ITEMS = [
       if (!c.crash_newest) return status("lead", `No report from a person has arrived yet: the lead sends one from a check to prove the way. ${brave}`, "app_crashes", c.at);
       return status("done", `${plural(c.crashes_week, "report", "reports")} from people this week, the newest ${short(c.crash_newest)}: each in Site. ${brave}`,
         "app_crashes (launch_counts)", c.crash_newest);
+    },
+  },
+
+  {
+    id: "quick_builds_ahead", area: "web", title: "A weekly quick build set for the week ahead",
+    why: "The home's week card, the studio's This week, the first build's last line and the Streak all wait on one: "
+      + "they went dark from 21 December, when the weeks set one at a time ran out.",
+    read(s) {
+      const next = "the lead writes the next weeks in api/_prompt_plan.js and sets them with tools/challenges/plan_set.py "
+        + "(--dry-run first).";
+      return aheadRead(s, "weeks", { how: "prompt_list (the live quick builds)",
+        none: `No quick build is open or set to start in the next 7 days: ${next}`,
+        short: (day) => `Quick builds are set only through ${day}: ${next}`,
+        done: (day) => `Quick builds are set through ${day}.` });
+    },
+  },
+  {
+    id: "challenge_ahead", area: "web", title: "A monthly challenge set for the month ahead",
+    why: "The challenge page, the home's challenge card and the bell name this month's challenge and the next; with "
+      + "none they say nothing is coming.",
+    read(s) {
+      const next = "the lead sets the next months (/admin's Challenges, a year at a time, or tools/challenges/plan_set.py).";
+      return aheadRead(s, "months", { how: "challenge_list (the live monthly challenges)",
+        none: `No monthly challenge is open or set to start in the next 7 days: ${next}`,
+        short: (day) => `Monthly challenges are set only through ${day}: ${next}`,
+        done: (day) => `Monthly challenges are set through ${day}.` });
     },
   },
 
