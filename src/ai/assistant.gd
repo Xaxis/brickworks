@@ -4248,7 +4248,14 @@ func _tool_answer(block: Dictionary, by: Builder.Intent) -> Variant:
 				return ("Not applied — the person asked about the parts they "
 					+ "selected, and submit_design would replace the model. Change "
 					+ "them with edit_selection.")
-			make_room(str(args.get("name", "")))
+			# On the call's own model, so the room (the untouched example car
+			# taken off, a new model begun) moves the call's ticket on with it
+			# (ModelDocument.edit): made at the root it was another's change,
+			# and the design it made room for was refused as "for “Car”, which
+			# is no longer open" (first_session; the panel's design asked after
+			# a question). Still the root's change, as the port makes it before
+			# its call's step (CommandSocket._run): never the design's to undo.
+			Builder.on(by, make_room.bind(str(args.get("name", ""))))
 			if bool(args.get("sketch", false)) or _sketch_round:
 				return await _hold_sketch(args)
 			# A whole design instead of choosing: the sketches are done with.
