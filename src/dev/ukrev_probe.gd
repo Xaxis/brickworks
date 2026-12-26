@@ -745,21 +745,29 @@ func _siblings() -> void:
 	await _frames(4)
 	_builder.forget_history()
 	_store.made_with = "hand"
-	var first: Array = []
-	for n: int in 3:
-		first.append(_world.add_brick("3001", 2, Transform3D(Basis(), Vector3(n * 80, 0, 0))))
-	var steps: Array = []
-	for brick_id: int in first:
-		steps.append({"undo": "remove", "brick": brick_id})
-	_builder.record(steps, "the first design, by hand here")
-	await _frames(2)
-	text = _store.saved_text()
-	made = _store.made_with
+	# Begun as the window begins it (its _ready, before the first's first
+	# step), the first design a session's, ended as _first_ended marks it.
+	# Since 18d256323 a second goes down only over a model the first's session
+	# alone changed: over the first "by hand here", a step of the person's,
+	# _put_down refused ("put down false") and D2 tested nothing.
 	var two: Node = Later.make(&"BestOfTwo")
 	two.set("world", _world)
 	two.set("builder", _builder)
 	two.set("library", _main.get("_library"))
 	two.set("store", _store)
+	root.add_child(two)
+	var first: Array = []
+	Builder.by(Builder.begin("probe-ukrev-first"), func() -> void:
+		for n: int in 3:
+			first.append(_world.add_brick("3001", 2, Transform3D(Basis(), Vector3(n * 80, 0, 0))))
+		var steps: Array = []
+		for brick_id: int in first:
+			steps.append({"undo": "remove", "brick": brick_id})
+		_builder.record(steps, "the first design, a session's"))
+	await _frames(2)
+	two.set("_first_on", {"identity": _store.identity(), "depth": _builder.history_depth()})
+	text = _store.saved_text()
+	made = _store.made_with
 	var second: String = "0 second\n0 Name: second.ldr\n1 4 0 0 0 1 0 0 0 1 0 0 0 1 3001.dat\n" \
 		+ "1 4 0 0 40 1 0 0 0 1 0 0 0 1 3001.dat\n"
 	var put: bool = two.call("_put_down", second)
@@ -767,8 +775,9 @@ func _siblings() -> void:
 	print("    MEASURE D2 put down %s; made %s -> %s" % [put, made, _store.made_with])
 	_key(KEY_Z, true)
 	await _frames(8)
-	_check("D2 undone: the first back, made %s and the bytes (%s)" % [_store.made_with, _diff(text,
-		_store.saved_text())], _store.made_with == made and _store.saved_text() == text)
+	_check("D2 put down (%s), undone: the first back, made %s and the bytes (%s)" % [put if put
+		else str(two.get("held")), _store.made_with, _diff(text, _store.saved_text())],
+		put and _store.made_with == made and _store.saved_text() == text)
 	two.free()
 
 	print("\nD3 the person's own panel design (a stand-in for the Messages API), then their Ctrl+Z")
