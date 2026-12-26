@@ -5534,8 +5534,10 @@ msgstr "Tres bocetos rápidos de volúmenes con %s, para elegir antes del diseñ
 msgid "Three quick massing sketches on %s at %s effort, to choose from before the full design. Nothing is built until you choose one."
 msgstr "Tres bocetos rápidos de volúmenes con %s con esfuerzo %s, para elegir antes del diseño completo. No se construye nada hasta que elijas uno."
 
-msgid "%d sketches"
-msgstr "%d bocetos"
+msgid "%d sketch"
+msgid_plural "%d sketches"
+msgstr[0] "%d boceto"
+msgstr[1] "%d bocetos"
 
 msgid "Choose one below to design in full."
 msgstr "Elige uno abajo para diseñarlo por completo."
@@ -5546,8 +5548,10 @@ msgstr "Los bocetos costaron %s: %s · %s de entrada, %s de salida."
 msgid "Choose the one that is closest to what you want:"
 msgstr "Elige el que más se acerque a lo que quieres:"
 
-msgid "Claude sketched %d ideas and is choosing one:"
-msgstr "Claude ha esbozado %d ideas y está eligiendo una:"
+msgid "Claude sketched %d idea:"
+msgid_plural "Claude sketched %d ideas and is choosing one:"
+msgstr[0] "Claude ha esbozado %d idea:"
+msgstr[1] "Claude ha esbozado %d ideas y está eligiendo una:"
 
 msgid "does not hold yet"
 msgstr "aún no se sostiene"
@@ -5671,6 +5675,26 @@ msgstr "Describe un modelo y %s lo diseña sobre la placa base, pieza a pieza. C
 
 msgid "Ask the same again"
 msgstr "Volver a pedir lo mismo"
+
+msgid "Describe a model and Claude builds it, brick by brick."
+msgstr "Describe un modelo y Claude lo construye, pieza a pieza."
+
+msgid "Sent only to Anthropic, never to us."
+msgstr "Solo se envía a Anthropic, nunca a nosotros."
+
+msgid "About $2–3 for a small house at the default effort."
+msgstr "Unos 2–3 $ por una casa pequeña con el esfuerzo predeterminado."
+
+msgid "How billing works"
+msgstr "Cómo se factura"
+
+msgid "No key needed: connect the AI app you already use. It builds here, on your plan."
+msgstr "Sin clave: conecta la app de IA que ya usas. Construye aquí, con tu plan."
+
+msgid "%d part · %s%s"
+msgid_plural "%d parts · %s%s"
+msgstr[0] "%d pieza · %s%s"
+msgstr[1] "%d piezas · %s%s"
 
 msgid "What was there before is back."
 msgstr "Lo que había antes ha vuelto."

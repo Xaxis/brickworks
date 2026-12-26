@@ -5534,8 +5534,10 @@ msgstr "Trois esquisses de volumes rapides avec %s, à choisir avant la concepti
 msgid "Three quick massing sketches on %s at %s effort, to choose from before the full design. Nothing is built until you choose one."
 msgstr "Trois esquisses de volumes rapides avec %s en effort %s, à choisir avant la conception complète. Rien n'est construit avant votre choix."
 
-msgid "%d sketches"
-msgstr "%d esquisses"
+msgid "%d sketch"
+msgid_plural "%d sketches"
+msgstr[0] "%d esquisse"
+msgstr[1] "%d esquisses"
 
 msgid "Choose one below to design in full."
 msgstr "Choisissez-en une ci-dessous pour la concevoir en entier."
@@ -5546,8 +5548,10 @@ msgstr "Les esquisses ont coûté %s : %s · %s en entrée, %s en sortie."
 msgid "Choose the one that is closest to what you want:"
 msgstr "Choisissez celle qui se rapproche le plus de ce que vous voulez :"
 
-msgid "Claude sketched %d ideas and is choosing one:"
-msgstr "Claude a esquissé %d idées et en choisit une :"
+msgid "Claude sketched %d idea:"
+msgid_plural "Claude sketched %d ideas and is choosing one:"
+msgstr[0] "Claude a esquissé %d idée :"
+msgstr[1] "Claude a esquissé %d idées et en choisit une :"
 
 msgid "does not hold yet"
 msgstr "ne tient pas encore"
@@ -5671,6 +5675,26 @@ msgstr "Décrivez un modèle et %s le conçoit sur la plaque de base, brique par
 
 msgid "Ask the same again"
 msgstr "Redemander la même chose"
+
+msgid "Describe a model and Claude builds it, brick by brick."
+msgstr "Décrivez un modèle et Claude le construit, brique par brique."
+
+msgid "Sent only to Anthropic, never to us."
+msgstr "Envoyée seulement à Anthropic, jamais à nous."
+
+msgid "About $2–3 for a small house at the default effort."
+msgstr "Environ 2 à 3 $ pour une petite maison à l'effort par défaut."
+
+msgid "How billing works"
+msgstr "Comment la facturation fonctionne"
+
+msgid "No key needed: connect the AI app you already use. It builds here, on your plan."
+msgstr "Aucune clé requise : connectez l'app d'IA que vous utilisez déjà. Elle construit ici, avec votre abonnement."
+
+msgid "%d part · %s%s"
+msgid_plural "%d parts · %s%s"
+msgstr[0] "%d pièce · %s%s"
+msgstr[1] "%d pièces · %s%s"
 
 msgid "What was there before is back."
 msgstr "Ce qu'il y avait avant est revenu."

@@ -221,6 +221,7 @@ func _run() -> void:
 	_check("the wall stands (%d parts)" % world.brick_count(), world.brick_count() >= wall.size())
 	await _both("06_done")
 	_bubble_check()
+	_once_check()
 	_heights_check("done")
 	_scroll_to(0.0)
 	await _frames(10)
@@ -364,6 +365,17 @@ func _running_checks() -> void:
 	await _click(fold)
 	await _frames(4)
 	_check("...and again folds them", not past.visible)
+	# Each count in its own form: "1 shapes, 1 colours" was on this line.
+	var lines := PackedStringArray([(_chat.get("_run_now") as Label).text])
+	for line: Node in past.get_children():
+		lines.append((line as Label).text)
+	var wrong := RegEx.create_from_string("\\b1 (parts|shapes|colours|bricks|sketches|steps)\\b")
+	var found := PackedStringArray()
+	for line: String in lines:
+		if wrong.search(line) != null:
+			found.append(line)
+	_check("the run's lines say one of a thing in the singular (%d lines%s)" % [lines.size(),
+		"" if found.is_empty() else ": " + " | ".join(found)], found.is_empty() and lines.size() > 1)
 
 
 ## Every button and field the panel shows is one of the design system's
@@ -385,6 +397,22 @@ func _heights_check(state: String) -> void:
 		"" if odd.is_empty() else ": " + ", ".join(odd)], odd.is_empty() and seen > 0)
 
 
+## The assistant's words said once: the loop's passes after a design each ask
+## again, and the stand-in answers each "Done.", as a pass with nothing to add
+## may; the panel showed it twice in a row (the lead, after2's 06_done).
+func _once_check() -> void:
+	var said: Array = []
+	for child: Node in (_chat.get("_log") as Node).get_children():
+		if child is Label and (child as Label).theme_type_variation == &"ChatText":
+			said.append((child as Label).text)
+	var twice: int = 0
+	for n: int in range(1, said.size()):
+		if said[n] == said[n - 1]:
+			twice += 1
+	_check("the assistant's words never said twice in a row (%d lines, %d repeats)" % [said.size(), twice],
+		twice == 0 and said.size() >= 2)
+
+
 ## The person's bubble at the right, narrower than the column.
 func _bubble_check() -> void:
 	var log: Control = _chat.get("_log")
@@ -402,13 +430,17 @@ func _bubble_check() -> void:
 		absf(box.end.x - column.end.x) <= 2.0 and box.size.x <= column.size.x * 0.9)
 
 
+## A line only this probe says, to see the view hold while the reader is up.
+const FOLLOW_LINE := "A line said while the reader is up the conversation."
+
+
 ## Scrolled up, new words do not pull the reader down; Latest says they came.
 func _follow_checks() -> void:
 	var scroll: ScrollContainer = _chat.get("_scroll")
 	var jump: Button = _chat.get("_jump")
 	await _frames(4)
 	var at: int = scroll.scroll_vertical
-	_chat.call("note", "A line said while the reader is up the conversation.")
+	_chat.call("note", FOLLOW_LINE)
 	await _frames(12)
 	_check("scrolled up, a new line keeps the view where it was (%d, %d) and Latest shows" % [at, scroll.scroll_vertical],
 		absi(scroll.scroll_vertical - at) <= 2 and jump.is_visible_in_tree())
@@ -419,6 +451,12 @@ func _follow_checks() -> void:
 	var bar: VScrollBar = scroll.get_v_scroll_bar()
 	_check("Latest pressed goes to the newest words (%d of %d)" % [bar.value, bar.max_value - bar.page],
 		bar.value >= bar.max_value - bar.page - 2.0 and not jump.visible)
+	# The probe's own line, taken out again: the pictures after this are of
+	# what the app says, not of the check (the lead read it in 08_error).
+	for child: Node in (_chat.get("_log") as Node).get_children():
+		if child is Label and (child as Label).text == FOLLOW_LINE:
+			child.queue_free()
+	await _frames(4)
 
 
 ## A run that did not finish: one card in the bad colour's ground, its words,

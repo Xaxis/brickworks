@@ -867,7 +867,7 @@ func _on_sketches(sketches: Array, model_id: String, tokens: Brain.Spend, ours: 
 			cost = " The sketches cost %s: %s · %s in, %s out." % [_sketch_bill,
 				Brain.find(model_id).name, Brain.in_tokens(tokens.total_in()),
 				Brain.in_tokens(tokens.made)]
-		_close_run("%d sketches" % sketches.size(),
+		_close_run(Language.count(sketches.size(), "%d sketch", "%d sketches") % sketches.size(),
 			"Choose one below to design in full.%s" % cost)
 		_send.disabled = not _why_not().is_empty()
 		_send.text = _send_words()
@@ -881,7 +881,8 @@ func _on_sketches(sketches: Array, model_id: String, tokens: Brain.Spend, ours: 
 	_sketch_cards.theme_type_variation = &"ChatColumn"
 	var head := Label.new()
 	head.text = ("Choose the one that is closest to what you want:" if ours
-		else "Claude sketched %d ideas and is choosing one:" % sketches.size())
+		else Language.count(sketches.size(), "Claude sketched %d idea:",
+			"Claude sketched %d ideas and is choosing one:") % sketches.size())
 	head.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	head.theme_type_variation = &"ChatSoft"
 	_sketch_cards.add_child(head)
@@ -920,7 +921,7 @@ func _sketch_card(one: Sketches.Sketch, choosable: bool) -> PanelContainer:
 	named.theme_type_variation = &"PanelTitle"
 	column.add_child(named)
 	var measured := Label.new()
-	measured.text = "%d parts · %s%s" % [one.parts, one.measures(),
+	measured.text = Language.count(one.parts, "%d part · %s%s", "%d parts · %s%s") % [one.parts, one.measures(),
 		"" if one.holds() else " · does not hold yet"]
 	measured.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	measured.theme_type_variation = &"PanelNote"
@@ -1318,6 +1319,7 @@ func _on_send() -> void:
 	_input.text = ""
 	_fit_input()
 	_last_ask = [text, about]
+	_last_said = ""
 	# Their own words: the conversation goes to them, from wherever it was.
 	_follow = true
 	_jump.visible = false
@@ -1460,6 +1462,7 @@ func new_chat() -> void:
 	_sketch_buttons = []
 	_run = null
 	_last_ask = []
+	_last_said = ""
 	_follow = true
 	_jump.visible = false
 	for child: Node in _log.get_children():
@@ -1535,7 +1538,16 @@ func note(text: String) -> void:
 	_add(text, _Role.NOTE)
 
 
+## The assistant's last words, to say a repeat once: the loop's passes after a
+## design (the surface pass, the creative pass) each ask again, and a pass with
+## nothing to add answered as the last did ("Done.", then "Done.").
+var _last_said: String = ""
+
+
 func _on_said(text: String) -> void:
+	if text == _last_said:
+		return
+	_last_said = text
 	_add(text, _Role.ASSISTANT)
 
 

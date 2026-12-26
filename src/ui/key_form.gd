@@ -27,9 +27,11 @@ signal accepted()
 ## measured rather than guessed, 2026-10-09, Opus 5.5: "a small red house"
 ## at high effort took 684 s and $2.42 for 260 parts, at medium 249 s and
 ## $0.72 for 127; castles at high took 30-46 minutes and $5-10.
-const EXPECT := ("Anthropic bills it per design. At the default setting a "
-	+ "small house took 11 minutes and $2.40, a castle 45 minutes and $5–10; "
-	+ "medium effort is about a third.")
+const COST := "About $2–3 for a small house at the default effort."
+## Where the docs say how a key is billed, the safest key to make, and the
+## measured costs (a small house 11 minutes and $2.40, a castle 45 minutes and
+## $5–10, medium effort about a third), which this form said in full.
+const BILLING := "/docs/connect#api-key"
 
 
 func setup() -> void:
@@ -59,10 +61,10 @@ func setup() -> void:
 	title.theme_type_variation = &"ChatTitle"
 	head.add_child(title)
 
+	# One line of what it does (the lead, 12-26: the form was a wall of
+	# words; what to decide by stays, the rest is in the docs it links).
 	var what := Label.new()
-	what.text = ("Describe a model and Claude designs it brick by brick, "
-		+ "checking every brick holds. Watch it build, then ask for "
-		+ "changes or carry on by hand.")
+	what.text = "Describe a model and Claude builds it, brick by brick."
 	what.theme_type_variation = &"ChatSoft"
 	what.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	head.add_child(what)
@@ -117,12 +119,17 @@ func setup() -> void:
 		if visible:
 			_note.visible = false)
 
-	# Where it goes and the safest key to give it, in one breath: its own,
-	# in a workspace with a spend limit. The Console does both; nobody
-	# does them unless told.
-	key.add_child(_line("Sent only to Anthropic, never to us. Safest is a key "
-		+ "just for this, in a Console workspace with a spend limit.", 11, 0.65))
-	key.add_child(_line(EXPECT, 11, 0.65))
+	# Where it goes and what it costs, a short line each; the safest key (a
+	# workspace of its own, a spend limit, an expiry) and the measures behind
+	# the cost are in the docs (/docs/connect#api-key).
+	key.add_child(_line("Sent only to Anthropic, never to us.", 11, 0.65))
+	key.add_child(_line(COST, 11, 0.65))
+	var billing := Look.link("How billing works", 12)
+	billing.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	billing.accessibility_description = ("Opens the docs on a key of your own: the safest key to make, "
+		+ "and what a design cost when it was measured")
+	billing.pressed.connect(func() -> void: Outside.open_link(DocsPages.SITE + BILLING))
+	key.add_child(billing)
 
 	var where := Look.link("No key yet? Get one at console.anthropic.com", 12)
 	where.uri = "https://console.anthropic.com/settings/keys"

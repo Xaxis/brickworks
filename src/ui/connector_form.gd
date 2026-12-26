@@ -149,9 +149,8 @@ func setup(with: Node) -> void:
 		connector.start())
 	head.add_child(_here)
 
-	_intro = _line("No key needed: connect the AI app you use to your "
-		+ "Brickworks account once, then ask it to build. It builds here, on "
-		+ "your plan with it.", 11, 0.8)
+	_intro = _line("No key needed: connect the AI app you already use. It builds here, on your plan.",
+		11, 0.8)
 	add_child(_intro)
 
 	# Which one, Claude first, in the table's order; a line between the
@@ -705,12 +704,14 @@ static func said(tool: String, arguments: Dictionary = {}) -> String:
 				_number(arguments.get("longest_metres", "?"))]
 		"find_reference": return "Looked for a picture of %s" % about
 		"how_real_sets_build_this": return "Asked how real sets build %s" % about
-		"check_design": return "Checked a design of %d bricks" % bricks
+		"check_design": return Language.count(bricks, "Checked a design of %d brick",
+			"Checked a design of %d bricks") % bricks
 		"submit_design":
 			if bool(arguments.get("sketch", false)):
-				return "Sketched “%s”, %d bricks" % [about, bricks] \
-					if not about.is_empty() else "Sketched an idea"
-			return "Built “%s”, %d bricks and its patterns" % [about, bricks] \
+				return Language.count(bricks, "Sketched “%s”, %d brick", "Sketched “%s”, %d bricks") \
+					% [about, bricks] if not about.is_empty() else "Sketched an idea"
+			return Language.count(bricks, "Built “%s”, %d brick and its patterns",
+				"Built “%s”, %d bricks and its patterns") % [about, bricks] \
 				if not about.is_empty() else "Built a design"
 		"choose_sketch": return "Chose sketch %s" % _number(arguments.get("sketch", "?"))
 		"edit_model": return "Changed the model"
