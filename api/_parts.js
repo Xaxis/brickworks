@@ -427,7 +427,13 @@ function parse(text) {
         within = line.slice(line.toUpperCase().indexOf(keyword) + keyword.length).trim().slice(2).trim();
       } else if (keyword === "!LDCAD" && tokens[2] === "GENERATED" && !generated.has(currentKey)) {
         generated.add(currentKey);
-      } else if (keyword === "AUTHOR:" && !author) {
+      } else if (keyword === "AUTHOR:" && !author && current === main && current.placements.length === 0
+        && stepIn === 0) {
+        // Whose the file is: its own model's head says, never a sub-model's
+        // (LdrModel.parse). A file an older build wrote whole for someone
+        // else's with no Author line headed each sub-model "Author:
+        // Brickworks", and roomOf stood it as the app's own where the app says
+        // someone else's (the looseask recheck).
         author = tokens.slice(2).join(" ");
       } else if (!current.title && current.placements.length === 0 && !keyword.startsWith("!") && keyword !== "BFC"
         && keyword !== "NAME:" && keyword !== "NOFILE" && !tokens[1].startsWith("//")) {
