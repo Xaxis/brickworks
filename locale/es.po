@@ -24855,14 +24855,8 @@ msgstr "%d de las líneas no colocan ninguna pieza que cuente quien construye, c
 msgid "(not placed)"
 msgstr "(sin colocar)"
 
-msgid "(not in this model)"
-msgstr "(no está en este modelo)"
 
-msgid "%s: in the file, placed by nothing. Click to open it alone"
-msgstr "%s: en el archivo, sin colocar en ningún sitio. Haz clic para abrirlo solo"
 
-msgid "%s: in the file, not in the model shown. Click to open it alone"
-msgstr "%s: en el archivo, no en el modelo mostrado. Haz clic para abrirlo solo"
 
 msgid "%s: %d parts, placed %d times. Click to select every copy, double-click to edit inside it"
 msgstr "%s: %d piezas, colocado %d veces. Haz clic para seleccionar cada copia y doble clic para editar dentro"
@@ -24876,14 +24870,10 @@ msgstr "%s: %d piezas. Haz clic para seleccionarlo, doble clic para editar dentr
 msgid "F2 to rename it in place"
 msgstr "F2 para renombrarlo aquí"
 
-msgid "Could not open %s: the model changed meanwhile"
-msgstr "No se pudo abrir %s: el modelo cambió mientras tanto"
 
 msgid "Could not open %s: %s"
 msgstr "No se pudo abrir %s: %s"
 
-msgid "the file has no such sub-model"
-msgstr "el archivo no tiene ese submodelo"
 
 msgid "%d LDraw line"
 msgid_plural "%d LDraw lines"
@@ -24893,3 +24883,6 @@ msgstr[1] "%d líneas LDraw"
 
 msgid "%s in %s"
 msgstr "%s en %s"
+
+msgid "%s: in the file, placed by nothing. Click to list its parts"
+msgstr "%s: en el archivo, sin colocar en ningún sitio. Haz clic para ver sus piezas"

@@ -2866,11 +2866,7 @@ const OPENED_AT_ONCE_MOST := 32 * 1024
 ## a frame more on a worker, each frame under the studio's first ones in a
 ## browser drawing in software a quarter to one and a half seconds, for a
 ## read of milliseconds (setopen, 2026-11-23).
-## [param section], a key of one of the file's sections (LdrModel
-## .section_key): the file opened with that section as its model
-## (LdrModel.reroot, Main.open_section_alone), called by that section's own
-## title, so a write says no other name into it.
-func open_text_with_progress(text: String, name: String, section: String = "") -> Dictionary:
+func open_text_with_progress(text: String, name: String) -> Dictionary:
 	# Whoever opens, carried from here past the read on a worker to the open
 	# (ModelStore.open_text_fetched), as open_with_progress carries it: taken
 	# after the read, it opened over a model a session had opened and changed
@@ -2889,12 +2885,6 @@ func open_text_with_progress(text: String, name: String, section: String = "") -
 	else:
 		await job.shown()
 		parsed = await read_off_frame(text, name)
-	if parsed != null and not section.is_empty():
-		if not parsed.reroot(section):
-			job.end()
-			opening -= 1
-			return {"placed": 0, "missing": 0, "waiting": 0, "error": tr("the file has no such sub-model")}
-		name = ModelStore._title_of(parsed, name)
 	if parsed != null:
 		s.ask_geometry(parsed)
 	if parsed != null and not parsed.generated.is_empty():
@@ -3379,11 +3369,7 @@ func export_now(into: String = "", asking: bool = false) -> String:
 func ldraw_extension() -> String:
 	var grouped: bool = world.bricks().any(func(brick: BrickWorld.Brick) -> bool:
 		return not brick.group.is_empty())
-	# Someone else's file of FILE sections is written as one whatever the model
-	# shown places: a sub-model of it opened alone (Main.open_section_alone),
-	# or a model whose other sections nothing places, went out as .ldr.
-	var source: SourceFile = store.opened_source() if store != null else null
-	return ".mpd" if grouped or (source != null and FileModels.has_submodels(source)) else ".ldr"
+	return ".mpd" if grouped else ".ldr"
 
 
 ## Whether to go on with an open that puts [param opening] (its name in

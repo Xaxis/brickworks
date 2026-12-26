@@ -48,6 +48,9 @@ const KIND := "#kind:"
 ## a section of the file nothing places, "#unplaced:" then its key.
 const DEF := "#def:"
 const UNPLACED := "#unplaced:"
+## A part an unplaced section places, listed under its row to be read: no
+## part in the model, so nothing to select, carry or rename.
+const UNPLACED_PART := "#unplacedpart:"
 ## A kind's picture beside its name, units: the parts browser's, small.
 const KIND_PICTURE := 22
 ## The row of the sub-assembly being edited, in the tree and in a file's list.
@@ -951,7 +954,7 @@ func _kind_picture_came(key: String) -> void:
 func _ids_of(meta: String) -> PackedInt64Array:
 	if meta.begins_with(KIND):
 		return (_kinds.get(meta, {}) as Dictionary).get("ids", PackedInt64Array())
-	if meta.begins_with(UNPLACED):
+	if meta.begins_with(UNPLACED) or meta.begins_with(UNPLACED_PART):
 		return PackedInt64Array()
 	if meta.begins_with(DEF):
 		var every := PackedInt64Array()
@@ -1165,9 +1168,6 @@ func _fill_file(top: TreeItem, root: Assemblies.Item, rows: Array[FileModels.Row
 		folded: Dictionary) -> void:
 	var source: SourceFile = shell.store.opened_source()
 	var main: String = FileModels.file_name(source, source.main_key)
-	# One of the file's sub-models opened alone (Main.open_section_alone): the
-	# file's first section is not the model shown.
-	var alone: bool = source.main_key != LdrModel.MAIN_KEY
 	var parts: int = int(_pieces.get("", 0))
 	top.set_text(0, main)
 	top.set_auto_translate_mode(0, Node.AUTO_TRANSLATE_MODE_DISABLED)
@@ -1189,19 +1189,7 @@ func _fill_file(top: TreeItem, root: Assemblies.Item, rows: Array[FileModels.Row
 		if row.uses.size() != 1:
 			item.set_meta(&"file", row.name)
 		if row.uses.is_empty():
-			item.set_metadata(0, UNPLACED + row.key)
-			# In a tab that holds one of the file's sub-models alone
-			# (Main.open_section_alone), the file's others are placed, but
-			# not by the model shown.
-			item.set_meta(&"tail", " " + (atr("(not in this model)") if alone
-				else atr("(not placed)")))
-			item.set_text(0, row.name + str(item.get_meta(&"tail")))
-			item.set_custom_color(0, _tree.get_theme_color(&"font_disabled_color"))
-			item.set_tooltip_text(0, (atr("%s: in the file, not in the model shown. Click to open it alone")
-				if alone else atr("%s: in the file, placed by nothing. Click to open it alone")) % row.name)
-			_count_cell(item, str(row.lines))
-			# A finger's row as tall as the others, though it has no eye or lock.
-			_finger_row(item)
+			_fill_unplaced(item, row, source, folded)
 			continue
 		if row.uses.size() == 1:
 			_fill_copy(item, row.uses[0], row.name, "")
@@ -1242,6 +1230,39 @@ func _fill_file(top: TreeItem, root: Assemblies.Item, rows: Array[FileModels.Row
 				break
 			stack.append_array(item.children)
 	_fit_soon()
+
+
+## A section of the file nothing places: "spare parts.ldr (not placed)", how
+## many parts its lines place, and folded under it what they are, to read
+## (FileModels.unplaced_parts: "3001 Brick 2×4 ×1"). Pressed, it opens or
+## folds. Kept in the file as it is, it is no part of the model: nothing of
+## it is selected, carried or renamed here.
+func _fill_unplaced(item: TreeItem, row: FileModels.Row, source: SourceFile,
+		folded: Dictionary) -> void:
+	var meta: String = UNPLACED + row.key
+	item.set_metadata(0, meta)
+	item.set_meta(&"file", row.name)
+	item.set_meta(&"tail", " " + atr("(not placed)"))
+	item.set_text(0, row.name + str(item.get_meta(&"tail")))
+	item.set_custom_color(0, _tree.get_theme_color(&"font_disabled_color"))
+	item.set_tooltip_text(0, atr("%s: in the file, placed by nothing. Click to list its parts") % row.name)
+	_count_cell(item, str(row.lines))
+	# A finger's row as tall as the others, though it has no eye or lock.
+	_finger_row(item)
+	var faint: Color = _tree.get_theme_color(&"font_disabled_color")
+	var n: int = 0
+	for one: Dictionary in FileModels.unplaced_parts(source, row.key, shell.library):
+		var part: TreeItem = _tree.create_item(item)
+		part.set_auto_translate_mode(0, Node.AUTO_TRANSLATE_MODE_DISABLED)
+		part.set_metadata(0, UNPLACED_PART + row.key + "/" + str(n))
+		n += 1
+		part.set_meta(&"lead", str(one["lead"]))
+		part.set_meta(&"full", str(one["words"]))
+		part.set_text(0, str(one["lead"]) + str(one["words"]))
+		part.set_custom_color(0, faint)
+		_count_cell(part, "×%d" % int(one["count"]))
+		_finger_row(part)
+	item.collapsed = bool(folded.get(meta, true))
 
 
 ## A copy's row: [param words] its name, [param main] given where it is one
@@ -1422,12 +1443,14 @@ func _on_selected() -> void:
 	if path.begins_with(DEF):
 		_choose_def.call_deferred(path)
 		return
+	if path.begins_with(UNPLACED_PART):
+		return
 	if path.begins_with(UNPLACED):
-		# A press opens it; the arrow keys passing over it say what it is,
-		# and Enter opens it (_on_activated).
+		# A press opens or folds its list of parts; the arrow keys passing
+		# over it say what it is (Right and Left open and fold it, as any row).
 		if _clicked_meta == path and Time.get_ticks_msec() - _clicked_at < 1500:
 			_clicked_meta = ""
-			_open_unplaced.call_deferred(path.trim_prefix(UNPLACED))
+			row.collapsed = not row.collapsed
 		else:
 			shell.bar.say(row.get_tooltip_text(0))
 		return
@@ -1505,13 +1528,6 @@ static func common_level(paths: PackedStringArray) -> String:
 	return level
 
 
-## A section of the file nothing places, pressed: opened alone in a tab of
-## its own (Main.open_section_alone).
-func _open_unplaced(key: String) -> void:
-	if shell.app != null and shell.app.has_method("open_section_alone"):
-		shell.app.call("open_section_alone", key)
-
-
 func _select_suggestion(number: int) -> void:
 	var builder: Builder = shell.builder
 	for made: RefCounted in sections.sections.suggested:
@@ -1540,8 +1556,10 @@ func _on_activated() -> void:
 	if path.begins_with(SUGGESTION):
 		rename_selected()
 		return
+	if path.begins_with(UNPLACED_PART):
+		return
 	if path.begins_with(UNPLACED):
-		_open_unplaced(path.trim_prefix(UNPLACED))
+		row.collapsed = not row.collapsed
 		return
 	# A file's sub-model placed more than once: edited inside its first copy,
 	# the others following (Assemblies.after_edit).
@@ -1599,7 +1617,8 @@ func rename_selected() -> void:
 	var row: TreeItem = _tree.get_selected()
 	if row == null or str(row.get_metadata(0)).is_empty() or str(row.get_metadata(0)) == SUGGESTED \
 			or str(row.get_metadata(0)).begins_with(KIND) \
-			or str(row.get_metadata(0)).begins_with(UNPLACED):
+			or str(row.get_metadata(0)).begins_with(UNPLACED) \
+			or str(row.get_metadata(0)).begins_with(UNPLACED_PART):
 		return
 	_renaming = true
 	var meta: String = str(row.get_metadata(0))
@@ -2037,7 +2056,7 @@ func _input(event: InputEvent) -> void:
 ## that is not carried (the model's row, the suggestions' heading).
 func _carried(meta: String) -> Variant:
 	if meta.is_empty() or meta == SUGGESTED or meta.begins_with(KIND) \
-			or meta.begins_with(DEF) or meta.begins_with(UNPLACED):
+			or meta.begins_with(DEF) or meta.begins_with(UNPLACED) or meta.begins_with(UNPLACED_PART):
 		return null
 	if meta.begins_with(SUGGESTION):
 		return {"suggestion": meta.trim_prefix(SUGGESTION).to_int()}

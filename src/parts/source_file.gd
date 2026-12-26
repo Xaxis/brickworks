@@ -131,10 +131,6 @@ static func make(text: String, model: LdrModel, placements: Array,
 	source.unit_lines = model.unit_lines.duplicate()
 	source.authored = authored_steps
 	source._read_sections()
-	# A file opened with another of its sections as the model (LdrModel
-	# .reroot): that section's, which a part added goes into.
-	if model.main_key != source.main_key and source.sections.has(model.main_key):
-		source.main_key = model.main_key
 	for item: Variant in placements:
 		var placement: LdrModel.Placement = item
 		if placement.line < 0:
@@ -4067,11 +4063,6 @@ func _read_back_kept(plan: Plan, text: String, final: PackedStringArray,
 	var model: LdrModel = LdrModel.parse(text, "model")
 	if model == null:
 		return "it could not be read back"
-	# Read as it was opened: one of the file's sub-models as the model (LdrModel
-	# .reroot). Read with the file's first, every part of the others was "a
-	# part taken off", and the patch gave way to the whole write.
-	if main_key != LdrModel.MAIN_KEY and not main_key.is_empty():
-		model.reroot(main_key)
 	if library != null:
 		CustomParts.put_skins(library, model)
 	if model.steps_are_authored() != authored:

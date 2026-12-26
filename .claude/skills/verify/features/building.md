@@ -3397,17 +3397,12 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
   places N times with each copy folded under it, said by where it is placed
   ("in Tow Truck.ldr, line 9"), never "(copy 2)"; a section nothing places
   (`ModelStore.unplaced_sections`, what a write carries as it is) is "(not
-  placed)", its part lines its count, and pressed (a click or a tap, or
-  Enter; the arrows passing over it only say what it is) opens alone in a
-  tab of its own (`Main.open_section_alone`): the whole file as the model
-  shown writes it now, read with that section as its model
-  (`LdrModel.reroot`, `SourceFile.make` keeping it the model's section), so
-  its export is the file with only that section's lines changed, named
-  .mpd as any file of FILE sections is (`ModelBar.ldraw_extension`), and the
-  file's other sections there say "(not in this model)". Restored at the next
-  start (its journal says which section, `ModelStore.journal_said`,
-  `restore_journal`), the tab holds that section alone again and exports the
-  same bytes. Outside the tab a copy of such a file is named as the tab names
+  placed)", its part lines its count; pressed (a click or a tap; Enter, or
+  Right and Left as on any row) it opens to list what its lines place, read
+  only (`FileModels.unplaced_parts`: "3001 Brick 2×4 ×1", a sub-model by its
+  FILE name): nothing of it is selected, carried or renamed, and no tab opens.
+  Editing such a section is a later unit (the review of 12-26 took the tab
+  that held one alone out). Outside the tab a copy of such a file is named as the tab names
   it, everywhere a copy is named (`Assemblies.label`, which asks the shell's
   `Assemblies.labelled`, `FileModels.copy_said`): the status line "Z Chassis.ldr
   in m cab.ldr selected", or where its sub-model holds two, "a wheels.ldr, 2 of
@@ -3430,8 +3425,9 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
   edited, so a row chosen (which enters the sub-model its copy is in) stays
   under the pointer (`tree_rows_probe`). A model made here keeps its tree of
   copies. Probe: `modeltree_probe` (headless: expert_order.mpd's
-  rows, presses and its unplaced section opened alone, moved and exported as
-  one changed line, CRLF kept; 5540's counts; 10179's rows; the castle's tree).
+  rows, presses and names outside the tab, its unplaced section's parts listed
+  and folded, the file exported as it opened; 5540's counts; 10179's rows; the
+  castle's tree).
 - `sections`: a model split as a builder builds it, one section at a time
   (`src/assembly/sections.gd`, `src/ui/sections_ui.gd`). Build, Suggest
   sections (or the model tree's Suggest sections) lists suggestions under

@@ -20,10 +20,9 @@
 ##   status line "Z Chassis.ldr in m cab.ldr selected", "Editing Z Chassis.ldr
 ##   in Tow Truck.ldr", the path over the model Tow Truck › m cab.ldr ›
 ##   Z Chassis.ldr, the row's menu "Export “Z Chassis.ldr” as its own file…";
-## - "spare parts.ldr" pressed opens it alone in a tab of its own, its one
-##   3001 and nothing more; moved there, the file it exports is the file
-##   with that one line changed, every other byte as it was, CRLF kept, and
-##   the tab it came from exports the file as it was;
+## - "spare parts.ldr" pressed opens to list what its lines place, read
+##   only ("3001 Brick 2×4 ×1"), in the same tab: pressing its part selects
+##   nothing, pressed again it folds, and the file exports as it opened;
 ## - 5540-1_Plane.mpd: "252 parts · 358 LDraw lines" over the tree, its root
 ##   row 252, the hoses one part each;
 ## - 10179-1.mpd: no row "(copy", one row a sub-model, its tree worked out in
@@ -145,7 +144,7 @@ func _run() -> void:
 	DirAccess.make_dir_recursive_absolute(Download.folder)
 	var order: String = "\r\n".join(ORDER)
 	await _order(order)
-	await _alone(order)
+	await _unplaced(order)
 	await _plane()
 	await _falcon()
 	await _castle()
@@ -271,99 +270,44 @@ func _order(order: String) -> void:
 		await _frames(4)
 
 
-## "spare parts.ldr" pressed: alone in a tab of its own, its 3001; an edit
-## there exported into its own section, the rest of the file as it was.
-func _alone(order: String) -> void:
-	print("spare parts.ldr, opened alone")
+## "spare parts.ldr" pressed: its parts listed under it to read, in the same
+## tab, the model and the file as they were.
+func _unplaced(order: String) -> void:
+	print("spare parts.ldr, its parts listed")
 	var docs: DocumentManager = _main.get("_docs")
-	var before_tabs: int = docs.views.size()
-	var parent_store: ModelStore = _main.get("_store")
-	var parent_text: String = await parent_store.text_for_file("Tow Truck", "Exporting", parent_store.model_now())
-	_check("the file opened and exported unedited is the file, byte for byte", parent_text == order)
+	var tabs: int = docs.views.size()
+	var store: ModelStore = _main.get("_store")
+	var bricks: int = _main.get("_world").brick_count()
 	await _settle()
-	var top: TreeItem = _tree.get_root()
-	var spare: TreeItem = _row_said(top, "spare parts.ldr (not placed)") if top != null else null
-	if not _check("its row is there to press", spare != null):
+	var spare: TreeItem = _row_said(_tree.get_root(), "spare parts.ldr (not placed)")
+	if not _check("its row is there to press, folded (%s)" % (spare.collapsed if spare != null else "none"),
+			spare != null and spare.collapsed):
 		return
 	await _press("spare parts.ldr (not placed)")
-	for _n: int in 600:
-		await process_frame
-		var shown: ModelStore = _main.get("_store")
-		if docs.views.size() > before_tabs and shown != parent_store and not shown.laying \
-				and _main.get("_world").brick_count() > 0:
-			break
-	await _frames(30)
-	_check("it opened in a tab of its own (tabs %d -> %d)" % [before_tabs, docs.views.size()],
-		docs.views.size() == before_tabs + 1)
-	var store: ModelStore = _main.get("_store")
-	var world: BrickWorld = _main.get("_world")
-	var bricks: Array = world.bricks()
-	_check("alone: its one 3001 in yellow and nothing more (got %s)" % [bricks.map(
-		func(b: BrickWorld.Brick) -> String: return "%s/%d" % [b.part_id, b.color_code])],
-		bricks.size() == 1 and (bricks[0] as BrickWorld.Brick).part_id == "3001"
-		and (bricks[0] as BrickWorld.Brick).color_code == 14)
-	await _show_tree()
-	_check("its tab's root row is \"spare parts.ldr\" (got \"%s\")" % _said(_tree.get_root()),
-		_tree.get_root() != null and _said(_tree.get_root()) == "spare parts.ldr")
-	var unedited: String = await store.text_for_file(store.title, "Exporting", store.model_now())
-	_check("exported unedited, it is the whole file, byte for byte", unedited == order)
-	var bar: ModelBar = _main.get("_bar")
-	_check("Export names it a file of sub-models (%s)" % bar.ldraw_extension(), bar.ldraw_extension() == ".mpd")
-	if bricks.size() != 1:
-		return
-	# Moved two studs along X, as a typed move does.
+	await _settle()
+	spare = _row_said(_tree.get_root(), "spare parts.ldr (not placed)")
+	var listed: Array[String] = []
+	for row: TreeItem in spare.get_children() if spare != null else []:
+		listed.append("%s %s" % [_said(row), row.get_text(Outliner.COUNT)])
+	_check("pressed, it opens and lists its one part by number (%s)" % [listed],
+		spare != null and not spare.collapsed and listed == ["3001 Brick 2×4 ×1"])
+	_check("in the same tab (tabs %d, were %d), the model as it was (%d parts)"
+		% [docs.views.size(), tabs, _main.get("_world").brick_count()],
+		docs.views.size() == tabs and _main.get("_store") == store
+		and _main.get("_world").brick_count() == bricks)
+	# A part listed is read only: pressing it selects nothing.
 	var builder: Builder = _main.get("_builder")
-	var brick: BrickWorld.Brick = bricks[0]
 	builder.selection.clear()
-	builder.selection[brick.id] = true
-	builder.selection_changed.emit(1)
-	await _frames(2)
-	_check("moved two studs along X", builder.move_selection_by(Vector3(40.0, 0.0, 0.0)) > 0)
-	await _frames(10)
-	var edited: String = await store.text_for_file(store.title, "Exporting", store.model_now())
-	var was: PackedStringArray = order.split("\r\n")
-	var now: PackedStringArray = edited.split("\r\n")
-	var changed: Array[String] = []
-	for n: int in mini(was.size(), now.size()):
-		if was[n] != now[n]:
-			changed.append("%d: %s -> %s" % [n + 1, was[n], now[n]])
-	_check("its export is the file with one line changed, every line ended CRLF (%d lines, was %d; %s)"
-		% [now.size(), was.size(), changed], now.size() == was.size() and changed.size() == 1
-		and not edited.replace("\r\n", "").contains("\n"))
-	_check("the line changed is spare parts.ldr's 3001, line 61", changed.size() == 1
-		and changed[0].begins_with("61: 1 14 ") and changed[0].ends_with("3001.dat"))
-	# A reload: the tab's own autosave and its journal, opened again as the
-	# next start opens them (ModelStore.restore_journal).
-	# A script's run keeps nothing unless asked (its own data folder here).
-	store.keeps = true
-	store.write_soon()
-	var kept_path: String = store.write_now()
-	var kept: String = FileAccess.get_file_as_string(kept_path) if not kept_path.is_empty() else ""
-	_check("the tab's autosave is written (%d bytes)" % kept.length(), not kept.is_empty())
-	if not kept.is_empty():
-		var journal: Dictionary = store.journal_said(store.title)
-		await store.restore_journal(kept, journal)
-		for _n: int in 600:
-			if not store.laying:
-				break
-			await process_frame
-		await _frames(20)
-		var restored: Array = world.bricks()
-		_check("after a reload the tab is still spare parts.ldr alone: its one 3001, moved (%s)" % [restored.map(
-			func(b: BrickWorld.Brick) -> String: return "%s/%d x %.0f" % [b.part_id, b.color_code, b.transform.origin.x])],
-			restored.size() == 1 and (restored[0] as BrickWorld.Brick).part_id == "3001")
-		var reloaded: String = await store.text_for_file(store.title, "Exporting", store.model_now())
-		var now2: PackedStringArray = reloaded.split("\r\n")
-		var changed2: Array[String] = []
-		for n: int in mini(was.size(), now2.size()):
-			if was[n] != now2[n]:
-				changed2.append("%d: %s -> %s" % [n + 1, was[n], now2[n]])
-		_check("after a reload its export is still the file with that one line changed, CRLF kept (%d lines; %s)"
-			% [now2.size(), changed2], now2.size() == was.size() and changed2 == changed
-			and not reloaded.replace("\r\n", "").contains("\n"))
-	# The tab it came from: the file as it was.
-	var back: String = await parent_store.text_for_file("Tow Truck", "Exporting", parent_store.model_now())
-	_check("the tab it came from still exports the file as it was", back == order)
+	builder.selection_changed.emit(0)
+	await _press("3001 Brick 2×4")
+	_check("pressing its part selects nothing (%d selected)" % builder.selection.size(),
+		builder.selection.is_empty())
+	await _press("spare parts.ldr (not placed)")
+	await _settle()
+	spare = _row_said(_tree.get_root(), "spare parts.ldr (not placed)")
+	_check("pressed again, it folds", spare != null and spare.collapsed)
+	var text: String = await store.text_for_file(store.title, "Exporting", store.model_now())
+	_check("the file exports byte for byte as it was opened", text == order)
 
 
 # -- 5540, 10179, the castle -----------------------------------------------------

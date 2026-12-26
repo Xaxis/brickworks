@@ -154,6 +154,46 @@ static func copy_said(path: String, alone: bool, assemblies: Assemblies, store: 
 	return TranslationServer.translate("%s, %d of %d") % [name, copies.find(path) + 1, copies.size()]
 
 
+## What the lines of a section nothing places place, to be read under its row
+## in the Model tab: each part by its number and name ("3001 " and "Brick
+## 2×4"), each sub-model by its FILE name, and how many of each, in the order
+## the lines first name them. [{"lead", "words", "count"}].
+static func unplaced_parts(source: SourceFile, key: String, library: PartLibrary) -> Array:
+	var out: Array = []
+	if not source.sections.has(key):
+		return out
+	var by: Dictionary = {}
+	var span: Array = source.sections[key]
+	for n: int in range(int(span[0]), int(span[1])):
+		var line: String = source.original[n].trim_suffix("\r")
+		if not _is_placing(line):
+			continue
+		var reference: String = LdrModel.reference_of(line)
+		var section: String = LdrModel._key(reference)
+		var lead: String = ""
+		var words: String = ""
+		if source.sections.has(section) and not _is_part(source, section):
+			words = file_name(source, section)
+		else:
+			var number: String = reference.replace("\\", "/").get_file().get_basename()
+			var info: PartLibrary.PartInfo = null
+			if library != null:
+				info = library.parts.get(library.resolve(number))
+				if info == null:
+					info = library.parts.get(number.to_lower())
+			lead = number + " "
+			words = PartsBin.said_name(info) if info != null else ""
+			if words.is_empty():
+				lead = ""
+				words = number
+		var said: String = lead + words
+		if not by.has(said):
+			by[said] = {"lead": lead, "words": words, "count": 0}
+			out.append(by[said])
+		by[said]["count"] = int(by[said]["count"]) + 1
+	return out
+
+
 ## [method has_submodels], asked once a source: every copy a list names asks.
 static func _has_submodels_kept(source: SourceFile) -> bool:
 	var id: int = source.get_instance_id()
