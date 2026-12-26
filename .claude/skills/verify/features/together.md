@@ -360,11 +360,13 @@ app, joined by a link (docs/TOGETHER.md).
   designer was heard in the last 90 s, shown in public, not a test account's
   (`&tests=1` the checks' own); `dataset.liveCount`. Hidden when there is none.
   On the home (`data-live-as="posts"`, samecards 2026-12-25) each show is a
-  post of the feed's size in the stream's columns (`live-now.js` `post`:
-  who, the picture marked Live, its title, how many watch, Watch), so no
-  card under "What builders are making" is another size
-  (`tools/web/feedsize_check.mjs` measures two); a profile keeps its row of
-  small cards (`.live-card`).
+  post of the feed leading `#stream` itself (`live-now.js` `post`, `lead`:
+  who, the picture marked Live, its title, how many watch, Watch; Building
+  now the box's heading over the stream), the stream's posts filling the
+  rest of their row (`web/landing.js` `even`), so no card under "What
+  builders are making" is another size and no row has a hole
+  (`tools/web/feedsize_check.mjs` measures one, two and five); a profile
+  keeps its row of small cards (`.live-card`).
 
 ## How to reach it
 

@@ -4,7 +4,7 @@
 //
 //   node tools/web/feedsize_check.mjs [--out=DIR] [--web=web] [--api=api]
 //        [--widths=390,768,1280,1440,1680] [--langs=en,de,fr,es]
-//        [--themes=light,dark] [--who=out,in] [--worlds=full,sparse,kept]
+//        [--themes=light,dark] [--who=out,in] [--worlds=full,sparse,kept,live1,live5]
 //        [--from=https://brickworks.diy] [--url=<a preview>]
 //
 // The home page (this checkout's web/ and api/ over the design stand-in,
@@ -18,6 +18,8 @@
 //   full    every kind at its fullest: long titles and names, German words
 //           with no break in them, four entries, four builders, two shows
 //           building now
+//   live1, live5  full with one and with five shows building now, which lead
+//           the stream itself (web/live-now.js), its posts filling their row
 //   sparse  every kind at its barest: one-word titles, no entries, builders
 //           with no models, threads with no picture and no reply
 //   kept    web/_home.json's answers, the first posts written into the page
@@ -33,7 +35,9 @@
 // its controls end are measured against the build cards'; a FAIL names the
 // post whose box differs by more than a pixel, a picture area that differs
 // or is missing, a title or a row of controls out of line with the row's,
-// a control cut by its card, a short row while Show more has more, and a
+// a control cut by its card, a row short of the columns anywhere but the
+// stream's end (a hole beside the live builds, a short last row while Show
+// more has more), the shows building now not leading the stream, and a
 // card of Building now that is not a post's size.
 //
 // Ends "feedsize: N measured, M cards, F FAIL". --out keeps a picture of
@@ -62,7 +66,8 @@ const bypass = process.env.VERCEL_BYPASS || process.env.BW_BYPASS || "";
 const headers = remote && bypass ? { "x-vercel-protection-bypass": bypass } : {};
 const base = remote || stand.ORIGIN;
 const WHO = list(args.who, remote ? ["out"] : ["out", "in"]);
-const WORLDS = list(args.worlds, remote ? ["full", "sparse"] : ["full", "sparse", "kept", ...(args.from ? ["live"] : [])]);
+const WORLDS = list(args.worlds, remote ? ["full", "sparse", "live1", "live5"]
+  : ["full", "sparse", "kept", "live1", "live5", ...(args.from ? ["live"] : [])]);
 const out = args.out ? path.resolve(String(args.out)) : "";
 if (out) mkdirSync(out, { recursive: true });
 // A pixel either way: boxes laid out on fractions of a pixel round apart.
@@ -87,7 +92,7 @@ function model(name, by, extra = {}) {
     thumb: `/m/${id}.webp?v=abc${serial}`, image: `/m/${id}.png`, made_with_shown: false, ...extra };
 }
 
-function fullWorld() {
+function fullWorld(building = 2) {
   serial = 0;
   const builds = [
     model("Ein außergewöhnlich detailliertes Fachwerkhaus mit Dachgarten, Wendeltreppe und beleuchteten Fenstern", LONGNAME,
@@ -143,7 +148,10 @@ function fullWorld() {
   const live = [
     { watch: "FeedWatch001", model: builds[5].id, title: "A Victorian railway station with a glass roof over four platforms", designer: LONGNAME, watchers: 0 },
     { watch: "FeedWatch002", model: builds[6].id, title: "Mill", designer: JO, watchers: 12 },
-  ];
+    { watch: "FeedWatch003", model: builds[7].id, title: "Ein Leuchtturm", designer: PRIYA, watchers: 1 },
+    { watch: "FeedWatch004", model: builds[8].id, title: "Covered bridge", designer: ROBIN, watchers: 3 },
+    { watch: "FeedWatch005", model: builds[9].id, title: "Trading post on the dusty road", designer: JO, watchers: 0 },
+  ].slice(0, building);
   return { builds, more: model("Page two, a long title that wraps onto a second line and a third", PRIYA), pick, pickNote:
     "Every wagon couples and the water tower's arm swings out: the cleanest small engine shared this month, and its steps build it in an evening.",
   challenge, week, threads, talking, photos, designers, houses, live };
@@ -210,14 +218,18 @@ async function keptAnswers(from) {
 
 const worlds = {};
 for (const name of WORLDS) {
-  if (name === "full") worlds.full = { answers: (o) => answersOf(fullWorld(), o), served: false };
-  else if (name === "sparse") worlds.sparse = { answers: (o) => answersOf(sparseWorld(), o), served: false };
+  if (name === "full") worlds.full = { answers: (o) => answersOf(fullWorld(), o), served: false, building: 2 };
+  else if (/^live[1-9]$/.test(name)) {
+    const building = Number(name.slice(4));
+    worlds[name] = { answers: (o) => answersOf(fullWorld(building), o), served: false, building };
+  }
+  else if (name === "sparse") worlds.sparse = { answers: (o) => answersOf(sparseWorld(), o), served: false, building: 0 };
   else if (name === "kept" || name === "live") {
     // Each of the house's builds marked with its showcase tier, as this
     // checkout's API marks them (home_shelf.mjs gated): unmarked, the
     // browser chose another model to try than the deploy, and drew two.
     const got = gated(await keptAnswers(name === "live" ? String(args.from).replace(/\/+$/, "") : ""));
-    worlds[name] = { answers: () => got, served: true };
+    worlds[name] = { answers: () => got, served: true, building: (got.live?.live || []).length };
   }
 }
 
@@ -350,7 +362,9 @@ const measure = (page) => page.evaluate(() => {
     };
   };
   const live = document.querySelector("[data-live-now]");
-  const liveCards = shown(live) ? [...live.querySelectorAll(".live-card, .post")].filter(shown).map((el) => box(el)) : [];
+  // Building now's own cards: none on the home, whose shows are posts of
+  // the stream (a profile keeps a row of small cards).
+  const liveCards = shown(live) ? [...live.querySelectorAll(".live-card")].filter(shown).map((el) => box(el)) : [];
   return { columns, posts: posts.map(of), live: liveCards, more: shown(document.getElementById("feed-more")) };
 });
 
@@ -360,7 +374,7 @@ const median = (values) => {
 };
 const px = (v) => (v === null || v === undefined ? "none" : `${Math.round(v * 10) / 10}`);
 
-function judge(label, seen) {
+function judge(label, seen, building = 0) {
   const builds = seen.posts.filter((one) => one.kind === "build");
   if (!builds.length) return fail(label, "no build card to measure the rest by");
   const ref = { w: median(builds.map((b) => b.card.w)), h: median(builds.map((b) => b.card.h)), media: median(builds.map((b) => b.media?.h)),
@@ -376,6 +390,11 @@ function judge(label, seen) {
     if (off(one.footEnd, ref.footEnd)) fail(label, `${name}'s controls end ${px(one.footEnd)} over its foot, a build's ${px(ref.footEnd)}`);
     for (const what of one.cut) fail(label, `${name} cuts ${what}`);
   }
+  // The shows building now lead the stream, every one of them.
+  const leading = seen.posts.findIndex((one) => one.kind !== "live");
+  const led = leading < 0 ? seen.posts.length : leading;
+  const lives = seen.posts.filter((one) => one.kind === "live").length;
+  if (lives !== building || led !== building) fail(label, `${building} shows building now: ${lives} in the stream, the first ${led} posts`);
   // Rows: each as many posts as there are columns, but the stream's last
   // when it has ended.
   const rows = new Map();
@@ -410,10 +429,10 @@ for (const [worldName, world] of Object.entries(worlds)) {
             await page.waitForTimeout(150);
             const seen = await measure(page);
             measured += 1;
-            const ref = judge(label, seen);
+            const ref = judge(label, seen, world.building);
             const kinds = [...new Set(seen.posts.map((one) => one.kind))].join(",");
             notes.push(`${label}: ${seen.posts.length} posts (${kinds}) in ${seen.columns} columns, a build ${px(ref?.w)} x ${px(ref?.h)}`
-              + `${seen.live.length ? `, ${seen.live.length} building now` : ""}`);
+              + `${world.building ? `, ${world.building} building now leading it` : ""}`);
             // The whole page's picture cut to the feed, so the site's sticky
             // header stays at the page's top, not over the posts.
             if (out) {

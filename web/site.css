@@ -3447,9 +3447,11 @@ a.picture-gone { text-decoration: none; }
 .live-words .live-count { white-space: nowrap; }
 .live-words span { color: var(--ink-soft); font-size: var(--t-small); }
 .live-words .live-count { color: var(--ink-faint); }
-/* On the home each is a post of the stream's size (live-now.js post), its
-   Live tag one of its picture's marks. */
+/* On the home each is a post leading the stream itself (live-now.js post),
+   its Live tag one of its picture's marks; Building now over the stream,
+   its own space under it the head's to the posts'. */
 .post.live .marks .live-tag { position: static; }
+.live-now[data-live-as="posts"] { margin: 0; }
 
 /* A finger's target (sitewalk2, 2026-11-24): on a touch screen every
    button is 44 px tall (--control-h, what Apple's guidelines and WCAG

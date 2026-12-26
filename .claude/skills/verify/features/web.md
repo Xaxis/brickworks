@@ -3909,10 +3909,16 @@ plan with Claude as the client.
   studio wraps inside its button, never past the row). The pick's note is a
   caption over its picture's foot, what you own a pill over its top corner,
   so neither adds a line; the phone's 4:5 studio is gone; Building now's
-  shows are posts in the stream's columns (`web/live-now.js` `post`,
-  `data-live-as="posts"`; a profile keeps its row of small cards); a page
-  served with six posts is made up to twelve (`putIn(PAGE - n)`), so rows
-  are whole at 1 to 4 columns while Show more has more. Opening a card's
+  shows are posts leading the stream itself (`web/live-now.js` `post`,
+  `lead`, `data-live-as="posts"`: put in at `#stream`'s head, "brickworks:
+  live" said; its heading over the stream; a profile keeps its row of small
+  cards), the stream's posts filling the rest of their row: `web/landing.js`
+  keeps the stream's posts, the live ones counted, a multiple of `PAGE`
+  (12, whole rows at 1 to 4 columns) while there is more to show (`toWhole`,
+  `even`: what waits put in, or with too little waiting the posts past the
+  last whole page given back to it for Show more; a draw, Retry and the
+  skeletons keep the live posts), so no row has a hole with 0 to 12 shows
+  building now, the stream's own end aside. Opening a card's
   comments or a thread's reply still grows that card (and its row) while
   open. `tools/web/feedsize_check.mjs` measures every post of every kind
   (below); homefeed_check step 3 measures these at 390 and 1280 (and two
@@ -4196,13 +4202,15 @@ plan with Claude as the client.
 - `feedsize check` (`tools/web/feedsize_check.mjs`, under heavy; preview
   check `[feedsize]` with `--url`): the home over the design stand-in with
   every kind of post (worlds full: long titles and names, German words,
-  four entries, four builders, two shows building now; sparse: one-word
-  titles, nothing in them; kept: web/_home.json written in as the deploy
-  writes it; `--from=` the public site's answers, read once) at 390, 768
+  four entries, four builders, two shows building now; live1 and live5 the
+  same with one and five; sparse: one-word titles, nothing in them; kept:
+  web/_home.json written in as the deploy writes it; `--from=` the public
+  site's answers, read once) at 390, 768
   (both touch), 1280, 1440 and 1680, in en/de/fr/es, light and dark, signed
   out and in: every post's box, picture area, head, title's top and
-  controls' end against the build cards', a control cut by its card, a short
-  row while Show more has more, Building now's cards. Ends "feedsize: 240
+  controls' end against the build cards', a control cut by its card, a row
+  short of the columns anywhere but the stream's end, the shows building now
+  not leading the stream, Building now's own cards. Ends "feedsize: 400
   measured, N cards, 0 FAIL"; `--out=DIR` keeps
   world-lang-theme-who-width.png of the feed (about 16 minutes under heavy).
   On pre261 before samecards (beeb7d7e9) all 240 measurements failed, 4,972

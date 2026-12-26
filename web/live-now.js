@@ -6,13 +6,30 @@
 // listed within about ten: asked as the page opens, and again every 30 s
 // while the page is in view. Nothing shows while nothing is being built.
 // Every word goes on the page as text. On the home (data-live-as="posts")
-// each is a post of the feed, the stream's size in the stream's columns
-// (samecards: a row of small cards over the feed's was the one card of
-// another size under "What builders are making"); on a profile, a row of
-// small cards.
+// each is a post of the feed at the head of the stream itself (#stream),
+// the stream's posts filling the rest of its row, and the box says Building
+// now over them (samecards: a row of small cards over the feed's was the
+// one card of another size, and two posts in a row of their own left a
+// hole beside them); web/landing.js keeps them there and keeps its rows
+// whole ("brickworks:live"). On a profile, a row of small cards.
 import { avatarHtml, escapeHtml, langAt, say } from "/card.js";
 
 const box = document.querySelector("[data-live-now]");
+// The home's stream, which the live builds lead; none on a profile.
+const stream = box?.dataset.liveAs === "posts" ? document.getElementById("stream") : null;
+// What the stream was last given, so a poll with nothing new moves nothing.
+let given = "";
+
+/// [shows] at the head of the stream, in place of the ones there, and
+/// web/landing.js told how many lead it now.
+function lead(shows) {
+  const said = shows.map((one) => `${one.watch}:${one.watchers}:${one.title}`).join("|");
+  if (said === given) return;
+  given = said;
+  for (const old of stream.querySelectorAll(":scope > .post.live")) old.remove();
+  stream.prepend(...shows.map(post));
+  document.dispatchEvent(new CustomEvent("brickworks:live", { detail: shows.length }));
+}
 const TESTS = new URLSearchParams(location.search).get("tests") === "1" ? "&tests=1" : "";
 const HANDLE = /^[a-z0-9][a-z0-9-]{1,22}[a-z0-9]$/;
 const WATCH = /^[A-Za-z0-9]{12}$/;
@@ -93,6 +110,7 @@ async function draw() {
     shows = [];
   }
   box.dataset.liveCount = String(shows.length);
+  if (stream) lead(shows);
   if (shows.length === 0) {
     box.hidden = true;
     box.replaceChildren();
@@ -104,10 +122,14 @@ async function draw() {
   dot.className = "dot";
   dot.setAttribute("aria-hidden", "true");
   head.append(dot, document.createTextNode(say("Building now")));
+  if (stream) {
+    box.replaceChildren(head);
+    box.hidden = false;
+    return;
+  }
   const row = document.createElement("div");
-  const posts = box.dataset.liveAs === "posts";
-  row.className = posts ? "stream live-stream" : "live-now-row";
-  row.append(...shows.map(posts ? post : card));
+  row.className = "live-now-row";
+  row.append(...shows.map(card));
   box.replaceChildren(head, row);
   box.hidden = false;
 }
