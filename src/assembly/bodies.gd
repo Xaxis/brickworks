@@ -310,12 +310,17 @@ static func _is_tyre(info: PartLibrary.PartInfo) -> bool:
 ## as a tyre held on its wheel, Simple's 4624c01 on a 4600's pin was joined
 ## to the pin's plate and no car of them rolled (nextbuild).
 static func _whole_wheel(info: PartLibrary.PartInfo) -> bool:
-	if not _is_tyre(info):
-		return false
-	var name: String = info.name.to_lower() + " "
+	return info != null and whole_wheel_named(info.name)
+
+
+## [method _whole_wheel] by the part's name alone.
+static func whole_wheel_named(part_name: String) -> bool:
+	var name: String = part_name.to_lower() + " "
 	var at: int = name.find("tyre")
 	if at < 0:
 		at = name.find("tire ")
+	if at < 0:
+		return false
 	var before: String = name.substr(0, at)
 	return before.contains("wheel") and before.contains(" with ")
 
