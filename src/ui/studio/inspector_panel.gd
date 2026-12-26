@@ -185,13 +185,15 @@ func _ready() -> void:
 	var line := HSeparator.new()
 	line.theme_type_variation = &"FrameLine"
 	column.add_child(line)
-	var scroll := ScrollContainer.new()
+	var scroll := BwScroll.new()
 	scroll.name = "Scroll"
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var pad := MarginContainer.new()
 	pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	pad.theme_type_variation = &"PanelPad"
+	pad.theme_type_variation = &"PanelPadScrolled"
+	# The bar's kept room and its gutter are the card's right margin, the
+	# bar at the panel's edge (BwScroll), as the facts' below.
 	scroll.add_child(pad)
 	_card_pad = pad
 	var body := VBoxContainer.new()
@@ -246,12 +248,12 @@ func _ready() -> void:
 		_buttons[command] = button
 	# The model's facts, the split's second region: their own scroll, their
 	# title with its fold, the split's line the one line over them.
-	var facts_scroll := ScrollContainer.new()
+	var facts_scroll := BwScroll.new()
 	facts_scroll.name = "FactsScroll"
 	facts_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_facts_pad = MarginContainer.new()
 	_facts_pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_facts_pad.theme_type_variation = &"PanelPad"
+	_facts_pad.theme_type_variation = &"PanelPadScrolled"
 	facts_scroll.add_child(_facts_pad)
 	var facts_column := VBoxContainer.new()
 	facts_column.name = "ModelFacts"

@@ -157,6 +157,21 @@ const HEIGHTS: Dictionary = {"xs": 24, "sm": 28, "md": 32, "lg": 40, "touch": 44
 const FOCUS_WIDTH: int = 2
 const FOCUS_OFFSET: int = 2
 
+## Scroll bars, everywhere one shows (scrollgutter; the owner, 12-25: the
+## bar "appears to be in the wrong place and rubs up right against the
+## content"). A pill this thick at a desk, and thinner under a finger, where
+## it only says there is more (a finger drags the list itself, as on a
+## phone). What it scrolls always stops SCROLL_GUTTER short of it, a focus
+## ring's reach (FOCUS_OFFSET) well inside that. It stands SCROLL_INSET in
+## from the edge of the face it is drawn on, in the face's margin rather
+## than in the content's column, and as far in from its scroller's top and
+## foot. Its room is kept whether it shows or not, so nothing moves sideways
+## as a list grows past its room or shrinks back (BwScroll).
+const SCROLL_BAR: float = 6.0
+const SCROLL_BAR_TOUCH: float = 4.0
+const SCROLL_GUTTER: float = 8.0
+const SCROLL_INSET: float = 4.0
+
 ## Elevation, the site's three steps (--shadow-1, --shadow-2, --shadow):
 ## resting (a card, a secondary button), raised (a menu, a popover, a
 ## dock that floats), floating (a dialog, a sheet, a toast).

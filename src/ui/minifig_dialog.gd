@@ -304,7 +304,7 @@ func _build() -> void:
 
 
 func _build_slots() -> Control:
-	var scroll := ScrollContainer.new()
+	var scroll := BwScroll.new()
 	scroll.custom_minimum_size = Vector2(200, 0)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_slots_scroll = scroll
@@ -400,7 +400,7 @@ func _build_picker() -> Control:
 	_own.pressed.connect(_own_hair)
 	row.add_child(_own)
 
-	var scroll := ScrollContainer.new()
+	var scroll := BwScroll.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	column.add_child(scroll)
@@ -524,7 +524,7 @@ func _build_figure() -> Control:
 	kept.theme_type_variation = &"FieldLabel"
 	column.add_child(kept)
 	_kept = kept
-	var scroll := ScrollContainer.new()
+	var scroll := BwScroll.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.custom_minimum_size = Vector2(0, 60)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -699,7 +699,7 @@ func _make_for_a_finger() -> void:
 	_name_row.add_theme_constant_override("separation", 8)
 	_name_row.visible = false
 	_column.add_child(_name_row)
-	_palette_scroll = ScrollContainer.new()
+	_palette_scroll = BwScroll.new()
 	_palette_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_picker.add_child(_palette_scroll)
 	_palette.size_flags_horizontal = Control.SIZE_EXPAND_FILL

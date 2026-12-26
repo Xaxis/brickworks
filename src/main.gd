@@ -10756,7 +10756,7 @@ func _build_ui() -> void:
 	# legend, beside the model's rather than over it, shown only while one
 	# is open (the panels go in it below). It scrolls when the window is
 	# shorter than they are.
-	_tool_column = ScrollContainer.new()
+	_tool_column = BwScroll.new()
 	_tool_column.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_tool_column.custom_minimum_size = Vector2(SIMULATE_WIDTH, 0)
 	_tool_column.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -14827,7 +14827,7 @@ func _fit_docked_tools() -> void:
 	var edge: StyleBox = inspector.get_theme_stylebox(&"panel")
 	var across: float = (_tool_rest if _tool_rest > 0.0 else _right_wide()) \
 		- (edge.get_minimum_size().x if edge != null else 0.0) \
-		- _tool_column.get_v_scroll_bar().get_combined_minimum_size().x \
+		- BwScroll.beside(_tool_column) \
 		- (frame.get_minimum_size().x if frame != null else 0.0)
 	for panel: Node in _tool_panels.get_children():
 		if panel is Control and (panel as Control).is_visible_in_tree():
@@ -21306,7 +21306,7 @@ func _tool_crowds_model() -> bool:
 ## the window's width (_fit_tool_panel), never narrower than beside.
 func _tool_column_beside() -> float:
 	var least: float = _tool_panels.get_combined_minimum_size().x \
-		+ _tool_column.get_v_scroll_bar().get_combined_minimum_size().x
+		+ BwScroll.beside(_tool_column)
 	var frame: StyleBox = _tool_column.get_theme_stylebox(&"panel")
 	if frame != null:
 		least += frame.get_minimum_size().x
@@ -21327,7 +21327,7 @@ func _fit_tool_panel(panel: Control) -> void:
 	if not _tool_sheet:
 		var row: Control = _tool_column.get_parent() as Control
 		room -= row.get_combined_minimum_size().x - _tool_column.get_combined_minimum_size().x
-	room -= _tool_column.get_v_scroll_bar().get_combined_minimum_size().x
+	room -= BwScroll.beside(_tool_column)
 	var over: float = panel.get_combined_minimum_size().x - room
 	if over <= 0.5:
 		return

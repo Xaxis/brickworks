@@ -88,11 +88,9 @@ static func offered(c: Control) -> float:
 		elif holder is MarginContainer:
 			across -= float(holder.get_theme_constant("margin_left") + holder.get_theme_constant("margin_right"))
 		elif holder is ScrollContainer:
-			var scroll: ScrollContainer = holder as ScrollContainer
-			if scroll.vertical_scroll_mode == ScrollContainer.SCROLL_MODE_SHOW_ALWAYS \
-					or (scroll.vertical_scroll_mode != ScrollContainer.SCROLL_MODE_DISABLED
-						and scroll.get_v_scroll_bar().visible):
-				across -= scroll.get_v_scroll_bar().get_combined_minimum_size().x
+			# Its bar and gutter, kept or shown, less what it reaches out
+			# into its face's margin (BwScroll).
+			across -= BwScroll.taken(holder as ScrollContainer)
 		elif holder is HBoxContainer:
 			var gap: float = float(holder.get_theme_constant("separation"))
 			for other: Node in holder.get_children():

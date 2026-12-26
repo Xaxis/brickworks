@@ -837,8 +837,13 @@ static func _bar_room(panel: Control) -> float:
 	var most: float = 0.0
 	for found: Node in panel.find_children("*", "ScrollContainer", true, false):
 		var scroll: ScrollContainer = found
-		if scroll.is_visible_in_tree() and scroll.vertical_scroll_mode != ScrollContainer.SCROLL_MODE_DISABLED:
-			most = maxf(most, scroll.get_v_scroll_bar().get_combined_minimum_size().x)
+		if scroll.is_visible_in_tree() and scroll.vertical_scroll_mode != ScrollContainer.SCROLL_MODE_DISABLED \
+				and scroll.vertical_scroll_mode != ScrollContainer.SCROLL_MODE_SHOW_NEVER:
+			# Its bar and gutter, whether shown or not (BwScroll keeps the
+			# room), less the face's margin it reaches out into.
+			var bar: float = scroll.get_v_scroll_bar().get_combined_minimum_size().x \
+				+ float(scroll.get_theme_constant(&"scrollbar_h_separation"))
+			most = maxf(most, maxf(bar - ((scroll as BwScroll).reach if scroll is BwScroll else 0.0), 0.0))
 	return most
 
 

@@ -146,7 +146,7 @@ func _build(phone: bool) -> void:
 	_scrubber.timeline = self
 	_scrubber.custom_minimum_size.y = 44.0 if touch else 34.0
 	add_child(_scrubber)
-	_scroll = ScrollContainer.new()
+	_scroll = BwScroll.new()
 	_scroll.name = "history_scroll"
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL

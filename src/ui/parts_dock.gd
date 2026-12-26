@@ -676,7 +676,7 @@ func _build() -> void:
 	kinds_head.theme_type_variation = &"SectionHeader"
 	kinds_head.text = "Kinds of part"
 	more_column.add_child(kinds_head)
-	var kinds_scroll := ScrollContainer.new()
+	var kinds_scroll := BwScroll.new()
 	kinds_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	kinds_scroll.custom_minimum_size.y = 180.0
 	more_column.add_child(kinds_scroll)
@@ -4110,8 +4110,10 @@ class Grid extends Control:
 	func relayout(rebind: bool) -> void:
 		if dock == null:
 			return
+		# The tiles a gutter short of the bar, kept whether it shows or not,
+		# as every scroller's (BwTokens.SCROLL_GUTTER; they stood 2 from it).
 		var bar_w: float = _bar.get_combined_minimum_size().x
-		var room: float = maxf(size.x - bar_w - 2.0, 40.0)
+		var room: float = maxf(size.x - bar_w - BwTokens.SCROLL_GUTTER, 40.0)
 		if dock.in_rows():
 			columns = 1
 			cell = Vector2(room, PartsDock.ROW_FINGER if dock.by_finger else PartsDock.ROW_TALL)

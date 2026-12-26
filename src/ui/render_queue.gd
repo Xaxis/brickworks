@@ -533,7 +533,7 @@ func _build() -> void:
 	_note = _words(column)
 	_note.text = ("Pictures drawn one after another with these choices while you build on, "
 		+ "each of the view and the model as they were when added.")
-	_scroll = ScrollContainer.new()
+	_scroll = BwScroll.new()
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	column.add_child(_scroll)
 	_rows = VBoxContainer.new()

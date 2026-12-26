@@ -28,7 +28,7 @@ func _ready() -> void:
 	_button(header, "New sticker…", func() -> void:
 		close()
 		studio.sticker(), "Draw a sticker for a face of the model")
-	var scroll := ScrollContainer.new()
+	var scroll := BwScroll.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	column.add_child(scroll)

@@ -235,7 +235,7 @@ static func panel(host: Node, title_words: String, content: Control, wide: float
 		made.body().add_child(content)
 		host.get_viewport().add_child(made)
 		return made
-	var scroll := ScrollContainer.new()
+	var scroll := BwScroll.new()
 	scroll.name = "BodyScroll"
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL

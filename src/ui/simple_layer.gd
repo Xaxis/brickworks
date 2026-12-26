@@ -1068,7 +1068,7 @@ func _build() -> void:
 	_segments.clear()
 	if framed():
 		_framed_kinds(column)
-		var scroll := ScrollContainer.new()
+		var scroll := BwScroll.new()
 		scroll.name = "simple_parts_scroll"
 		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 		scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
