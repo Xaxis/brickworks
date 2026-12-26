@@ -91,8 +91,12 @@ const PULL := 2.0 * 20.0
 ## How long the card says why a place was refused, in ms, before the step's
 ## own words come back.
 const REFUSED_MS := 3500
-## How many studs round the house the view keeps as the build starts.
+## How many studs round the house the view keeps as the build starts, where
+## the card stands over it (an upright phone).
 const AROUND := 3.0
+## The share of the free width beside the card the house's footprint fills,
+## where the card stands beside it (a desk): about a quarter.
+const FILL := 0.27
 ## The points a step's card is taken to be tall, at least, as the house is
 ## framed under it on an upright phone ([method _card_room]): its head, marks
 ## and three lines of words.
@@ -643,12 +647,14 @@ class Callout extends Control:
 
 	## [param at] stepped back from [param glow] along [param chosen] until the
 	## held button stands [constant MIN_AWAY] points from it, inside [param
-	## inner], the button at the head's end away from the glow. Above or under
-	## the glow the card's own height left Skip 50 to 60 points from it.
+	## inner]. Above or under the glow the card's own height left Skip 50 to 60
+	## points from it. The button keeps the head's end, after the step's words,
+	## at every step and size: moved to whichever end was away from the glow,
+	## it swapped sides with the step's words from one part to the next on a
+	## phone (guidefix, walk4 at 390); only the tail moves.
 	func _held_away(glow: Rect2, at: Vector2, made: Vector2, inner: Rect2, chosen: String,
 			points: float) -> Vector2:
-		var first: bool = chosen == "left" or (chosen != "right" and glow.get_center().x > at.x + made.x * 0.5)
-		var wanted: int = 0 if first else head.get_child_count() - 1
+		var wanted: int = head.get_child_count() - 1
 		if held.get_index() != wanted:
 			head.move_child(held, wanted)
 		# Where the button stands in the card, in the card's own points.
@@ -1918,10 +1924,11 @@ static func _quarters(basis: Basis) -> int:
 	return -1
 
 
-## The view on the house's footprint, [constant AROUND] studs round it, as
-## its plan is first made: on a phone the whole 48-stud plate left the house
-## a speck at its middle (the lead, 12-07, 390_dark_07_turn_2). The same rule
-## at every size.
+## The view on the house as its plan is first made, the card's room kept
+## clear of it: beside the card (a desk) its footprint about [constant FILL]
+## of the free width; over it (an upright phone) [constant AROUND] studs round
+## the footprint: on a phone the whole 48-stud plate left the house a speck at
+## its middle (the lead, 12-07, 390_dark_07_turn_2).
 func _frame_house() -> void:
 	if _targets.is_empty() or shell.camera == null:
 		return
@@ -1937,7 +1944,21 @@ func _frame_house() -> void:
 	if kept.has_area():
 		camera.over = func() -> Array:
 			return (was.call() as Array if was.is_valid() else []) + [kept]
-	camera.frame(box.grow(AROUND * STUD))
+	var room: Rect2 = shell.app.call("_model_rect")
+	if kept.has_area() and kept.position.x > room.position.x + 1.0:
+		# Beside the card (a desk's room): the house's footprint about FILL of
+		# the free width, by a square round its middle as wide as the footprint
+		# over FILL, less the framing's own margin, from the plate to the roof.
+		# Three studs round it left a small house in a field of baseplate at
+		# 1280 (the lead, 12-26). One frame for the whole guide: every step's
+		# framing is this one.
+		var foot: float = maxf(box.size.x, box.size.z)
+		var side: float = foot / (FILL * CadCamera.CORNER_FIT)
+		var middle: Vector3 = box.get_center()
+		camera.frame_corners(AABB(Vector3(middle.x - side * 0.5, box.position.y, middle.z - side * 0.5),
+			Vector3(side, box.size.y, side)), CadCamera.CORNER_FIT)
+	else:
+		camera.frame(box.grow(AROUND * STUD))
 	camera.over = was
 
 

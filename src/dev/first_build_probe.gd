@@ -262,6 +262,14 @@ func _the_name_shown(shell: Shell) -> void:
 	var shown: Label = field.get_node_or_null(^"shown_name") as Label if field != null else null
 	var said: String = ""
 	var drawn: bool = false
+	# Simple's bar on a phone shows no model's name (SimpleLayer: no File, no
+	# name): the house is named all the same.
+	if (shown == null or not shown.is_visible_in_tree()) and (field == null or not field.is_visible_in_tree()) \
+			and StringName(_main.call("controls_layer")) == &"simple" and _touch:
+		var title: String = (_main.get("_store") as ModelStore).title
+		_check(title.begins_with(FirstBuild.MODEL_NAME.left(6)),
+			"...the house named from the first step (\"%s\"; Simple's bar on a phone shows no name)" % title)
+		return
 	if shown != null and shown.is_visible_in_tree():
 		said = shown.text
 		drawn = shown.get_theme_color("font_color").a > 0.5 and shown.modulate.a > 0.5
@@ -445,6 +453,14 @@ func _the_house(guide: FirstBuild, shell: Shell) -> void:
 	var squeezed_on: PackedStringArray = []
 	var marks_wrong: PackedStringArray = []
 	var undo_said: String = ""
+	# The framing: where the card stands beside the house (a desk), its
+	# footprint about FirstBuild.FILL of the free width at every step, and one
+	# frame for the whole guide (the camera's target never moves between parts).
+	var fills: PackedStringArray = []
+	var fill_off: PackedStringArray = []
+	var framed: Array = []
+	var moved: PackedStringArray = []
+	var beside_card: bool = false
 	while presses < MOST_PRESSES:
 		await _a_while(16)
 		var said: Dictionary = guide.said()
@@ -467,6 +483,13 @@ func _the_house(guide: FirstBuild, shell: Shell) -> void:
 			for key: String in phone_named:
 				if key.begins_with("phone_panel_") and (phone_named[key] as Node).is_ancestor_of(lit_now):
 					in_sheet = true
+		# Simple's round buttons float over the model's foot by design
+		# (SimpleLayer: Undo and Redo by the thumb, Rotate, Copy and Delete):
+		# its Rotate ringed there, on a phone, is in its place.
+		var simple_now: Node = _main.get("_simple")
+		if simple_now != null and lit_now != null and lit_now.get_parent() == simple_now \
+				and str(lit_now.name) in ["simple_turn", "simple_undo", "simple_redo", "simple_copy", "simple_delete"]:
+			in_sheet = true
 		if ring.visible and not in_sheet and model.grow(-4.0).intersects(Rect2(
 				ring.get_global_rect().position + ring.get("rect").position, ring.get("rect").size)):
 			over.append("%s ring %s" % [lesson, ring.get("rect")])
@@ -513,6 +536,21 @@ func _the_house(guide: FirstBuild, shell: Shell) -> void:
 				or int(said.get("of", 0)) != FirstBuild.HOUSE.size()):
 			marks_wrong.append("%s %s of %s filled, %d standing" % [key, said.get("marks", "none"), said.get("of", "none"),
 				guide.standing()])
+		if not seen.has(key):
+			var aim: Array = [camera.get("_target_focus"), camera.get("_target_distance"), camera.get("_target_pitch"),
+				camera.get("_target_frame")]
+			if framed.is_empty():
+				framed = aim
+			elif (aim[0] as Vector3).distance_to(framed[0]) > 0.5 or absf(float(aim[1]) - float(framed[1])) > 0.5 \
+					or absf(float(aim[2]) - float(framed[2])) > 0.001 or not (aim[3] as Basis).is_equal_approx(framed[3]):
+				moved.append("%s (focus %s, distance %.1f)" % [key, aim[0], aim[1]])
+			var strip: Rect2 = guide.call("_card_room")
+			beside_card = strip.has_area() and strip.position.x > model.position.x + 1.0
+			var free: float = model.size.x - (strip.size.x if beside_card else 0.0)
+			var fill: float = _footprint_width(guide, camera) / maxf(free, 1.0)
+			fills.append("%s %.2f" % [key, fill])
+			if beside_card and (fill < 0.22 or fill > 0.34):
+				fill_off.append("%s %.2f" % [key, fill])
 		if not seen.has(key):
 			seen[key] = true
 			await _settle()
@@ -600,6 +638,15 @@ func _the_house(guide: FirstBuild, shell: Shell) -> void:
 	_check(marks_wrong.is_empty(), "...eight marks under the step, as many filled as parts stand (%s)"
 		% (" | ".join(marks_wrong) if not marks_wrong.is_empty() else "each step"))
 	_check(undo_said == "Part 4 of 8", "...Undo's step names the part it takes back (\"%s\")" % undo_said)
+	if beside_card:
+		_check(fill_off.is_empty() and not fills.is_empty(),
+			"...the house's footprint about a quarter of the free width beside the card at every step (%s)"
+			% ", ".join(fills))
+		_check(moved.is_empty(), "...one frame for the whole guide: the camera's aim never moved between parts (%s)"
+			% (", ".join(moved) if not moved.is_empty() else "still"))
+	else:
+		print("     framing, the card over the house: footprint over the room's width %s; aim moved at %s"
+			% [", ".join(fills), ", ".join(moved) if not moved.is_empty() else "none"])
 	_check(refused_once, "(h) a place off the glow was tried")
 	_check(unnamed.is_empty(), "...every step's control ringed where it lives (%s)" % (
 		", ".join(unnamed) if not unnamed.is_empty() else "all"))
@@ -625,6 +672,31 @@ func _the_house(guide: FirstBuild, shell: Shell) -> void:
 		await _village_the_house(guide, seen.size() + 4)
 		return
 	await _share_the_house(guide, store, seen.size() + 4)
+
+
+## The house's footprint across the screen: its eight parts' boxes at the
+## plate, projected, left to right.
+func _footprint_width(guide: FirstBuild, camera: Camera3D) -> float:
+	var low: float = INF
+	var high: float = -INF
+	var bottom: float = INF
+	for n: int in FirstBuild.HOUSE.size():
+		var box: AABB = guide.target(n).get("box", AABB())
+		if box.size != Vector3.ZERO:
+			bottom = minf(bottom, box.position.y)
+	for n: int in FirstBuild.HOUSE.size():
+		var box: AABB = guide.target(n).get("box", AABB())
+		if box.size == Vector3.ZERO:
+			continue
+		for corner: Vector3 in [box.position, box.position + Vector3(box.size.x, 0, 0),
+				box.position + Vector3(0, 0, box.size.z), box.position + Vector3(box.size.x, 0, box.size.z)]:
+			var at: Vector3 = Vector3(corner.x, bottom, corner.z)
+			if camera.is_position_behind(at):
+				continue
+			var x: float = camera.unproject_position(at).x
+			low = minf(low, x)
+			high = maxf(high, x)
+	return high - low if high > low else 0.0
 
 
 ## The house's box on the screen, its eight parts' (the glows and the parts

@@ -2499,8 +2499,8 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
 - `tour` (`src/ui/first_build.gd`, `FirstBuild`): Build your first model (firstbuild4), a house of eight
   parts (four 2 x 4 bricks, four 2 x 2 slopes: every one in Simple's tray as well as Full's Parts) in
   the studio's own places, nothing over the model; the tab says "My first house" from the first step,
-  and the view is framed on the house's footprint, three studs round it, at every size
-  (`FirstBuild._frame_house`). Every control the line names is named as its button names itself
+  and the view is framed on the house once for the whole guide (`FirstBuild._frame_house`: beside the
+  card its footprint about a quarter of the free width, over it three studs round). Every control the line names is named as its button names itself
   (`FirstBuild._named`: the registry's `bar_label`, its SHORT word; `_menu_of` for More's File;
   `PartsBin.said_name` for a part), never a literal.
   `/app?tour` (`--tour`) begins it as the studio opens. A card beside the glow (`FirstBuild.Callout` in
@@ -2550,9 +2550,15 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   `guide.standing` and `guide.hand_red`. `first build probe` (n) checks, just after each part goes down
   with the pointer where it pressed, no red hand (a picture `*_put_N.png` each), one press of Rotate, one
   colour lesson, the card's box clear of the house's at every step, the marks, and Undo's "Part 4 of 8".
-  The guide in Simple on a phone (`--simple` at 390) stops at the turn: Simple's phone Rotate is not
-  ringed by `FirstBuild._target` (not a run the probe was given before; a follow-up with the Welcome
-  choosing Simple on phones).
+  In Simple on a phone Rotate shows by the thumb while the card asks for the turn, with no brick chosen
+  (`SimpleLayer._guide_asks_turn`), and is the step's ring (`simple_turn`): the house stopped at its
+  third part there before (cae268608 the same). The card's head keeps "Part N of 8" first and Skip guide
+  at its end at every step and size (`Callout._held_away` no longer moves Skip to the end away from the
+  glow, which swapped them part to part on a phone); only the tail moves. Beside the card (a desk) the
+  house is framed once for the whole guide, its footprint `FirstBuild.FILL` (0.27) of the free width
+  (`_frame_house` fits a square round it with `CadCamera.frame_corners`); over it (an upright phone)
+  `AROUND` studs round. `first build probe` measures the footprint's share at every step (0.25 at
+  1280x800, 0.26 at 1680x1050) and that the camera's aim never moves between parts.
   **Counted** (guidecount, docs/APP_UX16.md unit 2): `FirstBuild._tell` pushes `{name, n, ms}` to
   `window.brickworksActs`, and web/tally.js counts each as a row of its own (GUIDE_ACTS, not once a
   visit): `studio.guide_begun` (n: 1 the Welcome, 2 `/app?tour`, 3 Help › Take the tour; Bring it back is
