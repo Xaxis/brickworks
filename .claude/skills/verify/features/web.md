@@ -4210,8 +4210,9 @@ plan with Claude as the client.
   out and in: every post's box, picture area, head, title's top and
   controls' end against the build cards', a control cut by its card, a row
   short of the columns anywhere but the stream's end, the shows building now
-  not leading the stream, Building now's own cards. Ends "feedsize: 400
-  measured, N cards, 0 FAIL"; `--out=DIR` keeps
+  not leading the stream, Building now's own cards, on the first page (Show
+  more still there) and after Show more. Ends "feedsize: 400 measured, 400
+  first pages, N cards, 0 FAIL"; `--out=DIR` keeps
   world-lang-theme-who-width.png of the feed (about 16 minutes under heavy).
   On pre261 before samecards (beeb7d7e9) all 240 measurements failed, 4,972
   FAIL lines; after it, 240 measured, 5,280 cards, 0 FAIL

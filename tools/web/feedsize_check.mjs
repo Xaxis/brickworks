@@ -30,7 +30,8 @@
 // With --url the pages are that deployment's (BW_BYPASS for a preview), its
 // first posts the ones its deploy wrote, and the feed's answers the worlds'
 // (full and sparse), signed out: [feedsize] in tools/release/preview_checks.sh.
-// In each language, theme and sign-in, at each width, every post's border
+// In each language, theme and sign-in, at each width, on the first page as
+// it comes (Show more still there) and again after Show more, every post's border
 // box, its picture (media) area, its head, where its title starts and where
 // its controls end are measured against the build cards'; a FAIL names the
 // post whose box differs by more than a pixel, a picture area that differs
@@ -40,8 +41,9 @@
 // more has more), the shows building now not leading the stream, and a
 // card of Building now that is not a post's size.
 //
-// Ends "feedsize: N measured, M cards, F FAIL". --out keeps a picture of
-// the feed at every width, named world-lang-theme-who-width.png.
+// Ends "feedsize: N measured, F first pages, M cards, F FAIL". --out keeps a
+// picture of the feed after Show more at every width, named
+// world-lang-theme-who-width.png.
 
 import { mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
@@ -240,6 +242,7 @@ const browser = await launch({ quiet: true, signedOut: true });
 const fails = [];
 const notes = [];
 let measured = 0;
+let firsts = 0;
 let cards = 0;
 const fail = (label, what) => fails.push(`FAIL ${label}: ${what}`);
 
@@ -295,10 +298,20 @@ async function visit({ world, lang, theme, signedIn, touch, width }) {
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e).slice(0, 200)));
   await page.goto(`${base}/${lang === "en" ? "" : `${lang}/`}`, { waitUntil: "load", timeout: 60000 });
-  // The stream drawn from the answers, then its next page (Show more) so
-  // the rows go on past the first page, then every picture in or failed.
+  // The stream drawn from the answers and the shows building now in it.
   await page.waitForFunction(() => document.documentElement.dataset.feedLive && document.getElementById("stream")?.getAttribute("aria-busy") === "false",
     null, { timeout: 30000 }).catch(() => errors.push("the stream never settled"));
+  await page.evaluate(async () => {
+    const live = document.querySelector("[data-live-now]");
+    const until = Date.now() + 8000;
+    while (live && !live.dataset.liveCount && Date.now() < until) await new Promise((done) => setTimeout(done, 100));
+  });
+  return { context, page, errors };
+}
+
+/// Its next page (Show more), so the rows go on past the first, then every
+/// picture in or failed.
+async function nextPage(page) {
   const more = page.locator("#feed-more");
   if (await more.isVisible().catch(() => false)) {
     const before = await page.locator("#stream > .post").count();
@@ -307,15 +320,18 @@ async function visit({ world, lang, theme, signedIn, touch, width }) {
       .hasAttribute("aria-busy"), before, { timeout: 15000 }).catch(() => null);
   }
   await page.evaluate(async () => {
-    const live = document.querySelector("[data-live-now]");
-    const until = Date.now() + 8000;
-    while (live && !live.dataset.liveCount && Date.now() < until) await new Promise((done) => setTimeout(done, 100));
     for (const img of document.querySelectorAll("#feed img")) {
       img.loading = "eager";
       if (!img.complete) await new Promise((done) => { img.addEventListener("load", done, { once: true }); img.addEventListener("error", done, { once: true }); setTimeout(done, 5000); });
     }
   });
-  return { context, page, errors };
+}
+
+/// [page] at [width], its layout settled.
+async function sized(page, width, touch) {
+  await page.setViewportSize({ width, height: touch ? 844 : 900 });
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  await page.waitForTimeout(150);
 }
 
 /// Every post of the feed at the page's width, and Building now's cards.
@@ -422,11 +438,18 @@ for (const [worldName, world] of Object.entries(worlds)) {
           const widths = WIDTHS.filter((w) => (touch ? w < 1000 : w >= 1000));
           if (!widths.length) continue;
           const { context, page, errors } = await visit({ world, lang, theme, signedIn: who === "in", touch, width: widths[0] });
+          // The first page as it comes, Show more still there in most worlds:
+          // every row whole beside the shows building now (no picture).
+          for (const width of widths) {
+            await sized(page, width, touch);
+            const seen = await measure(page);
+            firsts += 1;
+            judge(`${worldName} ${lang} ${theme} ${who} ${width} first page`, seen, world.building);
+          }
+          await nextPage(page);
           for (const width of widths) {
             const label = `${worldName} ${lang} ${theme} ${who} ${width}`;
-            await page.setViewportSize({ width, height: touch ? 844 : 900 });
-            await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
-            await page.waitForTimeout(150);
+            await sized(page, width, touch);
             const seen = await measure(page);
             measured += 1;
             const ref = judge(label, seen, world.building);
@@ -457,5 +480,5 @@ await browser.close();
 
 for (const line of notes) console.log(`  ${line}`);
 for (const line of fails) console.log(line);
-console.log(`feedsize: ${measured} measured, ${cards} cards, ${fails.length} FAIL`);
+console.log(`feedsize: ${measured} measured, ${firsts} first pages, ${cards} cards, ${fails.length} FAIL`);
 process.exit(fails.length ? 1 : 0);
