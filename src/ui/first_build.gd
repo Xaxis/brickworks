@@ -134,8 +134,10 @@ const REFUSED_MS := 3500
 ## alone before them).
 const AROUND := 2.0
 ## The share of the free width beside the card the house's footprint fills,
-## where the card stands beside it (a desk): about a quarter.
-const FILL := 0.27
+## where the card stands beside it (a desk): about a third (yourhouse; a
+## quarter left the house small, the lead 12-26), as far as the card stays
+## clear of the house and its glows at 1280 x 800 and 1680 x 1050.
+const FILL := 0.35
 ## The points a step's card is taken to be tall, at least, as the house is
 ## framed under it on an upright phone ([method _card_room]): its head, marks
 ## and three lines of words.

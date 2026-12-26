@@ -32,10 +32,10 @@
 //                                              and nothing of it left is read back, read-only
 //
 // At each size, in a browser of its own with nothing kept:
-//   1. the welcome's first door: the card says "Part 1 of 8", its glow drawn on the plate;
+//   1. the welcome's first door: the card says "Part 1 of 9", its glow drawn on the plate;
 //   2. each part: the tile its card names pressed until the hand holds it, white when it asks, then the
 //      glow's middle clicked: the part goes down there and, within 10 s, the card says the next part
-//      ("Part 2 of 8") with its glow drawn, the guide running (never ended, never skipped);
+//      ("Part 2 of 9") with its glow drawn, the guide running (never ended, never skipped);
 //   3. Skip ("Skip guide") 80 px or more from the glow at every part (FirstBuild.Callout.MIN_AWAY);
 //   4. Skip pressed: ended in one press, kept as skipped, the card saying so with Bring it back for 10 s
 //      (FirstBuild._offer_back); Bring it back pressed: the guide again at the part it was at; that part put
@@ -245,7 +245,7 @@ for (const spec of SIZES) {
   await v.shot("welcome");
   await v.press("welcome_guide");
   const first = await v.until(v.guide, (g) => g.step === 1 && g.glow && g.glow.w > 0 && g.card && g.card.w > 0, 60);
-  check(`${tag}: its card says Part 1 of 8 beside the glow`, Boolean(first), JSON.stringify(await v.guide()));
+  check(`${tag}: its card says Part 1 of 9 beside the glow`, Boolean(first), JSON.stringify(await v.guide()));
   await v.shot("part_1");
   let nearest = Infinity;
   for (let k = 1; first && k <= LOOP; k++) {
@@ -267,7 +267,7 @@ for (const spec of SIZES) {
     const began = Date.now();
     const next = await v.until(v.guide, (s) => s.step === k + 1 && s.glow && s.glow.w > 0 && s.card && s.card.w > 0, NEXT_S);
     const now = next || await v.guide();
-    check(`${tag}: within ${NEXT_S} s the card says Part ${k + 1} of 8 beside its glow (${((Date.now() - began) / 1000).toFixed(1)} s: `
+    check(`${tag}: within ${NEXT_S} s the card says Part ${k + 1} of 9 beside its glow (${((Date.now() - began) / 1000).toFixed(1)} s: `
       + `step ${now.step}, "${now.words}", kept "${now.kept}")`, Boolean(next), JSON.stringify(now));
     await v.shot(`part_${k + 1}`);
     if (!next) break;
@@ -364,7 +364,7 @@ for (const spec of SIZES) {
       const next = down && await v.until(v.guide, (s) => s.step === again.step + 1 && s.glow && s.glow.w > 0 && s.card && s.card.w > 0, NEXT_S);
       const now = next || await v.guide();
       check(`${tag}: after Bring it back, part ${again.step} goes down on the glow (${b1} -> ${down ? down.bricks : b1} parts) and within `
-        + `${NEXT_S} s the card says Part ${again.step + 1} of 8 (${((Date.now() - began) / 1000).toFixed(1)} s: step ${now.step}, "${now.words}", `
+        + `${NEXT_S} s the card says Part ${again.step + 1} of 9 (${((Date.now() - began) / 1000).toFixed(1)} s: step ${now.step}, "${now.words}", `
         + `kept "${now.kept}")`, Boolean(next), JSON.stringify(now));
       await v.shot("after_back_next_part");
     } else check(`${tag}: Bring it back on the card after Skip (${backAt ? "pressed, the guide not back" : "not on the card"}; `
@@ -528,7 +528,7 @@ async function eraseThrowaway(email) {
 // on its tab", a 10 px dot in the tab strip, with no button on the card. Asked: a Save on the card itself, its
 // press keeping the house, and within 10 s the end card's Share it. No check walked past part 6 before.
 if (args["to-end"]) {
-  console.log(`\n== to the end: all eight parts and the Save card, ${END_W} x ${END_H} ${END_THEME}${LANG ? `, ?lang=${LANG}` : ""}`);
+  console.log(`\n== to the end: all eight parts, the roof, a part of their own and the Save card, ${END_W} x ${END_H} ${END_THEME}${LANG ? `, ?lang=${LANG}` : ""}`);
   const v = await firstVisit(END_W, END_H, END_THEME, `end_${END_W}_${END_THEME}${LANG ? `_${LANG}` : ""}`, LANG);
   const tabTitle = async () => {
     const tabs = (await v.state()).tabs || {};
@@ -569,7 +569,7 @@ if (args["to-end"]) {
       g = await v.guide();
     }
     await v.shot("save_card");
-    check(`end: all eight parts down and the Save card up ("${g.words}")`, g.lesson === "save", JSON.stringify(g));
+    check(`end: all nine parts down and the Save card up ("${g.words}")`, g.lesson === "save", JSON.stringify(g));
     if (g.lesson === "save") {
       const named = await v.controls();
       check(`end: the Save card holds a Save of its own (first_build_save), not only "${g.words}"`,
@@ -634,19 +634,19 @@ if (args["to-end"]) {
             (END_W >= 600 ? foot.p.primary === "Copy link" : /^(Send|Copy link)$/.test(foot.p.primary || ""))
             && Boolean(foot.c.share_finish) && !foot.c.share_unlisted && foot.p.link_now === "current");
           // uxaudit14 #2: Share it put the end card away as done, and with it Put it in the village, the house's only
-          // sign-up. The card waits behind the panel (step 10, the end), and the panel's Done brings it back with
+          // sign-up. The card waits behind the panel (the end's step), and the panel's Done brings it back with
           // Put it in the village still on it; only Keep building ends it.
           const behind = await v.guide();
           check(`end: while Share is up the end card waits behind it (sharing ${behind.sharing}, step ${behind.step})`,
-            behind.sharing === true && behind.step === 10);
+            behind.sharing === true && behind.step === END_STEP);
           if (foot.c.share_finish) await v.press("share_finish", 10);
           const back = await v.until(async () => ({ g: await v.guide(), c: await v.controls() }),
-            (b) => b.g.step === 10 && !b.g.sharing && b.g.card && b.g.card.w > 0 && b.c.first_build_village, 12)
+            (b) => b.g.step === END_STEP && !b.g.sharing && b.g.card && b.g.card.w > 0 && b.c.first_build_village, 12)
             || { g: await v.guide(), c: await v.controls() };
           await v.shot("end_card_back");
           check(`end: the panel's Done brings the end card back, Put it in the village still on it (step ${back.g.step}, `
             + `card ${JSON.stringify(back.g.card)}, first_build_village ${Boolean(back.c.first_build_village)})`,
-            back.g.step === 10 && Boolean(back.g.card && back.g.card.w) && Boolean(back.c.first_build_village)
+            back.g.step === END_STEP && Boolean(back.g.card && back.g.card.w) && Boolean(back.c.first_build_village)
             && !back.c.share_finish);
           // Its answers settle before they take a press (FirstBuild.ANSWERS_SETTLE_MS), then Keep building ends it.
           await v.page.waitForTimeout(1000);
