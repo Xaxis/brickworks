@@ -359,11 +359,11 @@ import {
 } from "./_figs.js";
 // A model's or a set's steps on a page of their own (pagesteps).
 import { askedStep, stepsOf, stepsPage } from "./_steps_page.js";
-import { drawModel, flatLayJpeg, pngOf } from "./_flatlay.js";
+import { drawModel, flatLayJpeg, jpegOf, pngOf } from "./_flatlay.js";
 import { DRAWN as LOTS_DRAWN, indexOf as lotIndexOf, lotSheet, withGeometry } from "./_lot_pictures.js";
 import { parseLbm } from "./_lbm.js";
 import { heightOf, promptNow, promptOnPublish, runPrompts } from "./_prompts.js";
-import { claimFounder, villageList, villageMine, villagePage, villagePicture, villagePlace, villageScene } from "./_village.js";
+import { claimFounder, villageList, villageMine, villagePage, villagePicture, villagePlace, villageScene, villageTry } from "./_village.js";
 import { responsesMailOf } from "./_notifications.js";
 import { indexOf as searchIndex } from "./_search.js";
 import { challengeLine, enteredIn, withWins } from "./_challenges.js";
@@ -5642,6 +5642,13 @@ async function handler(request, response) {
     // The guide's Put it in the village (api/_village.js).
     if (op === "village_place") {
       return await villagePlace(request, response, { origin: originOf(request), claims: await verify(bearer(request), request), getFile });
+    }
+    // Its door, signed out: the street with the house on the next free plot (villagedoor), counted by the
+    // sender's address and by everyone's (api/_village.js TRY_PER_ADDRESS, TRY_ALL) before anything is drawn.
+    if (op === "village_try") {
+      return await villageTry(request, response, { origin: originOf(request), getFile, storeBytes, storeRoot, drawModel, jpegOf,
+        paletteOf, address: unlistedAddress(request),
+        mayAct: async (actor, act, limits) => (await db("rpc/may_act", { method: "POST", body: { actor, act, ...limits } })) === true });
     }
     if (op === "finish") return response.status(200).json(await finishWip(await signedIn(request), request.body?.id, originOf(request)));
     if (op === "pictures") return await pictures(request, response);

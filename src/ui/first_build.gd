@@ -1803,20 +1803,41 @@ func _follow_share() -> void:
 	_answers_at = Time.get_ticks_msec()
 
 
-## Put it in the village, at the end (village): the card stays, saying how
-## it goes, while Main.village_it asks for the account where there is none,
-## publishes the house to it and places it; then where it is, with See it in
-## the village, or why not, with the end's answers again to try once more.
-## Not now at the door leaves the end card as it was.
+## Put it in the village, at the end (village): signed out, Main.village_door
+## first, the street with the house on its next free plot over the sign-in
+## (villagedoor), the card as it was behind it ("door"); once somebody is in,
+## the card says it is putting the house in, only then (it said so behind the
+## door, before anything was: APP_UX16 F3), while Main.village_it publishes
+## the house and places it, with no second press; then where it is, with See
+## it in the village, or why not, with the end's answers again to try once
+## more. Not now at the door leaves the end card as it was.
 func _put_in_village() -> void:
-	if not _answers_settled() or village_state == "working" or shell.app == null:
+	if not _answers_settled() or village_state in ["working", "door"] or shell.app == null:
 		return
-	village_state = "working"
-	_village_words = atr("Putting your house in the village…")
-	BwSpinner.busy(_village, true)
-	_follow()
 	# The run it was pressed in: an answer for an earlier run is never this one's.
 	var run: int = began_ms
+	village_state = "door"
+	BwSpinner.busy(_village, true)
+	_follow()
+	var yes: bool = await shell.app.call("village_door")
+	if began_ms == run and village_state == "door":
+		village_state = "working" if yes else ""
+	if not yes:
+		BwSpinner.busy(_village, false)
+		_follow()
+		return
+	_place(run)
+
+
+## The house put in, somebody in ([method _put_in_village], [method
+## resume_village]): the card says so while Main.village_it publishes and
+## places it, then where it is, or why not.
+func _place(run: int) -> void:
+	if began_ms == run and is_running():
+		village_state = "working"
+		_village_words = atr("Putting your house in the village…")
+		BwSpinner.busy(_village, true)
+		_follow()
 	var said: Dictionary = await shell.app.call("village_it")
 	BwSpinner.busy(_village, false)
 	_mark_in(said)
@@ -1910,13 +1931,70 @@ func _mark_in(said: Dictionary) -> void:
 ## house published to it and placed); where it went, or why not, in the bell
 ## and the status line with See it, as an answer after the card is.
 func put_in_village_later() -> void:
-	if village_state == "working" or shell == null or shell.app == null:
+	if village_state in ["working", "door"] or shell == null or shell.app == null:
 		return
 	village_state = "working"
 	var said: Dictionary = await shell.app.call("village_it")
 	village_state = "in" if bool(said.get("ok", false)) else ""
 	_mark_in(said)
 	_tell_away(said)
+
+
+## Back from a sign-in that took the page away (orangecheck, Google or GitHub
+## on the web: Account.leaving) with the door up for the village: the house
+## this device's guide saved, which Main has opened in the tab shown, given
+## its end card again, saying it is putting the house in, and put in with no
+## second press, as the card's own press goes on after a code (villagedoor).
+## False, nothing changed, where the model shown is not the guide's whole
+## house on its plate (its plan finds no plate, or a part is not where the
+## guide put it): Main then puts it in by Welcome back's path.
+func resume_village() -> bool:
+	if is_running() or _waiting_for_new or shell == null or shell.app == null:
+		return false
+	# The village is the house's: its plan, whatever build ran last (the car).
+	build = BUILD_HOUSE
+	_targets.clear()
+	_standing.clear()
+	_offers.clear()
+	_own_standing = -1
+	# A slope in any roof colour is the roof's ([method _read]).
+	roof = RED
+	_doc = _shown_doc()
+	if _doc == null or not _plan():
+		_targets.clear()
+		_offers.clear()
+		roof = -1
+		return false
+	_read()
+	if _standing.count(true) < HOUSE.size():
+		_targets.clear()
+		_standing.clear()
+		_offers.clear()
+		_own_standing = -1
+		roof = -1
+		return false
+	var painted: int = _roof_now()
+	roof = painted if painted >= 0 else RED
+	_frame_house()
+	_at = SAVE_AT + 1
+	_saved = true
+	_away = false
+	_steps_told = PARTS + 1
+	began_ms = Time.get_ticks_msec()
+	ended_ms = began_ms
+	village_state = ""
+	village_said = {}
+	_village_words = ""
+	name_asked = false
+	plot_name = ""
+	_callout.side = ""
+	var docs: DocumentManager = shell.app.get("_docs") as DocumentManager
+	if docs != null and not docs.active_changed.is_connected(_on_tab):
+		docs.active_changed.connect(_on_tab)
+	Wake.all("guide")
+	set_process(true)
+	_place(began_ms)
+	return true
 
 
 ## The village's answer after the card was put away: in the bell, with See
@@ -2314,7 +2392,8 @@ func page_state(to_window: Transform2D, per_css: float) -> Dictionary:
 		"asking": asked,
 		"ask_left": maxi(ASK_MS - _asked_seen, 0) if asked else 0,
 		"ask_ended": _ask_ended,
-		# Put it in the village: "" before, working, in, failed; the name on
+		# Put it in the village: "" before, door (its street and sign-in up,
+		# the card as it was), working, in, failed; the name on
 		# the plot asked now, and the name it has ("" for "a builder").
 		"village": village_state,
 		# Share it's panel up over the end card, which waits behind it.
@@ -2878,7 +2957,7 @@ func _process(_delta: float) -> void:
 ## question; uxaudit13 #1: the card went at 45 s, before the house was in),
 ## or the name on the plot asked.
 func _end_waits() -> bool:
-	return village_state == "working" or name_asked or sharing
+	return village_state in ["working", "door"] or name_asked or sharing
 
 
 ## Where the house is now, from the model: the first part not standing where
@@ -3311,7 +3390,7 @@ func _follow() -> void:
 	# Put it in the village pressed: the card says how it goes, then where the
 	# house is, or why not (village_state; failed, the end's answers again).
 	var villaging: bool = ending and village_state in ["working", "in"]
-	var words: String = (_village_words if ending and not village_state.is_empty() else _end_words()) if ending \
+	var words: String = (_village_words if ending and village_state not in ["", "door"] else _end_words()) if ending \
 		else (atr(ASKED) if asked else _say(lesson, touch, part, colour))
 	# The end's head a title in its own place (the steps' head and Skip put
 	# by): "Your first house is built" read as the moment it is.

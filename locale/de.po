@@ -25092,3 +25092,12 @@ msgstr "Neun Teile, geführt · Starten"
 
 msgid "wheel"
 msgstr "Rad"
+
+msgid "Plot no. %d is free: sign in to put your house there"
+msgstr "Grundstück Nr. %d ist frei: Melde dich an, um dein Haus dorthin zu stellen"
+
+msgid "It goes up beside everyone else's first house, with your name on it. Building needs no account."
+msgstr "Es kommt neben das erste Haus aller anderen, mit deinem Namen. Zum Bauen brauchst du kein Konto."
+
+msgid "Drawing your house on its plot…"
+msgstr "Dein Haus wird auf sein Grundstück gestellt…"

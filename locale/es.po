@@ -25090,3 +25090,12 @@ msgstr "Nueve piezas, guiado · Empezar"
 
 msgid "wheel"
 msgstr "rueda"
+
+msgid "Plot no. %d is free: sign in to put your house there"
+msgstr "La parcela n.º %d está libre: inicia sesión para poner tu casa allí"
+
+msgid "It goes up beside everyone else's first house, with your name on it. Building needs no account."
+msgstr "Se levanta junto a la primera casa de todos, con tu nombre. Para construir no hace falta cuenta."
+
+msgid "Drawing your house on its plot…"
+msgstr "Poniendo tu casa en su parcela…"

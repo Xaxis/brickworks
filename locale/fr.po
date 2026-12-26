@@ -24998,6 +24998,15 @@ msgid_plural "and %s pieces are held by nothing, and come away when the model is
 msgstr[0] "et %s morceau n'est tenu par rien et se détache quand on soulève le modèle : %s"
 msgstr[1] "et %s morceaux ne sont tenus par rien et se détachent quand on soulève le modèle : %s"
 
+msgid "Plot no. %d is free: sign in to put your house there"
+msgstr "La parcelle n° %d est libre : connectez-vous pour y placer votre maison"
+
+msgid "It goes up beside everyone else's first house, with your name on it. Building needs no account."
+msgstr "Elle se dresse à côté de la première maison de chacun, avec votre nom. Construire ne demande aucun compte."
+
+msgid "Drawing your house on its plot…"
+msgstr "Votre maison prend place sur sa parcelle…"
+
 msgid "%s: in the file, placed by nothing. Click to list its parts"
 msgstr "%s : dans le fichier, placé nulle part. Cliquez pour lister ses pièces"
 
