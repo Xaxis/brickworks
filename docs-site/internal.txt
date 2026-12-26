@@ -123,6 +123,10 @@ lib:the web's catalogue as columns  # the form the web build reads the parts cat
 cli:pin version pairs  # tools/pin_pairs.mjs writes the version pairs tests/test_partpins.py and the partpins probe hold the pin rule to; a person meets the pins it tests (model-pages#on-a-part)
 cli:prompts check  # tools/prompts_check.mjs checks the house's quick build models and their stack from a checkout; a person meets the models, not it
 cli:prompt pictures  # tools/prompt_pictures.mjs draws the docs world's quick build pictures; a reader meets the docs' picture, not it
+lib:the quick builds written ahead  # api/_prompt_plan.js is the house's words and templates for weeks to come; a person meets each week on its page and in the studio, not the plan
+cli:plan the challenges  # tools/challenges/plan_set.py sets the planned weeks and months live for the lead; a person meets the challenges it sets
+cli:the challenge plan stand-in  # tools/challenges/plan_stand_in.mjs is a local database for proving the plan with nothing live: how the project is tested
+lib:January's challenge opened to a first model  # supabase/challenge_january.sql is one guarded change to a row the lead applies; a person meets January's challenge page
 cli:challenge rules check  # tools/challenge_rules_check.mjs writes the site's challenge_check answers for the studio's ticks to be compared with; a person meets the line's ticks, not it
 ui:parts browser  # PartsDock is made by Main.parts_dock() and mounted by the next studio's left dock (studioshell, on branch nextgen) and the phone's Parts sheet; until that lands no screen shows it, and its page is written with the mount
 lib:a panel asked in a dialog  # DialogContent is how Versions, Comments, Build together, Pattern and Send feedback are shown in the app's one dialog; a person meets those panels, each in its own page, not it
