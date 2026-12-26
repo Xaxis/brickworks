@@ -386,9 +386,15 @@
   .mail-frame iframe { display: block; width: 100%; border: 0; background: transparent; }
   .announce-shown[hidden], .mail-view[hidden] { display: none; }
   .mail-view { display: grid; gap: var(--s-3); min-width: 0; }
-  /* A link in a row or a sheet's facts, by finger: as tall as a button. */
+  /* A link in a row or a sheet's facts, by finger: as tall as a button. So
+     is a Launch step's way to where it is done, on a line of its own under
+     the step, and each of a step's links to its docs: 21 and 30 points, a
+     box round them lay over the step under and the choices (trainfix). */
   @media (width < 600px), (pointer: coarse) {
     table.cards td.text a, #social-sheet dd a { display: inline-flex; align-items: center; min-height: var(--control-h); }
+    .launch-steps li > span > a, .launch-item details > .note > a {
+      display: inline-flex; align-items: center; min-height: var(--control-h); min-width: var(--control-h); }
+    .launch-steps li > span { display: block; }
   }
   /* Notifications (ownernotify): a row a kind, its switch and words on the
      left, when and its number on the right; one under the other on a phone. */
@@ -463,6 +469,13 @@
   .launch-item .acts-row { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; }
   /* A choice's words wrap inside its pill on a phone rather than run past the card. */
   .launch-item .acts-row button.pill { max-width: 100%; height: auto; white-space: normal; text-align: start; }
+  /* There every choice is a finger's 44, two lines of words and the edge
+     included (20 + 20 + 2 + 2), so a choice that wraps ("Offer it unsigned,
+     with the Open Anyway steps", 52) stands as tall as one that does not
+     (32) beside it. */
+  @media (width < 600px), (pointer: coarse) {
+    .launch-item .acts-row button.pill { min-height: var(--control-h); padding-block: 1px; }
+  }
   .launch-item details > summary { width: fit-content; }
   .launch-item details[open] > summary { margin-bottom: var(--s-2); }
   .launch-item details textarea { width: 100%; }
