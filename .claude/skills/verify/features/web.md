@@ -6269,8 +6269,8 @@ plan with Claude as the client.
   on a held frame (2x more than one step behind, 3x more than three, so a
   return visit's instant files are caught up before the engine starts);
   `lay(1, true)` (app up) lays the steps left as the page fades (those
-  before the last in a quarter of a second, 6x at most; the last at 1.5x)
-  and turns. A video plays on while the start holds the page's thread
+  before the last in a fifth of a second, 16x at most; the last at 1.5x)
+  and turns; the video is let go 1.2 s after up. A video plays on while the start holds the page's thread
   (compositor; bootbricks), past what the start had reached (pre261: the
   mark whole and turning at "141 of 189"), so the engine starts only once
   the video rests on a held frame (`bootWall.holding`: the step it is in
