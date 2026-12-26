@@ -6310,6 +6310,9 @@ plan with Claude as the client.
   that draws the studio). While the engine's files come the note says their
   per cent, "Fetching parts… N.N%" (`bootPercent`, to a tenth in the page's
   language's decimal, from the first bytes, written 250 ms apart at most).
+  Until the first of those bytes is counted, the count rests and "Fetching
+  parts…" breathes (`data-first` on `#note`, `bootFirstBytes`: on 2 Mbps the
+  first two seconds, where "0 of 189 parts" stood still).
   Before the engine's own
   start (its start and the scripts' compile, one task no page can speak in)
   the note says "Starting the studio…" and breathes (`.note.working`, an

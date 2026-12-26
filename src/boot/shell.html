@@ -701,8 +701,8 @@ $GODOT_HEAD_INCLUDE
 		</div>
 		<h1 class="wordmark">Brickworks</h1>
 		<div class="status">
-			<div class="count"><strong id="laid">0</strong> <span id="count-of">of</span> <span id="total">189</span> <span id="count-bricks">parts</span></div>
-			<div class="note" id="note">Fetching parts…</div>
+			<div class="count resting"><strong id="laid">0</strong> <span id="count-of">of</span> <span id="total">189</span> <span id="count-bricks">parts</span></div>
+			<div class="note working" id="note" data-first="1">Fetching parts…</div>
 			<div class="eta" id="eta" role="status" hidden></div>
 		</div>
 	</div>
@@ -2001,6 +2001,17 @@ function bootPercent(fraction) {
 	return (Math.floor(pct * 10) / 10).toLocaleString(document.documentElement.lang || "en",
 		{ minimumFractionDigits: 1, maximumFractionDigits: 1 });
 }
+// Until the first of the engine's bytes is counted, nothing on the page can
+// move with them: the count rests (opacity 0, its box kept) and "Fetching
+// parts…" breathes (the page's markup, data-first). On 2 Mbps that is the
+// first two seconds, and "0 of 189 parts" stood still through them
+// (loadcount2). The first bytes counted end it, here or in sayFiles.
+function bootFirstBytes(note) {
+	delete note.dataset.first;
+	note.classList.remove("working");
+	const count = document.querySelector("#boot .count");
+	if (count) count.classList.remove("resting");
+}
 let bootEarlySaid = 0;
 (function early() {
 	if (window.brickworksCount) return;
@@ -2009,6 +2020,7 @@ let bootEarlySaid = 0;
 	// Said from the first bytes too, before the engine's script has come to
 	// say them (startShare's sayFiles): on 2 Mbps those seconds stood still.
 	const note = document.getElementById("note");
+	if (share > 0 && note && note.dataset.first) bootFirstBytes(note);
 	const now = performance.now();
 	if (share > 0 && now - bootEarlySaid >= BOOT_SAY_MS && note && !note.classList.contains("bad")
 			&& !note.classList.contains("working")) {
@@ -2481,6 +2493,7 @@ brickworksEngine.ready.then(function (chosen) {
 	let filesSaidAt = 0;
 	function sayFiles(fraction) {
 		if (failed || filesIn || window.brickworksBoot && window.brickworksBoot.compiled) return;
+		if (fraction > 0 && note.dataset.first) bootFirstBytes(note);
 		const shown = bootPercent(fraction);
 		const now = performance.now();
 		if (shown === filesSaid || now - filesSaidAt < BOOT_SAY_MS || note.classList.contains("working")) return;
