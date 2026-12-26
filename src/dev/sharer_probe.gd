@@ -113,9 +113,19 @@ func _run() -> void:
 	# first_build_probe's), Undo's lesson counted done: the Save card.
 	guide.set("_undo", 3)
 	var world: BrickWorld = _main.get("_world")
+	# The roof's colour chosen and the part of the person's own on its glow
+	# too (yourhouse): the two steps before Save. The chimney, held on the
+	# ridge's studs: a door, a window or flowers stand on the baseplate
+	# against the wall, which Tested names "held by nothing" by its English
+	# part name when a link is updated, a gap of Tested's words in every
+	# language, not of the panel's this probe reads.
+	guide.roof = FirstBuild.RED
 	ModelDocument.edit_world(world, "the probe's house", func() -> void:
 		for t: Array in guide.get("_targets"):
-			world.add_brick(str(t[0]), int(t[1]), t[2]))
+			world.add_brick(str(t[0]), int(t[1]), t[2])
+		for own: Array in guide.get("_offers"):
+			if str(own[5]) == "chimney":
+				world.add_brick(str(own[0]), int(own[1]), own[2]))
 	var save_up: Callable = func() -> bool: return guide.lesson == "save" and guide.controls_by_name().has("first_build_save")
 	var at_save: bool = await _until(save_up, 20.0)
 	_check(at_save, "(b) all eight parts down: the Save card, its Save on it (lesson %s)" % guide.lesson)

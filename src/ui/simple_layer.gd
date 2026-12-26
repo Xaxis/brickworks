@@ -5169,6 +5169,23 @@ func hand_colour(code: int) -> void:
 	_dress_tiles()
 
 
+## [param part] in hand from outside the tray, as a tap on its tile puts it
+## there, and kept off the tray's rows and the recent parts: Build your first
+## model's part of the person's own, chosen on its card (FirstBuild,
+## yourhouse).
+func hand_part(part: String) -> void:
+	_ghost_shown = false
+	if _more != null and _more.is_open():
+		_more.close()
+	_chosen = part
+	_dress_tiles()
+	_pick([])
+	_take(part)
+	var builder: Builder = DocumentManager.active_doc(app).builder
+	if builder != null:
+		builder.hide_preview()
+
+
 func chosen_brick() -> String:
 	return _chosen
 

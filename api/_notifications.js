@@ -687,13 +687,14 @@ export async function studioStart(request, response, { origin }) {
 
 /// The asker's house in the village (api/_village.js), for the head of
 /// Welcome back's What came back (uxaudit13 #4: the return said nothing of
-/// it): {plot, founder (their founding builder number, or null), neighbours
-/// (the houses placed after theirs, in their village), page (its street,
-/// their house ringed)}, or null for none, a house taken down, or a site
-/// with no village yet. Never a failure of the first screen.
+/// it): {plot, model (its link, whose picture the row shows: yourhouse),
+/// founder (their founding builder number, or null), neighbours (the houses
+/// placed after theirs, in their village), page (its street, their house
+/// ringed)}, or null for none, a house taken down, or a site with no village
+/// yet. Never a failure of the first screen.
 async function houseOf(asker) {
   try {
-    const rows = await db(`village_houses?account=eq.${asker}&select=plot,test,placed_at,hidden_by,reports(resolution)`);
+    const rows = await db(`village_houses?account=eq.${asker}&select=plot,model,test,placed_at,hidden_by,reports(resolution)`);
     const house = rows?.[0];
     if (!house || (house.hidden_by !== null && house.reports?.resolution !== "dismissed")) return null;
     const test = house.test === true;
@@ -702,7 +703,8 @@ async function houseOf(asker) {
       db(`village_houses?test=is.${test}&placed_at=gt.${encodeURIComponent(house.placed_at)}&select=plot`).catch(() => []),
     ]);
     const plot = Number(house.plot) || 0;
-    return { plot, founder: Number(founders?.[0]?.no) || null, neighbours: (later || []).length,
+    return { plot, model: typeof house.model === "string" ? house.model : null,
+      founder: Number(founders?.[0]?.no) || null, neighbours: (later || []).length,
       page: `/village?house=${plot}${test ? "&tests=1" : ""}` };
   } catch {
     return null;

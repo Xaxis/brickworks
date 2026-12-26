@@ -21756,6 +21756,72 @@ msgstr "Nicht dort: tippe auf die leuchtende Dachschräge."
 msgid "Not there: put it on the glowing slope."
 msgstr "Nicht dort: setz sie auf die leuchtende Dachschräge."
 
+msgid "Not there: tap its glow."
+msgstr "Nicht dort: tippe auf sein Leuchten."
+
+msgid "Not there: put it on its glow."
+msgstr "Nicht dort: setz es auf sein Leuchten."
+
+msgid "Choose your roof"
+msgstr "Wähle dein Dach"
+
+msgid "Tap a colour: all four slopes of the roof take it."
+msgstr "Tippe auf eine Farbe: alle vier Dachschrägen nehmen sie an."
+
+msgid "Click a colour: all four slopes of the roof take it."
+msgstr "Klicke auf eine Farbe: alle vier Dachschrägen nehmen sie an."
+
+msgid "Add something of your own"
+msgstr "Füge etwas Eigenes hinzu"
+
+msgid "A door, a window, a chimney or flowers: tap one, then its glow."
+msgstr "Eine Tür, ein Fenster, ein Schornstein oder Blumen: tippe auf eins, dann auf sein Leuchten."
+
+msgid "A door, a window, a chimney or flowers: click one, then its glow."
+msgstr "Eine Tür, ein Fenster, ein Schornstein oder Blumen: klicke auf eins, dann auf sein Leuchten."
+
+msgid "Tap the glowing door to put it there."
+msgstr "Tippe auf die leuchtende Tür, um sie dort hinzusetzen."
+
+msgid "Click the glowing door to put it there."
+msgstr "Klicke auf die leuchtende Tür, um sie dort hinzusetzen."
+
+msgid "Tap the glowing window to put it there."
+msgstr "Tippe auf das leuchtende Fenster, um es dort hinzusetzen."
+
+msgid "Click the glowing window to put it there."
+msgstr "Klicke auf das leuchtende Fenster, um es dort hinzusetzen."
+
+msgid "Tap the glowing chimney to put it there."
+msgstr "Tippe auf den leuchtenden Schornstein, um ihn dort hinzusetzen."
+
+msgid "Click the glowing chimney to put it there."
+msgstr "Klicke auf den leuchtenden Schornstein, um ihn dort hinzusetzen."
+
+msgid "Tap the glowing flowers to put them there."
+msgstr "Tippe auf die leuchtenden Blumen, um sie dort hinzusetzen."
+
+msgid "Click the glowing flowers to put them there."
+msgstr "Klicke auf die leuchtenden Blumen, um sie dort hinzusetzen."
+
+msgid "Chimney"
+msgstr "Schornstein"
+
+msgid "Flowers"
+msgstr "Blumen"
+
+msgid "A door in front of your house"
+msgstr "Eine Tür vor deinem Haus"
+
+msgid "A window in its side wall"
+msgstr "Ein Fenster an seiner Seitenwand"
+
+msgid "A chimney on its roof"
+msgstr "Ein Schornstein auf seinem Dach"
+
+msgid "Flowers by its door"
+msgstr "Blumen an seiner Tür"
+
 msgid "Every part is in. Save your house: tap %s, then %s, then %s."
 msgstr "Alle Teile sind drin. Speichere dein Haus: tippe auf %s, dann auf %s, dann auf %s."
 

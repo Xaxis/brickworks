@@ -21755,6 +21755,72 @@ msgstr "Ahí no: toca la pendiente que brilla."
 msgid "Not there: put it on the glowing slope."
 msgstr "Ahí no: ponla en la pendiente que brilla."
 
+msgid "Not there: tap its glow."
+msgstr "Ahí no: toca su brillo."
+
+msgid "Not there: put it on its glow."
+msgstr "Ahí no: ponlo en su brillo."
+
+msgid "Choose your roof"
+msgstr "Elige tu tejado"
+
+msgid "Tap a colour: all four slopes of the roof take it."
+msgstr "Toca un color: las cuatro pendientes del tejado lo toman."
+
+msgid "Click a colour: all four slopes of the roof take it."
+msgstr "Haz clic en un color: las cuatro pendientes del tejado lo toman."
+
+msgid "Add something of your own"
+msgstr "Añade algo tuyo"
+
+msgid "A door, a window, a chimney or flowers: tap one, then its glow."
+msgstr "Una puerta, una ventana, una chimenea o flores: toca tu elección y luego su brillo."
+
+msgid "A door, a window, a chimney or flowers: click one, then its glow."
+msgstr "Una puerta, una ventana, una chimenea o flores: haz clic en tu elección y luego en su brillo."
+
+msgid "Tap the glowing door to put it there."
+msgstr "Toca la puerta que brilla para ponerla ahí."
+
+msgid "Click the glowing door to put it there."
+msgstr "Haz clic en la puerta que brilla para ponerla ahí."
+
+msgid "Tap the glowing window to put it there."
+msgstr "Toca la ventana que brilla para ponerla ahí."
+
+msgid "Click the glowing window to put it there."
+msgstr "Haz clic en la ventana que brilla para ponerla ahí."
+
+msgid "Tap the glowing chimney to put it there."
+msgstr "Toca la chimenea que brilla para ponerla ahí."
+
+msgid "Click the glowing chimney to put it there."
+msgstr "Haz clic en la chimenea que brilla para ponerla ahí."
+
+msgid "Tap the glowing flowers to put them there."
+msgstr "Toca las flores que brillan para ponerlas ahí."
+
+msgid "Click the glowing flowers to put them there."
+msgstr "Haz clic en las flores que brillan para ponerlas ahí."
+
+msgid "Chimney"
+msgstr "Chimenea"
+
+msgid "Flowers"
+msgstr "Flores"
+
+msgid "A door in front of your house"
+msgstr "Una puerta delante de tu casa"
+
+msgid "A window in its side wall"
+msgstr "Una ventana en su pared lateral"
+
+msgid "A chimney on its roof"
+msgstr "Una chimenea en su tejado"
+
+msgid "Flowers by its door"
+msgstr "Flores junto a su puerta"
+
 msgid "Every part is in. Save your house: tap %s, then %s, then %s."
 msgstr "Ya están todas las piezas. Guarda tu casa: toca %s, luego %s y luego %s."
 

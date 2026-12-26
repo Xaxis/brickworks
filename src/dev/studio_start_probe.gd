@@ -120,6 +120,10 @@ func _run() -> void:
 		# (api/_notifications.js studioStart's village); and the week's
 		# template answered as a prompt's (api/_prompts.js prompt_of).
 		fake.start["village"] = {"plot": 7, "founder": 3, "neighbours": 2, "page": "/village?house=7"}
+		# The guide saved Red Racer as this device's first house (yourhouse):
+		# the row shows it, drawn from its file, not the roof's mark.
+		ShellPrefs.put("first_house", ModelStore.SAVE_DIR + "Red Racer.ldr")
+		ShellPrefs.put("first_house_village", 7)
 		fake.prompt_answer = (fake.start["prompt"] as Dictionary).duplicate(true)
 		fake.prompt_answer["template"] = "Pr0beTemp1"
 	_main = load("res://src/main.tscn").instantiate()
@@ -514,6 +518,19 @@ func _the_village(start: Control) -> void:
 		"(v) What came back leads with their house: \"%s\", then the 3 that came back" % said)
 	if row == null:
 		return
+	# (v') Its picture is the person's own house, drawn from the file this
+	# device's guide saved (yourhouse: every row wore the roof's mark).
+	var shown: TextureRect = row.find_child("Shown", true, false) as TextureRect
+	for _n: int in 600:
+		if shown != null and shown.texture != null:
+			break
+		await process_frame
+	_check(row.find_child("HousePicture", true, false) != null and shown != null and shown.texture != null,
+		"(v') the row's picture is their own house, drawn from its file (%s)"
+		% ("drawn" if shown != null and shown.texture != null else "none"))
+	await _into_sight(row)
+	await _settle()
+	await _picture("studio_start_%d_village_house.png" % int(root.get_visible_rect().size.x))
 	await _into_sight(row)
 	Outside.opened.clear()
 	_press_now(row)
