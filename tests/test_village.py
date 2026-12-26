@@ -151,6 +151,45 @@ console.log(JSON.stringify({{ ends: [1, 2, 5, 6, 12].map(v.streetEnd), emptyLine
     assert "One builder has moved in so far" in out["withAnn"] and "Plot no. 3 is waiting" in out["withAnn"]
 
 
+def test_a_house_tried_on_the_next_plot_stands_there_and_is_laid_over_the_street() -> None:
+    """villagedoor (docs/APP_UX16.md F3): signed out, Put it in the village showed a door and nothing of the plot.
+    op=village_try draws the street with the person's house standing on the next free plot, marked out round it:
+    the house laid as villageText lays a placed one, its own ground left out and no plot of its own drawn twice, and
+    drawn over the street so the ground's dashes never cross it. Too much to draw, or nothing sent, is refused before
+    the database is asked."""
+    out = run(f"""
+const v = await import("./api/_village.js");
+const text = {json.dumps(HOUSE)};
+const tried = v.triedHouse(3, text);
+const own = v.standingOn(tried);
+const frame = v.triedBox(own.at);
+const width = 4, height = 1;
+const under = {{ width, height, data: new Uint8Array([10, 10, 10, 255, 10, 10, 10, 255, 10, 10, 10, 255, 10, 10, 10, 255]) }};
+const over = {{ width, height, data: new Uint8Array([200, 0, 0, 255, 200, 0, 0, 0, 0, 200, 0, 128, 0, 0, 0, 0]) }};
+v.laidOver(under, over);
+const answer = (resolve) => {{ const r = {{ code: 0, body: null, headers: {{}}, setHeader(k, val) {{ this.headers[k] = val; return this; }},
+  status(c) {{ this.code = c; return this; }}, json(b) {{ this.body = b; resolve(this); return this; }} }}; return r; }};
+const ask = (body) => new Promise((resolve) => v.villageTry({{ body, query: {{}} }}, answer(resolve), {{}}));
+const none = await ask({{}});
+const huge = await ask({{ model: "0 x\\n".repeat(v.TRY_MOST_TEXT) }});
+const many = await ask({{ model: Array.from({{ length: v.TRY_MOST_PARTS + 1 }}, (_, k) => `1 15 ${{k * 20}} -24 0 1 0 0 0 1 0 0 0 1 3001.dat`).join("\\n") }});
+console.log(JSON.stringify({{ plot: tried.plot, box: tried.box, at: own.at, parts: own.placed.map((one) => one.part).sort(), frame,
+  laid: Array.from(under.data), none: [none.code, none.headers["Cache-Control"]], huge: [huge.code, huge.body.refused],
+  many: [many.code, many.body.refused] }}));
+""")
+    assert out["plot"] == 3 and out["box"] == {"x0": -40, "x1": 40, "y0": -48, "y1": 4, "z0": -20, "z1": 60}
+    # On plot 3's middle (x 640), its foot on the plate: the two bricks and the slope, no baseplate, no road.
+    assert out["at"] == {"plot": 3, "x": 640, "z": 0, "top": -52, "across": 80, "deep": 80}
+    assert out["parts"] == ["3001", "3001", "3039"]
+    # Framed on the plot marked out two studs in (12 x 12 studs) and the house standing on it.
+    assert out["frame"] == {"x0": 520, "x1": 760, "y0": -52, "y1": 0, "z0": -120, "z1": 120}
+    # The house's pixels over the street's, as much as each covers; where it is clear, the street.
+    assert out["laid"][:4] == [200, 0, 0, 255] and out["laid"][4:8] == [10, 10, 10, 255]
+    assert out["laid"][8:12] == [5, 105, 5, 255] and out["laid"][12:] == [10, 10, 10, 255]
+    assert out["none"] == [400, "no-store"]
+    assert out["huge"] == [413, "too_much"] and out["many"] == [413, "too_much"]
+
+
 def test_a_copy_of_the_village_opens_the_guide_at_the_app_in_its_language() -> None:
     # uxaudit13 #2: /de/village's Build your house went to /de/app?tour, a 404
     # live: the deploy routes /app alone (tools/deploy.sh), in every language.

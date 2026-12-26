@@ -144,6 +144,10 @@ const liveDb = process.argv.includes("--live-db");
 const READ_ONLY = "this relay only reads: it talks to the live database, and was not started --live-db "
   + "(tools/web/relay_server.mjs), so nothing is written";
 let readOnlySaid = false;
+// The POSTs that write nothing, which a reading relay lets through: the village
+// door's street with the house tried on its next plot (api/_village.js
+// villageTry), whose body is the house to draw.
+const READS_BY_POST = new Set(["/api/share?op=village_try"]);
 // The links account's end, awaited by every way the relay ends (the signal
 // handlers below the storage mirror). 12-16 (uxaudit14): a TERM handler that
 // exited at once cut its delete short, and the account and its three links
@@ -757,7 +761,9 @@ http.createServer(async (incoming, outgoing) => {
     return outgoing.end(file.body);
   }
   // A write whose every row is held here (the Launch board's note: launch_stand_in.mjs) never reaches the project.
-  if (!liveDb && !["GET", "HEAD", "OPTIONS"].includes(incoming.method) && !heldLaunch?.writesHeld(url)) {
+  // A POST that only reads (READS_BY_POST: a picture drawn from what it sends, kept nowhere) is a read.
+  if (!liveDb && !["GET", "HEAD", "OPTIONS"].includes(incoming.method) && !heldLaunch?.writesHeld(url)
+      && !READS_BY_POST.has(`${url.pathname}?op=${url.searchParams.get("op") || ""}`)) {
     if (!readOnlySaid) console.log(`relay: ${incoming.method} ${url.pathname} refused: ${READ_ONLY}`);
     readOnlySaid = true;
     outgoing.writeHead(403, { "content-type": "application/json", "cache-control": "no-store" });

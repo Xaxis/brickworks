@@ -13,6 +13,10 @@
 //                         is its published model [model], placed on the next
 //                         plot (or the plot it has): {plot, again, founder,
 //                         page}; a house over its plot refused with why (422)
+//   POST /api/share?op=village_try {model}  (no session) the village's picture
+//                         with [model], a house not in it, on the next free
+//                         plot, marked out: {plot, picture} for the guide's
+//                         door to show before it asks for the account
 //   GET  /api/share?op=village               the village as the home's row and
 //                         the feed's moved-in cards read it: {count, houses}
 //                         (newest first, at most NEWEST), {founders}
@@ -558,16 +562,7 @@ export async function villagePicture(request, response, { origin, getFile, store
   const placedHouse = asked ? plots.find((one) => one.plot === asked) : null;
   if (asked && !placedHouse) return response.status(404).setHeader("Cache-Control", NO_STORE).json({ error: "There is no house on that plot." });
   const table = partsTable();
-  const placed = placedOf(text, table);
-  const root = storeRoot();
-  const meshes = new Map();
-  for (const one of placed) {
-    if (!meshes.has(one.mesh)) {
-      const bytes = root ? await storeBytes(`${one.mesh}.lbm`).catch(() => null) : null;
-      meshes.set(one.mesh, bytes ? bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length) : null);
-    }
-    one.bytes = meshes.get(one.mesh);
-  }
+  const placed = await withMeshes(placedOf(text, table), storeBytes, storeRoot);
   if (!placed.some((one) => one.bytes)) return response.status(503).setHeader("Cache-Control", NO_STORE).json({ error: "This site cannot draw the village just now." });
   const plotNext = asked ? null : waiting.find((one) => one.plot === next);
   // A house's picture is its share card: framed on it, about half the
@@ -584,6 +579,111 @@ export async function villagePicture(request, response, { origin, getFile, store
   response.setHeader("Cache-Control", tests ? TESTS_CACHE : KEPT);
   response.setHeader("X-Content-Type-Options", "nosniff");
   return response.status(200).end(pngOf(picture));
+}
+
+/// Each part of [placed] (placedOf's) given its geometry's bytes from the
+/// store, read once a mesh; null where the store has none.
+async function withMeshes(placed, storeBytes, storeRoot) {
+  const root = storeRoot();
+  const meshes = new Map();
+  for (const one of placed) {
+    if (!meshes.has(one.mesh)) {
+      const bytes = root ? await storeBytes(`${one.mesh}.lbm`).catch(() => null) : null;
+      meshes.set(one.mesh, bytes ? bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length) : null);
+    }
+    one.bytes = meshes.get(one.mesh);
+  }
+  return placed;
+}
+
+/// The most a house tried on a plot (villageTry) may be: its text, and its
+/// parts. The guide's house is 9 parts in some 2 KB; a house built on for an
+/// afternoon stays well under both. A picture is drawn for each ask, so what
+/// one ask can make the function draw is bounded here.
+export const TRY_MOST_TEXT = 64 * 1024;
+export const TRY_MOST_PARTS = 400;
+/// The tried picture's size: the door's, wider than a share card, so the
+/// street reads across a phone's sheet at a third of its height.
+export const TRY_WIDTH = 960;
+export const TRY_HEIGHT = 440;
+
+/// [text] (a house not in the village yet) as a house on plot [next], as
+/// villageText lays one (withTexts'), its box null with nothing in it. Pure.
+export function triedHouse(next, text, given = partsTable()) {
+  return { plot: n(next), model: "", name: "your house", by: null, text, box: houseBox(placedOf(text, given), given) };
+}
+
+/// The parts of [house] (triedHouse's) as villageText stands it on its plot,
+/// without the plot's ground and road: what villageTry lays over the street.
+export function standingOn(house, given = partsTable()) {
+  const laid = villageText([house], "", given);
+  const plates = new Set([PLATE_16, ROAD_PLATE].map((name) => name.replace(/\.dat$/, "")));
+  return { placed: placedOf(laid.text, given).filter((one) => !plates.has(one.part)), at: laid.plots[0] || null };
+}
+
+/// [over] (a picture drawn clear, with its alpha) laid over [under] (one the
+/// same size), each pixel as much as it covers.
+export function laidOver(under, over) {
+  for (let at = 0; at < over.data.length; at += 4) {
+    const cover = over.data[at + 3] / 255;
+    if (cover > 0) blend(under.data, at, over.data[at], over.data[at + 1], over.data[at + 2], cover);
+  }
+  return under;
+}
+
+/// What frames the tried house (villageTry): its plot's ground marked out
+/// round it, two studs in (waitingBox), and the house on it, as one LDraw box.
+/// Pure.
+export function triedBox(placed) {
+  const ground = waitingBox(placed);
+  const house = plotBox(placed);
+  return { x0: Math.min(ground.x0, house.x0), x1: Math.max(ground.x1, house.x1), y0: Math.min(ground.y0, house.y0),
+    y1: Math.max(ground.y1, house.y1), z0: Math.min(ground.z0, house.z0), z1: Math.max(ground.z1, house.z1) };
+}
+
+/// POST ?op=village_try {model}: the village's picture with [model] (the
+/// LDraw text of a house that is not in it: a signed-out person's first
+/// house, from the guide's end card) standing on the next free plot, the plot
+/// marked out round it as a plot waiting is (markOut), framed on it with its
+/// neighbours at the sides (villagedoor, docs/APP_UX16.md F3: the door asked
+/// for an account and showed nothing of the plot). {plot, picture (a JPEG,
+/// base64), width, height}. The plot is the next one as the database says it
+/// now, never held: another house may take it first, and village_place then
+/// gives the one after. Kept nowhere and by no cache: drawn, answered, gone.
+/// Asks no session: the door shows it before there is one. A house over its
+/// plot answers 422 with why, as village_place would; too much to draw, 413.
+export async function villageTry(request, response, { origin, getFile, storeBytes, storeRoot, drawModel, jpegOf, paletteOf }) {
+  response.setHeader("Cache-Control", NO_STORE);
+  const text = request.body?.model;
+  if (typeof text !== "string" || !text.trim()) return response.status(400).json({ error: "send the house: {model: <its LDraw text>}" });
+  if (text.length > TRY_MOST_TEXT) return response.status(413).json({ error: "That is too big to try on a plot.", refused: "too_much" });
+  const table = partsTable();
+  if (placedOf(text, table).length > TRY_MOST_PARTS) {
+    return response.status(413).json({ error: "That is too big to try on a plot.", refused: "too_much" });
+  }
+  const tests = testsAsked(request.query || {});
+  const { houses, next } = await villageHouses(tests);
+  const tried = triedHouse(next, text, table);
+  const why = houseTrouble(tried.box);
+  if (why) return response.status(422).json({ error: why, refused: "too_big", plot: n(next) });
+  // The street as it is, the next plot laid and waiting; then the house on it.
+  const street = villageText(await withTexts(houses, getFile), origin, table, { through: streetEnd(next) });
+  const own = standingOn(tried, table);
+  const placed = await withMeshes(placedOf(street.text, table), storeBytes, storeRoot);
+  const standing = await withMeshes(own.placed, storeBytes, storeRoot);
+  if (!own.at || !placed.some((one) => one.bytes) || !standing.some((one) => one.bytes)) {
+    return response.status(503).json({ error: "This site cannot draw the village just now.", plot: n(next) });
+  }
+  // Both drawn framed on the same box, so they meet: the street with the plot
+  // marked out on its ground, then the house over it, which a line on the
+  // ground never crosses.
+  const palette = paletteOf(table);
+  const fit = { box: triedBox(own.at), share: 0.62, around: PLOT * 1.2 };
+  const picture = drawModel(placed, palette, { width: TRY_WIDTH, height: TRY_HEIGHT, mark: waitingBox(own.at), fit });
+  if (picture.marked) markOut(picture, groundOf(picture.marked));
+  laidOver(picture, drawModel(standing, palette, { width: TRY_WIDTH, height: TRY_HEIGHT, fit, clear: true }));
+  return response.status(200).json({ plot: n(next), picture: Buffer.from(jpegOf(picture)).toString("base64"),
+    width: picture.width, height: picture.height });
 }
 
 // ---------------------------------------------------------------------------
