@@ -1842,10 +1842,12 @@ static func write_tree(
 	# all placed in one colour by the word of the file's line (codes), where
 	# it has one: written 16, the cab's "1 4 ... z chassis.ldr" placed its
 	# parts of 16 in the cab's colour (colour16).
-	# One the file has no line for (put down, pasted) says the colour its
-	# definition's first copy shows them in, where that one's line is the
-	# file's, as the copy it is shows them: in 16, a seat duplicated beside
-	# two of yellow made every seat's parts of 16 yellow ones.
+	# One the file has no line for (put down, pasted) says the colour the
+	# parts of 16 of its definition's first copy show ("shown"), as the copy
+	# it is shows them: in 16, a seat duplicated beside two of yellow made
+	# every seat's parts of 16 yellow ones. Not the colour that copy's own
+	# line gives them where it stands now: a black wing dragged into the blue
+	# car of two had its copy in the red car placed "1 1" (colour16review2).
 	# Only the lines of a section's own copy are written ([method _tree_of]'s
 	# masters): a copy in another copy of that section is placed by its
 	# twin's line there (Assemblies.file_frames' "copies"), and reads its 16
@@ -1856,10 +1858,15 @@ static func write_tree(
 	# first, or a twin, may come later in the order.
 	var codes: Dictionary = carried.get("codes", {})
 	var said_by: Dictionary = {}            ## path -> the colour its line says
-	var shows: Dictionary = {"": 0}         ## path -> the colour its line's file chain gives its 16
 	var reads: Dictionary = {"": 0}         ## path -> the colour the file written gives its 16, -1 unknown
-	var lined: Dictionary = {}              ## each copy placed by the file's word
 	var twins: Dictionary = {}              ## path -> the copy whose written line places it
+	var shown: Dictionary = {}              ## path -> the colour its parts the file gave 16 show, -1 two
+	for item: Variant in placements:
+		var placement: Placement = item
+		if not placement.unit.is_empty() \
+				and int(codes.get(kept_line(placement.origin), UNREADABLE_COLOUR)) == MAIN_COLOUR:
+			shown[placement.unit] = placement.color_code if int(shown.get(placement.unit,
+				placement.color_code)) == placement.color_code else -1
 	for path: String in tree["ordered"]:
 		var section: String = _home_in(path.substr(0, maxi(path.rfind("/"), 0)), unit_steps)
 		var own: String = "" if section.is_empty() \
@@ -1873,33 +1880,28 @@ static func write_tree(
 			if str(laid[inner]) == within:
 				twins[path] = own + "/" + str(inner)
 				break
+	var moved: bool = true
 	for _again: int in 8:
-		var moved: bool = false
+		moved = false
 		for path: String in tree["ordered"]:
 			var section: String = _home_in(path.substr(0, maxi(path.rfind("/"), 0)), unit_steps)
-			var round_it: int = int(shows.get(section, -1))
 			var round_read: int = int(reads.get(section, -1))
 			var colour: int = int((instances[path] as Dictionary).get("colour", -1))
 			var said: int = colour if colour >= 0 and colour != int((instances.get(section, {})
 				as Dictionary).get("colour", -1)) else MAIN_COLOUR
 			var theirs: int = int(codes.get(int(copy_lines.get(path, -1)), UNREADABLE_COLOUR))
 			var first: String = str(masters.get(str((instances[path] as Dictionary)["def"]), path))
-			var now: int = -1
 			if theirs != UNREADABLE_COLOUR and (colour < 0
 					or (round_read if theirs == MAIN_COLOUR else theirs) == colour):
 				said = theirs
-				lined[path] = true
-			elif theirs == UNREADABLE_COLOUR and colour < 0 and lined.has(first) and round_read >= 0 \
-					and int(shows.get(first, -1)) >= 0:
-				now = int(shows[first])
-				said = MAIN_COLOUR if now == round_read else now
-			said_by[path] = said
-			if now < 0:
-				now = round_it if said == MAIN_COLOUR else said
-			var word: int = int(said_by.get(str(twins.get(path, "")), UNREADABLE_COLOUR))
+			elif theirs == UNREADABLE_COLOUR and colour < 0 and first != path and round_read >= 0 \
+					and int(shown.get(first, -1)) >= 0:
+				said = MAIN_COLOUR if int(shown[first]) == round_read else int(shown[first])
+			var word: int = int(said_by.get(str(twins.get(path, "")), UNREADABLE_COLOUR)) \
+				if str(twins.get(path, "")) != path else said
 			var read: int = -1 if word == UNREADABLE_COLOUR else round_read if word == MAIN_COLOUR else word
-			moved = moved or int(shows.get(path, -2)) != now or int(reads.get(path, -2)) != read
-			shows[path] = now
+			moved = moved or int(said_by.get(path, -2)) != said or int(reads.get(path, -2)) != read
+			said_by[path] = said
 			reads[path] = read
 		if not moved:
 			break
@@ -1908,6 +1910,9 @@ static func write_tree(
 		var def: String = str((instances[path] as Dictionary)["def"])
 		var read: int = int(reads[path])
 		handed[def] = read if read >= 0 and int(handed.get(def, read)) == read else -1
+	# Never settled: no part in 16 but by the copies' own rule, as pre261 wrote.
+	if moved:
+		handed.clear()
 	var refs := func(parent: String, inverse: Transform3D) -> Array[String]:
 		var out: Array[String] = []
 		for child: String in children.get(parent, []):

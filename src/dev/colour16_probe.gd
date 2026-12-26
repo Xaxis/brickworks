@@ -34,6 +34,10 @@
 ##   the blue car's wing reads its 16 through is its twin's. Save's text and
 ##   the file written whole, opened again: every part in its colour (the
 ##   red wing's 16 came back blue);
+## - drag16 (colour16review LOW 1): the same with the top wing placed in 16
+##   (black): the copy that follows into the red car is placed in the colour
+##   the wing's parts of 16 show, black or 16, not the blue car's (written
+##   "1 1"), and both writes reopen as they were;
 ## - kept: the autosave on, as in a person's app (a probe's store keeps
 ##   nothing, Main._build_ui). expert_order.mpd, colour16_edge.mpd (16 and 24
 ##   in a sub-model placed twice, and in one nested in it) and expert_meta.mpd
@@ -53,7 +57,8 @@ const META := "res://src/dev/fixtures/colour16_meta.mpd"
 const NEST := "res://src/dev/fixtures/colour16_nest.mpd"
 const EDGE := "res://src/dev/fixtures/colour16_edge.mpd"
 const DRAG := "res://src/dev/fixtures/colour16_drag.mpd"
-const CASES: Array = ["unique", "whole", "nest_unique", "paint", "duplicate", "drag", "dupinto", "kept"]
+const CASES: Array = ["unique", "whole", "nest_unique", "paint", "duplicate", "drag", "dupinto", "drag16",
+	"kept"]
 
 var _failures: int = 0
 var _main: Node
@@ -107,6 +112,7 @@ func _run() -> void:
 			"duplicate": await _case_duplicate()
 			"drag": await _case_drag()
 			"dupinto": await _case_dupinto()
+			"drag16": await _case_drag16()
 			"kept": await _case_kept()
 	print("")
 	print("colour16 probe: %s" % ("all checks passed" if _failures == 0
@@ -262,6 +268,33 @@ func _case_drag() -> void:
 	_check("the wing moved into %s (%s): wings %s" % [cars[1], moved, str(_copies_of("wing"))],
 		not moved.is_empty() and _copies_of("wing").size() == 2)
 	await _both_reopened("drag", text)
+
+
+## The wing placed in 16 at the top (black there) dragged into the blue car:
+## its copy that follows into the red car is placed by a line in the colour
+## its parts of 16 show, never the blue the dragged copy's own line would give
+## it in the blue car.
+func _case_drag16() -> void:
+	print("\ndrag16: colour16_drag.mpd's wing placed in 16 (black) dragged into the blue car")
+	var text: String = FileAccess.get_file_as_string(DRAG).replace(
+		"1 4 0 0 160 1 0 0 0 1 0 0 0 1 wing.ldr", "1 16 0 0 160 1 0 0 0 1 0 0 0 1 wing.ldr")
+	if not _check("the wing placed in 16", text.contains("1 16 0 0 160 1 0 0 0 1 0 0 0 1 wing.ldr")):
+		return
+	await _open(text, "drag16")
+	var cars: Array = _copies_of("car")
+	var wings: Array = _copies_of("wing")
+	if not _check("two cars and a wing: %s %s" % [str(cars), str(wings)], cars.size() == 2 and wings.size() == 1):
+		return
+	var moved: String = _shell.assemblies.move_into(wings[0], cars[1])
+	_shell.verbs.edited.call()
+	await _frames(30)
+	_check("the wing moved into %s (%s): wings %s" % [cars[1], moved, str(_copies_of("wing"))],
+		not moved.is_empty() and _copies_of("wing").size() == 2)
+	var saved: String = _store.saved_text()
+	var line: String = _line_in(saved, "car.ldr", "wing.ldr")
+	_check("the red car's wing placed in the colour its parts of 16 show (0, or 16): %s" % line,
+		_colour_of(line) in ["0", "16"])
+	await _both_reopened("drag16", text)
 
 
 ## The red wing duplicated into the blue car while editing inside it.
