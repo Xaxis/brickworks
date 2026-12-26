@@ -44,7 +44,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import lib2  # noqa: E402
 from lib2 import (Model, STUD, PLATE, made_in, run, split, lengths, woven,  # noqa: E402
                   BLACK, WHITE, TAN, REDDISH_BROWN, LBG, DBG, DARK_ORANGE, TRANS_CLEAR, GREEN, DARK_RED, RED)
-from detail import put, col, ID  # noqa: E402
+from detail import put, col, ID, SIDE  # noqa: E402
 
 BRIGHT_LIGHT_ORANGE = 191
 BLUE_FALLBACK = 1
@@ -234,6 +234,9 @@ def fill_openings(m: Model, openings: list, x0: int, z0: int, W: int, D: int, rn
             h = m.add('4070', col('4070', frame, WHITE), X, o.y0, Z, rot, note=note + ' lamp bracket')
             put(m, h, '98138', col('98138', 46, WHITE), (0, 10, -14), (1, 0, 0, 0, 0, -1, 0, 1, 0),
                 note=note + ' lamp')
+        elif o.kind == 'arch':
+            # an arch six studs wide whose feet stand on the wall either side of a door frame under it
+            m.add('3307', col('3307', frame, WHITE), X, o.y0, Z, rot, note=note + ' arch')
         elif o.kind == 'closed':
             y = o.y0
             while y + 3 <= o.y1 + 0.01:
@@ -489,7 +492,7 @@ def parlour(m: Model, x0: int, z0: int, W: int, y: float, rng: random.Random, li
     a round table with a cup, a chair at it, a sideboard with a door and a vase of flowers."""
     xr = x0 + W - 1
     # the wall stops short of the back door (a hall behind it: the door's leaf stands into the room)
-    _back_wall(m, x0, z0, W, y, lit, rng, note, gap=range(x0 + 6, x0 + 10))
+    _back_wall(m, x0, z0, W, y, lit, rng, note, gap=range(x0 + 6, x0 + 10), clock=(xr - 2, 4))
     for z in (z0 + 2, z0 + 5):
         m.add('3005', DBG, x0 + 1, y, z, note=note + ' fireplace')
         m.add('3005', DBG, x0 + 1, y + 3, z, note=note + ' fireplace')
@@ -522,17 +525,23 @@ def parlour(m: Model, x0: int, z0: int, W: int, y: float, rng: random.Random, li
     m.on_stud('2343', col('2343', 297, TRANS_CLEAR), x0 + 10, y + 7, z0 + 3, 0, note=note + ' goblet')
 
 
-def _back_wall(m: Model, x0: int, z0: int, W: int, y: float, lit, rng: random.Random, note: str, gap=()):
+def _back_wall(m: Model, x0: int, z0: int, W: int, y: float, lit, rng: random.Random, note: str, gap=(),
+               clock=None):
     """A room's back wall a row in from the house's back, eighteen plates high, in a lamp-lit colour: what a door
     shows behind its glass (an empty dark room read as a black hole in the first draft's doors). gap: cells left
-    open (a doorway)."""
+    open (a doorway); clock=(x, course): a brick with a side stud there carrying a round clock face."""
     table = {12: '6112', 2: '3004', 1: '3005', 3: '3622', 4: '3010', 6: '3009'}
     prev = set()
     for k in range(6):
         joints = set()
-        for seg in lib2._segments([x for x in range(x0 + 1, x0 + W - 1) if x not in gap]):
+        skip = set(gap) | ({clock[0]} if clock and clock[1] == k else set())
+        for seg in lib2._segments([x for x in range(x0 + 1, x0 + W - 1) if x not in skip]):
             joints |= run(m, table, lit, seg[0], y + 3 * k, z0 + 1, len(seg), 'x', rng, avoid=prev,
                           note=note + ' wall')
+        if clock and clock[1] == k:
+            b = m.add('87087', col('87087', lit, WHITE), clock[0], y + 3 * k, z0 + 1, 0, note=note + ' clock bracket')
+            put(m, b, '14769p0a', WHITE, (0, 10, -18), SIDE, note=note + ' clock')
+            joints |= {clock[0], clock[0] + 1}
         prev = joints
 
 
@@ -632,6 +641,7 @@ def townhouse(m: Model, seed: int = 11) -> dict:
         ops.append(Opening(wall, z0 + 2, z0 + 2, u0, u0 + 18, 'holder', side=lo_side))
         ops.append(Opening(wall, z0 + 5, z0 + 5, u0, u0 + 18, 'holder', side=hi_side))
     ops.append(Opening('back', x0 + 6, x0 + 9, y0, y0 + 18, 'door4'))
+    ops.append(Opening('back', x0 + 5, x0 + 10, y0 + 18, y0 + 24, 'arch'))
     for a in (5, 10):
         ops.append(Opening('back', x0 + a, x0 + a, y0 + 10, y0 + 13, 'sconce'))
     for a in (1, 11):
@@ -684,7 +694,14 @@ def townhouse(m: Model, seed: int = 11) -> dict:
         for a in (4, 12):
             m.add('2453b', WHITE, x0 + a, fy, zf - 1, note='curtain')
             m.add('3005', WHITE, x0 + a, fy + 15, zf - 1, note='curtain')
-    g = gallery(m, x0, W, zf, G, y0, H1, H2, rng, posts=posts)
+    # two pots of flowers on the gallery before the shuttered middle door: terracotta pots, a green round plate and
+    # a flower each, nothing reaching past its own stud (tabbed leaves met the louvres and each other in the audit)
+    pots = [(x0 + 7, zf + 1), (x0 + 8, zf + 1)]
+    g = gallery(m, x0, W, zf, G, y0, H1, H2, rng, posts=posts, keep=set(pots))
+    for (px, pz), flower in zip(pots, (RED, col('24866', 5, RED))):
+        m.add('3062b', col('3062b', REDDISH_BROWN), px, g['up0'], pz, note='gallery flower pot')
+        m.add('6141', GREEN, px, g['up0'] + 3, pz, note='gallery flower leaves')
+        m.on_stud('24866', flower, px, g['up0'] + 4, pz, 0, note='gallery flower')
     for x in range(x0 - 1, xr + 2):
         run(m, GRILLE, DBG, x, top, zf + 2, G - 1, 'z', rng, note='gallery roof')
 
