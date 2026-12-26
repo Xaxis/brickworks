@@ -4215,8 +4215,8 @@ plan with Claude as the client.
   first pages, N cards, 0 FAIL"; `--out=DIR` keeps
   world-lang-theme-who-width.png of the feed (about 16 minutes under heavy).
   On pre261 before samecards (beeb7d7e9) all 240 measurements failed, 4,972
-  FAIL lines; after it, 240 measured, 5,280 cards, 0 FAIL
-  (bench/results/samecards-2026-12-25/).
+  FAIL lines; after it (3efc0a5b9), 400 measured and 400 first pages,
+  18,522 cards, 0 FAIL (bench/results/samecards-2026-12-25/after5.log).
 - `homefeed check` (`tools/web/homefeed_check.mjs`): see `the home page's
   feed`. Signed out at 390 and 1280: the served HTML's posts and links, the
   first post within 600 px on a phone, a build's parts, Like / Add a
