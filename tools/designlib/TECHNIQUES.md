@@ -596,8 +596,10 @@ partvocab's `pairs.py`):
 - **The hip roof** (the way sets build one studs up): a ring of 45-degree slopes per course, each ring a stud in on
   the last's studs, double convex corners at the hips (3045), the ridge of double slopes (3043) closed by triple
   slopes (3048b at 10030's offset). It stands on roof plates carried a stud past the walls as an eave, a cornice of
-  inverted slopes (3665b, 3676 at the corners) under it; the roof plates are dark, so the gallery roof's edge is a
-  thin dark line under the white cornice (white plates fused the gallery roof to the eave: critic round 3). Dormers
+  inverted slopes (3665b, 3676 at the corners) under it on all four walls. The gallery roof sits a brick below the
+  eave on the posts at the door heads, white plates under dark tiles, a stud clear of the wall under the cornice's
+  lip, so the white cornice runs the width above it (level with the eave and as thick, the gallery roof joined the
+  side eaves in one hat brim round the house and hid the front's cornice: critic rounds 3 and 4). Dormers
   are built into the first two rings (cheeks, a framed window with a lit brick behind it and a plate over its round
   top, a 2 x 3 brick carrying the second ring, a gable of two 45-degree slopes with a double slope as its ridge; a
   little hip of two convex corners read as a mailbox). Chimneys rise four bricks over the eave under a plate and a
