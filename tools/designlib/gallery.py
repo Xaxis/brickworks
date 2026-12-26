@@ -385,7 +385,7 @@ def dormer(m: Model, xd: int, zf: int, y: float, inner: int, rng: random.Random,
     m.add('3005', col('3005', cheek), xd + 3, y + 3, zf, note=note + ' cheek')
     f = m.add('60592', col('60592', frame, WHITE), xd + 1, y, zf, 0, note=note + ' window')
     put(m, f, '60601', TRANS_CLEAR, (0, 0, 0), ID, note=note + ' glass')
-    m.add('3010', col('3010', roof), xd, y, zf - 1, 0, note=note + ' back')
+    m.add('3010', col('3010', TAN), xd, y, zf - 1, 0, note=note + ' back (lit, seen through the window)')
     s0 = xd + 1 if inner > 0 else xd
     m.add('3002', col('3002', roof), s0, y + 3, zf - 2, 0, note=note + ' carries the second ring')
     m.add('3045', roof, xd, y + 6, zf - 1, 3, note=note + ' roof')
@@ -425,7 +425,7 @@ def chimney(m: Model, x: int, z: int, y: float, top: float, rng: random.Random, 
         put(m, j, '3062b', col('3062b', pot), (0, -24, 0), ID, note=note + ' pot')
     else:
         m.add('92947', col('92947', DBG), x, yy + 1, z, note=note + ' cowl')
-        m.add('4032a', col('4032a', DBG), x, yy + 4, z, note=note + ' cowl cap')
+        m.add('14769', col('14769', DBG), x, yy + 4, z, note=note + ' cowl cap')
 
 
 def big_slab(m: Model, x0: int, z0: int, W: int, D: int, y: float, colour, rng: random.Random, note='slab'):
@@ -637,7 +637,7 @@ def townhouse(m: Model, seed: int = 11) -> dict:
     for a in (1, 11):
         ops.append(Opening('back', x0 + a, x0 + a + 3, y0 + 7, y0 + 16, 'casement'))
     for a in (2, 12):
-        ops.append(Opening('back', x0 + a, x0 + a + 1, u0 + 7, u0 + 13, 'window'))
+        ops.append(Opening('back', x0 + a, x0 + a + 1, u0, u0 + 16, 'french'))
     ops.append(Opening('back', x0 + 7, x0 + 8, u0 + 7, u0 + 13, 'closed'))
 
     posts = [x0, x0 + 5, x0 + 10, x0 + 15]
@@ -681,7 +681,7 @@ def townhouse(m: Model, seed: int = 11) -> dict:
     bedroom(m, x0, z0, W, u0, rng)
     # a drawn curtain inside the outer doors of both floors: white behind the glass
     for fy in (y0, u0):
-        for a in (3, 11):
+        for a in (4, 12):
             m.add('2453b', WHITE, x0 + a, fy, zf - 1, note='curtain')
             m.add('3005', WHITE, x0 + a, fy + 15, zf - 1, note='curtain')
     g = gallery(m, x0, W, zf, G, y0, H1, H2, rng, posts=posts)
