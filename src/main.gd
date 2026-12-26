@@ -2816,9 +2816,10 @@ static func _boot_mark(stage: String) -> void:
 ## from the first such frame until the window is made (_start_steps_done),
 ## as in the data pack's wait (GpuFence.hold, the tree paused): let go
 ## between steps, each frame drew the half-made window in software after
-## the next step, seconds a step on this box's threaded build. Each costs a
-## frame of the browser's, a few ms beside the step's work. On the desktop
-## nothing waits.
+## the next step, seconds a step on this box's threaded build. Only steps
+## before the window enters the tree take one (_build_ui's "ui look"); each
+## costs a frame of the browser's, a few ms beside the step's work. On the
+## desktop nothing waits.
 func _start_step(stage: String) -> void:
 	_boot_mark(stage)
 	if not OS.has_feature("web") or Time.get_ticks_msec() - _start_framed_at < START_STEP_MS:
@@ -10606,10 +10607,14 @@ func _build_ui() -> void:
 	BwTheme.follow(get_tree().root)
 	get_tree().root.size_changed.connect(func() -> void:
 		Look.apply.call_deferred(get_viewport()))
-	# The start's steps through the window's making, each a frame for the
-	# loading page's count (_start_step): before any of it is in the tree,
-	# and then where what is made so far stands on its own, never after a
-	# call deferred to the window whole (use_controls, below).
+	# The start's last frame for the loading page's count (_start_step),
+	# before any of the window is in the tree. From here it is made in one
+	# task, its later steps marked (the page's share, the start's splits) but
+	# given no frame: a frame let a half-made window be laid out, drawn and
+	# smoothed again after each step (3.6-4.6% more of the main thread
+	# before the studio was usable, loadcount), and laid out a right column
+	# whose sections and bars did not yet agree (PanelStack's errors). The
+	# page fades the count out by itself through it and its words breathe.
 	await _start_step("ui look")
 
 	var column := VBoxContainer.new()
@@ -11244,7 +11249,7 @@ func _build_ui() -> void:
 
 	_bin.populate()
 	_builder.held_color = _bin.selected_color()
-	await _start_step("ui bin")
+	_boot_mark("ui bin")
 
 	# Anything that changes the model marks it for saving. Placing and
 	# removing are somebody's own doing, so they also settle the
@@ -11362,7 +11367,7 @@ func _build_ui() -> void:
 	add_child(_shell)
 	_shell.build(column, _side if _side != null else _stack, _notices.get_child(0) as Control,
 		_over_model)
-	await _start_step("ui shell")
+	_boot_mark("ui shell")
 	# The radial menu made once the start has settled, not in its frames: its
 	# first right button then finds it ready (_radial_press makes it if not).
 	# Its seconds counted only while the tree runs, never in the start's own
@@ -11437,7 +11442,7 @@ func _build_ui() -> void:
 		# its Parts page, the model tree its Model page; the bin's column stays
 		# made under it, out of sight.
 		var browser: Control = parts_dock()
-		await _start_step("ui dock")
+		_boot_mark("ui dock")
 		var left: Control = _frame.left
 		_parts_slot.add_child(left)
 		left.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -11457,10 +11462,10 @@ func _build_ui() -> void:
 		# them taking turns until the window was resized.
 		_columns = ""
 		_fit_panels()
-		await _start_step("ui dock filled")
+		_boot_mark("ui dock filled")
 	if _phone != null:
 		_phone.shell = _shell
-		await _start_step("ui phone")
+		_boot_mark("ui phone")
 		_dress_for_phone()
 		# No bar floats beside the selection on a phone either (studio2,
 		# docs/STUDIO_LAYOUT.md): Duplicate, Hinge, Properties and the rest are
