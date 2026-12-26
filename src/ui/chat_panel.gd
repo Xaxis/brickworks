@@ -5,20 +5,46 @@
 ## is looking up, what a check came back with, which repair attempt it is
 ## on — because a design takes minutes and a spinner for that long is
 ## indistinguishable from a hang.
+##
+## Its look (assistantui, 12-25; the owner: "the 'assistant' panel is just
+## ugly ui/ux and needs to be fully improved"), drawn first in
+## bench/results/assistantui-2026-12-25/layout.png and built to it from the
+## theme's roles alone: a header, the conversation, and the composer pinned
+## at the foot. The person's words in a soft bubble at the right, the
+## assistant's as plain words; a run as a status line, its current step and
+## its earlier steps folded into one quiet line that opens; a failure in one
+## card that says what to do, with Try again; the composer one rounded field
+## (Enter sends, Shift+Enter breaks a line, Esc leaves) whose send is Stop
+## while a run works. New words are followed only while the reader is at the
+## foot; scrolled up, Latest waits over it.
 class_name ChatPanel
 extends PanelContainer
 
 const PLACEHOLDER := "Describe something to build…"
+## The brief's box once there is a conversation: what comes next is a change.
+const CHANGE_PLACEHOLDER := "Ask for a change…"
 
-## Openers offered on an empty conversation. Concrete rather than clever:
-## they show the kind of thing that works, including the two levers that
-## matter most, size and subject.
+## Openers offered on an empty conversation, three, filled into the box for
+## the person to send or change (nothing is sent by a press: a design costs
+## the person money). Concrete rather than clever: the kind of thing that
+## works, with the two levers that matter most, size and subject. With a
+## model of the person's own on the baseplate, about that model instead.
 const SUGGESTIONS: Array[String] = [
 	"a small lighthouse on a rocky base",
 	"a red sports car, about 60 pieces",
-	"a medieval gatehouse with a portcullis",
 	"a park bench and a tree",
 ]
+const MODEL_SUGGESTIONS: Array[String] = [
+	"Add details to this model",
+	"Make this model sturdier where it is weak",
+	"Give this model a small scene to stand in",
+]
+## Main's: whether the next design starts from nothing (a bare baseplate, or
+## the example car a first visit opens on, which a design takes off). Its
+## openers are then new models; otherwise they are about the model there.
+var starts_fresh: Callable = func() -> bool:
+	return assistant == null or assistant.world == null \
+		or assistant.world.brick_count() <= assistant.scenery.size()
 
 var assistant: Assistant
 ## What the head's fold does, under the studio's frame: the right column to
@@ -27,10 +53,28 @@ var fold: Callable
 
 var _log: VBoxContainer
 var _scroll: ScrollContainer
+## The conversation's place: the scroll and, over its foot, Latest.
+var _stage: Control
+## Latest: back to the newest words, shown while the reader is scrolled up and
+## something new has come below.
+var _jump: Button
+## Whether new words are followed: true while the reader is at the foot, and
+## again whenever they send something themselves.
+var _follow: bool = true
+## The composer's rounded field, ringed while its box is typed in.
+var _field: PanelContainer
+## Stop, in the send's place while a run asked here works.
+var _halt: Button
+## New chat, in the head once there is a conversation.
+var _new: Button
+## What was last asked, for Try again: [words, about a selection].
+var _last_ask: Array = []
 ## The panel's whole, scrolled where its column is shorter than it.
 var _whole: ScrollContainer
 var _input: TextEdit
-var _reference: LinkButton
+## Add a picture of it: a picture alone in the composer's row, its count beside
+## it once there is one.
+var _reference: Button
 
 ## Somebody wants to hand in a picture of what they are asking for.
 signal reference_wanted
@@ -39,8 +83,10 @@ signal reference_wanted
 func references_are(count: int) -> void:
 	if _reference == null:
 		return
-	_reference.text = ("Add a picture of it" if count == 0
+	_reference.text = ("" if count == 0
 		else Language.count(count, "%d picture of it", "%d pictures of it") % count)
+	_reference.tooltip_text = ("Add a picture of it: a photo or drawing of the thing you want built. "
+		+ "Its proportions get measured off this rather than remembered.")
 var _send: Button
 var _status: Label
 var _suggestions: VBoxContainer
@@ -55,7 +101,13 @@ var _out: LinkButton
 ## Design on a Claude plan instead of a key: see [ConnectorForm].
 var _connector_form: ConnectorForm
 var _spinner_at: int = 0
-var _working: bool = false
+## A run asked here is going: the send gives its place to Stop.
+var _working: bool = false:
+	set(on):
+		_working = on
+		if _halt != null:
+			_halt.visible = on
+			_send.visible = not on
 var _settings: HFlowContainer
 var _which: OptionButton
 var _how_hard: OptionButton
@@ -99,6 +151,9 @@ signal run_ended(ok: bool, what: String)
 ## things up. Watched in the browser, that is a page that has done
 ## nothing, and it was reported as "the assistant doesn't work at all".
 var _run: PanelContainer = null
+var _run_icon: TextureRect
+## The run's earlier steps, folded into this one quiet line until opened.
+var _run_fold: Button
 var _run_title: Label
 var _run_clock: Label
 var _run_now: Label
@@ -138,28 +193,32 @@ func _build() -> void:
 	pad.add_child(whole)
 	_whole = whole
 	var root := VBoxContainer.new()
-	root.add_theme_constant_override("separation", 8)
+	root.theme_type_variation = &"ChatColumn"
 	root.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	root.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	whole.add_child(root)
 
+	# The head: the title, New chat once there is something to start afresh
+	# from, and the fold.
 	var header := HBoxContainer.new()
+	header.theme_type_variation = &"ChatRow"
 	root.add_child(header)
-
 	var title := Label.new()
 	title.text = "Assistant"
 	# A side panel's title, as the inspector's (PanelTitle, uxaudit): it was
 	# 16, off the type scale and larger than every other panel's.
 	title.theme_type_variation = &"PanelTitle"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	header.add_child(title)
-
-	var clear := Button.new()
-	clear.text = "New chat"
-	clear.tooltip_text = "Start a fresh conversation. The model stays."
-	clear.add_theme_font_size_override("font_size", 12)
-	clear.pressed.connect(new_chat)
-	header.add_child(clear)
+	_new = Button.new()
+	_new.theme_type_variation = &"IconButton"
+	_new.focus_mode = Control.FOCUS_NONE
+	_new.tooltip_text = "New chat: start a fresh conversation. The model stays."
+	_new.accessibility_name = "New chat"
+	_new.visible = false
+	_new.pressed.connect(new_chat)
+	header.add_child(_new)
 	# Its fold at the head's outer corner, as every side panel's (panelfold):
 	# under the studio's frame alone, which hands it [member fold].
 	if fold.is_valid():
@@ -167,24 +226,52 @@ func _build() -> void:
 			"Hide the assistant ({panel_right})", func() -> void: fold.call())
 		header.add_child(folds)
 
+	# The conversation, and Latest over its foot.
+	_stage = Control.new()
+	_stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_stage.clip_contents = true
+	root.add_child(_stage)
 	_scroll = ScrollContainer.new()
-	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	root.add_child(_scroll)
+	_stage.add_child(_scroll)
+	_scroll.get_v_scroll_bar().value_changed.connect(func(_v: float) -> void:
+		_follow = _at_foot()
+		if _follow:
+			_jump.visible = false)
 
 	_log = VBoxContainer.new()
+	_log.theme_type_variation = &"ChatLog"
 	_log.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_log.add_theme_constant_override("separation", 10)
 	_scroll.add_child(_log)
+	# The bubbles' widths follow the column's (a phone turned, the column
+	# folded narrower under 1200).
+	_log.resized.connect(func() -> void:
+		for row: Node in _log.get_children():
+			if row.get_child_count() > 0 and row.get_child(0).has_meta(&"chat_you"):
+				_hold_bubble(row.get_child(0) as PanelContainer, row.get_child(0).get_meta(&"chat_you") as Label))
+
+	_jump = Button.new()
+	_jump.theme_type_variation = &"ChatJump"
+	_jump.text = "Latest"
+	_jump.tooltip_text = "Back to the newest words"
+	_jump.focus_mode = Control.FOCUS_NONE
+	_jump.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_jump.visible = false
+	_stage.resized.connect(_place_jump)
+	_jump.pressed.connect(func() -> void:
+		_follow = true
+		_jump.visible = false
+		LaidOut.to_end(_scroll))
+	_stage.add_child(_jump)
 
 	_suggestions = VBoxContainer.new()
-	_suggestions.add_theme_constant_override("separation", 4)
+	_suggestions.theme_type_variation = &"ChatColumn"
 	_log.add_child(_suggestions)
 	_show_suggestions()
 
 	_status = Label.new()
-	_status.add_theme_font_size_override("font_size", 12)
-	_status.modulate = Color(1, 1, 1, 0.72)
+	_status.theme_type_variation = &"StatusText"
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	root.add_child(_status)
 
@@ -192,71 +279,73 @@ func _build() -> void:
 	# ever shown. Siblings rather than a rebuilt bottom half, so a
 	# half-typed brief survives the key being changed.
 	_composer = VBoxContainer.new()
-	_composer.add_theme_constant_override("separation", 6)
+	_composer.theme_type_variation = &"ChatRun"
 	root.add_child(_composer)
+
+	# One rounded field: what the request is about, the words, and a row of
+	# what goes with them (a picture, Sketch first) and the send.
+	_field = PanelContainer.new()
+	_field.theme_type_variation = &"Composer"
+	_composer.add_child(_field)
+	var inside := VBoxContainer.new()
+	inside.theme_type_variation = &"FieldColumn"
+	_field.add_child(inside)
 
 	# What the next request is about, when it is about a selection: a chip
 	# over the brief, taken off with its cross.
 	_chip = PanelContainer.new()
-	var chip_style := StyleBoxFlat.new()
-	chip_style.bg_color = Color(0.95, 0.35, 0.75, 0.16)
-	chip_style.border_color = Color(0.95, 0.35, 0.75, 0.6)
-	chip_style.set_border_width_all(1)
-	chip_style.set_corner_radius_all(10)
-	chip_style.content_margin_left = 10
-	chip_style.content_margin_right = 4
-	chip_style.content_margin_top = 2
-	chip_style.content_margin_bottom = 2
-	_chip.add_theme_stylebox_override("panel", chip_style)
+	_chip.theme_type_variation = &"ChatChip"
 	_chip.visible = false
+	_chip.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	var chip_row := HBoxContainer.new()
+	chip_row.theme_type_variation = &"ChatRow"
 	_chip.add_child(chip_row)
 	_chip_words = Label.new()
-	_chip_words.add_theme_font_size_override("font_size", 12)
-	_chip_words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_chip_words.theme_type_variation = &"ChatChipText"
 	_chip_words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	# A long part's name wraps, rather than standing the column wider.
-	_chip_words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	# One line, as short as "About 3 selected parts": wrapping, it stood three
+	# lines tall in a narrow pill.
 	chip_row.add_child(_chip_words)
 	_chip_clear = Button.new()
-	_chip_clear.flat = true
+	_chip_clear.theme_type_variation = &"ChatFold"
 	_chip_clear.focus_mode = Control.FOCUS_NONE
 	_chip_clear.tooltip_text = "Ask about the whole model instead"
 	Icons.glyph_button(_chip_clear, "close", _chip_clear.tooltip_text)
 	_chip_clear.pressed.connect(stop_asking_about)
 	chip_row.add_child(_chip_clear)
-	_composer.add_child(_chip)
+	inside.add_child(_chip)
 
 	_input = TextEdit.new()
+	_input.theme_type_variation = &"ComposerText"
 	_input.placeholder_text = PLACEHOLDER
-	_input.custom_minimum_size = Vector2(0, 64)
+	_input.custom_minimum_size = Vector2(0, 44)
 	_input.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
+	_input.scroll_fit_content_height = true
+	_input.accessibility_name = "What to build, or what to change"
 	_input.gui_input.connect(_on_input_key)
-	_composer.add_child(_input)
+	_input.focus_entered.connect(func() -> void: _field.theme_type_variation = &"ComposerFocus")
+	_input.focus_exited.connect(func() -> void: _field.theme_type_variation = &"Composer")
+	_input.text_changed.connect(_fit_input)
+	inside.add_child(_input)
+
+	var send_row := HBoxContainer.new()
+	send_row.theme_type_variation = &"ChatRow"
+	inside.add_child(send_row)
 
 	# A picture of what is wanted, before a word of the brief.
 	#
 	# Asked for a named real thing, the assistant works from its own
 	# memory of what that thing looks like and nothing in the loop can
 	# disagree. A photograph is the one input that can.
-	_reference = Look.link("Add a picture of it", 12)
-	_reference.tooltip_text = ("A photo or drawing of the thing you want "
-		+ "built. Its proportions get measured off this rather than "
-		+ "remembered.")
+	_reference = Button.new()
+	_reference.theme_type_variation = &"ChatFold"
+	_reference.focus_mode = Control.FOCUS_NONE
+	_reference.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_reference.tooltip_text = ("Add a picture of it: a photo or drawing of the thing you want built. "
+		+ "Its proportions get measured off this rather than remembered.")
+	_reference.accessibility_name = "Add a picture of it"
 	_reference.pressed.connect(func() -> void: reference_wanted.emit())
-	_composer.add_child(_reference)
-
-	_send = Button.new()
-	_send.text = "Build it"
-	# Read out by a screen reader, and said by Help, What's This?.
-	_send.accessibility_description = ("Sends what is written above to the assistant, which "
-		+ "designs it and builds it in the model; with parts chosen over the box, it works on those")
-	_send.pressed.connect(_on_send)
-	_send.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var send_row := HBoxContainer.new()
-	send_row.add_theme_constant_override("separation", 8)
-	_composer.add_child(send_row)
-	send_row.add_child(_send)
+	send_row.add_child(_reference)
 
 	# Three quick massings to choose from before a full design is paid for
 	# (Assistant.sketch): on by default for a first design, and not there
@@ -264,26 +353,53 @@ func _build() -> void:
 	_sketch_first = CheckBox.new()
 	_sketch_first.text = "Sketch first"
 	_sketch_first.button_pressed = true
-	_sketch_first.add_theme_font_size_override("font_size", 12)
+	_sketch_first.focus_mode = Control.FOCUS_NONE
+	_sketch_first.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_sketch_first.tooltip_text = ("Three quick massing sketches to choose from, "
 		+ "on a cheaper Claude, before the full design is begun.")
 	send_row.add_child(_sketch_first)
 
+	var room := Control.new()
+	room.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	room.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	send_row.add_child(room)
+
+	_send = Button.new()
+	_send.theme_type_variation = &"ChatSend"
+	_send.text = "Build it"
+	_send.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_send.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_send.tooltip_text = "Send (Enter). Shift+Enter starts a new line."
+	# Read out by a screen reader, and said by Help, What's This?.
+	_send.accessibility_description = ("Sends what is written above to the assistant, which "
+		+ "designs it and builds it in the model; with parts chosen over the box, it works on those")
+	_send.pressed.connect(_on_send)
+	send_row.add_child(_send)
+
+	_halt = Button.new()
+	_halt.theme_type_variation = &"ChatSend"
+	_halt.text = "Stop"
+	_halt.tooltip_text = "Stop, and put back what was there before"
+	_halt.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_halt.visible = false
+	_halt.pressed.connect(func() -> void: stop_run())
+	send_row.add_child(_halt)
+
 	_build_settings()
 
 	_footer = HBoxContainer.new()
-	_footer.add_theme_constant_override("separation", 8)
+	_footer.theme_type_variation = &"ChatRow"
 	_composer.add_child(_footer)
 
 	_which_key = Label.new()
-	_which_key.add_theme_font_size_override("font_size", 11)
-	_which_key.modulate = Color(1, 1, 1, 0.6)
+	_which_key.theme_type_variation = &"PanelNote"
 	_which_key.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_which_key.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	# Another AI's line names its provider and model, longer than the column.
 	_which_key.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_footer.add_child(_which_key)
 
-	_out = Look.link("Change key", 11)
+	_out = Look.link("Change key", 12)
 	_out.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_out.tooltip_text = "Forget this key and paste another"
 	_out.pressed.connect(func() -> void:
@@ -301,7 +417,92 @@ func _build() -> void:
 		_input.grab_focus())
 	root.add_child(_key_form)
 
+	_dress_pictures()
 	_show_for_key(OwnKey.has_key())
+
+
+## The pictures the panel's buttons and lines show, from the theme's line
+## set, again whenever the theme changes (light, dark, a finger's): white, each
+## tinted by its button's own colours or by its words' role.
+func _dress_pictures() -> void:
+	if _send == null:
+		return
+	_new.icon = _line_picture(&"pencil")
+	_send.icon = _line_picture(&"arrow_up")
+	_halt.icon = _line_picture(&"stop")
+	_reference.icon = _line_picture(&"camera")
+	_jump.icon = get_theme_icon(&"chevron_down", &"BwIcons")
+	for picture: Node in find_children("*", "TextureRect", true, false):
+		if picture.has_meta(&"chat_role"):
+			_tint(picture as TextureRect)
+	for fold_line: Node in find_children("*", "Button", true, false):
+		if fold_line.has_meta(&"chat_fold"):
+			(fold_line as Button).icon = get_theme_icon(
+				&"chevron_down" if bool(fold_line.get_meta(&"chat_fold")) else &"chevron_right", &"BwIcons")
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_THEME_CHANGED:
+		_dress_pictures.call_deferred()
+
+
+func _line_picture(name: StringName) -> Texture2D:
+	return get_theme_icon(name, &"BwLineIcons") if has_theme_icon(name, &"BwLineIcons") else null
+
+
+## A line picture beside words, tinted as the words of [param role] are.
+func _picture_of(name: StringName, role: StringName) -> TextureRect:
+	var picture := TextureRect.new()
+	picture.texture = _line_picture(name)
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	picture.custom_minimum_size = Vector2(16, 16)
+	picture.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	picture.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	picture.set_meta(&"chat_role", role)
+	picture.ready.connect(func() -> void: _tint(picture))
+	return picture
+
+
+func _tint(picture: TextureRect) -> void:
+	if picture == null or not picture.is_inside_tree():
+		return
+	picture.self_modulate = picture.get_theme_color(&"font_color", StringName(picture.get_meta(&"chat_role")))
+
+
+## The brief's box as tall as its words, from two lines to eight, then it
+## scrolls.
+func _fit_input() -> void:
+	var many: bool = _input.get_total_visible_line_count() > 8
+	_input.scroll_fit_content_height = not many
+	_input.custom_minimum_size.y = _input.get_line_height() * 8 + 8 if many else 44.0
+
+
+## Latest at the middle of the conversation's foot, over it.
+func _place_jump() -> void:
+	if _jump == null or _stage == null:
+		return
+	_jump.reset_size()
+	_jump.position = Vector2(roundf((_stage.size.x - _jump.size.x) / 2.0),
+		_stage.size.y - _jump.size.y - 8.0)
+
+
+## Whether the reader is at the conversation's foot (a line's room spare).
+func _at_foot() -> bool:
+	var bar: VScrollBar = _scroll.get_v_scroll_bar()
+	return bar.value >= bar.max_value - bar.page - 24.0
+
+
+## Something new came into the conversation: followed while the reader is at
+## its foot; scrolled up, Latest says it is there and the view stays.
+func _keep_up() -> void:
+	if _follow:
+		LaidOut.to_end(_scroll)
+		return
+	if not _jump.visible:
+		_jump.visible = true
+		_place_jump.call_deferred()
 
 
 ## Which Claude, and how hard it thinks.
@@ -322,10 +523,14 @@ func _build_settings() -> void:
 	_settings.theme_type_variation = &"ButtonFlow"
 	_composer.add_child(_settings)
 
+	# Quiet choices in words, under the box, as the model and effort sit by
+	# the send in Claude's and ChatGPT's own (assistantui): a row of two
+	# field-faced lists stood heavier than the brief above them.
 	_which = OptionButton.new()
-	_which.add_theme_font_size_override("font_size", 12)
-	_which.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_which.theme_type_variation = &"ChatOption"
+	_which.fit_to_longest_item = false
 	_which.tooltip_text = "Which Claude designs for you"
+	_which.accessibility_name = "Which Claude designs for you"
 	for choice: Brain.Choice in Brain.all():
 		_which.add_item(choice.name)
 		_which.set_item_metadata(_which.item_count - 1, choice.id)
@@ -336,12 +541,15 @@ func _build_settings() -> void:
 	_settings.add_child(_which)
 
 	_how_hard = OptionButton.new()
-	_how_hard.add_theme_font_size_override("font_size", 12)
-	_how_hard.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_how_hard.theme_type_variation = &"ChatOption"
+	_how_hard.fit_to_longest_item = false
+	_how_hard.accessibility_name = "How hard it thinks"
 	_how_hard.tooltip_text = ("How long it thinks before answering. "
 		+ "More is better and slower and dearer.")
 	for level: String in Brain.EFFORTS:
-		_how_hard.add_item(level)
+		# Said with what it is: "high" alone under the box read as nothing.
+		# Each whole, in English, so a language turned later reads it again.
+		_how_hard.add_item(EFFORT_WORDS.get(level, level))
 		_how_hard.set_item_tooltip(_how_hard.item_count - 1,
 			str(Brain.EFFORT_BLURBS.get(level, "")))
 	_how_hard.item_selected.connect(func(at: int) -> void:
@@ -354,7 +562,6 @@ func _build_settings() -> void:
 	if claude_code_here:
 		_use_claude_code = CheckBox.new()
 		_use_claude_code.text = "My Claude"
-		_use_claude_code.add_theme_font_size_override("font_size", 11)
 		_use_claude_code.tooltip_text = ("Design with the Claude Code on "
 			+ "this machine, on your own Claude subscription. No key, no "
 			+ "account, nothing billed here — and the session can reach "
@@ -366,7 +573,6 @@ func _build_settings() -> void:
 	if copilot_here:
 		_use_copilot = CheckBox.new()
 		_use_copilot.text = "My Copilot"
-		_use_copilot.add_theme_font_size_override("font_size", 11)
 		_use_copilot.tooltip_text = ("Design with the GitHub Copilot CLI on "
 			+ "this machine, on your own Copilot plan. No key, no account, "
 			+ "nothing billed here — and the session can reach this app's "
@@ -389,6 +595,7 @@ func _on_local_toggled(on: bool, box: CheckBox) -> void:
 		else "Your own Claude will design it." if designing_locally() else "")
 	# With no key, ticked is what makes the button usable at all.
 	_send.disabled = _working or not (OwnKey.has_key() or designing_locally())
+	_place_composer()
 
 
 ## Put the row in step with what is saved. Called after a change as
@@ -533,6 +740,11 @@ func bind(to: Assistant) -> void:
 # -- asking about the selection ----------------------------------------------
 
 
+## The effort picker's words for each level (Brain.EFFORTS).
+const EFFORT_WORDS: Dictionary = {"low": "Effort: low", "medium": "Effort: medium", "high": "Effort: high",
+	"xhigh": "Effort: extra high", "max": "Effort: max"}
+
+
 const ABOUT_PLACEHOLDER := ("What should Claude do with them? \"Make this curved\", "
 	+ "\"add detail\", \"recolour it in tan\", \"why is this not stable?\"")
 var _chip: PanelContainer
@@ -584,7 +796,8 @@ func stop_asking_about() -> void:
 	if assistant != null and not _working:
 		assistant.unfocus()
 	_chip.visible = false
-	_input.placeholder_text = PLACEHOLDER
+	_place_composer()
+	_input.placeholder_text = CHANGE_PLACEHOLDER if _logged() else PLACEHOLDER
 	if not _working:
 		_send.text = _send_words()
 	_show_sketch_first()
@@ -603,6 +816,7 @@ func _show_chip() -> void:
 	if not _working:
 		_send.text = _send_words()
 	_show_sketch_first()
+	_place_composer()
 
 
 ## What the button says: a request about a selection asks whoever designs
@@ -653,7 +867,7 @@ func _on_sketches(sketches: Array, model_id: String, tokens: Brain.Spend, ours: 
 			cost = " The sketches cost %s: %s · %s in, %s out." % [_sketch_bill,
 				Brain.find(model_id).name, Brain.in_tokens(tokens.total_in()),
 				Brain.in_tokens(tokens.made)]
-		_close_run("%d sketches" % sketches.size(),
+		_close_run(Language.count(sketches.size(), "%d sketch", "%d sketches") % sketches.size(),
 			"Choose one below to design in full.%s" % cost)
 		_send.disabled = not _why_not().is_empty()
 		_send.text = _send_words()
@@ -664,12 +878,13 @@ func _on_sketches(sketches: Array, model_id: String, tokens: Brain.Spend, ours: 
 		_sketch_cards.name = "sketches_before"
 	_sketch_cards = VBoxContainer.new()
 	_sketch_cards.name = "sketches"
-	_sketch_cards.add_theme_constant_override("separation", 6)
+	_sketch_cards.theme_type_variation = &"ChatColumn"
 	var head := Label.new()
 	head.text = ("Choose the one that is closest to what you want:" if ours
-		else "Claude sketched %d ideas and is choosing one:" % sketches.size())
+		else Language.count(sketches.size(), "Claude sketched %d idea:",
+			"Claude sketched %d ideas and is choosing one:") % sketches.size())
 	head.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	head.add_theme_font_size_override("font_size", 12)
+	head.theme_type_variation = &"ChatSoft"
 	_sketch_cards.add_child(head)
 	_sketch_buttons = []
 	for one: Sketches.Sketch in sketches:
@@ -677,21 +892,15 @@ func _on_sketches(sketches: Array, model_id: String, tokens: Brain.Spend, ours: 
 	_log.add_child(_sketch_cards, true)
 	if _run != null and is_instance_valid(_run):
 		_log.move_child(_run, _log.get_child_count() - 1)
-	_follow_the_card()
+	_keep_up()
 
 
 func _sketch_card(one: Sketches.Sketch, choosable: bool) -> PanelContainer:
 	var card := PanelContainer.new()
 	card.name = "sketch_%d" % one.number
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(1, 1, 1, 0.05)
-	style.border_color = Color(1, 1, 1, 0.16)
-	style.set_border_width_all(1)
-	style.set_corner_radius_all(8)
-	style.set_content_margin_all(8)
-	card.add_theme_stylebox_override("panel", style)
+	card.theme_type_variation = &"Card"
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
+	row.theme_type_variation = &"ChatRow"
 	card.add_child(row)
 	if one.picture != null:
 		var picture := TextureRect.new()
@@ -699,35 +908,34 @@ func _sketch_card(one: Sketches.Sketch, choosable: bool) -> PanelContainer:
 		picture.texture = ImageTexture.create_from_image(one.picture)
 		picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		picture.custom_minimum_size = Vector2(112, 112)
+		picture.custom_minimum_size = Vector2(96, 96)
 		row.add_child(picture)
 	var column := VBoxContainer.new()
 	column.name = "words"
 	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	column.add_theme_constant_override("separation", 3)
+	column.theme_type_variation = &"ChatRun"
 	row.add_child(column)
 	var named := Label.new()
 	named.text = "%d. %s" % [one.number, one.name]
 	named.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	named.add_theme_font_size_override("font_size", 13)
+	named.theme_type_variation = &"PanelTitle"
 	column.add_child(named)
 	var measured := Label.new()
-	measured.text = "%d parts · %s%s" % [one.parts, one.measures(),
+	measured.text = Language.count(one.parts, "%d part · %s%s", "%d parts · %s%s") % [one.parts, one.measures(),
 		"" if one.holds() else " · does not hold yet"]
 	measured.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	measured.add_theme_font_size_override("font_size", 11)
-	measured.modulate = Color(1, 1, 1, 0.6)
+	measured.theme_type_variation = &"PanelNote"
 	column.add_child(measured)
 	if not one.description.is_empty():
 		var said := Label.new()
 		said.text = one.description
 		said.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		said.add_theme_font_size_override("font_size", 11)
-		said.modulate = Color(1, 1, 1, 0.75)
+		said.theme_type_variation = &"ChatSoft"
 		column.add_child(said)
 	if choosable:
 		var choose := Button.new()
 		choose.name = "choose"
+		choose.theme_type_variation = &"SecondaryButton"
 		choose.text = "Design this one"
 		choose.focus_mode = Control.FOCUS_NONE
 		var number: int = one.number
@@ -770,13 +978,12 @@ func _on_sketch_chosen(number: int) -> void:
 		if not child is PanelContainer:
 			continue
 		var chosen: bool = child.name == "sketch_%d" % number
-		(child as Control).modulate = Color(1, 1, 1, 1.0 if chosen else 0.45)
+		(child as Control).modulate.a = 1.0 if chosen else 0.45
 		if chosen:
 			var mark := Label.new()
 			mark.name = "chosen"
 			mark.text = "Chosen"
-			mark.add_theme_font_size_override("font_size", 11)
-			mark.modulate = Color(0.55, 0.85, 1.0)
+			mark.theme_type_variation = &"FieldLabel"
 			child.find_child("words", true, false).add_child(mark)
 
 
@@ -786,15 +993,15 @@ func _on_focus_edited(words: String, before: Image, after: Image) -> void:
 	if _chip.visible:
 		_show_chip()
 	var card := VBoxContainer.new()
-	card.add_theme_constant_override("separation", 4)
+	card.theme_type_variation = &"ChatRun"
 	var said := Label.new()
 	said.text = "Changed the selection: %s. Edit, Undo takes the request back." % words
 	said.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	said.add_theme_font_size_override("font_size", 12)
+	said.theme_type_variation = &"ChatText"
 	card.add_child(said)
 	if before != null or after != null:
 		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 6)
+		row.theme_type_variation = &"ChatRow"
 		for pair: Array in [["Before", before], ["After", after]]:
 			if pair[1] == null:
 				continue
@@ -802,8 +1009,7 @@ func _on_focus_edited(words: String, before: Image, after: Image) -> void:
 			column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			var named := Label.new()
 			named.text = pair[0]
-			named.add_theme_font_size_override("font_size", 11)
-			named.modulate = Color(1, 1, 1, 0.65)
+			named.theme_type_variation = &"PanelNote"
 			column.add_child(named)
 			var picture := TextureRect.new()
 			picture.name = pair[0]
@@ -819,7 +1025,7 @@ func _on_focus_edited(words: String, before: Image, after: Image) -> void:
 	_log.add_child(card, true)
 	if _run != null and is_instance_valid(_run):
 		_log.move_child(_run, _log.get_child_count() - 1)
-	_follow_the_card()
+	_keep_up()
 
 
 ## Claude asks to change more than the selection's room: the person says.
@@ -827,29 +1033,24 @@ func _on_room_asked(why: String, where: String) -> void:
 	if _room_card != null and is_instance_valid(_room_card):
 		_room_card.queue_free()
 	_room_card = PanelContainer.new()
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.95, 0.65, 0.2, 0.14)
-	style.border_color = Color(0.95, 0.65, 0.2, 0.6)
-	style.set_border_width_all(1)
-	style.set_corner_radius_all(8)
-	style.set_content_margin_all(10)
-	_room_card.add_theme_stylebox_override("panel", style)
+	_room_card.theme_type_variation = &"Card"
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 6)
+	column.theme_type_variation = &"ChatColumn"
 	_room_card.add_child(column)
 	var said := Label.new()
 	said.text = ("Claude asks to change more than the selection: %s.
 It would work in %s."
 		% [why.rstrip("."), where])
 	said.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	said.add_theme_font_size_override("font_size", 12)
+	said.theme_type_variation = &"ChatText"
 	column.add_child(said)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 6)
+	var row := HFlowContainer.new()
+	row.theme_type_variation = &"ButtonFlow"
 	column.add_child(row)
 	var card: PanelContainer = _room_card
 	for pair: Array in [["Allow", true], ["Keep to the selection", false]]:
 		var button := Button.new()
+		button.theme_type_variation = &"SecondaryButton" if pair[1] else &"QuietButton"
 		button.text = pair[0]
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var yes: bool = pair[1]
@@ -863,7 +1064,7 @@ It would work in %s."
 	_log.add_child(_room_card)
 	if _run != null and is_instance_valid(_run):
 		_log.move_child(_run, _log.get_child_count() - 1)
-	_follow_the_card()
+	_keep_up()
 
 
 ## Why this cannot be sent, or empty when it can.
@@ -942,6 +1143,7 @@ func _show_for_key(has_key: bool) -> void:
 	# another AI's brief box too, which is not a way to connect one.
 	if _connector_form != null:
 		_connector_form.visible = not has_key or elsewhere or _connector_form.is_on()
+		_connector_card.visible = _connector_form.visible
 	# With nothing to show, the conversation took the panel's height and
 	# pushed the key form to its foot under an empty dark field. Folded
 	# away, the form is the first thing under the title.
@@ -952,11 +1154,19 @@ func _show_for_key(has_key: bool) -> void:
 	var talking: bool = assistant != null and assistant.has_conversation()
 	_scroll.visible = has_key or _local_here() or talking or _logged() \
 		or _claude_card()
+	# With no key and the desktop's own Claude here, both ways show: the two
+	# ways in first, under the head, and the brief's box after them, where My
+	# Claude sits (it stood over "Design with Claude", the form's head in the
+	# middle of the column). An empty conversation is not shown over them.
+	_place_composer()
+	_new.visible = talking or _logged()
 	# The openers only mean anything if pressing one would do something.
 	# They used to run a design for a visitor with no key, which spent
 	# the panel's one explanation of what the assistant is for on a
 	# request that was never going to run.
-	_suggestions.visible = has_key and not talking
+	_suggestions.visible = (has_key or _local_here()) and not talking and not _logged()
+	if _suggestions.visible:
+		_show_suggestions()
 	_status.text = ""
 	_send.disabled = _working or not (has_key or designing_locally())
 	_out.text = "Change" if elsewhere else "Change key"
@@ -983,6 +1193,22 @@ func _show_for_key(has_key: bool) -> void:
 		_which_key.text = "your own key · %s" % OwnKey.fingerprint()
 
 
+## The brief's box under the two ways in while they are the way on (no key,
+## the desktop's own Claude offered but not chosen), else in its place over
+## them: once My Claude is ticked, or a request about a selection waits, the
+## box is what is used, and under the cards it stood below the panel's foot
+## with the chip out of sight (palette_probe). True when it went under them.
+func _place_composer() -> bool:
+	var root: Node = _composer.get_parent()
+	var under: bool = _key_form.visible and _composer.visible and not designing_locally() \
+		and not (_chip != null and _chip.visible)
+	root.move_child(_composer, root.get_child_count() - 1 if under else _status.get_index() + 1)
+	# An empty conversation is not shown over the two ways in.
+	var talking: bool = assistant != null and assistant.has_conversation()
+	_stage.visible = _scroll.visible and not (under and not talking and not _logged())
+	return under
+
+
 ## Whether the conversation holds anything yet: a card, a note, a line.
 func _logged() -> bool:
 	for child: Node in _log.get_children():
@@ -993,37 +1219,72 @@ func _logged() -> bool:
 
 func _show_suggestions() -> void:
 	for child: Node in _suggestions.get_children():
+		_suggestions.remove_child(child)
 		child.queue_free()
+	# What it does in a line, and three ways to start: the empty conversation
+	# says what the panel is for once, then gets out of the way.
+	var head := VBoxContainer.new()
+	head.theme_type_variation = &"ChatRun"
+	_suggestions.add_child(head)
+	head.add_child(_picture_of(&"sparkle", &"PanelNote"))
+	var named := Label.new()
+	named.text = "What shall we build?"
+	named.theme_type_variation = &"ChatTitle"
+	named.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	head.add_child(named)
+	var what := Label.new()
+	what.text = ("Describe a model and %s designs it on the baseplate, brick by brick. "
+		% ProviderSettings.designer_name() + "Each answer is one step you can undo.")
+	what.theme_type_variation = &"ChatSoft"
+	what.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	head.add_child(what)
 
+	var start := VBoxContainer.new()
+	start.theme_type_variation = &"ChatRun"
+	_suggestions.add_child(start)
 	var hint := Label.new()
-	hint.text = "Try one of these, or write your own:"
-	hint.add_theme_font_size_override("font_size", 12)
-	hint.modulate = Color(1, 1, 1, 0.65)
-	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_suggestions.add_child(hint)
-
-	for text: String in SUGGESTIONS:
+	hint.text = "Start from"
+	hint.theme_type_variation = &"SectionHeader"
+	start.add_child(hint)
+	var fresh: bool = starts_fresh.call() if starts_fresh.is_valid() else true
+	for text: String in (SUGGESTIONS if fresh else MODEL_SUGGESTIONS):
 		var button := Button.new()
+		button.theme_type_variation = &"SecondaryButton"
 		button.text = text
+		button.tooltip_text = text
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		button.add_theme_font_size_override("font_size", 12)
+		button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		button.clip_text = true
+		button.focus_mode = Control.FOCUS_NONE
 		button.pressed.connect(_on_suggestion.bind(text))
-		_suggestions.add_child(button)
+		start.add_child(button)
 
 
+## A starting prompt pressed: its words in the box, to send or change. Nothing
+## is sent by a press: a design is paid for (it ran at once until 12-25, and a
+## look at the openers could start one).
 func _on_suggestion(text: String) -> void:
-	_input.text = text
-	_on_send()
+	_input.text = tr(text)
+	_input.set_caret_line(_input.get_line_count() - 1)
+	_input.set_caret_column(_input.get_line(_input.get_line_count() - 1).length())
+	_fit_input()
+	_input.grab_focus()
 
 
+## Keyboard first, as in every chat box: Enter sends, Shift+Enter breaks the
+## line, and Escape leaves the box for the model (the keys go back to it).
 func _on_input_key(event: InputEvent) -> void:
 	if not (event is InputEventKey):
 		return
 	var key: InputEventKey = event
-	if not key.pressed or key.keycode != KEY_ENTER:
+	if not key.pressed or key.echo:
 		return
-	# Enter sends; shift-enter is a newline, as in every chat box.
+	if key.keycode == KEY_ESCAPE:
+		_input.accept_event()
+		_input.release_focus()
+		return
+	if key.keycode != KEY_ENTER and key.keycode != KEY_KP_ENTER:
+		return
 	if key.shift_pressed:
 		return
 	_input.accept_event()
@@ -1056,6 +1317,13 @@ func _on_send() -> void:
 
 	_suggestions.visible = false
 	_input.text = ""
+	_fit_input()
+	_last_ask = [text, about]
+	_last_said = ""
+	# Their own words: the conversation goes to them, from wherever it was.
+	_follow = true
+	_jump.visible = false
+	_new.visible = true
 	_add((Language.count(count, "About %d selected part: %s", "About %d selected parts: %s") % [count, text])
 		if about else text, _Role.PERSON)
 	_working = true
@@ -1193,9 +1461,15 @@ func new_chat() -> void:
 	_sketch_cards = null
 	_sketch_buttons = []
 	_run = null
+	_last_ask = []
+	_last_said = ""
+	_follow = true
+	_jump.visible = false
 	for child: Node in _log.get_children():
 		if child != _suggestions:
+			_log.remove_child(child)
 			child.queue_free()
+	_input.placeholder_text = PLACEHOLDER
 	_show_suggestions()
 	_status.text = ""
 	_working = false
@@ -1219,27 +1493,24 @@ func _add(text: String, role: int) -> void:
 
 	match role:
 		_Role.PERSON:
-			label.add_theme_font_size_override("font_size", 13)
-			var panel := PanelContainer.new()
-			var style := StyleBoxFlat.new()
-			style.bg_color = Color(1, 1, 1, 0.07)
-			style.content_margin_left = 8
-			style.content_margin_right = 8
-			style.content_margin_top = 6
-			style.content_margin_bottom = 6
-			style.corner_radius_top_left = 6
-			style.corner_radius_top_right = 6
-			style.corner_radius_bottom_left = 6
-			style.corner_radius_bottom_right = 6
-			panel.add_theme_stylebox_override("panel", style)
-			panel.add_child(label)
-			_log.add_child(panel)
+			# Their words in a soft bubble at the right, no wider than most of
+			# the column, as every chat sets the two voices apart.
+			label.theme_type_variation = &"ChatText"
+			var bubble := PanelContainer.new()
+			bubble.theme_type_variation = &"ChatYou"
+			bubble.size_flags_horizontal = Control.SIZE_SHRINK_END
+			bubble.add_child(label)
+			var row := HBoxContainer.new()
+			row.alignment = BoxContainer.ALIGNMENT_END
+			row.add_child(bubble)
+			_log.add_child(row)
+			bubble.set_meta(&"chat_you", label)
+			_hold_bubble(bubble, label)
 		_Role.NOTE:
-			label.add_theme_font_size_override("font_size", 12)
-			label.modulate = Color(1, 1, 1, 0.6)
+			label.theme_type_variation = &"PanelNote"
 			_log.add_child(label)
 		_:
-			label.add_theme_font_size_override("font_size", 13)
+			label.theme_type_variation = &"ChatText"
 			_log.add_child(label)
 
 	# What the assistant says while it works goes above its card, so the
@@ -1247,7 +1518,19 @@ func _add(text: String, role: int) -> void:
 	if _run != null and is_instance_valid(_run) and role != _Role.PERSON:
 		_log.move_child(_run, _log.get_child_count() - 1)
 
-	LaidOut.to_end(_scroll)
+	_keep_up()
+
+
+## A bubble as wide as its words, up to 85% of the conversation, wrapping past
+## that: a Label that wraps asks no width, so its width is set here.
+func _hold_bubble(bubble: PanelContainer, label: Label) -> void:
+	if not is_instance_valid(bubble) or _log == null or not label.is_inside_tree():
+		return
+	var most: float = maxf(_log.size.x * 0.85 - 24.0, 80.0)
+	var font: Font = label.get_theme_font(&"font")
+	var words: float = font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
+		label.get_theme_font_size(&"font_size")).x + 2.0
+	label.custom_minimum_size.x = minf(words, most)
 
 
 ## A line from the app rather than from either side of the conversation.
@@ -1255,7 +1538,16 @@ func note(text: String) -> void:
 	_add(text, _Role.NOTE)
 
 
+## The assistant's last words, to say a repeat once: the loop's passes after a
+## design (the surface pass, the creative pass) each ask again, and a pass with
+## nothing to add answered as the last did ("Done.", then "Done.").
+var _last_said: String = ""
+
+
 func _on_said(text: String) -> void:
+	if text == _last_said:
+		return
+	_last_said = text
 	_add(text, _Role.ASSISTANT)
 
 
@@ -1271,21 +1563,33 @@ func _step(note: String) -> void:
 	if _run == null or not is_instance_valid(_run):
 		_status.text = note
 		return
-	# The step that was current becomes history, and the newest is the
-	# one written large.
+	# The step that was current becomes history, folded into one quiet line,
+	# and the newest is the one said.
 	var was: String = _run_now.text
 	if not was.is_empty() and was != _starting_line():
 		var line := Label.new()
 		line.text = "· " + was
 		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		line.add_theme_font_size_override("font_size", 12)
-		line.modulate = Color(1, 1, 1, 0.55)
+		line.theme_type_variation = &"PanelNote"
 		_run_past.add_child(line)
 		while _run_past.get_child_count() > _run_keep:
 			var oldest: Node = _run_past.get_child(0)
 			_run_past.remove_child(oldest)
 			oldest.queue_free()
+		_name_fold(_run_fold, _run_past, false)
 	_run_now.text = _sentence(note)
+
+
+## Why a run did not finish, in sentences: the loop's words run its reasons
+## together with dashes ("…try again shortly. — the last version that held
+## together is still there"), each said here as a sentence of its own.
+static func _plain(summary: String) -> String:
+	var said := PackedStringArray()
+	for part: String in summary.split(" — "):
+		var one: String = _sentence(part)
+		if not one.is_empty():
+			said.append(one)
+	return ". ".join(said)
 
 
 ## A progress note as it reads on the card: capitalised, no trailing dots.
@@ -1300,47 +1604,60 @@ func _starting_line() -> String:
 	return "Reading the brief"
 
 
-## Put a card for this run at the foot of the conversation. Stop cancels
-## the app's own design unless something else is given to do.
+## Put this run at the foot of the conversation: a status line (a picture,
+## what it is doing, its clock, Stop), the step it is on, its earlier steps
+## folded into one quiet line that opens, and what to expect. Stop cancels the
+## app's own design unless something else is given to do. It was a blue card,
+## every step written out under it (assistantui).
 func _open_run(fresh: bool, stop: Callable = Callable()) -> void:
 	_run_keep = RUN_STEPS
 	_run = PanelContainer.new()
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.25, 0.45, 0.85, 0.12)
-	style.border_color = Color(0.4, 0.6, 1.0, 0.45)
-	style.set_border_width_all(1)
-	style.set_corner_radius_all(8)
-	style.content_margin_left = 12
-	style.content_margin_right = 12
-	style.content_margin_top = 10
-	style.content_margin_bottom = 10
-	_run.add_theme_stylebox_override("panel", style)
+	_run.theme_type_variation = &"ChatTurn"
 
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 6)
+	column.theme_type_variation = &"ChatRun"
 	_run.add_child(column)
 
 	var top := HBoxContainer.new()
+	top.theme_type_variation = &"ChatRow"
 	column.add_child(top)
+	_run_icon = _picture_of(&"sparkle", &"PanelNote")
+	top.add_child(_run_icon)
 	_run_title = Label.new()
 	_run_title.text = "Designing" if fresh else "Changing it"
-	_run_title.add_theme_font_size_override("font_size", 14)
+	_run_title.theme_type_variation = &"PanelTitle"
 	_run_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_run_title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_run_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	top.add_child(_run_title)
 	_run_clock = Label.new()
 	_run_clock.text = "0:00"
-	_run_clock.add_theme_font_size_override("font_size", 14)
-	_run_clock.modulate = Color(1, 1, 1, 0.7)
+	_run_clock.theme_type_variation = &"PanelNote"
+	_run_clock.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	top.add_child(_run_clock)
+	_run_stop = Button.new()
+	_run_stop.text = "Stop"
+	_run_stop.theme_type_variation = &"QuietButton"
+	_run_stop.tooltip_text = "Stop, and put back what was there before"
+	_run_stop.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_run_stop.pressed.connect(func() -> void:
+		if stop.is_valid():
+			stop.call()
+		elif assistant != null:
+			assistant.cancel())
+	top.add_child(_run_stop)
 
 	_run_now = Label.new()
 	_run_now.text = _starting_line()
 	_run_now.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_run_now.add_theme_font_size_override("font_size", 13)
+	_run_now.theme_type_variation = &"ChatSoft"
 	column.add_child(_run_now)
 
 	_run_past = VBoxContainer.new()
-	_run_past.add_theme_constant_override("separation", 2)
+	_run_past.theme_type_variation = &"ChatRun"
+	_run_past.visible = false
+	_run_fold = _fold_for(_run_past)
+	column.add_child(_run_fold)
 	column.add_child(_run_past)
 
 	# What to expect, said once, because the honest answer to "is it
@@ -1348,22 +1665,48 @@ func _open_run(fresh: bool, stop: Callable = Callable()) -> void:
 	_run_hint = Label.new()
 	_run_hint.text = _expect()
 	_run_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_run_hint.add_theme_font_size_override("font_size", 12)
-	_run_hint.modulate = Color(1, 1, 1, 0.6)
+	_run_hint.theme_type_variation = &"PanelNote"
 	column.add_child(_run_hint)
-
-	_run_stop = Button.new()
-	_run_stop.text = "Stop"
-	_run_stop.tooltip_text = "Stop, and put back what was there before"
-	_run_stop.pressed.connect(func() -> void:
-		if stop.is_valid():
-			stop.call()
-		elif assistant != null:
-			assistant.cancel())
-	column.add_child(_run_stop)
 
 	_log.add_child(_run)
 	_run_started = Time.get_ticks_msec()
+	if not _chip.visible:
+		_input.placeholder_text = CHANGE_PLACEHOLDER
+	_keep_up()
+
+
+## The one quiet line a run's earlier steps fold into: pressed, they open
+## under it; again, they fold. Hidden while there are none.
+func _fold_for(steps: VBoxContainer) -> Button:
+	var line := Button.new()
+	line.theme_type_variation = &"ChatFold"
+	line.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	line.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	line.focus_mode = Control.FOCUS_ALL
+	line.set_meta(&"chat_fold", false)
+	line.toggle_mode = true
+	line.toggled.connect(func(on: bool) -> void:
+		steps.visible = on
+		line.set_meta(&"chat_fold", on)
+		_name_fold(line, steps, false)
+		line.icon = get_theme_icon(&"chevron_down" if on else &"chevron_right", &"BwIcons"))
+	line.icon = get_theme_icon(&"chevron_right", &"BwIcons")
+	_name_fold(line, steps, false)
+	return line
+
+
+## What a fold says: how many steps are under it; earlier ones while the run
+## goes, all of them once it has ended.
+func _name_fold(line: Button, steps: VBoxContainer, ended: bool) -> void:
+	if line == null or not is_instance_valid(line):
+		return
+	var count: int = steps.get_child_count()
+	line.visible = count > 0
+	if ended or line.has_meta(&"chat_ended"):
+		line.text = Language.count(count, "%d step", "%d steps") % count
+	else:
+		line.text = Language.count(count, "%d earlier step", "%d earlier steps") % count
+	line.accessibility_name = line.text
 
 
 ## How long a design takes at the chosen setting, said plainly.
@@ -1373,7 +1716,7 @@ func _expect() -> String:
 			+ "the provider's. You can keep building, or look around, while it works.")
 	var effort: String = "high"
 	if _how_hard != null and _how_hard.visible and _how_hard.selected >= 0:
-		effort = _how_hard.get_item_text(_how_hard.selected).to_lower()
+		effort = Brain.EFFORTS[_how_hard.selected]
 	# Measured on Opus 5.5, "a small red house": high took 4 minutes to its
 	# first check and 11 to finish; medium 2 and 4. Castles at high, 30-46.
 	var span: String = ("At this setting a small house took about 4 minutes "
@@ -1387,7 +1730,9 @@ func _expect() -> String:
 		% span + "keep building, or look around, while it works.")
 
 
-## The run is over: say how it ended and how long it took.
+## The run is over: say how it ended and how long it took. Done ends with its
+## check, what can be done with it now and the bill; a run that did not finish
+## is one card that says why and what to do, with Try again.
 func _close_run(how: String, summary: String, built: bool = false,
 		then: String = "Ask for a change below, or carry on building it by hand.") -> void:
 	if _run == null or not is_instance_valid(_run):
@@ -1399,36 +1744,83 @@ func _close_run(how: String, summary: String, built: bool = false,
 		_run_now.text = summary
 	_run_stop.visible = false
 	_run_hint.visible = false
+	if _run_fold != null and is_instance_valid(_run_fold):
+		_run_fold.set_meta(&"chat_ended", true)
+		_name_fold(_run_fold, _run_past, true)
+	var column: Node = _run_stop.get_parent().get_parent()
+	var failed: bool = how == "Did not finish" or how == "Did not start"
+	if _run_icon != null and is_instance_valid(_run_icon):
+		var picture: StringName = &"info" if failed else (&"stop" if how.begins_with("Stopped")
+			else &"check" if how == "Done" else &"sparkle")
+		_run_icon.texture = _line_picture(picture)
+		_run_icon.set_meta(&"chat_role", &"FieldError" if failed else &"PanelNote")
+		_tint(_run_icon)
+	if failed:
+		# One card that says it, in the bad colour's soft ground: what
+		# happened, in plain words (Assistant._what_went_wrong), then the way
+		# on. Try again asks the same again.
+		_run.theme_type_variation = &"ChatAlert"
+		_run_now.theme_type_variation = &"ChatText"
+		if not _last_ask.is_empty() and how == "Did not finish":
+			var again := Button.new()
+			again.name = "try_again"
+			again.text = "Try again"
+			again.theme_type_variation = &"SecondaryButton"
+			again.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+			again.tooltip_text = "Ask the same again"
+			var asked_was: Array = _last_ask.duplicate()
+			again.pressed.connect(func() -> void: _try_again(asked_was, again))
+			column.add_child(again)
 	if built:
 		# What can be done with it now, said where the eye already is.
 		var next := Label.new()
 		next.text = then
 		next.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		next.add_theme_font_size_override("font_size", 12)
-		next.modulate = Color(1, 1, 1, 0.75)
-		_run_stop.get_parent().add_child(next)
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 6)
+		next.theme_type_variation = &"ChatSoft"
+		column.add_child(next)
+		var row := HFlowContainer.new()
+		row.theme_type_variation = &"ButtonFlow"
 		for pair: Array in [["Build steps", steps_wanted],
 				["Parts list", parts_list_wanted]]:
 			var button := Button.new()
 			button.text = pair[0]
-			button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			button.theme_type_variation = &"SecondaryButton"
 			button.focus_mode = Control.FOCUS_NONE
 			var wanted: Signal = pair[1]
 			button.pressed.connect(func() -> void: wanted.emit())
 			row.add_child(button)
-		_run_stop.get_parent().add_child(row)
+		column.add_child(row)
 		if offers_hidden_colours.call():
 			var offer := Button.new()
 			offer.text = "Colour the hidden parts by section…"
+			offer.theme_type_variation = &"QuietButton"
+			offer.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			offer.tooltip_text = ("As big sets do: the parts nobody sees once it is finished, "
 				+ "a colour for each section, so you can find your place while building. "
 				+ "A preview first; nothing changes until you say so.")
 			offer.focus_mode = Control.FOCUS_NONE
 			offer.pressed.connect(func() -> void: hidden_colours_wanted.emit())
-			_run_stop.get_parent().add_child(offer)
+			column.add_child(offer)
+	_run_closed = column
 	_run = null
+	_keep_up()
+
+
+## The column of the run that ended last, for its bill.
+var _run_closed: Node = null
+
+
+## Try again on a card that did not finish: the same words, about the same
+## parts if they are still there, sent as if typed.
+func _try_again(asked_was: Array, button: Button) -> void:
+	if _working or asked_was.is_empty():
+		return
+	if bool(asked_was[1]) and not asking_about():
+		_status.text = "The parts asked about are gone. Select them and ask again."
+		return
+	button.disabled = true
+	_input.text = str(asked_was[0])
+	_on_send()
 
 
 ## The controls a person uses to design, by name, for whatever drives the
@@ -1437,14 +1829,19 @@ func _close_run(how: String, summary: String, built: bool = false,
 func use_connector(connector: ClaudeConnector) -> void:
 	_connector_form = ConnectorForm.new()
 	_connector_form.setup(connector)
-	_key_form.get_parent().add_child(_connector_form)
-	_key_form.get_parent().move_child(_connector_form, _key_form.get_index() + 1)
-	_key_instead = Look.link("Use your own API key instead", 11)
+	# In a card of its own under the key's, the second way in (assistantui).
+	_connector_card = PanelContainer.new()
+	_connector_card.theme_type_variation = &"Card"
+	_connector_card.add_child(_connector_form)
+	_key_form.get_parent().add_child(_connector_card)
+	_key_form.get_parent().move_child(_connector_card, _key_form.get_index() + 1)
+	_key_instead = Look.link("Use your own API key instead", 12)
+	_key_instead.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_key_instead.pressed.connect(func() -> void:
 		_key_wanted = true
 		_show_for_key(OwnKey.has_key()))
 	_key_form.get_parent().add_child(_key_instead)
-	_key_form.get_parent().move_child(_key_instead, _connector_form.get_index() + 1)
+	_key_form.get_parent().move_child(_key_instead, _connector_card.get_index() + 1)
 	connector.listening.connect(func(on: bool, _address: String) -> void:
 		if not on and _claude_card():
 			_close_claude("Connector off", "Switched off. %s cannot reach " % _claude_who
@@ -1486,6 +1883,8 @@ func connector_status() -> String:
 ## all it did. Before, the only sign was a count in small type under the
 ## connector, and nothing on the panel moved when Claude connected.
 var _connector: ClaudeConnector = null
+## The card the connector's form stands in, shown with it.
+var _connector_card: PanelContainer = null
 var _key_instead: LinkButton = null
 var _key_wanted: bool = false
 var _claude_on: bool = false
@@ -1561,14 +1960,18 @@ func _close_claude(how: String, summary: String) -> void:
 		"Ask %s for a change in your chat, or carry on building it by hand." % _claude_who)
 
 
-## Keep the newest step in view as the card grows.
+## Keep the newest step in view as the card grows, while the reader is at
+## the foot.
 func _follow_the_card() -> void:
-	LaidOut.to_end(_scroll)
+	_keep_up()
 
 
 func controls_by_name() -> Dictionary:
 	var named: Dictionary = {"brief": _input, "build": _send,
-		"change_key": _out, "sketch_first": _sketch_first}
+		"change_key": _out, "sketch_first": _sketch_first, "chat_stop": _halt, "chat_new": _new,
+		"chat_latest": _jump, "chat_picture": _reference}
+	if _run_fold != null and is_instance_valid(_run_fold):
+		named["chat_steps"] = _run_fold
 	if designing_elsewhere():
 		named["ai_change"] = _out
 	# Each sketch's button, by its card: sketch_1 to sketch_3.
@@ -1626,14 +2029,16 @@ func _on_finished(ok: bool, summary: String) -> void:
 	if not _chip.visible and assistant != null:
 		assistant.unfocus()
 	var on_card: bool = _run != null and is_instance_valid(_run)
+	_run_closed = null
+	# Stopped said once, in the title; the line under it says what is left.
 	if summary == "cancelled":
-		_close_run("Stopped", "Stopped. What was there before is back.")
+		_close_run("Stopped", "What was there before is back.")
 	elif summary == "stopped":
 		# Another AI's run: each call it made is a step of its own in the
 		# history, so what it built stays, and undo takes it back.
-		_close_run("Stopped", "Stopped. What it built so far stays; undo takes it back.")
+		_close_run("Stopped", "What it built so far stays; undo takes it back.")
 	else:
-		_close_run("Done" if ok else "Did not finish", _sentence(summary), ok)
+		_close_run("Done" if ok else "Did not finish", _sentence(summary) if ok else _plain(summary), ok)
 		if ours:
 			run_ended.emit(ok, "design")
 	# A refused key will be refused again. Forget it and ask for another,
@@ -1660,9 +2065,19 @@ func _on_finished(ok: bool, summary: String) -> void:
 			_bill += " · the sketches before it, %s" % _sketch_bill
 			_sketch_bill = ""
 		line = "%s\n%s" % [summary, _bill] if ok else _bill
+		# On the run's own foot, a quiet note, where it was paid for; it was
+		# the status line under the conversation, apart from the run.
+		if _run_closed != null and is_instance_valid(_run_closed):
+			var bill := Label.new()
+			bill.name = "bill"
+			bill.text = _bill
+			bill.theme_type_variation = &"PanelNote"
+			bill.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			_run_closed.add_child(bill)
+			line = ""
 		_bill = ""
 	if ok:
-		_status.text = line
+		_status.text = line if line != summary else ""
 	else:
 		# On the card when there is one, in the size the rest of the run
 		# was told in; a line of its own only when there was no card.

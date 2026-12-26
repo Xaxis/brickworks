@@ -45,7 +45,11 @@ that offers each system its own build. The cycle and its cadence are
 - `about and the licences`: Help, About names everyone whose work ships in
   Brickworks, one list in `src/ui/credits.gd` (`Credits.LIST`): Godot (and
   the type, Open Sans), the LDraw Parts Library (its CC BY notice, links to
-  both licences), BrickNet, Rebrickable ("Catalog data: Rebrickable"), the
+  both licences, and which library: official parts to LDraw's update
+  `Credits.LDRAW_UPDATE`, unofficial parts from the Parts Tracker of
+  `LDRAW_UNOFFICIAL`, a pattern in each locale/*.po; ldrawdoor 12-25,
+  pictured in four languages by bench/results/ldrawdoor-2026-12-25/
+  about_lang.gd), BrickNet, Rebrickable ("Catalog data: Rebrickable"), the
   LDraw OMR, Poly Haven and ldraw.xml, each with its terms and links
   (`Shell._credits`). Godot's licence (the engine's text, every component's
   notice and their licence texts, read from the running engine) and

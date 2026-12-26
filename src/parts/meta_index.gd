@@ -66,7 +66,7 @@ const IN_COPY := -2
 ## any other word is a later build's, kept as the file has it
 ## ([method unclaimed]). Each feature's reader is named beside its word.
 const READ_WORDS: Array[String] = [
-	"TITLE", "FROM_SET", "SHARE", "REMIX", "REMIX_VERSION", "CREDIT", "MADE", # ModelStore
+	"TITLE", "FROM_FILE", "FROM_SET", "SHARE", "REMIX", "REMIX_VERSION", "CREDIT", "MADE", # ModelStore
 	"FLOOR", "VIEW", "LIGHT", "CUT_AWAY", "HIDDEN_COLOURS", "PIN", "BIN", # each its own class
 	"REFERENCE", "REFERENCE_PICTURE", # ReferenceImage
 	"AUTHORED_STEPS", "WORKED_STEPS", "COPY", "IN", "BUILT", # LdrModel

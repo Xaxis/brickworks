@@ -130,7 +130,7 @@ func _ready() -> void:
 	secondary_words = "Cancel"
 	holds_primary = true
 	primary_pressed.connect(_on_send)
-	_scroll = ScrollContainer.new()
+	_scroll = BwScroll.new()
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	add_child(_scroll)
 	# Your reports, once a report has gone: where to follow it.
@@ -429,7 +429,9 @@ func _kind_at() -> int:
 ## side, its picture as large as the right half and about a third of the
 ## window's height allow.
 func _lay_out() -> void:
-	var room: Vector2 = get_tree().root.get_visible_rect().size
+	# In the units its dialog is drawn in (BwDialog.room_of), never the
+	# window's: a phone's browser has 735 of those across 390 points.
+	var room: Vector2 = BwDialog.room_of(self)
 	var two: bool = reporting and room.x >= REPORT_LEFT + REPORT_GAP + REPORT_RIGHT + 120
 	_box.vertical = not two
 	var left: float = float(REPORT_LEFT) if two else (clampf(room.x - 80.0, 260.0, 520.0) if reporting else float(WIDE))
@@ -461,7 +463,12 @@ func _fit() -> void:
 	# The room the dialog leaves what it holds, less what is beside the
 	# scrolled part (Your reports, once it is shown).
 	var beside_it: float = get_combined_minimum_size().y - _scroll.custom_minimum_size.y
-	_scroll.custom_minimum_size = Vector2(minf(_wide, get_viewport().get_visible_rect().size.x - 64.0),
+	# Never wider than its dialog's own room (room_size, the units it is drawn
+	# in), as DialogContent._dialog_ready fits it: in the window's units, 735
+	# on a 390 phone, its 460 stood the phone's sheet past both edges of the
+	# screen, its words cut off at the left (scrollgutter_probe at 390).
+	var most: float = (dialog.room_size().x if dialog != null else get_viewport().get_visible_rect().size.x) - 64.0
+	_scroll.custom_minimum_size = Vector2(minf(_wide, most),
 		minf(_column.get_combined_minimum_size().y, maxf(160.0, room() - beside_it)))
 
 

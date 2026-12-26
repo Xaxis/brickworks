@@ -232,7 +232,7 @@ func _ready() -> void:
 	var outer := VBoxContainer.new()
 	outer.theme_type_variation = &"ButtonStack"
 	_card.add_child(outer)
-	_scroll = ScrollContainer.new()
+	_scroll = BwScroll.new()
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	outer.add_child(_scroll)

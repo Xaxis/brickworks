@@ -204,10 +204,14 @@ func _read(about: BwDialog, id: String, judge: Callable, shot: String) -> void:
 		_check("Escape puts it away", _shell.get("_licence") == null)
 	else:
 		var close: Button = licence.get_node(^"%Close")
+		# Read before the press: the dialog is freed once its fade ends, a
+		# time and not a count of frames, so on a loaded box 4 frames
+		# outlast it and the button is gone (ldrawdoor 12-25: a SCRIPT ERROR).
+		var named: String = close.accessibility_name
 		close.pressed.emit()
 		await _frames(4)
-		_check("its × puts it away (named \"%s\")" % close.accessibility_name,
-			_shell.get("_licence") == null and close.accessibility_name == "Close")
+		_check("its × puts it away (named \"%s\")" % named,
+			_shell.get("_licence") == null and named == "Close")
 	_check("...and About is still up", _shell.get("_about") == about and about.is_inside_tree())
 	await _frames(12)
 

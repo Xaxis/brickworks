@@ -62,7 +62,7 @@ import { withFaces } from "./_faces.js";
 import { PAGE_SHORT, PAGE_TAGS, SITE_LANGS, TESTS_CACHE, Unacceptable, cardOf, escapeHtml, forgetPages, inLanguage, siteWords,
   summary, testsAsked } from "./_directory.js";
 import { brokenSaid as brokenWords, rulesSaid, say } from "./_card.js";
-import { challengeWords, promptAnswer, promptNow, worded } from "./_prompts.js";
+import { besideOfMonth, challengeWords, promptAnswer, promptNow, worded } from "./_prompts.js";
 import { readShard, setHolds, shardOf } from "./_owned.js";
 import { byTime } from "./_time_order.js";
 import { claimFounder } from "./_village.js";
@@ -597,6 +597,10 @@ export async function challenge(request, response, { origin }) {
     orUnknown("challenges", winsOf((page.entries || []).map((one) => one.model), tests)).then((said) => said || new Map()),
     orUnknown("challenges", roundsAsked(n(page.id)))]);
   const shown = worded(challengeOf(origin, page, wins, rounds), said);
+  // The week written ahead that runs beside it (api/_prompt_plan.js), linked
+  // from its page in plain words; nothing said where it cannot be read.
+  const beside = shown.state === "ended" ? null : await orUnknown("prompts", besideOfMonth(shown, tests));
+  if (beside) shown.beside = beside;
   let you = null;
   if (who) {
     const mine = await orUnknown("challenges", db("rpc/challenge_mine", { method: "POST",

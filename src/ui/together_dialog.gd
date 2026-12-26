@@ -124,7 +124,7 @@ func _ready() -> void:
 	column.custom_minimum_size = Vector2(WIDTH, 0)
 	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_column = column
-	_body = ScrollContainer.new()
+	_body = BwScroll.new()
 	_body.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	# Dragged by a finger with no bar drawn, as a phone's lists are: shown,
 	# the bar made the sheet its width wider than a phone (together_fit).
@@ -577,7 +577,7 @@ func _fill_watch() -> void:
 
 ## A list kept to a height of its own (_hold_heights), scrolled up and down.
 func _scroll_for(inside: Control) -> ScrollContainer:
-	var scroll := ScrollContainer.new()
+	var scroll := BwScroll.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.add_child(inside)
 	return scroll

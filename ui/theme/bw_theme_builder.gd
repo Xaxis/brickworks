@@ -101,6 +101,10 @@ const ROLES: Dictionary = {
 	# pointer is on it or its menu is open (menus2, menu.png).
 	"MenuBarButton": "MenuButton",
 	"PaletteRows": "Tree",
+	"ChatSend": "Button",
+	"ChatFold": "Button",
+	"ChatOption": "OptionButton",
+	"ChatJump": "Button",
 }
 ## Roles whose focus ring is drawn inside them: they stand edge to edge.
 const INSET_RINGS: Array[String] = ["ListRow", "DocTab", "PanelTab"]
@@ -166,6 +170,7 @@ const HELPERS: Dictionary = {
 	"PanelTabRow": "HBoxContainer",
 	"PanelHeadPad": "MarginContainer",
 	"PanelPad": "MarginContainer",
+	"PanelPadScrolled": "MarginContainer",
 	"InspectColumn": "VBoxContainer",
 	"ActionRow": "HBoxContainer",
 	"FactGrid": "GridContainer",
@@ -192,6 +197,21 @@ const HELPERS: Dictionary = {
 	"KeyChip": "PanelContainer",
 	"KeyChipText": "Label",
 	"AppAvatar": "Button",
+	"ChatYou": "PanelContainer",
+	"ChatAlert": "PanelContainer",
+	"ChatChip": "PanelContainer",
+	"Composer": "PanelContainer",
+	"ComposerFocus": "PanelContainer",
+	"ComposerText": "TextEdit",
+	"ChatText": "Label",
+	"ChatSoft": "Label",
+	"ChatTitle": "Label",
+	"ChatChipText": "Label",
+	"ChatLog": "VBoxContainer",
+	"ChatColumn": "VBoxContainer",
+	"ChatTurn": "PanelContainer",
+	"ChatRun": "VBoxContainer",
+	"ChatRow": "HBoxContainer",
 }
 ## Each container role's room, in BwTokens.SPACE steps.
 const ROOM: Dictionary = {
@@ -246,6 +266,7 @@ const DESK_HEIGHT: Dictionary = {
 	# The studio frame's (studio2): came after this list and were left at a
 	# desk's height in touch. A tool is its picture over its word.
 	"FramePicker": 32, "PanelTab": 40, "FlatButton": 28, "FlatMenuButton": 28,
+	"ChatSend": 28, "ChatFold": 24, "ChatOption": 24, "ChatJump": 28,
 }
 
 var dark: bool
@@ -285,6 +306,7 @@ func _make() -> void:
 	_layout()
 	_studio()
 	_frame()
+	_chat()
 	_engine_types()
 	_lists()
 	_tabs()
@@ -327,11 +349,15 @@ func _touch_sizes() -> void:
 		theme.set_constant("v_separation", type, 28)
 	theme.set_constant("v_separation", "Tree", 28)
 	theme.set_constant("v_separation", "ItemList", 28)
+	# Under a finger a bar only says there is more, as a phone's does: a
+	# finger drags the list itself (FlingScroll, TouchSizing). Thinner than a
+	# desk's, the track what makes it thick, the grabber filling it; the
+	# gutter and the inset are a desk's (scrollgutter: at 10 units it was the
+	# widest thing beside a phone's rows, and touched them).
 	for type: String in ["VScrollBar", "HScrollBar"]:
 		for item: String in ["grabber", "grabber_highlight", "grabber_pressed"]:
 			var grabber := theme.get_stylebox(item, type) as StyleBoxFlat
-			grabber.set_content_margin_all(6)
-		# Wider, as the grabber is: the track is what makes a bar thick.
+			grabber.set_content_margin_all(BAR_TOUCH / 2.0)
 		for item: String in ["scroll", "scroll_focus"]:
 			var track: StyleBox = theme.get_stylebox(item, type)
 			var across: Array = [SIDE_LEFT, SIDE_RIGHT] if type == "VScrollBar" else [SIDE_TOP, SIDE_BOTTOM]
@@ -524,6 +550,11 @@ func _frame() -> void:
 	var tool: StyleBoxFlat = _box("ToolPanel", none, 0, 14, 12)
 	tool.border_color = _c("line")
 	tool.border_width_bottom = 1
+	# Always in the tools' column, a BwScroll whose bar's kept room and
+	# gutter (14 at a desk) stand at its right: that is its right room, or
+	# the column grew 14 and the tools lent to the right column ran past the
+	# window at 1280 (scrollgutter_probe).
+	tool.content_margin_right = 0
 	theme.set_stylebox("panel", "ToolPanel", tool)
 	# The frame's containers' room, the layout's.
 	# Each on the 4-unit grid (lookrules): the tools touch, their fills
@@ -541,6 +572,10 @@ func _frame() -> void:
 		theme.set_constant(side, "PanelHeadPad", 0)
 	for side: String in ["margin_left", "margin_right", "margin_top", "margin_bottom"]:
 		theme.set_constant(side, "PanelPad", 14)
+		# A panel's room inside a scroller at the panel's edge (BwScroll): the
+		# bar's kept room and its gutter are its right margin, so what it
+		# holds stands as far from the right as from the left.
+		theme.set_constant(side, "PanelPadScrolled", 0 if side == "margin_right" else 14)
 	# The inspector's numbers: a number box's words with less room round
 	# them, three to a row in the panel's 300 (studioshell's needed 312).
 	var number: StyleBoxFlat = _box("InspectNumber_normal", _c("field"), BwTokens.radius("r1"), 6, _pad("sm", "small"),
@@ -555,6 +590,103 @@ func _frame() -> void:
 	_field_colours("InspectNumber")
 	theme.set_constant("minimum_character_width", "InspectNumber", 3)
 	_axis_fields()
+
+
+## The assistant's panel (assistantui, 12-25; the owner: "the 'assistant'
+## panel is just ugly ui/ux and needs to be fully improved"; the drawn target
+## is bench/results/assistantui-2026-12-25/layout.png). The person's words in
+## a soft bubble (ChatYou), the assistant's as plain words (ChatText), a run's
+## step history folded into one quiet line (ChatFold), a failure in one
+## bad_soft card (ChatAlert), and the composer: one rounded field (Composer,
+## ComposerFocus while typed in) round a TextEdit with no face of its own
+## (ComposerText), its send a pill in the ink (ChatSend: the panel's one way
+## on, never a second yellow beside Share), quiet pickers under it
+## (ChatOption), and the round "Latest" button over the conversation's foot
+## while the reader is scrolled up (ChatJump).
+func _chat() -> void:
+	var r1: int = BwTokens.radius("r1")
+	var r2: int = BwTokens.radius("r2")
+	var r3: int = BwTokens.radius("r3")
+	var pill: int = BwTokens.radius("pill")
+	var none := Color.TRANSPARENT
+	# The person's words: raised on the dark panel, the soft ground on the
+	# light one (raised is the panel's own white there), no edge.
+	var bubble: Color = _c("raised") if dark else _c("bg_soft")
+	theme.set_stylebox("panel", "ChatYou", _box("ChatYou", bubble, r3, 12, 8))
+	theme.set_stylebox("panel", "ChatAlert", _box("ChatAlert", _c("bad_soft"), r2, 12, 10, _c("line"), 1))
+	theme.set_stylebox("panel", "ChatChip", _box("ChatChip", _c("panel_hi"), pill, 10, 0, _c("line"), 1))
+	theme.set_stylebox("panel", "Composer", _box("Composer", _c("field"), r3, 8, 6, _c("line"), 1))
+	theme.set_stylebox("panel", "ComposerFocus", _box("ComposerFocus", _c("field"), r3, 8, 6, _c("focus"), 1))
+	for state: String in ["normal", "read_only"]:
+		var bare: StyleBoxEmpty = _empty("ComposerText_" + state)
+		bare.content_margin_left = 4
+		bare.content_margin_right = 4
+		bare.content_margin_top = 4
+		bare.content_margin_bottom = 4
+		theme.set_stylebox(state, "ComposerText", bare)
+	# Its focus is the field round it (ComposerFocus): a box that draws
+	# nothing, but not an empty one, which FocusGuard takes for a control with
+	# no ring of its own and rings again inside the field (the web walk).
+	theme.set_stylebox("focus", "ComposerText", _box("ComposerText_focus", Color.TRANSPARENT, 0, 4, 4))
+	theme.set_color("font_color", "ComposerText", _c("ink"))
+	theme.set_color("font_placeholder_color", "ComposerText", _c("ink_faint"))
+	theme.set_color("font_readonly_color", "ComposerText", _c("ink_faint"))
+	theme.set_color("selection_color", "ComposerText", Color(_c("focus"), 0.35))
+	theme.set_color("caret_color", "ComposerText", _c("ink"))
+	theme.set_color("background_color", "ComposerText", none)
+	theme.set_constant("line_spacing", "ComposerText", 4)
+	_font("ComposerText", "text", "small")
+	_label("ChatText", "ink", "text", "small")
+	theme.set_constant("line_spacing", "ChatText", 4)
+	_label("ChatSoft", "ink_soft", "text", "small")
+	theme.set_constant("line_spacing", "ChatSoft", 3)
+	_label("ChatTitle", "ink", "strong", "h3")
+	_label("ChatChipText", "ink_soft", "medium", "tiny")
+	theme.set_constant("separation", "ChatLog", BwTokens.space("s4"))
+	theme.set_constant("separation", "ChatColumn", BwTokens.space("s3"))
+	theme.set_stylebox("panel", "ChatTurn", _empty("ChatTurn"))
+	theme.set_constant("separation", "ChatRun", BwTokens.space("s1"))
+	theme.set_constant("separation", "ChatRow", BwTokens.space("s2"))
+	# The send: a pill filled in the ink, its words the panel's; empty when
+	# there is nothing to send. 28 high, as a chip row's buttons.
+	var send: float = _pad("sm", "small")
+	_button("ChatSend", {
+		"normal": _box("ChatSend_normal", _c("ink"), pill, 12, send),
+		"hover": _box("ChatSend_hover", _c("ink_soft"), pill, 12, send),
+		"pressed": _box("ChatSend_pressed", _c("ink_faint"), pill, 12, send),
+		"disabled": _box("ChatSend_disabled", _c("panel_hi"), pill, 12, send, _c("line"), 1),
+	}, {"normal": "panel", "hover": "panel", "pressed": "panel", "disabled": "ink_faint"}, 14)
+	theme.set_constant("icon_max_width", "ChatSend", 16)
+	# A run's folded steps, and a quiet row like it: words only, faint, a
+	# chevron before them; the line's fill under the pointer.
+	var fold: float = _pad("xs", "tiny")
+	_button("ChatFold", {
+		"normal": _box("ChatFold_normal", none, r1, 4, fold),
+		"hover": _box("ChatFold_hover", _c("line"), r1, 4, fold),
+		"pressed": _box("ChatFold_pressed", _c("line_strong"), r1, 4, fold),
+		"disabled": _box("ChatFold_disabled", none, r1, 4, fold),
+	}, {"normal": "ink_faint", "hover": "ink", "pressed": "ink", "disabled": "ink_faint"}, r1, "medium", "tiny")
+	theme.set_constant("icon_max_width", "ChatFold", 14)
+	theme.set_constant("h_separation", "ChatFold", 4)
+	# The model and effort under the composer: a choice in words alone, its
+	# chevron beside them, until the pointer is on it.
+	_button("ChatOption", {
+		"normal": _box("ChatOption_normal", none, r1, 6, fold),
+		"hover": _box("ChatOption_hover", _c("line"), r1, 6, fold),
+		"pressed": _box("ChatOption_pressed", _c("line_strong"), r1, 6, fold),
+		"disabled": _box("ChatOption_disabled", none, r1, 6, fold),
+	}, {"normal": "ink_soft", "hover": "ink", "pressed": "ink", "disabled": "ink_faint"}, r1, "medium", "tiny")
+	theme.set_constant("modulate_arrow", "ChatOption", 1)
+	theme.set_constant("arrow_margin", "ChatOption", 4)
+	theme.set_icon("arrow", "ChatOption", theme.get_icon("chevron_down", "BwIcons"))
+	# Latest: round, raised over the conversation's foot.
+	var jump: float = _pad("sm", "tiny")
+	_button("ChatJump", {
+		"normal": _box("ChatJump_normal", _c("raised"), pill, 12, jump, _c("line"), 1, "e2"),
+		"hover": _box("ChatJump_hover", _c("panel_hi"), pill, 12, jump, _c("line"), 1, "e2"),
+		"pressed": _box("ChatJump_pressed", _c("bg_soft"), pill, 12, jump, _c("line"), 1),
+		"disabled": _box("ChatJump_disabled", none, pill, 12, jump, _c("line"), 1),
+	}, {"normal": "ink", "hover": "ink", "pressed": "ink", "disabled": "ink_faint"}, 14, "medium", "tiny")
 
 
 ## The inspector's Position and Rotation fields and its Step's stepper
@@ -1222,9 +1354,9 @@ func _menus() -> void:
 ## menus 7% taller than menu.png's (redprobes, 12-07).
 const MENU_ROW := 30
 const MENU_LINE := 16
-## A scroll bar's thickness at a desk, and under a finger.
-const BAR := 6.0
-const BAR_TOUCH := 10.0
+## A scroll bar's thickness at a desk, and under a finger (BwTokens.SCROLL_BAR).
+const BAR := BwTokens.SCROLL_BAR
+const BAR_TOUCH := BwTokens.SCROLL_BAR_TOUCH
 
 
 ## A menu's lit row: in dark the faintest lift (menu.png's, one step over the
@@ -1268,17 +1400,36 @@ func _engine_types() -> void:
 	# with no room made every bar 0 wide, so a list longer than its room
 	# never said so. Render's choices hid Lighting, Lights in the model, the
 	# stage, Camera and the moving renders under Background (lostfeat). The
-	# grabber fills the track, a pill BAR units thick.
+	# grabber fills the track, a pill BAR units thick, and travels
+	# SCROLL_INSET short of the scroller's ends: its round end never meets
+	# a face's corner or the edge of what it scrolls.
 	for type: String in ["VScrollBar", "HScrollBar"]:
 		for item: String in ["scroll", "scroll_focus"]:
 			var track: StyleBoxEmpty = _empty(type + "_" + item)
-			var across: Array = [SIDE_LEFT, SIDE_RIGHT] if type == "VScrollBar" else [SIDE_TOP, SIDE_BOTTOM]
+			var vertical: bool = type == "VScrollBar"
+			var across: Array = [SIDE_LEFT, SIDE_RIGHT] if vertical else [SIDE_TOP, SIDE_BOTTOM]
+			var along: Array = [SIDE_TOP, SIDE_BOTTOM] if vertical else [SIDE_LEFT, SIDE_RIGHT]
 			for side: int in across:
 				track.set_content_margin(side, BAR / 2.0)
+			for side: int in along:
+				track.set_content_margin(side, BwTokens.SCROLL_INSET)
 			theme.set_stylebox(item, type, track)
 		theme.set_stylebox("grabber", type, _box(type + "_grabber", _c("line_strong"), r["pill"], 3, 3))
 		theme.set_stylebox("grabber_highlight", type, _box(type + "_grabber_highlight", _c("field_edge"), r["pill"], 3, 3))
 		theme.set_stylebox("grabber_pressed", type, _box(type + "_grabber_pressed", _c("ink_faint"), r["pill"], 3, 3))
+	# What a bar scrolls stops a gutter short of it, always (scrollgutter;
+	# the owner, 12-25: a modal's bar "rubs up right against the content").
+	# The engine's own was 0: every list, panel and card ran to the track.
+	# A scroller that is a face's body lends the bar the face's margin
+	# (BwScroll), and widens this gutter to keep the face's own margin.
+	theme.set_constant("scrollbar_h_separation", "ScrollContainer", int(BwTokens.SCROLL_GUTTER))
+	theme.set_constant("scrollbar_v_separation", "ScrollContainer", int(BwTokens.SCROLL_GUTTER))
+	# A tree draws its own bar, its rows the same gutter short of it, the bar
+	# the inset in from the tree's edge and ends.
+	theme.set_constant("scrollbar_h_separation", "Tree", int(BwTokens.SCROLL_GUTTER))
+	theme.set_constant("scrollbar_v_separation", "Tree", int(BwTokens.SCROLL_GUTTER))
+	for side: String in ["right", "top", "bottom"]:
+		theme.set_constant("scrollbar_margin_" + side, "Tree", int(BwTokens.SCROLL_INSET))
 	for type: String in ["HSeparator", "VSeparator"]:
 		var line := StyleBoxLine.new()
 		line.color = _c("line")

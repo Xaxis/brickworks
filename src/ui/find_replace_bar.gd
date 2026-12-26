@@ -607,7 +607,7 @@ func _build() -> void:
 	_find_colour.item_selected.connect(func(_n: int) -> void: refresh())
 	_into_colour.item_selected.connect(func(_n: int) -> void: refresh())
 	_where.item_selected.connect(func(_n: int) -> void: refresh())
-	var scroll := ScrollContainer.new()
+	var scroll := BwScroll.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.custom_minimum_size = Vector2(0, 120)
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
