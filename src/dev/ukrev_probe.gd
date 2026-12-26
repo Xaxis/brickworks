@@ -416,6 +416,12 @@ func _mades() -> void:
 		_store.saved_text())], _store.made_with == "brickify" and _store.saved_text() == text)
 
 	print("\nM3 Undo past an open: the plain castle open, the brickified one opened over it, a chat's add, Ctrl+Z x2")
+	# A person's window keeps the model an open replaces, so Undo can put it
+	# back (ModelStore._set_aside). A probe's has keeps off (Main, since
+	# 5d8998216), so nothing was set aside and the second Ctrl+Z had nothing
+	# to undo: on here, as a person's session has it.
+	var kept_before: bool = _store.keeps
+	_store.keeps = true
 	await _open_path_text(plain, "ukrev_m3_plain.ldr")
 	var first: String = _store.saved_text()
 	var first_made: String = _store.made_with
@@ -445,6 +451,7 @@ func _mades() -> void:
 	await _frames(20)
 	_check("M3 Ctrl+Y: the brickified castle again (%s), made %s" % [_diff(second, _store.saved_text()),
 		_store.made_with], _store.saved_text() == second and _store.made_with == "brickify")
+	_store.keeps = kept_before
 
 	# undokeep3: no "made" step any more; who laid a part is on the part
 	# (BrickWorld.Brick.maker) and in the "add" entry that puts it back. A
@@ -738,21 +745,29 @@ func _siblings() -> void:
 	await _frames(4)
 	_builder.forget_history()
 	_store.made_with = "hand"
-	var first: Array = []
-	for n: int in 3:
-		first.append(_world.add_brick("3001", 2, Transform3D(Basis(), Vector3(n * 80, 0, 0))))
-	var steps: Array = []
-	for brick_id: int in first:
-		steps.append({"undo": "remove", "brick": brick_id})
-	_builder.record(steps, "the first design, by hand here")
-	await _frames(2)
-	text = _store.saved_text()
-	made = _store.made_with
+	# Begun as the window begins it (its _ready, before the first's first
+	# step), the first design a session's, ended as _first_ended marks it.
+	# Since 18d256323 a second goes down only over a model the first's session
+	# alone changed: over the first "by hand here", a step of the person's,
+	# _put_down refused ("put down false") and D2 tested nothing.
 	var two: Node = Later.make(&"BestOfTwo")
 	two.set("world", _world)
 	two.set("builder", _builder)
 	two.set("library", _main.get("_library"))
 	two.set("store", _store)
+	root.add_child(two)
+	var first: Array = []
+	Builder.by(Builder.begin("probe-ukrev-first"), func() -> void:
+		for n: int in 3:
+			first.append(_world.add_brick("3001", 2, Transform3D(Basis(), Vector3(n * 80, 0, 0))))
+		var steps: Array = []
+		for brick_id: int in first:
+			steps.append({"undo": "remove", "brick": brick_id})
+		_builder.record(steps, "the first design, a session's"))
+	await _frames(2)
+	two.set("_first_on", {"identity": _store.identity(), "depth": _builder.history_depth()})
+	text = _store.saved_text()
+	made = _store.made_with
 	var second: String = "0 second\n0 Name: second.ldr\n1 4 0 0 0 1 0 0 0 1 0 0 0 1 3001.dat\n" \
 		+ "1 4 0 0 40 1 0 0 0 1 0 0 0 1 3001.dat\n"
 	var put: bool = two.call("_put_down", second)
@@ -760,12 +775,17 @@ func _siblings() -> void:
 	print("    MEASURE D2 put down %s; made %s -> %s" % [put, made, _store.made_with])
 	_key(KEY_Z, true)
 	await _frames(8)
-	_check("D2 undone: the first back, made %s and the bytes (%s)" % [_store.made_with, _diff(text,
-		_store.saved_text())], _store.made_with == made and _store.saved_text() == text)
+	_check("D2 put down (%s), undone: the first back, made %s and the bytes (%s)" % [put if put
+		else str(two.get("held")), _store.made_with, _diff(text, _store.saved_text())],
+		put and _store.made_with == made and _store.saved_text() == text)
 	two.free()
 
 	print("\nD3 the person's own panel design (a stand-in for the Messages API), then their Ctrl+Z")
 	await _panel_design()
+	# A scene's design: its baseplate is made part of the build as the run
+	# ends, in the run's one step (livereview MED 2: one Ctrl+Z took only that).
+	print("\nD3b the person's panel design of a scene, on its own baseplate, then one Ctrl+Z")
+	await _panel_design("baseplate", "D3b")
 	await _two_actors()
 
 
@@ -862,7 +882,10 @@ func _panel_lays(z: int) -> void:
 	api.queue_free()
 
 
-func _panel_design() -> void:
+## The person's panel design of a short red wall on [param floor_said] ("none";
+## "baseplate", a scene's, made part of the build as the run ends), then
+## their Ctrl+Z: the bytes before. With a baseplate, after one Ctrl+Z.
+func _panel_design(floor_said: String = "none", tag: String = "D3") -> void:
 	await _say("clear_model", {})
 	await _frames(4)
 	_builder.forget_history()
@@ -886,7 +909,7 @@ func _panel_design() -> void:
 	for x: int in 4:
 		wall.append({"part": "3001", "color": 4, "x": x * 4, "y": 0, "z": 0})
 	api.replies = [{"content": [{"type": "tool_use", "id": "toolu_probe_ukrev", "name": "submit_design",
-		"input": {"name": "Wall", "description": "a short red wall", "floor": "none", "bricks": wall}}],
+		"input": {"name": "Wall", "description": "a short red wall", "floor": floor_said, "bricks": wall}}],
 		"stop_reason": "tool_use"}]
 	chat._input.text = "a short red wall"
 	chat._sketch_first.button_pressed = false
@@ -899,17 +922,26 @@ func _panel_design() -> void:
 		str(ended.back()) if not ended.is_empty() else "never", _world.brick_count() - _store.scenery.size(),
 		depth, _builder.history_depth(), made, _store.made_with,
 		str(_builder.last_step().get("words", "?")).left(60)])
-	_check("D3 the panel's design laid parts, made with the assistant", _store.made_with == "assistant"
+	_check("%s the panel's design laid parts, made with the assistant (floor %s)" % [tag,
+		_store.model_floor.whole_words()], _store.made_with == "assistant"
 		and _world.brick_count() - _store.scenery.size() > 0)
+	var presses: int = 0
+	var after_one: String = ""
 	for _n: int in 4:
 		if _builder.history_depth() <= depth:
 			break
 		_key(KEY_Z, true)
 		await _frames(8)
-	print("    MEASURE D3 after the person's Undo: %d parts, made %s" % [_world.brick_count()
-		- _store.scenery.size(), _store.made_with])
-	_check("D3 undone: made %s (was %s) and the bytes before (%s)" % [_store.made_with, made, _diff(text,
+		presses += 1
+		if presses == 1:
+			after_one = _store.saved_text()
+	print("    MEASURE %s after the person's Undo (%d presses): %d parts, made %s, floor %s" % [tag, presses,
+		_world.brick_count() - _store.scenery.size(), _store.made_with, _store.model_floor.whole_words()])
+	_check("%s undone: made %s (was %s) and the bytes before (%s)" % [tag, _store.made_with, made, _diff(text,
 		_store.saved_text())], _store.made_with == made and _store.saved_text() == text)
+	if floor_said == "baseplate":
+		_check("%s one Ctrl+Z takes the scene and its baseplate: the bytes before after one press (%d presses; %s)"
+			% [tag, presses, _diff(text, after_one)], presses == 1 and after_one == text)
 	api.queue_free()
 
 
@@ -939,12 +971,66 @@ func _opens() -> void:
 		var kept: PackedByteArray = FileAccess.get_file_as_bytes(into) if FileAccess.file_exists(into) \
 			else PackedByteArray()
 		var text: String = kept.get_string_from_utf8()
-		_check("O %s opened and saved unedited as \"%s\": byte for byte (%s; %d -> %d bytes; %s)" % [
-			name, called, said, bytes.size(), kept.size(), _diff(bytes.get_string_from_utf8(), text)],
-			kept == bytes)
+		if not _apps_own(bytes.get_string_from_utf8()):
+			_check("O %s opened and saved unedited as \"%s\": byte for byte (%s; %d -> %d bytes; %s)" % [
+				name, called, said, bytes.size(), kept.size(), _diff(bytes.get_string_from_utf8(), text)],
+				kept == bytes)
+			continue
+		# The app's own ("Author: Brickworks", ModelStore._open_into's foreign
+		# false) is written whole, as it always was: its floor said, its copies
+		# marked, a stepless model's plan, its Name the file's. Byte for byte
+		# it never was (four reds since ukrev was written). What holds: every
+		# line it had is still there but its Name, its part lines the same, only
+		# the app's own lines added, and a second save the same bytes.
+		var added: PackedStringArray = _added_lines(bytes.get_string_from_utf8(), text)
+		var foreign: PackedStringArray = PackedStringArray()
+		for line: String in added:
+			var bare: String = line.strip_edges()
+			if not (bare.begins_with("0 !BRICKWORKS ") or bare == "0 STEP" or bare.begins_with("0 Name: ")):
+				foreign.append(bare)
+		var lost := PackedStringArray()
+		for line: String in _added_lines(text, bytes.get_string_from_utf8()):
+			if not line.begins_with("0 Name: "):
+				lost.append(line)
+		var again: String = await _save()
+		var second: PackedByteArray = FileAccess.get_file_as_bytes(into) if FileAccess.file_exists(into) \
+			else PackedByteArray()
+		_check("O %s, the app's own, opened and saved unedited as \"%s\" (%s): every line kept but its Name (%s), "
+			% [name, called, said, " | ".join(lost).left(120) if not lost.is_empty() else "none lost"]
+			+ "only the app's own added (%d; %s), saved again (%s) the same bytes (%s)" % [added.size(),
+			" | ".join(foreign).left(120) if not foreign.is_empty() else "no others", again,
+			"yes" if second == kept else _diff(text, second.get_string_from_utf8())],
+			not kept.is_empty() and lost.is_empty() and foreign.is_empty() and second == kept)
 
 
 # ---- helpers -------------------------------------------------------------------------------
+
+
+## Whether [param text]'s main model is the app's own: its head's Author
+## line says Brickworks (as ModelStore._open_into reads LdrModel.author).
+static func _apps_own(text: String) -> bool:
+	for line: String in text.split("\n"):
+		var bare: String = line.strip_edges()
+		if bare.begins_with("1 "):
+			break
+		if bare.begins_with("0 Author:"):
+			return bare.trim_prefix("0 Author:").strip_edges() == "Brickworks"
+	return false
+
+
+## The lines of [param after] that [param before] has not, counted.
+static func _added_lines(before: String, after: String) -> PackedStringArray:
+	var had: Dictionary = {}
+	for line: String in before.split("\n"):
+		had[line.strip_edges()] = int(had.get(line.strip_edges(), 0)) + 1
+	var out := PackedStringArray()
+	for line: String in after.split("\n"):
+		var bare: String = line.strip_edges()
+		if int(had.get(bare, 0)) > 0:
+			had[bare] = int(had[bare]) - 1
+		elif not bare.is_empty():
+			out.append(bare)
+	return out
 
 
 func _fox() -> String:

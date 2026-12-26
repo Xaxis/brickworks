@@ -256,7 +256,8 @@ func _run() -> void:
 	_plan[shape_of.call("3001")] = [503, 2]
 	_plan[shape_of.call("3020")] = [404, -1]
 	var heard: Array[String] = []
-	_library.exact_fetched.connect(func(part_id: String) -> void: heard.append(part_id))
+	var hear := func(part_id: String) -> void: heard.append(part_id)
+	_library.exact_fetched.connect(hear)
 	_library.request_exact("3001")
 	_library.request_exact("3020")
 	deadline = Time.get_ticks_msec() + 30_000
@@ -268,6 +269,11 @@ func _run() -> void:
 		and Exact.shape_for(_library, "3001") != null
 		and _asks.get(shape_of.call("3020"), []).size() == 1 and Exact.known(_library, "3020")
 		and Exact.shape_for(_library, "3020") == null and heard.size() == 2)
+	# Let go of: this script is the SceneTree's own, and its _library outlives
+	# the window, so the library is freed as this script is taken down. Left
+	# connected, its lambda corrupted the heap at quit ("malloc_consolidate():
+	# invalid chunk size", signal 6) after every check had passed (livereds).
+	_library.exact_fetched.disconnect(hear)
 	# One the catalogue says has none is not asked for at all: none at once.
 	# The example car's tyre asked storage on every pick beside it, and its
 	# 400 failed the deploy's browser check (2026-11-02).

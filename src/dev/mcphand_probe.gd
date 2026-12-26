@@ -388,7 +388,9 @@ func _in_view() -> void:
 	var reference: ReferenceImage = _main.get("_reference")
 	reference.take(plan, "plan.png")
 	await _frames(5)
-	(reference.controls_by_name()["reference_dialog"] as AcceptDialog).hide()
+	# Its settings card put away as its × does (a BwSurface since 04e27b399,
+	# no longer an AcceptDialog: hidden by a cast, it was a null).
+	reference.close_settings()
 	# The timeline at a step, a part in hand, two parts selected.
 	_shell.run("timeline")
 	var steps: StepsBar = _main.get("_steps")
@@ -418,8 +420,10 @@ func _in_view() -> void:
 	print(said.indent("    "))
 	_check("in_view names the step the timeline is at (%d)" % (step.number if step != null else -1),
 		step != null and said.contains("at step %d of" % step.number))
-	_check("...the part in hand", said.contains("Brick 2 x 4 (3001) in Red (4)")
-		and said.contains("the Place tool"))
+	# Named as the app names a part everywhere since 9cead6c29 ("Brick 2×4").
+	var library: PartLibrary = _main.get("_library")
+	_check("...the part in hand", said.contains("%s (3001) in Red (4)" % PartWords.english(
+		library.parts["3001"].name)) and said.contains("the Place tool"))
 	_check("...the selection", said.contains("Selected: 2 parts"))
 	_check("...and the reference picture a person laid: its file, plane and size",
 		said.contains("plan.png") and said.contains("on the floor")

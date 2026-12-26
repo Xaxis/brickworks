@@ -308,9 +308,11 @@ picture the assistant is shown.
   touch times, that finger's own (`Main.touch_held_ms(index)`: from when
   the page heard the touch begin to its touchend's time, never longer than
   the finger was down, kept per touch identifier), so a loaded page that
-  handles the press and the lift in one frame still brings the part's
-  actions (read in `Main._input` before the lift ends the hold, then
-  `_on_phone_hold`) and Simple's sheet of more like it
+  handles the press and the lift in one frame still brings the radial menu
+  up for a tap, its More the part's actions (the ring has the hold since
+  5a756ff53: `BwRadialMenu.finger_held`, set from `touch_held_ms`, read as
+  its watch hears the lift; `_on_phone_hold` where no ring takes the
+  press) and Simple's sheet of more like it
   (`SimpleLayer._release`, `open_like`). walk5 (w4rev F1, F5: walk4 read it
   in `_unhandled_input`, after `_input` had let go of the finger, and one
   value for the page): `tools/probe.sh walk5_probe -- --headless-ok

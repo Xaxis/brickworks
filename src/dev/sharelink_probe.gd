@@ -1,6 +1,6 @@
 ## Does Share a build, from the home page's feed (/app?share), open the
-## share panel for the model the app came back with, and only once somebody
-## is signed in?
+## share panel for the model the app came back with, once who is here is
+## known: signed out as the door (Sign in to publish), signed in to publish?
 ##
 ##   godot --headless --path . --script src/dev/sharelink_probe.gd
 ##
@@ -9,7 +9,8 @@
 ## (main._share_asked). This probe never passes it: it sets what reading it
 ## sets, so the probe takes no app argument names. Then:
 ##
-##   - signed out, nothing opens and the ask is kept for the sign-in;
+##   - signed out, the panel opens with its one act for nobody signed in (Share it, or Sign in to publish, the door to the
+##     account), and the ask is spent (the studio is anybody's, 1b6e8074f);
 ##   - signed in (_on_account_changed), the panel opens, for the model on
 ##     the baseplate (its name in the panel's box), and the ask is spent;
 ##   - asked again (another account change, the first open done again),
@@ -54,15 +55,28 @@ func _run() -> void:
 	_check("the app has come up (its first open done)", bool(_main.get("_first_open_done")))
 	_check("nothing asked for the share panel without ?share", not bool(_main.get("_share_asked")))
 
-	# Signed out: kept for the sign-in.
+	# Signed out: the studio is anybody's (1b6e8074f, 12-09), and the panel
+	# opens with its one act for nobody signed in: Share it, an unlisted link
+	# from this browser (uxfixW), or Sign in to publish, the door to the
+	# account, where the deployment has no sharing without one.
 	_main.set("_share_asked", true)
 	account.state = Account.State.SIGNED_OUT
 	_main.call("_on_account_changed")
 	await process_frame
-	_check("signed out, the share panel stays shut", not _panel_open())
-	_check("signed out, the ask is kept for the sign-in", bool(_main.get("_share_asked")))
+	var made: Node = _main.get("_share_panel_made")
+	var acts: Array[String] = []
+	for named: String in ["_share_guest", "_sign_in"]:
+		var act: Variant = made.get(named) if made != null else null
+		if act is Button and (act as Button).is_visible_in_tree():
+			acts.append((act as Button).text)
+	_check("signed out, the share panel opens with its act for nobody signed in (%s)" % ", ".join(acts),
+		_panel_open() and acts.size() == 1)
+	_check("signed out, the ask is spent", not bool(_main.get("_share_asked")))
+	_main.get("_share_panel_made").call("open")
+	await process_frame
 
 	# Signed in: open, for this model.
+	_main.set("_share_asked", true)
 	account.state = Account.State.NOT_NEEDED
 	_main.call("_on_account_changed")
 	await process_frame

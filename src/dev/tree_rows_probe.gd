@@ -209,11 +209,23 @@ func _first_visit() -> void:
 	await _frames(10)
 	var inspector: Inspector = _shell.inspector
 	var whole: float = PanelStack.whole_height(inspector)
-	_check("a first visit's column, a small model: %s chosen at y %d, now y %d; the tree %d -> %d px (%d spare), Properties %d px of the %d all their fields take, split set %s" % [
-		target, roundi(at.y), roundi(_middle_of(target).y), roundi(tall), roundi(_outliner.size.y),
-		roundi(spare), roundi(inspector.size.y), roundi(whole), side.get("_split")],
-		absf(_middle_of(target).y - at.y) < 1.0 and inspector.size.y >= whole - 1.0
-		and _outliner.size.y >= tall - spare - 1.0 and bool(side.get("_split")))
+	# Under the studio's frame (studio2, 12-06) the tree is the left panel's
+	# Model page and Properties the right column's: they share no column, so
+	# a row chosen takes none of the tree's room. The old column's stack (and
+	# its Properties) is made and hidden there: the split is asked only where
+	# it is in sight.
+	var shared: bool = side.is_visible_in_tree() and inspector.is_visible_in_tree() \
+		and side.is_ancestor_of(_outliner)
+	if shared:
+		_check("a first visit's column, a small model: %s chosen at y %d, now y %d; the tree %d -> %d px (%d spare), Properties %d px of the %d all their fields take, split set %s" % [
+			target, roundi(at.y), roundi(_middle_of(target).y), roundi(tall), roundi(_outliner.size.y),
+			roundi(spare), roundi(inspector.size.y), roundi(whole), side.get("_split")],
+			absf(_middle_of(target).y - at.y) < 1.0 and inspector.size.y >= whole - 1.0
+			and _outliner.size.y >= tall - spare - 1.0 and bool(side.get("_split")))
+	else:
+		_check("a first visit's Model page, a small model: %s chosen at y %d, now y %d; the tree %d -> %d px, as tall (Properties are the right column's)" % [
+			target, roundi(at.y), roundi(_middle_of(target).y), roundi(tall), roundi(_outliner.size.y)],
+			absf(_middle_of(target).y - at.y) < 1.0 and absf(_outliner.size.y - tall) < 1.0)
 	# Nothing chosen again: the split stays, the tree as tall.
 	var kept: float = _outliner.size.y
 	await _nothing_chosen()
@@ -318,7 +330,9 @@ func _menu_keys() -> void:
 		var menu: PopupMenu = _outliner.row_menu
 		var up: bool = menu != null and menu.visible
 		var row_rect: Rect2 = _rect_of(vehicle)
-		var menu_rect: Rect2 = Rect2(Vector2(menu.position), Vector2(menu.size)) if up else Rect2()
+		# The menu a person sees, its panel: its window holds the shadow's room
+		# round it, 14 above (menus placed by their face since ce9579dc9, 12-09).
+		var menu_rect: Rect2 = BwMenu.face_of(menu) if up else Rect2()
 		var over: bool = up and menu_rect.intersects(row_rect.grow(-2.0))
 		var near: bool = up and absf(menu_rect.position.y - row_rect.end.y) < row_rect.size.y * 2.0 + 4.0 \
 			or up and absf(menu_rect.end.y - row_rect.position.y) < row_rect.size.y * 2.0 + 4.0

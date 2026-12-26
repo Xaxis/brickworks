@@ -2114,12 +2114,12 @@ func _arrows(base: String) -> void:
 		_line_with(saved, "!BRICKWORKS ARROW").strip_edges()],
 		str(styled.get("colour", "")) == "black" and is_equal_approx(float(styled.get("width", 0.0)), 1.4)
 		and _history() == history + 2 and _line_with(saved, "!BRICKWORKS ARROW").strip_edges().begins_with("0 !BRICKWORKS ARROW BLACK 1.4 "))
+	# Undone, the page laid out again by the editor itself, as a person sees it.
 	if mouse:
 		await _key(KEY_Z, true)
-		await _until_laid(editor)
 	else:
 		_builder.undo()
-		await editor._lay_out(pick.number)
+	await _until_laid(editor)
 	styled = (editor.page_state().get("arrows", {}) as Dictionary).get(name, {})
 	_check("...Ctrl-Z: the width back, the colour kept (%s, %s mm)" % [styled.get("colour", "?"),
 		styled.get("width", "?")], str(styled.get("colour", "")) == "black"
@@ -2433,9 +2433,21 @@ func _step_player(when: String, need: bool = true) -> void:
 		else ""], (turned > 0 or not need) and wrong.is_empty())
 
 
+## Until the page is laid out of the model as it is now: no lay-out under way
+## and the history it read the history now, three frames running. A lay-out
+## a change stopped (the store's touch a frame after an undo) is laid again
+## by the editor's next frame, and between the two nothing is laying: read
+## there, the page was the one before the change.
 func _until_laid(editor: PageEditor) -> void:
+	var current: int = 0
 	for _n: int in 600:
-		if not bool(editor.page_state().get("laying", false)):
+		if not editor.visible:
+			break
+		var builder: Builder = DocumentManager.active_doc(_main).builder
+		var now: bool = not bool(editor.page_state().get("laying", false)) \
+			and editor.get("_seen_history") == PageEditor._state_now(builder)
+		current = current + 1 if now else 0
+		if current >= 3:
 			break
 		await process_frame
 	await _frames(3)

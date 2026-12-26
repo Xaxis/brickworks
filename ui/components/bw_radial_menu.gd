@@ -115,6 +115,13 @@ var title: String = ""
 ## Where the ring is kept inside, in the window's units: the view it opens
 ## over, clear of the bars round it. The whole window when not set.
 var room := Rect2()
+## How long the finger of index [code]held[/code] was down by its own clock,
+## ms, once it has lifted (the page's times: Main.touch_held_ms), -1 when not
+## known. A loaded page hands a press and its lift over in one frame, so the
+## frames never see the hold: held that long, the lift is the one a finger
+## makes between the arm and the ring, and the ring comes up for a tap
+## (walk5 F1, appwalk3 F6: holds of a second did nothing 2 times in 3).
+var finger_held: Callable = Callable()
 
 var _source: Callable
 var _hole_source: Callable
@@ -469,6 +476,14 @@ func _watch(event: InputEvent) -> void:
 		_travel = maxf(_travel, (at as Vector2).distance_to(_press_at))
 		if _travel > SLOP[by]:
 			_close()
+	elif _lets_go(event) and by == By.TOUCH and finger_held.is_valid() \
+			and int(finger_held.call(held)) >= ARM_MS[by]:
+		# Held past the arm by the finger's own clock, the frames too slow
+		# to see it: as a finger lifted between the arm and the ring.
+		_arm()
+		if phase == Phase.ARMED:
+			_show()
+			sticky = true
 	elif _lets_go(event) or (_presses(event) and not event is InputEventMouseButton) \
 			or (event is InputEventMouseButton and (event as InputEventMouseButton).pressed
 				and (event as InputEventMouseButton).device != InputEvent.DEVICE_ID_EMULATION):

@@ -190,7 +190,7 @@ func _rounds(label: String, times: int = 3) -> String:
 
 
 ## The site reads the copies of [param text] by the names the app reads them
-## by (Assemblies.label, each of the path's), as the app has them open.
+## by (Assemblies.numbered, each of the path's), as the app has them open.
 func _site_names(label: String, text: String) -> void:
 	var file: String = _scratch.path_join("site_%s.mpd" % label.validate_filename())
 	var out: FileAccess = FileAccess.open(file, FileAccess.WRITE)
@@ -207,7 +207,11 @@ func _site_names(label: String, text: String) -> void:
 		var at: String = ""
 		for segment: String in path.split("/"):
 			at = segment if at.is_empty() else at + "/" + segment
-			labels.append(Assemblies.label(at))
+			# By number, as the site reads them: since fce487a21 (12-25,
+			# modeltree) Assemblies.label says the Model tab's words for
+			# someone else's file ("7128 - Endor.ldr"), which the site never
+			# showed; the copies and their numbers are what both must agree on.
+			labels.append(Assemblies.numbered(at))
 		app.append("/".join(labels))
 	app.sort()
 	_check("%s: the site reads each of its %d copies by the app's name%s" % [label, app.size(),

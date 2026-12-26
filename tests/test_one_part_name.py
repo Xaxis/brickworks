@@ -68,6 +68,10 @@ _data("src/assembly/playable.gd", "a part's kind, told by its words",
       'return info.name if info != null else ""')
 _data("src/assembly/simulation.gd", "a part's kind, told by its words",
       'var name: String = info.name if info != null else ""')
+_data("src/assembly/split_merge.gd", "the plain parts' kinds and sizes, read off LDraw's own words "
+      "(\"Slope Brick 45 2 x 2\"): read through PartWords.english, no part matched, and Split and Merge "
+      "did nothing (livereds, mcphand)",
+      "var name: String = _ldraw_name(info.name)")
 _data("src/assembly/motion_player.gd", "a wheel, told by its words",
       "if info == null or not Playable.wheel_named(info.name):")
 _data("src/assembly/flex.gd", "an LSynth part's id and kind, told by its words",

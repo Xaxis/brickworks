@@ -556,6 +556,13 @@ func _one(name: String, text: String) -> Dictionary:
 		func() -> bool: return _steps.is_playing_back() and not Working.is_busy(), 3000)
 	_profiled(row, "timeline")
 	await _quiet()
+	# Opened after the edits above, B shows the last step, the model as it
+	# was left (b760c3e0b, uxaudit14 #6), where Next has nowhere to go: its
+	# Start first, as the person presses it, so each Next puts a step on.
+	var start: Button = _steps.controls_by_name().get("steps_start")
+	if start != null:
+		start.pressed.emit()
+	await _quiet()
 	var next: Button = _steps.controls_by_name().get("steps_next")
 	var stepping: Array = []
 	for _k: int in 3:

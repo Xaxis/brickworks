@@ -221,16 +221,22 @@ func _case_signed_start() -> void:
 	_note2("Main._maybe_start over the bare baseplate (bare %s): decided %s, \"%s\"" % [str(bare),
 		str(decided), _store.title])
 	# Never the example car on a new device now (firstbuild4): the bare
-	# baseplate stays, the first visit's welcome over it.
+	# baseplate stays, and over it what a signed-in start meets.
 	await _frames(30)
 	var opened: bool = _store.example and _parts_now().size() > 0
 	_check("a signed-in start with no model: the bare baseplate stays, never the example car (%d parts)"
 		% _parts_now().size(), not opened and bool(_main.call("_still_bare")))
+	# Signed in is somebody seen before, if not on this device: Welcome back
+	# over it, never the first visit's card (0a75e7a8b, 12-09: the pool account
+	# on a new computer was told to build its first house).
 	var welcome: RefCounted = _main.get("_welcome_shown")
-	_check("...the first visit's welcome over it", welcome != null and bool(welcome.call("is_open")))
+	var start: Control = _main.get("_studio_start")
+	var back: bool = start != null and bool(start.call("is_open"))
+	var first: bool = welcome != null and bool(welcome.call("is_open"))
+	_check("...Welcome back over it (%s), not the first visit's welcome (%s)" % [str(back), str(first)],
+		back and not first)
 	if welcome != null:
 		welcome.call("put_away")
-	var start: Control = _main.get("_studio_start")
 	if start != null:
 		start.call("close", "probe")
 	account.state = was

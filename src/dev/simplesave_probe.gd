@@ -244,6 +244,10 @@ func _case_bytes() -> void:
 			and full["unsaved"] == simple["unsaved"])
 		_check("%s: \"Kept already.ldr\" (another save of the same name for site) never written over in Simple"
 			% kind, not (simple["changed"] as Dictionary).has("Kept already.ldr"))
+		# The app's own saved model too: an unedited Save writes the file as it
+		# was read (ModelStore._kept_now), whoever wrote it. Bound to ss_own.ldr
+		# since ecadadbca, Save writes it in place, and the watch's second count
+		# of the open (world.outside, before 5fe22facd) rewrote it whole.
 		if kind in ["own", "omr", "outside"]:
 			_check("%s: unedited, Simple's Save left the file it came from byte for byte" % kind,
 				bool(simple["same"]))
@@ -267,7 +271,9 @@ func _press_save() -> String:
 		return "Ctrl+S"
 	_phone.call("_chose", "more")
 	await _frames(10)
-	var row: Button = _phone.find_child("quick_save", true, false) as Button
+	# More is a grid of tiles since bd58e69a0 (12-09): Save is the tile the
+	# phone names "phone_quick_save" (its node "tile_save", no "quick_save").
+	var row: Button = _phone.call("controls_by_name").get("phone_quick_save") as Button
 	if row == null or not row.is_visible_in_tree() or row.disabled:
 		var why: String = "no Save in Simple: no dot, and More %s" % ("without Save" if row == null
 			else "with Save %s" % ("greyed" if row.disabled else "out of sight"))
@@ -603,7 +609,8 @@ func _choose_simple() -> String:
 	if _phone != null:
 		_phone.call("_chose", "more")
 		await _frames(10)
-		var row: Button = _phone.find_child("quick_simple_mode", true, false) as Button
+		# Simple is More's tile "phone_quick_simple_mode" since bd58e69a0.
+		var row: Button = _phone.call("controls_by_name").get("phone_quick_simple_mode") as Button
 		if row != null and row.is_visible_in_tree() and not row.disabled:
 			if DisplayServer.get_name() == "headless":
 				row.pressed.emit()

@@ -791,7 +791,7 @@ func _attack_met() -> void:
 			ok = _check("met deeper: refused in both copies, the file byte for byte, said",
 				_save() == before and _builder.history_depth() == depth
 				and is_equal_approx(twin_x, 30.0) and _bar_text().contains(ROOM_WORDS)
-				and _bar_text().contains("Brick 1 x 2")) and ok
+				and _bar_text().contains("Brick 1×2")) and ok
 	_table.append("%-11s %-6s %s" % ["met", "", "pass" if ok else "FAIL"])
 
 

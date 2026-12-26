@@ -80,13 +80,15 @@ func _run() -> void:
 	_check("...and, saved and unchanged, it is nothing a new model would lose",
 		not store.has_unsaved_work())
 
-	# Something changed and not saved: New asks, and leaves it alone.
+	# Something changed and not saved: New asks, and leaves it alone. New in
+	# place: since document tabs (tabfix 0135600e8, 12-07) File › New opens a
+	# tab beside, asking nothing, and this model stays in its own.
 	var more := Transform3D(Basis.IDENTITY, Vector3(40, 24, 0))
 	builder.register(world.add_brick("3001", 1, more), "3001", more)
 	_check("a change after saving is work a new model would lose",
 		store.has_unsaved_work())
 	var standing: int = world.brick_count()
-	bar.ask_for_new()
+	bar.ask_for_new(false)
 	await process_frame
 	_check("...so New asks first, and the model is still there, %d bricks"
 		% world.brick_count(),
@@ -104,7 +106,7 @@ func _run() -> void:
 		and store.title == ModelStore.UNTITLED)
 
 	# Nothing to lose: New just begins.
-	bar.ask_for_new()
+	bar.ask_for_new(false)
 	await process_frame
 	_check("with nothing on the baseplate, New does not ask",
 		bar._confirm_new == null)

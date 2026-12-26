@@ -429,10 +429,22 @@ func _case_mates() -> void:
 	var builds: int = 0
 	var pairs_offering: int = 0
 	var bad := PackedStringArray()
+	var fallen := PackedStringArray()
+	var tipped: int = 0
 	for target: String in TARGETS:
+		# The plinth: the base alone, standing where it is laid. It was the
+		# base typed at 1,3,0 on a 2 x 4 brick, which 9 of the 11 bases cannot
+		# stand at (the check says so: a stud in a clip plate's solid, or a
+		# clip's ring under the plate seated down into the brick), so every
+		# mate offered on them failed for the plinth, never for the mate: 12
+		# of 47 from the case's first real run (69b9ebc9f, 12-03) on.
+		var model: Array = [{"part": target, "color": 14, "x": 0, "y": 0, "z": 0, "name": "base"}]
+		await _call_as("m", "clear_model", {})
+		var alone: String = await _call_as("m", "check_design", {"bricks": model})
+		if not alone.strip_edges().split("\n")[0].contains("buildable"):
+			fallen.append("%s: %s" % [target, alone.left(160).replace("\n", " | ")])
+			continue
 		for part: String in ASKED:
-			var model: Array = [{"part": "3001", "color": 71, "x": 0, "y": 0, "z": 0},
-				{"part": target, "color": 14, "x": 1, "y": 3, "z": 0, "name": "base"}]
 			await _call_as("m", "clear_model", {})
 			# A connector type the target has none of: "track", which no part
 			# here has. The refusal "has no track" lists what does mate. "none"
@@ -457,16 +469,40 @@ func _case_mates() -> void:
 				var first: String = built.strip_edges().split("\n")[0]
 				if first.begins_with("Built."):
 					builds += 1
+				elif _only_tips(built):
+					# Taken as offered and standing joined, refused only as a
+					# piece that tips on a bare floor: a lone base's footing,
+					# said by the balance check, not a mate attach refused.
+					builds += 1
+					tipped += 1
 				else:
 					bad.append("%s on %s %s -> %s" % [part, target, JSON.stringify(offer),
 						first.left(200)])
 					_seen("  offered %s does not build: %s" % [JSON.stringify(offer),
 						built.left(400).replace("\n", " | ")])
-	_seen("mates: %d pairs offered %d mates, %d build as offered" % [pairs_offering, offered, builds])
+	_seen("mates: %d pairs offered %d mates, %d build as offered (%d of them said only to tip on a bare floor)"
+		% [pairs_offering, offered, builds, tipped])
 	for line: String in bad:
 		_seen("  " + line)
+	_check("mates: every base stands alone, so what fails is the mate (%d of %d%s)" % [
+		TARGETS.size() - fallen.size(), TARGETS.size(),
+		"" if fallen.is_empty() else ": " + " ; ".join(fallen)], fallen.is_empty())
 	_check("mates: every mate offered builds when taken as offered (%d of %d)" % [builds, offered],
-		builds == offered and offered > 0)
+		builds == offered and offered > 30)
+
+
+## Whether a design's refusal names nothing but its balance: every heading
+## the check lists ("collision (1):", "overlap (2):", "attach (1):") is
+## "tips over".
+static func _only_tips(said: String) -> bool:
+	var heads := RegEx.create_from_string("(?m)^([a-z][a-z ]*) \\(\\d+\\):")
+	var found: Array[RegExMatch] = heads.search_all(said)
+	if found.is_empty():
+		return false
+	for one: RegExMatch in found:
+		if one.get_string(1) != "tips over":
+			return false
+	return true
 
 
 ## The mates a refusal offers ("what does mate: …"), each as attach takes it.

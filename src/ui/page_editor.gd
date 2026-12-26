@@ -660,6 +660,12 @@ func _lay_out(number: int) -> void:
 	maker.queue_free()
 	if maker.changed:
 		_laying = false
+		# Laid out again next frame (_process), whatever moved it: the store's
+		# touch a frame after an undo (ModelStore.touch, world.outside) is in
+		# no history _process compares, so the page kept what it showed before
+		# the undo, an arrow's width never going back (livereds, booklet_edit
+		# red since f08d6726f).
+		_seen_history = []
 		return
 	_plan = maker.plan
 	_take_pages(pages, number)
