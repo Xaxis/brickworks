@@ -10258,6 +10258,10 @@ func _load_journal(view: DocView, entry: Dictionary) -> int:
 			doc.store.called_as_bound(title)
 	doc.restoring = false
 	doc.store.listen()
+	# A file of the person's brought back: its credit the Library's again, as
+	# at its open (filecredit), never a line its work carried.
+	if view.disk != null and not text.is_empty():
+		_credit_from_disk(doc.store, text, view.disk.path.get_file())
 	# Read from another file than its own (a closed tab reopened into a new
 	# tab, or into the first's, whose work is the tab's autosave): written
 	# there now, or the next start found its tab gone or empty.
