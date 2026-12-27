@@ -441,11 +441,12 @@ FINIAL = lib2.WHITE
 
 
 def finial_arms(m: Model, info: dict, x: int, y: int, z: int, length: int, depth: int, colour) -> list:
-    """Each gable's finial stands on an arm: a 2 x 4 brick across the apex's two middle cells, from the gable wall out
-    under the boards' V a stud past their plane, laid before the gable is filled and in one of its courses (y + 1 +
-    3k), so the course under it carries it and the next stands on its studs. Its top is the highest under the V
-    (the boards' lower corners meet 28 LDU under the halves' underside at the apex, and their lower edges fall 20
-    for each stud off it) that keeps off the boards and their brackets. Returns [(gx, side, y_arm)]."""
+    """Each gable's finial stands on an arm: a 2 x 3 brick in the gable's colour across the apex's two middle cells,
+    from the gable wall out under the boards' V to half a stud before their plane (a 2 x 4 a stud past it read as a
+    green block under the finial), laid before the gable is filled and in one of its courses (y + 1 + 3k), so the
+    course under it carries it and the next stands on its studs. Its top is the highest under the V (the boards'
+    lower corners meet 28 LDU under the halves' underside at the apex, and their lower edges fall 20 for each stud
+    off it) that keeps off the boards and their brackets. Returns [(gx, side, y_arm)]."""
     out = []
     apex_z = (z + depth / 2) * STUD
     under = info['under'](apex_z)
@@ -453,12 +454,12 @@ def finial_arms(m: Model, info: dict, x: int, y: int, z: int, length: int, depth
         return out
     zc = z + depth // 2 - 1
     for gx, side in ((x, -1), (x + length - 1, 1)):
-        x_lo = gx - 3 if side < 0 else gx
+        x_lo = gx - 2 if side < 0 else gx
         ya = int((under - 28.3 - 20) // PLATE) - 3
         ya -= (ya - (y + 1)) % 3
         while ya >= y + 1:
             probe = Model('arm')
-            p = probe.parts[probe.add('3001', colour, x_lo, ya, zc, 0, note='finial arm')]
+            p = probe.parts[probe.add('3002', colour, x_lo, ya, zc, 0, note='finial arm')]
             if gable.clear(m, p['part'], p['M'], p['origin']):
                 m.add_at(p['part'], colour, p['origin'], p['M'], note='finial arm', check=False)
                 out.append((gx, side, ya))
@@ -471,22 +472,22 @@ FINIAL_TOP = (('3062b', 3), ('6141', 1), ('3062b', 3), ('4589', 3))     # (part,
 
 
 def finial_posts(m: Model, info: dict, arms: list, z: int, depth: int) -> int:
-    """The finial, white, from the arm up through the boards' meeting and past the ridge. On the arm's outer end a
-    2 x 2 jumper whose middle stud is on the apex's line and on the line between the boards' column and the one
-    before it; on it a slim stem (a round tile with a pin, a slim cylinder 7.2 LDU round, 0.8 off the boards' face)
-    to just over the boards' meeting; on its bar a collar (a 1 x 2 plate whose middle tube takes it), and on the
-    collar's outer stud the turned post (round bricks, a round-plate collar, a cone), its inner stud under a round
-    tile. Why the jog: the stem crosses the line between the boards' column and the one before it, so below the
-    boards' top nothing stands alone beside them; above it, a post on that line held a column alone against the
-    roof's verge (check_design's seam: an antenna left 7 plates, a stem to the ridge 6), and the post a stud out
-    stands in a column with nothing held beside it. Returns the parts laid."""
+    """The finial, white, from the arm up through the boards' meeting and past the ridge. On the arm's outer studs a
+    2 x 2 jumper whose middle stud, half a stud out over nothing, is on the apex's line and on the line between the
+    boards' column and the one before it; on it a slim stem (a round tile with a pin, a slim cylinder 7.2 LDU round,
+    0.8 off the boards' face) to just over the boards' meeting; on its bar a neck (85861), on the neck a jumper collar
+    half a stud out, and on the collar's stud the turned post (round bricks, a round-plate collar, a cone). Why the
+    jog: the stem crosses the line between the boards' column and the one before it, so below the boards' top
+    nothing stands alone beside them; above it, a post on that line held a column alone against the roof's verge
+    (check_design's seam: an antenna left 7 plates, a stem to the ridge 6), and the post half a stud out stands in a
+    column with nothing held beside it. Returns the parts laid."""
     from detail import put, ID
     from gallery import FLIP
     laid = 0
     zc = z + depth // 2 - 1
     for gx, side, ya in arms:
         xj = gx - 3 if side < 0 else gx + 2
-        m.add('87580', BOARD, xj, ya + 3, zc, note='finial')
+        m.add('87580', FINIAL, xj, ya + 3, zc, note='finial')        # its outer half over nothing, held by two studs
         t = m.add('20482', FINIAL, xj + 0.5, ya + 4, zc + 0.5, note='finial', check=False)
         put(m, t, '37762', FINIAL, (0, -32, 0), FLIP, note='finial')
         put(m, t, '85861', FINIAL, (0, -40, 0), ID, note='finial')         # 10297's neck, on the cylinder's bar
@@ -513,7 +514,7 @@ def roof(m: Model, x: int, y: int, z: int, length: int, depth: int, style: str =
     if sv is None:
         return info
     info['boards'] = bargeboards(m, sv, y, board, rng, apex=(z + depth / 2) * STUD)
-    arms = finial_arms(m, info, x, y, z, length, depth, board)
+    arms = finial_arms(m, info, x, y, z, length, depth, gable_colour)
     for gx in (x, x + length - 1):
         gable.fill_gable(m, gx, y, z, depth, gable_colour, gable_colour, rng, info['under'])
     apex = (z + depth / 2) * STUD
@@ -534,9 +535,9 @@ PULLED = (0, 0.819, 0.574, 0, -0.574, 0.819)          # a lever pulled 35 degree
 def interior(m: Model, x0: int, z0: int, W: int, D: int, y: float, rng: random.Random) -> dict:
     """What the glass shows: the lever frame along the front wall (levers on a riser two courses high, behind the
     boarding, so their handles stand in the sashes' lower panes: red for signals, black for points, a white spare,
-    two pulled back), the signalman behind it facing the line, and the train register desk along the -x end under
-    its windows. The riser and the desk cross the lines the boarding's joints and the door leave open. Returns
-    {'levers': n}."""
+    two pulled back) and the signalman behind it facing the line. The riser crosses the lines the boarding's joints
+    and the door leave open. (The register desk under the -x windows hardly showed through the glass; its six parts
+    went to the plants and the path.) Returns {'levers': n}."""
     zf, xr = z0 + D - 1, x0 + W - 1
     from detail import put
     run(m, BRICK1, lib2.DBG, x0 + 1, y, zf - 1, W - 2, 'x', rng, note='lever frame')
@@ -552,10 +553,7 @@ def interior(m: Model, x0: int, z0: int, W: int, D: int, y: float, rng: random.R
     run(m, GRILLE, lib2.DBG, x0 + 1, y + 6, zf - 1, first - x0 - 1, 'x', rng, note='lever frame plates')
     run(m, GRILLE, lib2.DBG, first + len(LEVERS), y + 6, zf - 1, xr - first - len(LEVERS), 'x', rng,
         note='lever frame plates')
-    for q in range(2):
-        run(m, BRICK1, lib2.REDDISH_BROWN, x0 + 1, y + 3 * q, z0 + 1, D - 3, 'z', rng, note='desk')
-    run(m, TILE1, lib2.REDDISH_BROWN, x0 + 1, y + 6, z0 + 1, D - 3, 'z', rng, note='desk top')
-    fig = lib2.minifig(m, x0 + W // 2 - 1, y, zf - 3, 0, torso=lib2.WHITE, legs=lib2.DARK_BLUE, note='signalman')
+    fig =lib2.minifig(m, x0 + W // 2 - 1, y, zf - 3, 0, torso=lib2.WHITE, legs=lib2.DARK_BLUE, note='signalman')
     cap = m.parts[fig[-1]]
     cap['part'], cap['colour'] = '86035', lib2.BLACK
     return {'levers': len(LEVERS)}
@@ -667,8 +665,6 @@ def lawn(m: Model, cells: set, y: float, rng: random.Random, under=(), over=None
                 lib2.DARK_GREEN if r < 0.33 and part in ('87079', '3068b') else lib2.GREEN
             if not lib2.made_in(part, colour):
                 colour = lib2.GREEN
-            if part == '3070b' and colour == lib2.LIME:
-                part = '33291'               # a lime cell a clump of flowers (a round plate with tabs), not a tile
             for (w, d, rot) in ((b, a, 0), (a, b, 1)) if a != b else ((a, b, 0),):
                 cc = [(x + i, z + k) for i in range(w) for k in range(d)]
                 if not all(q in left for q in cc):
@@ -747,6 +743,13 @@ def furniture(m: Model, y: float, xr: int, rng: random.Random) -> None:
     m.add('3794b', lib2.BLACK, 2, y, BZ + 3, 0, note='coal')
     m.add('4865a', lib2.DBG, 2, y, BZ + 4, 2, note='coal bunker')
     m.add('2489', lib2.REDDISH_BROWN, BX - 3, y, BZ + 5, note='water butt')
+    # two potted plants by the -x end wall, each its own green (the lead's look at v20: the lawn a flat sheet; plants
+    # by the wall, not scattered): leaves on a terracotta round brick, high enough that the leaves clear the lawn
+    # tiles and a stud off the plinth's water table (big-leaved plants ran into it; tall grass beside the wall held
+    # a column alone against it, a seam; a flower plate's tabs ran into the tiles beside it)
+    for k, colour in enumerate((lib2.GREEN, lib2.DARK_GREEN)):
+        m.add('3062b', lib2.REDDISH_BROWN, BX - 3, y, BZ + 1 + 2 * k, note='plant pot')
+        m.add('32607', colour, BX - 3, y + 3, BZ + 1 + 2 * k, note='plant')
     # the telegraph pole at the back corner on a jumper across the line between the box's back row and the one
     # before it (a pole in the row before stood alone against the box's back wall: a line nothing crosses, 18
     # plates), its crossarm across the line of the wires, a white insulator at each end
@@ -781,10 +784,9 @@ def build(seed: int = 1, measure: bool = True) -> tuple:
     zp = BZ + D + 1
     run(m, TILE2, lib2.DARK_TAN, 5, y, zp, xr - 4, 'x', rng, note='path')
     run(m, TILE2, lib2.DARK_TAN, xr + 1, y, zp, 2, 'x', rng, note='path')
-    m.add('14769', lib2.DARK_TAN, xr + 1, y, zp + 2, note='path')               # a round stone at its end
-    # the railway's boundary along the back: white lattice fencing
-    for i in range(0, BASE_W, 4):
-        m.add('3633', FRAME, i, y, 0, 0, note='boundary fence')
+    m.add('14769', lib2.DARK_TAN, xr + 1, y, zp + 2, note='path')               # a round stone
+    m.add('3069b', lib2.DARK_TAN, xr + 1, y, zp + 4, 0, note='path')     # on to the ballast beside the stair's foot
+    # (no boundary fence: the lawn's back strip two wide lays in 2 x 6s, and its parts went to the plants and path)
     # the rodding leaving the box on its stools in the grass, a tiled cinder strip beside the ballast (a strip of
     # studded plates under it read unfinished once the track was tiled)
     run(m, TILE1, lib2.DARK_TAN, BX - 1, y, zp + 4, xr - BX + 1, 'x', rng, note='cinders')
