@@ -682,7 +682,9 @@ func setup() -> void:
 	_name.placeholder_text = "What is it called?"
 	_name.max_length = 80
 	_name.text_submitted.connect(func(_text: String) -> void: publish())
-	_name.text_changed.connect(func(_text: String) -> void: _guess_kind())
+	_name.text_changed.connect(func(_text: String) -> void:
+		_name_typed = true
+		_guess_kind())
 	_name_field = BwField.of("Name", _name)
 	form.add_child(_name_field)
 	# Whose model it is, when it is somebody else's from the Library (a
@@ -1789,6 +1791,8 @@ func _theirs_said() -> Dictionary:
 ## credits them", its licence locked, and went up as the person's own under
 ## CC BY 2.0, a licence nobody chose (creditreview).
 var _held_now: int = -1
+## Whether the person typed into the name since Share last showed the model.
+var _name_typed: bool = false
 ## How many [method _check_hold]s are under way, for a check.
 var holding: int = 0
 
@@ -1841,7 +1845,9 @@ func _follow_theirs() -> void:
 	_modelled.text = "%s: someone else's model. Shared or listed, its page credits them, and you as who shared it." \
 		% ModelBar.credit_words(theirs)
 	var named_so: String = str(theirs.get("name", "")).strip_edges()
-	if not named_so.is_empty():
+	# Never over a name the person typed since Share opened: the credit can
+	# land seconds later (_on_credit_changed).
+	if not named_so.is_empty() and not _name_typed:
 		_name.text = named_so
 	if not extra:
 		_licence.add_item(str(theirs.get("licence", "")))
@@ -2024,6 +2030,7 @@ func _show_model(said: String = "") -> void:
 	# following the credit when it lands or goes (_on_credit_changed).
 	if store != null and not store.credit_changed.is_connected(_on_credit_changed):
 		store.credit_changed.connect(_on_credit_changed)
+	_name_typed = false
 	_held_now = -1
 	_follow_theirs()
 	_check_hold()

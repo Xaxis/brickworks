@@ -545,12 +545,16 @@ func _case_follow() -> void:
 	var licence_button: OptionButton = panel.get("_licence")
 	var modelled: Label = panel.get("_modelled")
 	var before: String = "%s, %s" % [licence_button.text, "fixed" if licence_button.disabled else "a choice"]
+	# A name typed meanwhile is the person's, kept when the credit lands.
+	var field: LineEdit = panel.get("_name")
+	field.text = "My Empire State"
+	field.text_changed.emit(field.text)
 	await _main.call("_credit_from_disk", _store(), text, "21002-1.mpd")
 	await _held(panel)
-	_check("Share up (%s) as the check lands: it follows, %s, %s, sending %s" % [before, licence_button.text,
-		"fixed" if licence_button.disabled else "a choice", panel.call("_licence_id")],
+	_check("Share up (%s) as the check lands: it follows, %s, %s, sending %s, the name typed kept (%s)" % [before,
+		licence_button.text, "fixed" if licence_button.disabled else "a choice", panel.call("_licence_id"), field.text],
 		licence_button.text == "CCAL 2.0" and licence_button.disabled and modelled != null and modelled.visible
-		and panel.call("_licence_id") == "cc-by-2.0")
+		and panel.call("_licence_id") == "cc-by-2.0" and field.text == "My Empire State")
 	# Opened again on the credited model, its licence shown as the menu's
 	# fourth item; then the credit goes while it is up.
 	await _close_share()
