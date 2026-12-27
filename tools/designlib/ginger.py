@@ -270,6 +270,10 @@ def fill(m: Model, openings: list, spans: dict, y: float, rng: random.Random, ic
             inward = {'front': (0, -1), 'back': (0, 1), 'left': (1, 0), 'right': (-1, 0)}[o.wall]
             for k in (0, 9):
                 m.add('49311', LIT, x + inward[0], y + k, z + inward[1], rot, note=note + ' lit room')
+        elif o.kind == 'lamp':
+            # a lantern in the wall: a headlight brick, a clear-yellow round tile glowing in its recess
+            h = m.add('4070', colour, x, y + o.y0, z, rot, note=note + ' lamp')
+            put(m, h, '98138', TRANS_YELLOW, (0, 10, -14), SIDE, note=note + ' lamp glow')
         elif o.kind == 'sill':
             plain = o.b - o.a + 1
             m.add({6: '3666', 4: '3710', 3: '3623', 2: '3023b'}[plain], icing, x, y + 6, z, rot, note=note + ' sill')
@@ -743,7 +747,9 @@ def build(seed: int = 7) -> tuple[Model, dict]:
     # the house's walls: the door in the +x gable, casements toward the viewer, shuttered windows at the back,
     # plain courses where the link and the chimney stand against the walls
     cx = x0 + 7                                          # the chimney's cells x, x + 1, between the back windows
-    openings = door('right', z0 + 3) + [Opening('left', z0 + 3, z0 + 6, 0, 25, 'plain'),
+    openings = door('right', z0 + 3) + [Opening('right', z0 + 1, z0 + 1, 10, 13, 'lamp'),
+                                        Opening('right', z0 + 8, z0 + 8, 10, 13, 'lamp'),
+                                        Opening('left', z0 + 3, z0 + 6, 0, 25, 'plain'),
                                         Opening('back', cx, cx + 1, 0, 16, 'plain')]
     for a in (x0 + 3, x0 + 9):
         openings += window4('front', a) + window4('back', a)
