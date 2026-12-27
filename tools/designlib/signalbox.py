@@ -547,6 +547,11 @@ def interior(m: Model, x0: int, z0: int, W: int, D: int, y: float, rng: random.R
         pulled = k in (2, 5)
         mat = (1, 0, 0) + PULLED if pulled else (1, 0, 0, 0, 1, 0, 0, 0, 1)
         put(m, b, '4593', colour, (0, 0, 0), mat, note='lever')
+    # the frame's floor plates either side of the levers: grille tiles
+    from gallery import GRILLE
+    run(m, GRILLE, lib2.DBG, x0 + 1, y + 6, zf - 1, first - x0 - 1, 'x', rng, note='lever frame plates')
+    run(m, GRILLE, lib2.DBG, first + len(LEVERS), y + 6, zf - 1, xr - first - len(LEVERS), 'x', rng,
+        note='lever frame plates')
     for q in range(2):
         run(m, BRICK1, lib2.REDDISH_BROWN, x0 + 1, y + 3 * q, z0 + 1, D - 3, 'z', rng, note='desk')
     run(m, TILE1, lib2.REDDISH_BROWN, x0 + 1, y + 6, z0 + 1, D - 3, 'z', rng, note='desk top')
