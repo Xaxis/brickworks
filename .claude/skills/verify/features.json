@@ -10727,6 +10727,7 @@
         "src/dev/restep_probe.gd",
         "src/dev/restore_dot_probe.gd",
         "src/dev/restorefix_probe.gd",
+        "src/dev/return_next_probe.gd",
         "src/dev/returning_probe.gd",
         "src/dev/revise_probe.gd",
         "src/dev/rfrev_probe.gd",

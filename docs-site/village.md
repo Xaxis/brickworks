@@ -24,6 +24,8 @@ Once your house is saved, the guide's last card has **Put it in the village** in
 
 If you leave the card before the house is in (**Keep building**, or another model), the bell keeps the answer, *Your house is no. 14 in the village*, with **See it**. And when you come back to the studio, **Welcome back** starts What came back with your house: its number, your founding builder's number, how many builders have moved in since, and **See the street**.
 
+The home page knows your house too, in the browser you built it in: its village row says *Your house is no. 14 in the village* with **See your house**, or, while the house is built and not in yet, *Your house is built: put it in the village* with **Put it in**, which opens your house in the studio to put it in.
+
 You have one house in the village. Put it in the village again from another first build and the new one takes your plot's place; your number stays.
 
 A plot is 16 by 16 studs. A house up to 14 studs across and 20 bricks tall fits; a bigger one is refused with how big it is, so nobody's house covers a neighbour's. The baseplate you built on is left out: every plot has its own.

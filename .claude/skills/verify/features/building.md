@@ -2666,7 +2666,7 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   short line of guided builds (`FirstBuild.build`: `BUILD_HOUSE` 1, `BUILD_CAR` 2). Offered once
   (`FirstBuild.next_offerable`: the house "done", the car's own pref `next_build` neither done nor
   skipped): on the house's last card as a quiet **Next build: a small car** (`first_build_next`) under Keep
-  building, and in Welcome back as a row at What came back's head (`start_next`, `StudioStart._offer_next`,
+  building, and in Welcome back as the card that leads it (`start_next`, `StudioStart._next_card`,
   page state `next_offer`). Pressed, the house is kept as done and the car begins on a plate of its own in a
   tab beside it (File › New's), named "My first car" (`FirstBuild.begin_next`, begun's n 4 from the card, 5
   from Welcome back). Nine parts (`FirstBuild.CAR`): a 2×8 plate held in the air where the car will stand
@@ -2694,6 +2694,28 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   holders under the plate, Play's four wheels turning more than a round and the car back where it was
   built, Save, the end card, what was told (done n 2, the beacon in node), the saved car Tested with four
   wheels found, and the offer gone after.
+  **Coming back: one next thing, and what was made** (returnnext, docs/APP_UX16.md F5 and unit 6): Welcome
+  back (`StudioStart`) leads with one next thing in `_lead_slot` (`StartLead`, `StudioStart._lead_now`,
+  page state `lead`): the next guided build while one waits ("next": the car's card under "Next build",
+  Start building `start_next`), else this week's quick build ("prompt": the week's box `_prompt_box` moved
+  up from beside What came back, Start `start_prompt`), else Continue ("continue": one button, Continue
+  “the newest model”, `start_continue`, its tile staying in Continue). Its button is the screen's one
+  primary: under a next build the week's Start is a secondary button beside What came back; with Continue
+  leading the week's box is not shown and What came back has the width. While the server is asked, or
+  when it did not answer, the week is expected where the last answer had one (`start_seen` "prompt"); not
+  answered ("away", `StudioStart._week_unknown`), the week's place stays with its Retry beside What came back
+  even while Continue leads (`loading probe` (c)). Under it one quiet line,
+  `StudioStart.made_line` (`StartMade`, page state `made`): "First house", "First car", the models saved on
+  this device and their parts, and "built on N days this week" from two (the days a part was put down here,
+  `MadeHere.built_now` on `Builder.placed`, ShellPrefs `built_days`, the last 14, the device's own calendar);
+  a count of nothing left out, no streak. The studio tells the site in its browser the first house's state
+  (`MadeHere.tell_page`, localStorage `brickworks.house`: {built, put} or {built, plot}; at every start, at
+  the house's save and when it goes in), and `/app?village` (`--village`, `Main._maybe_start`) opens the
+  house this device built to be put in (`Main.village_back`). `return next probe` (windowed; PROBE_SIZE
+  1280x800, 390x844 `--simple`; `--pictures=DIR`) builds the house, comes back (the car leads), builds the
+  car on the next day by a moved clock (`MadeHere.now_said`), comes back with no quick build (Continue
+  leads) and with one (the week leads), checks the one primary each time, the line equal to what it built,
+  "built on" gone eight days on, and /app?village opening the house.
 - `settings` (`src/ui/controls_dialog.gd`, "," and Tools, Settings…; a BwDialog since
   12-06 through BwPanel, a sheet on a phone): its sections down the left (General,
   Navigation, Look, Sound and touch, Assistant, Updates; `settings_section_<id>`)

@@ -211,6 +211,8 @@ var _keep_ask: Node = null
 var keep_for_probe: bool = false
 ## /app?tour began Build your first model already (_maybe_start).
 var _tour_begun: bool = false
+## /app?village put the house in already (_maybe_start).
+var _village_asked: bool = false
 var _studio_start: Control
 ## Whether this start has decided on it: shown once a tab, never by itself again.
 var _start_decided: bool = false
@@ -3440,6 +3442,10 @@ func _ready() -> void:
 	_maybe_join_together()
 	_maybe_start()
 	_maybe_village_back()
+	# The first house's state told to the site's pages in this browser: the
+	# home's village row says its plot, or that it waits to go in (MadeHere,
+	# returnnext); a device that built it before this was told it now.
+	MadeHere.tell_page()
 	# Somebody with saved models: the browser is asked to keep them, as it
 	# is at a first save (StorageKeep, ModelStore._write). Not while the only
 	# ones are what the studio kept by a name (KeepByName): Firefox would ask
@@ -11197,6 +11203,8 @@ func _build_ui() -> void:
 	_builder.placed.connect(func(id: int, part: String) -> void:
 		_last_put = id
 		_sample_untouched = false
+		# A day built on, kept on this device for Welcome back's quiet line.
+		MadeHere.built_now()
 		# Seated, for the hand to hear and feel (FeelEvents, FeelAudio), and
 		# its picture settling onto its studs in the same frame (_settle_on_seat).
 		var seated: BrickWorld.Brick = _builder.world.get_brick(id)
@@ -20025,6 +20033,17 @@ func _maybe_start() -> void:
 			and _shell != null and _shell.first_build != null:
 		_tour_begun = true
 		_shell.first_build.call_deferred("begin", FirstBuild.BY_LINK)
+	# /app?village: the home's "Your house is built: put it in the village"
+	# (web/landing.js houseRow), the house this device built opened and put
+	# in by Welcome back's own path (village_back); with no house here to put
+	# in, the studio's plain start.
+	if _has_argument("--village") and not _village_asked and _first_open_done and _built and not _gated() \
+			and _shell != null and _shell.first_build != null:
+		_village_asked = true
+		var house: String = MadeHere.house_to_put()
+		if not house.is_empty():
+			village_back(house)
+			return
 	if _start_decided or not _first_open_done or not _built or _gated() or not _start_wanted():
 		return
 	if _builder.history_depth() > 0:

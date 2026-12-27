@@ -122,6 +122,10 @@ const DEFAULTS: Dictionary = {
 	# Welcome back offers the village for it until it is (uxaudit14 #2).
 	"first_house": "",
 	"first_house_village": 0,
+	# The calendar days a part was put down on this device, oldest first, the
+	# last two weeks of them (MadeHere.built_now): Welcome back's quiet "built
+	# on 2 days this week" (returnnext). Never a streak, never sent anywhere.
+	"built_days": [],
 	# Who on this device was offered a copy's first acts (FirstActs.offer):
 	# never again for them. Not read back while it was missing here, so a
 	# reload or a second tab offered them again (fmfin, 2026-11-23).

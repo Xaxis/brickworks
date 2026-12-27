@@ -203,6 +203,20 @@ var _head: HBoxContainer
 var _titles: VBoxContainer
 var _head_gap: Control
 var _under_head: VBoxContainer
+## The one next thing, under the title (returnnext, docs/APP_UX16.md F5): the
+## next guided build while one waits (the car's card), else this week's
+## quick build (the week's own box, moved up from beside What came back),
+## else nothing here, and Continue leads. Its button is the screen's one
+## primary. [member lead_is] says which: "next", "prompt" or "continue".
+var _lead_slot: VBoxContainer
+var lead_is: String = ""
+## Under it, one quiet line of what this device has made ([method made_line]);
+## under Continue when Continue leads. Hidden with nothing to say.
+var _made: Label
+## The models saved on this device and their parts, as ModelStore last
+## listed them ([method set_models]).
+var _made_models: int = 0
+var _made_parts: int = 0
 
 
 func _ready() -> void:
@@ -303,6 +317,16 @@ func _ready() -> void:
 	_name("start_new", _new)
 	_name("start_close", _close)
 
+	_lead_slot = VBoxContainer.new()
+	_lead_slot.name = "StartLead"
+	_lead_slot.theme_type_variation = &"ButtonStack"
+	_lead_slot.visible = false
+	column.add_child(_lead_slot)
+	_made = _label("", 12, &"StatusText", true)
+	_made.name = "StartMade"
+	_made.visible = false
+	column.add_child(_made)
+
 	_continue_title = _section("Continue")
 	column.add_child(_continue_title)
 	_continue = GridContainer.new()
@@ -331,11 +355,13 @@ func _ready() -> void:
 	column.add_child(_middle)
 	_prompt_box = VBoxContainer.new()
 	_prompt_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_prompt_box.add_theme_constant_override("separation", 6)
+	# The room between a heading and its card as the theme's role, the next
+	# build's card and What came back the same (returnnext).
+	_prompt_box.theme_type_variation = &"ButtonStack"
 	_middle.add_child(_prompt_box)
 	var came_side := VBoxContainer.new()
 	came_side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	came_side.add_theme_constant_override("separation", 6)
+	came_side.theme_type_variation = &"ButtonStack"
 	_middle.add_child(came_side)
 	came_side.add_child(_section("What came back on your models"))
 	_came_list = VBoxContainer.new()
@@ -410,6 +436,8 @@ func open(saved: Array, bringing: bool = false) -> void:
 	_bringing = bringing
 	_lay()
 	set_models(saved, "shown")
+	# The car may have begun, or ended, since it was last up.
+	_fill_lead()
 	_ask_mine()
 	var now: int = Time.get_ticks_msec()
 	if (asked == "ok" or asked == "out") and now - _asked_ms < FRESH_MS:
@@ -595,14 +623,19 @@ func set_models(saved: Array, why: String = "looked") -> void:
 	if not saved.is_empty():
 		_bringing = false
 	models.clear()
+	_made_models = 0
+	_made_parts = 0
 	for entry: Variant in saved:
-		if models.size() >= CONTINUE_MOST:
-			break
-		if entry is ModelStore.Entry and not (entry as ModelStore.Entry).example:
-			var one: ModelStore.Entry = entry
+		if not entry is ModelStore.Entry or (entry as ModelStore.Entry).example:
+			continue
+		var one: ModelStore.Entry = entry
+		_made_models += 1
+		_made_parts += maxi(0, one.bricks)
+		if models.size() < CONTINUE_MOST:
 			models.append({"name": one.name, "path": one.path, "bricks": one.bricks, "modified": one.modified,
 				"link": link_of(one.path)})
 	_fill_continue(why)
+	_fill_lead()
 
 
 func close(how: String = "closed") -> void:
@@ -923,11 +956,14 @@ func _fill_prompt() -> void:
 		if asked == "asking" or asked.is_empty():
 			_prompt_box.add_child(_prompt_card({}))
 		elif asked == "ok" or asked == "out":
+			_keep_seen("prompt", 0)
 			_prompt_box.add_child(BwStateRow.empty("No quick build this week: the month's challenge is on its page."))
 		else:
 			_prompt_box.add_child(BwStateRow.error("Brickworks could not be reached just now.", _ask))
 		_counted()
+		_fill_lead()
 		return
+	_keep_seen("prompt", 1)
 	var box: PanelContainer = _prompt_card(prompt)
 	# As tall as its skeleton stood: a brief of one line leaves the card's
 	# room, not a card that shrinks under the eye.
@@ -936,6 +972,7 @@ func _fill_prompt() -> void:
 	if from_skeleton:
 		BwSkeleton.reveal(box)
 	_counted()
+	_fill_lead()
 
 
 ## The week's quick build as a card, or with [param week] empty its
@@ -946,7 +983,7 @@ func _prompt_card(week: Dictionary) -> PanelContainer:
 	box.name = "StartPrompt"
 	box.theme_type_variation = &"Card"
 	var inside := VBoxContainer.new()
-	inside.add_theme_constant_override("separation", 6)
+	inside.theme_type_variation = &"ButtonStack"
 	box.add_child(inside)
 	# One line, its whole on the tooltip; the brief three at most: the card
 	# is the same height whatever the week says, so its skeleton is too. Both
@@ -989,7 +1026,9 @@ func _prompt_card(week: Dictionary) -> PanelContainer:
 	# to enter, never a button that does nothing.
 	var page: String = str(week.get("page", "")) if week.get("page") is String else ""
 	var has_template: bool = SharedModels.is_id(template)
-	var go := _button("Start from its template" if has_template else "See it and its entries", true)
+	# The screen's one primary while the week leads; beside a next build
+	# that leads, a secondary one ([method _fill_lead] says it again).
+	var go := _button("Start from its template" if has_template else "See it and its entries", _lead_now() != "next")
 	go.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	go.disabled = not has_template and page.is_empty()
 	go.tooltip_text = "Your own copy of its template, on the baseplate: publish it to enter" if has_template \
@@ -1017,8 +1056,6 @@ func _fill_came() -> void:
 	var house: Dictionary = answer.get("village") if answer.get("village") is Dictionary else {}
 	BwSkeleton.hold(_came_list, from_skeleton and not came.is_empty())
 	_clear(_came_list)
-	# The next guided build, once the house is done (nextbuild).
-	_offer_next(from_skeleton)
 	# Their house in the village leads (uxaudit13 #4: the return said nothing
 	# of it, and with the end card gone they were never told at all).
 	if int(house.get("plot", 0)) > 0:
@@ -1130,23 +1167,13 @@ func _house_lead(model: String) -> Control:
 	return frame
 
 
-## The first house this device's guide saved, while it is not in the village
-## and still here: its path, or "" ([method _offer_house]). Put in from here
-## or from its end card, the device keeps its plot (FirstBuild._mark_in).
-static func house_not_in() -> String:
-	var path: String = str(ShellPrefs.value("first_house"))
-	if path.is_empty() or int(ShellPrefs.value("first_house_village")) > 0 or not FileAccess.file_exists(path):
-		return ""
-	return path
-
-
 ## "Your house is not in the village yet: Put it in", at What came back's
 ## head, for the first house saved here and not in it (uxaudit14 #2): a
 ## stranger who pressed Share it on the end card first, before, lost the
 ## village, its sign-up and the founding mark, and nothing brought them back.
 ## Pressed: the house opened and put in, through the end card's own path.
 func _offer_house(from_skeleton: bool) -> void:
-	var path: String = house_not_in()
+	var path: String = MadeHere.house_to_put()
 	if path.is_empty() or not village_wanted.is_valid():
 		return
 	var lead: Control = _house_lead("")
@@ -1172,36 +1199,155 @@ func _offer_house(from_skeleton: bool) -> void:
 		BwSkeleton.reveal(row)
 
 
-## "Next build: a small car", at What came back's head once the house is
-## done (nextbuild, docs/APP_UX16.md F4: after the house nothing was next):
-## the one next guided build, never a menu of lessons; pressed, Welcome back
-## put away and the car begun on a plate of its own.
-func _offer_next(from_skeleton: bool) -> void:
-	if not next_offered.is_valid() or not next_wanted.is_valid() or not bool(next_offered.call()):
+## Which one next thing leads ([member _lead_slot]), in this order: the next
+## guided build while one waits (nextbuild's car: the house done, the car
+## neither done nor skipped), "next"; else this week's quick build,
+## "prompt"; else "continue". While the server is still asked, or did not
+## answer, the week is expected where the last answer had one (start_seen's
+## "prompt"), so the card that comes takes the place its skeleton held.
+func _lead_now() -> String:
+	if next_offered.is_valid() and next_wanted.is_valid() and bool(next_offered.call()):
+		return "next"
+	if answer.get("prompt") is Dictionary:
+		return "prompt"
+	if asked == "asking" or asked.is_empty() or _week_unknown():
+		var seen: Variant = ShellPrefs.value("start_seen")
+		var had: Variant = (seen as Dictionary).get("prompt") if seen is Dictionary else null
+		return "continue" if (had is int or had is float) and int(had) == 0 else "prompt"
+	return "continue"
+
+
+## The server did not answer ("away"): whether there is a week's build is not
+## known, so the week's place stays, with its Retry, wherever Continue or the
+## week leads; the next thing cannot be decided without the answer.
+func _week_unknown() -> bool:
+	return not asked in ["ok", "out", "asking", ""]
+
+
+## The one next thing put at the head ([method _lead_now]) and the line of
+## what was made under it. The week's box moves up from beside What came back
+## when the week leads, and back there (its Start a secondary button) under a
+## next build; with Continue leading it is not shown, What came back has the
+## width, and the head holds one button, Continue “their newest model”.
+func _fill_lead() -> void:
+	if _lead_slot == null:
 		return
-	var side: float = roundf(FACE * text_k)
-	var mark := TextureRect.new()
-	mark.texture = StudioLook.icon("build", roundf(side * 0.7), self)
-	mark.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
-	mark.custom_minimum_size = Vector2.ONE * side
-	mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var made: Array = _row_of("StartNext", mark)
-	var row: Button = made[0]
-	var words: VBoxContainer = made[1]
-	var head := _label(tr("Next build: a small car"), 13)
-	head.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	words.add_child(head)
-	var meta := _label(tr("Nine parts, guided · Start"), 11, &"StatusText")
-	meta.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	words.add_child(meta)
-	row.tooltip_text = "A guided car of nine parts: a part found by Search, wheels under it, and Play"
-	row.pressed.connect(func() -> void:
+	lead_is = _lead_now()
+	var resume: String = str(models[0]["path"]) if lead_is == "continue" and not models.is_empty() \
+		and not bool(models[0].get("coming", false)) else ""
+	var resume_words: String = _resume_words(models[0]) if not resume.is_empty() else ""
+	var car: Node = _lead_slot.find_child("StartNext", false, false)
+	if car != null and lead_is != "next":
+		_lead_slot.remove_child(car)
+		car.queue_free()
+		_named.erase("start_next")
+	var button: Button = _lead_slot.find_child("StartContinue", false, false) as Button
+	if button != null and (str(button.get_meta(&"path", "")) != resume or button.text != resume_words):
+		_lead_slot.remove_child(button)
+		button.queue_free()
+		_named.erase("start_continue")
+	var prompt_at: Container = _lead_slot if lead_is == "prompt" else _middle
+	if _prompt_box.get_parent() != prompt_at:
+		_prompt_box.get_parent().remove_child(_prompt_box)
+		prompt_at.add_child(_prompt_box)
+		prompt_at.move_child(_prompt_box, 0)
+	_prompt_box.visible = lead_is != "continue" or _week_unknown()
+	var go: Button = _named.get("start_prompt") as Button if is_instance_valid(_named.get("start_prompt")) else null
+	if go != null:
+		go.theme_type_variation = &"PrimaryButton" if lead_is == "prompt" else &"SecondaryButton"
+	if lead_is == "next" and _lead_slot.find_child("StartNext", false, false) == null:
+		_lead_slot.add_child(_next_card())
+	if not resume.is_empty() and _lead_slot.find_child("StartContinue", false, false) == null:
+		_lead_slot.add_child(_resume_button(models[0]))
+	_lead_slot.visible = lead_is != "continue" or not resume.is_empty()
+	_made.text = made_line()
+	_made.visible = not _made.text.is_empty()
+	_lay()
+
+
+## Continue “[param one]”, the head's one button while Continue leads: their
+## newest model opened as its tile opens it (the tile stays in Continue, with
+## its picture).
+func _resume_button(one: Dictionary) -> Button:
+	var path: String = str(one["path"])
+	var go := _button(_resume_words(one), true)
+	go.name = "StartContinue"
+	Language.keep_name(str(one["name"]))
+	go.set_meta(&"path", path)
+	# As wide as its words: a button that trims its words asks no width, and
+	# stood a yellow square with none.
+	go.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	go.tooltip_text = "Open “%s”" % str(one["name"])
+	go.pressed.connect(func() -> void:
+		_chose({"what": "continue", "path": path})
+		if open_saved.is_valid():
+			open_saved.call(path))
+	_name("start_continue", go)
+	return go
+
+
+## Continue “a name”, a long name cut to fit a phone's sheet.
+static func _resume_words(one: Dictionary) -> String:
+	var name: String = str(one["name"])
+	return "Continue “%s”" % (name if name.length() <= RESUME_MOST else name.left(RESUME_MOST - 1).strip_edges() + "…")
+
+
+## The most of a model's name Continue's button says.
+const RESUME_MOST := 28
+
+
+## The next guided build's card, the week's card's family: its name, what it
+## teaches in a sentence, and Start building, the screen's one primary;
+## pressed, Welcome back put away and the car begun on a plate of its own
+## (nextbuild, docs/APP_UX16.md F4: after the house nothing was next). Under
+## its heading, as the week's box has its own.
+func _next_card() -> VBoxContainer:
+	var held := VBoxContainer.new()
+	held.name = "StartNext"
+	held.theme_type_variation = &"ButtonStack"
+	held.add_child(_section("Next build"))
+	var box := PanelContainer.new()
+	box.name = "StartNextCard"
+	box.theme_type_variation = &"Card"
+	held.add_child(box)
+	var inside := VBoxContainer.new()
+	inside.theme_type_variation = &"ButtonStack"
+	box.add_child(inside)
+	var title := _label("A small car", 17)
+	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	inside.add_child(title)
+	inside.add_child(_label("A guided car of nine parts: a part found by Search, wheels under it, and Play",
+		13, &"", true))
+	var go := _button("Start building", true)
+	go.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	go.tooltip_text = "Next build: a small car"
+	go.pressed.connect(func() -> void:
 		_chose({"what": "next"})
 		next_wanted.call())
-	_came_list.add_child(row)
-	_name("start_next", row)
-	if from_skeleton:
-		BwSkeleton.reveal(row)
+	inside.add_child(go)
+	_name("start_next", go)
+	return held
+
+
+## One quiet line of what this device has made (returnnext): the guided
+## builds done, the models saved here and their parts, and the days of the
+## last seven a part was put down here, from two ("built on 2 days this
+## week"). A count of nothing is left out, never said as 0; no streak, nothing
+## to lose. "" with nothing to say.
+func made_line() -> String:
+	var said := PackedStringArray()
+	if str(ShellPrefs.value("first_build")) == "done":
+		said.append("First house")
+	if str(ShellPrefs.value("next_build")) == "done":
+		said.append("First car")
+	if _made_models > 0:
+		said.append("%d model" % _made_models if _made_models == 1 else "%d models" % _made_models)
+	if _made_parts > 0:
+		said.append(_parts_words(_made_parts))
+	var days: int = MadeHere.days_this_week()
+	if days >= 2:
+		said.append("built on %d days this week" % days)
+	return " · ".join(said)
 
 
 ## A came-back row's skeleton: the row's own frame and height, the face's
@@ -1334,8 +1480,6 @@ func _fill_links(from_skeleton: bool) -> void:
 				"views": int(count.get("views", 0)), "remixes": int(count.get("remixes", 0))})
 	BwSkeleton.hold(_came_list, from_skeleton and not links.is_empty())
 	_clear(_came_list)
-	# The next guided build, once the house is done (nextbuild).
-	_offer_next(from_skeleton)
 	# Signed out, a first house saved here and not in the village: the
 	# village offered at the head (uxaudit14 #2).
 	_offer_house(from_skeleton)
@@ -1599,7 +1743,9 @@ func _lay() -> void:
 	_found_grid.columns = clampi(floori((inner + 12.0) / (PICTURE.x * 0.82 * maxf(1.0, text_k * 0.75) + 12.0)),
 		2, FOUND_MOST)
 	_whole_rows(_found_grid)
-	_middle.columns = 1 if narrow else 2
+	# What came back alone, the whole width, once the week's box has gone up
+	# to lead or is not shown (_fill_lead).
+	_middle.columns = 1 if narrow or _prompt_box.get_parent() != _middle or not _prompt_box.visible else 2
 	var titles_at: Container = _under_head if narrow and not sheet else _head
 	if _titles.get_parent() != titles_at:
 		_titles.get_parent().remove_child(_titles)
@@ -1829,8 +1975,11 @@ func page_state() -> Dictionary:
 		"village": int((house as Dictionary).get("plot", 0)) if house is Dictionary else 0,
 		# Or the offer of it for the first house saved here and not in it.
 		"village_offer": _came_list != null and _came_list.find_child("StartVillageOffer", false, false) != null,
-		# The next guided build offered at its head (nextbuild).
-		"next_offer": _came_list != null and _came_list.find_child("StartNext", false, false) != null,
+		# The next guided build offered (nextbuild), at the head since
+		# returnnext: which one next thing leads ("next", "prompt",
+		# "continue"), and the quiet line of what was made ("" for none).
+		"next_offer": lead_is == "next" and _lead_slot.find_child("StartNext", false, false) != null,
+		"lead": lead_is, "made": _made.text if _made != null and _made.visible else "",
 		"continue": models.size(), "came": mini(came.size(), CAME_MOST), "pins": pins,
 		"prompt": SharedModels.worded(prompt as Dictionary, "title") if prompt is Dictionary else "",
 		"found": found.size(), "found_for": found_for,

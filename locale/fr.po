@@ -25094,8 +25094,25 @@ msgstr "Enregistrée comme la vôtre. Partagez-la avec un lien ou continuez à c
 msgid "Drive it"
 msgstr "Faites-la rouler"
 
-msgid "Nine parts, guided · Start"
-msgstr "Neuf pièces, guidées · Commencer"
+msgid "Next build"
+msgstr "Prochaine construction"
+
+msgid "A small car"
+msgstr "Une petite voiture"
+
+msgid "First house"
+msgstr "Première maison"
+
+msgid "First car"
+msgstr "Première voiture"
+
+msgid "Continue “%s”"
+msgstr "Reprendre « %s »"
+
+msgid "built on %d day this week"
+msgid_plural "built on %d days this week"
+msgstr[0] "%d jour de construction cette semaine"
+msgstr[1] "%d jours de construction cette semaine"
 
 msgid "wheel"
 msgstr "roue"
