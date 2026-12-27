@@ -660,12 +660,11 @@ def dress_holes(m: Model, holes: list, x0: int, z0: int, W: int, D: int, rng: ra
         fixed, along_x, rot, _ = _face(h.wall, x0, z0, W, D)
         X, Z = _at(h.wall, h.a, x0, z0, W, D)
         if h.kind == 'window':
-            # a granite sill whose lip stands proud (a door-rail plate, 10185's), the frame and its glass, the round
-            # top with its lattice
+            # a granite sill whose lip stands proud (a door-rail plate, 10185's), on it the round-topped frame with
+            # its lattice, nothing under it (a plain glazed frame under the round top read from the Hero as a white
+            # door under the window: the lead's look at the module called the pair one odd white column)
             m.add('32028', DRESS, X, h.y0, Z, rot, note='window sill')
-            f = m.add('60592', lib2.WHITE, X, h.y0 + 1, Z, rot, note='window')
-            put(m, f, '60601', lib2.TRANS_CLEAR, (0, 0, 0), ID, note='window glass')
-            t = m.add('30044', lib2.WHITE, X, h.y0 + 7, Z, rot, note='window top')
+            t = m.add('30044', lib2.WHITE, X, h.y0 + 1, Z, rot, note='window top')
             put(m, t, '30046', lib2.WHITE, (0, 23, -4), ID, note='window lattice')
         elif h.kind == 'door':
             f = m.add('60596', DRESS, X, h.y0, Z, rot, note='door frame')
@@ -692,11 +691,17 @@ def boathouse(m: Model, x0: int, z0: int, L: int, D: int, y: float, rng: random.
         # bricks across the wall's line (alone, the quay beside the wall left a line nothing crossed for 7 plates)
         Hole('left', gz, gz + 5, y, y + 18, 'gate'),
         Hole('left', gz - 1, gz + 6, y + 18, y + 24, 'blocked'),        # the arch's two courses
-        Hole('front', x0 + 3, x0 + 4, y + 6, y + 21, 'window'),
+        Hole('front', x0 + 3, x0 + 4, y + 12, y + 21, 'window'),
         Hole('front', x0 + 7, x0 + 10, y + 3, y + 21, 'door'),
-        # the +x gable and the -z wall blind: check_design's seam rule reads a line across the whole model, and a
-        # window's sides there stood across the boat doors' opening (the arch over it does not count as bridging in
-        # the app's own reading) or met the front window's
+        # the -z wall two square windows (a plain frame under a granite lintel), behind the door's two ends. The
+        # app's seam rule reads a line across the whole model and counts nothing curved as crossing one (a round
+        # top, an arch): each back frame's middle line is a door side, crossed by the frame itself; its sides fall
+        # inside the door's frame or across the front's bricks; the round top's sides and middle across the back's
+        # bricks. (Round tops at the back, their middles on the door's side, left it bare for 8 plates.)
+        Hole('back', x0 + 6, x0 + 7, y + 12, y + 18, 'light'),
+        Hole('back', x0 + 10, x0 + 11, y + 12, y + 18, 'light'),
+        # the +x gable blind: a window's sides there stood across the boat doors' opening (the arch over it does not
+        # count as bridging in the app's own reading)
     ]
     leaves = {gz - 2, gz - 1, gz + 6, gz + 7}   # the cells the folded doors lie over
 
@@ -716,14 +721,15 @@ def boathouse(m: Model, x0: int, z0: int, L: int, D: int, y: float, rng: random.
         door_h = [h for h in holes if h.kind == 'door'][0]
         if w == 'front' and c == 4 and cell == door_h.b + 1:
             return ('4070', WALL, 1)
-        if w == 'front' and c == 5 and cell == door_h.a - 2:
+        if w == 'front' and c == 6 and cell == door_h.a - 2:       # over the window's sill lip
             return ('87087', WALL, 1)
         for h in holes:
-            if h.wall != w or h.kind not in ('window', 'door'):
+            if h.wall != w or h.kind not in ('window', 'door', 'light'):
                 continue
-            # granite over each opening: a keystone over a window, a lintel the door's width and a stud each side
+            # granite over each opening: a keystone over a window or a light, a lintel the door's width and a stud
+            # each side
             if yy == h.y1:
-                if h.kind == 'window' and cell == h.a:
+                if h.kind in ('window', 'light') and cell == h.a:
                     return ('98283', DRESS, 2)
                 if h.kind == 'door' and cell == h.a - 1:
                     return ('15533', DRESS, 4) if h.b - h.a + 3 == 4 else ('3009', DRESS, 6)
@@ -733,6 +739,8 @@ def boathouse(m: Model, x0: int, z0: int, L: int, D: int, y: float, rng: random.
     for h in holes:
         if h.kind != 'blocked':
             lines['x' if h.wall in ('front', 'back') else 'z'] |= {h.a, h.b + 1}
+            if h.kind == 'window':              # a round top crosses nothing in the app's reading: its middle too
+                lines['x' if h.wall in ('front', 'back') else 'z'] |= set(range(h.a + 1, h.b + 1))
     lines['z'] |= {gz - 2, gz, gz + 6, gz + 8}
     avoid = {'front': lines['x'], 'back': lines['x'], 'left': lines['z'], 'right': lines['z']}
     top = ring(m, x0, z0, L, D, y, courses, WALL, rng, holes=holes, quoin=DRESS, table=STONE, avoid_lines=avoid,
@@ -791,23 +799,22 @@ QUIET_SLATE = 'tile_quiet'
 
 
 def _slate_dress(m, x0, L, y, r, side, rng, k):
-    """One course of flat slates: 1 x 2 tiles in a running bond, dark grey, one in six a grille tile (its grooves a
-    slate's texture, not another tone), a light one now and then."""
+    """One course of flat slates: 1 x 2 tiles in a running bond, all dark grey (grille tiles among them read as vents
+    from the Hero, a light one now and then as the polka dots the lead's look turned down on the ground)."""
     at = 0
     if k % 2:
         m.add('3070b', lib2.DBG, x0, y, r, note=f'slate {k}')
         at = 1
     while at < L:
         if at + 2 <= L:
-            part = '2412b' if rng.random() < 0.17 else '3069b'
-            m.add(part, lib2.LBG if rng.random() < 0.04 else lib2.DBG, x0 + at, y, r, 0, note=f'slate {k}')
+            m.add('3069b', lib2.DBG, x0 + at, y, r, 0, note=f'slate {k}')
             at += 2
         else:
             m.add('3070b', lib2.DBG, x0 + at, y, r, note=f'slate {k}')
             at += 1
 
 
-lib2.ROOF_STYLES[QUIET_SLATE] = dict(lib2.ROOF_STYLES['tile'], colours=((lib2.DBG, 24), (lib2.LBG, 1)),
+lib2.ROOF_STYLES[QUIET_SLATE] = dict(lib2.ROOF_STYLES['tile'], colours=((lib2.DBG, 1),),
                                      dress=_slate_dress)
 APRON_TOP = 9                                         # the apron and the boathouse floor, plates
 BUOY = (5, 20)                                        # the can buoy's low cell, in the cove before the Hero
@@ -864,7 +871,7 @@ def coast_zones(x0: int, z0: int, L: int, D: int) -> dict:
 LAWN_TOP = 5                                          # the lawn's top, plates: a brick over the base
 
 
-def coast(m: Model, zn: dict, rng: random.Random) -> dict:
+def coast(m: Model, zn: dict, rng: random.Random, keep=frozenset()) -> dict:
     """Ground read as nature, in levels (the lead's look at the module): the base two layers of big plates (one
     piece); the sea its water straight on the base, long trans light blue tiles laid with the swell, a clear one now
     and then, and one white line of round tiles only at the waterline; the beach one sand, flush with the sea, big
@@ -893,7 +900,6 @@ def coast(m: Model, zn: dict, rng: random.Random) -> dict:
             part = rng.choice(('14769', '15068', '15068'))
             m.add(part, rng.choice((lib2.LBG, lib2.DBG)), x, 2, z, rng.randrange(4), note='stone')
             stones |= {(x, z), (x + 1, z), (x, z + 1), (x + 1, z + 1)}
-    lib2.fill(m, beach - stones, 2, SAND, rng, kind='tile', note='sand')
     counts['beach'] = len(beach)
     # the lawn: its edge to anything lower rolled in curved slopes (2 deep: high end in, low end at the edge, on a
     # plate), the rest big bricks in two greens
@@ -906,7 +912,6 @@ def coast(m: Model, zn: dict, rng: random.Random) -> dict:
                     and (x - dx, z - dz) not in rolled:
                 rolled[(x, z)] = rolled[(x - dx, z - dz)] = (dx, dz, rot)
                 break
-    green = lib2.mix((lib2.GREEN, 5), (lib2.DARK_GREEN, 2))
     done = set()
     for (x, z), (dx, dz, rot) in sorted(rolled.items()):
         if (x, z) in done or (x + dx, z + dz) not in low:
@@ -916,8 +921,11 @@ def coast(m: Model, zn: dict, rng: random.Random) -> dict:
         m.add('3023b', lib2.DARK_GREEN, lo_x, 2, lo_z, 1 if dz else 0, note='lawn edge')
         m.add('11477', lib2.GREEN, lo_x, 3, lo_z, rot, note='lawn edge')
         done |= {(x, z), inner}
-    lib2.fill(m, grass - done, 2, green, rng, kind='brick', note='lawn')
+    dune = marram(m, beach, done, 2, rng, stones=stones)
+    lib2.fill(m, beach - stones - dune, 2, SAND, rng, kind='tile', note='sand')
+    counts['marram'] = len(dune)
     counts['grass'] = len(grass)
+    counts['turf'] = turf(m, grass - done, 2, rng, keep=keep)
     # the path: two dark plates under granite flags, one border of dark tiles, a plate under the lawn's top
     path = by.get('path', set())
     border = by.get('border', set())
@@ -927,6 +935,47 @@ def coast(m: Model, zn: dict, rng: random.Random) -> dict:
     lib2.fill(m, border, 4, PLINTH, rng, kind='tile', note='path border')
     counts['path'] = len(path)
     return counts
+
+
+def turf(m: Model, cells: set, y: int, rng: random.Random, keep=frozenset()) -> dict:
+    """The lawn, one green: two layers of big plates crossed, then smooth turf of tiles in every size from 6 x 6 down
+    (a lawn reads finished, not a field of studs), studded only where something stands on it (`keep`) and in a few
+    rough patches. Its top is at y + 3. Returns counts."""
+    cells = set(cells)
+    lib2.fill(m, cells, y, lib2.GREEN, rng, kind='plate', note='lawn')
+    lib2.fill(m, cells, y + 1, lib2.GREEN, rng, kind='plate', note='lawn', along='x')
+    studs = set(keep) & cells
+    # rough patches: a few 2 x 2 squares of studs, never touching another
+    rough = set()
+    for (x, z) in sorted(cells):
+        sq = {(x, z), (x + 1, z), (x, z + 1), (x + 1, z + 1)}
+        if rng.random() < 0.025 and sq <= cells - studs and not any(
+                (a + dx, b + dz) in rough for (a, b) in sq for dx in (-1, 0, 1) for dz in (-1, 0, 1)):
+            rough |= sq
+    lib2.fill(m, studs | rough, y + 2, lib2.GREEN, rng, kind='plate', note='turf studs')
+    lib2.fill(m, cells - studs - rough, y + 2, lib2.GREEN, rng, kind='tile', note='turf')
+    return {'cells': len(cells), 'rough': len(rough)}
+
+
+def marram(m: Model, beach: set, edge: set, y: int, rng: random.Random, stones=frozenset()) -> set:
+    """Marram grass on the sand at the foot of the lawn's rolled edge, as on a dune: a dark green stem on a sand
+    plate, alone or two a stud apart along the edge, a group every few studs. A stem's leaves reach 19 LDU along z
+    and 8 along x, so its z neighbours are sand (never a stone a plate proud); never two side by side (2.3 LDU into
+    each other) or on the diagonal (two stems 8 plates tall either side of a line nothing else bridges there).
+    Returns the cells."""
+    foot = sorted(c for c in beach - set(stones) if (c[0] + 1, c[1]) in edge
+                  and all((c[0], c[1] + d) in beach - set(stones) for d in (-1, 1)))
+    tufts = set()
+    for (x, z) in foot:
+        if (x, z) in tufts or rng.random() > 0.35 or any(abs(z - t[1]) < 4 and abs(x - t[0]) < 2 for t in tufts):
+            continue
+        tufts.add((x, z))
+        if (x, z + 2) in foot and rng.random() < 0.6:
+            tufts.add((x, z + 2))
+    for (x, z) in sorted(tufts):
+        m.add('3024', SAND, x, y, z, note='dune')
+        m.add('15279', lib2.DARK_GREEN, x, y + 1, z, note='marram grass')
+    return tufts
 
 
 def apron(m: Model, zn: dict, x0: int, z0: int, D: int, rng: random.Random, figures=()) -> dict:
@@ -1073,11 +1122,12 @@ def boat_model() -> Model:
         b.add('3069b', NAVY, x, 4, 6, 1, note='lifeboat gunwale')
         b.add('3070b', NAVY, x, 4, 9, note='lifeboat gunwale')
     # the oars shipped along the gunwales: a clip on each end of the forward thwart, turned out, an oar's loom in it
-    # (its shaft a bar: as detail.BAR_IN_CLIP lays a 4L bar in this clip), the blade toward the bow
+    # (its shaft a bar: as detail.BAR_IN_CLIP lays a 4L bar in this clip), the blade toward the bow, the handle just
+    # past the clip (reaching aft, it stood beside the boathouse wall's line: check_design's seam rule)
     from detail import put
     for x, rot in ((0, 3), (3, 1)):
         c = b.add('61252', lib2.DBG, x, 5, 8, rot, note='lifeboat oarlock')
-        put(b, c, '2542', TIMBER, (40, 2, -20), (0, -1, 0, 1, 0, 0, 0, 0, 1), note='lifeboat oar')
+        put(b, c, '2542', TIMBER, (10, 2, -20), (0, -1, 0, 1, 0, 0, 0, 0, 1), note='lifeboat oar')
     return b
 
 
@@ -1214,8 +1264,12 @@ def build(seed: int = 5, measure: bool = True, parts=('house', 'roof', 'ground',
                 zn[(rx + i, rz + k)] = 'rock'
     for c in ((BUOY[0], BUOY[1]), (BUOY[0] + 1, BUOY[1]), (BUOY[0], BUOY[1] + 1), (BUOY[0] + 1, BUOY[1] + 1)):
         zn[c] = 'buoy'                          # no water tile: the buoy stands on the bed through the sea
+    # what stands on the lawn, so the turf leaves studs there: the flagstaff, the lamp's round foot, the flower bed
+    flag_at, lamp_at = (BASE_W - 3, BASE_D - 3), (16, 2)
+    bed = [(x, z0 + D + 1) for x in range(x0 + 2, x0 + 6)]
+    keep = {flag_at, *bed} | {(lamp_at[0] + i, lamp_at[1] + k) for i in (0, 1) for k in (0, 1)}
     if 'ground' in parts:
-        info["ground"] = coast(m, zn, rng)
+        info["ground"] = coast(m, zn, rng, keep=keep)
         for n, ((rx, rz), hts) in enumerate(rock_cells.items()):
             hts = {c: h for c, h in hts.items() if zn.get((rx + c[0], rz + c[1])) == 'rock'}
             lib2.rockwork(m, rx, 2, rz, 4, 4, layers=2, seed=seed + n, heights=hts,
@@ -1241,10 +1295,10 @@ def build(seed: int = 5, measure: bool = True, parts=('house', 'roof', 'ground',
         info['crew'] = crew(m, crew_spots)
     if 'ground' in parts:
         # the flagstaff on the lawn behind the apron, by the shore; a flower bed under the front window
-        flagstaff(m, BASE_W - 3, BASE_D - 3, LAWN_TOP)
-        flower_bed(m, [(x, z0 + D + 1) for x in range(x0 + 2, x0 + 6)], LAWN_TOP, rng)
-        # a lamp by the apron's steps for a night launch; a red can buoy moored in the cove
-        lib2.lamp_post(m, 16, LAWN_TOP, 2)
+        flagstaff(m, *flag_at, LAWN_TOP)
+        flower_bed(m, bed, LAWN_TOP, rng)
+        # a lamp behind the apron for a night launch; a red can buoy moored in the cove
+        lib2.lamp_post(m, lamp_at[0], LAWN_TOP, lamp_at[1])
         bx, bz = BUOY
         m.add('3941', lib2.RED, bx, 2, bz, note='buoy')
         m.add('3942b' if '3942b' in lib2.catalogue() else '3942', lib2.RED, bx, 5, bz, note='buoy top')

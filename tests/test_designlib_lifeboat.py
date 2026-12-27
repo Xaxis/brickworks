@@ -131,3 +131,94 @@ def test_a_figure_turned_a_quarter_is_not_read_as_a_roof_half() -> None:
     lib2.minifig(m, 0, 2, 1, 3, note="crew")
     after = ridgegap.measure(ridgegap.of_model(m), gables=(2 * lib2.STUD, 8 * lib2.STUD))
     assert after["apex_step"] == before and after["closed"], (before, after["apex_step"])
+
+
+_STATION: list = []
+
+
+def _station():
+    if not _STATION:
+        _STATION.append(fs.build(measure=False))
+    return _STATION[0]
+
+
+def test_the_station_has_no_seam_and_its_facing_openings_never_share_a_side() -> None:
+    # check_design's rule reads a line across the whole model: two facing openings whose sides fall on one line leave
+    # it bare (the station's first back windows did), so each wall's opening sides land on the other's bricks or
+    # inside its frames
+    import signalbox
+    m, info = _station()
+    assert signalbox.seams(m) == [], signalbox.seams(m)[:4]
+    sides = {}
+    for p in m.parts:
+        if p["note"] in ("window top", "door frame", "window"):
+            lo, hi = _box(p)
+            wall = "front" if lo[2] > 10 * lib2.STUD else "back"
+            sides.setdefault(wall, set()).update({round(lo[0] / lib2.STUD), round(hi[0] / lib2.STUD)})
+    assert len(sides.get("back", ())) == 4 and len(sides.get("front", ())) == 4, sides
+    assert not sides["front"] & sides["back"], sides
+
+
+def test_the_window_is_its_own_opening_not_a_frame_over_a_door() -> None:
+    # the lead's look at the module: a round-topped lattice frame stacked on a plain glazed one read as a white door
+    # under the window; the window is now the round top alone on its sill, the door a granite frame a course taller
+    m, info = _station()
+    tops = [p for p in m.parts if p["note"] == "window top"]
+    door = [p for p in m.parts if p["note"] == "door frame"]
+    assert len(tops) == 1 and len(door) == 1
+    for t in tops:
+        sill = [p for p in m.parts if p["note"] == "window sill" and abs(_box(p)[0][0] - _box(t)[0][0]) < 1
+                and abs(_box(p)[0][2] - _box(t)[0][2]) < 21]
+        assert sill and abs(_box(sill[0])[1][1] - _box(t)[0][1]) < 1, (t["origin"], len(sill))
+        assert _box(t)[0][1] - _box(door[0])[0][1] >= 9 * lib2.PLATE          # the sill well over the door's foot
+
+
+def test_the_lawn_is_turf_studded_only_where_something_stands_or_in_rough_patches() -> None:
+    m, info = _station()
+    turf = info["ground"]["turf"]
+    studs = [p for p in m.parts if p["note"] == "turf studs"]
+    tiles = [p for p in m.parts if p["note"] == "turf"]
+    cells = sum(round((_box(p)[1][0] - _box(p)[0][0]) / lib2.STUD) * round((_box(p)[1][2] - _box(p)[0][2]) / lib2.STUD)
+                for p in studs)
+    assert tiles and cells <= turf["rough"] + 9, (cells, turf)           # the flagstaff, the lamp's foot, the bed
+    assert all(p["colour"] == lib2.GREEN for p in studs + tiles + [p for p in m.parts if p["note"] == "lawn"])
+    # marram stands on the sand at the lawn's foot, never two side by side or on the diagonal
+    stems = sorted((round(_box(p)[0][0] / lib2.STUD), round(_box(p)[0][2] / lib2.STUD))
+                   for p in m.parts if p["note"] == "marram grass")
+    assert stems
+    for a in stems:
+        for b in stems:
+            if a != b:
+                assert max(abs(a[0] - b[0]), abs(a[1] - b[1])) >= 2, (a, b)
+
+
+def test_the_seam_rule_counts_nothing_curved_or_a_side_stud_as_crossing_a_line() -> None:
+    # signalbox.seams re-reads check_design's rule, which leaves out every curved part (a round window top, an
+    # arch) and fills no lattice cell with a side stud: the station's round-topped back windows, their middles on
+    # the side door's side, and its folded doors' planks on side-stud bricks each left a line the app found bare
+    # and this read as crossed
+    import signalbox
+
+    def towers(bridge):
+        m = lib2.Model("t")
+        for k in range(3):                      # two columns of 1 x 1 bricks, side by side: line x=2 between them
+            m.add("3005", lib2.WHITE, 1, 3 * k, 0)
+            m.add("3005", lib2.WHITE, 2, 3 * k, 0)
+        bridge(m)
+        return [s for s in signalbox.seams(m) if s[1] == "x" and s[2] == 2]
+
+    def round_top(m):                           # a round top across the line, behind
+        m.add("30044", lib2.WHITE, 1, 0, 3)
+        m.add("3004", lib2.WHITE, 1, 8, 3)
+
+    def square_frame(m):                        # a plain frame across it, a brick over
+        m.add("60592", lib2.WHITE, 1, 0, 3)
+        m.add("3004", lib2.WHITE, 1, 6, 3)
+
+    def side_studs(m):                          # a column of side-stud bricks whose studs reach over the line
+        for k in range(3):
+            m.add("87087", lib2.WHITE, 1, 3 * k, 2, 1)
+
+    assert towers(square_frame) == []
+    assert towers(round_top) and towers(round_top)[0][0] >= 8, towers(round_top)
+    assert towers(lambda m: None) and towers(side_studs), towers(side_studs)
