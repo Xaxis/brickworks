@@ -268,7 +268,12 @@ function desk() {
     }, 220);
   });
   q.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") $("announce-pick-found").hidden = true;
+    // Escape closes the list alone, the words kept: a search box's own Escape
+    // emptied them as it closed (a second Escape still empties it).
+    if (event.key === "Escape" && !$("announce-pick-found").hidden) {
+      event.preventDefault();
+      $("announce-pick-found").hidden = true;
+    }
     if (event.key === "ArrowDown") $("announce-pick-found").querySelector("button")?.focus();
     // Enter in the search picks the first found, and never keeps the form.
     if (event.key === "Enter") {
