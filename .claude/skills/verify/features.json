@@ -5058,6 +5058,7 @@
         "tests/test_loop.py",
         "tests/test_partpins.py",
         "tests/test_release_train.py",
+        "tests/test_seo.py",
         "tests/test_storage_mirror.py",
         "tests/test_trademarks.py"
       ]
@@ -11265,6 +11266,7 @@
         "tests/test_alts.py",
         "tests/test_browse_pages.py",
         "tests/test_gallery_crons.py",
+        "tests/test_seo.py",
         "tests/test_sets.py",
         "tests/test_suggest.py"
       ]
@@ -11360,6 +11362,7 @@
         "tests/test_home_shelf.py",
         "tests/test_inbox.py",
         "tests/test_insights.py",
+        "tests/test_seo.py",
         "tests/test_share_unknowns.py",
         "tests/test_talk.py"
       ]
@@ -13162,6 +13165,7 @@
         "tests/test_pagecache.py",
         "tests/test_partpins.py",
         "tests/test_release_train.py",
+        "tests/test_seo.py",
         "tests/test_storage_mirror.py",
         "tests/test_strip_comments.py"
       ]
@@ -13645,6 +13649,7 @@
         "tests/test_pagecache.py",
         "tests/test_partpins.py",
         "tests/test_release_train.py",
+        "tests/test_seo.py",
         "tests/test_storage_mirror.py",
         "tests/test_trademarks.py"
       ]
@@ -16370,6 +16375,7 @@
         "tests/test_home_shelf.py",
         "tests/test_inbox.py",
         "tests/test_insights.py",
+        "tests/test_seo.py",
         "tests/test_share_unknowns.py",
         "tests/test_talk.py"
       ]
@@ -17083,6 +17089,7 @@
         "tests/test_home_shelf.py",
         "tests/test_inbox.py",
         "tests/test_insights.py",
+        "tests/test_seo.py",
         "tests/test_share_unknowns.py",
         "tests/test_talk.py"
       ]
@@ -17192,6 +17199,7 @@
         "tests/test_home_shelf.py",
         "tests/test_inbox.py",
         "tests/test_insights.py",
+        "tests/test_seo.py",
         "tests/test_share_unknowns.py",
         "tests/test_talk.py"
       ]

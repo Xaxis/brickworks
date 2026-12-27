@@ -309,6 +309,16 @@ export function pictureOf(entry, model, as = "card") {
   return entry.picks.length ? `${pageOf(entry)}.jpg` : "";
 }
 
+/// A set's card picture's og:image:width and height, where its size is
+/// fixed: the catalogue's photo card 640 x 480 (tools/set_pictures.py
+/// CARD), the parts collage 1200 x 630; an LDraw render's is not said
+/// (seoperfect: none was, and a link's card waited on the picture).
+export function pictureSize(small) {
+  const [width, height] = /^\/library\/set\/[^/]+\.webp$/.test(small || "") ? [640, 480]
+    : /^\/library\/set\/[^/]+\.jpg$/.test(small || "") ? [1200, 630] : [0, 0];
+  return width ? `<meta property="og:image:width" content="${width}">\n<meta property="og:image:height" content="${height}">\n` : "";
+}
+
 /// Whether a set is shown by its own picture: Rebrickable's, credited.
 export const photoOf = (entry, model) => !model && entry.photo;
 
@@ -666,7 +676,10 @@ ${entry.parts > 0 ? "" : '<meta name="robots" content="noindex">\n'}<meta proper
 <meta property="og:description" content="${escapeHtml(description)}">
 <meta property="og:url" content="${escapeHtml(url)}">
 <meta property="og:image" content="${escapeHtml(image)}">
-<meta name="twitter:card" content="summary_large_image">
+${pictureSize(small)}<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${escapeHtml(title)}">
+<meta name="twitter:description" content="${escapeHtml(description)}">
+<meta name="twitter:image" content="${escapeHtml(image)}">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
 ${scriptWords}${chrome.head}
