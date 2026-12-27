@@ -160,6 +160,8 @@ const CAR: Array = [
 	["4079", 0, [0], Vector3(-20.0, 32.0, -45.0)],
 	["3823", 47, [0], Vector3(-40.0, 32.0, 0.0)],
 ]
+## The car's wheel, its rim and tyre one part ([constant CAR]'s four).
+const WHEEL := "4624c01"
 ## What each of the car's parts' steps says once the hand is ready: the plate
 ## held in the air, the holders under it, the wheels on their pins, the two
 ## found by name.
@@ -2115,7 +2117,7 @@ func _turned_most(frames: Array) -> Array:
 			if not was.has(key):
 				continue
 			var brick: BrickWorld.Brick = shell.world.get_brick(int(key))
-			if brick == null or not Playable.wheel_named(_name_of(brick.part_id)):
+			if brick == null or brick.part_id != WHEEL:
 				continue
 			var a: Quaternion = (was[key] as Transform3D).basis.get_rotation_quaternion()
 			var b: Quaternion = (now[key] as Transform3D).basis.get_rotation_quaternion()
@@ -2124,11 +2126,6 @@ func _turned_most(frames: Array) -> Array:
 	for key: Variant in turned:
 		least = minf(least, float(turned[key]))
 	return [least if not turned.is_empty() else 0.0, turned.size()]
-
-
-func _name_of(part: String) -> String:
-	var info: PartLibrary.PartInfo = shell.builder.library.parts.get(part)
-	return info.name if info != null else ""
 
 
 ## Play's drive a frame on, at the pace Motions plays (MotionPlayer.PLAY_FPS):

@@ -310,7 +310,7 @@ static func _is_tyre(info: PartLibrary.PartInfo) -> bool:
 ## as a tyre held on its wheel, Simple's 4624c01 on a 4600's pin was joined
 ## to the pin's plate and no car of them rolled (nextbuild).
 static func _whole_wheel(info: PartLibrary.PartInfo) -> bool:
-	return info != null and whole_wheel_named(info.name)
+	return info != null and whole_wheel_named(info.name.to_lower())
 
 
 ## [method _whole_wheel] by the part's name alone.

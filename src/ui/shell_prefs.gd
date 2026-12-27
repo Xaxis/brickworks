@@ -113,6 +113,10 @@ const DEFAULTS: Dictionary = {
 	# then "offered", "skipped" or "done". Offered once on a device, on a
 	# first visit, and never again unasked.
 	"first_build": "",
+	# The next guided build, the car (FirstBuild.next_offerable, nextbuild):
+	# "" until it ends, then "skipped" or "done". Offered once the house is
+	# done, until then.
+	"next_build": "",
 	# The house its Save card saved (its file's path, "" for none), and the
 	# village's plot it went to from this device (0 while it is not in):
 	# Welcome back offers the village for it until it is (uxaudit14 #2).
