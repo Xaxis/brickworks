@@ -1162,11 +1162,13 @@ async function sitemap(response, origin) {
   }
   const [pages, sets, village] = await Promise.all([db("rpc/sitemap_pages", { method: "POST", body: {} }).then((said) => said || {}),
     librarySets().catch(() => []), villageHouses(false).catch(() => null)]);
-  // Which have a picture, for each model's image entry (one read; a model
-  // with none names none).
+  // Which have a picture, for each model's image entry (a read a 200 ids,
+  // at once, so the address stays short as the gallery grows; a model with
+  // none, or whose read failed, names none).
   const ids = (pages.models || []).map((m) => m.id).filter((id) => ID.test(String(id)));
-  const pictured = new Set(ids.length ? ((await db(`shared_models?id=in.(${ids.join(",")})&select=id,has_image`).catch(() => [])) || [])
-    .filter((row) => row.has_image === true).map((row) => row.id) : []);
+  const chunks = Array.from({ length: Math.ceil(ids.length / 200) }, (_, k) => ids.slice(k * 200, k * 200 + 200));
+  const pictured = new Set((await Promise.all(chunks.map((some) => db(`shared_models?id=in.(${some.join(",")})&select=id,has_image`)
+    .catch(() => [])))).flat().filter((row) => row && row.has_image === true).map((row) => row.id));
   const entry = sitemapEntry;
   // The site's own pages, each dated by what it shows where that is known
   // (seoperfect): the home and the gallery by the newest listed model, the
