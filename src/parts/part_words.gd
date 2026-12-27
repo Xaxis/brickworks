@@ -260,6 +260,8 @@ const NOUNS: Dictionary = {
 	"tube": ["tubes", "Röhre|Röhren|f", "tube|tubes|m", "tubo|tubos|m"],
 	"wheel": ["wheels", "Rad|Räder|n", "roue|roues|f", "rueda|ruedas|f"],
 	"tyre": ["tyres", "Reifen|Reifen|m", "pneu|pneus|m", "neumático|neumáticos|m"],
+	# The car's seat, found by its name (FirstBuild's car: "type Sitz").
+	"seat": ["seats", "Sitz|Sitze|m", "siège|sièges|m", "asiento|asientos|m"],
 	"rim": ["rims", "Felge|Felgen|f", "jante|jantes|f", "llanta|llantas|f"],
 	"grille": ["grilles", "Gitter|Gitter|n", "grille|grilles|f", "rejilla|rejillas|f"],
 	"headlight": ["headlights", "Scheinwerfer|Scheinwerfer|m", "phare|phares|m", "faro|faros|m"],

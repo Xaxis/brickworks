@@ -37,8 +37,8 @@
 import { askToSignIn, call, signedIn } from "/account.js";
 import { appAt, challengeInto, counted, escapeHtml, iconButtonHtml, langAt, likeName, number, pictureOf, say, told } from "/card.js";
 import { commentsInCard, replyInCard } from "/composer.js";
-import { FIRST, compose, feedItem, keyOf, newestByPerson, personLineHtml, postHtml, postOwnedHtml, postSkeletonHtml, villageSaid, weekRowHtml }
-  from "/home-feed.js";
+import { FIRST, compose, feedItem, houseSaid, keyOf, newestByPerson, personLineHtml, postHtml, postOwnedHtml, postSkeletonHtml,
+  villageSaid, weekRowHtml } from "/home-feed.js";
 // Signed in with a collection: how much of each post's model they own, on
 // a post drawn without it (Following, this week's pick, the served page's).
 import "/owned.js";
@@ -93,6 +93,51 @@ const shelves = ask(`/api/share?op=shelves${TESTS}`);
 // feed's moved-in posts.
 const village = ask(`/api/share?op=village${TESTS}`);
 village.then(villageRow);
+houseRow();
+
+/// [line] (the village row's line) kept at the height it was drawn at while
+/// its words change: a line lost moved everything under the row up 23 px on a
+/// phone, 24 on a laptop (speed6's home pairs). A window made wider or
+/// narrower lets it fit its words again (not a phone's bar showing or hiding
+/// as it scrolls: only the height moves).
+function heldAsDrawn(line) {
+  if (!line || line.style.minHeight) return;
+  const wide = innerWidth;
+  line.style.minHeight = `${line.getBoundingClientRect().height}px`;
+  const fit = () => {
+    if (innerWidth === wide) return;
+    line.style.minHeight = "";
+    removeEventListener("resize", fit);
+  };
+  addEventListener("resize", fit);
+}
+
+/// The village row in a browser whose studio built its first house
+/// (home-feed.js houseSaid; returnnext): "Your house is no. 4 in the village"
+/// with a way to it, or "Your house is built: put it in the village" with Put
+/// it in (/app?village), in place of "Build yours". Its words are this
+/// device's, so the village's answer leaves them as they are (villageRow).
+function houseRow() {
+  const row = document.getElementById("village-row");
+  const line = row?.querySelector("p");
+  let mark = null;
+  try { mark = JSON.parse(localStorage.getItem("brickworks.house") || "null"); } catch { mark = null; }
+  const told = houseSaid(mark);
+  if (!line || !told) return;
+  heldAsDrawn(line);
+  const said = document.createElement("span");
+  said.dataset.villageSaid = "house";
+  said.textContent = told.said;
+  const parts = [said];
+  told.links.forEach((one, n) => {
+    const link = document.createElement("a");
+    link.href = one.href;
+    link.textContent = one.text;
+    if (one.press) link.dataset.press = one.press;
+    parts.push(n ? " · " : " ", link);
+  });
+  line.replaceChildren(...parts);
+}
 
 /// The first screen's village row (web/index.html #village-row): the plot
 /// the next house takes and the founding number still open, as the answer
@@ -109,24 +154,13 @@ function villageRow(got) {
   // A page the deploy wrote without the numbers (the deployment it read from did not say them yet) keeps its own
   // words, which are true: two sentences in their place would move the feed under the row (CLS, landing_check's
   // served page). A checkout's page, written by nobody, says them.
-  const sayable = said?.dataset.villageSaid === "numbered" || !served;
+  // This device's own house said already (houseRow) is never put back to the
+  // plot the next house takes.
+  const sayable = said?.dataset.villageSaid !== "house" && (said?.dataset.villageSaid === "numbered" || !served);
   if (said && words && sayable && said.textContent !== words) {
     // The words keep the height they were drawn at: the count's line is
-    // shorter in every language, and the line it lost moved everything under
-    // the row up 23 px on a phone, 24 on a laptop (speed6's home pairs). A
-    // window made wider or narrower lets the row fit its words again (not a
-    // phone's bar showing or hiding as it scrolls: only the height moves).
-    const line = said.closest("p");
-    if (line) {
-      const wide = innerWidth;
-      line.style.minHeight = `${line.getBoundingClientRect().height}px`;
-      const fit = () => {
-        if (innerWidth === wide) return;
-        line.style.minHeight = "";
-        removeEventListener("resize", fit);
-      };
-      addEventListener("resize", fit);
-    }
+    // shorter in every language (heldAsDrawn).
+    heldAsDrawn(said.closest("p"));
     said.textContent = words;
   }
   const strip = row.querySelector("[data-village-strip]");

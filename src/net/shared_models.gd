@@ -497,6 +497,20 @@ func village_place(token: String, model: String) -> Dictionary:
 	return await _fetch("/api/share?op=village_place", HTTPClient.METHOD_POST, token, JSON.stringify({"model": model}))
 
 
+## The village's street with [param text] (a house's LDraw text, not in the
+## village) standing on its next free plot, for the door to show before it
+## asks for the account (api/_village.js villageTry, villagedoor): {code,
+## body}, body {plot, picture (a JPEG, base64), width, height}, else {error,
+## refused}. Asks no session. Given [param seconds] at most: the door does
+## not wait longer on a picture.
+func village_try(text: String, seconds: float = TRY_SECONDS) -> Dictionary:
+	return await _fetch("/api/share?op=village_try", HTTPClient.METHOD_POST, "", JSON.stringify({"model": text}), seconds)
+
+
+## How long the village's door waits on its picture before it opens without.
+const TRY_SECONDS := 10.0
+
+
 ## Whether [param model], the caller's, is in the challenge open now:
 ## {code, body}, body {mine, challenge, entry, keeps, broken}.
 func challenge_entry(token: String, model: String) -> Dictionary:
@@ -652,8 +666,8 @@ func gallery(words: String, token: String = "") -> Dictionary:
 	return await _fetch(asked, HTTPClient.METHOD_GET, token, "")
 
 
-## One request, as Account._fetch makes it (PageFetch).
-func _fetch(path: String, method: int, token: String, body: String) -> Dictionary:
+## One request, as Account._fetch makes it (PageFetch), given [param seconds].
+func _fetch(path: String, method: int, token: String, body: String, seconds: float = 90.0) -> Dictionary:
 	var headers := PackedStringArray(["content-type: application/json"])
 	if not token.is_empty():
 		headers.append("authorization: Bearer " + token)
@@ -663,7 +677,7 @@ func _fetch(path: String, method: int, token: String, body: String) -> Dictionar
 	if not OS.has_feature("web"):
 		headers.append("User-Agent: Brickworks/%s (desktop)" % BuildInfo.version())
 	# A model and its picture, up to about 3 MB, on a slow line.
-	var result: Array = await PageFetch.ask(self, Deployment.api_base() + path, headers, method, body, 90.0)
+	var result: Array = await PageFetch.ask(self, Deployment.api_base() + path, headers, method, body, seconds)
 	if int(result[0]) != HTTPRequest.RESULT_SUCCESS:
 		return {"code": 0, "body": null}
 	var json := JSON.new()

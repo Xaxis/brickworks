@@ -43,7 +43,14 @@
 ##      sees, H's after it, the steps as they were; in a sub-model placed
 ##      twice, 3004 moved on in the second copy, both copies alike and H
 ##      alone in its step in the file's; and someone else's file written
-##      whole, H missing or on its way, H alone in its own step.
+##      whole, H missing or on its way, H alone in its own step;
+##   7. the autosave on, as in a person's app: 3020 to the next step with H
+##      missing or on its way, the app's own file and someone else's, and the
+##      autosave written after it holds H alone in step 1 with its lines;
+##      opened from those bytes and saved, the same steps.
+## Each save is checked to have been written: a refused one (a session saves
+## only over a file the model knows) left the last case's file to be read,
+## and the probe measured nothing from 12-06 to 12-26 (heldsave).
 ## Saved files in HELDSTEPS_OUT (an absolute folder), or user://heldsteps/.
 extends SceneTree
 
@@ -69,6 +76,8 @@ var _out: String = ""
 ## H's catalogue entry while it is taken away, and its geometry's name while
 ## it is held back.
 var _away: PartLibrary.PartInfo = null
+## Where H was in the library's ordered ids while it is taken away, or -1.
+var _away_at: int = -1
 var _hash: String = ""
 
 
@@ -136,6 +145,11 @@ func _run() -> void:
 		await _second_copy(own)
 	await _theirs_whole("missing")
 	await _theirs_whole("coming")
+
+	print("\n7. the autosave, as a person's app writes it after the edit")
+	for own: bool in [true, false]:
+		for how: String in ["missing", "coming"]:
+			await _autosaved(own, how)
 
 	_world.clear()
 	await _frames(4)
@@ -260,7 +274,18 @@ static func _held_at(steps: Array) -> int:
 func _take_away(how: String) -> void:
 	if how == "missing":
 		_away = _library.parts[HELD]
+		_parts_own()
 		_library.parts.erase(HELD)
+		# A copy: a packed array a script member holds is shared, not copied
+		# on write, so changed in place it changed the spare's ids
+		# (PartLibrary._spare_ids) under the spare being made from them, which
+		# then skipped a part, and the library took that spare as its parts
+		# (u9625 gone, PartLike.read_some's SCRIPT ERROR in section 7).
+		var ids: PackedStringArray = _library._ordered_ids.duplicate()
+		_away_at = ids.find(HELD)
+		if _away_at >= 0:
+			ids.remove_at(_away_at)
+			_library._ordered_ids = ids
 	else:
 		var info: PartLibrary.PartInfo = _library.parts[HELD]
 		_hash = info.mesh_hash
@@ -270,12 +295,31 @@ func _take_away(how: String) -> void:
 
 func _bring_back() -> void:
 	if _away != null:
+		_parts_own()
 		_library.parts[HELD] = _away
 		_away = null
+		if _away_at >= 0:
+			var ids: PackedStringArray = _library._ordered_ids.duplicate()
+			ids.insert(_away_at, HELD)
+			_library._ordered_ids = ids
+			_away_at = -1
 	if not _hash.is_empty():
 		(_library.parts[HELD] as PartLibrary.PartInfo).mesh_hash = _hash
 		_hash = ""
 		_library.request_mesh(HELD, true)
+
+
+## The catalogue's parts table the library's own before the probe writes it, as
+## PartLibrary.add_custom does: a version a reader on a worker holds keeps the
+## table it began with. Written in place, the parts dock's quick search, made on
+## a worker from a list that still named H, read the key the probe took out
+## (PartSearch.made_for, a SCRIPT ERROR that failed the run by its timing); and
+## the library's own index reads its ordered ids, so H leaves those too.
+func _parts_own() -> void:
+	var indexed: bool = _library.forget_search()
+	_library.call("_own", PartLibrary._LENT_PARTS)
+	if indexed:
+		_library.prepare_search.call_deferred()
 
 
 # -- the cases ------------------------------------------------------------------------
@@ -505,6 +549,58 @@ func _theirs_whole(how: String) -> void:
 	await _landed()
 
 
+## 7: the autosave on, as in a person's app (a probe's is off, Main), H away
+## ([param how]) in the app's own file or someone else's ([param own]): 3020
+## to the next step, past H's, and nothing saved. The autosave written after
+## the edit holds H alone in step 1 with its two lines and the rest as the
+## twin's; opened from those bytes, as a start brings the work back, and
+## saved, the same steps.
+func _autosaved(own: bool, how: String) -> void:
+	var tag: String = "autosave_%s_%s" % ["own" if own else "theirs", how]
+	print("\n  -- %s" % tag)
+	var edit: Dictionary = {"op": "next", "bricks": ["3020"]}
+	var expected: Array = _steps(await _open_save(tag + "_twin", _model(own, false, true), "", edit))
+	_take_away(how)
+	_store.keeps = true
+	# The last case's autosave out of the way, so what is read is this model's.
+	DirAccess.remove_absolute(ModelStore.autosave())
+	await _open(tag, _model(own, false, false), how)
+	var opened: PackedByteArray = await _autosave_after(PackedByteArray(), 10000)
+	print("    %s: %s" % [JSON.stringify(edit), (await _say("edit_steps", {"op": "next",
+		"bricks": [_id_of("3020")]})).get_slice("\n", 0).left(120)])
+	var kept: String = (await _autosave_after(opened)).get_string_from_utf8()
+	_store.keeps = false
+	_put(tag + "_1_autosave.ldr", kept)
+	var steps: Array = _steps(kept)
+	print("    twin:      %s" % _said(expected))
+	print("    autosaved: %s" % _said(steps))
+	_check("%s: the autosave after the edit holds %s alone in step 1 with its lines; the rest as the twin's"
+		% [tag, HELD], _held_at(steps) == 0 and (steps[0][0] as Array).size() == 1
+		and steps[0][1] == HELD_LOOKS and _without_held(steps) == expected)
+	var back: String = await _open_save(tag + "_r", kept, how)
+	_put(tag + "_2_reopened.ldr", back)
+	_check("%s: the autosave's bytes opened and saved, the same steps: %s" % [tag, _said(_steps(back))],
+		not kept.is_empty() and _steps(back) == steps)
+	_bring_back()
+	await _landed()
+
+
+## The working model's bytes once the autosave has written them and they are
+## not [param before] (the open's own write, to wait past), or what is there
+## after [param within_ms].
+func _autosave_after(before: PackedByteArray, within_ms: int = 30000) -> PackedByteArray:
+	var model := PackedByteArray()
+	var began: int = Time.get_ticks_msec()
+	while Time.get_ticks_msec() - began < within_ms:
+		await process_frame
+		if not _store.written():
+			continue
+		model = ModelStore.read_kept(ModelStore.autosave()).model
+		if not model.is_empty() and model != before:
+			break
+	return model
+
+
 # -- helpers --------------------------------------------------------------------------
 
 
@@ -605,11 +701,24 @@ func _open_save(tag: String, text: String, how: String, edit: Dictionary = {}) -
 
 
 ## Saved under the one name each case has, so two saves of a model are
-## compared byte for byte.
+## compared byte for byte; the text Save wrote, or "" when it wrote nothing.
+## A session saves only over a file the model on the baseplate knows (its own,
+## or one it wrote): the last case's file is another model's, so it goes
+## first, as a new name is saved to. Since docbind2 (168737b04, 12-06) every
+## save after a case's first was refused ("There is already a model called
+## hs_saved_own.ldr, which this session did not write"), and the probe read
+## the twin's file left there as H's model's: 18 FAILs of a part "lost" and
+## 70 oks, every one of them comparing that stale file with itself.
 func _save(tag: String) -> String:
 	var name: String = "hs_saved_" + tag.get_slice("_", 0) + ".ldr"
-	await _say("save_model", {"name": name})
-	return FileAccess.get_file_as_string(MODELS + name)
+	var path: String = MODELS + name
+	if FileAccess.file_exists(path) and not DocumentManager.active_doc(_main).store.knows_file(path):
+		DirAccess.remove_absolute(path)
+	var said: String = await _say("save_model", {"name": name})
+	if not _check("%s: saved to %s (%s)" % [tag, name, said.get_slice("\n", 0).left(80)],
+			said.begins_with("Written to ") and FileAccess.file_exists(path)):
+		return ""
+	return FileAccess.get_file_as_string(path)
 
 
 ## [param text] without its "0 Name:" line, which says the file it was

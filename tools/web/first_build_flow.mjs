@@ -27,7 +27,14 @@
 //                                              the plot, typed and saved (#3); /village?house=N&tests=1 rings the
 //                                              house and credits that name (a check's account lives in the test
 //                                              village); the studio opened again, Welcome back leads with the house
-//                                              (#4). The account is erased at the end,
+//                                              (#4). villagedoor: the door shows the street first (its
+//                                              picture over "Plot no. N is free: sign in…", the card behind it
+//                                              "door", saying nothing of putting it in), and the code typed sends
+//                                              share.village_place with no other press.
+//   ... --to-end --village-back                 a sign-in that takes the page away (villagedoor): at the door,
+//                                              Sign in with orangecheck (the act kept for the tab), then the
+//                                              site's sign-in stood in for (a minted session) and /app again:
+//                                              the house's card back, placing it with no press. The account is erased at the end,
 //                                              with everything of it, as Delete account erases one (api/_erase.js),
 //                                              and nothing of it left is read back, read-only
 //
@@ -53,7 +60,7 @@
 // Exits 1 on any FAIL.
 import { caughtUp, clickStill, framesDrawn, launch } from "./browser.mjs";
 import { takenDownAtEnd } from "./take_down.mjs";
-import { mintCode, ownAccount } from "./session.mjs";
+import { STORAGE_KEY, mintCode, mintSession, ownAccount } from "./session.mjs";
 import { mkdirSync } from "node:fs";
 import { cpus, loadavg } from "node:os";
 import path from "node:path";
@@ -375,6 +382,10 @@ for (const spec of SIZES) {
 
 // --village (village2): the run's throwaway account's address, erased with everything of it at the end.
 let throwaway = "";
+// --village (villagedoor): the village's requests the studio sent ({op, at, presses: the flow's presses before it})
+// and the flow's presses on the card and the door.
+const sent = [];
+let presses = 0;
 
 // On the end card, signed out: Put it in the village; the door asks for the account; the address and the code
 // typed; the house goes up to the account and onto the next plot in the same press, the card saying "no. N" with
@@ -384,15 +395,37 @@ async function intoTheVillage(v) {
   try {
     // The answers take no press in their first moment (FirstBuild.ANSWERS_SETTLE_MS).
     await v.page.waitForTimeout(1200);
-    check("village: Put it in the village pressed on the end card", await v.press("first_build_village", 10));
+    // What the studio asks the village (villagedoor): the street drawn with the house on the next plot, then the
+    // place, each request's moment and the presses made before it.
+    sent.length = 0;
+    presses = 0;
+    v.page.on("request", (request) => {
+      const op = /\/api\/share\?op=(village_try|village_place)\b/.exec(request.url());
+      if (op && request.method() === "POST") sent.push({ op: op[1], at: Date.now(), presses });
+    });
+    const pressed = async (name, seconds) => { presses += 1; return v.press(name, seconds); };
+    check("village: Put it in the village pressed on the end card", await pressed("first_build_village", 10));
     const door = await v.until(v.controls, (c) => c.signin_email, 60);
+    // villagedoor (APP_UX16 F3): the door shows the street first, the house drawn on the next free plot, over "Plot
+    // no. N is free: sign in to put your house there"; the card behind it as it was, saying nothing of putting it in.
+    const account = await v.until(async () => (await v.page.evaluate(() => window.brickworksAccount || {}).catch(() => ({}))) || {},
+      (a) => a.door && a.door.title, 10) || {};
+    const behind = await v.guide();
     await v.shot("village_door");
     if (!check("village: signed out, the door asks for the account", Boolean(door))) return;
+    const doorSaid = account.door || {};
+    const shown = Number((/^Plot no\. (\d+) is free: sign in to put your house there$/.exec(doorSaid.title || "") || [])[1] || 0);
+    check(`village: the door shows the street, its picture ${JSON.stringify(doorSaid.picture || [])} over "${doorSaid.title}" `
+      + `(drawn ${sent.filter((one) => one.op === "village_try").length} time(s))`,
+      shown > 0 && Array.isArray(doorSaid.picture) && doorSaid.picture[0] > 200 && doorSaid.picture[1] > 80
+        && sent.some((one) => one.op === "village_try"), JSON.stringify(doorSaid));
+    check(`village: behind the door the card is as it was ("${behind.village}": "${String(behind.words || "").slice(0, 80)}")`,
+      behind.village === "door" && !/Putting/.test(behind.words || ""));
     throwaway = await ownAccount();
-    await v.press("signin_email");
+    await pressed("signin_email");
     await v.page.keyboard.press("Control+A");
     await v.page.keyboard.type(throwaway, { delay: 10 });
-    await v.press("signin_send");
+    await pressed("signin_send");
     const boxes = await v.until(v.controls, (c) => c.signin_code, 120);
     if (!check("village: Email me a code: the form asks for the code", Boolean(boxes))) return;
     // A person goes to their mail for the code: past the end card's own while (45 s), which went before the house
@@ -401,12 +434,14 @@ async function intoTheVillage(v) {
     if (mailWait > 0) {
       await v.page.waitForTimeout(mailWait * 1000);
       const held = await v.guide();
-      check(`village: ${mailWait} s at the mail, the end card still waits on the house (step ${held.step}, `
-        + `village "${held.village}")`, Number(held.step) > 0 && held.village === "working", JSON.stringify(held));
+      check(`village: ${mailWait} s at the mail, the end card still waits behind the door, saying nothing of putting it `
+        + `in yet (step ${held.step}, village "${held.village}")`, Number(held.step) > 0 && held.village === "door"
+        && !/Putting/.test(held.words || ""), JSON.stringify(held));
     }
     const code = await mintCode(throwaway);
-    await v.press("signin_code");
+    await pressed("signin_code");
     await v.page.keyboard.type(code, { delay: 30 });
+    const typed = presses;
     // A new account is asked its age once, in the sign-in screen (account_flow): answered 13 or over, as a person
     // answers it, a pause before each press while it lays itself out.
     // Asked (after the sign-in, while the card already says it is putting the house in), or the house already in.
@@ -432,6 +467,12 @@ async function intoTheVillage(v) {
     const plot = Number((/no\. (\d+)/.exec(words) || [])[1] || 0);
     if (!check(`village: signed in, the house is in: the card says "${words}", and asks the name on the plot`,
       plot > 0 && Boolean(said?.c?.first_build_name) && Boolean(said?.c?.first_build_name_save))) return;
+    // One press on the card, the code typed, and the place followed with no other press (villagedoor; the sign-in's own
+    // age question, if asked, is the door's, not the card's). Plot N was shown as free, never held: it may differ.
+    const placedAsk = sent.filter((one) => one.op === "village_place");
+    check(`village: the code typed, share.village_place followed with no other press (${placedAsk.length} sent, `
+      + `${placedAsk[0]?.presses ?? "-"} presses before it, ${typed} by the code; plot ${plot}, the door showed ${shown})`,
+      placedAsk.length === 1 && placedAsk[0].presses === typed);
     // The name typed and saved, as a person gives it: the card then says the house is theirs by it.
     const name = `Flow Builder ${1000 + Math.floor(Math.random() * 9000)}`;
     await v.page.waitForTimeout(1200);
@@ -480,6 +521,57 @@ async function intoTheVillage(v) {
       JSON.stringify(back?.studio_start || {}).slice(0, 400));
   } catch (trouble) {
     check(`village: the run went on to its end (${String(trouble?.message || trouble).slice(0, 200)})`, false);
+  }
+}
+
+// --village-back (villagedoor): a sign-in that takes the page away (orangecheck on the web goes to the site's
+// /profile and comes back signed in). On the end card, signed out: Put it in the village; at the door (the street),
+// Sign in with orangecheck pressed, so the app keeps the act for the tab (Account.leaving) and the page goes. The
+// site's sign-in stood in for: the throwaway's minted session put where the app keeps one, and /app again in the same
+// tab. Back signed in, with no press: the house this device saved opens, its end card comes up again saying it is
+// putting the house in, and it is placed (FirstBuild.resume_village), the card asking the name on the plot.
+async function backToTheVillage(v) {
+  try {
+    await v.page.waitForTimeout(1200);
+    // When each place was sent: only after the page came back, and the flow presses nothing then.
+    const placedAt = [];
+    v.page.on("request", (request) => {
+      if (/\/api\/share\?op=village_place\b/.test(request.url()) && request.method() === "POST") placedAt.push(Date.now());
+    });
+    // What the studio says of the way back (Main.village_back), for the record.
+    v.page.on("console", (message) => {
+      if (/village back:/.test(message.text())) console.log(`  [studio] ${message.text().slice(0, 200)}`);
+    });
+    check("village back: Put it in the village pressed on the end card", await v.press("first_build_village", 10));
+    const door = await v.until(v.controls, (c) => c.signin_email, 60);
+    if (!check("village back: signed out, the door asks for the account", Boolean(door))) return;
+    throwaway = await ownAccount();
+    const oc = (await v.controls()).signin_orangecheck;
+    if (oc) {
+      // The press takes the page away: the press's own look after it may find no page to read.
+      await v.press("signin_orangecheck", 10).catch(() => {});
+      await v.page.waitForURL((url) => !/\/app\b/.test(url.pathname), { timeout: 60000 }).catch(() => {});
+      await v.page.waitForLoadState("domcontentloaded", { timeout: 60000 }).catch(() => {});
+    }
+    const kept = await v.page.evaluate(() => { try { return sessionStorage.getItem("brickworks.after_sign_in") || ""; } catch { return ""; } })
+      .catch(() => "");
+    check(`village back: Sign in with orangecheck ${oc ? "pressed, the page gone to " + new URL(v.page.url()).pathname : "not offered here"}, `
+      + `the act kept for the tab (${kept})`, Boolean(oc) && /"act":"village"/.test(kept));
+    if (!oc) return;
+    const { kept: session } = await mintSession(throwaway);
+    await v.page.evaluate(([name, value]) => localStorage.setItem(name, value), [STORAGE_KEY, JSON.stringify(session)]);
+    const back = Date.now();
+    await v.page.goto(`${site}/app`, { waitUntil: "domcontentloaded", timeout: 180000 });
+    const said = await v.until(async () => ({ g: await v.guide(), c: await v.controls() }),
+      (s) => /no\. \d+/.test(s.g.words || "") && (s.c.first_build_name || s.c.first_build_see_village), 300);
+    await v.shot("village_back_in");
+    const words = String(said?.g?.words || (await v.guide()).words || "");
+    check(`village back: signed in, with no press the house's card is up again and the house is in: "${words}"`,
+      /no\. \d+/.test(words) && Boolean(said?.c?.first_build_name || said?.c?.first_build_see_village));
+    check(`village back: share.village_place sent once, after the page came back, with no press (${placedAt.map((at) => at - back)} ms)`,
+      placedAt.length === 1 && placedAt[0] > back);
+  } catch (trouble) {
+    check(`village back: the run went on to its end (${String(trouble?.message || trouble).slice(0, 200)})`, false);
   }
 }
 
@@ -590,7 +682,8 @@ if (args["to-end"]) {
       await v.shot("end_card");
       const kept = String(await v.page.evaluate(() => (window.brickworksShare || {}).title || "").catch(() => ""));
       check(`end: the house kept by its name ("${kept}")`, kept === HOUSE || kept.startsWith(`${HOUSE} `));
-      if (end && args.village) await intoTheVillage(v);
+      if (end && args["village-back"]) await backToTheVillage(v);
+      else if (end && args.village) await intoTheVillage(v);
       // Signed out, Share it makes an unlisted link at once (uxfixW, uxaudit10's eleventh line): the share
       // panel shows it with Copy link within 10 s, and asks for no account. Needs a deployment or relay with
       // supabase/unlisted_links.sql (relay_server.mjs --hold=unlisted_links,unlisted_shares).

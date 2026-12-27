@@ -43,7 +43,12 @@ unset, and the screens move onto it one by one ("Migration", below).
   opening puts another away. Never a dialog on a dialog: a second question is
   the first one's next step, in its body.
 - **Motion from the tokens only** (`BwTheme.tween`, `BwTheme.eased`,
-  `BwTheme.duration`): nothing moves under the system's reduced motion.
+  `BwTheme.duration`): nothing moves under reduced motion (`BwTheme.reduce_motion`):
+  Settings' Reduce motion, which wins, or an OS that asks for less, through
+  the engine (1) or a browser's prefers-reduced-motion. The engine's -1 (it
+  cannot say: the web, Linux) is no preference, so motion plays there; a
+  headless run keeps still (motionfix, 12-26: read as a bool, -1 had kept
+  every motion still on the web and on Linux).
 - **Every control has a name** a screen reader says (its words, or
   `accessibility_name` for a picture alone), and the keyboard reaches it.
 - **A bar is one line, and gives way by priority** (appbar, 12-11). Never a

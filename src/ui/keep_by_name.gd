@@ -185,10 +185,15 @@ static func is_guide_file(path: String) -> bool:
 	return not path.is_empty() and not house.is_empty() and path == house
 
 
-## Whether [param title] is the guided build's house's name, numbered or not.
+## Whether [param title] is the name of a guided build's model, the house's or
+## the car's (nextbuild), numbered or not: left at any step, it is kept as the
+## house is.
 static func is_guide_house(title: String) -> bool:
-	var house: String = TranslationServer.translate(FirstBuild.MODEL_NAME)
-	return title == house or title == FirstBuild.MODEL_NAME or title.begins_with(house + " ")
+	for name: String in [FirstBuild.MODEL_NAME, FirstBuild.CAR_NAME]:
+		var said: String = TranslationServer.translate(name)
+		if title == said or title == name or title.begins_with(said + " "):
+			return true
+	return false
 
 
 ## [param base] ([constant NAME] by default), or the first "My build 2",

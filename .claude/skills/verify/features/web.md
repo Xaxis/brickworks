@@ -2912,6 +2912,34 @@ plan with Claude as the client.
   `share_founder` (opens `/village#founders-h`). `brickworksShare.panel.mail`
   {state, offered, ticked, said} and `.founder`. Before the SQL the state is
   `closed` and nothing is offered. share_flow checks both.
+- `a model featured, told` (`supabase/featured_notices.sql`, **not applied to
+  the live project** until the lead applies it; featuredtell, APP_UX16 F7):
+  `featured_notices` (model, slot featured|pick, owner, day; key model+slot)
+  written by `featured_notice_make(slot, model, day, house)` from the daily
+  cron (`api/_featured.js` `tellMaker` after the keeps, every run: today's
+  featured model, and the week's pick as `gallery_pick` shows it, the
+  owner's open choice first) and the owner's `/api/admin?op=pick`
+  (`maker_told`). Refused: a model `gallery_shows` does not show, a maker
+  whose handle is one of `SHOWCASE_HANDLES`, one told already. Telling never
+  fails the run (404 before the SQL: `refused: missing`); `said.told` is
+  kept with the cron run. `notification_rows` + `featured` rows under the
+  model while it is published and not barred; `notification_kind`: chosen
+  as `achievement` (Settings' row "Levels you reach, and your models
+  featured"). Words: `noticeSaid` "Featured on Brickworks {day}" (today,
+  yesterday, on 3 October) / "This week's pick on Brickworks" / "The pick of
+  the week of {day}", under the model's name (its group, a push's title, the
+  email's card), never repeating it; the award icon on the site, Show ›
+  Achievements keeps them. Proved: the dry run
+  (`tools/featured_notices_try.sql`: Ada told once a slot, never twice nor
+  four weeks on, the house's hall and an unlisted shed refused, her count 2,
+  read once her group opens, nothing once unpublished; production's 30 days
+  tell nobody), `tests/test_featured_notices.py`, `featured browser flow`.
+  Counted with `tools/featured_notices_counts.sql` (made and read, 7 days and
+  ever, counts only) through funnel-2026-12-10's `ro_sql.mjs`.
+- `featured browser flow` (`tools/web/featured_flow.mjs`, local only, the
+  stand-in's Sam with `state.featured_today`): the bell's newest row and
+  /notifications at 1280 light and 390 dark, the German line; `env -u
+  PARTS_URL -u SUPABASE_URL heavy node tools/web/featured_flow.mjs --out=DIR`.
 - `responses browser flow` (`tools/web/responses_flow.mjs`, preview check
   `[responses]`): writes, so on a relay it is `--live-db` under
   `tools/release/live_db.sh`; give the relay NEWS_UNSUB_SECRET (any value)
@@ -4040,7 +4068,14 @@ plan with Claude as the client.
   and again by `landing.js` drawPerson; nobody's, nothing; hidden signed in
   (`landing_check.mjs` "people" asserts it is the server's newest builder's,
   in the window on a laptop and within 1.3 windows on a phone); the village
-  row (`#village-row`, three plots there); and this week's quick build
+  row (`#village-row`, three plots there; in a browser whose studio built its
+  first house, `landing.js` houseRow from localStorage `brickworks.house`
+  (`home-feed.js` houseSaid, src/ui/made_here.gd): "Your house is no. N in the
+  village." with See your house `/village?house=N` (`home_house_see`), or
+  "Your house is built: put it in the village." with Put it in `/app?village`
+  (`home_house_put`) and See the village, in place of Build yours, its line
+  held at its drawn height, the village's answer leaving those words; returnnext,
+  bench/results/returnnext-2026-12-27/home_row.mjs pictures it); and this week's quick build
   (`#home-now`, a picture, its name and Start, no card round it). Signed in
   the band is the search, the village row and the quick build's card as
   before. `landing_check.mjs` asserts the five cards begun in the first
@@ -8725,6 +8760,33 @@ plan with Claude as the client.
   builder"; uxaudit13 #3), saved as the profile's name by `Main.save_profile_name`
   (also Build together's), so the plot, the wall and the unfurl say it. Check:
   `PROBE_SIZE=1280x800 tools/probe.sh first_build_probe -- --village`.
+  **The door shows the street first** (villagedoor, 12-26, APP_UX16 F3): signed
+  out, `Main.village_door` sends the house's text to `POST /api/share?op=village_try
+  {model}` (no session; `villageTry`: the street drawn with the house standing on
+  the next free plot, its ground marked out under it, framed as a house's card;
+  `{plot, picture (JPEG base64), width, height}`; 413 over `TRY_MOST_TEXT` /
+  `TRY_MOST_PARTS`, 422 over the plot; counted before anything is read or drawn
+  by `may_act`, 10 an hour from one address (`TRY_PER_ADDRESS`, the address keyed
+  as `_unlisted.js addressOf` keys it) and 300 an hour from all (`TRY_ALL`), 429
+  over either; the same house again within 2 minutes answered from memory
+  (`keptTry`, nothing drawn or counted); only the street near the plot drawn
+  (`nearTried`); each geometry fetch 5 s, nothing fetched past 9 s; it writes a
+  count, so a reading relay refuses it and the door asks in its old words) and puts the door up with that picture over
+  "Plot no. N is free: sign in to put your house there" (`Account.ask_showing`,
+  `SignInGate` `signin_picture`, said to the page as `brickworksAccount.door.picture`
+  [w, h]); N is the live next plot, never held. No picture in 10 s: the door in its
+  old words. The end card stays as it was behind the door (`village_state` "door")
+  and says "Putting your house in the village…" only once somebody is in, then
+  publishes and places with no second press (`FirstBuild._place`). A sign-in that
+  takes the page away (orangecheck, Google, GitHub on the web) keeps the act for
+  the tab (`Account.leaving`, sessionStorage `brickworks.after_sign_in`, 30 min);
+  back signed in, `Main._maybe_village_back` opens the first house and
+  `FirstBuild.resume_village` puts its end card up again and places it (else
+  Welcome back's path, the answer in the bell). Checks: `tools/probe.sh
+  villagedoor_probe` (the gate with the picture, Not now, signed in at the door),
+  `first_build_probe -- --village` (i'''), and `first_build_flow --to-end --village`
+  behind a `--live-db` relay (the street at the door, the card "door" at the mail,
+  `share.village_place` sent with no press after the code).
   `/village` (`op=village_page`, `?house=N` rings house N and is the share card),
   `/village/scene.json` (3D), `/village.png` and `/village/N.png` (drawn from the
   houses' own parts by `api/_flatlay.js drawModel`, the house ringed);

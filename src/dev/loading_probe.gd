@@ -153,8 +153,14 @@ func _run() -> void:
 		_finish()
 		return
 	# Its pictures through the held fetcher, Continue's tiles made again
-	# with it, as Main's own fetcher would be on a slow line.
+	# with it, as Main's own fetcher would be on a slow line. Made again from
+	# nothing: since fec64f348 a tile showing the same file and picture is
+	# kept (a look at the account no longer sets it breathing), and the
+	# pictures Main's fetcher already answered are kept by their address
+	# (_covers), so the held fetcher was never asked and (a) found 0 bones.
 	start.set("pictures", pictures)
+	((start.get_script() as GDScript).get("_covers") as Dictionary).clear()
+	start.call("_clear", start.get("_continue"))
 	start.call("_fill_continue")
 	await _a_while(60)
 	await _welcome(start, shared, pictures)

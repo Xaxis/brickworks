@@ -73,6 +73,11 @@ REVIEWED: dict[str, str] = {
     "(Main._start_step, a frame for the loading page, loadcount), before any model is opened and before "
     "the command socket listens; _on_account_changed at its end carries only on the way from signed in "
     "to signed out (_was_signed_in, false at the start)",
+    "src/main.gd:_open_saved": "Welcome back's Continue (StudioStart.open_saved) and the village's way back "
+    "(village_back, villagedoor): the file asked for is opened over the model shown only once that model's own "
+    "open has landed and the person has said yes to replacing it (ModelBar.ask_to_replace), as File › Open "
+    "opens; it is the lambda _studio_start_now handed StudioStart before villagedoor, named so both use it, "
+    "which the sweep did not read inside the lambda",
 }
 
 

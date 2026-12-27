@@ -510,6 +510,27 @@ export function villageSaid(got) {
   return said.join(" ");
 }
 
+/// What the home's village row says in a browser whose studio built its first
+/// house (returnnext, docs/APP_UX16.md F5: the row said "Build yours" to the
+/// person who had): the studio keeps the house's state for the site's pages
+/// ([mark], localStorage "brickworks.house", src/ui/made_here.gd: {built,
+/// put, plot}). Its number once it is in, a way to it on the street; "put it
+/// in" while its file is in the studio to put in; else null, and the page's
+/// own words stay. {said, links: [{href, text, press}]}.
+export function houseSaid(mark) {
+  if (!mark || mark.built !== true) return null;
+  const plot = Number(mark.plot) || 0;
+  const at = langAt();
+  if (Number.isInteger(plot) && plot >= 1) {
+    return { said: say("Your house is no. {n} in the village.", { n: number(plot) }),
+      links: [{ href: `${at}/village?house=${plot}`, text: say("See your house"), press: "home_house_see" }] };
+  }
+  if (mark.put !== true) return null;
+  return { said: say("Your house is built: put it in the village."),
+    links: [{ href: appAt("village"), text: say("Put it in"), press: "home_house_put" },
+      { href: `${at}/village`, text: say("See the village"), press: "" }] };
+}
+
 /// The newest model of the gallery's newest list ([answer]) by a builder:
 /// a member's with a page (personOf), never the house's (realBuild), with
 /// its picture; or null.

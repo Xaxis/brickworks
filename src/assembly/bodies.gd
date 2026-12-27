@@ -301,6 +301,35 @@ static func _is_tyre(info: PartLibrary.PartInfo) -> bool:
 	return name.contains("tyre") or name.contains("tire ")
 
 
+## Whether a part is a whole wheel, its rim and its tyre in one (LDraw's
+## shortcuts, "Wheel Rim 6.4 x 8 with Tyre 6/ 50 x 8 Offset Tread", and the
+## wheels moulded with theirs, "Wheel 13.4 x 24 with Integral Smooth Racing
+## Tyre"): a wheel with a tyre named after it, not a tyre named for a wheel
+## ("Tyre for Train Wheel", "Technic Wedge Belt Wheel Tyre"). Its tread is a
+## tyre's ([method _is_tyre]), but it turns on its pin as its rim does: read
+## as a tyre held on its wheel, Simple's 4624c01 on a 4600's pin was joined
+## to the pin's plate and no car of them rolled (nextbuild).
+static func _whole_wheel(info: PartLibrary.PartInfo) -> bool:
+	return info != null and whole_wheel_named(info.name.to_lower())
+
+
+## [method _whole_wheel] by the part's name alone.
+static func whole_wheel_named(part_name: String) -> bool:
+	var name: String = part_name.to_lower() + " "
+	var at: int = name.find("tyre")
+	if at < 0:
+		at = name.find("tire ")
+	if at < 0:
+		return false
+	var before: String = name.substr(0, at)
+	return before.contains("wheel") and before.contains(" with ")
+
+
+## Whether a part is a tyre that goes on a wheel: one with no rim of its own.
+static func _bare_tyre(info: PartLibrary.PartInfo) -> bool:
+	return _is_tyre(info) and not _whole_wheel(info)
+
+
 func _find(key: int) -> int:
 	var at: int = key
 	while int(_up.get(at, at)) != at:
@@ -473,8 +502,9 @@ func _read() -> void:
 			elif names.contains("turntable"):
 				kind = "turntable"
 				holds = false
-			# A tyre is held on its wheel: it does not turn on the rim.
-			if _is_tyre(info_of.get(a)) or _is_tyre(info_of.get(b)):
+			# A tyre is held on its wheel: it does not turn on the rim. A whole
+			# wheel, its rim and tyre one part, turns on its pin as a rim does.
+			if _bare_tyre(info_of.get(a)) or _bare_tyre(info_of.get(b)):
 				_join(a, b, "tyre")
 				continue
 			# A clip, or a minifigure's hand, slides along the bar it holds;

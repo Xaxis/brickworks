@@ -373,7 +373,12 @@ function crc32(bytes) {
   return c ^ -1;
 }
 
+/// [picture] ({width, height, data} as RGBA) as a JPEG's bytes.
+export function jpegOf(picture, quality = 86) {
+  return Buffer.from(encode(picture, quality).data);
+}
+
 /// The picture as a JPEG's bytes.
 export function flatLayJpeg(parts, palette, options) {
-  return Buffer.from(encode(drawFlatLay(parts, palette, options), 86).data);
+  return jpegOf(drawFlatLay(parts, palette, options));
 }

@@ -491,8 +491,11 @@ func _to_orangecheck() -> void:
 		await get_tree().process_frame
 		await get_tree().process_frame
 		# How a visit that began here came, kept for the tab, so the site's
-		# sign-in tells the owner (Account.came).
+		# sign-in tells the owner (Account.came); and what the door was up for,
+		# taken up again once the page is back signed in (Account.leaving: the
+		# village's house placed with no second press, villagedoor).
 		Account.came()
+		account.leaving()
 		JavaScriptBridge.eval("location.assign('/profile?then=' "
 			+ "+ encodeURIComponent(location.pathname + location.search) + '&with=orangecheck')", true)
 		return
@@ -527,6 +530,7 @@ func _to_way(name: String) -> void:
 		await get_tree().process_frame
 		await get_tree().process_frame
 		Account.came()
+		account.leaving()
 		# With the challenge of a verifier this page keeps, as the site's own
 		# links have (web/account.js wayLink, the same bw_way_takes): the
 		# session /profile takes on the way back opens only with it.

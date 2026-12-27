@@ -258,6 +258,7 @@
         "tests/test_console.py",
         "tests/test_console2.py",
         "tests/test_console3.py",
+        "tests/test_featured_notices.py",
         "tests/test_gatefix.py",
         "tests/test_live_export.py",
         "tests/test_packaged_facts.py",
@@ -361,6 +362,7 @@
         "tests/test_announce.py",
         "tests/test_blocks.py",
         "tests/test_comment_mentions.py",
+        "tests/test_featured_notices.py",
         "src/dev/together_presence_probe.gd",
         "src/dev/togethersafe_probe.gd",
         "tests/test_achievements.py",
@@ -911,6 +913,7 @@
         "src/dev/figreview2_probe.gd",
         "src/dev/figreview3_probe.gd",
         "src/dev/fingertools_probe.gd",
+        "src/dev/first_build_probe.gd",
         "src/dev/follow_reply_probe.gd",
         "src/dev/follower_probe.gd",
         "src/dev/followfix_probe.gd",
@@ -1017,6 +1020,7 @@
         "src/dev/uxfixh_render_probe.gd",
         "src/dev/uxfixm_steps_probe.gd",
         "src/dev/video2_probe.gd",
+        "src/dev/villagedoor_probe.gd",
         "src/dev/weighsure_probe.gd",
         "src/dev/whatsthis_probe.gd",
         "src/dev/words6_probe.gd",
@@ -1028,6 +1032,7 @@
         "tests/test_deploy_reads.py",
         "tests/test_discovery.py",
         "tests/test_embed_script_budget.py",
+        "tests/test_featured_notices.py",
         "tests/test_feedback.py",
         "tests/test_figs.py",
         "tests/test_flows_for.py",
@@ -1100,6 +1105,7 @@
         "tests/test_link_watch.py",
         "src/dev/buildparty_probe.gd",
         "src/dev/empty_open_probe.gd",
+        "src/dev/featuredtell_probe.gd",
         "src/dev/first_build_probe.gd",
         "src/dev/gallery_tool_probe.gd",
         "src/dev/grab_probe.gd",
@@ -1120,6 +1126,8 @@
         "tests/test_beta.py",
         "tests/test_challenge_notices.py",
         "tests/test_comment_mentions.py",
+        "tests/test_designlib_ginger.py",
+        "tests/test_featured_notices.py",
         "tests/test_feed_self.py",
         "tests/test_flows_for.py",
         "tests/test_merge_subbuild.py",
@@ -3302,7 +3310,7 @@
       "id": "cli:heldsteps probe",
       "kind": "cli",
       "entry": "src/dev/heldsteps_probe.gd",
-      "reach": "tools/probe.sh heldsteps_probe   (headless: a five-step model, own and someone else's, its 3062b missing from the library and then on its way from a local server; step merges, moves, deletes and a part taken off, saved and opened again: the held part on its own step with its STEP_NAME and ZOOM byte for byte, every other step as the same edit gives the model without it, and with the part back the model as it was; then a sub-model dragged in the tree into one holding it, a part moved on from the last step it follows, a part moved in the second copy of a sub-model placed twice, and someone else's file written whole, each with the held part alone in its own step and sub-model; HELDSTEPS_OUT=dir for the saves)",
+      "reach": "tools/probe.sh heldsteps_probe   (headless: a five-step model, own and someone else's, its 3062b missing from the library and then on its way from a local server; step merges, moves, deletes and a part taken off, saved and opened again: the held part on its own step with its STEP_NAME and ZOOM byte for byte, every other step as the same edit gives the model without it, and with the part back the model as it was; then a sub-model dragged in the tree into one holding it, a part moved on from the last step it follows, a part moved in the second copy of a sub-model placed twice, and someone else's file written whole, each with the held part alone in its own step and sub-model; with the autosave on, the autosave after a step edit holding it in its step; each save checked as written; HELDSTEPS_OUT=dir for the saves)",
       "area": "view",
       "tests": []
     },
@@ -5385,6 +5393,7 @@
         "tests/test_booklet_follow.py",
         "tests/test_console3.py",
         "tests/test_elements.py",
+        "tests/test_featured_notices.py",
         "tests/test_insights.py",
         "tests/test_partpins.py",
         "tests/test_realset.py",
@@ -7420,7 +7429,9 @@
       "entry": "supabase/responses_reach.sql",
       "reach": "PG_MODULE=<pg>/lib/index.js node --env-file=.env tools/apply_sql.mjs supabase/responses_reach.sql --dry --try=tools/responses_reach_try.sql --table=notification_prefs   (a follow told as the twelfth kind, follows-<day> groups; responses_mail, the ask's answer; digest_stop, the day's email's one-press stop; then the responses, follows and share browser flows)",
       "area": "web",
-      "tests": []
+      "tests": [
+        "tests/test_featured_notices.py"
+      ]
     },
     {
       "id": "lib:a session keeps a view over mcp",
@@ -7555,6 +7566,7 @@
       "area": "web",
       "tests": [
         "tests/test_achievements.py",
+        "src/dev/featuredtell_probe.gd",
         "tests/test_challenge_notices.py"
       ]
     },
@@ -9583,6 +9595,7 @@
         "src/dev/held_steps_probe.gd",
         "src/dev/hungsteps_probe.gd",
         "src/dev/libread_probe.gd",
+        "src/dev/next_build_probe.gd",
         "src/dev/phonechrome_probe.gd",
         "src/dev/polish6_probe.gd",
         "src/dev/restep_probe.gd",
@@ -9596,6 +9609,7 @@
         "tests/test_achievements.py",
         "tests/test_challenge_plan.py",
         "tests/test_discovery.py",
+        "tests/test_featured_notices.py",
         "tests/test_gallery_crons.py",
         "tests/test_gallery_shelf.py",
         "tests/test_gatefix.py",
@@ -9776,6 +9790,7 @@
         "src/dev/swoosh_probe.gd",
         "src/dev/tabfit_probe.gd",
         "src/dev/toolslot_probe.gd",
+        "tests/test_featured_notices.py",
         "tests/test_gallery_crons.py",
         "tests/test_pick_notes.py",
         "tests/web/first_steps.test.mjs"
@@ -10125,6 +10140,7 @@
         "src/dev/drive_probe.gd",
         "src/dev/kinds_probe.gd",
         "src/dev/motions_panel_probe.gd",
+        "src/dev/next_build_probe.gd",
         "src/dev/photoreal_probe.gd",
         "src/dev/simplesib_probe.gd",
         "src/dev/uxfixy_probe.gd",
@@ -10442,6 +10458,7 @@
         "src/dev/fastreview_probe.gd",
         "src/dev/fastreview_reopen_probe.gd",
         "src/dev/fastreview_save_probe.gd",
+        "src/dev/featuredtell_probe.gd",
         "src/dev/feedback_probe.gd",
         "src/dev/feel_audio_probe.gd",
         "src/dev/feel_probe.gd",
@@ -10618,6 +10635,7 @@
         "src/dev/new_parts_probe.gd",
         "src/dev/new_window_probe.gd",
         "src/dev/newtab_take_probe.gd",
+        "src/dev/next_build_probe.gd",
         "src/dev/ngint_walk_probe.gd",
         "src/dev/noai_probe.gd",
         "src/dev/notice_fit_probe.gd",
@@ -10721,6 +10739,7 @@
         "src/dev/restep_probe.gd",
         "src/dev/restore_dot_probe.gd",
         "src/dev/restorefix_probe.gd",
+        "src/dev/return_next_probe.gd",
         "src/dev/returning_probe.gd",
         "src/dev/revise_probe.gd",
         "src/dev/rfrev_probe.gd",
@@ -11389,6 +11408,7 @@
         "tests/test_console.py",
         "tests/test_console3.py",
         "tests/test_designers.py",
+        "tests/test_featured_notices.py",
         "tests/test_gatefix.py",
         "tests/test_home_shelf.py",
         "tests/test_loop.py",
@@ -11747,7 +11767,8 @@
       "area": "web",
       "tests": [
         "tests/test_announce.py",
-        "tests/test_challenge_notices.py"
+        "tests/test_challenge_notices.py",
+        "tests/test_featured_notices.py"
       ]
     },
     {
@@ -11884,6 +11905,7 @@
         "tests/test_console.py",
         "tests/test_console3.py",
         "tests/test_designers.py",
+        "tests/test_featured_notices.py",
         "tests/test_gatefix.py",
         "tests/test_home_shelf.py",
         "tests/test_loop.py",
@@ -12274,7 +12296,8 @@
       "area": "web",
       "tests": [
         "tests/test_announce.py",
-        "tests/test_challenge_notices.py"
+        "tests/test_challenge_notices.py",
+        "tests/test_featured_notices.py"
       ]
     },
     {
@@ -12499,6 +12522,7 @@
         "src/dev/languages_probe.gd",
         "src/dev/library_phone_probe.gd",
         "src/dev/minifig_phone_probe.gd",
+        "src/dev/next_build_probe.gd",
         "src/dev/notice_fit_probe.gd",
         "src/dev/scrollgutter_probe.gd",
         "src/dev/settings_fit_probe.gd",
@@ -13523,6 +13547,7 @@
         "src/dev/firstbuild_tabs_probe.gd",
         "src/dev/languages_probe.gd",
         "src/dev/modelinfo_probe.gd",
+        "src/dev/next_build_probe.gd",
         "src/dev/outline_probe.gd",
         "src/dev/uxfixz_probe.gd",
         "tests/test_alts.py",
@@ -13899,6 +13924,7 @@
         "src/dev/firstbuild_tabs_probe.gd",
         "src/dev/languages_probe.gd",
         "src/dev/modelinfo_probe.gd",
+        "src/dev/next_build_probe.gd",
         "src/dev/outline_probe.gd",
         "src/dev/uxfixz_probe.gd",
         "tests/test_alts.py",
@@ -14079,6 +14105,7 @@
       "reach": "https://brickworks.diy/notifications signed in: a model's group, More \u203a Mute this model (Undo in the toast); or the model's page, More \u203a Mute notifications (web/model-page.js muteItem); unmute in Settings \u203a Muted models",
       "area": "web",
       "tests": [
+        "tests/test_featured_notices.py",
         "tests/test_achievements.py",
         "tests/test_announce.py",
         "tests/test_challenge_notices.py",
@@ -14167,6 +14194,7 @@
       "reach": "https://brickworks.diy/notifications signed in: each group's Done (check icon) and Mark all done, Undo in the toast; Inbox and Done (?view=done)",
       "area": "web",
       "tests": [
+        "tests/test_featured_notices.py",
         "tests/test_inbox.py"
       ]
     },
@@ -14177,6 +14205,7 @@
       "reach": "https://brickworks.diy/notifications   (notifications.js: signed in, a group a model with its picture, newest first, and the levels you reached in a group of their own; opening it clears the avatar's count; a group read once opened; Mark all read; a comment's, a reply's, a mention's or a Talk post's line has Reply, the composer opened in place, posted to the comment's thread (op=reply) or the Talk thread, the line then Replied with See your reply, the group read; tools/web/socialloop_flow.mjs)",
       "area": "web",
       "tests": [
+        "tests/test_featured_notices.py",
         "tests/test_inbox.py"
       ]
     },
@@ -14584,6 +14613,7 @@
         "src/dev/figmould_probe.gd",
         "src/dev/figreview2_probe.gd",
         "src/dev/figreview3_probe.gd",
+        "src/dev/first_build_probe.gd",
         "src/dev/follow_reply_probe.gd",
         "src/dev/followfix_probe.gd",
         "src/dev/gallery_tool_probe.gd",
@@ -14639,10 +14669,12 @@
         "src/dev/uxfixh_render_probe.gd",
         "src/dev/uxfixm_steps_probe.gd",
         "src/dev/video2_probe.gd",
+        "src/dev/villagedoor_probe.gd",
         "tests/test_achievements.py",
         "tests/test_bar_words.py",
         "tests/test_bench.py",
         "tests/test_challenge_notices.py",
+        "tests/test_featured_notices.py",
         "tests/test_feedback.py",
         "tests/test_figs.py",
         "tests/test_mail_desk.py",
@@ -14844,6 +14876,7 @@
         "tests/test_console.py",
         "tests/test_console3.py",
         "tests/test_designers.py",
+        "tests/test_featured_notices.py",
         "tests/test_gatefix.py",
         "tests/test_home_shelf.py",
         "tests/test_loop.py",
@@ -15974,6 +16007,7 @@
       "area": "building",
       "tests": [
         "src/dev/english_left_probe.gd",
+        "src/dev/featuredtell_probe.gd",
         "src/dev/framefit_probe.gd",
         "src/dev/framesize_probe.gd",
         "src/dev/phonechrome_probe.gd",
@@ -16330,6 +16364,7 @@
         "tests/test_designer_period.py",
         "tests/test_designers.py",
         "tests/test_discovery.py",
+        "tests/test_featured_notices.py",
         "tests/test_figs.py",
         "tests/test_gallery_crons.py",
         "tests/test_gallery_shelf.py",
@@ -16606,6 +16641,7 @@
         "src/dev/firstbuild_tabs_probe.gd",
         "src/dev/languages_probe.gd",
         "src/dev/modelinfo_probe.gd",
+        "src/dev/next_build_probe.gd",
         "src/dev/outline_probe.gd",
         "src/dev/uxfixz_probe.gd",
         "tests/test_alts.py",
@@ -16808,6 +16844,7 @@
         "tests/test_console.py",
         "tests/test_console3.py",
         "tests/test_designers.py",
+        "tests/test_featured_notices.py",
         "tests/test_gatefix.py",
         "tests/test_home_shelf.py",
         "tests/test_loop.py",
@@ -17140,6 +17177,7 @@
         "src/dev/languages_probe.gd",
         "src/dev/library_phone_probe.gd",
         "src/dev/minifig_phone_probe.gd",
+        "src/dev/next_build_probe.gd",
         "src/dev/notice_fit_probe.gd",
         "src/dev/scrollgutter_probe.gd",
         "src/dev/settings_fit_probe.gd",
@@ -17492,6 +17530,7 @@
       "area": "web",
       "tests": [
         "tests/test_achievements.py",
+        "src/dev/featuredtell_probe.gd",
         "src/dev/shapes_probe.gd",
         "tests/test_community_true.py",
         "tests/test_console3.py",
@@ -17511,6 +17550,7 @@
       "area": "web",
       "tests": [
         "tests/test_achievements.py",
+        "src/dev/featuredtell_probe.gd",
         "src/dev/shapes_probe.gd",
         "tests/test_community_true.py",
         "tests/test_console3.py",
@@ -17651,6 +17691,7 @@
         "src/dev/figmould_probe.gd",
         "src/dev/figreview2_probe.gd",
         "src/dev/figreview3_probe.gd",
+        "src/dev/first_build_probe.gd",
         "src/dev/follow_reply_probe.gd",
         "src/dev/followfix_probe.gd",
         "src/dev/gallery_tool_probe.gd",
@@ -17706,9 +17747,11 @@
         "src/dev/uxfixh_render_probe.gd",
         "src/dev/uxfixm_steps_probe.gd",
         "src/dev/video2_probe.gd",
+        "src/dev/villagedoor_probe.gd",
         "tests/test_achievements.py",
         "tests/test_bench.py",
         "tests/test_challenge_notices.py",
+        "tests/test_featured_notices.py",
         "tests/test_feedback.py",
         "tests/test_figs.py",
         "tests/test_mail_desk.py",
@@ -17760,6 +17803,7 @@
       "reach": "https://brickworks.diy/profile   (profile.js: sign in; no profile: name and handle; your page's head with Edit profile, and the tabs Models, Builds, Saved, Sets, Insights, Achievements, ?tab=)",
       "area": "web",
       "tests": [
+        "src/dev/featuredtell_probe.gd",
         "src/dev/shapes_probe.gd",
         "tests/test_achievements.py",
         "tests/test_community_true.py",

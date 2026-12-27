@@ -5415,6 +5415,19 @@ func _aim_single(origin: Vector3, direction: Vector3) -> void:
 		_show_ghost(part)
 		return
 	if _onto_a_joint(part, origin, direction.normalized(), hit):
+		# The guide's glow takes the hand on a joint too: a wheel aimed at its
+		# pin goes on as its glow stands, wherever along the pin the joint
+		# would seat it (FirstBuild's car, nextbuild).
+		if magnet.is_valid():
+			var on_glow: Variant = magnet.call(origin, direction, held_part,
+				BrickLattice.basis_for(held_face, held_rotation))
+			if on_glow is Transform3D:
+				_ghost_transform = on_glow
+				_seated_on = 0
+				_ghost_valid = _hand_room(_ghost_transform, true)
+			elif on_glow is bool and not on_glow:
+				hide_preview()
+				return
 		_show_ghost(part)
 		return
 

@@ -3164,6 +3164,13 @@ func _offered() -> bool:
 	var builder: Builder = DocumentManager.active_doc(app).builder
 	if builder == null or not builder.has_preview():
 		return false
+	# On Build your first model's glow: where it goes, held by what the guide
+	# builds round it (the car's plate held where it will stand, its wheel
+	# holders under it: nextbuild). Refused there, Simple's car stopped at
+	# its first part.
+	var shell: Shell = app.get("_shell") if app != null else null
+	if shell != null and shell.first_build != null and shell.first_build.holds_hand(builder):
+		return true
 	var middle: Vector2
 	if builder.is_carrying():
 		# Over the ground's top: only standing on a part (Carry.rests).

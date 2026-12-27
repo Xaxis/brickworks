@@ -78,10 +78,10 @@ ui:working model that could not open
 
 ### The studio's first screen {#first-screen}
 
-Signed in, the studio opens on a screen of your own, over your model:
+Signed in, the studio opens on a screen of your own, over your model. It starts with one next thing, its yellow button the only one on the screen: **Next build** with the small car while you have built your first house and not yet the car (see [Your first model](/docs/first-model)); otherwise **This week's quick build**; otherwise **Continue** with the model you saved last. Under it is one quiet line of what you have made on this device, such as *First house · First car · 3 models · 214 parts · built on 2 days this week*. It counts the models saved here and their parts, and the days in the last seven you put a part down, from two. It is kept on this device only, and nothing in it can be lost by a day away: a count of nothing is left out, never shown as 0. Then:
 
 - **Continue**: the models you saved last, on this device or any other you sign in on, each with its picture: its gallery picture if you shared it, otherwise one the studio draws from the file and keeps until the file changes. In the browser it is drawn once the parts it uses have come, so a model is never shown with pieces missing; until then its frame stays empty. One tap opens one. On a device you have not used before, they are listed at once and each opens as soon as it has come from your account. With nothing saved yet there is no Continue, only a line saying your saved models will be here.
-- **This week's quick build**: its brief and its day. **Start from its template** puts your own copy of the template on the baseplate, ready to publish as your entry. A week with no template has **See it and its entries**, its page.
+- **This week's quick build**, beside What came back when the car leads: its brief and its day. **Start from its template** puts your own copy of the template on the baseplate, ready to publish as your entry. A week with no template has **See it and its entries**, its page.
 - **What came back on your models**: the newest comments, photos of builds and remixes, each beside the avatar of whoever sent it. A comment on a part opens your model with that part selected. A photo or a remix opens its page. Nothing is marked read: the count on your avatar stays until you open Notifications.
 - **Find in the gallery**: the newest models, in whole rows, and a search. A model you press opens as a copy of your own, credited to its designer.
 

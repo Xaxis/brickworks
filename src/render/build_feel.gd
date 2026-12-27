@@ -384,8 +384,7 @@ func settle(brick: int) -> void:
 	stop()
 	var seconds: float = BwTheme.duration("settle")
 	var placed: BrickWorld.Brick = world.get_brick(brick) if world != null else null
-	if placed == null or seconds <= 0.0 or ShellPrefs.reduce_motion() \
-			or not world.drawn_ids().is_empty():
+	if placed == null or seconds <= 0.0 or not world.drawn_ids().is_empty():
 		return
 	_settling = brick
 	_settle_at = placed.transform

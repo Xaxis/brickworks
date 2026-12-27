@@ -17,7 +17,8 @@
 ##     the one taken down left out.
 ## (b) Its counts not read (links_read false): the rows all the same, with no
 ##     counts; nothing failed.
-## (c) No link in this browser: one quiet line, nothing failed.
+## (c) No link in this browser: one quiet line, nothing failed; with no week's
+##     build either, Continue leads and the week's box is not shown (returnnext).
 ## (d) The server away while signed out: said so, with Retry (a real failure
 ##     is still said).
 ## (g) Signed in while the signed-out ask is on its way (run after (d)): their
@@ -188,8 +189,12 @@ func _run() -> void:
 	await _frames(20)
 	words = _words(start)
 	_check(words.has(StudioStart.OUT_NONE) and (start.links as Array).is_empty(), "one quiet line: %s" % StudioStart.OUT_NONE)
-	_check(words.has("No quick build this week: the month's challenge is on its page."),
-		"no week's build this week: said so, not as a failure")
+	# No week's build: Continue leads, and the week's box is not shown at all
+	# (returnnext: one next thing, never a menu), rather than said empty.
+	var week_box: Control = start.get("_prompt_box")
+	_check(str(start.get("lead_is")) == "continue" and not week_box.is_visible_in_tree()
+		and not words.has("No quick build this week: the month's challenge is on its page."),
+		"no week's build this week: Continue leads and the week's box is not shown (lead %s)" % start.get("lead_is"))
 	_check(_retries(start) == 0 and not words.any(func(w: String) -> bool: return w.contains("could not be reached")),
 		"...and nothing failed")
 

@@ -101,8 +101,9 @@ static func surface_scale_now() -> float:
 	if surface_scale_of.is_valid():
 		surface_scale = maxf(float(surface_scale_of.call()), 0.01)
 	return maxf(surface_scale, 0.01)
-## Reduced motion as the system asks (-1), or held off (0) or on (1): a
-## check timing the animations holds it off, as a headless run asks for it.
+## Reduced motion as the system asks (-1), or held off (0) or on (1) in the
+## system's place ([method reduce_motion]): a check timing the animations
+## holds it off, as a headless run keeps still.
 static var reduce_override: int = -1
 
 
@@ -1021,18 +1022,54 @@ static func words_role(alpha: float) -> StringName:
 	return &"StatusText" if alpha >= 0.7 else &"PanelNote"
 
 
-## [param name] of BwTokens.MOTION in seconds, or none at all when the
-## system asks for reduced motion: nothing then moves, it is just there.
+## [param name] of BwTokens.MOTION in seconds, or none at all when motion
+## is kept down ([method reduce_motion]): nothing then moves, it is just there.
 static func duration(name: String) -> float:
 	if reduce_motion():
 		return 0.0
 	return float(BwTokens.MOTION[name])
 
 
+## Whether motion is kept down, so what would move is just there. The
+## person's own Settings, Reduce motion, wins; then the system's answer: a
+## check's [member reduce_override] in its place, else the OS's through the
+## engine, else a browser's prefers-reduced-motion. The engine says 1 to
+## reduce, 0 not, and -1 where it cannot say (the web, Linux): no
+## preference, so motion plays. Read as a bool, -1 was yes, and nothing of
+## the design system moved on the web or on Linux (motionfix, 12-26). A run
+## with no screen (headless) shows nothing, so nothing moves there: its
+## checks read the end of every motion at once, and one timing a motion
+## holds it off (override 0).
 static func reduce_motion() -> bool:
-	if reduce_override >= 0:
-		return reduce_override == 1
-	return DisplayServer.accessibility_should_reduce_animation()
+	return keeps_still(ShellPrefs.reduce_motion(), reduce_override,
+		DisplayServer.accessibility_should_reduce_animation(), page_reduces(),
+		DisplayServer.get_name() == "headless")
+
+
+## [method reduce_motion] from its answers: [param chosen] Settings' Reduce
+## motion; [param override] a check's (-1 none, 0 off, 1 on); [param engine]
+## the OS's through the engine and [param page] the browser's (1 reduce, 0
+## not, -1 cannot say); [param unseen] a run with no screen.
+static func keeps_still(chosen: bool, override: int, engine: int, page: int, unseen: bool) -> bool:
+	if chosen:
+		return true
+	if override >= 0:
+		return override == 1
+	return engine == 1 or page == 1 or unseen
+
+
+## The browser's prefers-reduced-motion: 1 reduce, 0 not, -1 no browser.
+## Read once a run, the first time motion is asked of.
+static func page_reduces() -> int:
+	if _page_reduces < -1:
+		_page_reduces = -1
+		if OS.has_feature("web"):
+			_page_reduces = 1 if bool(JavaScriptBridge.eval(
+				"matchMedia('(prefers-reduced-motion: reduce)').matches", true)) else 0
+	return _page_reduces
+
+
+static var _page_reduces: int = -2
 
 
 ## The site's --ease, cubic-bezier(0.2, 0.7, 0.2, 1), at [param t] of the

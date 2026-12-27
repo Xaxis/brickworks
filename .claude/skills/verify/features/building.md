@@ -47,7 +47,7 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   `weak_joints_simple` off in Simple): after each weighing (`Main._tint_weak`,
   the status bar's own on a worker) the parts `StressView.tints_of` finds weak
   are drawn a little towards amber or red (`BrickWorld.set_weak`), never in a
-  picture. Nothing moves under reduced motion, so headless probes see what they
+  picture. Nothing moves under reduced motion, nor in a headless run, so headless probes see what they
   saw. Check: `tools/probe.sh buildfeel_probe` (1280x800, `-- --pictures=DIR`
   for the frames and a strip; `--feel-bytes=FILE` thirty placed and written,
   compare its sha256 with nextgen's; `--feel-big` aim and tint times over
@@ -886,7 +886,17 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   /feed); Account shows the face alone (uxfixC: news had two places, "22" on
   Account beside the bell's dot). `brickworksState.feed.bell` says
   "Notices · N" (follows_flow), `.account` "Account". `uxfixc probe` checks
-  it. `menus2 probe` (windowed, `PROBE_SIZE=1440x900
+  it. Honours (featuredtell, APP_UX16 F7): when feed_count's `notifications`
+  moves, `AccountPanel._ask_honours` asks `op=notifications&most=5&lang=` once
+  and `tell_honours` posts each unread group whose newest line is a level
+  reached or a model featured or picked (`honours_of`, pure) as
+  `honour_<model>` / `honour_achievements`, the server's own words, Open and
+  the trophy; the same words again leave it as it was (seen stays seen), a
+  group read since is dropped, Open opens its page and POSTs
+  `op=notifications_read` ({model} or {achievements: true}). `featuredtell
+  probe` (windowed, `tools/probe.sh featuredtell_probe --pictures=DIR`, and
+  `PROBE_SIZE=390x844` for the phone's Menu row) checks it on a canned
+  answer and pictures the list dark and light. `menus2 probe` (windowed, `PROBE_SIZE=1440x900
   tools/probe.sh menus2_probe --pictures=DIR`) pictures every top menu, the
   menu on a part and on empty space, the search and the list in dark and
   light, and checks every menu is 300 wide with 30-unit rows, every command
@@ -2110,7 +2120,12 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   45 of 2,792 without and 273 without in German, How many among them;
   666 of 1,888 on m166), `a11y_keys_probe` (from
   launch by keys alone: toolbar, a part, put down, a colour, the view cube),
-  `a11y_motion_probe` (each of the three moving, then still),
+  `a11y_motion_probe` (each of the three moving, then still), `reduce_motion_probe` (headless, 19 checks;
+  the design system's `BwTheme.reduce_motion` from each answer: the engine's -1, which the web and Linux give,
+  is no preference and motion plays, its 1 and a browser's prefers-reduced-motion keep still, Settings' Reduce
+  motion wins over all, a check's `reduce_override` stands in for the system, headless keeps still; on pre261 3
+  FAIL: no answer by parts, Settings never reached the design system; run in a window it reads the engine's own
+  answer there),
   `a11y_size_probe` (85% and 150% at 1280 x 800, nothing off the window,
   pictures in shots/a11y_size/), `a11y_modal_probe` (APP_UX7 #15,
   2026-11-08, `bench/results/a11ymodal-2026-11-08/`: windowed, 1280x720 and
@@ -2583,7 +2598,9 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   `guide.own`, `guide.offers` and `guide.turning`. On a phone in Full every part comes in its colour
   (`_ready_hand`): Full's colours are a sheet of their own, and part 1 opened two. At Save the view turns
   once round the house in 2 s (`CadCamera.turn_round`, `round_share`; none under Settings' or the OS's
-  Reduce motion), and the end card's head is a title (`Callout.title`, DialogTitle), the card staying
+  Reduce motion, `BwTheme.reduce_motion`), the end card standing still beside it all the while (its boxes
+  held from the turn's first frame, `FirstBuild._turn_held`: kept beside the turning house it slid under a
+  press, housepolish), and the end card's head is a title (`Callout.title`, DialogTitle), the card staying
   until a choice (no 45 s while). Welcome back's village rows show the person's own house, drawn from the
   device's `first_house` file, else the village link's picture (`StudioStart._house_lead`; api's
   studioStart village gives `model`). `first build probe` (y): `--roof=CODE --own=NAME` (two runs give
@@ -2655,6 +2672,60 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   alike, says "Nothing to share yet…" in its tooltip and when pressed (`ModelBar._share_waits`,
   `PhoneShell._share_waits`). `firstbuild tabs probe` (windowed; PROBE_SIZE 1440x900, 1024x768
   `--light`, 390x844; `--pictures=DIR`) checks all of it on a new tab and back.
+  **The next build, a small car** (nextbuild, docs/APP_UX16.md F4 and unit 5): the house is the first of a
+  short line of guided builds (`FirstBuild.build`: `BUILD_HOUSE` 1, `BUILD_CAR` 2). Offered once
+  (`FirstBuild.next_offerable`: the house "done", the car's own pref `next_build` neither done nor
+  skipped): on the house's last card as a quiet **Next build: a small car** (`first_build_next`) under Keep
+  building, and in Welcome back as the card that leads it (`start_next`, `StudioStart._next_card`,
+  page state `next_offer`). Pressed, the house is kept as done and the car begins on a plate of its own in a
+  tab beside it (File › New's), named "My first car" (`FirstBuild.begin_next`, begun's n 4 from the card, 5
+  from Welcome back). Nine parts (`FirstBuild.CAR`): a 2×8 plate held in the air where the car will stand
+  ("air"), a 2×2 plate with wheel pins under each end ("under", "under_other"), four wheels 4624c01 on
+  the pins ("wheel"), the seat and the windscreen ("seat", "windscreen"); each part comes in hand turned
+  and coloured (the house taught both), no Undo lesson. **Search**: the wheel (Full only: Simple's
+  Specials hold it), the seat and the windscreen are found by name (`FirstBuild.SEARCHED`): lesson
+  `search` rings the search where the person types (the parts browser's, a phone's Parts then its
+  sheet's, Simple's More then `simple_more_search`), then `pick` rings the tile the search listed
+  (`_found_tile`); the words the card says to type are each language's (de Rad/Sitz/Windschutzscheibe,
+  PartWords hears them; `seat` was added to `PartWords.NOUNS`). **Play** (step 10, lesson `play`, head
+  "Drive it"): the card's **Play** (`first_build_play`) drives the car out and back
+  (`FirstBuild._play_it`: `MotionPlayer.drive_path` 6 studs, frames drawn by `BrickWorld.set_drawn`,
+  nothing kept, no step), its wheels turning on their pins; then Save, the view's turn, and the end card
+  "Your first car is built" with Share it its primary and no village. Done tells `studio.guide_done` n 2
+  (the house's n 1). Simple offers a part on the guide's glow wherever it is (`SimpleLayer._offered` asks
+  `FirstBuild.holds_hand`), so the plate in the air and the holders under it go down there; and a guide's
+  glow takes a wheel aimed at its pin (`Builder.update_preview`'s joint path asks the magnet). A whole
+  wheel (rim and tyre one part, `Bodies._whole_wheel`) turns on its pin as its rim does: read as a bare
+  tyre held on its wheel, 4624c01 was joined to the holder and no car of them rolled; a gallery card's words
+  are as before (`Playable._carries_whole_wheel`: a body with whole wheels on its pins still holds a tyre, so
+  5761-1's swivel is no steering, `moves probe`). `next build probe`
+  (windowed; PROBE_SIZE 1280x800, 390x844 `--simple`, `--return` through Welcome back;
+  `--pictures=DIR`) walks it by presses: the offer, every step's ring and card, the searches typed, the
+  holders under the plate, Play's four wheels turning more than a round and the car back where it was
+  built, Save, the end card, what was told (done n 2, the beacon in node), the saved car Tested with four
+  wheels found, and the offer gone after.
+  **Coming back: one next thing, and what was made** (returnnext, docs/APP_UX16.md F5 and unit 6): Welcome
+  back (`StudioStart`) leads with one next thing in `_lead_slot` (`StartLead`, `StudioStart._lead_now`,
+  page state `lead`): the next guided build while one waits ("next": the car's card under "Next build",
+  Start building `start_next`), else this week's quick build ("prompt": the week's box `_prompt_box` moved
+  up from beside What came back, Start `start_prompt`), else Continue ("continue": one button, Continue
+  “the newest model”, `start_continue`, its tile staying in Continue). Its button is the screen's one
+  primary: under a next build the week's Start is a secondary button beside What came back; with Continue
+  leading the week's box is not shown and What came back has the width. While the server is asked, or
+  when it did not answer, the week is expected where the last answer had one (`start_seen` "prompt"); not
+  answered ("away", `StudioStart._week_unknown`), the week's place stays with its Retry beside What came back
+  even while Continue leads (`loading probe` (c)). Under it one quiet line,
+  `StudioStart.made_line` (`StartMade`, page state `made`): "First house", "First car", the models saved on
+  this device and their parts, and "built on N days this week" from two (the days a part was put down here,
+  `MadeHere.built_now` on `Builder.placed`, ShellPrefs `built_days`, the last 14, the device's own calendar);
+  a count of nothing left out, no streak. The studio tells the site in its browser the first house's state
+  (`MadeHere.tell_page`, localStorage `brickworks.house`: {built, put} or {built, plot}; at every start, at
+  the house's save and when it goes in), and `/app?village` (`--village`, `Main._maybe_start`) opens the
+  house this device built to be put in (`Main.village_back`). `return next probe` (windowed; PROBE_SIZE
+  1280x800, 390x844 `--simple`; `--pictures=DIR`) builds the house, comes back (the car leads), builds the
+  car on the next day by a moved clock (`MadeHere.now_said`), comes back with no quick build (Continue
+  leads) and with one (the week leads), checks the one primary each time, the line equal to what it built,
+  "built on" gone eight days on, and /app?village opening the house.
 - `settings` (`src/ui/controls_dialog.gd`, "," and Tools, Settings…; a BwDialog since
   12-06 through BwPanel, a sheet on a phone): its sections down the left (General,
   Navigation, Look, Sound and touch, Assistant, Updates; `settings_section_<id>`)
