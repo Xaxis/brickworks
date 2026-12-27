@@ -818,6 +818,8 @@ lib2.ROOF_STYLES[QUIET_SLATE] = dict(lib2.ROOF_STYLES['tile'], colours=((lib2.DB
                                      dress=_slate_dress)
 APRON_TOP = 9                                         # the apron and the boathouse floor, plates
 BUOY = (5, 20)                                        # the can buoy's low cell, in the cove before the Hero
+DEEP = 33                                             # trans dark blue: the deeper water
+BENCH = (27, 3)                                       # the bench's low cell, on the back lawn under the windows
 SLIP_X = (1, 14)                                      # the slipway's cells along x, its hinges in the last
 TIMBER, TIMBER2 = lib2.REDDISH_BROWN, lib2.DARK_BROWN
 SAND = lib2.TAN
@@ -887,7 +889,12 @@ def coast(m: Model, zn: dict, rng: random.Random, keep=frozenset()) -> dict:
         by.setdefault(k, set()).add(c)
     rock = by.get('rock', set())
     water = lib2.mix((lib2.TRANS_LIGHT_BLUE, 6), (lib2.TRANS_CLEAR, 1))
-    counts['water'] = _long_tiles(m, by.get('sea', set()), 2, water, rng, along='z', note='sea')
+    # deeper water out from the shore in trans dark blue, its edge six studs out all along the curve of the shore
+    # (a depth line, as the surf is the waterline: one tone each side of it)
+    sea = by.get('sea', set())
+    deep = {(x, z) for (x, z) in sea if x < shore(z) - 6}
+    counts['water'] = _long_tiles(m, sea - deep, 2, water, rng, along='z', note='sea')
+    counts['deep'] = _long_tiles(m, deep, 2, lambda r: DEEP, rng, along='z', note='sea')
     for (x, z) in sorted(by.get('surf', set())):
         m.add('98138', lib2.WHITE, x, 2, z, note='surf')
     counts['surf'] = len(by.get('surf', ()))
@@ -1044,8 +1051,9 @@ def slipway(m: Model, x_lo: int, x_hinge: int, gz: int, hinge_y: float, top_end:
         _long_run(local, x_lo, x_hinge, z, yt, TIMBER, 'slipway side')
     for z in (gz + 1, gz + 4):
         _long_run(local, x_lo, x_hinge, z, yt, DRESS, 'slipway rail')
+    # the planks one tone (every third darker read as a stripe from the Hero), their joints the texture
     for x in range(x_lo, x_hinge + 1):
-        local.add('3069b', TIMBER if x % 3 else TIMBER2, x, yt, gz + 2, 1, note='slipway plank')
+        local.add('3069b', TIMBER, x, yt, gz + 2, 1, note='slipway plank')
     # the angle: the far end's top at top_end (LDU), about the hinges' pin
     pin = ((x_hinge + 0.5) * STUD, hinge_y * PLATE + 14)
     top0 = (yt + 1) * PLATE
@@ -1226,10 +1234,10 @@ def _long_tiles(m: Model, cells: set, y: float, colour_of, rng: random.Random, a
             at, left = seg[0], len(seg)
             first = rng.choice((2, 4, 6))
             while left > 0:
-                k = next(s for s in (8, 6, 4, 2, 1) if s <= min(left, first if at == seg[0] else 8))
                 c = colour_of(rng)
-                if not lib2.made_in(lib2.TILE1[k], c):
-                    c = lib2.TRANS_LIGHT_BLUE if lib2.made_in(lib2.TILE1[k], lib2.TRANS_LIGHT_BLUE) else c
+                # the longest tile made in the colour (trans dark blue comes no longer than 1 x 4)
+                k = next(s for s in (8, 6, 4, 2, 1) if s <= min(left, first if at == seg[0] else 8)
+                         and (s == 1 or lib2.made_in(lib2.TILE1[s], c)))
                 if along == 'z':
                     m.add(lib2.TILE1[k], c, a, y, at, 1 if k > 1 else 0, note=note)
                 else:
@@ -1271,7 +1279,8 @@ def build(seed: int = 5, measure: bool = True, parts=('house', 'roof', 'ground',
     # what stands on the lawn, so the turf leaves studs there: the flagstaff, the lamp's round foot, the flower bed
     flag_at, lamp_at = (BASE_W - 3, BASE_D - 3), (16, 2)
     bed = [(x, z0 + D + 1) for x in range(x0 + 2, x0 + 6)]
-    keep = {flag_at, *bed} | {(lamp_at[0] + i, lamp_at[1] + k) for i in (0, 1) for k in (0, 1)}
+    keep = {flag_at, *bed} | {(lamp_at[0] + i, lamp_at[1] + k) for i in (0, 1) for k in (0, 1)} \
+        | {(BENCH[0] + i, BENCH[1] + k) for i in (0, 3) for k in (0, 1)}
     if 'ground' in parts:
         info["ground"] = coast(m, zn, rng, keep=keep)
         for n, ((rx, rz), hts) in enumerate(rock_cells.items()):
@@ -1303,6 +1312,14 @@ def build(seed: int = 5, measure: bool = True, parts=('house', 'roof', 'ground',
         flower_bed(m, bed, LAWN_TOP, rng)
         # a lamp behind the apron for a night launch; a red can buoy moored in the cove
         lib2.lamp_post(m, lamp_at[0], LAWN_TOP, lamp_at[1])
+        # a crew bench on the back lawn under the windows, its back to the wall: dark legs, a reddish brown seat, a
+        # lattice back
+        bx, bz = BENCH
+        for x in (bx, bx + 3):
+            m.add('3004', TIMBER2, x, LAWN_TOP, bz, 1, note='bench leg')
+        m.add('3020', TIMBER2, bx, LAWN_TOP + 3, bz, 0, note='bench')
+        m.add('2431', TIMBER, bx, LAWN_TOP + 4, bz, 0, note='bench seat')
+        m.add('3633', TIMBER, bx, LAWN_TOP + 4, bz + 1, 0, note='bench back')
         bx, bz = BUOY
         m.add('3941', lib2.RED, bx, 2, bz, note='buoy')
         m.add('3942b' if '3942b' in lib2.catalogue() else '3942', lib2.RED, bx, 5, bz, note='buoy top')

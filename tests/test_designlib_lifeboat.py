@@ -182,7 +182,7 @@ def test_the_lawn_is_turf_studded_only_where_something_stands_or_in_rough_patche
     tiles = [p for p in m.parts if p["note"] == "turf"]
     cells = sum(round((_box(p)[1][0] - _box(p)[0][0]) / lib2.STUD) * round((_box(p)[1][2] - _box(p)[0][2]) / lib2.STUD)
                 for p in studs)
-    assert tiles and cells <= turf["rough"] + 9, (cells, turf)           # the flagstaff, the lamp's foot, the bed
+    assert tiles and cells <= turf["rough"] + 13, (cells, turf)   # the flagstaff, the lamp's foot, the bed, the bench
     assert all(p["colour"] == lib2.GREEN for p in studs + tiles + [p for p in m.parts if p["note"] == "lawn"])
     # marram stands on the sand at the lawn's foot, never two side by side or on the diagonal
     stems = sorted((round(_box(p)[0][0] / lib2.STUD), round(_box(p)[0][2] / lib2.STUD))

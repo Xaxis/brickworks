@@ -895,7 +895,9 @@ bonded ring):
   door a granite 1 x 4 x 6 frame and navy door under a 1 x 4 lintel; the +x gable's light up in the gable over the
   walls (`gable.fill_gable` now lays its sill and courses round what stands there before it).
 - **Ground read as nature** (`coast`, `turf`, `marram`): the sea's trans tiles straight on a dark blue base, laid with
-  the swell; one white line of 1 x 1 rounds only at the waterline (`shore`); the beach one sand tone with a few larger
+  the swell, trans light blue near the shore and trans dark blue from six studs out (a depth line following the
+  shore's curve; that colour comes no longer than 1 x 4, so `_long_tiles` takes the longest tile made in each tile's
+  colour); one white line of 1 x 1 rounds only at the waterline (`shore`); the beach one sand tone with a few larger
   grey stones; the lawn one green, two layers of big plates under smooth turf, studded only under what stands on it
   and in a few rough 2 x 2 patches, its edge to the beach rolled down in curved slopes; marram grass on the sand at the
   foot of that edge, never two stems side by side or on the diagonal; the path granite flags with one dark border.
