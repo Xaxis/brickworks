@@ -24,6 +24,8 @@ const HOUSE_KEY := "brickworks.house"
 ## The clock a check moves (unix seconds; -1: the computer's): a probe
 ## builds on one day, then on the next, and reads the count.
 static var now_said: int = -1
+## The minute [method built_now] last looked at the day.
+static var _asked_minute: int = -1
 
 
 static func now() -> int:
@@ -38,7 +40,13 @@ static func day_of(unix: int) -> String:
 
 
 ## A part put down here (Main, on Builder.placed): today kept, once a day.
+## Asked again no sooner than the next minute: a paste of a whole model puts
+## parts down in one go, and a day is not a part's business.
 static func built_now() -> void:
+	var minute: int = now() / 60
+	if minute == _asked_minute:
+		return
+	_asked_minute = minute
 	var today: String = day_of(now())
 	var kept: Array = days()
 	if kept.has(today):
