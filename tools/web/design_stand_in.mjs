@@ -555,6 +555,10 @@ const NOTICES = [
     photo: "PhotoEee05", words: "Ran it round the whole layout.", yours: true },
   { kind: "remix", at: "2026-10-13T12:00:00Z", on: "SamModel01", by: MIKA, model: "MikaTram01", name: "Night Tram",
     of: "SamModel01", of_name: "Harbour Tram" },
+  // The gallery made the bakery the week's pick (supabase/featured_notices.sql;
+  // featuredtell): told once, under the bakery, read with it.
+  { kind: "featured", at: "2026-10-05T00:07:00Z", on: "SamModel02", model: "SamModel02", name: "Corner Bakery",
+    slot: "pick", day: "2026-10-05" },
   { kind: "result", at: "2026-10-02T09:00:00Z", on: "SamModel02", model: "SamModel02", name: "Corner Bakery", challenge: 3,
     title: "Main Street September", way: "hand", won: true, votes: 9 },
   { kind: "likes", at: "2026-10-01T20:15:00Z", on: "SamModel02", model: "SamModel02", name: "Corner Bakery", likes: 1,
@@ -564,6 +568,13 @@ const NOTICES = [
   { kind: "challenge_open", at: "2026-10-01T00:00:00Z", on: null, challenge: 3, title: "Off-world October", ends_on: "2026-10-31",
     test: false, read: false },
 ];
+/// Sam's notifications with the tram featured today first, for a flow that
+/// asks for it (state.featured_today: featured_flow.mjs), the day it runs:
+/// every other flow's pages stay the same from run to run.
+const noticesOf = (state) => (state?.featured_today !== true ? NOTICES : [
+  { kind: "featured", at: new Date(Math.floor(Date.now() / 864e5) * 864e5 + 7 * 6e4).toISOString(), on: "SamModel01",
+    model: "SamModel01", name: "Harbour Tram", slot: "featured", day: new Date().toISOString().slice(0, 10) },
+  ...NOTICES]);
 
 // This month's challenge (supabase/challenges.sql), open, two entries in
 // each group. Sam voted for the rover with the assistant, so /challenge
@@ -2117,22 +2128,23 @@ function people(method, params, body, who, state) {
       const feed = fresh(FEED.filter((row) => !["comment", "remix"].includes(row.kind) && !row.yours));
       const me = personOf(ME);
       // The owner alone is told admin (api/_notifications.js feedCount).
-      return answer(200, { count: fresh(NOTICES) + feed, notifications: fresh(NOTICES), feed, signed_in: true, ready: true,
+      return answer(200, { count: fresh(noticesOf(state)) + feed, notifications: fresh(noticesOf(state)), feed, signed_in: true, ready: true,
         me: { handle: me.handle, name: me.name }, ...(state.admin === true ? { admin: true } : {}) });
     }
     if (op === "notifications") {
-      const rows = NOTICES.map((row) => {
+      const notices = noticesOf(state);
+      const rows = notices.map((row) => {
         const by = row.by ? personOf(row.by) : null;
         return { ...row, by: by ? { handle: by.handle, name: by.name } : null };
       });
-      const models = Object.fromEntries([...new Set(NOTICES.map((row) => row.on))].map((id) => {
+      const models = Object.fromEntries([...new Set(notices.map((row) => row.on))].map((id) => {
         const m = MODELS.find((one) => one.id === id) || {};
         return [id, { name: m.name, has_image: m.has_image === true, has_thumb: m.has_thumb === true, updated_at: m.updated_at }];
       }));
       const lang = params.get("lang") || "en";
       return answer(200, { ready: true, kept: true, seen_at: FEED_SEEN, ...inLanguage(lang, siteWords(lang), () => noticeGroups({
         rows, models, seen_at: FEED_SEEN, read_at: null,
-        reads: { SamModel01: "2026-10-15T00:00:00Z", SamModel02: "2026-10-03T00:00:00Z" } })) });
+        reads: { SamModel01: "2026-10-15T00:00:00Z", SamModel02: "2026-10-06T00:00:00Z" } })) });
     }
     if (op === "designs") return designs(params);
     if (op === "challenge") return challengePage(who, params.get("id"));

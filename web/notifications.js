@@ -46,7 +46,8 @@ const KINDS = {
   remixes: ["remix", "suggestion", "suggestion_taken"],
   builds: ["photo"],
   mentions: ["mention", "talk_mention"],
-  achievements: ["achievement"],
+  // A level reached, and a model of yours featured or picked (featuredtell).
+  achievements: ["achievement", "featured"],
   followers: ["follow"],
 };
 /// Which of them the list shows (?kind=).
