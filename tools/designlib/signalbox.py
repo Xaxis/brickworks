@@ -625,12 +625,34 @@ LAWN_TILES = [(2, 6, '69729'), (2, 4, '87079'), (2, 3, '26603'), (2, 2, '3068b')
               (1, 2, '3069b'), (1, 1, '3070b')]
 
 
-def lawn(m: Model, cells: set, y: float, rng: random.Random, under=()) -> None:
+def _keeps_off(p: dict, part: str, M: tuple, origin: tuple) -> bool:
+    """Does a part placed at (M, origin) keep off p's exact convex pieces (by more than the 1 LDU lattice parts
+    share)? For an open stair, whose body box would refuse everything under its treads."""
+    lo, hi = lib2.box_of(part, M, origin)
+    c = tuple((a + b) / 2 for a, b in zip(lo, hi))
+    h = tuple((b - a) / 2 for a, b in zip(lo, hi))
+    axes = ((1, 0, 0), (0, 1, 0), (0, 0, 1))
+    for verts, normals in ridgegap.shape(p['part']):
+        wv = [tuple(a + b for a, b in zip(ridgegap._mv(p['M'], v), p['origin'])) for v in verts]
+        for L in [ridgegap._unit(ridgegap._mv(p['M'], n)) for n in normals] + list(axes):
+            pv = [ridgegap._dot(v, L) for v in wv]
+            cc = ridgegap._dot(c, L)
+            r = sum(h[k] * abs(L[k]) for k in range(3))
+            if max(pv) <= cc - r + 1.0 or cc + r <= min(pv) + 1.0:
+                break
+        else:
+            return False
+    return True
+
+
+def lawn(m: Model, cells: set, y: float, rng: random.Random, under=(), over=None) -> None:
     """Grass tiled in 2-wide tiles, one 2 x 4 or 2 x 2 in three a darker green so the sheet breaks up (long dark 2 x 6s
     read as mown stripes; 6 x 6 tiles as one glossy sheet at full size), a 1 x 1 here and there lime. under: cells
-    under something standing over the ground (the stair's high end): tiled only where a tile's exact shape keeps off
-    it."""
+    under over, a part standing open over the ground (the stair, whose bare studs showed between its stringers):
+    tiled only where a tile keeps off over's exact shape and every other part's body."""
     left = set(cells) | set(under)
+    rest = Model('rest')
+    rest.parts = [q for q in m.parts if q is not over]
     for (x, z) in sorted(left, key=lambda c: (c[1], c[0])):
         if (x, z) not in left:
             continue
@@ -647,7 +669,8 @@ def lawn(m: Model, cells: set, y: float, rng: random.Random, under=()) -> None:
                 if any(q in under for q in cc):
                     probe = Model('tile')
                     p = probe.parts[probe.add(part, colour, x, y, z, rot, check=False)]
-                    if not gable.clear(m, p['part'], p['M'], p['origin']):
+                    if not (gable.clear(rest, p['part'], p['M'], p['origin'])
+                            and (over is None or _keeps_off(over, p['part'], p['M'], p['origin']))):
                         continue
                     m.add_at(part, colour, p['origin'], p['M'], note='lawn', check=False)
                 else:
@@ -723,8 +746,11 @@ def build(seed: int = 1, measure: bool = True) -> tuple:
         lo, hi = whole_box(p)
         taken |= {(i, k) for i in range(int(lo[0] // STUD), int((hi[0] - 0.5) // STUD) + 1)
                   for k in range(int(lo[2] // STUD), int((hi[2] - 0.5) // STUD) + 1)}
-    under = {(i, k) for i in range(xr + 3, xr + 7) for k in range(BZ + 7, BZ + 12)}      # the stair's high end
-    lawn(m, {(i, k) for i in range(BASE_W) for k in range(BASE_D)} - taken, y, rng, under=under)
+    stair = next(p for p in m.parts if p['part'] == '30134')
+    lo, hi = whole_box(stair)
+    under = {(i, k) for i in range(int(lo[0] // STUD), int((hi[0] - 0.5) // STUD) + 1)
+             for k in range(int(lo[2] // STUD), int((hi[2] - 0.5) // STUD) + 1)}
+    lawn(m, {(i, k) for i in range(BASE_W) for k in range(BASE_D)} - taken, y, rng, under=under, over=stair)
     if measure:
         info['gaps'] = ridgegap.measure(ridgegap.of_model(m), gables=(BX * STUD, (BX + W) * STUD))
     m.problems = [p for p in m.problems if not (p.startswith('overlap') and ('glass' in p or 'pane' in p))]
