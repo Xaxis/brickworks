@@ -46,13 +46,7 @@ const TURN_CHOICES: Array = [90.0, 45.0, 22.5, 15.0, 5.0, 1.0]
 ## A turn step as the pickers write it: "90°", "22.5°". Rounded to a whole
 ## degree, 22.5° read "23°".
 static func turn_said(degrees: float) -> String:
-	return degrees_said(degrees) + "°"
-
-
-## Its number alone, "22.5", for a sentence's "%s°" (the languages' "%d°"
-## takes whole numbers only).
-static func degrees_said(degrees: float) -> String:
-	return ("%.1f" % degrees).trim_suffix(".0")
+	return EditVerbs.degrees_said(degrees) + "°"
 
 var shell: Shell
 
