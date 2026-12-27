@@ -619,24 +619,38 @@ def rodding(m: Model, x: int, y: float, z: int, runs: int, rng: random.Random) -
         put(m, a, '30374', lib2.LBG, *BAR_IN_CLIP, note='rodding')
 
 
-LAWN_TILES = [(6, 6, '10202'), (2, 6, '69729'), (2, 4, '87079'), (2, 3, '26603'), (2, 2, '3068b'), (1, 4, '2431'),
-              (1, 3, '63864'), (1, 2, '3069b'), (1, 1, '3070b')]
+LAWN_TILES = [(2, 6, '69729'), (2, 4, '87079'), (2, 3, '26603'), (2, 2, '3068b'), (1, 4, '2431'), (1, 3, '63864'),
+              (1, 2, '3069b'), (1, 1, '3070b')]
 
 
-def lawn(m: Model, cells: set, y: float, rng: random.Random) -> None:
-    """Grass tiled with the biggest green tiles that fit (6 x 6s first), a dark green 2 x 2 here and there."""
-    left = set(cells)
-    for (x, z) in sorted(cells, key=lambda c: (c[1], c[0])):
+def lawn(m: Model, cells: set, y: float, rng: random.Random, under=()) -> None:
+    """Grass tiled in 2-wide tiles, one in three a darker green so the sheet breaks up (6 x 6 tiles read as one
+    glossy sheet at full size), a 1 x 1 here and there lime. under: cells under something standing over the ground
+    (the stair's high end): tiled only where a tile's exact shape keeps off it."""
+    left = set(cells) | set(under)
+    for (x, z) in sorted(left, key=lambda c: (c[1], c[0])):
         if (x, z) not in left:
             continue
         for (a, b, part) in LAWN_TILES:
-            colour = lib2.DARK_GREEN if part == '3068b' and rng.random() < 0.5 else lib2.GREEN
+            r = rng.random()
+            colour = (lib2.LIME if r < 0.3 else lib2.GREEN) if part == '3070b' else \
+                lib2.DARK_GREEN if r < 0.33 else lib2.GREEN
+            if not lib2.made_in(part, colour):
+                colour = lib2.GREEN
             for (w, d, rot) in ((b, a, 0), (a, b, 1)) if a != b else ((a, b, 0),):
                 cc = [(x + i, z + k) for i in range(w) for k in range(d)]
-                if all(q in left for q in cc):
+                if not all(q in left for q in cc):
+                    continue
+                if any(q in under for q in cc):
+                    probe = Model('tile')
+                    p = probe.parts[probe.add(part, colour, x, y, z, rot, check=False)]
+                    if not gable.clear(m, p['part'], p['M'], p['origin']):
+                        continue
+                    m.add_at(part, colour, p['origin'], p['M'], note='lawn', check=False)
+                else:
                     m.add(part, colour, x, y, z, rot, note='lawn')
-                    left -= set(cc)
-                    break
+                left -= set(cc)
+                break
             else:
                 continue
             break
@@ -706,7 +720,8 @@ def build(seed: int = 1, measure: bool = True) -> tuple:
         lo, hi = whole_box(p)
         taken |= {(i, k) for i in range(int(lo[0] // STUD), int((hi[0] - 0.5) // STUD) + 1)
                   for k in range(int(lo[2] // STUD), int((hi[2] - 0.5) // STUD) + 1)}
-    lawn(m, {(i, k) for i in range(BASE_W) for k in range(BASE_D)} - taken, y, rng)
+    under = {(i, k) for i in range(xr + 3, xr + 7) for k in range(BZ + 7, BZ + 12)}      # the stair's high end
+    lawn(m, {(i, k) for i in range(BASE_W) for k in range(BASE_D)} - taken, y, rng, under=under)
     if measure:
         info['gaps'] = ridgegap.measure(ridgegap.of_model(m), gables=(BX * STUD, (BX + W) * STUD))
     m.problems = [p for p in m.problems if not (p.startswith('overlap') and ('glass' in p or 'pane' in p))]
