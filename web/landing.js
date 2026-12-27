@@ -438,7 +438,7 @@ async function draw({ first = false, kept = false } = {}) {
     const got = await answers(feeds(tab, 1));
     if (mine !== run) return;
     drawPerson(got.newest);
-    items = compose(got, { tab });
+    items = compose(got, { tab, tests: Boolean(TESTS) });
     // How much of each they own (canbuild), as the lists asked as them say
     // it, on a post made from an answer that does not (the week's pick, from
     // the shelves the CDN keeps for everybody): drawn with it, not after.
@@ -603,7 +603,7 @@ async function showMore() {
     return;
   }
   ended = !(got.top?.more || got.newest?.more);
-  waiting = [...waiting, ...compose(got, { tab, skip: new Set([...shownKeys(), ...waiting.map(keyOf)]) })];
+  waiting = [...waiting, ...compose(got, { tab, skip: new Set([...shownKeys(), ...waiting.map(keyOf)]), tests: Boolean(TESTS) })];
   if (!waiting.length) {
     ended = true;
     more.hidden = true;
@@ -1005,7 +1005,8 @@ function standing(c) {
 /// own answer): its name, brief and days (in the page as served, said
 /// again here in case it changed since), its days left, and the way in;
 /// between challenges the next one told. Its name and brief are its
-/// makers' words, as written. A test challenge is never shown here.
+/// makers' words, as written. A test challenge is shown here only on a page
+/// asked with tests=1 (compose's tests).
 async function challenge() {
   const tile = document.getElementById("challenge");
   if (!tile) return;
@@ -1016,7 +1017,7 @@ async function challenge() {
   // of null" here).
   if (!tile.isConnected) return;
   const part = (id) => tile.querySelector(`#${id}`);
-  const c = answer?.challenge && !answer.challenge.test && ["open", "upcoming"].includes(answer.challenge.state) ? answer.challenge : null;
+  const c = answer?.challenge && (TESTS || !answer.challenge.test) && ["open", "upcoming"].includes(answer.challenge.state) ? answer.challenge : null;
   html.dataset.challenge = c ? (c.state === "open" ? "open" : "next") : "none";
   if (!c) return;
   const open = c.state === "open";

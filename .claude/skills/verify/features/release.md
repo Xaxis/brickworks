@@ -1309,6 +1309,17 @@ corner on a clear ground (0.75 s from start to exit, the editor binary,
 2026-11-06). Without `--thumbnail` the app starts as before.
 
 ```sh
+python3 tools/minitest.py tests/test_thumbnail_compile.py
+```
+
+Proves it when: 3 passed. What a picture compiles is the main loop, the
+drawer and every script they reach by name: the reading, 7 scripts and about
+36k tokens. A script of the app in it (src/ui/, src/assembly/, main.gd) fails
+it, with the chain that reaches it. On 0.0.1227 it failed: 235 scripts through
+StudioIo, Later, Working, Builder (thumbfast, 2026-12-27), and the .deb's
+thumbnails took 1.38 times 0.20.7's.
+
+```sh
 tools/probe.sh thumbs_probe && PROBE_SIZE=1280x720 tools/probe.sh thumbs_probe
 ```
 

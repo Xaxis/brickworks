@@ -164,7 +164,9 @@ if (typeof document !== "undefined") {
   };
   document.addEventListener("click", (event) => close(event.target.closest?.("details.more-menu")));
   document.addEventListener("keydown", (event) => {
-    if (event.key !== "Escape") return;
+    // An Escape a list or box took for itself (a search's suggestions
+    // closed) is not the open menu's as well.
+    if (event.key !== "Escape" || event.defaultPrevented) return;
     const open = document.querySelector("details.more-menu[open]");
     if (!open) return;
     open.open = false;

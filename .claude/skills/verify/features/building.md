@@ -886,7 +886,24 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   /feed); Account shows the face alone (uxfixC: news had two places, "22" on
   Account beside the bell's dot). `brickworksState.feed.bell` says
   "Notices · N" (follows_flow), `.account` "Account". `uxfixc probe` checks
-  it. `menus2 probe` (windowed, `PROBE_SIZE=1440x900
+  it. Honours (featuredtell, APP_UX16 F7): when feed_count's `notifications`
+  moves, `AccountPanel._ask_honours` asks `op=notifications&most=5&lang=` once
+  and `tell_honours` posts each unread group whose newest line is a level
+  reached or a model featured or picked (`honours_of`, pure) as
+  `honour_<model>` / `honour_achievements`, the server's own words, Open and
+  the trophy; the same words again leave it as it was (seen stays seen), a
+  group read since is dropped, Open opens its page and POSTs
+  `op=notifications_read` ({model} or {achievements: true}). `featuredtell
+  probe` (windowed, `tools/probe.sh featuredtell_probe --pictures=DIR`, and
+  `PROBE_SIZE=390x844` for the phone's Menu row) checks it on a canned
+  answer and pictures the list dark and light. A bell row's Open stands at
+  the right of its words' first line and the words wrap beside it at every
+  width (`NoticeRows`: the row beside the words wherever it takes no more
+  than half the line; a long line dropped Open onto a line of its own at 390
+  and at 1280, backpolish), and the list is as wide as the window has room
+  for, 340 at most (`Notices.open_list`: at 320 it ran past the window's
+  edge); the probe checks it each run (run it at PROBE_SIZE 320x640,
+  360x800, 390x844 and 1280x800). `menus2 probe` (windowed, `PROBE_SIZE=1440x900
   tools/probe.sh menus2_probe --pictures=DIR`) pictures every top menu, the
   menu on a part and on empty space, the search and the list in dark and
   light, and checks every menu is 300 wide with 30-unit rows, every command
@@ -2681,7 +2698,11 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   "Drive it"): the card's **Play** (`first_build_play`) drives the car out and back
   (`FirstBuild._play_it`: `MotionPlayer.drive_path` 6 studs, frames drawn by `BrickWorld.set_drawn`,
   nothing kept, no step), its wheels turning on their pins; then Save, the view's turn, and the end card
-  "Your first car is built" with Share it its primary and no village. Done tells `studio.guide_done` n 2
+  "Your first car is built" with Share it its primary and no village. Every end card's answers are one column
+  (`FirstBuild._end_answer`, in the Callout's foot under the steps' own row): each the card's width, the
+  one primary at the head (the house's Put it in the village, the car's Share it), every other one a
+  SecondaryButton, Keep building last (the car's had a pair at the right over two quiet link rows at the
+  left, backpolish). Done tells `studio.guide_done` n 2
   (the house's n 1). Simple offers a part on the guide's glow wherever it is (`SimpleLayer._offered` asks
   `FirstBuild.holds_hand`), so the plate in the air and the holders under it go down there; and a guide's
   glow takes a wheel aimed at its pin (`Builder.update_preview`'s joint path asks the magnet). A whole
@@ -2693,7 +2714,9 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   `--pictures=DIR`) walks it by presses: the offer, every step's ring and card, the searches typed, the
   holders under the plate, Play's four wheels turning more than a round and the car back where it was
   built, Save, the end card, what was told (done n 2, the beacon in node), the saved car Tested with four
-  wheels found, and the offer gone after.
+  wheels found, and the offer gone after; at the house's end and the car's, the answers one column, one
+  primary first and the rest secondary, pictured light and dark (`<tag>_01_house_end_<theme>.png`,
+  `<tag>_end_<theme>.png`).
   **Coming back: one next thing, and what was made** (returnnext, docs/APP_UX16.md F5 and unit 6): Welcome
   back (`StudioStart`) leads with one next thing in `_lead_slot` (`StartLead`, `StudioStart._lead_now`,
   page state `lead`): the next guided build while one waits ("next": the car's card under "Next build",
@@ -2704,7 +2727,10 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   leading the week's box is not shown and What came back has the width. While the server is asked, or
   when it did not answer, the week is expected where the last answer had one (`start_seen` "prompt"); not
   answered ("away", `StudioStart._week_unknown`), the week's place stays with its Retry beside What came back
-  even while Continue leads (`loading probe` (c)). Under it one quiet line,
+  even while Continue leads (`loading probe` (c)). The saved models are headed **Your models** (as File › Open
+  heads them; it said "Continue" over a button "Continue “My first car”", backpolish), and under that heading,
+  in `StartModelsHead`, one quiet line, the line of what this device has made (it stood between the lead's
+  card and the heading, read as that card's caption),
   `StudioStart.made_line` (`StartMade`, page state `made`): "First house", "First car", the models saved on
   this device and their parts, and "built on N days this week" from two (the days a part was put down here,
   `MadeHere.built_now` on `Builder.placed`, ShellPrefs `built_days`, the last 14, the device's own calendar);
@@ -2715,7 +2741,12 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   1280x800, 390x844 `--simple`; `--pictures=DIR`) builds the house, comes back (the car leads), builds the
   car on the next day by a moved clock (`MadeHere.now_said`), comes back with no quick build (Continue
   leads) and with one (the week leads), checks the one primary each time, the line equal to what it built,
-  "built on" gone eight days on, and /app?village opening the house.
+  "built on" gone eight days on, and /app?village opening the house. At each return, with the server answering
+  and then away (`FakeShared.away`, the answer forgotten), it checks "Continue" said once at most (once where
+  it leads), the line under Your models, the week's box and What came back level at their headings and first
+  cards, and the week's card with no room under its button (its Start at the card's foot; the skeleton's brief
+  as many lines as the last week's took, `start_seen` "brief"), and pictures each light and dark
+  (`back_<w>_<state>[_away]_<theme>.png`).
 - `settings` (`src/ui/controls_dialog.gd`, "," and Tools, Settings…; a BwDialog since
   12-06 through BwPanel, a sheet on a phone): its sections down the left (General,
   Navigation, Look, Sound and touch, Assistant, Updates; `settings_section_<id>`)

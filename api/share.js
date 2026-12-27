@@ -366,7 +366,7 @@ import { heightOf, promptNow, promptOnPublish, runPrompts } from "./_prompts.js"
 import { claimFounder, villageList, villageMine, villagePage, villagePicture, villagePlace, villageScene, villageTry } from "./_village.js";
 import { responsesMailOf } from "./_notifications.js";
 import { indexOf as searchIndex } from "./_search.js";
-import { challengeLine, enteredIn, withWins } from "./_challenges.js";
+import { challengeLine, enteredIn, monthOffer, withWins } from "./_challenges.js";
 // What a model is based on (docs/SOCIAL.md section 7, item 5).
 import { bases, basesOf, basesPut, setBased, setFind } from "./_bases.js";
 import { altRowsOf, altSaid, altWorthSaying, keepAlts } from "./_alts.js";
@@ -4973,6 +4973,12 @@ export async function publishModel(claims, body, request, { test = isTestAccount
   }
 
   const origin = originOf(request);
+  // In the gallery and finished, while the month takes entries and it keeps
+  // its rules: the month offered where it was published, one tap to enter
+  // (challengedoor; its entry is POST ?op=enter's), never for a model
+  // credited to its LDraw modeller. Asked now, beside what follows, so the
+  // publish waits on it no longer than on them. Never in the way.
+  const monthAsked = listed && !wip ? monthOffer(origin, owner, id, { modelled: modelledBy || modelledKept }) : null;
   // A copy of the template of this week's quick build, published in the
   // gallery, enters it; prompt_out (the dialog's one tap) keeps it out
   // (api/_prompts.js). Never in the way of the publish.
@@ -4981,15 +4987,19 @@ export async function publishModel(claims, body, request, { test = isTestAccount
   // one of the first 100 is left (api/_village.js). Never in the way. Said
   // in the answer when this publish put it in the gallery, as the village's
   // house says it (uxaudit16 #3: the number was claimed and thrown away).
-  const founder = listed && !wip ? await claimFounder(owner, prompt?.entered ? "entry" : "model", test) : null;
-  // The ask at that act (uxaudit16 #1, Share's "Email me once a day when
-  // someone comments, makes their own version or follows me"): its answer
-  // kept with the publish, and what is on said back. Never in the way.
-  const mail = listed && typeof body.responses_mail === "boolean"
-    ? await responsesMailOf(owner, body.responses_mail).catch((trouble) => {
-      console.error(`share: responses mail: ${String(trouble?.message || trouble).slice(0, 120)}`);
-      return null;
-    }) : null;
+  // These three side by side, none waiting on another (challengedoor's
+  // review: the month's read waited behind the founder's and the mail's).
+  const [founder, month, mail] = await Promise.all([
+    listed && !wip ? claimFounder(owner, prompt?.entered ? "entry" : "model", test) : null,
+    monthAsked,
+    // The ask at that act (uxaudit16 #1, Share's "Email me once a day when
+    // someone comments, makes their own version or follows me"): its answer
+    // kept with the publish, and what is on said back. Never in the way.
+    listed && typeof body.responses_mail === "boolean"
+      ? responsesMailOf(owner, body.responses_mail).catch((trouble) => {
+        console.error(`share: responses mail: ${String(trouble?.message || trouble).slice(0, 120)}`);
+        return null;
+      }) : null]);
   // A work in progress, or its finish, is one post in the model's Talk
   // thread, as its designer (api/_wip.js): never in the way of the publish.
   let talk = null;
@@ -5028,7 +5038,8 @@ export async function publishModel(claims, body, request, { test = isTestAccount
     description, tags, kind, licence, steps, own_steps: ownSteps, technic,
     version: n, note, changes: readChanges(changes), said: saidOf(n, changes), first_changed: first,
     version_url: `${origin}/m/${id}/v/${n}`, tested: kept, moves: movesKept.moves, motions: movesKept.motions,
-    made_with: madeKept, made_with_shown: shownKept, modelled_by: modelledKept, ...(prompt ? { prompt } : {}), ...links(origin, id),
+    made_with: madeKept, made_with_shown: shownKept, modelled_by: modelledKept, ...(prompt ? { prompt } : {}),
+    ...(month ? { month } : {}), ...links(origin, id),
     ...(founder && !existing?.listed ? { founder } : {}), ...(mail && mail.ready ? { responses_mail: mail } : {}),
   } };
 }

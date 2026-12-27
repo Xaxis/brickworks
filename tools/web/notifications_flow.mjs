@@ -273,6 +273,13 @@ try {
   check(`the bell's list: ${bellPlaces.join(", ")}`, kept ? bellPlaces.includes("notifications:3") && !bellPlaces.some((one) => one.startsWith("feed"))
     : bellPlaces.includes("notifications"));
   await shot(adaPage, "2_avatar_count-1280-dark.png");
+  // Shut again by Escape, as a person moves on, the focus back on the bell:
+  // left open, step 4's press on the bell shut it, and All notifications was
+  // never visible to click (red on every run since 6c2fdc108, 12-09).
+  await adaPage.keyboard.press("Escape");
+  const shut = await adaPage.evaluate(() => ({ open: document.querySelector(".site-head .nav .bell-menu")?.open,
+    focus: document.activeElement?.matches(".site-head .nav .bell-menu summary") }));
+  check(`Escape shuts the bell's list, back on the bell (open ${shut.open}, focus ${shut.focus})`, shut.open === false && shut.focus);
 
   const adaPhoneSite = await context({ as: ada, width: 390, height: 844, phone: true, theme: "light" });
   const phone = await adaPhoneSite.newPage();

@@ -258,6 +258,7 @@ import { db, reach, reachStorage } from "./_db.js";
 import { PAGE_TAGS, forgetPages, modelHash } from "./_directory.js";
 import { isLinksAccount } from "./_unlisted.js";
 import { heldFromFeaturing, heldSaid } from "./_showcase.js";
+import { dayOf, mondayOf, tellMaker } from "./_featured.js";
 import { promptAnswer } from "./_prompts.js";
 import { BuildRefusal, photoFileForAdmin, photosReported, removePhoto } from "./_builds.js";
 import { AvatarRefusal, removeAvatar } from "./_avatars.js";
@@ -806,8 +807,11 @@ async function pick(request, response) {
       + "or was taken out." });
   }
   const told = note ? await notePick(made.pick, id, note) : null;
+  // Its maker told in their bell, once (api/_featured.js tellMaker): never
+  // the house's own, nor a test model; the pick stands whatever it says.
+  const maker = await tellMaker(db, "pick", id, mondayOf(dayOf()));
   return response.status(200).json({ pick: made.pick, id: made.model, chosen_at: made.chosen_at, until: made.until,
-    ...(told ? told : {}) });
+    maker_told: maker.made, ...(told ? told : {}) });
 }
 
 /// The most a pick's note says (supabase/pick_notes.sql's check).

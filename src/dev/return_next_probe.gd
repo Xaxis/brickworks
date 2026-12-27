@@ -144,6 +144,8 @@ func _run() -> void:
 		and not house_path.is_empty(),
 		"...the site told the house is built and here to put in (%s, %s)" % [MadeHere.house_mark(), house_path])
 	await _picture("%s_1_after_house.png" % _tag)
+	start = await _laid_out(start, "1_after_house")
+	next = start.call("controls_by_name").get("start_next") as Button
 
 	# (c) The car, on the next day.
 	MadeHere.now_said = int(Time.get_unix_time_from_system()) + 86400
@@ -189,6 +191,7 @@ func _run() -> void:
 		"...the line \"%s\" (wanted \"%s\": %d + %d parts in 2 models, on 2 days by the moved clock)"
 		% [said.get("made"), line_d, house_parts, car_parts])
 	await _picture("%s_2_after_car.png" % _tag)
+	start = await _laid_out(start, "2_after_car")
 
 	# (e) A quick build open.
 	_shared_fake.start["prompt"] = _week.duplicate(true)
@@ -203,6 +206,7 @@ func _run() -> void:
 		"...its Start the one primary on the screen (%s), as wide as its words" % [_primaries(start)])
 	_check(str(said.get("made")) == line_d, "...the same line under it (\"%s\")" % said.get("made"))
 	await _picture("%s_3_quick_build.png" % _tag)
+	start = await _laid_out(start, "3_quick_build")
 
 	# (f) Eight days on.
 	MadeHere.now_said += 8 * 86400
@@ -249,6 +253,98 @@ func _back() -> Control:
 			break
 	await _a_while(30)
 	await _settle()
+	return start
+
+
+## Welcome back in [param state] as the lead looked at it (backpolish), with
+## the server answering and then away, each pictured light and dark
+## (back_<width>_<state>[_away]_<theme>.png): "Continue" said once at most
+## (once where Continue leads: it stood over a button "Continue “My first
+## car”" as a heading); the line of what this device made under the Your
+## models heading, not between the lead and it, where it read as the lead
+## card's caption; beside What came back, the two columns' headings and
+## first cards level, and the week's card with no room under its button.
+## Back as it was (answered) after; that screen returned.
+func _laid_out(start: Control, state: String) -> Control:
+	for away: bool in [false, true]:
+		if away:
+			_shared_fake.away = true
+			start.set("answer", {})
+			start = await _back_away()
+		var said: String = "%s%s" % [state, ", away" if away else ""]
+		var lead: String = str(start.call("page_state").get("lead"))
+		var continues: PackedStringArray = []
+		for one: Node in start.find_children("*", "Control", true, false):
+			var words: String = str(one.get("text")) if (one is Label or one is Button) else ""
+			if (one as Control).is_visible_in_tree() and words.contains("Continue"):
+				continues.append(words)
+		_check(continues.size() <= 1 and (lead != "continue" or continues.size() == 1),
+			"(%s) \"Continue\" said once at most, once where it leads (lead %s): %s" % [said, lead, continues])
+		var made: Label = start.get("_made")
+		var head: Control = start.get("_models_head")
+		var title: Label = start.get("_continue_title")
+		var slot: Control = start.get("_lead_slot")
+		var grid: Control = start.get("_continue")
+		if made != null and made.is_visible_in_tree():
+			var placed: bool = head != null and made.get_parent() == head and title.is_visible_in_tree() \
+				and title.get_parent() == head and title.get_index() < made.get_index() \
+				and title.text == "Your models" and made.get_global_rect().end.y <= grid.get_global_rect().position.y + 0.5 \
+				and (not slot.is_visible_in_tree() or slot.get_global_rect().end.y <= title.get_global_rect().position.y + 0.5)
+			_check(placed, "(%s) the line \"%s\" under the Your models heading, over its models (heading %s, line at %.0f, models at %.0f)"
+				% [said, made.text, title.text if title != null else "none", made.get_global_rect().position.y,
+					grid.get_global_rect().position.y])
+		var middle: GridContainer = start.get("_middle")
+		var prompt_box: Control = start.get("_prompt_box")
+		if middle.columns == 2 and prompt_box.is_visible_in_tree() and prompt_box.get_parent() == middle:
+			var side: Control = middle.get_child(1) as Control
+			var heads: Array[float] = [(prompt_box.get_child(0) as Control).get_global_rect().position.y,
+				(side.get_child(0) as Control).get_global_rect().position.y]
+			var tops: Array[float] = [(prompt_box.get_child(1) as Control).get_global_rect().position.y,
+				(side.get_child(1) as Control).get_global_rect().position.y]
+			_check(absf(heads[0] - heads[1]) <= 0.5 and absf(tops[0] - tops[1]) <= 0.5,
+				"(%s) the week's box and What came back level: headings at %.0f and %.0f, first cards at %.0f and %.0f"
+				% [said, heads[0], heads[1], tops[0], tops[1]])
+		var card: Control = start.find_child("StartPrompt", true, false) as Control
+		var go: Control = start.call("controls_by_name").get("start_prompt") as Control
+		if card != null and card.is_visible_in_tree() and go != null and go.is_visible_in_tree():
+			var blank: float = card.get_global_rect().end.y - go.get_global_rect().end.y \
+				- card.get_theme_stylebox(&"panel").get_margin(SIDE_BOTTOM) * card.get_global_transform().get_scale().y
+			_check(absf(blank) <= 1.0, "(%s) the week's card holds no room under its button (%.0f units)" % [said, blank])
+			if middle.columns == 2 and middle.is_ancestor_of(card):
+				# Beside What came back, none over it either: the card its own height.
+				var over: Control = go.get_parent().get_child(go.get_index() - 1) as Control
+				var room: float = go.get_global_rect().position.y - over.get_global_rect().end.y
+				var stack: float = float((go.get_parent() as Control).get_theme_constant(&"separation"))
+				_check(absf(room - stack * card.get_global_transform().get_scale().y) <= 1.0,
+					"(%s) beside What came back, the week's card its words' own height: %.0f units over its button, the stack's %.0f"
+					% [said, room, stack])
+		var shell: Shell = _main.get("_shell")
+		for theme: String in ["light", "dark"]:
+			shell.run("theme_" + theme)
+			await _a_while(12)
+			await _picture("%s_%s%s_%s.png" % [_tag, state, "_away" if away else "", theme])
+	_shared_fake.away = false
+	return await _back()
+
+
+## Welcome back opened again with the server away: asked, and no answer.
+func _back_away() -> Control:
+	var start: Control = _main.get("_studio_start")
+	if start != null and bool(start.call("is_open")):
+		start.call("close", "closed")
+		await _a_while(5)
+	if start != null:
+		start.set("_asked_ms", -1000000)
+	var store: ModelStore = _main.get("_store")
+	_main.call("_welcome_back", store.list_saved(), false)
+	start = _main.get("_studio_start")
+	for _n: int in 600:
+		await process_frame
+		if bool(start.call("is_open")) and str(start.get("asked")) == "away":
+			break
+	await _a_while(30)
+	await _settle()
+	_check(str(start.get("asked")) == "away", "Welcome back asked with the server away (asked %s)" % start.get("asked"))
 	return start
 
 

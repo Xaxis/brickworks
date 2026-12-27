@@ -153,6 +153,74 @@ written:
 On Add the lead adds the sentence; on Keep, or once January has ended, the
 board parks it. Nothing writes to challenge 110 by itself.
 
+## The month's way in (challengedoor, 27 December)
+
+Counted read-only for the 14 days to 27 December: 276 views of the home, 3
+of /challenge, 0 presses of the month card's Enter (ever), 0 entries to any
+month in October, November or December. The card a stranger met was a grey
+box: "Build one in the studio and enter it: entries show here."
+`bench/results/challengedoor-2026-12-27/FINDINGS.txt` walks every way in and
+counts it: 12 or more taps and 4 things asked from the home card, and a
+person with no model sent to an empty plate.
+
+- **No empty box.** A month with no entries shows, where its entries would
+  be, in this order of what there is (`web/card.js` `challengeDoor`): the
+  month's own cover (`cover`, the owner's choice in /admin); else the week
+  open now whose plan runs beside it (Wheels beside It moves), its template's
+  picture marked *A start* with *Start with Wheels*; else the open week's
+  template as the home's week card finds it (Rooftop at midnight's chimney
+  beside Winter village); else the plain empty state. The same on the home's
+  card (`challengePostHtml`), on /challenge's empty entries and in its Enter
+  dialog for a person with no model. Start opens the copy in the studio in
+  the page's language, as a crawler-safe studio link (`studioAttrs`). Enter
+  stays, secondary. No count, entry or countdown is made up.
+- **One tap where the model is.** A finished publish in the gallery, while a
+  month takes entries and the model keeps its rules, is answered with the
+  month (`api/share.js` `month`, `api/_challenges.js` `monthOffer`, asked
+  beside the founder's claim and the mail, never after them), and Share
+  offers it right under what Publish said: *Enter It moves*, with a line
+  saying first what the press does (*Enters it as published, with your name
+  on it: Ada*), the group asked beside it where the assistant is on. A copy
+  of a week's template is offered it too: one model can be in both. The one
+  press enters the link exactly as published. When it cannot (no name on
+  it, out of the gallery, changed since it was published) it takes nothing
+  back and sends nothing: it opens More options and says what entering
+  needs, and only the next press, *Publish and enter*, lists it with the
+  name, publishes it again as it is now and enters it. Its entry is
+  `POST ?op=enter` with the offered month's number: if the month turned over
+  between the offer and the press (31 December to 1 January), it is refused
+  (`moved`) before anything is written, read from `challenge_for_model`;
+  nothing is ever taken back after, since `challenge_withdraw` empties the
+  model's entries in every open challenge, the week's too. A turn-over in
+  the instant between that read and the entry is kept and said by its
+  title. On the
+  model's own page, Enter enters at once when the month has no rules, in
+  the group its own record says (`made`, from `challenge_entry`), never by
+  the browser's Assistant switch.
+- **Somebody else's model never enters.** A model credited to its LDraw
+  Library modeller (`modelled_by`) is never offered, and `op=enter` refuses
+  it (`modelled`) before anything is written.
+- **No start once entries close.** A month in rounds whose judges are
+  choosing, or whose fan vote is open, shows no Start (`challengeEntering`).
+- **What it earned, as counted.** The entry's answer carries the founding
+  builder's number only when this entry gave it (`founder`):
+  `supabase/founder_claim_said.sql`'s claim says which call inserted the row,
+  so two entries at once never both say it; before that file is applied,
+  only when the founders read found none, and nothing when it failed. Both
+  places say *You are founding builder no. N.* An entry featured or picked in the gallery is told in the
+  bell as any model is (featuredtell); the Streak is the weeks', reached by
+  a week's entry.
+- **Counted presses:** `challenge_start`, `challenge_start_picture`,
+  `challenge_cover` (the home card), `challenge_page_start`,
+  `challenge_page_start_picture`, `challenge_page_enter`,
+  `challenge_dialog_start`, `challenge_dialog_studio` (/challenge),
+  `model_enter_month`, `model_enter_ask` (a model's page), and the studio's
+  `share_month_enter`, `share_month_way`.
+
+Proof: `tools/web/challengedoor_flow.mjs` (local only, through
+`challengedoor_run.sh`), `tests/test_challenge_door.py`,
+`tests/test_challenge_door_api.py`.
+
 ## What would change the plan
 
 Count these the first two weeks the plan runs, with

@@ -140,3 +140,12 @@ notification_prefs.sql	notification_prefs_of	responses_reach.sql	notification_he
 notification_prefs.sql	notification_choose	responses_reach.sql	notification_here_default(viewer)
 console3.sql	admin_usage	storage_usage.sql	public.storage_usage
 page_draws.sql	page_model	page_foot.sql	scored as materialized
+notifications.sql	notification_rows	featured_notices.sql	public.featured_notices n
+replies.sql	notification_rows	featured_notices.sql	public.featured_notices n
+achievements.sql	notification_rows	featured_notices.sql	public.featured_notices n
+challenge_notices.sql	notification_rows	featured_notices.sql	public.featured_notices n
+comment_mentions.sql	notification_rows	featured_notices.sql	public.featured_notices n
+announce.sql	notification_rows	featured_notices.sql	public.featured_notices n
+talk.sql	notification_rows	featured_notices.sql	public.featured_notices n
+responses_reach.sql	notification_rows	featured_notices.sql	public.featured_notices n
+notification_prefs.sql	notification_kind	featured_notices.sql	'featured' then 'achievement'

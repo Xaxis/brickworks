@@ -702,6 +702,41 @@ export function challengeInto(node, challenge, field) {
   return said.text;
 }
 
+/// Whether challenge [c] takes entries now: open, and in rounds only in its
+/// round of entries (op=challenge's round; the shelves' entries_until, a day
+/// in UTC, the last one included). Pure but for today.
+export function challengeEntering(c, today = new Date().toISOString().slice(0, 10)) {
+  if (!c || c.state !== "open") return false;
+  if (c.rounds === true && (c.round || "entries") !== "entries") return false;
+  return !/^\d{4}-\d{2}-\d{2}$/.test(String(c.entries_until || "")) || today <= String(c.entries_until);
+}
+
+/// A month [c] with no entries yet: the way in its picture's box shows
+/// (challengedoor, 2026-12-27: 0 presses of Enter in 14 days of 274 home
+/// views, over a grey box that said "entries show here"), in this order of
+/// what there is: the month's own cover ({cover}, the owner's choice,
+/// {id, picture, name}); else the week open now ([week], prompt_now's) that
+/// runs beside it by its plan (c.beside, api/_prompt_plan.js: Wheels beside
+/// It moves), its template a start to build on ({template, start, week,
+/// linked: true}); else the open week's template as weekRowHtml finds it
+/// (Rooftop at midnight's chimney beside Winter village, linked false);
+/// else null, the plain empty state. start opens a copy in the studio in
+/// the page's language (appAt). Pure but for the page's language.
+export function challengeDoor(c, week) {
+  const cover = c?.cover && MODEL_ID.test(String(c.cover.id)) && String(c.cover.picture || "").startsWith("/") ? c.cover : null;
+  if (cover) return { cover };
+  // A start only while it takes entries: a month in rounds whose judges are
+  // choosing, or whose fan vote is open, offers none (as /challenge's own
+  // entering()). op=challenge says its round; the shelves' line its last
+  // day of entries.
+  if (!challengeEntering(c)) return null;
+  // A test week only beside a test month (a page asked with tests=1).
+  if (!week || (week.test && !c?.test) || !/^[1-9][0-9]{0,15}$/.test(String(week.id)) || !week.title) return null;
+  const template = typeof week.start === "string" ? /^\/app\?copy=([A-Za-z0-9]{10})$/.exec(week.start)?.[1] : "";
+  if (!template) return null;
+  return { template, start: appAt(`copy=${template}`), week, linked: Number(c?.beside?.id) === Number(week.id) };
+}
+
 /// [href] (a path, or an address) as a link to give somebody: the page's
 /// one address, without the language of the page it was taken from, so
 /// whoever opens it reads it in their own (web/theme.js moves it there;

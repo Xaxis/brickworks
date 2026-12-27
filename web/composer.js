@@ -105,8 +105,14 @@ export function wireComposer(form, {
   };
   field.removeAttribute("maxlength");
   field.addEventListener("input", measure);
-  field.addEventListener("keydown", (event) => {
-    if (event.isComposing) return;
+  // Its keys heard on the form, after the field's own: a list open in the
+  // box (the @-mention picker) takes Enter and Escape there first and keeps
+  // them (stopPropagation), and a key it took is never the composer's. On
+  // the field itself both listeners heard every key in the order they were
+  // wired, so Escape closed the picker and took the reply box away with
+  // what was typed in it.
+  form.addEventListener("keydown", (event) => {
+    if (event.isComposing || event.defaultPrevented) return;
     if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
       event.preventDefault();
       form.requestSubmit(button);

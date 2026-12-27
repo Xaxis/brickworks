@@ -120,6 +120,11 @@ def site_presses() -> set[str]:
         for said in re.findall(r'data-press="\$\{(.*?)\}"', text):
             out.update(name for name in re.findall(rf'"({PRESS})"', said) if "_" in name)
         out.update(re.findall(rf'\bpress: "({PRESS})"', text))
+        # A control a script makes names its press as data-press does
+        # (challengedoor: el.dataset.press = "challenge_page_enter", or the
+        # literals of its expression).
+        for said in re.findall(r'\.dataset\.press = ([^;\n]+)', text):
+            out.update(name for name in re.findall(rf'"({PRESS})"', said) if "_" in name)
     found = re.search(r"const OUT = \[(.*?)\];", (ROOT / "web" / "follow.js").read_text(encoding="utf-8"), re.S)
     out.update(re.findall(r'"(out_[a-z]+)"', found.group(1)) if found else [])
     return {n for n in out if NAME.match(n)}

@@ -258,6 +258,7 @@
         "tests/test_console.py",
         "tests/test_console2.py",
         "tests/test_console3.py",
+        "tests/test_featured_notices.py",
         "tests/test_gatefix.py",
         "tests/test_live_export.py",
         "tests/test_packaged_facts.py",
@@ -361,6 +362,7 @@
         "tests/test_announce.py",
         "tests/test_blocks.py",
         "tests/test_comment_mentions.py",
+        "tests/test_featured_notices.py",
         "src/dev/together_presence_probe.gd",
         "src/dev/togethersafe_probe.gd",
         "tests/test_achievements.py",
@@ -1030,6 +1032,7 @@
         "tests/test_deploy_reads.py",
         "tests/test_discovery.py",
         "tests/test_embed_script_budget.py",
+        "tests/test_featured_notices.py",
         "tests/test_feedback.py",
         "tests/test_figs.py",
         "tests/test_flows_for.py",
@@ -1102,6 +1105,7 @@
         "tests/test_link_watch.py",
         "src/dev/buildparty_probe.gd",
         "src/dev/empty_open_probe.gd",
+        "src/dev/featuredtell_probe.gd",
         "src/dev/first_build_probe.gd",
         "src/dev/gallery_tool_probe.gd",
         "src/dev/grab_probe.gd",
@@ -1123,6 +1127,7 @@
         "tests/test_challenge_notices.py",
         "tests/test_comment_mentions.py",
         "tests/test_designlib_ginger.py",
+        "tests/test_featured_notices.py",
         "tests/test_feed_self.py",
         "tests/test_flows_for.py",
         "tests/test_merge_subbuild.py",
@@ -2214,6 +2219,14 @@
       "entry": "src/dev/challenge_rules_probe.gd",
       "reach": "tools/probe.sh challenge_rules_probe --fixtures=DIR   (the port against challenge_check on the same 30 stored files x 3 rules, 90 of 90; writes DIR/studio, the texts and findings the studio would publish, for challenge_rules_check --studio)",
       "area": "account",
+      "tests": []
+    },
+    {
+      "id": "cli:challengedoor browser flow",
+      "kind": "cli",
+      "entry": "tools/web/challengedoor_flow.mjs",
+      "reach": "set -a; . ./.env; set +a; heavy bash tools/release/live_db.sh --alone NAME bash tools/web/challengedoor_run.sh PORT DIR   (build/web first; a local relay with --live-db and a throwaway MASTER_EMAIL: a test month and week, a fresh account on /?tests=1: the card's start, Start into the copy, a part, Publish in the gallery, Enter <month> in one tap, the card then shows the entry; RELAY_TREE=<base copy> walks the code before)",
+      "area": "web",
       "tests": []
     },
     {
@@ -4687,7 +4700,8 @@
         "tests/test_docs_site.py",
         "tests/test_hand_paths.py",
         "tests/test_photoreal_bench.py",
-        "tests/test_release.py"
+        "tests/test_release.py",
+        "tests/test_thumbnail_compile.py"
       ]
     },
     {
@@ -5388,6 +5402,7 @@
         "tests/test_booklet_follow.py",
         "tests/test_console3.py",
         "tests/test_elements.py",
+        "tests/test_featured_notices.py",
         "tests/test_insights.py",
         "tests/test_partpins.py",
         "tests/test_realset.py",
@@ -7308,6 +7323,7 @@
         "src/dev/undokeep_probe.gd",
         "src/dev/whatsthis_probe.gd",
         "tests/test_adminclaude.py",
+        "tests/test_challenge_door_api.py",
         "tests/test_challenge_notices.py",
         "tests/test_design_ladder.py",
         "tests/test_flows_for.py",
@@ -7423,7 +7439,9 @@
       "entry": "supabase/responses_reach.sql",
       "reach": "PG_MODULE=<pg>/lib/index.js node --env-file=.env tools/apply_sql.mjs supabase/responses_reach.sql --dry --try=tools/responses_reach_try.sql --table=notification_prefs   (a follow told as the twelfth kind, follows-<day> groups; responses_mail, the ask's answer; digest_stop, the day's email's one-press stop; then the responses, follows and share browser flows)",
       "area": "web",
-      "tests": []
+      "tests": [
+        "tests/test_featured_notices.py"
+      ]
     },
     {
       "id": "lib:a session keeps a view over mcp",
@@ -7558,6 +7576,7 @@
       "area": "web",
       "tests": [
         "tests/test_achievements.py",
+        "src/dev/featuredtell_probe.gd",
         "tests/test_challenge_notices.py"
       ]
     },
@@ -7642,6 +7661,7 @@
         "src/dev/undokeep_probe.gd",
         "src/dev/whatsthis_probe.gd",
         "tests/test_adminclaude.py",
+        "tests/test_challenge_door_api.py",
         "tests/test_challenge_notices.py",
         "tests/test_design_ladder.py",
         "tests/test_flows_for.py",
@@ -8150,6 +8170,7 @@
         "src/dev/undokeep_probe.gd",
         "src/dev/whatsthis_probe.gd",
         "tests/test_adminclaude.py",
+        "tests/test_challenge_door_api.py",
         "tests/test_challenge_notices.py",
         "tests/test_design_ladder.py",
         "tests/test_flows_for.py",
@@ -9119,6 +9140,7 @@
         "src/dev/undokeep_probe.gd",
         "src/dev/whatsthis_probe.gd",
         "tests/test_adminclaude.py",
+        "tests/test_challenge_door_api.py",
         "tests/test_challenge_notices.py",
         "tests/test_design_ladder.py",
         "tests/test_flows_for.py",
@@ -9600,6 +9622,7 @@
         "tests/test_achievements.py",
         "tests/test_challenge_plan.py",
         "tests/test_discovery.py",
+        "tests/test_featured_notices.py",
         "tests/test_gallery_crons.py",
         "tests/test_gallery_shelf.py",
         "tests/test_gatefix.py",
@@ -9767,6 +9790,7 @@
         "src/dev/keeping_probe.gd",
         "src/dev/layout_settle_probe.gd",
         "src/dev/library_search_probe.gd",
+        "src/dev/next_build_probe.gd",
         "src/dev/openframe_probe.gd",
         "src/dev/phonechrome_probe.gd",
         "src/dev/rooms_probe.gd",
@@ -9780,6 +9804,7 @@
         "src/dev/swoosh_probe.gd",
         "src/dev/tabfit_probe.gd",
         "src/dev/toolslot_probe.gd",
+        "tests/test_featured_notices.py",
         "tests/test_gallery_crons.py",
         "tests/test_pick_notes.py",
         "tests/web/first_steps.test.mjs"
@@ -10447,6 +10472,7 @@
         "src/dev/fastreview_probe.gd",
         "src/dev/fastreview_reopen_probe.gd",
         "src/dev/fastreview_save_probe.gd",
+        "src/dev/featuredtell_probe.gd",
         "src/dev/feedback_probe.gd",
         "src/dev/feel_audio_probe.gd",
         "src/dev/feel_probe.gd",
@@ -11290,6 +11316,7 @@
         "src/dev/undokeep_probe.gd",
         "src/dev/whatsthis_probe.gd",
         "tests/test_adminclaude.py",
+        "tests/test_challenge_door_api.py",
         "tests/test_challenge_notices.py",
         "tests/test_design_ladder.py",
         "tests/test_flows_for.py",
@@ -11311,6 +11338,8 @@
         "src/dev/challenge_line_probe.gd",
         "src/dev/challenge_rules_probe.gd",
         "src/dev/challengefit_probe.gd",
+        "tests/test_challenge_door.py",
+        "tests/test_challenge_door_api.py",
         "tests/test_challenge_notices.py",
         "tests/test_challenge_plan.py",
         "tests/test_challenge_words.py",
@@ -11396,6 +11425,7 @@
         "tests/test_console.py",
         "tests/test_console3.py",
         "tests/test_designers.py",
+        "tests/test_featured_notices.py",
         "tests/test_gatefix.py",
         "tests/test_home_shelf.py",
         "tests/test_loop.py",
@@ -11689,6 +11719,41 @@
       ]
     },
     {
+      "id": "ui:a month's way in with no entries",
+      "kind": "ui",
+      "entry": "web/card.js",
+      "reach": "https://brickworks.diy/ (the feed's month card) and /challenge, while the month has no entries: its cover, else the open week's template marked A start with Start with <week> (web/card.js challengeDoor, web/home-feed.js challengePostHtml, web/challenge.js doorPicture/doorStart), Enter beside it; /challenge's Enter a model with no model offers the same start",
+      "area": "web",
+      "tests": [
+        "tests/test_gallery_builds.py",
+        "src/dev/card_after_probe.gd",
+        "src/dev/share_card_probe.gd",
+        "src/dev/columns_probe.gd",
+        "src/dev/corners_probe.gd",
+        "src/dev/first_build_probe.gd",
+        "src/dev/firstbuild_tabs_probe.gd",
+        "src/dev/languages_probe.gd",
+        "src/dev/modelinfo_probe.gd",
+        "src/dev/next_build_probe.gd",
+        "src/dev/outline_probe.gd",
+        "src/dev/uxfixz_probe.gd",
+        "tests/test_alts.py",
+        "tests/test_billing_pay.py",
+        "tests/test_designers.py",
+        "tests/test_face_minifig.py",
+        "tests/test_figs.py",
+        "tests/test_gallery_tabs.py",
+        "tests/test_gatefix.py",
+        "tests/test_library_site.py",
+        "tests/test_made_with.py",
+        "tests/test_motions.py",
+        "tests/test_play.py",
+        "tests/test_sets.py",
+        "tests/test_site_lang.py",
+        "tests/test_strip_comments.py"
+      ]
+    },
+    {
       "id": "ui:a parts list to buy page",
       "kind": "ui",
       "entry": "web/parts-list.html",
@@ -11754,7 +11819,8 @@
       "area": "web",
       "tests": [
         "tests/test_announce.py",
-        "tests/test_challenge_notices.py"
+        "tests/test_challenge_notices.py",
+        "tests/test_featured_notices.py"
       ]
     },
     {
@@ -11891,6 +11957,7 @@
         "tests/test_console.py",
         "tests/test_console3.py",
         "tests/test_designers.py",
+        "tests/test_featured_notices.py",
         "tests/test_gatefix.py",
         "tests/test_home_shelf.py",
         "tests/test_loop.py",
@@ -12281,7 +12348,8 @@
       "area": "web",
       "tests": [
         "tests/test_announce.py",
-        "tests/test_challenge_notices.py"
+        "tests/test_challenge_notices.py",
+        "tests/test_featured_notices.py"
       ]
     },
     {
@@ -14089,6 +14157,7 @@
       "reach": "https://brickworks.diy/notifications signed in: a model's group, More \u203a Mute this model (Undo in the toast); or the model's page, More \u203a Mute notifications (web/model-page.js muteItem); unmute in Settings \u203a Muted models",
       "area": "web",
       "tests": [
+        "tests/test_featured_notices.py",
         "tests/test_achievements.py",
         "tests/test_announce.py",
         "tests/test_challenge_notices.py",
@@ -14177,6 +14246,7 @@
       "reach": "https://brickworks.diy/notifications signed in: each group's Done (check icon) and Mark all done, Undo in the toast; Inbox and Done (?view=done)",
       "area": "web",
       "tests": [
+        "tests/test_featured_notices.py",
         "tests/test_inbox.py"
       ]
     },
@@ -14187,6 +14257,7 @@
       "reach": "https://brickworks.diy/notifications   (notifications.js: signed in, a group a model with its picture, newest first, and the levels you reached in a group of their own; opening it clears the avatar's count; a group read once opened; Mark all read; a comment's, a reply's, a mention's or a Talk post's line has Reply, the composer opened in place, posted to the comment's thread (op=reply) or the Talk thread, the line then Replied with See your reply, the group read; tools/web/socialloop_flow.mjs)",
       "area": "web",
       "tests": [
+        "tests/test_featured_notices.py",
         "tests/test_inbox.py"
       ]
     },
@@ -14655,6 +14726,7 @@
         "tests/test_bar_words.py",
         "tests/test_bench.py",
         "tests/test_challenge_notices.py",
+        "tests/test_featured_notices.py",
         "tests/test_feedback.py",
         "tests/test_figs.py",
         "tests/test_mail_desk.py",
@@ -14856,6 +14928,7 @@
         "tests/test_console.py",
         "tests/test_console3.py",
         "tests/test_designers.py",
+        "tests/test_featured_notices.py",
         "tests/test_gatefix.py",
         "tests/test_home_shelf.py",
         "tests/test_loop.py",
@@ -15986,6 +16059,7 @@
       "area": "building",
       "tests": [
         "src/dev/english_left_probe.gd",
+        "src/dev/featuredtell_probe.gd",
         "src/dev/framefit_probe.gd",
         "src/dev/framesize_probe.gd",
         "src/dev/phonechrome_probe.gd",
@@ -16274,6 +16348,8 @@
         "src/dev/challenge_line_probe.gd",
         "src/dev/challenge_rules_probe.gd",
         "src/dev/challengefit_probe.gd",
+        "tests/test_challenge_door.py",
+        "tests/test_challenge_door_api.py",
         "tests/test_challenge_notices.py",
         "tests/test_challenge_plan.py",
         "tests/test_challenge_words.py",
@@ -16342,6 +16418,7 @@
         "tests/test_designer_period.py",
         "tests/test_designers.py",
         "tests/test_discovery.py",
+        "tests/test_featured_notices.py",
         "tests/test_figs.py",
         "tests/test_gallery_crons.py",
         "tests/test_gallery_shelf.py",
@@ -16667,6 +16744,18 @@
       "tests": []
     },
     {
+      "id": "ui:the month offered after a publish",
+      "kind": "ui",
+      "entry": "src/ui/share_panel.gd",
+      "reach": "/app, Share, List it in the gallery, Publish while a month takes entries and the model keeps its rules: Enter <month> under what Publish said (share_month_enter, share_month_way with the assistant on; api/share.js month, api/_challenges.js monthOffer), one tap through POST ?op=enter, the line saying it is in and a founding builder's number the entry gave; a model's own page enters at once where nothing is asked",
+      "area": "web",
+      "tests": [
+        "tests/test_feed_self.py",
+        "tests/test_made_with.py",
+        "tests/test_wip.py"
+      ]
+    },
+    {
       "id": "ui:the month's challenge in the studio",
       "kind": "ui",
       "entry": "src/ui/challenge_line.gd",
@@ -16821,6 +16910,7 @@
         "tests/test_console.py",
         "tests/test_console3.py",
         "tests/test_designers.py",
+        "tests/test_featured_notices.py",
         "tests/test_gatefix.py",
         "tests/test_home_shelf.py",
         "tests/test_loop.py",
@@ -16971,6 +17061,8 @@
         "src/dev/challenge_line_probe.gd",
         "src/dev/challenge_rules_probe.gd",
         "src/dev/challengefit_probe.gd",
+        "tests/test_challenge_door.py",
+        "tests/test_challenge_door_api.py",
         "tests/test_challenge_notices.py",
         "tests/test_challenge_plan.py",
         "tests/test_challenge_words.py",
@@ -17078,6 +17170,8 @@
         "src/dev/challenge_line_probe.gd",
         "src/dev/challenge_rules_probe.gd",
         "src/dev/challengefit_probe.gd",
+        "tests/test_challenge_door.py",
+        "tests/test_challenge_door_api.py",
         "tests/test_challenge_notices.py",
         "tests/test_challenge_plan.py",
         "tests/test_challenge_words.py",
@@ -17506,6 +17600,7 @@
       "area": "web",
       "tests": [
         "tests/test_achievements.py",
+        "src/dev/featuredtell_probe.gd",
         "src/dev/shapes_probe.gd",
         "tests/test_community_true.py",
         "tests/test_console3.py",
@@ -17525,6 +17620,7 @@
       "area": "web",
       "tests": [
         "tests/test_achievements.py",
+        "src/dev/featuredtell_probe.gd",
         "src/dev/shapes_probe.gd",
         "tests/test_community_true.py",
         "tests/test_console3.py",
@@ -17725,6 +17821,7 @@
         "tests/test_achievements.py",
         "tests/test_bench.py",
         "tests/test_challenge_notices.py",
+        "tests/test_featured_notices.py",
         "tests/test_feedback.py",
         "tests/test_figs.py",
         "tests/test_mail_desk.py",
@@ -17776,6 +17873,7 @@
       "reach": "https://brickworks.diy/profile   (profile.js: sign in; no profile: name and handle; your page's head with Edit profile, and the tabs Models, Builds, Saved, Sets, Insights, Achievements, ?tab=)",
       "area": "web",
       "tests": [
+        "src/dev/featuredtell_probe.gd",
         "src/dev/shapes_probe.gd",
         "tests/test_achievements.py",
         "tests/test_community_true.py",
