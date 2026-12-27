@@ -149,7 +149,7 @@ static func waiting(place: Node) -> bool:
 static func reveal(control: CanvasItem) -> void:
 	if control == null:
 		return
-	var seconds: float = BwTheme.duration("reveal") if not _still() else 0.0
+	var seconds: float = BwTheme.duration("reveal")
 	if seconds <= 0.0 or not control.is_inside_tree():
 		control.modulate.a = 1.0
 		return
@@ -206,7 +206,7 @@ var _box := StyleBoxFlat.new()
 
 ## The one breath every bone shares, or none (still) under Reduce motion.
 static func _breathing() -> ShaderMaterial:
-	return null if _still() else breath()
+	return null if BwTheme.reduce_motion() else breath()
 
 
 ## The one breath every placeholder shares (bones, a part's tile waiting for
@@ -219,8 +219,3 @@ static func breath() -> ShaderMaterial:
 		_breath.set_shader_parameter(&"seconds", float(BwTokens.MOTION["pulse"]))
 		_breath.set_shader_parameter(&"least", LEAST)
 	return _breath
-
-
-## Reduce motion, the system's or the person's own (Settings).
-static func _still() -> bool:
-	return BwTheme.reduce_motion() or ShellPrefs.reduce_motion()

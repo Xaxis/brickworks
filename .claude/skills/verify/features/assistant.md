@@ -3934,6 +3934,31 @@ Proves it when: the tests pass, the generator prints `0 problems, 0 floating by 
 PASS` (one piece, stands); a Best render of it shows the railing as one band of scrollwork and the doors as glass
 with a lit room behind (bench/results/showcase11-2026-12-26/build/).
 
+The gingerbread house (showcase12, 12-27): `tools/designlib/ginger.py` lays a gingerbread house's techniques: piped
+icing on side studs (`iced_course`: a round tile on every side stud of 87087/11211/30414, or two quarter-round tiles
+in a lobe on each 11211), white round-brick beads up the corners, candy-glass windows (60592 with its glass) on a
+white sill under a curved-top crown with a swag of scallops under, a door between candy sticks of striped round
+plates under a thin-top arch, and a roof style `ginger` that dresses each course of lib2's hinged or beam roof
+(chocolate tiles, white scallop tiles pointing down the roof, peppermints, a white eave with drips of round plates
+hung under its edge) through lib2's `_dress` hook (a style that brings `dress`). `ginger.py OUT.ldr` writes the
+technique module (`module()`: the house 16 x 10 turned gable-on, on snow); `ginger.py build OUT.ldr` writes the build
+(`gingerbread_house()`: the house 16 x 12 under lib2's beam roof at 50.2 degrees with a white cap of 2 x 1 slopes and
+piped rounds on it, white two-plate bargeboards, a gable closed up the rake to the beam with an iced round window,
+arched lattice casements lit inside, a tower with candy-stick corners behind the far gable, a chocolate board under
+snow with a short candy path). lib2 grew three style hooks for it, each inert for other styles: `cap`/`cap_lift`
+(hinged_roof's closed cap) and `verge_runs` (the verge trim as runs).
+
+```sh
+python3 tools/minitest.py tests/test_designlib_ginger.py   # the build: clean, a set's size, piping, casements, ridge, tower
+python3 tools/designlib/ginger.py $OUT/ginger.ldr          # the module: its parts, 0 problems, 0 floating
+python3 tools/designlib/ginger.py build $OUT/house.ldr     # the build: its parts, pitch (50.2, 50.2), 0 problems
+godot --headless --path . --script src/dev/roof_audit.gd -- --gate --json=$OUT/audit.json $OUT/house.ldr
+```
+
+Proves it when: the tests pass, the generator prints `problems 0` and `floating by box: 0`, and the audit prints
+`AUDIT PASS` (one piece, stands); a Best render shows white scallops across a chocolate roof and the gable outlined
+in white (bench/results/showcase12-2026-12-27/module/).
+
 ## Gotchas
 
 - **Four tests here once asserted against the thing under test** and passed with

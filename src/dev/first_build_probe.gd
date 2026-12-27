@@ -58,8 +58,8 @@
 ##       the glow taking it (--own=door|window|chimney|flowers); nine parts
 ##       in all, their list printed ("parts: ..."), so two runs choosing
 ##       differently give two different houses. At Save the view turns once
-##       round the house in about two seconds (a picture of its middle), and
-##       comes back where it began; the end card's head is a title. --calm:
+##       round the house in about two seconds (a picture of its middle), back
+##       where it began, the end card still by it; the card's head a title. --calm:
 ##       Settings' Reduce motion on, and no turn. --stay: the end card still
 ##       up at 120 s.
 ##
@@ -752,6 +752,11 @@ var _turn_shares: Array[float] = []
 var _turn_ms: int = -1
 var _turn_pictured: float = -1.0
 var _turn_yaw: Array[float] = []
+## (y) The end card's place on the screen at each frame of the turn from a
+## tenth of it in (its words laid out by then), and how far it went from
+## the first of them, in pixels.
+var _turn_card: Array[Vector2] = []
+var _turn_card_moved: float = 0.0
 
 
 ## (y) Watched from the Save press: the view turning once round the house
@@ -768,6 +773,10 @@ func _watch_turn(guide: FirstBuild) -> void:
 			if first < 0:
 				first = Time.get_ticks_msec()
 			_turn_shares.append(share)
+			var card: Control = guide.get("_callout")
+			if share >= 0.1 and card != null and card.is_visible_in_tree():
+				_turn_card.append(card.get_global_rect().position)
+				_turn_card_moved = maxf(_turn_card_moved, _turn_card[0].distance_to(_turn_card[-1]))
 			if _turn_pictured < 0.0 and share >= 0.4:
 				_turn_pictured = share
 				await _picture("%s_turn_middle.png" % _tag)
@@ -820,6 +829,11 @@ func _yours(guide: FirstBuild, roof_offered: bool, own_offered: bool, own_glows:
 			"...at Save the view turned once round the house in %.1f s (%d frames, up to %.2f of it) and came back where it began (%s)"
 			% [_turn_ms / 1000.0, _turn_shares.size(), turned, _turn_yaw])
 		_check(_turn_pictured >= 0.3 and _turn_pictured <= 0.8, "...a picture of its middle (at %.2f of the turn)" % _turn_pictured)
+		# housepolish: kept beside the turning house, the card slid under a
+		# press, which then landed on Build it with a friend beside Share it.
+		_check(_turn_card.size() >= 2 and _turn_card_moved < 1.0,
+			"...the end card stood still while the view turned (%.1f px at most over %d frames)"
+			% [_turn_card_moved, _turn_card.size()])
 	var card: Control = guide.get("_callout")
 	var title: Label = card.get("title") as Label
 	var tag: Label = card.get("tag") as Label
