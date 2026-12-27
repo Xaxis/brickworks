@@ -1202,19 +1202,26 @@ func _offer_house(from_skeleton: bool) -> void:
 ## Which one next thing leads ([member _lead_slot]), in this order: the next
 ## guided build while one waits (nextbuild's car: the house done, the car
 ## neither done nor skipped), "next"; else this week's quick build,
-## "prompt"; else "continue". While the server is still asked, the week is
-## expected where the last answer had one (start_seen's "prompt"), so the
-## card that comes takes the place its skeleton held.
+## "prompt"; else "continue". While the server is still asked, or did not
+## answer, the week is expected where the last answer had one (start_seen's
+## "prompt"), so the card that comes takes the place its skeleton held.
 func _lead_now() -> String:
 	if next_offered.is_valid() and next_wanted.is_valid() and bool(next_offered.call()):
 		return "next"
 	if answer.get("prompt") is Dictionary:
 		return "prompt"
-	if asked == "asking" or asked.is_empty():
+	if asked == "asking" or asked.is_empty() or _week_unknown():
 		var seen: Variant = ShellPrefs.value("start_seen")
 		var had: Variant = (seen as Dictionary).get("prompt") if seen is Dictionary else null
 		return "continue" if (had is int or had is float) and int(had) == 0 else "prompt"
 	return "continue"
+
+
+## The server did not answer ("away"): whether there is a week's build is not
+## known, so the week's place stays, with its Retry, wherever Continue or the
+## week leads; the next thing cannot be decided without the answer.
+func _week_unknown() -> bool:
+	return not asked in ["ok", "out", "asking", ""]
 
 
 ## The one next thing put at the head ([method _lead_now]) and the line of
@@ -1244,7 +1251,7 @@ func _fill_lead() -> void:
 		_prompt_box.get_parent().remove_child(_prompt_box)
 		prompt_at.add_child(_prompt_box)
 		prompt_at.move_child(_prompt_box, 0)
-	_prompt_box.visible = lead_is != "continue"
+	_prompt_box.visible = lead_is != "continue" or _week_unknown()
 	var go: Button = _named.get("start_prompt") as Button if is_instance_valid(_named.get("start_prompt")) else null
 	if go != null:
 		go.theme_type_variation = &"PrimaryButton" if lead_is == "prompt" else &"SecondaryButton"
