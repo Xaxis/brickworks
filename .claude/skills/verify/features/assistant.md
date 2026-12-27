@@ -3959,6 +3959,30 @@ Proves it when: the tests pass, the generator prints `problems 0` and `floating 
 `AUDIT PASS` (one piece, stands); a Best render shows white scallops across a chocolate roof and the gable outlined
 in white (bench/results/showcase12-2026-12-27/module/).
 
+How closed a roof is, the closed gable and walls with relief (techridge, 12-27): `tools/designlib/ridgegap.py FILE.ldr`
+says, as numbers, the widest open gap (LDU) a person sees at each gable and along the ridge from the app's Hero, Side,
+Back, Front and Top cameras and square onto each half (rays traced against each part's exact shape: into the attic
+through the roof, or a pocket under a ridge beam's end), square on each gable along the ridge (stricter), and the
+apex's step; CLOSED when each is at most 2 LDU. showcase12's v13 measures 13.0 LDU at its door gable from the Hero.
+`tools/designlib/gable.py` (`closed_roof`, `house`) lays lib2's closed hinged ridge mitred (`hinged_roof(...,
+mitre=True)`: pitches adding to 90 degrees, the front's end on the back's face, spacer plates under the front's panel
+where that makes it meet), a verge stripe of plates under each half's verge (10267's), the gable studs up to the
+halves cell by cell with a double slope under the apex. `tools/designlib/relief.py` (`wall`, `facade`, `vignette`)
+lays a wall with an embossed plinth two deep, piers, a string course, quoins, surrounds and a cornice, each 8-20 LDU
+proud of the face; `vignette()` one small gabled house with both.
+
+```sh
+python3 tools/minitest.py tests/test_designlib_gable.py tests/test_designlib_relief.py
+python3 tools/designlib/ridgegap.py $FILE.ldr --pictures $OUT        # CLOSED/OPEN, each camera's gap, red pictures
+python3 tools/designlib/gable.py $OUT slate 8 tile 11 pantile 14     # houses, each CLOSED, 0 problems
+python3 tools/designlib/relief.py $OUT                                # each treatment, all, the vignette (CLOSED)
+heavy godot --headless --path . --script src/dev/roof_audit.gd -- --gate --json=$OUT/audit.json $OUT/*.ldr
+```
+
+Proves it when: the tests pass, every house and the vignette print `CLOSED` and `0 problems`, the audit prints `AUDIT
+PASS` for each file, and Best renders show the gables closed from the Hero, Side and Back
+(bench/results/techridge-2026-12-27/renders/).
+
 ## Gotchas
 
 - **Four tests here once asserted against the thing under test** and passed with
