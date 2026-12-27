@@ -199,9 +199,11 @@ person with no model sent to an empty plate.
 - **No start once entries close.** A month in rounds whose judges are
   choosing, or whose fan vote is open, shows no Start (`challengeEntering`).
 - **What it earned, as counted.** The entry's answer carries the founding
-  builder's number only when the server read that the account had none
-  before this entry (`founder`), and both places say *You are founding
-  builder no. N.* An entry featured or picked in the gallery is told in the
+  builder's number only when this entry gave it (`founder`):
+  `supabase/founder_claim_said.sql`'s claim says which call inserted the row,
+  so two entries at once never both say it; before that file is applied,
+  only when the founders read found none, and nothing when it failed. Both
+  places say *You are founding builder no. N.* An entry featured or picked in the gallery is told in the
   bell as any model is (featuredtell); the Streak is the weeks', reached by
   a week's entry.
 - **Counted presses:** `challenge_start`, `challenge_start_picture`,

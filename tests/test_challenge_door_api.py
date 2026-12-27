@@ -51,6 +51,7 @@ globalThis.fetch = async (url, init = {}) => {
   if (rpc === "challenge_enter_round") return reply(world.entered);
   if (rpc === "challenge_withdraw") return reply(true);
   if (rpc === "founder_claim") return reply(world.claim ?? null);
+  if (rpc === "founder_claim_said") return world.claimSaid === undefined ? reply({ message: "no such function" }, 404) : reply(world.claimSaid);
   if (at.pathname === "/rest/v1/founders") return world.founders instanceof Error ? reply({ message: "x" }, 500) : reply(world.founders ?? []);
   if (at.pathname === "/rest/v1/shared_models") return reply(world.rows ?? []);
   return reply(null);
@@ -106,6 +107,10 @@ world = { rows: [{ owner: OWNER, modelled_by: null }], entered: { entered: true,
 out.enterHad = await enter({ model: "ModelOne01", way: "hand", challenge: 109 });
 world = { rows: [{ owner: OWNER, modelled_by: null }], entered: { entered: true, challenge: 109, title: "Winter village" }, founders: new Error("down"), claim: 7 };
 out.enterUnread = await enter({ model: "ModelOne01", way: "hand", challenge: 109 });
+world = { rows: [{ owner: OWNER, modelled_by: null }], entered: { entered: true, challenge: 109, title: "Winter village" }, claimSaid: { no: 8, new: true } };
+out.enterSaidNew = await enter({ model: "ModelOne01", way: "hand", challenge: 109 });
+world = { rows: [{ owner: OWNER, modelled_by: null }], entered: { entered: true, challenge: 109, title: "Winter village" }, claimSaid: { no: 8, new: false } };
+out.enterSaidHad = await enter({ model: "ModelOne01", way: "hand", challenge: 109 });
 world = { rows: [{ owner: OWNER, modelled_by: null }], entered: { entered: true, challenge: 109, title: "Winter village" }, founders: [], claim: 7 };
 out.enterBadId = await enter({ model: "ModelOne01", way: "hand", challenge: "x" });
 
@@ -169,6 +174,10 @@ def test_the_founding_number_is_said_only_when_this_entry_gave_it() -> None:
     assert first["status"] == 201 and first["body"]["challenge"] == 109 and first["body"]["founder"] == 7, first
     assert got["enterHad"]["status"] == 201 and "founder" not in got["enterHad"]["body"]
     assert got["enterUnread"]["status"] == 201 and "founder" not in got["enterUnread"]["body"], "unknown before: not said"
+    # With supabase/founder_claim_said.sql: the claim itself says whether this call gave it (two at once: one says it).
+    assert got["enterSaidNew"]["body"].get("founder") == 8, got["enterSaidNew"]
+    assert got["enterSaidHad"]["status"] == 201 and "founder" not in got["enterSaidHad"]["body"]
+    assert not any(call.endswith("/founders") for call in got["enterSaidNew"]["calls"]), "no read first once the file is there"
 
 
 def test_the_models_own_record_says_how_it_was_made() -> None:

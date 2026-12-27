@@ -3860,7 +3860,9 @@ plan with Claude as the client.
   model credited to its LDraw modeller (`modelled`); `enter` refuses such a
   model (`modelled`, 422) before writing, takes back an entry that landed in
   another challenge than `challenge` (`moved`, 409), and says `founder` only
-  when the founders read found none (a failed read says nothing);
+  when this entry gave it (`founderEarned`: `rpc/founder_claim_said`'s `new`,
+  `supabase/founder_claim_said.sql`, **not applied**: additive, the lead applies
+  it; before it the founders read found none, a failed read says nothing);
   `challengeEntry` answers `made` (`madeOf`) and no challenge for a credited
   model. On a model's own page (`web/model-page.js` `challengeEntry`) Enter is
   `model_enter_month` and enters at once (`enterDialog(said, {now: true})`) in

@@ -751,6 +751,28 @@ export async function monthOffer(origin, account, id, { modelled = null } = {}) 
   }
 }
 
+/// The founding builder's number [who]'s entry gave just now, else null (had
+/// one already, all hundred given, or not known). founder_claim_said says
+/// which call inserted the row, under its lock, so two entries at once never
+/// both say it (supabase/founder_claim_said.sql); before that file, the
+/// founders read first: a number only when none was read, nothing when the
+/// read failed.
+async function founderEarned(who) {
+  try {
+    const said = await db("rpc/founder_claim_said", { method: "POST", body: { p_account: who.account, p_act: "entry", p_test: who.test === true } });
+    return said?.new === true && Number.isInteger(said.no) ? said.no : null;
+  } catch (trouble) {
+    if (!missing(trouble)) {
+      console.error(`challenges: founder: ${String(trouble?.message || trouble).slice(0, 160)}`);
+      return null;
+    }
+  }
+  const had = await db(`founders?account=eq.${who.account}&select=no`).then((found) => (Array.isArray(found) && found.length ? "yes" : "none"),
+    () => "unknown");
+  const founder = await claimFounder(who.account, "entry", who.test);
+  return founder && had === "none" ? founder : null;
+}
+
 /// POST ?op=enter {model, way, challenge?}. [challenge]: the one the person
 /// was offered (Share's row, a model's page): an entry that lands in any
 /// other (the month turned over between the offer and the press) is taken
@@ -792,14 +814,11 @@ export async function enter(request, response) {
     await forgetPages([PAGE_TAGS.model(model)]);
     // An entry is a public act: a founding builder's number while one of
     // the first 100 is left (api/_village.js). Said in the answer only when
-    // the server knows this entry is what gave it: none before, read; a
-    // read that failed says nothing (challengedoor: told at the moment they
-    // enter, and nothing the server did not count).
-    const had = await db(`founders?account=eq.${who.account}&select=no`).then((found) => (Array.isArray(found) && found.length ? "yes" : "none"),
-      () => "unknown");
-    const founder = await claimFounder(who.account, "entry", who.test);
+    // the server knows this entry is what gave it (challengedoor: told at
+    // the moment they enter, and nothing the server did not count).
+    const founder = await founderEarned(who);
     return response.status(201).json({ entered: true, challenge: n(said.challenge), title: String(said.title), way,
-      label: WAYS[way], ...(founder && had === "none" ? { founder } : {}) });
+      label: WAYS[way], ...(founder ? { founder } : {}) });
   }
   if (said?.refused === "rules") {
     const broken = brokenSaid(said.check);
