@@ -7740,14 +7740,15 @@ var crediting: int = 0
 ## shared model (LibraryCredit, api/_omr_credit.js), so Share names its
 ## modeller and licence, never the person sharing it (APP_UX15 F7). A Library
 ## credit the file says of itself is let go of first: anybody can type one.
-## Nothing changes in the model, and nothing is written into the person's
-## file for it: its credit is the Library's at each open. The app's own copies
-## carry it (KeepByName's, as a Library open's Save does), and are held to the
-## Library again when they open (ModelStore.brought_opened). The status bar
-## says it, after the open's own words while they are still shown.
+## Nothing changes in the model, and nothing is written into any file for it
+## (ModelStore.credit_given): its credit is the Library's at each open, of the
+## file, of the app's own copy of it (ModelStore.brought_opened) and of its
+## tab brought back (_load_journal). The status bar says it, after the open's
+## own words while they are still shown.
 func _credit_from_disk(into: ModelStore, text: String, file_name: String) -> void:
 	if str(into.credit.get("from", "")) == ModelLibrary.FROM:
 		into.credit = {}
+		into.credit_given = false
 	var model: int = into.model_now()
 	crediting += 1
 	var entry: Dictionary = await LibraryCredit.find(_model_library, text, file_name)
@@ -7755,6 +7756,7 @@ func _credit_from_disk(into: ModelStore, text: String, file_name: String) -> voi
 	if entry.is_empty() or into.model_now() != model:
 		return
 	into.credit = ModelLibrary.credit_of(entry)
+	into.credit_given = true
 	if into == _store:
 		var whose: String = "%s, %s" % [ModelLibrary.title_of(entry), ModelBar.credit_words(into.credit)]
 		var shown: String = (_bar.get("_status") as Label).text
@@ -10263,10 +10265,12 @@ func _load_journal(view: DocView, entry: Dictionary) -> int:
 			doc.store.called_as_bound(title)
 	doc.restoring = false
 	doc.store.listen()
-	# A file of the person's brought back: its credit the Library's again, as
-	# at its open (filecredit), never a line its work carried.
-	if view.disk != null and not text.is_empty():
-		_credit_from_disk(doc.store, text, view.disk.path.get_file())
+	# A file of the person's brought back, bound to it (desktop) or by its name
+	# (the web's tabs): its credit the Library's again, as at its open
+	# (filecredit), its work carrying none (ModelStore.credit_given).
+	var brought: String = view.disk.path.get_file() if view.disk != null else doc.store.brought_from()
+	if not text.is_empty() and not brought.is_empty():
+		_credit_from_disk(doc.store, text, brought)
 	# Read from another file than its own (a closed tab reopened into a new
 	# tab, or into the first's, whose work is the tab's autosave): written
 	# there now, or the next start found its tab gone or empty.

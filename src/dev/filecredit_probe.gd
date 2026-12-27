@@ -37,10 +37,10 @@
 ##             file with a credit line typed in, edited and Saved, keeps that
 ##             line, gains the edit alone and opened again credits nobody.
 ##   kept      the web's own copy of 21002-1 from disk (KeepByName), edited
-##             and kept again, opened from it as File › Open opens it (as a
-##             reload brings a tab back): credited again, and exported it is
-##             the file and its edit alone, no CREDIT line; and the same with
-##             a typed credit line in the file: nobody.
+##             and kept again, with no CREDIT line in it, opened from it as
+##             File › Open opens it (as a reload brings a tab back): credited
+##             again, and exported it is the file and its edit alone; and the
+##             same with a typed credit line in the file: nobody.
 ##   published 346-2 from disk: the text Share publishes carries the credit
 ##             line, and is tests/fixtures/omr_credit/346-2.from_disk.ldr, which
 ##             test_modelled_by.py holds the server to (--filecredit-write
@@ -436,7 +436,8 @@ func _case_kept() -> void:
 	var there: bool = FileAccess.file_exists(kept)
 	var said: Dictionary = _keep_bytes("web_kept_21002-1.mpd", kept, FILES + "21002-1.mpd") \
 		if there else {"added": PackedStringArray()}
-	_check("...kept by its name, edited, kept again (%s): its lines of the app's %s" % [kept, said["added"]], there)
+	_check("...kept by its name, edited, kept again (%s), with no CREDIT line: its lines of the app's %s" % [kept,
+		said["added"]], there and _credit_lines(said["added"]).is_empty())
 	if not there:
 		return
 	var by: Builder.Intent = Builder.carry()

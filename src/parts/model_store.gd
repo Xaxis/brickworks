@@ -119,6 +119,12 @@ const SET_META := "0 !BRICKWORKS FROM_SET "
 ## selected (Inspector).
 var credit: Dictionary = {}
 const CREDIT_META := "0 !BRICKWORKS CREDIT "
+## Whether [member credit] is the Library's, given to a file the person
+## brought at its open (Main._credit_from_disk): written into no file, theirs
+## nor the app's own copies (its autosave, KeepByName's), and given again at
+## each open. Written into one, a kept 10179-1.mpd exported again came back
+## with the app's CREDIT line in it (filename_probe). Share publishes it.
+var credit_given: bool = false
 ## Told (store, text, the file's name) once the app's own copy of a file the
 ## person brought is opened again (Main._credit_from_disk): a Library credit
 ## is the Library's to give, at every open of a file from outside the app.
@@ -419,7 +425,7 @@ func _write_link() -> bool:
 	if bytes.is_empty():
 		return false
 	var linked: String = with_share(LdrModel.text_of(bytes), share_id, remixed_from, remixed_from_version,
-		credit, made_with)
+		credit_written(), made_with)
 	# Its BOM kept where the file had one, as a save keeps it (_with_bom).
 	if bytes.size() >= 3 and bytes[0] == 0xEF and bytes[1] == 0xBB and bytes[2] == 0xBF \
 			and not linked.begins_with(LdrModel.bom()):
@@ -993,6 +999,7 @@ func _snapshot_store(stand: BrickWorld, home: BrickWorld, kept_apart: bool = fal
 	twin.moved = moved.duplicate()
 	twin.bin_sets = bin_sets.duplicate()
 	twin.credit = credit.duplicate(true)
+	twin.credit_given = credit_given
 	# Who made it, as the live model says now, on this thread: the twin's whole
 	# answer ([member made_with]), never worked out again from the history.
 	twin._made = made_with
@@ -2317,6 +2324,7 @@ func _begin_as(named: String, picture: Dictionary = {}) -> void:
 	remixed_from = ""
 	remixed_from_version = 0
 	credit = {}
+	credit_given = false
 	from_set = ""
 	hidden_scheme = {}
 	pins = PinnedComments.new()
@@ -2516,7 +2524,7 @@ func identity() -> Dictionary:
 	return {"title": title, "emptied": emptied, "example": example, "example_file": _example_file,
 		"share_id": share_id,
 		"remixed_from": remixed_from, "remixed_from_version": remixed_from_version,
-		"credit": credit.duplicate(true), "from_set": from_set,
+		"credit": credit.duplicate(true), "credit_given": credit_given, "from_set": from_set,
 		"hidden_scheme": hidden_scheme.duplicate(true), "pins": pins,
 		"bin_sets": bin_sets.duplicate(), "views_kept": _views_kept,
 		"lights_kept": _lights_kept, "program_kept": _program_kept,
@@ -2565,6 +2573,7 @@ func put_identity(kept: Dictionary) -> Dictionary:
 	remixed_from = str(kept["remixed_from"])
 	remixed_from_version = int(kept["remixed_from_version"])
 	credit = (kept["credit"] as Dictionary).duplicate(true)
+	credit_given = bool(kept.get("credit_given", false))
 	from_set = str(kept["from_set"])
 	hidden_scheme = (kept["hidden_scheme"] as Dictionary).duplicate(true)
 	pins = kept["pins"]
@@ -3846,7 +3855,21 @@ func _with_identity(text: String) -> String:
 	return MetaIndex.written(text, [
 		_family(metas, ["REFERENCE", "REFERENCE_PICTURE"], ReferenceImage.lines_of(reference)),
 		_family(metas, ["BIN"], SetBin.lines_of(bin_sets), MetaIndex.TITLE, SetBin.said_in)]
-		+ _share_families(metas, share_id, remixed_from, remixed_from_version, credit, made_with))
+		+ _share_families(metas, share_id, remixed_from, remixed_from_version, credit_written(), made_with))
+
+
+## [member credit] as a file of the model says it: none for a credit the
+## Library gave a file the person brought ([member credit_given]).
+func credit_written() -> Dictionary:
+	return {} if credit_given else credit
+
+
+## The name of the person's file the model was opened from (From a file…, a
+## drop, File › Open, a file given; SourceFile.file_name), kept by its name
+## or not; "" for any other model (a Library open, a shared one, a new one).
+func brought_from() -> String:
+	var source: SourceFile = _live_source()
+	return source.file_name if source != null else ""
 
 
 ## The copies of [param kept] past the newest [param leaving], deleted.
@@ -4545,6 +4568,7 @@ func _open_into(out: Array, text: String, name: String, parsed: LdrModel,
 	remixed_from = read["remix"]
 	remixed_from_version = read["remix_version"] if not remixed_from.is_empty() else 0
 	credit = read["credit"]
+	credit_given = false
 	# The app's own copy of a file the person brought (FROM_FILE: kept by its
 	# name, a tab brought back, File › Open of it): its credit held to the
 	# Library again, as at the file's own open (Main._credit_from_disk), never
@@ -6211,10 +6235,6 @@ static func _meta_families(asked: Dictionary, here: MetaIndex, text: String) -> 
 				_from_file_read))
 		elif bool(asked.get("kept_copy", false)):
 			out.append(_family(metas, ["FROM_FILE"], PackedStringArray(), MetaIndex.TITLE, _from_file_read))
-			# Nor the Library's credit its copy carries: the app's, given at each
-			# open (Main._credit_from_disk), never the file's. 10179-1.mpd kept,
-			# opened again and exported came back with a CREDIT line (filecredit).
-			out.append(_family(metas, ["CREDIT"], PackedStringArray(), MetaIndex.TITLE, _credit_read))
 		# The steps a shared link carries (SharedPages) go: a save is no share.
 		# Its PAGE lines alone, each "PAGE {...}": a step's "PAGE NEW" or
 		# "PAGE ALONE" is the booklet's (BookletLooks), kept where it is. Up

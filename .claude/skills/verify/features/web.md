@@ -3105,13 +3105,20 @@ plan with Claude as the client.
   set number) reads the index. Nothing marks the model changed: an unedited
   Save writes the person's file byte for byte, an edited one their edit
   alone (no line of the app's in their file: the credit is the Library's at
-  each open); the app's own copies carry the CREDIT line (a Library open's
-  Save; KeepByName's copy of a brought file, which `keepable` now keeps
-  credited when it goes by its file's name), and the app's own copy of a
-  brought file (FROM_FILE) is held to the Library again at each open
-  (`ModelStore.brought_opened`), so a typed line kept with it gets nothing.
+  each open). Nor is it in the app's own copies (`ModelStore.credit_given`,
+  `credit_written`: the tab's autosave, KeepByName's copy, which `keepable`
+  now keeps credited when it goes by its file's name); only a Library open's
+  Save carries the CREDIT line, and what Share publishes. So it is given
+  again at each open: of the app's copy of a brought file (FROM_FILE,
+  `ModelStore.brought_opened`) and of a tab brought back (`_load_journal`,
+  bound on the desktop or by `ModelStore.brought_from` on the web). Written
+  into the app's copies, 10179-1.mpd kept, opened again and exported came
+  back with the app's CREDIT line (`filename_probe` back and renamedback,
+  which also check the repository tabs credited again at a restart). A
+  credit line typed into the person's own file stays as they typed it in
+  their Save, crediting nobody.
   The server stays the judge. Held by `filecredit_probe` (disk, desk, changed,
-  nomatch, forged, library, bytes, published) and `tests/test_modelled_by.py`
+  nomatch, forged, library, kept, bytes, published) and `tests/test_modelled_by.py`
   (the app's rules the server's; 346-2 from disk as Share publishes it,
   `tests/fixtures/omr_credit/346-2.from_disk.ldr`, credited as the Library
   open is; renamed, thinned, or as LDraw has it with no line: nobody; a
