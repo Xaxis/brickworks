@@ -154,7 +154,7 @@ def window4(wall: str, a: int) -> list:
     """A casement four studs wide at cells a..a + 3 (1 x 4 x 3, two latticed panes, a lit room behind), its white
     sill a stud wider each side, its crown a curved-top 1 x 4 brick: frame, sill drip (the scallop course under
     it) and crown, one continuous outline."""
-    return [Opening(wall, a, a + 3, 7, 20, 'window4'), Opening(wall, a - 1, a + 4, 6, 7, 'sill')]
+    return [Opening(wall, a, a + 3, 7, 19, 'window4'), Opening(wall, a - 1, a + 4, 6, 7, 'sill')]
 
 
 def door(wall: str, a: int) -> list:
@@ -217,13 +217,23 @@ def iced_walls(m: Model, x0: int, z0: int, W: int, D: int, y: float, openings: l
                 c = plinth if kind == 'plinth' else colour
                 prev[w] = plain_course(m, w, cells, at, y + yy, h, c, rng, prev[w], note)
         yy += h
-    # the corners: a piped bead of white round bricks the walls' height under the top plate
+    # the corners: a piped bead of white round bricks the walls' height under the top plate, a candy button
+    # set in it twice on the way up (a coloured round plate between white ones), each corner its own colours
     top = sum(h for h, _ in courses)
-    for (cx, cz) in ((x0, z0), (x0 + W - 1, z0), (x0, z0 + D - 1), (x0 + W - 1, z0 + D - 1)):
-        k = 0
-        while k + 3 <= top - 1:
-            m.add('3062b', icing, cx, y + k, cz, note=note + ' corner bead')
-            k += 3
+    pattern = ['b', 'b', 'c', 'p', 'p', 'b', 'b', 'c', 'p', 'p', 'b', 'b']   # b: round brick, c/p: round plate
+    for n, (cx, cz) in enumerate(((x0, z0), (x0 + W - 1, z0), (x0, z0 + D - 1), (x0 + W - 1, z0 + D - 1))):
+        k, i = 0, 0
+        for kind in pattern:
+            if k >= top - 1:
+                break
+            if kind == 'b' and k + 3 <= top - 1:
+                m.add('3062b', icing, cx, y + k, cz, note=note + ' corner bead')
+                k += 3
+            else:
+                c = CANDY[(n + i) % len(CANDY)] if kind == 'c' else icing
+                i += kind == 'c'
+                m.add('6141', c, cx, y + k, cz, note=note + (' corner candy' if kind == 'c' else ' corner bead'))
+                k += 1
         while k < top - 1:
             m.add('6141', icing, cx, y + k, cz, note=note + ' corner bead')
             k += 1
@@ -248,28 +258,12 @@ def fill(m: Model, openings: list, spans: dict, y: float, rng: random.Random, ic
             f = m.add('60594', icing, x, y + 7, z, rot, note=note + ' casement')
             for pos, mat in (((32, 4, 4), (0, 0, 1, 0, 1, 0, -1, 0, 0)), ((-32, 4, 4), (0, 0, -1, 0, 1, 0, 1, 0, 0))):
                 put(m, f, '60607', icing, pos, mat, note=note + ' lattice pane')
-            m.add('6191', icing, x, y + 16, z, rot, note=note + ' window crown')
+            # the crown: a white 1 x 4 arch on the frame, its half-moon a lit fanlight (the room's wall carried up)
+            m.add('3659', icing, x, y + 16, z, rot, note=note + ' window arch')
             inward = {'front': (0, -1), 'back': (0, 1), 'left': (1, 0), 'right': (-1, 0)}[o.wall]
             for k in (0, 9):
                 m.add('49311', LIT, x + inward[0], y + k, z + inward[1], rot, note=note + ' lit room')
-        elif o.kind == 'shuttered':
-            from gallery import ON_HOLDER, LEAF_TO_MINUS_X, LEAF_TO_PLUS_X
-            # each shutter folds flat away from the glass: toward the wall's lower cells from the first holder (the
-            # holder's own -x is the wall's lower cells only on a wall turned 0 or 3)
-            low = -1 if rot in (0, 3) else 1
-            for (c, side) in ((o.a, low), (o.a + 3, -low)):
-                hx, hz = at(c)
-                h = m.add('3581', icing, hx, y + 7, hz, rot, note=note + ' shutter holder')
-                put(m, h, '3582', RED, ON_HOLDER, LEAF_TO_MINUS_X if side < 0 else LEAF_TO_PLUS_X,
-                    note=note + ' shutter')
-                m.add('3005', colour, hx, y + 13, hz, rot, note=note + ' jamb')
-            wx, wz = at(o.a + 1)
-            f = m.add('60593', icing, wx, y + 7, wz, rot, note=note + ' window')
-            put(m, f, '60602', TRANS_CLEAR, (0, 0, 0), ID, note=note + ' glass')
-            m.add('6191', icing, x, y + 16, z, rot, note=note + ' window crown')
-            inward = {'front': (0, -1), 'back': (0, 1), 'left': (1, 0), 'right': (-1, 0)}[o.wall]
-            for k in (0, 9):
-                m.add('49311', LIT, x + inward[0], y + k, z + inward[1], rot, note=note + ' lit room')
+            m.add('3010', LIT, x + inward[0], y + 18, z + inward[1], rot, note=note + ' lit room')
         elif o.kind == 'lamp':
             # a lantern in the wall: a headlight brick, a clear-yellow round tile glowing in its recess
             h = m.add('4070', colour, x, y + o.y0, z, rot, note=note + ' lamp')
@@ -293,7 +287,7 @@ def fill(m: Model, openings: list, spans: dict, y: float, rng: random.Random, ic
             put(m, f, '60623', col('60623', door_colour, GREEN), (-32, 0, 5), ID, note=note + ' door')
             # a white tile over the frame's top studs, inside the arch's opening (the box check would read the
             # arch's whole box; the audit's exact shapes judge it)
-            m.add('2431', icing, x, y + 18, z, rot, note=note + ' door head', check=False)
+            m.add('2431', LIT, x, y + 18, z, rot, note=note + ' door head', check=False)
             # a lit hall behind the door's panes, two rows in (a row in, the door's leaf met it by 2 LDU)
             inward = {'front': (0, -1), 'back': (0, 1), 'left': (1, 0), 'right': (-1, 0)}[o.wall]
             for k in (0, 9):
@@ -308,28 +302,26 @@ def fill(m: Model, openings: list, spans: dict, y: float, rng: random.Random, ic
             for k in (3, 0):
                 for c in range(o.a + 1, o.b, 2):
                     xx, zz = at(c)
-                    m.add('3004', colour, xx + inward[0], y + 18 + k, zz + inward[1], rot,
+                    m.add('3004', LIT, xx + inward[0], y + 18 + k, zz + inward[1], rot,
                           note=note + ' arch backing')
 
 
 # -- the roof's dressing ----------------------------------------------------------------------------------------
 
-CANDY = (RED, GREEN)                         # candy buttons between white beads: red and green in turn
+CANDY = (RED, lib2.LIME, lib2.BRIGHT_PINK, lib2.MEDIUM_AZURE)   # candy buttons between white beads, in turn
 
 
 def _chocolate(m: Model, x0: int, L: int, y: float, r: int, k: int):
-    """A course of chocolate 1 x 2 tiles in a running bond (every second course starts with a 1 x 1)."""
-    at = 0
-    if k % 2:
-        m.add('3070b', CHOC, x0, y, r, note='ginger chocolate')
-        at = 1
+    """A course of chocolate tiles of mixed lengths (1 x 4, 1 x 3, 1 x 2) in a bond whose joints move course by
+    course: shingles, not a grid."""
+    seq = ((4, 3, 2), (2, 4, 3), (3, 2, 4))[k % 3]
+    table = {1: '3070b', 2: '3069b', 3: '63864', 4: '2431'}
+    at, i = 0, 0
     while at < L:
-        if at + 2 <= L:
-            m.add('3069b', CHOC, x0 + at, y, r, 0, note='ginger chocolate')
-            at += 2
-        else:
-            m.add('3070b', CHOC, x0 + at, y, r, note='ginger chocolate')
-            at += 1
+        n = min(seq[i % 3], L - at)
+        m.add(table[n], CHOC, x0 + at, y, r, 0, note='ginger chocolate')
+        at += n
+        i += 1
 
 
 def _scallops(m: Model, x0: int, L: int, y: float, r: int, down: int, note='ginger scallop'):
@@ -363,25 +355,26 @@ def _eave(m: Model, x0: int, L: int, y: float, r: int):
     """The eave: white piped rounds with a candy button every third stud, drips of one and two round plates hung
     under its edge."""
     for i in range(L):
-        c = CANDY[(i // 3) % 2] if i % 3 == 1 else ICING
+        c = CANDY[(i // 3) % len(CANDY)] if i % 3 == 1 else ICING
         m.add('98138', c, x0 + i, y, r, note='ginger eave icing' if c == ICING else 'ginger eave candy')
         m.add('6141', ICING, x0 + i, y - 3, r, note='ginger drip')
-        if i % 2 == 0:
+        if i % 3 == 1:
             m.add('6141', ICING, x0 + i, y - 4, r, note='ginger drip')
 
 
-def _fringe(m: Model, xs: tuple, y: float, r: int, down: int):
-    """Hanging scallops under the rake: under each verge column an inverted curved slope (24201, its studs up
-    in the panel's underside) over this course and the next toward the ridge."""
-    z = r if down == -1 else r - 1
+def _fringe(m: Model, xs: tuple, y: float, r: int, down: int, k: int):
+    """Icing dripping under the rake: under each verge column a round plate hung by its stud in the panel's
+    underside, every third a second under it (the eave's drips, carried up both rakes)."""
     for vx in xs:
-        m.add('24201', ICING, vx, y - 4, z, 0, note='ginger rake scallop')
+        m.add('6141', ICING, vx, y - 3, r, note='ginger rake drip')
+        if k % 3 == 1:
+            m.add('6141', ICING, vx, y - 4, r, note='ginger rake drip')
 
 
 def _cap(m: Model, xs: int, n: int, y: float, r: int, rng: random.Random):
     """The ridge's cap over its one white plate: piped round tiles, a candy button every fourth."""
     for i in range(n):
-        c = CANDY[(i // 4) % 2] if i % 4 == 2 else ICING
+        c = CANDY[(i // 4) % len(CANDY)] if i % 4 == 2 else ICING
         m.add('98138', c, xs + i, y, r, note='ginger ridge bead' if c == ICING else 'ginger ridge candy')
 
 
@@ -392,8 +385,8 @@ def _make_dress(top: dict):
     def dress(m: Model, x0: int, L: int, y: float, r: int, side: int, rng: random.Random, k: int):
         down = 1 if side == 1 else -1             # the eave's side of this half (its local frame, untipped)
         kmax = top[side]
-        if k % 2 == 0 and k <= kmax - 2:
-            _fringe(m, (x0 - 1, x0 + L), y, r, down)
+        if k <= kmax - 2:
+            _fringe(m, (x0 - 1, x0 + L), y, r, down, k)
         if k == 0:
             _eave(m, x0, L, y, r)
         elif (kmax - k) % 3 == 0 and k >= 2:
@@ -513,7 +506,7 @@ def candy_column(m: Model, x: int, y: float, z: int, plates: int, colours=(RED, 
 
 
 def tower(m: Model, x0: int, z0: int, y: float, wall_top: int, win_at: int, rng: random.Random, n: int = 4,
-          solid: int = 0, colour=WALL, note='tower') -> dict:
+          solid: int = 0, link_top: int = 0, eave_band: int = 21, colour=WALL, note='tower') -> dict:
     """A gingerbread tower n x n (n = 4) from y: up to `solid` (where the house hides it) courses of 2 x 4 bricks
     crossed course by course on a chocolate plinth; above, candy-stick corners of striped round bricks, faces of
     gingerbread masonry (98283) two studs wide, a band of beads piped on headlight bricks' recessed studs (4070)
@@ -528,35 +521,18 @@ def tower(m: Model, x0: int, z0: int, y: float, wall_top: int, win_at: int, rng:
     cornice = wall_top - 3
     floor = win_at - 1
     yy = y
-    k = 0
-    while yy < solid:
-        # a ring of gingerbread masonry, 1 x 4 and 1 x 2 embossed bricks, the corners lapped course by course
-        if yy == y:
-            for (bx, bz, rot) in ((x0, z0, 0), (x0, z1, 0)):
-                m.add('3010', CHOC, bx, yy, bz, rot, note=note + ' plinth')
-            for (bx, bz, rot) in ((x0, z0 + 1, 1), (x1, z0 + 1, 1)):
-                m.add('3004', CHOC, bx, yy, bz, rot, note=note + ' plinth')
-        elif k % 2:
-            for (bx, bz, rot) in ((x0, z0, 1), (x1, z0, 1)):
-                m.add('15533', colour, bx, yy, bz, rot, note=note + ' masonry')
-            for (bx, bz, rot) in ((x0 + 1, z0, 0), (x0 + 1, z1, 0)):
-                m.add('98283', colour, bx, yy, bz, rot, note=note + ' masonry')
-        else:
-            for (bx, bz, rot) in ((x0, z0, 0), (x0, z1, 0)):
-                m.add('15533', colour, bx, yy, bz, rot, note=note + ' masonry')
-            for (bx, bz, rot) in ((x0, z0 + 1, 1), (x1, z0 + 1, 1)):
-                m.add('98283', colour, bx, yy, bz, rot, note=note + ' masonry')
-        yy += 3
-        k += 1
     upper = yy
-    bands = {upper, win_at + 10}
+    # one texture from the plinth to the cornice (critic r1: three stacked builds): masonry faces, a chocolate
+    # plinth, a band of beads on headlight bricks at the house's eave (the tower and the house share that line)
+    # and over the windows, a white floor plate under the windows as a piped string course, candy-stick corners
+    # the full height
+    bands = {y + eave_band, win_at + 10}
     while yy < cornice:
         if yy == floor:
-            m.add('3031', colour, x0, yy, z0, note=note + ' floor')
+            m.add('3031', ICING, x0, yy, z0, note=note + ' floor')
             yy += 1
             continue
         if yy == win_at + 9:
-            # a white lintel plate over each window (a brick laid on the round top runs into it)
             for face, (cells, rot) in faces.items():
                 m.add('3023b', ICING, cells[0][0], yy, cells[0][1], rot, note=note + ' window lintel')
             yy += 1
@@ -565,15 +541,17 @@ def tower(m: Model, x0: int, z0: int, y: float, wall_top: int, win_at: int, rng:
             cx, cz = cells[0]
             if win_at <= yy < win_at + 9:
                 continue
-            if yy in bands and not (face == 'right' and yy == upper):   # (the link's top meets it there)
-                for i, (bx, bz) in enumerate(cells):
+            if yy == y:
+                m.add('3004', CHOC, cx, yy, cz, rot, note=note + ' plinth')
+            elif yy in bands and not (face == 'right' and yy < link_top):
+                for (bx, bz) in cells:
                     h = m.add('4070', colour, bx, yy, bz, rot, note=note + ' band')
                     put(m, h, '98138', ICING, (0, 10, -14), SIDE, note=note + ' band bead')
             else:
                 m.add('98283', colour, cx, yy, cz, rot, note=note + ' masonry')
         yy += 3
     for (cx, cz) in ((x0, z0), (x1, z0), (x0, z1), (x1, z1)):
-        candy_column(m, cx, upper, cz, floor - upper, note=note + ' candy corner')
+        candy_column(m, cx, y, cz, floor - y, note=note + ' candy corner')
         candy_column(m, cx, floor + 1, cz, cornice - floor - 1, colours=(WHITE, RED), note=note + ' candy corner')
     for face, (cells, rot) in faces.items():
         cx, cz = cells[0]
@@ -601,11 +579,13 @@ def tower(m: Model, x0: int, z0: int, y: float, wall_top: int, win_at: int, rng:
     for (cx, cz, rot) in ((x0, z0 + 2, 3), (x0 + 2, z0 + 2, 0), (x0 + 2, z0, 1), (x0, z0, 2)):
         m.add('3685', CHOC, cx, yk, cz, rot, note=note + ' spire roof')
     sy = yk + 9
-    m.add('3942c', RED, x0 + 1, sy, z0 + 1, note=note + ' spire')
-    m.on_stud('3062b', WHITE, x0 + 1.5, sy + 6, z0 + 1.5, note=note + ' spire')
-    m.on_stud('4589', RED, x0 + 1.5, sy + 9, z0 + 1.5, note=note + ' spire')
-    m.on_stud('11609', lib2.YELLOW, x0 + 1.5, sy + 12, z0 + 1.5, note=note + ' spire star')
-    return {'top': sy + 13}
+    # a slender candy needle (critic r1: the cone stack read as a traffic cone): a jumper on the four studs, round
+    # plates striped red and white, a peppermint on its tip
+    m.add('87580', ICING, x0 + 1, sy, z0 + 1, note=note + ' spire')
+    for i in range(8):
+        m.on_stud('6141', (RED, WHITE)[i % 2], x0 + 1.5, sy + 1 + i, z0 + 1.5, note=note + ' spire needle')
+    m.on_stud(PEPPERMINT, WHITE, x0 + 1.5, sy + 9, z0 + 1.5, note=note + ' spire peppermint')
+    return {'top': sy + 10}
 
 
 # -- the module ---------------------------------------------------------------------------------------------------
@@ -678,79 +658,25 @@ def tile_tops(m: Model, cells: list, y: float, colour, rng: random.Random, note:
                          y, zz, len(seg), 'x', rng, note=note)
 
 
-def window_shuttered(wall: str, a: int) -> list:
-    """A window four studs wide at cells a..a + 3: a 1 x 2 x 3 frame with its glass between two shutter-holder
-    bricks, a red louvred shutter folded flat on each (1591's offset), the same sill and crown as the casements."""
-    return [Opening(wall, a, a + 3, 7, 20, 'shuttered'), Opening(wall, a - 1, a + 4, 6, 7, 'sill')]
-
-
-def chimney(m: Model, x: int, z: int, top: int, breast: int, rng: random.Random, depth: int = 2,
-            note='chimney'):
-    """A chocolate-brick chimney (embossed masonry 98283) against a long wall's outside at cells x, x + 1: a breast
-    two studs out (rows z, z + 1) up to `breast` under the eave, a weathering of 45-degree slopes back to the
-    wall, the stack beyond the eave (rows z + 2, z + 3) up to `top`, iced at the top: a white plate, a white
-    tile and two swirled dollops of icing."""
-    for (zz, h, d) in ((z, breast, depth), (z + depth, top, 2)):
-        yy = 0
-        k = 0
-        while yy + 3 <= h:
-            if k % 2:
-                for i in (0, 1):
-                    lib2.run(m, {1: '3005', 2: '98283'}, CHOC, x + i, yy, zz, d, 'z', rng, note=note)
-            else:
-                for j in range(d):
-                    m.add('98283', CHOC, x, yy, zz + j, 0, note=note)
-            yy += 3
-            k += 1
-        if zz == z:
-            # the breast's top tiled flat in icing where it meets the stack, a slope down to the wall
-            m.add('3040b', ICING, x, yy, zz, 2, note=note + ' weathering')
-            m.add('3040b', ICING, x + 1, yy, zz, 2, note=note + ' weathering')
-            for j in range(2, d):
-                m.add('3069b', ICING, x, yy, zz + j, 0, note=note + ' breast icing')
-        else:
-            # the cap: a white 4 x 4 plate a stud past the stack all round, icing dripping from its edge
-            # (round plates hung under it, one and two long), four swirled dollops on the stack, tiles round them
-            m.add('3031', ICING, x - 1, yy, zz - 1, note=note + ' cap')
-            ring = [(x - 1 + i, zz - 1) for i in range(4)] + [(x - 1 + i, zz + 2) for i in range(4)] + \
-                   [(x - 1, zz), (x - 1, zz + 1), (x + 2, zz), (x + 2, zz + 1)]
-            for j, (dx, dz) in enumerate(ring):
-                m.add('6141', ICING, dx, yy - 1, dz, note=note + ' drip')
-                if j % 2 == 0:
-                    m.add('6141', ICING, dx, yy - 2, dz, note=note + ' drip')
-            for i in (0, 1):
-                for j in (0, 1):
-                    m.add('15470', ICING, x + i, yy + 1, zz + j, note=note + ' icing')
-            m.add('2431', ICING, x - 1, yy + 1, zz - 1, 0, note=note + ' cap tile')
-            m.add('2431', ICING, x - 1, yy + 1, zz + 2, 0, note=note + ' cap tile')
-            for dz in (zz, zz + 1):
-                m.add('3070b', ICING, x - 1, yy + 1, dz, note=note + ' cap tile')
-                m.add('3070b', ICING, x + 2, yy + 1, dz, note=note + ' cap tile')
-            top_y = yy + 3
-    return {'top': top_y}
-
-
 def build(seed: int = 7) -> tuple[Model, dict]:
     """The gingerbread house in its own frame (ridge along x, the door's gable at +x), its tower behind the far
-    gable joined by a link, a chocolate-brick chimney on the long wall toward the viewer, on a chocolate board
-    under smooth snow with a short candy path: what `gingerbread_house` turns gable-on."""
+    gable joined by a link, on a chocolate board under smooth snow with a short candy path to the board's edge:
+    what `gingerbread_house` turns gable-on."""
     rng = random.Random(seed)
     m = Model('gingerbread house')
     W, D = 16, 10
     x0 = z0 = 0
     xr, zf = x0 + W - 1, z0 + D - 1
-    bx0, bx1, bz0, bz1 = -7, 24, -8, 12
+    bx0, bx1, bz0, bz1 = -7, 22, -3, 12
     board = {(x, z) for x in range(bx0, bx1 + 1) for z in range(bz0, bz1 + 1)}
     # two layers of big plates laid across each other, so the board is one piece whatever stands on it
     lib2.fill(m, board, -2, CHOC, rng, kind='plate', note='board', along='z')
     lib2.fill(m, board, -1, CHOC, rng, kind='plate', note='board', along='x', from_front=True)
-    # the house's walls: the door in the +x gable, casements toward the viewer, shuttered windows at the back,
-    # plain courses where the link and the chimney stand against the walls
-    cx = x0 + 7                                          # the chimney's cells x, x + 1, between the back windows
+    # the house's walls: the door in the +x gable between two lanterns, arched casements down both long walls,
+    # plain courses where the link stands against the far gable
     openings = door('right', z0 + 3) + [Opening('right', z0 + 1, z0 + 1, 10, 13, 'lamp'),
                                         Opening('right', z0 + 8, z0 + 8, 10, 13, 'lamp'),
-                                        Opening('left', z0 + 3, z0 + 6, 0, 25, 'plain'),
-                                        Opening('back', cx, cx + 1, 0, 16, 'plain')]
+                                        Opening('left', z0 + 3, z0 + 6, 0, 25, 'plain')]
     for a in (x0 + 3, x0 + 9):
         openings += window4('front', a) + window4('back', a)
     walls = iced_walls(m, x0, z0, W, D, 0, openings, seed=seed, courses=HOUSE_COURSES)
@@ -777,45 +703,45 @@ def build(seed: int = 7) -> tuple[Model, dict]:
         win_at += 1
     lowest = min(under(zz * 20 + t) for zz in range(tz0, tz0 + 4) for t in (0, 10, 20))
     link_top = int((lowest - 36) // 24) * 3
-    tw = tower(m, tx0, tz0, 0, win_at + 16, win_at, rng, solid=link_top)
+    tw = tower(m, tx0, tz0, 0, win_at + 16, win_at, rng, link_top=link_top)
     yy = 0
     while yy + 3 <= link_top:
         m.add('3010', CHOC if yy == 0 else WALL, x0 - 1, yy, tz0, 1, note='link')
         yy += 3
     tile_tops(m, [(x0 - 1, z) for z in range(tz0, tz0 + 4)], yy, ICING, rng, 'link top')
-    # the chimney on the long wall toward the viewer: its breast under the eave, its stack beyond it
-    # the chimney on the back long wall (built facing +z, turned to face -z): its breast under the eave, its
-    # stack beyond the eave's dressing (which the tipped half carries a stud past its own rows)
-    eave_low = min(under(zz * 20 + t) for zz in (z0 - 1, z0 - 2) for t in (0, 10, 20) if under(zz * 20 + t))
-    breast = int((eave_low - 30) // 24) * 3
-    cs = Model('chimney')
-    ch = chimney(cs, 1, 0, rt - 3, breast, rng, depth=3)
-    transplant_box(m, cs, 2, (0, 0, 4, 6), at=(cx - 1, z0 - 6))
     # the ground: smooth snow tiles on the board, a chocolate rim, an iced step at the door, a short candy path,
     # a gumdrop either side of it
     taken = {(x, z) for x in range(x0, xr + 1) for z in range(z0, zf + 1)}
     taken |= {(x, z) for x in range(tx0, tx0 + 4) for z in range(tz0, tz0 + 4)}
     taken |= {(x0 - 1, z) for z in range(tz0, tz0 + 4)}
-    taken |= {(x, z) for x in (cx, cx + 1) for z in range(z0 - 5, z0)}
-    taken |= {(x, z) for x in (cx - 1, cx + 2) for z in (z0 - 5, z0 - 4)}
     for zz in (z0 + 4, z0 + 5):
         m.add('11477', ICING, xr + 1, 0, zz, 1, note='door step')
         taken.add((xr + 1, zz))
         taken.add((xr + 2, zz))
-    stones = [('14769', RED), ('15535p05', WHITE), ('14769', GREEN)]
+    stones = [('14769', RED), ('15535p05', WHITE)]
     for i, (part, c) in enumerate(stones):
         px, pz = xr + 3 + 2 * i, z0 + 4
         m.add('3022', ICING, px, 0, pz, note='snow under the path')
         m.add(part, c, px, 1, pz, note='candy path')
         taken |= {(px + a, pz + b) for a in (0, 1) for b in (0, 1)}
-    for (gx, gz, part, c) in ((xr + 3, z0 + 1, '30367b', RED), (xr + 3, z0 + 7, '30367b', GREEN)):
+    for (gx, gz, part, c) in ((xr + 3, z0 + 1, '30367b', RED), (xr + 3, z0 + 7, '30367b', lib2.LIME)):
         m.add('3022', ICING, gx, 0, gz, note='snow under a gumdrop')
         m.add(part, c, gx, 1, gz, note='gumdrop')
         taken |= {(gx + a, gz + b) for a in (0, 1) for b in (0, 1)}
+    # snow banked against the plinth (critic r1: an empty tray): a row of white cheese slopes at the walls' foot
+    # running down and out, broken at the door and where the link stands
+    banks = [((x, zf + 1), 0) for x in range(x0, xr + 1)] + [((x, z0 - 1), 2) for x in range(x0, xr + 1)]
+    banks += [((xr + 1, z), 1) for z in range(z0, zf + 1) if z not in (z0 + 3, z0 + 4, z0 + 5, z0 + 6)]
+    banks += [((x0 - 1, z), 3) for z in range(z0, zf + 1) if z not in range(tz0, tz0 + 4)]
+    for (bx, bz), rot in banks:
+        if (bx, bz) in taken:
+            continue
+        m.add('54200', ICING, bx, 0, bz, rot, note='snow bank')
+        taken.add((bx, bz))
     rim = {(x, z) for (x, z) in board if x in (bx0, bx1) or z in (bz0, bz1)}
     lib2.fill(m, rim - taken, 0, CHOC, rng, kind='tile', note='board rim')
     lib2.fill(m, board - rim - taken, 0, ICING, rng, kind='tile', note='snow')
-    info = {'walls': walls, 'roof': roof, 'gables': gables, 'tower': tw, 'link_top': yy, 'chimney': ch, 'W': W,
+    info = {'walls': walls, 'roof': roof, 'gables': gables, 'tower': tw, 'link_top': yy, 'W': W,
             'D': D, 'board': (bx0, bx1, bz0, bz1)}
     return m, info
 

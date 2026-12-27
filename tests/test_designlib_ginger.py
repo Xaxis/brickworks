@@ -68,7 +68,7 @@ def test_casements_door_and_gable_window() -> None:
     frames = [p for p in m.parts if p["part"] == "60594"]
     panes = [p for p in m.parts if p["part"] == "60607"]
     assert len(frames) == 4 and len(panes) == 8                         # four wide, two latticed panes each
-    assert n["wall window crown"] == 4 and n["wall lit room"] == 8
+    assert n["wall window arch"] == 4 and n["wall lit room"] == 12           # an arch over each, a lit fanlight
     assert all(p["colour"] == ginger.LIT for p in m.parts if "lit" in p["note"])
     assert [p["part"] for p in m.parts].count("60596") == 1 and [p["part"] for p in m.parts].count("60623") == 1
     sticks = Counter(p["colour"] for p in m.parts if p["note"] == "wall candy stick")
@@ -80,7 +80,7 @@ def test_roof_is_dressed_thin_at_the_ridge_and_the_verges() -> None:
     m, info = _build()
     n = _notes(m)
     for note in ("ginger eave icing", "ginger eave candy", "ginger drip", "ginger scallop", "ginger peppermint",
-                 "ginger chocolate", "ginger ridge bead", "ginger ridge candy", "ginger rake scallop"):
+                 "ginger chocolate", "ginger ridge bead", "ginger ridge candy", "ginger rake drip"):
         assert n[note] > 0, note
     # the ridge: one plate under the piped rounds (the lead: at most a plate over the roof planes)
     assert lib2.ROOF_STYLES["ginger"]["cap_lift"] == 1
@@ -104,9 +104,10 @@ def test_tower_link_chimney_and_calm_ground() -> None:
     n = _notes(m)
     corners = Counter(p["colour"] for p in m.parts if p["note"] == "tower candy corner")
     assert corners[lib2.RED] > 0 and corners[lib2.WHITE] > 0            # candy-stick trim
-    assert n["tower window"] == 4 and n["tower spire"] >= 2 and n["tower spire roof"] == 4
-    assert n["link"] > 0 and n["chimney"] > 0 and n["chimney icing"] == 4
+    assert n["tower window"] == 4 and n["tower spire needle"] == 8 and n["tower spire roof"] == 4
+    assert n["link"] > 0 and n["snow bank"] > 0
     assert n["gumdrop"] == 2 and n["candy path"] <= 3                   # at most a couple of pieces by the door
+    assert len({p["colour"] for p in m.parts if "candy" in p["note"] and p["part"] in ("98138", "6141")}) >= 4
     assert info["tower"]["top"] > info["roof"]["top"]
 
 
