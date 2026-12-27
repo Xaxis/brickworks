@@ -588,7 +588,12 @@ func _real_models() -> Array:
 	var read: Variant = JSON.parse_string(FileAccess.get_file_as_string(REAL_INDEX))
 	if not read is Dictionary or not (read as Dictionary).get("models") is Array:
 		return []
-	return (_main.get("_model_library") as ModelLibrary).shelved((read as Dictionary)["models"], PackedStringArray())
+	# Shelved by a library of its own: the app's has this probe's three models
+	# shelved already, and a shelf takes each id once.
+	var shelf := ModelLibrary.new()
+	var models: Array = shelf.shelved((read as Dictionary)["models"], PackedStringArray())
+	shelf.free()
+	return models
 
 
 ## A library of [param models] that reaches no store: what it reads of a
