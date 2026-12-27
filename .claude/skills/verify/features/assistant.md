@@ -3983,6 +3983,27 @@ Proves it when: the tests pass, every house and the vignette print `CLOSED` and 
 PASS` for each file, and Best renders show the gables closed from the Hero, Side and Back
 (bench/results/techridge-2026-12-27/renders/).
 
+The signal box (showcase13, 12-27): `tools/designlib/signalbox.py` lays a railway signal box: a brick locking room of
+three even bays on a plinth (matched windows on door-rail sills under buff lintels, piers between the bays and round
+every corner, a locking frame inside crossing the windows' lines), a buff string course, a cab glazed on three sides
+(sashes under top lights post to post, smooth corner boards, the door onto a landing), gable.py's closed roof with
+`bargeboards` (2-wide tiles on brackets hung under each verge, a quarter-round tail at the eave, a raised verge
+trim: `lib2.hinged_roof(verge_plates=3)`) and a white finial rising through each apex past the ridge
+(`gallery.collar_post`); `build()` sets it by the line (stair, semaphore, `gallery.laid_track` of tiled ballast,
+sleepers and raised rails, rodding, detail.py's yard furniture: `fire_buckets`, `coal_bunker`, `telegraph_pole`,
+`potted_plant`; a tiled lawn and path), within 1000 parts. Published as BrickManBill's CoZ3JWJPvR (12-27).
+`ring` bonds every corner course by course, and `seams(model)` reads check_design's unbridged-line rule in Python.
+
+```sh
+python3 tools/minitest.py tests/test_designlib_signalbox.py
+python3 tools/designlib/signalbox.py $OUT        # the box on a plate: parts, shapes, 0 problems, roof gaps CLOSED
+python3 tools/designlib/signalbox.py build $OUT  # the build: the same numbers and seams [] for the scene
+```
+
+Proves it when: the tests pass, the module prints `"closed": true` and no problems, the audit prints `AUDIT PASS`,
+check_design in the app names no "Nothing bridges" line, and the Hero shows each verge as one board with a curved tail
+(bench/results/showcase13-2026-12-27/module/).
+
 ## Gotchas
 
 - **Four tests here once asserted against the thing under test** and passed with

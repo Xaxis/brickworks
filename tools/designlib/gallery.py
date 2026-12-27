@@ -281,6 +281,62 @@ def slim_post(m: Model, x: int, y: float, z: int, plates: float, colour=BLACK, n
     return out
 
 
+TURNED_TOP = (('3062b', 3), ('6141', 1), ('3062b', 3), ('4589', 3))     # (part, plates) upward: a finial's head
+
+
+def collar_post(m: Model, xj: float, y: float, zc: float, outward: int, colour=WHITE, top=TURNED_TOP,
+                note='finial') -> int:
+    """A slim stem that steps half a stud sideways at a collar and goes on as a turned post (showcase13's finial,
+    which rises through a gable's bargeboards past the ridge). From a 2 x 2 jumper's middle stud at cell (xj + 0.5,
+    zc + 0.5) at y (laid by the caller): a round tile with a pin, a slim cylinder (37762, 7.2 LDU round), 10297's
+    neck (85861) on its bar, a 1 x 2 jumper collar half a stud toward outward (-1 or 1 along x) with its inner end on
+    the neck's stud, and on the collar's stud the turned head. Why: below the boards' top the stem crosses the line
+    between their column and the one before it (nothing stands alone beside them); past their top a post on that
+    line holds a column alone against the roof's verge (check_design's seam: 6 plates for a third cylinder), the
+    post half a stud out a column with nothing beside it. A bar into a 1 x 2 plate's tube was no connection to the
+    audit. Returns the parts laid."""
+    t = m.add('20482', colour, xj + 0.5, y, zc + 0.5, note=note, check=False)
+    put(m, t, '37762', colour, (0, -32, 0), FLIP, note=note)
+    put(m, t, '85861', colour, (0, -40, 0), ID, note=note)
+    m.add('15573', colour, xj - 0.5 if outward < 0 else xj + 0.5, y + 6, zc + 0.5, 0, note=note)
+    out_x = xj if outward < 0 else xj + 1
+    yy = y + 7
+    for part, h in top:
+        m.add(part, colour, out_x, yy, zc + 0.5, note=note)
+        yy += h
+    return 4 + len(top)
+
+
+SLEEPER_TILE = '2431'
+RAIL_TILES = {8: '4162', 6: '6636', 4: '2431', 3: '63864', 2: '3069b', 1: '3070b'}
+RAIL_PLATES = {8: '3460', 6: '3666', 4: '3710', 3: '3623', 2: '3023', 1: '3024'}
+
+
+def laid_track(m: Model, x0: int, length: int, z1: int, y: float, rng: random.Random, sleeper=lib2.DARK_BROWN,
+               ballast=DBG, rail=LBG, note='') -> None:
+    """A line laid on studs as a real one is (showcase13: LEGO's straight track, 53401, read as a studded grey road
+    beside a tiled scene), 10 rows from z1, length studs from x0: rows z1 and z1 + 1 ballast (2-wide dark grey
+    tiles), z1 + 2 and z1 + 7 the rails (a light grey tile on a dark grey plate: the head a plate over the sleepers
+    on its web), between them a sleeper every third stud (a dark brown 1 x 4 tile across) with a 2 x 4 ballast tile
+    between, and rows z1 + 8 and z1 + 9 the shoulder toward the viewer, 2 x 2 curved slopes falling across it (a 1 x 2
+    cheese slope falls along its length, so a row of them is teeth). No stud shows."""
+    run(m, {**TILE2, 6: '69729'}, ballast, x0, y, z1, length, 'x', rng, note=note + 'ballast')
+    for k in (z1 + 2, z1 + 7):
+        seams = run(m, RAIL_PLATES, ballast, x0, y, k, length, 'x', rng, note=note + 'rail')
+        run(m, RAIL_TILES, rail, x0, y + 1, k, length, 'x', rng, avoid=seams, note=note + 'rail')
+    i = 0
+    while i < length:
+        m.add(SLEEPER_TILE, sleeper, x0 + i, y, z1 + 3, 1, note=note + 'sleeper')
+        gap = min(2, length - i - 1)
+        if gap == 2:
+            m.add('87079', ballast, x0 + i + 1, y, z1 + 3, 1, note=note + 'ballast')
+        elif gap == 1:
+            m.add(SLEEPER_TILE, ballast, x0 + i + 1, y, z1 + 3, 1, note=note + 'ballast')
+        i += 3
+    for i in range(0, length, 2):
+        m.add('15068', ballast, x0 + i, y, z1 + 8, 0, note=note + 'ballast shoulder')
+
+
 def gallery(m: Model, x0: int, W: int, zf: int, G: int, y_floor: float, h_low: float, h_up: float,
             rng: random.Random, iron=BLACK, floor=REDDISH_BROWN, posts=None, keep=frozenset(), arches=(),
             note='gallery'):

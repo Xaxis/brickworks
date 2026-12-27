@@ -679,7 +679,7 @@ def _solve_pitch(D: float, nb: int, T0: float, TOP: float):
 def hinged_roof(m: Model, x: int, y: int, z: int, length: int, depth: int, style: str = 'thatch', seed: int = 1,
                 pitch: float | None = None, overhang: int = 1, gable_colour=WHITE, closed: bool = False,
                 boards=None, gable: str = 'stepped', timber=DARK_BROWN, ridge_colour=None,
-                mitre: bool = False) -> dict:
+                mitre: bool = False, verge_plates: int = 1) -> dict:
     """A pitched roof as 21325 and 21343 build theirs: two halves tipped on tilting hinges (3937 on the eave
     walls, 3938 under each half), ridge along x. Each half is a panel of two plates woven across each other
     (one piece whatever is on it) dressed in the style's courses as on a flat (thatch bands of grilles and
@@ -698,6 +698,8 @@ def hinged_roof(m: Model, x: int, y: int, z: int, length: int, depth: int, style
     hinges where that is what makes it meet; 'pitches' then gives both, 'solved' each half's geometry.
     boards: a colour: a verge trim (each course's end studs flat tiles in that colour, so the roof's edge is a
     clean band, not the courses' teeth) and, with gable='snot', bargeboards on the gables (21325's).
+    verge_plates: the plates under the verge trim's tile (1; 2 stands it as high as a slate course's peaks, so
+    their teeth do not show over it from a gable end: showcase13's side camera).
     gable: 'stepped' (plates up the gable walls, half-timbered), 'snot' (snot_gable: smooth plaster tiles on the
     side studs of 1 x 1 x 1 2/3 columns, posts, and bargeboards turned to the pitch over its stepped top) or None.
 
@@ -861,7 +863,8 @@ def hinged_roof(m: Model, x: int, y: int, z: int, length: int, depth: int, style
                     # the closed front's cap and its verge one height
                     for vx in (x0, x0 + L - 1):
                         _verge(local, boards, vx, yp + 5, r,
-                               lift if (closed and front) else lift + (1 if front else 0), style)
+                               (lift if (closed and front) else lift + (1 if front else 0)) + verge_plates - 1,
+                               style)
                 continue
             if boards is not None:
                 # a verge trim: the courses end a stud in from each verge, the end studs a plate and a tile in the
@@ -872,14 +875,17 @@ def hinged_roof(m: Model, x: int, y: int, z: int, length: int, depth: int, style
                     verge_rows.append(r)            # laid below as runs along the verge (fewer, longer parts)
                     continue
                 for vx in (x0, x0 + L - 1):
-                    _verge(local, boards, vx, yp + 5, r, 1, style)
+                    _verge(local, boards, vx, yp + 5, r, verge_plates, style)
                 continue
             _dress(local, st, style, x0, L, yp + 5, r, 1 if front else 0, rng, topmix, k)
         # a style's verge trim as one run of plates under one of tiles down each verge (ginger.py's thin icing)
         for vx in (x0, x0 + L - 1):
             for seg in _segments(sorted(verge_rows)):
-                seams = run(local, PLATE1, boards, vx, yp + 5, seg[0], len(seg), 'z', rng, note=f'{style} verge')
-                run(local, TILE1, boards, vx, yp + 6, seg[0], len(seg), 'z', rng, avoid=seams,
+                seams = set()
+                for q in range(verge_plates):
+                    seams = run(local, PLATE1, boards, vx, yp + 5 + q, seg[0], len(seg), 'z', rng, avoid=seams,
+                                note=f'{style} verge')
+                run(local, TILE1, boards, vx, yp + 5 + verge_plates, seg[0], len(seg), 'z', rng, avoid=seams,
                     note=f'{style} verge')
         placed[front] = tip(front, local)
         m.problems.extend(local.problems)
