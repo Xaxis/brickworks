@@ -626,9 +626,10 @@ LAWN_TILES = [(2, 6, '69729'), (2, 4, '87079'), (2, 3, '26603'), (2, 2, '3068b')
 
 
 def lawn(m: Model, cells: set, y: float, rng: random.Random, under=()) -> None:
-    """Grass tiled in 2-wide tiles, one in three a darker green so the sheet breaks up (6 x 6 tiles read as one
-    glossy sheet at full size), a 1 x 1 here and there lime. under: cells under something standing over the ground
-    (the stair's high end): tiled only where a tile's exact shape keeps off it."""
+    """Grass tiled in 2-wide tiles, one 2 x 4 or 2 x 2 in three a darker green so the sheet breaks up (long dark 2 x 6s
+    read as mown stripes; 6 x 6 tiles as one glossy sheet at full size), a 1 x 1 here and there lime. under: cells
+    under something standing over the ground (the stair's high end): tiled only where a tile's exact shape keeps off
+    it."""
     left = set(cells) | set(under)
     for (x, z) in sorted(left, key=lambda c: (c[1], c[0])):
         if (x, z) not in left:
@@ -636,7 +637,7 @@ def lawn(m: Model, cells: set, y: float, rng: random.Random, under=()) -> None:
         for (a, b, part) in LAWN_TILES:
             r = rng.random()
             colour = (lib2.LIME if r < 0.3 else lib2.GREEN) if part == '3070b' else \
-                lib2.DARK_GREEN if r < 0.33 else lib2.GREEN
+                lib2.DARK_GREEN if r < 0.33 and part in ('87079', '3068b') else lib2.GREEN
             if not lib2.made_in(part, colour):
                 colour = lib2.GREEN
             for (w, d, rot) in ((b, a, 0), (a, b, 1)) if a != b else ((a, b, 0),):
