@@ -617,9 +617,10 @@ def rodding(m: Model, x: int, y: float, z: int, runs: int, rng: random.Random) -
     from detail import put, BAR_IN_CLIP
     for k in range(runs):
         for dx in (0, 3):
-            # each clip a plate up on a round plate: its clip hangs past the plate's foot in front
-            m.add('6141', lib2.DBG, x + 5 * k + dx, y, z, note='rodding stool')
-            c = m.add('61252', lib2.LBG, x + 5 * k + dx, y + 1, z, note='rodding stool')
+            # each clip on a round brick: its clip hangs past its foot in front, over the next row's tiles (on a
+            # round plate it ran 1.5 LDU into the cinder tiles)
+            m.add('3062b', lib2.DBG, x + 5 * k + dx, y, z, note='rodding stool')
+            c = m.add('61252', lib2.LBG, x + 5 * k + dx, y + 3, z, note='rodding stool')
             if dx == 0:
                 a = c
         put(m, a, '30374', lib2.LBG, *BAR_IN_CLIP, note='rodding')
