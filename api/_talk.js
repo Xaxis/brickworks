@@ -1859,9 +1859,12 @@ export async function talkSitemap(response, origin) {
   }
   const row = (path, when, often, rank) => ["", ...SITE_LANGS.map((code) => `/${code}`)].map((at) => `  <url><loc>${escapeHtml(`${origin}${at}${path}`)}</loc>`
     + `${when ? `<lastmod>${String(when).slice(0, 10)}</lastmod>` : ""}<changefreq>${often}</changefreq><priority>${at ? "0.3" : rank}</priority></url>`);
-  const newest = threads.map((one) => one.last_at || one.at).filter(Boolean)
+  const newestOf = (list) => list.map((one) => one.last_at || one.at).filter(Boolean)
     .reduce((most, one) => (!most || compareTimes(one, most) > 0 ? one : most), "");
-  const rows = [...row("/talk", newest, "hourly", "0.7"), ...BOARDS.flatMap((board) => row(`/talk/b/${board}`, "", "daily", "0.5")),
+  const newest = newestOf(threads);
+  // A board's day is its newest thread's (seoperfect: boards had none).
+  const rows = [...row("/talk", newest, "hourly", "0.7"),
+    ...BOARDS.flatMap((board) => row(`/talk/b/${board}`, newestOf(threads.filter((one) => one.board === board)), "daily", "0.5")),
     ...threads.flatMap((one) => row(threadPath(one), one.last_at || one.at, "weekly", "0.5"))];
   response.setHeader("Content-Type", "application/xml; charset=utf-8");
   response.setHeader("Cache-Control", "public, max-age=0, s-maxage=3600, stale-while-revalidate=600");

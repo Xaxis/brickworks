@@ -807,6 +807,7 @@ $docs_moved
     { "src": "/sitemaps/figs-([1-9][0-9]{0,2})[.]xml", "dest": "/api/share?op=sitemap_figs&n=\$1" },
     { "src": "/sitemaps/figs-($langs)-([1-9][0-9]{0,2})[.]xml", "dest": "/api/share?op=sitemap_figs&lang=\$1&n=\$2" },
     { "src": "/sitemaps/talk[.]xml", "dest": "/api/people?op=talk_sitemap" },
+    { "src": "/sitemaps/challenges[.]xml", "dest": "/api/people?op=challenge_sitemap" },
     { "src": "/sitemaps/themes[.]xml", "dest": "/api/share?op=sitemap_themes" },
     { "src": "/library/([a-z]{2,8}-[A-Za-z0-9_-]{1,120})/?", "dest": "/api/share?op=set&id=\$1" },
     { "src": "/library/([a-z]{2,8}-[A-Za-z0-9_-]{1,120})[.]webp", "dest": "/api/share?op=set_cover&id=\$1" },

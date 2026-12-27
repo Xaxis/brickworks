@@ -208,6 +208,8 @@
 //        talk_photo, talk_sitemap Talk, the builders' forum: /talk, a board,
 //                                 a thread, its feeds and photos, and
 //                                 /sitemaps/talk.xml (api/_talk.js)
+//   GET  ?op=challenge_sitemap   /sitemaps/challenges.xml: /challenge and each
+//                                 month's and week's page (api/_challenges.js)
 //   GET  ?op=talk_asks          (session) a model's asks and their answers on
 //                                 parts, for its studio (api/_asks.js)
 //   POST ?op=talk_ask           (session) Ask the builders: a Help thread about
@@ -344,7 +346,8 @@ import { avatarHtml, awardsHtml, iconButtonHtml, iconHtml, langAt, levelAwards, 
 import { minifigJpeg } from "./_minifig.js";
 // The site's one pager (web/pager.js), on every list these pages draw.
 import { pagerHtml, pagerLinks } from "./_pager.js";
-import { PAGE_CACHE, challenge, challengeEntry, challengePageHtml, challengeRules, enter, vote, winsBy, withWins, withdraw, wonSaid } from "./_challenges.js";
+import { PAGE_CACHE, challenge, challengeEntry, challengePageHtml, challengeRules, challengeSitemap, enter, vote, winsBy, withWins, withdraw,
+  wonSaid } from "./_challenges.js";
 import { promptOfAnswer } from "./_prompts.js";
 import { FOUNDERS, founderNextOf, founderOf } from "./_village.js";
 import {
@@ -1502,21 +1505,21 @@ function listData(origin, { url, here, list, about, image, updated, follows, car
 /// A page's <head>; in a language, [lang], with [words] for its scripts
 /// (web/card.js say), [alternates], the links to its copies, and [data],
 /// its structured data (structuredHtml).
+/// [type] its og:type: a person's page is a profile, a list's a website
+/// (seoperfect: every list said profile).
 function head(origin, { title, about, url, image, robots = "", mine = false, share = false, paged = "", lang = "en", words = null,
-  alternates = "", photos = false, data = "" }) {
+  alternates = "", photos = false, data = "", type = "website" }) {
   const scriptWords = words ? wordsScript(lang) : "";
   return `<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${escapeHtml(title)}</title>
 <meta name="description" content="${escapeHtml(about)}">
-${robots ? `<meta name="robots" content="${robots}">\n` : ""}${url ? `<link rel="canonical" href="${escapeHtml(url)}">\n` : ""}${alternates ? `${alternates}\n` : ""}${data}<meta property="og:type" content="profile">
+${robots ? `<meta name="robots" content="${robots}">\n` : ""}${url ? `<link rel="canonical" href="${escapeHtml(url)}">\n` : ""}${alternates ? `${alternates}\n` : ""}${data}<meta property="og:type" content="${type}">
 <meta property="og:site_name" content="Brickworks">
 <meta property="og:title" content="${escapeHtml(title)}">
 <meta property="og:description" content="${escapeHtml(about)}">
 ${url ? `<meta property="og:url" content="${escapeHtml(url)}">\n` : ""}<meta property="og:image" content="${escapeHtml(image || `${origin}/share.png`)}">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta name="twitter:card" content="summary_large_image">
+${!image || /\/m\/[A-Za-z0-9]{10}\.png$/.test(image) ? '<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">\n' : ""}<meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${escapeHtml(title)}">
 <meta name="twitter:description" content="${escapeHtml(about)}">
 <meta name="twitter:image" content="${escapeHtml(image || `${origin}/share.png`)}">
@@ -1543,13 +1546,13 @@ ${paged}${scriptWords}${siteChrome(lang).head}
 /// In German, French or Spanish ([lang]) as a person's page is (/de/u/X),
 /// with that copy's header and footer and [words] for its scripts.
 function page(origin, { title, about, url, image, robots, main, mine = false, share = false, cards = [], paged = "", lang = "en",
-  words = null, alternates = "", photos = false, data = "" }) {
+  words = null, alternates = "", photos = false, data = "", type = "website" }) {
   const { header, footer } = siteChrome(lang);
   const quiet = quietMarks(cards.map(marksOf));
   return `<!doctype html>
 <html lang="${lang}">
 <head>
-${head(origin, { title, about, url, image, robots, mine, share, paged, lang, words, alternates, photos, data })}
+${head(origin, { title, about, url, image, robots, mine, share, paged, lang, words, alternates, photos, data, type })}
 </head>
 <body${quiet ? ` data-quiet="${quiet}"` : ""}>
 <a class="skip" href="#main">${asText(say("Skip to content"))}</a>
@@ -1765,7 +1768,11 @@ async function challengePage(request, response) {
   // as an error the CDN stands in for with the page it kept (PAGE_CACHE's
   // stale-if-error), and keeps nowhere.
   if (failed) return unDrawn(response).end(body);
-  response.setHeader("Cache-Control", tests ? TESTS_CACHE : PAGE_CACHE);
+  // A month's or week's page is its head on the hub's file (its entries the
+  // page asks for itself), so the CDN keeps it as a profile's: minutes, and
+  // a day stale while it is drawn again (seoperfect: 30 s sent most crawler
+  // reads of a challenge to the function). Nothing there is ever kept long.
+  response.setHeader("Cache-Control", tests ? TESTS_CACHE : id && !missing ? keptFor(request, PAGE_KEPT) : PAGE_CACHE);
   return response.status(missing ? 404 : 200).end(body);
 }
 
@@ -2043,10 +2050,15 @@ ${shareSheetHtml({ url, name: person.name, text: say("{name} on Brickworks", { n
     // How many not read: no number said.
     : say("Its link opens their page: their models, their builds and their lists.");
   const picture = showcase.banner ? `${origin}/m/${showcase.banner}.png` : shown.models[0]?.image || "";
+  // A page with nothing of theirs on it yet (no model, build, list or set:
+  // a new account, a check's) is no page to find (seoperfect). Said only
+  // once what they have was read: a page that could not read it says
+  // nothing either way.
+  const nothing = Boolean(about) && !counts.models && !counts.builds && !counts.lists && !counts.sets;
   return page(origin, {
     title: earned ? say("{name} (@{handle}) — a designer in Brickworks", { name: person.name, handle: person.handle })
       : say("{name} (@{handle}) — models built in Brickworks", { name: person.name, handle: person.handle }),
-    about: person.bio ? summary(person.bio) : told,
+    about: person.bio ? summary(person.bio) : told, robots: nothing ? "noindex" : "", type: "profile",
     url, image: picture, main, mine: true, cards: drawn, paged, lang, words, alternates, photos: tab === "builds",
     data: profileData(origin, { url, person, earned, about, follows, links: showcase.links }),
   });
@@ -2214,7 +2226,9 @@ ${shareSheetHtml({ url, name: list.name, text: wish ? say("{name}: a wishlist on
   return page(origin, {
     title: wish ? say("{name} — a wishlist on Brickworks", { name: list.name })
       : say("{name} — a list on Brickworks", { name: list.name }),
-    about, url, image, main, share: true, cards, robots: link ? "noindex, nofollow" : "",
+    // A list with nothing in the gallery, and a page past its end, is no
+    // page to find (seoperfect).
+    about, url, image, main, share: true, cards, robots: link ? "noindex, nofollow" : cards.length ? "" : "noindex",
     paged: pagerLinks({ at: shown.page, more: shown.more, href: pageHref }), lang, words,
     alternates: link ? "" : alternatesOf(origin, `c/${id}`),
     data: link ? "" : listData(origin, { url, here, list, about, image, updated, follows, cards }),
@@ -2320,6 +2334,7 @@ async function handler(request, response) {
       if (op === "talk_latest") return await talkLatest(request, response);
       if (op === "talk_rss") return await talkRss(request, response, { origin: originOf(request) });
       if (op === "talk_sitemap") return await talkSitemap(response, originOf(request));
+      if (op === "challenge_sitemap") return await challengeSitemap(response, originOf(request));
       if (op === "talk_model") return await talkModel(request, response);
       if (op === "talk_photo") return await talkPhoto(request, response);
       if (op === "talk_asks") return await talkAsks(request, response);
