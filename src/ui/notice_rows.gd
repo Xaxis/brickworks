@@ -1,14 +1,18 @@
-## A line of the strip above the model laid out one way (themefaces, the lead
-## 12-09): its words, then its buttons as one row at the right.
+## A line of the strip above the model, or of the bell's list, laid out one
+## way (themefaces, the lead 12-09): its words, then its buttons as one row at
+## the right.
 ##
-## Where the words and the row fit side by side they share one line, the
-## words first; where they do not, the words take the card's width and the
-## row stands under them, at the right; where the row itself is wider than
-## the card, its buttons stand one under another, each the card's width.
-## The row moves as a whole, so a button is never left on a line of its own
-## ("Keep as is", "Got it" under the rest), and nothing is ever wider than
-## the card: each line of the strip is one width (Main's strip sets it), a
-## phone's included.
+## The row stands beside the words, level with their first line, wherever it
+## takes no more than half the line: the words wrap in the room left of it
+## (the bell's Open stays at the right of "You reached Designer · 3 models,
+## level 2 of 6" at 320 as at 1280; backpolish: a long line dropped Open onto
+## a line of its own while a short one kept it beside). A row wider than
+## that, where the words do not fit beside it on one line, stands under them
+## at the right; a row wider than the card stands one button under another,
+## each the card's width. The row moves as a whole, so a button is never left
+## on a line of its own ("Keep as is", "Got it" under the rest), and nothing
+## is ever wider than the card: each line of the strip is one width (Main's
+## strip sets it), a phone's included.
 ##
 ## The first child is the words (a Label, wrapping); every other child is a
 ## button or a link of the row, in order. Its room between them is the
@@ -84,14 +88,36 @@ func _words_wide() -> float:
 		words.get_theme_font_size(&"font_size")).x + (box.get_minimum_size().x if box != null else 0.0)) + 2.0
 
 
-## How it is laid at [param wide]: "line" (words and row side by side),
-## "under" (the row under the words) or "stack" (each button under the last).
+## How it is laid at [param wide]: "line" (words and row side by side, the
+## words wrapped in what the row leaves), "under" (the row under the words)
+## or "stack" (each button under the last).
 func how(wide: float) -> String:
 	var actions: Array[Control] = _actions()
 	var row: float = _row_wide(actions)
-	if actions.is_empty() or _words_wide() + GAP + row <= wide:
+	if actions.is_empty() or _words_wide() + GAP + row <= wide or row + GAP <= wide * 0.5:
 		return "line"
 	return "under" if row <= wide else "stack"
+
+
+## Where the words and the row stand in "line", at [param wide]: [words'
+## top, row's top, height], the row's middle level with the first line's.
+func _beside(wide: float, actions: Array[Control]) -> Array:
+	var row_tall: float = _row_tall(actions)
+	var words_tall: float = _words_tall(wide - _row_wide(actions) - (GAP if not actions.is_empty() else 0.0))
+	var middle: float = _first_middle()
+	var words_top: float = maxf(0.0, row_tall * 0.5 - middle)
+	var row_top: float = maxf(0.0, middle - row_tall * 0.5) if words_tall > 0.0 else 0.0
+	return [words_top, row_top, maxf(words_top + words_tall, row_top + row_tall)]
+
+
+## The middle of the words' first line, from the words' top.
+func _first_middle() -> float:
+	var words: Label = _words()
+	if words == null or not words.visible or words.text.is_empty():
+		return 0.0
+	var font: Font = words.get_theme_font(&"font")
+	var box: StyleBox = words.get_theme_stylebox(&"normal")
+	return (box.get_margin(SIDE_TOP) if box != null else 0.0) + font.get_height(words.get_theme_font_size(&"font_size")) * 0.5
 
 
 func _get_minimum_size() -> Vector2:
@@ -108,7 +134,7 @@ func _tall_at(wide: float, actions: Array[Control]) -> float:
 	var row: float = _row_tall(actions)
 	match how(wide):
 		"line":
-			return maxf(_words_tall(wide - _row_wide(actions) - (GAP if not actions.is_empty() else 0.0)), row)
+			return float(_beside(wide, actions)[2])
 		"under":
 			var words: float = _words_tall(wide)
 			return words + (GAP if words > 0.0 else 0.0) + row
@@ -129,10 +155,10 @@ func _sort() -> void:
 	match how(wide):
 		"line":
 			var words_wide: float = wide - row_wide - (GAP if not actions.is_empty() else 0.0)
-			var tall: float = maxf(_words_tall(words_wide), row_tall)
+			var at: Array = _beside(wide, actions)
 			if words != null:
-				fit_child_in_rect(words, Rect2(0, 0, words_wide, tall))
-			_lay_row(actions, wide - row_wide, (tall - row_tall) * 0.5, row_tall)
+				fit_child_in_rect(words, Rect2(0, float(at[0]), words_wide, _words_tall(words_wide)))
+			_lay_row(actions, wide - row_wide, float(at[1]), row_tall)
 		"under":
 			var words_tall: float = _words_tall(wide)
 			if words != null:

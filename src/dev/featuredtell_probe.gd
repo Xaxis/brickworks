@@ -81,6 +81,33 @@ func _picture(name: String) -> void:
 	root.get_texture().get_image().save_png(folder.path_join("%s_%d.png" % [name, size.x]))
 
 
+## Each bell row's Open as it stands (backpolish: at 390 a long line dropped
+## Open onto a line of its own while a short one kept it beside): "ok ..."
+## where it is at its line's right, its middle level with the words' first
+## line, and the words wrapped left of it; else what is wrong.
+func _open_beside(rows: Array) -> Array[String]:
+	var said: Array[String] = []
+	for row: Node in rows:
+		var line: NoticeRows = row.find_child("notice_line", true, false) as NoticeRows
+		var words: Label = line.get_child(0) as Label if line != null and line.get_child_count() > 0 else null
+		var open: Button = row.find_children("notice_act_*", "Button", true, false).front() as Button \
+			if not row.find_children("notice_act_*", "Button", true, false).is_empty() else null
+		if line == null or words == null or open == null:
+			said.append("%s: no line, words or Open" % row.name)
+			continue
+		var at: Rect2 = open.get_global_rect()
+		var drawn: Rect2 = words.get_global_rect()
+		var first: float = drawn.position.y + float(line.call("_first_middle"))
+		var right: bool = absf(at.end.x - line.get_global_rect().end.x) < 1.5
+		var level: bool = absf(at.get_center().y - first) <= 2.0
+		var left_of: bool = drawn.end.x <= at.position.x - NoticeRows.GAP + 0.5
+		said.append("%s %s: %d line(s), Open %s, its middle %.0f for the first line's %.0f%s" % [
+			"ok" if right and level and left_of else "FAULT", row.name, words.get_line_count(),
+			"at the right" if right else "%.0f from the right" % (line.get_global_rect().end.x - at.end.x),
+			at.get_center().y, first, "" if left_of else ", over the words"])
+	return said
+
+
 func _honours() -> Array[Dictionary]:
 	return Notices.items().filter(func(item: Dictionary) -> bool: return str(item["id"]).begins_with(AccountPanel.HONOUR))
 
@@ -146,6 +173,10 @@ func _run() -> void:
 		var window := Rect2(Vector2.ZERO, Vector2(root.get_visible_rect().size))
 		_check("both honours drawn in the list, inside the window: %d" % rows.size(), rows.size() == 2
 			and rows.all(func(row: Node) -> bool: return window.encloses((row as Control).get_global_rect())))
+		var beside: Array[String] = _open_beside(rows)
+		_check("each row's Open at the right of its words' first line, the words wrapped beside it, at %d across (%s)"
+			% [roundi(window.size.x), "; ".join(beside)], rows.size() == 2 and beside.all(
+				func(said: String) -> bool: return said.begins_with("ok")))
 		await _picture("bell_%s" % ("dark" if dark else "light"))
 		for popover: Node in root.find_children("*", "BwPopover", true, false):
 			if (popover as BwPopover).visible:

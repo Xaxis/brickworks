@@ -896,7 +896,12 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   `op=notifications_read` ({model} or {achievements: true}). `featuredtell
   probe` (windowed, `tools/probe.sh featuredtell_probe --pictures=DIR`, and
   `PROBE_SIZE=390x844` for the phone's Menu row) checks it on a canned
-  answer and pictures the list dark and light. `menus2 probe` (windowed, `PROBE_SIZE=1440x900
+  answer and pictures the list dark and light. A bell row's Open stands at
+  the right of its words' first line and the words wrap beside it at every
+  width (`NoticeRows`: the row beside the words wherever it takes no more
+  than half the line; a long line dropped Open onto a line of its own at 390
+  and at 1280, backpolish); the probe checks it each run (run it at
+  PROBE_SIZE 320x640, 360x800, 390x844 and 1280x800). `menus2 probe` (windowed, `PROBE_SIZE=1440x900
   tools/probe.sh menus2_probe --pictures=DIR`) pictures every top menu, the
   menu on a part and on empty space, the search and the list in dark and
   light, and checks every menu is 300 wide with 30-unit rows, every command
