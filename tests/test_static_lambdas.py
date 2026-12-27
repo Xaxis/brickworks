@@ -42,6 +42,8 @@ SAFE = {
         " loads: a method's Callable is an object id and a name, never a lambda",
     "src/assembly/assemblies.gd:labelled": "only ever a method of the shell (Shell._copy_label), set as it"
         " builds and let go in its _exit_tree: a method's Callable is an object id and a name, never a lambda",
+    "src/parts/model_store.gd:brought_opened": "only ever a method of Main (Main._credit_from_disk), set as"
+        " its UI builds: a method's Callable is an object id and a name, never a lambda",
 }
 
 STATIC = re.compile(r"^static var (\w+)\s*(?::\s*([^=:\n]*[^=:\s]))?\s*(:=|=|:)?\s*(.*)$")

@@ -31,7 +31,15 @@ The index, which the app's library screen reads:
       "year": 2007, "parts": 5195, "file": "library/omr/10179-1.mpd",
       "cover": "library/covers/omr-10179-1.webp", "author": "Roland Dahl",
       "licence": "CCAL 2.0", "page": "https://library.ldraw.org/omr/sets/...",
-      "alternate_of": null}]}
+      "alternate_of": null, "inside": "10179 - millennium falcon.ldr",
+      "sha16": "<16 hex>", "needs": 5203}]}
+
+inside, sha16 (the first 16 hex of the file's SHA-256: enough to know one of
+1,576 files, and a quarter of the bytes in every browser that reads the index)
+and needs (tools/library_needs.mjs, the site's own count) let
+the app hold a file from disk to a model without fetching it
+(src/net/library_credit.gd). The store keeps the index tools/storage_library.py
+sent: an index sent before them has none, and the app fetches as before.
 
 Paths are relative to the store's root, as a part's are. The name, set, year,
 theme, page and part count are models.json's (src/dev/collection_models.gd
@@ -53,6 +61,7 @@ in 0.1 to 6 s; starting a drawer is the slow part.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
 import shutil
@@ -68,7 +77,7 @@ DEFAULT_OUT = ROOT / "bench" / "results" / "library-2026-10-26"
 PAGE = "https://library.ldraw.org/omr/sets/"
 LICENCES = ("CCAL 2.0", "CC BY 4.0")
 FIELDS = ("id", "kind", "set", "name", "theme", "year", "parts", "box", "file", "cover",
-          "author", "licence", "page", "alternate_of")
+          "author", "licence", "page", "alternate_of", "inside", "sha16", "needs")
 CORE = Path.home() / ".claude" / "claude-core" / "bin"
 sys.path.insert(0, str(ROOT / "tools"))
 import probe_watch  # noqa: E402
@@ -173,6 +182,35 @@ def licence_of(said: str) -> str:
     return ""
 
 
+# What a model is called inside its file, as the site compares names
+# (api/_omr_credit.js nameInside): an .mpd's first FILE, else "0 Name:".
+INSIDE = (re.compile(r"^[ \t]*0[ \t]+FILE[ \t]+(.+?)[ \t\r]*$", re.M),
+          re.compile(r"^[ \t]*0[ \t]+Name:[ \t]*(.+?)[ \t\r]*$", re.M))
+
+
+def name_inside(text: str) -> str:
+    for pattern in INSIDE:
+        found = pattern.search(text)
+        if found:
+            return found.group(1).lower()
+    return ""
+
+
+def sha16(data: bytes) -> str:
+    """The first 16 hex of [data]'s SHA-256, as the index keeps it."""
+    return hashlib.sha256(data).hexdigest()[:16]
+
+
+def needs_counts(paths: list[Path]) -> dict[str, int]:
+    """How many parts each file needs as the site's publish counts them
+    (tools/library_needs.mjs, api/share.js checkModel); 0 for one it refuses."""
+    if not paths:
+        return {}
+    done = subprocess.run(["node", str(ROOT / "tools" / "library_needs.mjs"), *map(str, paths)],
+                          capture_output=True, text=True, timeout=1200, check=True)
+    return {path: int(count or 0) for path, count in json.loads(done.stdout).items()}
+
+
 def entries(models_path: Path = MODELS, files_dir: Path = OMR / "files") -> tuple[list[dict], dict]:
     """The index's models, from models.json and each file's header, and what
     was left out and why ({file: why})."""
@@ -181,6 +219,7 @@ def entries(models_path: Path = MODELS, files_dir: Path = OMR / "files") -> tupl
     plain = {p.stem.lower() for p in files if "_" not in p.stem}
     out: list[dict] = []
     left: dict[str, str] = {}
+    counted = needs_counts([p for p in files if p.name in listed])
     for path in files:
         model = listed.get(path.name)
         if model is None:
@@ -215,6 +254,14 @@ def entries(models_path: Path = MODELS, files_dir: Path = OMR / "files") -> tupl
             "licence": licence,
             "page": PAGE + str(model["g"]) if model.get("g") else "",
             "alternate_of": number if alternate else None,
+            # What a file from disk is held to it by before any fetch
+            # (src/net/library_credit.gd): its name inside, its bytes'
+            # SHA-256's first 16 hex (the same bytes are this model; a false
+            # match only says whose it is, which the server holds again) and how many parts it
+            # needs (too few or too many hold nothing).
+            "inside": name_inside(path.read_bytes().decode("utf-8", "replace")),
+            "sha16": sha16(path.read_bytes()),
+            "needs": counted.get(str(path), 0),
             "_source": str(path),
         })
     return out, left
@@ -258,6 +305,12 @@ def problems(index: dict, root: Path | None = None) -> list[str]:
             wrong.append(f"{at}: page {m['page']!r}")
         if not re.fullmatch(r"[0-9A-Za-z]+(-[0-9A-Za-z]+)*", str(m["set"])):
             wrong.append(f"{at}: set {m['set']!r}")
+        if not isinstance(m["inside"], str) or m["inside"] != m["inside"].lower():
+            wrong.append(f"{at}: inside {m['inside']!r} is not a name in lower case")
+        if not isinstance(m["sha16"], str) or not re.fullmatch(r"[0-9a-f]{16}", m["sha16"]):
+            wrong.append(f"{at}: sha16 {m['sha16']!r}")
+        if not isinstance(m["needs"], int) or isinstance(m["needs"], bool) or m["needs"] < 0:
+            wrong.append(f"{at}: needs {m['needs']!r} is not a count")
         if m["alternate_of"] is not None and m["alternate_of"] != m["set"]:
             wrong.append(f"{at}: alternate_of {m['alternate_of']!r} is neither null nor its set")
         if re.search(r"\bLEGO\b(?!®| Group)", str(m["name"]) + " " + str(m["theme"])):

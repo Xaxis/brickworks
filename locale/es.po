@@ -25137,3 +25137,21 @@ msgstr "Guarda tu coche en este dispositivo, con su nombre"
 
 msgid "A link to your car that anyone can open, with no account"
 msgstr "Un enlace a tu coche que cualquiera puede abrir, sin cuenta"
+
+msgid "%s: someone else's model. Shared or listed, its page credits them, and you as who shared it."
+msgstr "%s: el modelo de otra persona. Compartido o en la galería, su página le da el crédito, y a ti como quien lo compartió."
+
+msgid "Its own licence: anyone may share it, change it and build on it, crediting %s."
+msgstr "Su propia licencia: cualquiera puede compartirlo, modificarlo y basarse en él, mencionando a %s."
+
+msgid "Show who shared it"
+msgstr "Mostrar quién lo compartió"
+
+msgid "Enter lists it in the gallery as %s, shared by you, publishes it and enters it."
+msgstr "Participar lo pone en la galería como %s, compartido por ti, lo publica y lo inscribe."
+
+msgid "Enter lists it in the gallery as %s, shared by you, publishes it and enters it. A publish tests it, as the rules ask."
+msgstr "Participar lo pone en la galería como %s, compartido por ti, lo publica y lo inscribe. La publicación lo prueba, como piden las reglas."
+
+msgid "Lists it in the gallery as %s, shared by you, publishes it and enters it"
+msgstr "Lo pone en la galería como %s, compartido por ti, lo publica y lo inscribe"
