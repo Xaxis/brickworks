@@ -545,7 +545,8 @@ class Hole:
 
 
 def ring(m: Model, x0: int, z0: int, W: int, D: int, y: float, courses: int, colour, rng: random.Random,
-         holes=(), quoin=None, table=None, walls=WALLS, avoid_lines=None, special=None, note='wall') -> float:
+         holes=(), quoin=None, table=None, walls=WALLS, avoid_lines=None, special=None, note='wall',
+         string=None) -> float:
     """Walls a stud thick round x0..x0+W-1, z0..z0+D-1, from y plates up, `courses` brick courses, bonded: the
     corner cell belongs to the front and back one course and to the ends the next, and every run's joints keep off
     the course below's and off avoid_lines[wall] (the lines a facing wall's openings leave open: check_design's
@@ -595,13 +596,44 @@ def ring(m: Model, x0: int, z0: int, W: int, D: int, y: float, courses: int, col
                     m.add(part, col, fixed, yy, f, (3 if w == 'left' else 1) if rot is None else rot, note=note)
                 joints |= {f, f + n}
             avoid = prev[w] | extra.get(w, set())
+            on_string = string is not None and c == string[0] and w in string[2]
             for seg in lib2._segments([cc for cc in cells if cc not in taken]):
                 a, b = seg[0], seg[-1]
-                joints |= run(m, table, colour, a if along_x else fixed, yy, fixed if along_x else a, b - a + 1,
-                              'x' if along_x else 'z', rng, avoid=avoid, note=note)
+                if not on_string:
+                    joints |= run(m, table, colour, a if along_x else fixed, yy, fixed if along_x else a, b - a + 1,
+                                  'x' if along_x else 'z', rng, avoid=avoid, note=note)
+                else:
+                    # side-stud bricks, their studs out (run() turns every part one way)
+                    rot = {'front': 0, 'back': 2, 'right': 1, 'left': 3}[w]
+                    pieces = lib2.split(b - a + 1, [4, 2, 1], rng, {j - a for j in avoid})
+                    at = a
+                    for k in pieces:
+                        m.add(relief_side[k], colour, at if along_x else fixed, yy, fixed if along_x else at, rot,
+                              note=note + ' string')
+                        at += k
+                    joints |= {a + j for j in lib2.joints_of(pieces)}
                 joints |= {a, b + 1}
+                if on_string:
+                    # the string course: granite tiles on the course's side studs, 8 proud, the run's length
+                    fx, _, rot, _ = _face(w, x0, z0, W, D)
+                    face = {'front': '+z', 'back': '-z', 'left': '-x', 'right': '+x'}[w]
+                    at = a
+                    for k in lib2.split(b - a + 1, [8, 6, 4, 3, 2, 1], rng):
+                        if along_x:
+                            zf_ = (fixed + 1) * STUD if w == 'front' else fixed * STUD - 8
+                            m.add_face(lib2.TILE1[k], string[1], face, (at * STUD, yy * PLATE + 4, zf_), 0,
+                                       note='string course')
+                        else:
+                            xf_ = (fixed + 1) * STUD if w == 'right' else fixed * STUD - 8
+                            m.add_face(lib2.TILE1[k], string[1], face, (xf_, yy * PLATE + 4, at * STUD), 1,
+                                       note='string course')
+                        at += k
             prev[w] = joints
     return y + 3 * courses
+
+
+# bricks with studs on one side, for a string course's tiles (relief.py's)
+relief_side = {4: '30414', 2: '11211', 1: '87087'}
 
 
 def _face(w: str, x0: int, z0: int, W: int, D: int) -> tuple:
@@ -680,6 +712,13 @@ def boathouse(m: Model, x0: int, z0: int, L: int, D: int, y: float, rng: random.
                 return ('87087', WALL, 1)
             if not quoined and cell in (gz - 2, gz + 6):
                 return (SIDE2, WALL, 2)
+        # beside the side door a lamp (a headlight brick, its lens on the recessed stud), and between the window and
+        # the door a life ring hung from a side stud
+        door_h = [h for h in holes if h.kind == 'door'][0]
+        if w == 'front' and c == 4 and cell == door_h.b + 1:
+            return ('4070', WALL, 1)
+        if w == 'front' and c == 5 and cell == door_h.a - 2:
+            return ('87087', WALL, 1)
         for h in holes:
             if h.wall != w or h.kind not in ('window', 'door'):
                 continue
@@ -698,8 +737,20 @@ def boathouse(m: Model, x0: int, z0: int, L: int, D: int, y: float, rng: random.
     lines['z'] |= {gz - 2, gz, gz + 6, gz + 8}
     avoid = {'front': lines['x'], 'back': lines['x'], 'left': lines['z'], 'right': lines['z']}
     top = ring(m, x0, z0, L, D, y, courses, WALL, rng, holes=holes, quoin=DRESS, table=STONE, avoid_lines=avoid,
-               special=special, note='wall')
+               special=special, note='wall', string=(2, DRESS, ('front', 'back', 'right')))
     dress_holes(m, holes, x0, z0, L, D, rng)
+    from detail import put
+    for i, p in enumerate(m.parts):
+        if p['note'] != 'wall':
+            continue
+        if p['part'] == '4070':
+            put(m, i, '98138', lib2.TRANS_YELLOW, (0, 10, -14), (1, 0, 0, 0, 0, -1, 0, 1, 0), note='door lamp')
+        elif p['part'] == '87087' and p['lo'][2] >= zf * STUD - 1:
+            # the ring's anti-stud on the side stud (14 over the brick's foot), the ring hanging under it flat
+            # against the wall
+            sx = (p['lo'][0] + p['hi'][0]) / 2
+            m.add_at('30340', lib2.RED, (sx, p['lo'][1] + 14, (zf + 1) * STUD + 8), lib2.FACE['+z'],
+                     note='life ring', check=False)
     # the arch over the boat doors (its feet a stud either side of the opening)
     m.add('16577', DRESS, x0, y + 18, gz - 1, 3, note='gate arch')
     # the folded doors: navy planks, one 1 x 2 tile a course on the side studs (the 4 LDU between courses reads as
@@ -738,7 +789,27 @@ HOUSE = (20, 6, 14, 12)                               # the boathouse: x0, z0, l
 # flat slates in one dark grey, a light one now and then (the 'tile' style's mix of three read as a checker from
 # the Hero: the lead's "polka dots" on the ground, the same on a roof)
 QUIET_SLATE = 'tile_quiet'
-lib2.ROOF_STYLES[QUIET_SLATE] = dict(lib2.ROOF_STYLES['tile'], colours=((lib2.DBG, 24), (lib2.LBG, 1)))
+
+
+def _slate_dress(m, x0, L, y, r, side, rng, k):
+    """One course of flat slates: 1 x 2 tiles in a running bond, dark grey, one in six a grille tile (its grooves a
+    slate's texture, not another tone), a light one now and then."""
+    at = 0
+    if k % 2:
+        m.add('3070b', lib2.DBG, x0, y, r, note=f'slate {k}')
+        at = 1
+    while at < L:
+        if at + 2 <= L:
+            part = '2412b' if rng.random() < 0.17 else '3069b'
+            m.add(part, lib2.LBG if rng.random() < 0.04 else lib2.DBG, x0 + at, y, r, 0, note=f'slate {k}')
+            at += 2
+        else:
+            m.add('3070b', lib2.DBG, x0 + at, y, r, note=f'slate {k}')
+            at += 1
+
+
+lib2.ROOF_STYLES[QUIET_SLATE] = dict(lib2.ROOF_STYLES['tile'], colours=((lib2.DBG, 24), (lib2.LBG, 1)),
+                                     dress=_slate_dress)
 APRON_TOP = 9                                         # the apron and the boathouse floor, plates
 SLIP_X = (1, 14)                                      # the slipway's cells along x, its hinges in the last
 TIMBER, TIMBER2 = lib2.REDDISH_BROWN, lib2.DARK_BROWN
@@ -748,10 +819,9 @@ SAND = lib2.TAN
 def shore(z: int) -> int:
     """The first land cell along x at row z: the sea's edge, curving out to the front-left corner (toward the Hero),
     where the water wraps the front."""
-    base = 8 if 4 <= z <= 17 else (9 if z < 4 else 8)
-    if z >= 18:
-        base = 8 + 2 * (z - 17)
-    return base
+    # a gentle curve: one stud a row where it turns (two a row read as a stair of surf)
+    table = {0: 10, 1: 10, 2: 9, 3: 9, 4: 8, 18: 9, 19: 10, 20: 11, 21: 12, 22: 13, 23: 14}
+    return table.get(z, 8)
 
 
 def coast_zones(x0: int, z0: int, L: int, D: int) -> dict:
@@ -791,50 +861,70 @@ def coast_zones(x0: int, z0: int, L: int, D: int) -> dict:
     return out
 
 
+LAWN_TOP = 5                                          # the lawn's top, plates: a brick over the base
+
+
 def coast(m: Model, zn: dict, rng: random.Random) -> dict:
-    """Ground read as nature (the lead's look at the module): the base two layers of big plates (one piece); the sea
-    a dark blue bed of big plates under long trans light blue tiles laid with the swell, a clear one now and then,
-    and one white line of round tiles only at the waterline; the beach one sand, smooth tiles 2 x 4 and 2 x 2 with a
-    few larger stones; the grass big green plates, studded, its edge to the sand cut in wedge plates (a curve, not a
-    stair); the path granite flags 2 x 4 and 2 x 2 with one dark border. Returns counts."""
+    """Ground read as nature, in levels (the lead's look at the module): the base two layers of big plates (one
+    piece); the sea its water straight on the base, long trans light blue tiles laid with the swell, a clear one now
+    and then, and one white line of round tiles only at the waterline; the beach one sand, flush with the sea, big
+    smooth tiles with a few larger grey stones (2 x 2 round tiles, curved slopes); the lawn a brick higher, big
+    bricks studded on top in two greens (large patches, not a check), its edge to the beach rolled down to the sand
+    in green curved slopes (a curve, not a stair, not a stripe); the path a plate under the lawn's top, granite flags
+    2 x 4 and 2 x 2 with one dark border. Returns counts."""
     import gallery
     counts = {}
-    gallery.big_slab(m, 0, 0, BASE_W, BASE_D, 0, lib2.DBG, rng, note='base')
+    gallery.big_slab(m, 0, 0, BASE_W, BASE_D, 0, DARK_BLUE, rng, note='base')   # the sea's bed: the water lies straight on it
     by = {}
     for c, k in zn.items():
         by.setdefault(k, set()).add(c)
-    # the sea: its bed a plate up, then the water, flush with the beach (the slipway's foot is the bed's hole)
     rock = by.get('rock', set())
-    sea = by.get('sea', set()) | by.get('surf', set()) | {c for c in rock if c[0] < shore(c[1])}
-    slip_foot = {(x, z) for (x, z) in by.get('slip', set()) if x <= 4}
-    lib2.fill(m, sea, 2, DARK_BLUE, rng, kind='plate', note='sea bed')
     water = lib2.mix((lib2.TRANS_LIGHT_BLUE, 6), (lib2.TRANS_CLEAR, 1))
-    counts['water'] = _long_tiles(m, by.get('sea', set()), 3, water, rng, along='z', note='sea')
+    counts['water'] = _long_tiles(m, by.get('sea', set()), 2, water, rng, along='z', note='sea')
     for (x, z) in sorted(by.get('surf', set())):
-        m.add('98138', lib2.WHITE, x, 3, z, note='surf')
+        m.add('98138', lib2.WHITE, x, 2, z, note='surf')
     counts['surf'] = len(by.get('surf', ()))
-    # the beach: sand plates, smooth sand tiles, a few larger stones (2 x 2 round tiles and curved slopes in greys)
+    # the beach: smooth sand, a few larger stones flush or standing a plate proud
     beach = by.get('beach', set())
-    lib2.fill(m, beach | {c for c in rock if c[0] >= shore(c[1])}, 2, SAND, rng, kind='plate', note='beach')
     stones = set()
     for (x, z) in sorted(beach):
-        if rng.random() < 0.05 and all(c in beach and c not in stones for c in ((x, z), (x + 1, z), (x, z + 1),
+        if rng.random() < 0.06 and all(c in beach and c not in stones for c in ((x, z), (x + 1, z), (x, z + 1),
                                                                                (x + 1, z + 1))):
-            part = rng.choice(('14769', '15068'))
-            m.add(part, rng.choice((lib2.LBG, lib2.DBG)), x, 3, z, rng.randrange(4), note='stone')
+            part = rng.choice(('14769', '15068', '15068'))
+            m.add(part, rng.choice((lib2.LBG, lib2.DBG)), x, 2, z, rng.randrange(4), note='stone')
             stones |= {(x, z), (x + 1, z), (x, z + 1), (x + 1, z + 1)}
-    lib2.fill(m, beach - stones, 3, SAND, rng, kind='tile', note='sand')
+    lib2.fill(m, beach - stones, 2, SAND, rng, kind='tile', note='sand')
     counts['beach'] = len(beach)
-    # the grass: big green plates, studded, a plate up; where it meets the sand, wedge plates make its edge a curve
+    # the lawn: its edge to anything lower rolled in curved slopes (2 deep: high end in, low end at the edge, on a
+    # plate), the rest big bricks in two greens
     grass = by.get('grass', set())
-    lib2.fill(m, grass, 2, lib2.DARK_GREEN, rng, kind='plate', note='turf')
-    lib2.fill(m, grass, 3, lib2.GREEN, rng, kind='plate', note='grass')
+    low = by.get('beach', set()) | by.get('sea', set()) | by.get('surf', set()) | rock | by.get('slip', set())
+    rolled = {}
+    for (x, z) in sorted(grass):
+        for (dx, dz, rot) in ((-1, 0, 3), (1, 0, 1), (0, -1, 2), (0, 1, 0)):
+            if (x + dx, z + dz) in low and (x - dx, z - dz) in grass and (x, z) not in rolled \
+                    and (x - dx, z - dz) not in rolled:
+                rolled[(x, z)] = rolled[(x - dx, z - dz)] = (dx, dz, rot)
+                break
+    green = lib2.mix((lib2.GREEN, 5), (lib2.DARK_GREEN, 2))
+    done = set()
+    for (x, z), (dx, dz, rot) in sorted(rolled.items()):
+        if (x, z) in done or (x + dx, z + dz) not in low:
+            continue
+        inner = (x - dx, z - dz)
+        lo_x, lo_z = min(x, inner[0]), min(z, inner[1])
+        m.add('3023b', lib2.DARK_GREEN, lo_x, 2, lo_z, 1 if dz else 0, note='lawn edge')
+        m.add('11477', lib2.GREEN, lo_x, 3, lo_z, rot, note='lawn edge')
+        done |= {(x, z), inner}
+    lib2.fill(m, grass - done, 2, green, rng, kind='brick', note='lawn')
     counts['grass'] = len(grass)
-    # the path: granite flags on a plate, one border of dark tiles
+    # the path: two dark plates under granite flags, one border of dark tiles, a plate under the lawn's top
     path = by.get('path', set())
-    lib2.fill(m, path | by.get('border', set()), 2, lib2.DBG, rng, kind='plate', note='path bed')
-    lib2.fill(m, path, 3, DRESS, rng, kind='tile', note='flags')
-    lib2.fill(m, by.get('border', set()), 3, PLINTH, rng, kind='tile', note='path border')
+    border = by.get('border', set())
+    lib2.fill(m, path | border, 2, lib2.DBG, rng, kind='plate', note='path bed')
+    lib2.fill(m, path | border, 3, lib2.DBG, rng, kind='plate', note='path bed', along='x')
+    lib2.fill(m, path, 4, DRESS, rng, kind='tile', note='flags')
+    lib2.fill(m, border, 4, PLINTH, rng, kind='tile', note='path border')
     counts['path'] = len(path)
     return counts
 
@@ -1013,6 +1103,34 @@ def lifeboat(m: Model, xb: int, zc: int, y: float, rng: random.Random) -> dict:
     return {'beds': beds, 'cells': {(x, z) for b in beds for x in (b, b + 1) for z in (zc - 1, zc)}}
 
 
+def flagstaff(m: Model, x: int, z: int, y: float) -> int:
+    """A white flagstaff on the lawn: two round bricks as its foot, a 4L bar as its pole (its foot in the upper
+    brick's hollow stud) and a red flag clipped to it by both clips (11055: its clips at its own top and 32 under)."""
+    for k in range(2):
+        m.add('3062b', lib2.WHITE, x, y + 3 * k, z, note='flagstaff')
+    top = (y + 6) * PLATE + 76                    # the bar's top: its foot 4 LDU into the brick's hollow stud
+    cx, cz = x * STUD + 10, z * STUD + 10
+    m.add_at('30374', lib2.WHITE, (cx, top, cz), lib2.FACE['up'], note='flagstaff pole', check=False)
+    m.add_at('11055', lib2.RED, (cx, top, cz), lib2.FACE['up'], note='flag', check=False)
+    return 4
+
+
+def flower_bed(m: Model, cells: list, y: float, rng: random.Random) -> int:
+    """A bed on the lawn under the window: dark tan earth a plate up, white and yellow five-petal flowers and green
+    three-leaf plants in turn (each a stud's own; the leaves point away from the wall)."""
+    n = 0
+    cells = sorted(cells)
+    for k, (x, z) in enumerate(cells):
+        m.add('3024', lib2.DARK_TAN, x, y, z, note='bed')
+        if k == len(cells) - 1:
+            # the leaves reach 17 LDU toward +x and +z: at the bed's +x end, over the lawn a plate below them
+            m.on_stud('32607', lib2.GREEN, x, y + 1, z, deg=0, note='bed plant')
+        else:
+            m.on_stud('24866', (lib2.WHITE, lib2.YELLOW)[k % 2], x, y + 1, z, note='bed flower')
+        n += 2
+    return n
+
+
 def crew(m: Model, spots: list) -> int:
     """Crew in yellow oilskins and navy knit caps, the coxswain in a captain's cap: (x, z, y, rot) each, standing on
     two studs."""
@@ -1081,7 +1199,7 @@ def build(seed: int = 5, measure: bool = True, parts=('house', 'roof', 'ground',
         info["ground"] = coast(m, zn, rng)
         for n, ((rx, rz), hts) in enumerate(rock_cells.items()):
             hts = {c: h for c, h in hts.items() if zn.get((rx + c[0], rz + c[1])) == 'rock'}
-            lib2.rockwork(m, rx, 3, rz, 4, 4, layers=2, seed=seed + n, heights=hts,
+            lib2.rockwork(m, rx, 2, rz, 4, 4, layers=2, seed=seed + n, heights=hts,
                           moss=((lib2.DARK_GREEN, 2), (lib2.OLIVE_GREEN, 1)))
     else:
         import gallery
@@ -1102,6 +1220,10 @@ def build(seed: int = 5, measure: bool = True, parts=('house', 'roof', 'ground',
     if 'boat' in parts:
         lifeboat(m, xb, gz + 3, APRON_TOP, rng)
         info['crew'] = crew(m, crew_spots)
+    if 'ground' in parts:
+        # the flagstaff on the lawn behind the apron, by the shore; a flower bed under the front window
+        flagstaff(m, 16, 2, LAWN_TOP)
+        flower_bed(m, [(x, z0 + D + 1) for x in range(x0 + 2, x0 + 6)], LAWN_TOP, rng)
     if 'roof' in parts:
         r = roof(m, x0, bh['top'], z0, L, D, style=QUIET_SLATE, seed=seed, gable_colour=WALL, lower='scallop',
                  measure=measure)
