@@ -323,7 +323,7 @@ async function stream(label, width, height) {
   const where = `${label} more`;
   await page.waitForFunction(() => document.documentElement.dataset.feedLive, null, { timeout: 30000 }).catch(() => null);
   const keys = () => page.evaluate(() => [...document.querySelectorAll("#stream > .post:not(.skeleton)")]
-    .map((post) => `${post.dataset.kind}:${post.dataset.id || post.dataset.thread || post.dataset.photo || ""}`));
+    .map((post) => `${post.dataset.kind}:${post.dataset.id || post.dataset.thread || post.dataset.photo || post.dataset.plot || ""}`));
   const before = await keys();
   const more = page.locator("#feed-more");
   if (!(await more.isVisible())) {
