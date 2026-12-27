@@ -1435,6 +1435,10 @@ func _restored(text: String, result: Dictionary) -> int:
 			source.file_name = str(journal["file_name"])
 			source.file_says = str(journal.get("file_says", ""))
 			source.kept_copy = bool(journal.get("kept_copy", false))
+			# Its Library credit given again, as at the file's open: its work
+			# carries none (credit_given, Main._credit_from_disk).
+			if brought_opened.is_valid() and not source.file_name.is_empty():
+				brought_opened.call_deferred(self, text, source.file_name)
 	var back: int = int(result["placed"]) + (awaited.size() if opened else 0)
 	if back > 0:
 		return back
@@ -3862,14 +3866,6 @@ func _with_identity(text: String) -> String:
 ## Library gave a file the person brought ([member credit_given]).
 func credit_written() -> Dictionary:
 	return {} if credit_given else credit
-
-
-## The name of the person's file the model was opened from (From a file…, a
-## drop, File › Open, a file given; SourceFile.file_name), kept by its name
-## or not; "" for any other model (a Library open, a shared one, a new one).
-func brought_from() -> String:
-	var source: SourceFile = _live_source()
-	return source.file_name if source != null else ""
 
 
 ## The copies of [param kept] past the newest [param leaving], deleted.

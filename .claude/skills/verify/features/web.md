@@ -3110,8 +3110,8 @@ plan with Claude as the client.
   now keeps credited when it goes by its file's name); only a Library open's
   Save carries the CREDIT line, and what Share publishes. So it is given
   again at each open: of the app's copy of a brought file (FROM_FILE,
-  `ModelStore.brought_opened`) and of a tab brought back (`_load_journal`,
-  bound on the desktop or by `ModelStore.brought_from` on the web). Written
+  `ModelStore.brought_opened`) and of a tab or work brought back from its
+  autosave (`ModelStore._restored`, and `_load_journal` bound). Written
   into the app's copies, 10179-1.mpd kept, opened again and exported came
   back with the app's CREDIT line (`filename_probe` back and renamedback,
   which also check the repository tabs credited again at a restart). A

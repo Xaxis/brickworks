@@ -7743,7 +7743,7 @@ var crediting: int = 0
 ## Nothing changes in the model, and nothing is written into any file for it
 ## (ModelStore.credit_given): its credit is the Library's at each open, of the
 ## file, of the app's own copy of it (ModelStore.brought_opened) and of its
-## tab brought back (_load_journal). The status bar says it, after the open's
+## work brought back (ModelStore._restored). The status bar says it, after the open's
 ## own words while they are still shown.
 func _credit_from_disk(into: ModelStore, text: String, file_name: String) -> void:
 	if str(into.credit.get("from", "")) == ModelLibrary.FROM:
@@ -10265,12 +10265,11 @@ func _load_journal(view: DocView, entry: Dictionary) -> int:
 			doc.store.called_as_bound(title)
 	doc.restoring = false
 	doc.store.listen()
-	# A file of the person's brought back, bound to it (desktop) or by its name
-	# (the web's tabs): its credit the Library's again, as at its open
-	# (filecredit), its work carrying none (ModelStore.credit_given).
-	var brought: String = view.disk.path.get_file() if view.disk != null else doc.store.brought_from()
-	if not text.is_empty() and not brought.is_empty():
-		_credit_from_disk(doc.store, text, brought)
+	# A file of the person's brought back: its credit the Library's again, as
+	# at its open (filecredit), its work carrying none (ModelStore.credit_given;
+	# a work that kept the file's name asks at its restore, ModelStore._restored).
+	if view.disk != null and not text.is_empty():
+		_credit_from_disk(doc.store, text, view.disk.path.get_file())
 	# Read from another file than its own (a closed tab reopened into a new
 	# tab, or into the first's, whose work is the tab's autosave): written
 	# there now, or the next start found its tab gone or empty.
