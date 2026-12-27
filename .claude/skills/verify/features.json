@@ -1122,6 +1122,7 @@
         "tests/test_beta.py",
         "tests/test_challenge_notices.py",
         "tests/test_comment_mentions.py",
+        "tests/test_designlib_ginger.py",
         "tests/test_feed_self.py",
         "tests/test_flows_for.py",
         "tests/test_merge_subbuild.py",

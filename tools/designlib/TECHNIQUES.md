@@ -614,3 +614,84 @@ in a Technic brick's hole must meet the next brick at one of its holes (a 1 x 2'
 1 x 4); a figure on a three-deep gallery puts its hands through the railing or the shutters (on the five-deep one
 it stands a row back from the rail); a tile cannot carry what needs a stud (the piano's top became a plate with
 tiles round its board).
+
+## A gingerbread house (`ginger.py`; showcase12, 2026-12-27)
+
+A gingerbread house is known by brown cookie walls outlined in piped white icing, candy-glass windows, a roof of
+chocolate laced with icing, icing dripping from the eaves and candy at the door. Each is laid the way the official
+files lay its parts (10267 Gingerbread House read for what it uses: 6141, 98138 and 25269 round parts, side-stud
+bricks, 24201 and 15068 curved slopes in white on brown roof panels, peppermint tiles 98138p0d; patterns only):
+
+- **Piped icing** (`iced_course`): a course of bricks with studs on one side (87087, 11211, 30414, as 10224 and
+  10297 seat tiles on them) turned to the wall's outside; `dots` a 1 x 1 round tile on every side stud (a string of
+  piped beads), `scallop` two quarter-round tiles (25269) on each 11211 turned so their round corners meet below in a
+  lobe (25269's round corner is its own (+x, -z): stood by SIDE it shows lower right, turned a quarter first lower
+  left). The corners are a bead of white round bricks (3062b) the walls' height.
+- **Candy glass** (`window`): a 1 x 2 x 2 frame with its glass in a boiled-sweet colour at 10197's offset, on a white
+  1 x 4 sill plate, under a curved-top brick (6091, turned to lie along the wall) as an iced crown, a bead at the
+  window's top and foot each side (three a side read as ears) and a swag of scallops under the sill.
+- **The door** (`door`): 10185's 1 x 4 x 6 frame and door, a white tile over the frame's top studs, between candy
+  sticks of 1 x 1 round plates striped red and white, under a white thin-top arch (15254) whose feet stand on the
+  sticks; behind the arch's opening the wall carried on a row in, hung from a top plate two wide (bricks standing on
+  nothing there floated in the audit).
+- **The roof** (`ROOF_STYLES['ginger']`, dressed through lib2's `_dress` hook): each course from the eave up: the
+  eave white tiles with drips of one and two round plates hung under its edge, every third course white
+  quarter-round tiles lying flat in pairs whose round corners point down the roof (a swag of icing across it), the
+  fifth course a row of peppermints set in the chocolate, the rest chocolate 1 x 2 tiles in a running bond. On
+  `beam_roof` (the default) the panel and both bargeboards are white, so every eave has a fascia of icing and the
+  gable is outlined the same on both sides up to a white ridge beam; the cap slopes' top studs are tiled over (bare,
+  the beam read as a white studded slab). The eave overhangs two studs: hung under a one-stud eave, the drips ran
+  into the wall's top under a 43-degree hinged half.
+- **Gable-on**: `house()` builds with the ridge along x and the door in the +x gable; `module()` turns it so the
+  door faces the viewer and a long wall and its roof show beside it, as a gingerbread house is shown. `transplant`
+  places it by its footprint: placed by its parts' boxes, a gable face's tiles (8 LDU past the lattice) set the
+  whole house 8 LDU off its studs.
+
+### The build's roof, gable, tower and ground (after the lead's look at the module)
+- **A thin iced ridge** (the lead: "a thick white lid"): lib2's closed hinged ridge with the style's own cap
+  (`ROOF_STYLES[...]['cap']`, `cap_lift` 1): one white plate under piped round tiles with a red or green candy
+  button every fourth, one plate over the courses; the course under it a swag of scallops, icing dripping from the
+  ridge.
+- **Thin verges with hanging scallops** (the lead: "heavy slabs"): the verge trim as one run of plates under one of
+  tiles down each verge (`verge_runs`, 80 parts per roof became 24), and under each verge column an inverted curved
+  slope (24201) hung by its studs in the panel every second course: a scalloped fringe. It stops two courses short
+  of the top: there it ran into the other half's cap.
+- **A gable closed against the rake** (`iced_gable`): courses of bricks studs up, each as wide as the roof allows,
+  each end's last cell a 45-degree 2 x 1 slope's high end with its low end a cell further out (the slope falls a
+  brick a stud, steeper than a 43-degree rake, so it stays under it), then plate courses to the apex while a cell
+  fits; in the door's gable an iced round-topped window (30044 with its lattice at 10243's offset) on a white sill,
+  a lit wall behind it standing on the two-wide top plate the door's arch needs.
+- **Casements** (`window4`): 10185's 1 x 4 x 3 frame with two latticed panes at the set's offsets (closed, turned,
+  never mirrored), a curved-top 1 x 4 brick as the crown, a white 1 x 6 sill, the sill-height scallop course as its
+  drip, a lit room of two 1 x 4 x 3 bricks a row in. Shutters (3581/3582) folded flat beside two such windows met
+  each other between them.
+- **The tower** (`tower`): masonry rings (1 x 4 and 1 x 2 embossed bricks lapped at the corners) up to the link's
+  top, then candy-stick corners of round bricks striped red and white, masonry faces, bands of beads on headlight
+  bricks' recessed studs, round-topped lattice windows on a one-plate floor with a lit 2 x 2 core seen through all
+  four, white lintels over them (a band brick on a round top ran 3 LDU into it), a white cornice of inverted slopes,
+  a chocolate first ring with white double convex hips and a steep top of four 75-degree double convex corners
+  (two 45-degree rings read as a flat white hat), a striped spire and a star. It stands past the far gable's verge
+  and a link of 1 x 4 bricks joins it to the house under the rake's scallops.
+- **The chimney** (`chimney`, turned onto the back wall with `transplant_box`): a breast three studs out under the
+  eave and the stack beyond the eave's dressing (the tipped half carries its dressing a stud past its own rows),
+  embossed chocolate masonry, an iced weathering, a white cap a stud past the stack with drips and dollops.
+- **The ground**: a chocolate board of two crossed layers of big plates (one layer left an edge plate loose), a
+  chocolate rim of tiles, smooth snow tiles, an iced step, a short path of a round candy and a doughnut on white
+  plates, two dome gumdrops. No bare studs anywhere: the walls' top courses are tiled beside the hinges.
+
+### Where the build ended (v13, after four critics and the gate; bench/results/showcase12-2026-12-27/FINDINGS.txt)
+- **The ridge**: lib2's closed hinged ridge always runs one half a cap's width past the other at each gable (two
+  critics running put it first). `iced_roof(kind='beam')` (the default now) uses `beam_roof` over a depth of 12,
+  where its pitch is 50.2 degrees, a 2 x 1 slope's own face, so the beam's white cap of such slopes carries both
+  planes through the ridge; piped round tiles and candy on the cap's two rows of top studs. At 58.9 degrees (depth
+  8-10) the same cap stood on the roof as a lid. Still open: from the hero a dark notch shows between the back
+  half's top edge and the beam at the gable; every gate trial named it.
+- **Bargeboards**: two plates and a tile on each half's verge, all white (`board_rise` 2). One plate fails the
+  audit's ridge ("ridge gap 42.7 LDU"), as ideas4 found; three (21325's brick) read as heavy planks.
+- **The gable under a beam** (`iced_gable(..., beam=)`): where no half reaches, the beam's underside is the roof,
+  only over its middle rows (its posts); a rake slope is laid only where its toe clears the roof line (under a beam
+  the halves' top edges come low and a toe ran 2.6 LDU into one), else the high cell alone.
+- **Dropped after critics**: drips hung under the rakes (first curved slopes: "loose bits"; then round plates:
+  "stray parts in dark holes"), pairs of beads anywhere ("eyes"), lanterns of headlight bricks ("brown knobs"),
+  snow banks of cheese slopes ("broken parts"), a chimney outside the eave ("a pole with a tabletop"), shutters
+  folded flat between two windows (they met each other).
