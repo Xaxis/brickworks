@@ -1,34 +1,40 @@
 """signalbox: a railway signal box, built the way official sets and top MOCs build one.
 
 A signal box is known by its brick locking room on a plinth, piers between its windows, a glazed timber cab over
-it where the signalman works the levers, a slate gable roof with deep bargeboards, and an outside stair to the cab
-door. 10128 Train Level Crossing (LDraw's Official Model Repository, CCAL 2.0) builds its signal tower that way at
-City scale: a brick base, a glazed cab cantilevered on inverted slopes, an open staircase (30134) to a landing.
-Patterns only, never a recreation.
+it where the signalman works the levers, a slate gable roof with deep bargeboards and finials, and an outside stair
+to the cab door. 10128 Train Level Crossing (LDraw's Official Model Repository, CCAL 2.0) builds its signal tower
+that way at City scale: a brick base, a glazed cab, an open staircase (30134) to a landing. Patterns only, never a
+recreation.
 
-What the lead's look at techridge's vignette asked of the next build (bench/results/techridge-2026-12-27), and how
-this module answers each:
+What the lead asked of the build (looks at techridge's vignette and at this module's m4), and how it answers:
 
-- a verge that reads as one board with a shaped end, its underside hidden (the vignette's verge was a stair of
-  plate edges, and the far half's stripe showed rows of plate tubes from the Hero). `bargeboards`: on each half's
-  verge column, under every row, a bracket hangs from the panel by its top stud (36841, its upright a stud past the
-  panel's edge, a side stud facing out), and 2-wide tiles stand on those side studs along the rake: one smooth
-  board 40 LDU deep from 20 under the panel to 20 over it, its outer face 12 past the panel's edge, the verge trim
-  of plates and a tile standing over it set back. The board hangs 12 LDU lower than anything under the overhang, so
-  from the Hero (elevated 26 degrees) no ray reaches the brackets or the panel's underside: no soffit is needed. At
-  the eave the board ends in a quarter-round 2 x 2 tile (27925) turned so its curve takes the lower corner: a
-  shaped tail, as signal boxes' bargeboards end.
-- walls of three depths a bay, not five (10264's: window, pier 20, plinth 20): `locking_room`: a plinth of
-  engineering-brick masonry a stud proud all round under a water table of cheese slopes; piers a stud proud between
-  the window bays, tied into the wall every other course by a 1 x 2 turned across it; each window 2 wide on a sill
-  one plate thick and a stud proud with a tile on its nose, under a flat lintel one course of buff brick flush with
-  the wall. No quoins, no jambs: two treatments a face.
-- bonded corners (the vignette's walls were laid apart: check_design's seam): every ring here (`ring`) gives the
-  corner cell to the front and back walls on one course and to the ends on the next, so no line runs up a corner.
+- a verge that reads as one board with a shaped end, its underside hidden: `bargeboards`: under every row of each
+  half's verge column a bracket hangs from the panel by its top stud (36841), and 2-wide tiles stand on their side
+  studs along the rake: one smooth board 40 LDU deep, from 20 under the panel to 20 over it, its face 12 past the
+  panel's edge. It hangs deep enough that no Hero ray reaches the brackets or the panel's underside behind it. At
+  the eave it ends in a quarter-round 2 x 2 tile (27925) whose curve takes the lower corner.
+- the boards one pair with a finial over their joint: `finial_arms`, `finial_posts`: a 2 x 4 brick in one of the
+  gable's courses carries out under the boards' V a 2 x 2 jumper whose middle stud is on the apex's line; on it
+  10297's slim column (a round tile with a pin, slim cylinders) rises in front of the boards' meeting point.
+- an even base (the lead at m4: windows moved to dodge check_design's seam rule broke the rhythm): `locking_room`:
+  three equal bays a face, matched windows at one sill height on door-rail sills under buff arches, piers between
+  the bays and wrapping every corner the base's full height, a plinth of engineering brick under a water table,
+  and the seam rule met by structure: the locking frame inside (a plate along the room at mid-window and one across
+  it, on pillars) crosses every window's sides, and every wall's joints keep off the lines its facing wall leaves.
+- a string course and a cab glazed on three sides: `string_floor` (the operating floor a stud past the walls, its
+  ledge of cheese slopes capping the piers, quarter-round corners) and `cab` (weatherboarding with smooth corner
+  boards, tall sashes under top lights post to post round the front, the -x end and the back, the door onto the
+  landing at the +x end, a plain nameboard, a door lamp, the clock inside).
+- bonded corners: every ring (`ring`) gives the corner cell to the front and back walls on one course and to the
+  ends on the next; `seams(model)` reads check_design's rule in Python.
+- a calm scene (`build`): the track on ballast in front, one semaphore, the landing and its stair, the signalman at
+  his levers behind the glass, a cinder path and the rodding, a tiled lawn, a boundary fence.
 
 Frame (lib2's): x studs across (along the track), z studs deep (front +z, toward the track), y plates up.
 
+
     python3 tools/designlib/signalbox.py OUTDIR          the module: the box on a plate, its .ldr and numbers
+    python3 tools/designlib/signalbox.py build OUTDIR    the build: the box by the line (build()), the same
 """
 from __future__ import annotations
 
@@ -291,7 +297,9 @@ def string_floor(m: Model, x0: int, z0: int, W: int, D: int, y: float, rng: rand
         if not (edge_x or edge_z) or (i, k) in skip:
             continue
         if edge_x and edge_z:
-            m.add('3070b', DRESS, i, y + 2, k, note='string course corner')
+            # a quarter-round tile, its curve on the corner (25269's round corner is its own +x +z)
+            rot = {(True, True): 0, (True, False): 1, (False, False): 2, (False, True): 3}[(i == x0 + W, k == z0 + D)]
+            m.add('25269', DRESS, i, y + 2, k, rot, note='string course corner')
             continue
         rot = 0 if k == z0 + D else 2 if k == z0 - 1 else 3 if i == x0 - 1 else 1
         m.add('54200', DRESS, i, y + 2, k, rot, note='string course')
@@ -560,6 +568,8 @@ def landing(m: Model, xr: int, z0: int, y: float, deck_top: float, rng: random.R
     for zz in (z0 + 1, z0 + 6):
         m.add('2453b', CAB, xr + 6, y, zz, note='landing post')
         m.add('3024', CAB, xr + 6, y + 15, zz, note='landing post')
+        # a knee brace: an inverted slope hung from the deck, its foot against the post, widening along the deck
+        m.add('3665b', CAB, xr + 4, y + 13, zz, 3, note='landing brace')
     m.add('30055', FRAME, xr + 3, deck_top, z0 + 1, 0, note='landing rail')
     m.add('30055', FRAME, xr + 6, deck_top, z0 + 2, 1, note='landing rail')
     for k in range(z0 + 2, z0 + 6):
@@ -585,8 +595,10 @@ def semaphore(m: Model, x: int, z: int, y: float, plates: int) -> None:
         if k == n - 2:
             h = m.add('4070', FRAME, x + 0.5, yy, z + 0.5, 0, note='signal arm pivot', check=False)
             arm = put(m, h, '3710', lib2.RED, (-30, 10, -14), SIDE, note='signal arm')
-            # the arm's tip is its -x end (its +x stud is on the pivot): red tip, a white band, red to the post
-            for lx, part, colour in ((-30, '3070b', lib2.RED), (-10, '3070b', lib2.WHITE), (20, '3069b', lib2.RED)):
+            # the arm's tip is its -x end (its +x stud is on the pivot): red tip, a white band, red, and at the pivot
+            # the spectacle's red glass (a clear-red round tile)
+            for lx, part, colour in ((-30, '3070b', lib2.RED), (-10, '3070b', lib2.WHITE), (10, '3070b', lib2.RED),
+                                     (30, '98138', 36)):
                 put(m, arm, part, colour, (lx, -8, 0), note='signal arm')
         else:
             m.add('3062b', FRAME, x + 0.5, yy, z + 0.5, note='signal post', check=False)
@@ -815,17 +827,22 @@ def module(seed: int = 1, measure: bool = True) -> tuple:
 
 
 def main(argv: list[str]) -> int:
+    build_it = bool(argv) and argv[0] == 'build'
+    if build_it:
+        argv = argv[1:]
     out = Path(argv[0]) if argv else Path('.')
     out.mkdir(parents=True, exist_ok=True)
-    m, info = module()
-    path = m.write_ldr(out / 'signalbox_module.ldr')
+    m, info = build() if build_it else module()
+    stem = 'signalbox' if build_it else 'signalbox_module'
+    path = m.write_ldr(out / f'{stem}.ldr', title='Larkspur Junction Signal Box' if build_it else None)
     g = info.get('gaps', {})
     import vocab
     shapes = vocab.measure(vocab.read_ldraw(path))['shapes']
     rec = {'parts': m.count(), 'shapes': shapes, 'problems': m.problems[:12], 'floating': len(m.floating()),
            'pitch': info.get('pitches') or info.get('pitch'), 'boards': info.get('boards'),
            'gaps': {k: g.get(k) for k in ('gable_lo', 'gable_hi', 'ridge', 'apex_step', 'square', 'closed')}}
-    (out / 'signalbox_module.json').write_text(json.dumps(rec, indent=1, default=str))
+    rec['seams'] = seams(m)[:8]
+    (out / f'{stem}.json').write_text(json.dumps(rec, indent=1, default=str))
     print(json.dumps(rec, indent=1, default=str))
     return 0
 

@@ -112,6 +112,67 @@ def test_the_seam_rule_finds_corners_laid_apart() -> None:
     assert signalbox.seams(m2) == [], signalbox.seams(m2)[:5]
 
 
+_BUILD = {}
+
+
+def _build():
+    if not _BUILD:
+        _BUILD["m"], _BUILD["info"] = signalbox.build()
+    return _BUILD["m"], _BUILD["info"]
+
+
+def test_the_build_is_a_set_s_size_closed_seam_free_and_clean() -> None:
+    m, info = _build()
+    assert 500 <= m.count() <= 1000, m.count()
+    assert m.problems == [] and m.floating() == [], (m.problems[:5], m.floating()[:5])
+    assert info["gaps"]["closed"], info["gaps"]
+    assert signalbox.seams(m) == [], signalbox.seams(m)[:5]
+    for p in m.parts:
+        assert lib2.made_in(p["part"], p["colour"]), (p["part"], p["colour"], p["note"])
+
+
+def test_the_base_has_an_even_rhythm_and_the_cab_glass_on_three_sides() -> None:
+    m, _info = _build()
+    x0, z0, W, D = signalbox.BX, signalbox.BZ, signalbox.W, signalbox.D
+    # matched windows at one sill height, front and back three each; a pier wrapping every corner
+    wins = [p for p in m.parts if p["note"] == "locking room window"]
+    assert len({round(p["lo"][1]) for p in wins}) == 1, sorted({round(p["lo"][1]) for p in wins})
+    front = [p for p in wins if p["lo"][2] >= (z0 + D - 1) * 20 - 1]
+    back = [p for p in wins if p["hi"][2] <= (z0 + 1) * 20 + 1]
+    assert len(front) == 3 and len(back) == 3, (len(front), len(back))
+    piers = [p for p in m.parts if p["note"] == "corner pier"]
+    for cx, cz in ((x0 - 1, z0 - 1), (x0 + W, z0 - 1), (x0 - 1, z0 + D), (x0 + W, z0 + D)):
+        assert any(p["lo"][0] <= cx * 20 + 10 <= p["hi"][0] and p["lo"][2] <= cz * 20 + 10 <= p["hi"][2]
+                   for p in piers), (cx, cz)
+    # sashes on the front, the -x end and the back; the door in the +x end
+    sashes = [p for p in m.parts if p["note"] == "cab window"]
+    by_wall = {"front": 0, "back": 0, "left": 0, "right": 0}
+    for p in sashes:
+        if p["lo"][2] >= (z0 + D - 1) * 20 - 1:
+            by_wall["front"] += 1
+        elif p["hi"][2] <= (z0 + 1) * 20 + 1:
+            by_wall["back"] += 1
+        elif p["hi"][0] <= (x0 + 1) * 20 + 1:
+            by_wall["left"] += 1
+        else:
+            by_wall["right"] += 1
+    assert by_wall["front"] == 7 and by_wall["left"] == 3 and by_wall["back"] >= 2 and by_wall["right"] == 0, by_wall
+    assert any(p["part"] == "60596" for p in m.parts)
+
+
+def test_a_finial_stands_on_each_gable_s_apex_line_and_the_stair_is_tied_to_the_landing() -> None:
+    m, _info = _build()
+    z0, D = signalbox.BZ, signalbox.D
+    apex = (z0 + D / 2) * 20
+    stems = [p for p in m.parts if p["note"] == "finial" and p["part"] == "37762"]
+    assert len(stems) == 4, len(stems)
+    for p in stems:
+        assert abs((p["lo"][2] + p["hi"][2]) / 2 - apex) < 0.5          # on the apex's line
+    # the stair's top tab carries a plate, and a 2 x 4 tile spans it and the deck's front row
+    head = [p for p in m.parts if p["note"] == "stair head" and p["part"] == "87079"]
+    assert len(head) == 1 and head[0]["hi"][2] - head[0]["lo"][2] == 40, head
+
+
 def test_every_part_is_made_in_its_colour_and_stands_on_something() -> None:
     m, _info = _module()
     assert m.problems == [], m.problems[:5]
