@@ -1097,6 +1097,8 @@ ICON_SEARCH = ('<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 2
 LANGUAGE_LINE = "These pages are in English."
 # Words of the frame said whole, a page's title in them: its tab's title.
 TITLED = ("{title} · Brickworks docs", "Brickworks documentation")
+# How much of a title a results page shows (api/_directory.js TITLE_MOST).
+TITLE_MOST = 60
 
 
 class Holes:
@@ -1208,6 +1210,10 @@ def frame(nav: list[dict], pages: dict[str, Page], order: list[Page], page: Page
         said = (words or {}).get("pages", {})
         title = said.get(TITLED[1], TITLED[1]) if page.name == "index" \
             else said.get(TITLED[0], TITLED[0]).replace("{title}", page.title)
+    # The site's words after the page's own only where a results page shows
+    # them (seorender, api/_directory.js fitTitle: about 60 characters).
+    if page.name != "index" and len(title) > TITLE_MOST:
+        title = page.title
     description = holes.attr(html.escape(page.description, quote=True))
     crumbs = ('<nav class="crumbs" aria-label="Breadcrumb"><a href="/docs">Docs</a>'
               + ("" if page.name == "index" else f' <span aria-hidden="true">›</span> '

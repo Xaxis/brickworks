@@ -191,7 +191,11 @@
 //                                 once it ended its winners; with the
 //                                 session, whom the caller voted for
 //   GET  ?op=challenge_page&id=N  /challenge?id=N: the page itself, its head
-//                                 challenge N's own (api/_challenges.js)
+//                                 challenge N's own (api/_challenges.js),
+//                                 its body drawn before any script
+//                                 (api/_challenge_page.js)
+//   GET  ?op=challenge_card&id=N  /challenge/N.png: its card where its link
+//                                 is shared (api/_challenge_card.js)
 //   GET  ?op=challenge_entry&id=X (session) the challenge open now, for X's
 //                                 own designer: whether X is in, and what its
 //                                 rules say of X
@@ -299,7 +303,7 @@ import { originOf } from "./_oauth.js";
 import {
   PAGE_KEPT, PAGE_SHORT, PAGE_TAGS, SITE_LANGS, STYLES, TESTS_CACHE, keptFor, madeMarked, tagged, unDrawn, Unacceptable, asText,
   cardOf, escapeHtml, inLanguage, sayHtml, siteChrome,
-  siteWords, studioAttrs, summary, testsAsked, visitorKey, wordsScript,
+  fitTitle, siteWords, studioAttrs, summary, testsAsked, visitorKey, wordsScript,
 } from "./_directory.js";
 import { handleTrouble, namesTrouble } from "./_names.js";
 import { mayBeNamed, publicTrouble, sendDigest, shownPublicly } from "./_trust.js";
@@ -346,7 +350,7 @@ import { avatarHtml, awardsHtml, iconButtonHtml, iconHtml, langAt, levelAwards, 
 import { minifigJpeg } from "./_minifig.js";
 // The site's one pager (web/pager.js), on every list these pages draw.
 import { pagerHtml, pagerLinks } from "./_pager.js";
-import { PAGE_CACHE, challenge, challengeEntry, challengePageHtml, challengeRules, challengeSitemap, enter, vote, winsBy, withWins, withdraw,
+import { PAGE_CACHE, challenge, challengeCard, challengeEntry, challengePageHtml, challengeRules, challengeSitemap, enter, vote, winsBy, withWins, withdraw,
   wonSaid } from "./_challenges.js";
 import { promptOfAnswer } from "./_prompts.js";
 import { FOUNDERS, founderNextOf, founderOf } from "./_village.js";
@@ -2057,8 +2061,10 @@ ${shareSheetHtml({ url, name: person.name, text: say("{name} on Brickworks", { n
   const nothing = Boolean(about) && Array.isArray(built) && !counts.models && !counts.builds && !counts.lists && !counts.sets
     && !(earned && earned.models);
   return page(origin, {
-    title: earned ? say("{name} (@{handle}) — a designer in Brickworks", { name: person.name, handle: person.handle })
+    // The site's words after their name only where they fit (fitTitle).
+    title: fitTitle([earned ? say("{name} (@{handle}) — a designer in Brickworks", { name: person.name, handle: person.handle })
       : say("{name} (@{handle}) — models built in Brickworks", { name: person.name, handle: person.handle }),
+    say("{name} (@{handle})", { name: person.name, handle: person.handle })]),
     about: person.bio ? summary(person.bio) : told, robots: nothing ? "noindex" : "", type: "profile",
     url, image: picture, main, mine: true, cards: drawn, paged, lang, words, alternates, photos: tab === "builds",
     data: profileData(origin, { url, person, earned, about, follows, links: showcase.links }),
@@ -2225,8 +2231,9 @@ ${shareSheetHtml({ url, name: list.name, text: wish ? say("{name}: a wishlist on
   // Opened by its link: nothing that would list it elsewhere (its other
   // languages' addresses, what a search engine reads) and noindex.
   return page(origin, {
-    title: wish ? say("{name} — a wishlist on Brickworks", { name: list.name })
-      : say("{name} — a list on Brickworks", { name: list.name }),
+    title: fitTitle([wish ? say("{name} — a wishlist on Brickworks", { name: list.name })
+      : say("{name} — a list on Brickworks", { name: list.name }), wish ? say("{name} — a wishlist", { name: list.name })
+      : say("{name} — a list", { name: list.name })]),
     // A list with nothing in the gallery, and a page past its end, is no
     // page to find (seoperfect).
     about, url, image, main, share: true, cards, robots: link ? "noindex, nofollow" : cards.length ? "" : "noindex",
@@ -2315,6 +2322,7 @@ async function handler(request, response) {
       if (op === "studio_start") return await studioStart(request, response, { origin: "" });
       if (op === "designs") return await designs(request, response, { origin: originOf(request) });
       if (op === "challenge") return await challenge(request, response, { origin: originOf(request) });
+      if (op === "challenge_card") return await challengeCard(request, response, { origin: originOf(request) });
       if (op === "challenge_entry") return await challengeEntry(request, response);
       if (op === "challenge_rules") return await challengeRules(request, response, { origin: originOf(request) });
       if (op === "prompt_of") return await promptOfAnswer(request, response, { origin: originOf(request) });

@@ -208,6 +208,13 @@ const plain = (html) => html.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").repl
 const page = (code, english) => (code === "en" ? english : WORDS[code].pages[english] ?? `(no words for ${english})`);
 const script = (code, english, values = {}) => (code === "en" ? english : WORDS[code].scripts[english] ?? english)
   .replace(/\{(\w+)\}/g, (all, name) => (name in values ? String(values[name]) : all));
+/// A page's title as the server fits it to a results page (api/_directory.js
+/// fitTitle, seorender): the first of [englishes] said in [code] that is 60
+/// characters or fewer, else the last.
+const fitted = (code, englishes, values = {}) => {
+  const said = englishes.map((english) => script(code, english, values));
+  return said.find((one) => one.length <= 60) || said[said.length - 1];
+};
 // The themes each language words its own way (locale/<code>.po, "theme"),
 // by the app's names, which mark the catalogue's LEGO and Legoland
 // (web/card.js themeSaid), as tools/site_lang.py puts them in the copies.
@@ -246,7 +253,8 @@ const PAGES = [
     heading: "#gallery-h", says: "Sets", ready: "library", count: "#found-said", noun: ["set", "sets"] },
   // A set built in 3D whose theme is a word in each language.
   { name: "set", path: "/library/set/10297-1", set: { number: "10297-1", name: "Boutique Hotel", theme: "Modular Buildings" },
-    title: (code) => script(code, "{name}, LEGO® set {set}: every part — Brickworks", { name: "Boutique Hotel", set: "10297-1" }),
+    title: (code) => fitted(code, ["{name}, LEGO® set {set}: every part — Brickworks", "{name}, LEGO® set {set}: every part", "{name}, LEGO® set {set}"],
+      { name: "Boutique Hotel", set: "10297-1" }),
     heading: "main h1", says: () => "Boutique Hotel" },
 ];
 const only = args.pages ? String(args.pages).split(",") : null;
@@ -674,8 +682,9 @@ async function modelSaid(browser, code, width, at) {
       heads: [...document.querySelectorAll(".rest section > h2")].map((h) => h.textContent.trim()),
     }));
     // Its builder in its title, where it credits one (seoaudit).
-    check(said.title === (said.builder ? script(code, "{name} by {builder} — a Brickworks model", { name: said.name, builder: said.builder })
-      : script(code, "{name} — a Brickworks model", { name: said.name })), `${where}: its title says "${said.title}"`);
+    check(said.title === (said.builder ? fitted(code, ["{name} by {builder} — a Brickworks model", "{name} by {builder} — Brickworks", "{name} by {builder}"],
+      { name: said.name, builder: said.builder })
+      : fitted(code, ["{name} — a Brickworks model", "{name} — Brickworks"], { name: said.name })), `${where}: its title says "${said.title}"`);
     const want = { en: at, de: `/de${at}`, fr: `/fr${at}`, es: `/es${at}`, "x-default": at };
     check(JSON.stringify(said.alternates) === JSON.stringify(want) && said.canonical === own && said.url === own,
       `${where}: ${Object.keys(said.alternates).length} alternates, canonical and og:url ${said.canonical}`);
@@ -1447,7 +1456,7 @@ async function profileSaid(browser, code, width, handle) {
   try {
     const said = await copyOpened(tab, code, `/u/${handle}`, where);
     const titles = ["{name} (@{handle}) — a designer in Brickworks", "{name} (@{handle}) — models built in Brickworks"]
-      .map((english) => script(code, english, { name: said.name, handle }));
+      .map((english) => fitted(code, [english, "{name} (@{handle})"], { name: said.name, handle }));
     check(titles.includes(said.title), `${where}: its title says "${said.title}"`);
     const chrome = await tab.evaluate(() => ({
       edit: document.querySelector(".profile-head [data-edit-own]")?.textContent.trim() || "",
@@ -1873,7 +1882,7 @@ async function challengeSaid(browser, code, width, past) {
       const want = { en: english, de: `/de${english}`, fr: `/fr${english}`, es: `/es${english}`, "x-default": english };
       // Its head as the server made it: the page's script names the tab
       // itself once it has drawn the challenge.
-      const titled = script(code, "{title} · Brickworks challenge", { title: past.title });
+      const titled = fitted(code, ["{title} · Brickworks challenge", "{title}"], { title: past.title });
       const when = code === "en" ? "" : script(code, "Ran {days}: see who won.").split("{days}")[0];
       check(head.path === own && head.lang === code && head.title === titled && head.canonical.pathname + head.canonical.search === own
         && JSON.stringify(head.alternates) === JSON.stringify(want) && head.about.includes(when),
@@ -1923,7 +1932,7 @@ async function collectionsSaid(browser, code, width, id) {
         .filter((url) => url.origin === location.origin && /^(?:\/[a-z]{2})?\/[mu]\//.test(url.pathname)).map((url) => url.pathname) }));
     const collected = script(code, "Made by {who} · updated {when}", { who: shown.who, when: "" });
     const wrong = shown.links.filter((to) => !to.startsWith(`${lang}/`) || !/^\/(?:[a-z]{2}\/)?[mu]\//.test(to) || (code !== "en" && !to.startsWith(`/${code}/`)));
-    check(list.title === script(code, "{name} — a list on Brickworks", { name: shown.name })
+    check(list.title === fitted(code, ["{name} — a list on Brickworks", "{name} — a list"], { name: shown.name })
       && shown.eyebrow === script(code, "List") && shown.by.startsWith(collected.trim()) && shown.links.length && !wrong.length,
       `${where}: "${list.title}", "${shown.eyebrow}", "${shown.by}", ${shown.links.length} links to its people and models in ${code}`
       + `${wrong.length ? `, not: ${wrong[0]}` : ""}`);

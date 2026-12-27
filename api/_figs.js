@@ -28,7 +28,7 @@
 // but for the catalogue's read: tests/test_figs.py drives it.
 
 import { existsSync, readFileSync } from "node:fs";
-import { SITE_LANGS, STYLES, asText, escapeHtml, sayHtml, wordsScript } from "./_directory.js";
+import { SITE_LANGS, STYLES, asText, escapeHtml, fitTitle, sayHtml, wordsScript } from "./_directory.js";
 import { counted, iconHtml, say, themeSaid } from "./_card.js";
 import { setCatalog, catalogSet, catalogCard, CREDIT, markedName } from "./_sets.js";
 import { byKey, search } from "./_search.js";
@@ -228,7 +228,9 @@ export function figPage({ origin, entry, chrome, cardHtml, lang = "en", words = 
   // Its number in its head (seoaudit): 12,022 of 17,405 minifigures share
   // their short name ("Woman") with another, and every one of those pages
   // had another's title.
-  const title = say("{name}, LEGO® minifigure {fig} — Brickworks", { name: markedName(shortName(entry)), fig: entry.fig });
+  const named = { name: markedName(shortName(entry)), fig: entry.fig };
+  const title = fitTitle([say("{name}, LEGO® minifigure {fig} — Brickworks", named), say("{name}, LEGO® minifigure {fig}", named),
+    say("{name} ({fig})", named)]);
   const description = `${markedName(entry.name)} (${[entry.fig, entry.year].filter(Boolean).join(", ")}): `
     + `${say("a LEGO® minifigure of {parts}", { parts: counted(entry.parts, "part") })}`
     + `${entry.sets.length ? `, ${say("in {sets}", { sets: counted(entry.sets.length, "set") })}` : ""}. `

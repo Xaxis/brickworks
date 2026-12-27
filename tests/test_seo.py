@@ -75,7 +75,8 @@ console.log(JSON.stringify({ plain: plain.html, german: german.html, clipped: cl
     title = re.search(r"<title>([^<]*)</title>", said["plain"]).group(1)
     assert title == "Riverside Watchtower by Robin Castell — a Brickworks model"
     de = words("de")
-    assert f"<title>{de['{name} by {builder} — a Brickworks model'].format(name='Riverside Watchtower', builder='Robin Castell')}</title>" \
+    # Said to fit a results page (seorender, fitTitle): "— ein Brickworks-Modell" would make it 62.
+    assert f"<title>{de['{name} by {builder} — Brickworks'].format(name='Riverside Watchtower', builder='Robin Castell')}</title>" \
         in said["german"]
     # The way to it: the gallery, its builder's page, the model; in German at /de/.
     for html, at, gallery in ((said["plain"], "", "Gallery"), (said["german"], "/de", de["Gallery"])):
@@ -135,9 +136,10 @@ console.log(JSON.stringify({ fig: fig.fig, name: fig.name, en: en.html, fr: fr.h
     fig = said["fig"]
     assert said["status"] == [200, 200]
     # Its number in its title: most minifigures share their short name with another.
-    assert re.search(rf"<title>[^<]*, LEGO® minifigure {fig} — Brickworks</title>", said["en"])
-    fr = words("fr")["{name}, LEGO® minifigure {fig} — Brickworks"].replace("{fig}", fig)
-    assert re.search(rf"<title>[^<]*{re.escape(fr.split('{name}')[1])}</title>", said["fr"])
+    # Its number in its title whatever is dropped to fit a results page (seorender, fitTitle).
+    assert re.search(rf"<title>[^<]*(, LEGO® minifigure {fig}( — Brickworks)?| \({fig}\))</title>", said["en"])
+    fr = words("fr")["{name}, LEGO® minifigure {fig}"].replace("{fig}", fig)
+    assert re.search(rf"<title>[^<]*({re.escape(fr.split('{name}')[1])}( — Brickworks)?| \({fig}\))</title>", said["fr"])
     for html, at in ((said["en"], ""), (said["fr"], "/fr")):
         for code, where in (("en", ""), ("de", "/de"), ("fr", "/fr"), ("es", "/es"), ("x-default", "")):
             assert f'<link rel="alternate" hreflang="{code}" href="http://design.test{where}/library/fig/{fig}">' in html

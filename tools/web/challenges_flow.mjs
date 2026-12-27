@@ -80,8 +80,8 @@
 //
 // Judges and a fan vote (challengehonours, supabase/challenge_rounds.sql): in
 // 7 the owner sets a second challenge in rounds on its own panel, Bob its
-// guest judge and the house its cover; /challenge.png is the cover while it
-// runs; entries close, the owner publishes a shortlist of the tower and the
+// guest judge and the house its cover; /challenge.png is its card while it
+// runs (seorender); entries close, the owner publishes a shortlist of the tower and the
 // shed, the house left out; in the fan vote only the shortlist has Vote; it
 // ends, the tower wins, is This week's pick (part 6's winner, the house,
 // was before) and Ada carries the win. Before
@@ -908,8 +908,12 @@ try {
       && tag(own.html, "twitter:title") === tag(own.html, "og:title")
       && tag(own.html, "og:url") === `${site}/challenge?id=${ids.challenge}&amp;tests=1`
       && tag(own.html, "og:description").endsWith(": see who won.") && tag(own.html, "robots") === "noindex"
-      && tag(own.html, "og:image") === (pictured ? `${site}/m/${pictured}.png` : `${site}/share.png`)
-      && (local || (Boolean(own.csp) && own.csp === plain.csp)) && own.html.split("</head>")[1] === plain.html.split("</head>")[1]);
+      // Its own card (seorender, api/_challenge_card.js), whose address says
+      // what it shows; and the challenge drawn into the page before any
+      // script, its title the h1 (api/_challenge_page.js), the hub's file not.
+      && new RegExp(`^${site.replace(/[.]/g, "[.]")}/challenge/${ids.challenge}[.]png[?]v=[0-9a-f]{10}&amp;tests=1$`).test(tag(own.html, "og:image"))
+      && (local || (Boolean(own.csp) && own.csp === plain.csp)) && /<html\b[^>]*\bdata-drawn\b/.test(own.html)
+      && own.html.includes(`id="title">${TITLE}</h1>`) && !/<html\b[^>]*\bdata-drawn\b/.test(plain.html));
     // Not there for a visitor, so a 404 with noindex since seoaudit
     // (793ffb7fc: a page that names nothing answered 200, a soft 404).
     check(`...a visitor's, without tests=1: ${visitor.status}, ${tag(visitor.html, "robots") || "no robots"}, "${tag(visitor.html, "og:title")}"`,
@@ -1000,10 +1004,15 @@ try {
       check(`entries come in: ${entered.map((one) => one.status).join(", ")}`, entered.every((one) => one.status === 201 && one.body.challenge === ids.rounds));
       const early = await api("/api/people?op=vote", { method: "POST", token: who.ed.access_token, body: { challenge: ids.rounds, model: ids.house } });
       check(`a vote while entries come in: ${early.status} "${early.body.error}"`, early.status === 409 && early.body.refused === "not_yet");
-      // The hub's picture is the open challenge's own: its cover.
+      // The hub's picture is the open challenge's own card (seorender), its
+      // cover drawn on it: a PNG of 1200 x 630.
       const picture = await fetch(`${site}/challenge.png?tests=1`, { headers, redirect: "manual" });
-      check(`/challenge.png while it runs: ${picture.status} to ${(picture.headers.get("location") || "").replace(site, "")}`,
-        picture.status === 302 && picture.headers.get("location") === `${site}/m/${ids.house}.png`);
+      const card = picture.headers.get("location") || "";
+      const drawn = card ? await fetch(card, { headers }).catch(() => null) : null;
+      const bytes = drawn && drawn.ok ? Buffer.from(await drawn.arrayBuffer()) : Buffer.alloc(0);
+      check(`/challenge.png while it runs: ${picture.status} to ${card.replace(site, "")}, ${bytes.length > 24 ? `${bytes.readUInt32BE(16)} x ${bytes.readUInt32BE(20)}` : "no picture"}`,
+        picture.status === 302 && new RegExp(`/challenge/${ids.rounds}[.]png[?]v=[0-9a-f]{10}&tests=1$`).test(card)
+        && bytes.length > 24 && bytes.readUInt32BE(16) === 1200 && bytes.readUInt32BE(20) === 630);
       const roundPage = async (label, width, height, phone, dark, as = null) => {
         const made = await context({ as, width, height, phone, dark });
         const page = await made.newPage();

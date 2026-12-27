@@ -11279,6 +11279,52 @@ CreativeWork and a BreadcrumbList; a thread's page a BreadcrumbList (Talk,
 its board, the thread); `/challenge?id=N` of no challenge answers 404 with
 noindex. `tests/test_seo.py` holds each.
 
+seorender (2026-12-27, `bench/results/seorender-2026-12-27/CODE_DONE.md`):
+
+- **A month's and a week's page drawn before any script**
+  (`api/_challenge_page.js drawnChallenge`, called by `challengePageHtml`
+  with `challengeAnswer`, the answer `op=challenge&id=N` gives a visitor):
+  the head as `web/challenge.js` draws it for a visitor with the assistant
+  off (its title the h1, brief, the week or month beside it, rules, the way
+  in, its days and countdown, numbers), shown at once (`<html data-drawn>`);
+  its entries as the gallery's cards, a week's template as a card of its own
+  (`#prompt-template`, drawn by the script too), kept unseen until the script
+  has drawn them again (scripts off: shown); an Event online (its days, its
+  page a VirtualLocation, `workFeatured` its entries) and a BreadcrumbList.
+- **A challenge's own card** (`/challenge/N.png`, `/de/challenge/N.png`,
+  `op=challenge_card`, `api/_challenge_card.js`): its title in Liberation
+  Sans (a TrueType reader and rasterizer in plain JS, the fonts packed beside
+  the people function by `tools/package_api.sh`) beside its model's picture
+  where it has one, 1200 x 630, its address `?v=` what it shows, kept a year.
+  Every month's and week's og:image, and `/challenge.png` redirects to the
+  card of the challenge shown.
+- **Titles that fit** (`api/_directory.js fitTitle`, 60): sets, theme hubs,
+  minifigures, models, LDraw sets, profiles, lists, threads, challenges and
+  the docs (`tools/docs_site.py`) drop the site's words first, never their
+  own; three static pages' titles lost "· Brickworks".
+- **Talk described by what is in it** (`api/_talk.js boardAbout`,
+  `threadAbout`): a board's purpose, its count and newest titles; a thread's
+  first post, what it asks from the studio, who started it where and its
+  replies.
+
+```sh
+node --env-file=.env tools/web/relay_server.mjs 14250 &
+node --env-file=.env tools/web/challenge_drawn_check.mjs --url=http://127.0.0.1:14250 --out=/tmp/drawn   # preview_checks: challengedrawn
+python3 -B tools/minitest.py tests/test_seo_render.py
+curl -s http://127.0.0.1:14250/challenge/109.png -o /tmp/card.png   # look at it: 1200 x 630
+```
+
+`challenge_drawn_check` passes when it ends "PASS: N passed, 0 failed": with
+scripts off at 1280 and 390, in English and German, one h1 the challenge's
+title, the brief shown, its days, a month's rules, each entry a card to its
+model with alt and size, a week's template a card to its page, its Event;
+with scripts on, every part of the head the server drew is where and what the
+script draws (each box within 1 px), and no layout shift in the head (the
+page's CLS at most 0.1). `seo_audit.mjs` fails on each: a challenge's h1,
+brief, entries, template or Event missing before scripts, a challenge's
+og:image the site's, a title over 60 that ends in the site's name, a Talk
+description no longer than its title (and notes one under 120).
+
 ### Your account as your profile (/profile, /settings)
 
 docs/SOCIAL.md U6. Throwaway accounts on the site's live project, deleted
