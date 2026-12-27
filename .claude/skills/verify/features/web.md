@@ -4040,7 +4040,14 @@ plan with Claude as the client.
   and again by `landing.js` drawPerson; nobody's, nothing; hidden signed in
   (`landing_check.mjs` "people" asserts it is the server's newest builder's,
   in the window on a laptop and within 1.3 windows on a phone); the village
-  row (`#village-row`, three plots there); and this week's quick build
+  row (`#village-row`, three plots there; in a browser whose studio built its
+  first house, `landing.js` houseRow from localStorage `brickworks.house`
+  (`home-feed.js` houseSaid, src/ui/made_here.gd): "Your house is no. N in the
+  village." with See your house `/village?house=N` (`home_house_see`), or
+  "Your house is built: put it in the village." with Put it in `/app?village`
+  (`home_house_put`) and See the village, in place of Build yours, its line
+  held at its drawn height, the village's answer leaving those words; returnnext,
+  bench/results/returnnext-2026-12-27/home_row.mjs pictures it); and this week's quick build
   (`#home-now`, a picture, its name and Start, no card round it). Signed in
   the band is the search, the village row and the quick build's card as
   before. `landing_check.mjs` asserts the five cards begun in the first
