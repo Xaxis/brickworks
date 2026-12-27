@@ -80,7 +80,7 @@ def test_roof_is_dressed_thin_at_the_ridge_and_the_verges() -> None:
     m, info = _build()
     n = _notes(m)
     for note in ("ginger eave icing", "ginger eave candy", "ginger drip", "ginger scallop", "ginger peppermint",
-                 "ginger chocolate", "ginger ridge bead", "ginger ridge candy", "ginger rake drip"):
+                 "ginger chocolate", "ginger ridge bead", "ginger ridge candy"):
         assert n[note] > 0, note
     # the ridge: the halves at a 2 x 1 slope's own pitch, so the white cap of such slopes carries the planes on
     # through the ridge, the same at both gables; piped rounds on its top studs a plate over it
@@ -90,10 +90,12 @@ def test_roof_is_dressed_thin_at_the_ridge_and_the_verges() -> None:
     kb = info["roof"]["beam"][0]
     beads = [p for p in m.parts if p["note"] in ("ginger ridge bead", "ginger ridge candy")]
     assert beads and all(abs(p["lo"][1] - (kb + 5 + 2) * 8) < 0.5 for p in beads), {p["lo"][1] for p in beads}
-    # the bargeboards: chocolate like the roof, a thin line of white tiles along their tops
+    # the bargeboards: two plates and a tile, white, a thin line of icing on the roof's edge (a plate alone fails
+    # the audit's ridge, as TECHNIQUES.md says); no drips hung under the rakes (they read as stray parts: c4)
     boards = [p for p in m.parts if p["note"] == "bargeboard"]
-    assert any(p["colour"] == ginger.ICING for p in boards) and any(p["colour"] == ginger.CHOC for p in boards)
-    assert all(p["colour"] == ginger.ICING for p in boards if p["part"] in ginger.TILE_IDS)
+    assert boards and all(p["colour"] == ginger.ICING for p in boards)
+    assert not any(p["part"] in ("3010", "3622", "3004", "3009", "6111", "6112", "3008") for p in boards)
+    assert n["ginger rake drip"] == 0
     hinges = [p for p in m.parts if p["part"] in ("3937", "3938")]
     assert hinges and all(p["colour"] in (ginger.WALL, ginger.CHOC) for p in hinges)
 
@@ -110,8 +112,9 @@ def test_tower_link_chimney_and_calm_ground() -> None:
     n = _notes(m)
     corners = Counter(p["colour"] for p in m.parts if p["note"] == "tower candy corner")
     assert corners[lib2.RED] > 0 and corners[lib2.WHITE] > 0            # candy-stick trim
-    assert n["tower window"] == 4 and n["tower spire needle"] == 6 and n["tower spire roof"] == 4
-    assert n["link"] > 0 and n["snow bank"] > 0
+    assert n["tower window"] == 4 and n["tower spire needle"] == 9 and n["tower spire roof"] == 4
+    assert n["tower band scallop"] == 2 * n["tower band"] > 0                 # lobes, not pairs of beads
+    assert n["link"] > 0 and n["snow bank"] == 0
     assert n["gumdrop"] <= 3 and n["tree"] <= 3 and n["candy path"] <= 3   # at most a couple of pieces by the door
     assert len({p["colour"] for p in m.parts if "candy" in p["note"] and p["part"] in ("98138", "6141")}) >= 4
     assert info["tower"]["top"] > info["roof"]["top"]
