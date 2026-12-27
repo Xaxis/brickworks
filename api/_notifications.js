@@ -58,9 +58,9 @@
 // (commfixA, uxaudit16 #2), "{who} started following you", in a group a
 // day: only the person followed is told, of a follower who may be seen in
 // public, and the list of followers is still nobody's (supabase/follows.sql).
-// Since featured_notices.sql (featuredtell), "“Harbour Tram” is featured on
-// Brickworks today" or "… is this week's pick", under its model, once a model
-// each: written by the job that featured it (api/_featured.js tellMaker),
+// Since featured_notices.sql (featuredtell), "Featured on Brickworks today"
+// or "This week's pick on Brickworks", under its model, once a model a
+// slot: written by the job that featured it (api/_featured.js tellMaker),
 // never for the house's own, and chosen in Settings as a level reached is.
 // Nothing by somebody you blocked (supabase/block.sql): their rows leave
 // the list and the count on your avatar (api/_blocks.js).
@@ -299,17 +299,17 @@ export function noticeSaid(row, origin = "", now = Date.now()) {
       line: say("{who} started following you") };
   }
   if (row.kind === "featured") {
-    // The gallery featured it today, or made it the week's pick
-    // (supabase/featured_notices.sql; featuredtell): its page. Said as it is
-    // when read: today's or this week's, else when it was.
-    const name = quote(quoted(row.name || say("Your model"), 80));
-    const day = DAY_KEY.test(String(row.day || "")) ? String(row.day) : "";
-    const today = new Date(now).toISOString().slice(0, 10);
+    // The gallery featured it, or made it the week's pick
+    // (supabase/featured_notices.sql; featuredtell): its page. Its model is
+    // the title wherever it is told (its group, a push, the day's email), so
+    // the line says what happened, as it is when read: "Featured on
+    // Brickworks today", "yesterday", "on 3 October"; "This week's pick on
+    // Brickworks", or the week it was.
+    const day = DAY_KEY.test(String(row.day || "")) ? String(row.day) : new Date(now).toISOString().slice(0, 10);
+    const week = mondayOf(new Date(now).toISOString().slice(0, 10));
     const line = row.slot === "pick"
-      ? (day && day < mondayOf(today) ? say("{name} was the pick of the week of {day}", { name, day: dateWords(day) })
-        : say("{name} is this week's pick", { name }))
-      : (day && day < today ? say("{name} was featured on Brickworks {day}", { name, day: dayWords(day, now) })
-        : say("{name} is featured on Brickworks today", { name }));
+      ? (day < week ? say("The pick of the week of {day}", { day: dateWords(day) }) : say("This week's pick on Brickworks"))
+      : say("Featured on Brickworks {day}", { day: dayWords(day, now) });
     return { ...base, link: `${origin}/m/${model}`, line };
   }
   if (row.kind === "achievement") {

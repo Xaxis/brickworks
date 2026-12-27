@@ -2925,9 +2925,11 @@ plan with Claude as the client.
   kept with the cron run. `notification_rows` + `featured` rows under the
   model while it is published and not barred; `notification_kind`: chosen
   as `achievement` (Settings' row "Levels you reach, and your models
-  featured"). Words: `noticeSaid` "“X” is featured on Brickworks today" /
-  "is this week's pick", past forms after the day or week; the award icon on
-  the site, Show › Achievements keeps them. Proved: the dry run
+  featured"). Words: `noticeSaid` "Featured on Brickworks {day}" (today,
+  yesterday, on 3 October) / "This week's pick on Brickworks" / "The pick of
+  the week of {day}", under the model's name (its group, a push's title, the
+  email's card), never repeating it; the award icon on the site, Show ›
+  Achievements keeps them. Proved: the dry run
   (`tools/featured_notices_try.sql`: Ada told once a slot, never twice nor
   four weeks on, the house's hall and an unlisted shed refused, her count 2,
   read once her group opens, nothing once unpublished; production's 30 days

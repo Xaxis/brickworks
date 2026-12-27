@@ -1,7 +1,7 @@
 // Being seen is told on the site (featuredtell, 2026-12-27; docs/APP_UX16.md
 // F7 and unit 8; supabase/featured_notices.sql, api/_notifications.js): the
-// bell's newest five and /notifications say "“Harbour Tram” is featured on
-// Brickworks today" under the tram, with its picture and the award, its link
+// bell's newest five and /notifications say "Featured on Brickworks today"
+// under the tram's name, with its picture and the award, its link
 // the tram's page; the week's pick told before, read with its model; Show ›
 // Achievements keeps them; and in German its own words. At 1280 (light) and
 // 390 (dark, a phone), signed in as the stand-in's Sam, nothing sideways and
@@ -32,9 +32,9 @@ const site = stand.ORIGIN;
 const out = path.resolve(String(args.out || "shots/featured"));
 mkdirSync(out, { recursive: true });
 
-const TODAY = "“Harbour Tram” is featured on Brickworks today";
-const PICK = "“Corner Bakery” was the pick of the week of 5 October";
-const GERMAN = "„Harbour Tram“ ist heute der Tagestipp auf Brickworks";
+const TODAY = "Featured on Brickworks today";
+const PICK = "The pick of the week of 5 October";
+const GERMAN = "Auf Brickworks heute als Tagestipp vorgestellt";
 
 let failed = 0;
 const check = (what, ok) => {

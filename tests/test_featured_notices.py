@@ -183,14 +183,16 @@ console.log(JSON.stringify({ lines, said, kind: kindOf("featured"),
   groups: page.groups.map((one) => ({ key: one.key, model: one.model, name: one.name, picture: Boolean(one.picture),
     rows: one.rows.length })), unread: page.unread }));
 """)
-    assert said["lines"]["en"] == ["“Harbour Tram” is featured on Brickworks today", "“Harbour Tram” is this week's pick",
-                                   "“Corner Bakery” was featured on Brickworks yesterday",
-                                   "“Corner Bakery” was the pick of the week of 14 December"]
-    assert said["lines"]["de"] == ["„Harbour Tram“ ist heute der Tagestipp auf Brickworks", "„Harbour Tram“ ist der Tipp der Woche",
-                                   "„Corner Bakery“ war gestern der Tagestipp auf Brickworks",
-                                   "„Corner Bakery“ war der Tipp der Woche vom 14. Dezember"]
-    assert said["lines"]["fr"][0] == "« Harbour Tram » est à la une de Brickworks aujourd’hui"
-    assert said["lines"]["es"][3] == "«Corner Bakery» fue la selección de la semana del 14 de diciembre"
+    # The model is the title wherever it is told (its group, a push, the
+    # day's email), so the line says what happened, as it is when read.
+    assert said["lines"]["en"] == ["Featured on Brickworks today", "This week's pick on Brickworks",
+                                   "Featured on Brickworks yesterday", "The pick of the week of 14 December"]
+    assert said["lines"]["de"] == ["Auf Brickworks heute als Tagestipp vorgestellt", "Tipp der Woche auf Brickworks",
+                                   "Auf Brickworks gestern als Tagestipp vorgestellt", "Tipp der Woche vom 14. Dezember"]
+    assert said["lines"]["fr"] == ["À la une de Brickworks aujourd’hui", "Le choix de la semaine sur Brickworks",
+                                   "À la une de Brickworks hier", "Le choix de la semaine du 14 décembre"]
+    assert said["lines"]["es"] == ["Destacado en Brickworks hoy", "La selección de esta semana en Brickworks",
+                                   "Destacado en Brickworks ayer", "La selección de la semana del 14 de diciembre"]
     # Its page, nobody named, and no words of anybody's.
     assert said["said"]["link"] == "https://x/m/SamModel01" and said["said"]["who"] is None and said["said"]["said"] == ""
     # Chosen as a level reached is: off with that box, on with it.
@@ -242,14 +244,13 @@ console.log(JSON.stringify({ plain: lines(ask("notifications", {})), today: line
   first: ask("notifications", { featured_today: true }).groups[0].key,
   counts: [ask("feed_count", {}).notifications, ask("feed_count", { featured_today: true }).notifications] }));
 """)
-    assert said["plain"] == [["SamModel02", "“Corner Bakery” was the pick of the week of 5 October", False]]
-    assert said["today"][0] == ["SamModel01", "“Harbour Tram” is featured on Brickworks today", True]
+    assert said["plain"] == [["SamModel02", "The pick of the week of 5 October", False]]
+    assert said["today"][0] == ["SamModel01", "Featured on Brickworks today", True]
     assert said["first"] == "SamModel01" and said["counts"][1] == said["counts"][0] + 1
     # Every word it says is in German, French and Spanish.
     for code in ("de", "fr", "es"):
         words = json.loads((ROOT / f"web/_lang/{code}.json").read_text())
         flat = {key: value for part in words.values() if isinstance(part, dict) for key, value in part.items()}
-        for key in ("{name} is featured on Brickworks today", "{name} is this week's pick",
-                    "{name} was featured on Brickworks {day}", "{name} was the pick of the week of {day}",
+        for key in ("Featured on Brickworks {day}", "This week's pick on Brickworks", "The pick of the week of {day}",
                     "Levels you reach, and your models featured"):
-            assert key in flat and "{name}" in flat[key] or key.startswith("Levels"), (code, key)
+            assert key in flat and flat[key] != key and ("{day}" in flat[key]) == ("{day}" in key), (code, key)
