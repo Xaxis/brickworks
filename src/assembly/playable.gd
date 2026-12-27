@@ -297,22 +297,25 @@ static func _carries_wheel(bodies: Bodies, body: int, name_of: Callable) -> bool
 				or absf(joined.axis.normalized().y) >= UPRIGHT:
 			continue
 		for id: int in bodies.members.get(child, PackedInt64Array()):
-			# A whole wheel (its rim and tyre one part) was read as a tyre held
-			# by what carries it until it turned on its pin (nextbuild), and a
-			# body holding a tyre is no steering: so it is still none. 5761-1's
-			# swivel carries two on a wheel holder, and its card said steering.
+			# A whole wheel (its rim and tyre one part) on a round pin was read
+			# as a tyre held by what carries it until it turned there
+			# (nextbuild), and a body holding a tyre is no steering: so it is
+			# still none. 5761-1's swivel carries two on a wheel holder, and its
+			# card said steering. One on an axle turned before, and counts (the
+			# kart's racing wheels on its knuckles).
 			var said: String = str(name_of.call(id))
-			if wheel_named(said) and not Bodies.whole_wheel_named(said):
+			if wheel_named(said) and not (joined.kind == "hinge" and Bodies.whole_wheel_named(said)):
 				return true
 	return false
 
 
-## Whether a whole wheel turns on [param body]'s own pins: a child body on a
-## joint holding one.
+## Whether a whole wheel turns on a round pin of [param body]'s own (a child
+## body on its round joint, "hinge", holding one): what was read as held by it
+## before such a wheel turned ([method _carries_wheel]).
 static func _carries_whole_wheel(bodies: Bodies, body: int, name_of: Callable) -> bool:
 	for child: Variant in bodies.children.get(body, []):
 		var joined: Bodies.Link = bodies.parent_link.get(child)
-		if joined == null or not joined.turns:
+		if joined == null or not joined.turns or joined.kind != "hinge":
 			continue
 		for id: int in bodies.members.get(child, PackedInt64Array()):
 			if Bodies.whole_wheel_named(str(name_of.call(id))):
