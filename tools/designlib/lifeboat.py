@@ -694,10 +694,9 @@ def boathouse(m: Model, x0: int, z0: int, L: int, D: int, y: float, rng: random.
         Hole('left', gz - 1, gz + 6, y + 18, y + 24, 'blocked'),        # the arch's two courses
         Hole('front', x0 + 3, x0 + 4, y + 6, y + 21, 'window'),
         Hole('front', x0 + 7, x0 + 10, y + 3, y + 21, 'door'),
-        # the +x gable's window high under the eave, over the boat doors' arch: lower, its sides would stand across
-        # the doors' opening from a wall with nothing in it (check_design's seam rule reads a line across the whole
-        # model); the -z wall blind for the same reason (its windows' sides met the front window's)
-        Hole('right', z0 + (D - 2) // 2, z0 + (D - 2) // 2 + 1, y + 18, y + 24, 'light'),
+        # the +x gable and the -z wall blind: check_design's seam rule reads a line across the whole model, and a
+        # window's sides there stood across the boat doors' opening (the arch over it does not count as bridging in
+        # the app's own reading) or met the front window's
     ]
     leaves = {gz - 2, gz - 1, gz + 6, gz + 7}   # the cells the folded doors lie over
 
@@ -811,6 +810,7 @@ def _slate_dress(m, x0, L, y, r, side, rng, k):
 lib2.ROOF_STYLES[QUIET_SLATE] = dict(lib2.ROOF_STYLES['tile'], colours=((lib2.DBG, 24), (lib2.LBG, 1)),
                                      dress=_slate_dress)
 APRON_TOP = 9                                         # the apron and the boathouse floor, plates
+BUOY = (5, 20)                                        # the can buoy's low cell, in the cove before the Hero
 SLIP_X = (1, 14)                                      # the slipway's cells along x, its hinges in the last
 TIMBER, TIMBER2 = lib2.REDDISH_BROWN, lib2.DARK_BROWN
 SAND = lib2.TAN
@@ -1072,6 +1072,12 @@ def boat_model() -> Model:
         b.add('3070b', NAVY, x, 4, 4, note='lifeboat gunwale')
         b.add('3069b', NAVY, x, 4, 6, 1, note='lifeboat gunwale')
         b.add('3070b', NAVY, x, 4, 9, note='lifeboat gunwale')
+    # the oars shipped along the gunwales: a clip on each end of the forward thwart, turned out, an oar's loom in it
+    # (its shaft a bar: as detail.BAR_IN_CLIP lays a 4L bar in this clip), the blade toward the bow
+    from detail import put
+    for x, rot in ((0, 3), (3, 1)):
+        c = b.add('61252', lib2.DBG, x, 5, 8, rot, note='lifeboat oarlock')
+        put(b, c, '2542', TIMBER, (40, 2, -20), (0, -1, 0, 1, 0, 0, 0, 0, 1), note='lifeboat oar')
     return b
 
 
@@ -1099,7 +1105,15 @@ def lifeboat(m: Model, xb: int, zc: int, y: float, rng: random.Random) -> dict:
         for q in (3, 4):
             m.add('3022', lib2.DBG, bx, y + q, zc - 1, note='carriage bed')
     # the boat turned so its bow (its own +z) points -x: rot 3; placed by its low corner
-    lib2.place_model(m, boat_model(), xb, y + 5, zc - 2, 3, check=False)
+    # placed by its hull's low corner (place_model's box would take the oars' blades, which hang a little lower)
+    b = boat_model()
+    R = lib2.rot_y(3)
+    moved = [(p, lib2.apply(R, p['origin']), lib2.mul(R, p['M'])) for p in b.parts]
+    los = [lib2.box_of(p['part'], M, o)[0] for (p, o, M) in moved if 'oar' not in p['note']]
+    lo = tuple(min(v[i] for v in los) for i in range(3))
+    shift = (xb * STUD - lo[0], (y + 5) * PLATE - lo[1], (zc - 2) * STUD - lo[2])
+    for (p, o, M) in moved:
+        m.add_at(p['part'], p['colour'], tuple(o[i] + shift[i] for i in range(3)), M, note=p['note'], check=False)
     return {'beds': beds, 'cells': {(x, z) for b in beds for x in (b, b + 1) for z in (zc - 1, zc)}}
 
 
@@ -1111,7 +1125,9 @@ def flagstaff(m: Model, x: int, z: int, y: float) -> int:
     top = (y + 6) * PLATE + 76                    # the bar's top: its foot 4 LDU into the brick's hollow stud
     cx, cz = x * STUD + 10, z * STUD + 10
     m.add_at('30374', lib2.WHITE, (cx, top, cz), lib2.FACE['up'], note='flagstaff pole', check=False)
-    m.add_at('11055', lib2.RED, (cx, top, cz), lib2.FACE['up'], note='flag', check=False)
+    # the flag flies toward the house (along x): flying toward the front, its sheet stood beside the life ring's
+    # row with nothing across the line between (check_design's seam rule reads a line across the whole model)
+    m.add_at('11055', lib2.RED, (cx, top, cz), lib2.yaw(-90), note='flag', check=False)
     return 4
 
 
@@ -1182,8 +1198,9 @@ def build(seed: int = 5, measure: bool = True, parts=('house', 'roof', 'ground',
     xb = 9                                        # the boat's bow cell
     beds = (xb + 6, xb + 9)
     bed_cells = {(x, z) for b in beds for x in (b, b + 1) for z in (gz + 2, gz + 3)}
-    # the coxswain at the apron's front end looking out to sea, a hand at its back end facing the boat
-    crew_spots = [(14, z0 + D - 1, APRON_TOP, 3), (16, z0 - 1, APRON_TOP, 0)]
+    # the coxswain at the apron's front end watching the boat, his feet across the kerb's line (alone in the kerb's
+    # column he left the line beside it bare for 7 plates: check_design), a hand at its back end facing the boat
+    crew_spots = [(14, z0 + D - 1, APRON_TOP, 2), (16, z0 - 1, APRON_TOP, 0)]
     figure_cells = {(x, z) for (x, z, _, _) in crew_spots for x in (x, x + 1)}
     # rocks at the waterline: one behind the slipway's foot, one out in the water before it (the Hero's foreground)
     rocks = [(4, 3, ((1, 1, 0, 0), (1, 2, 2, 1), (1, 2, 1, 1), (0, 1, 1, 0))),
@@ -1195,6 +1212,8 @@ def build(seed: int = 5, measure: bool = True, parts=('house', 'roof', 'ground',
         for (i, k) in hts:
             if zn.get((rx + i, rz + k)) in ('sea', 'surf', 'beach'):
                 zn[(rx + i, rz + k)] = 'rock'
+    for c in ((BUOY[0], BUOY[1]), (BUOY[0] + 1, BUOY[1]), (BUOY[0], BUOY[1] + 1), (BUOY[0] + 1, BUOY[1] + 1)):
+        zn[c] = 'buoy'                          # no water tile: the buoy stands on the bed through the sea
     if 'ground' in parts:
         info["ground"] = coast(m, zn, rng)
         for n, ((rx, rz), hts) in enumerate(rock_cells.items()):
@@ -1222,8 +1241,13 @@ def build(seed: int = 5, measure: bool = True, parts=('house', 'roof', 'ground',
         info['crew'] = crew(m, crew_spots)
     if 'ground' in parts:
         # the flagstaff on the lawn behind the apron, by the shore; a flower bed under the front window
-        flagstaff(m, 16, 2, LAWN_TOP)
+        flagstaff(m, BASE_W - 3, BASE_D - 3, LAWN_TOP)
         flower_bed(m, [(x, z0 + D + 1) for x in range(x0 + 2, x0 + 6)], LAWN_TOP, rng)
+        # a lamp by the apron's steps for a night launch; a red can buoy moored in the cove
+        lib2.lamp_post(m, 16, LAWN_TOP, 2)
+        bx, bz = BUOY
+        m.add('3941', lib2.RED, bx, 2, bz, note='buoy')
+        m.add('3942b' if '3942b' in lib2.catalogue() else '3942', lib2.RED, bx, 5, bz, note='buoy top')
     if 'roof' in parts:
         r = roof(m, x0, bh['top'], z0, L, D, style=QUIET_SLATE, seed=seed, gable_colour=WALL, lower='scallop',
                  measure=measure)
