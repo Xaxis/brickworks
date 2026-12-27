@@ -977,8 +977,10 @@ func _fill_prompt() -> void:
 		return
 	_keep_seen("prompt", 1)
 	var box: PanelContainer = _prompt_card(prompt)
-	# As tall as its skeleton stood: a brief of one line leaves the card's
-	# room, not a card that shrinks under the eye.
+	# As tall as its skeleton stood where the rest stands under it: a brief of
+	# one line leaves the card's room, not a card that shrinks under the eye
+	# and moves what is under it ([method _lay]: beside What came back, its own).
+	box.set_meta(&"held", held)
 	box.custom_minimum_size.y = held
 	_prompt_box.add_child(box)
 	if from_skeleton:
@@ -1776,6 +1778,13 @@ func _lay() -> void:
 	# What came back alone, the whole width, once the week's box has gone up
 	# to lead or is not shown (_fill_lead).
 	_middle.columns = 1 if narrow or _prompt_box.get_parent() != _middle or not _prompt_box.visible else 2
+	# Beside What came back the week's card is its own height: its box keeps
+	# the row's (BwSkeleton.hold), so nothing under it moves as it lands
+	# shorter than its skeleton, and no room stands empty in it. Where it has
+	# a column of its own, with the rest under it, it keeps its skeleton's.
+	var week: Control = _prompt_box.find_child("StartPrompt", false, false) as Control
+	if week != null:
+		week.custom_minimum_size.y = 0.0 if _middle.columns == 2 else float(week.get_meta(&"held", 0.0))
 	var titles_at: Container = _under_head if narrow and not sheet else _head
 	if _titles.get_parent() != titles_at:
 		_titles.get_parent().remove_child(_titles)

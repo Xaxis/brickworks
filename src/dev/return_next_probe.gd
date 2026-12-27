@@ -310,6 +310,14 @@ func _laid_out(start: Control, state: String) -> Control:
 			var blank: float = card.get_global_rect().end.y - go.get_global_rect().end.y \
 				- card.get_theme_stylebox(&"panel").get_margin(SIDE_BOTTOM) * card.get_global_transform().get_scale().y
 			_check(absf(blank) <= 1.0, "(%s) the week's card holds no room under its button (%.0f units)" % [said, blank])
+			if middle.columns == 2 and middle.is_ancestor_of(card):
+				# Beside What came back, none over it either: the card its own height.
+				var over: Control = go.get_parent().get_child(go.get_index() - 1) as Control
+				var room: float = go.get_global_rect().position.y - over.get_global_rect().end.y
+				var stack: float = float((go.get_parent() as Control).get_theme_constant(&"separation"))
+				_check(absf(room - stack * card.get_global_transform().get_scale().y) <= 1.0,
+					"(%s) beside What came back, the week's card its words' own height: %.0f units over its button, the stack's %.0f"
+					% [said, room, stack])
 		var shell: Shell = _main.get("_shell")
 		for theme: String in ["light", "dark"]:
 			shell.run("theme_" + theme)
