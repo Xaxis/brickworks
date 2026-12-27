@@ -168,8 +168,16 @@ def _runs(cells: list, inside: set) -> list:
 def fill_gable(m: Model, gx: int, y: int, z: int, depth: int, colour, timber, rng: random.Random, under) -> int:
     """A gable wall studs up under the halves: a timber sill, then courses of 1-wide bricks in a running bond over
     the cells a brick still clears (two rows symmetric about the middle in the timber's colour, posts). under: z
-    (LDU) -> the halves' underside. Returns the courses laid."""
-    lib2.run(m, lib2.PLATE1, timber, gx, y, z, depth, 'z', rng, note='gable sill')
+    (LDU) -> the halves' underside. The sill and every course go round what already stands there (a window set in
+    the gable on its own sill, before). Returns the courses laid."""
+    sill = []
+    for r in range(z, z + depth):
+        probe = Model('p')
+        p = probe.parts[probe.add('3024', timber, gx, y, r, note='probe')]
+        if clear(m, p['part'], p['M'], p['origin']):
+            sill.append(r)
+    for seg in lib2._segments(sill):
+        lib2.run(m, lib2.PLATE1, timber, gx, y, seg[0], len(seg), 'z', rng, note='gable sill')
     mid = depth / 2
     posts = {z + i for i in range(depth) if abs(i + 0.5 - mid) in (1.5, 2.0)}
     seams = frozenset()

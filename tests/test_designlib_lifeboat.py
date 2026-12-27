@@ -153,6 +153,8 @@ def test_the_station_has_no_seam_and_its_facing_openings_never_share_a_side() ->
     for p in m.parts:
         if p["note"] in ("window top", "door frame", "window"):
             lo, hi = _box(p)
+            if hi[0] - lo[0] < hi[2] - lo[2]:
+                continue                        # the +x gable's light, facing along x
             wall = "front" if lo[2] > 10 * lib2.STUD else "back"
             sides.setdefault(wall, set()).update({round(lo[0] / lib2.STUD), round(hi[0] / lib2.STUD)})
     assert len(sides.get("back", ())) == 4 and len(sides.get("front", ())) == 4, sides

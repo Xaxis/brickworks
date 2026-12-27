@@ -1117,6 +1117,10 @@ def boat_model() -> Model:
         b.add('3068b', TIMBER, 1, 1, z, note='lifeboat floor')
     for z in (5, 8):
         b.add('3710', TIMBER, 0, 4, z, 0, note='lifeboat thwart')
+    # the decked ends: a 2 x 4 tile over each pair of wedges' studs (their two middle columns; the outer columns are
+    # the sloped faces, studless: the audit's probe)
+    for z in (0, 10):
+        b.add('87079', TIMBER, 1, 4, z, 1, note='lifeboat deck')
     for x in (0, 3):
         b.add('3070b', NAVY, x, 4, 4, note='lifeboat gunwale')
         b.add('3069b', NAVY, x, 4, 6, 1, note='lifeboat gunwale')
@@ -1303,6 +1307,15 @@ def build(seed: int = 5, measure: bool = True, parts=('house', 'roof', 'ground',
         m.add('3941', lib2.RED, bx, 2, bz, note='buoy')
         m.add('3942b' if '3942b' in lib2.catalogue() else '3942', lib2.RED, bx, 5, bz, note='buoy top')
     if 'roof' in parts:
+        # the +x gable's light, up in the gable over the walls (lower, its sides stood across the boat doors'
+        # opening): a plain frame on a granite sill a stud proud... set before the roof, so the gable's sill and
+        # courses go round it (gable.fill_gable), a granite lintel over it
+        X, Z = x0 + L - 1, z0 + D // 2 - 1
+        m.add('32028', DRESS, X, bh['top'], Z, 1, note='gable light sill')
+        f = m.add('60592', lib2.WHITE, X, bh['top'] + 1, Z, 1, note='window')
+        from detail import put, ID
+        put(m, f, '60601', lib2.TRANS_CLEAR, (0, 0, 0), ID, note='window glass')
+        m.add('98283', DRESS, X, bh['top'] + 7, Z, 1, note='gable light lintel')
         r = roof(m, x0, bh['top'], z0, L, D, style=QUIET_SLATE, seed=seed, gable_colour=WALL, lower='scallop',
                  measure=measure)
         info.update({k: v for k, v in r.items() if k not in ('under',)})
@@ -1328,10 +1341,13 @@ def main(argv: list[str]) -> int:
     what = argv[1] if len(argv) > 1 else 'module'
     if what == 'house':
         m, info = test_house(*(int(v) for v in argv[2:4]))
+    elif what == 'build':
+        m, info = build()
     else:
         m, info = module(lower=argv[2] if len(argv) > 2 else 'scallop',
                          backing=int(argv[3]) if len(argv) > 3 else None)
-    path = m.write_ldr(out / f'lifeboat_{what}.ldr', title='Lifeboat station: technique close-up')
+    path = m.write_ldr(out / f'lifeboat_{what}.ldr', title='Kittiwake Cove Lifeboat Station' if what == 'build'
+                       else 'Lifeboat station: technique close-up')
     print(json.dumps(measure(m, info), default=str))
     print(path)
     return 0
