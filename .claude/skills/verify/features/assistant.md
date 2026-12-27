@@ -3984,7 +3984,7 @@ PASS` for each file, and Best renders show the gables closed from the Hero, Side
 (bench/results/techridge-2026-12-27/renders/).
 
 The signal box (showcase13, 12-27): `tools/designlib/signalbox.py` lays a railway signal box: a brick locking room of
-three even bays on a plinth (matched windows on door-rail sills under buff arches, piers between the bays and round
+three even bays on a plinth (matched windows on door-rail sills under buff lintels, piers between the bays and round
 every corner, a locking frame inside crossing the windows' lines), a buff string course, a cab glazed on three sides
 (sashes under top lights post to post, smooth corner boards, the door onto a landing), gable.py's closed roof with
 `bargeboards` (2-wide tiles on brackets hung under each verge, a quarter-round tail at the eave) and a slim finial

@@ -17,7 +17,7 @@ What the lead asked of the build (looks at techridge's vignette and at this modu
   gable's courses carries out under the boards' V a 2 x 2 jumper whose middle stud is on the apex's line; on it
   10297's slim column (a round tile with a pin, slim cylinders) rises in front of the boards' meeting point.
 - an even base (the lead at m4: windows moved to dodge check_design's seam rule broke the rhythm): `locking_room`:
-  three equal bays a face, matched windows at one sill height on door-rail sills under buff arches, piers between
+  three equal bays a face, matched windows at one sill height on door-rail sills under flush buff lintels, piers between
   the bays and wrapping every corner the base's full height, a plinth of engineering brick under a water table,
   and the seam rule met by structure: the locking frame inside (a plate along the room at mid-window and one across
   it, on pillars) crosses every window's sides, and every wall's joints keep off the lines its facing wall leaves.
@@ -202,7 +202,7 @@ def locking_room(m: Model, x0: int, z0: int, W: int, D: int, y: float, rng: rand
         for a in firsts:
             ops.append(Opening(w, a, a + 1, y_win, y_lin, 'window'))
             ops.append(Opening(w, a, a + 1, y_sill, y_win, 'sill'))
-            ops.append(Opening(w, a - 1, a + 2, y_lin, y_lin + 3, 'arch'))
+            ops.append(Opening(w, a - 1, a + 2, y_lin, y_lin + 3, 'lintel'))
     for w, a in doors.items():
         ops.append(Opening(w, a, a + 1, yb + 3, y_lin, 'door'))
         ops.append(Opening(w, a - 1, a + 2, y_lin, y_lin + 3, 'lintel'))
@@ -213,12 +213,9 @@ def locking_room(m: Model, x0: int, z0: int, W: int, D: int, y: float, rng: rand
     top = ring(m, x0, z0, W, D, yb, bands, rng, ops, note='locking room', avoid_lines=_lines(ops, piers))
     for o in ops:
         n = o.b - o.a + 1
-        if o.kind == 'arch':
-            # a buff segmental arch over each window, a course high, its feet a stud past the window each side
-            x, z = _at(o.wall, o.a, x0, z0, W, D)
-            _, rot, along_x = _out(o.wall, x0, z0, W, D)
-            m.add('3659', DRESS, x, o.y0, z, 0 if along_x else 1, note='window arch')
-        elif o.kind == 'lintel':
+        # (a buff arch 1 x 4 over each window left the frame's two top studs bare in its curve, as the gingerbread
+        # house's critic said of its arches: flat buff lintels a stud wider each side)
+        if o.kind == 'lintel':
             _lay_run(m, BRICK1, DRESS, o.wall, o.a, n, o.y0, x0, z0, W, D, rng, note='lintel')
         elif o.kind == 'sill':
             # door-rail plates in the wall's row, their rails out (21325 lays them under its windows)

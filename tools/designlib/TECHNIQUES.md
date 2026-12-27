@@ -801,12 +801,13 @@ trim ends showed at the apex. What answers each:
   the boards read as a pole beside the gable; a stem past the boards' top holds their column alone beside the roof's,
   a line check_design finds nothing crossing (an antenna to the ridge's height left one of 7 plates).
 - **An even base** (`locking_room`): three equal bays a face (c . w w . p w w p . w w . c over 16 studs), matched 1 x 2
-  x 2 windows at one sill height on door-rail sills (32028, 9 proud), buff arches (3659) as their heads, piers a stud
-  proud between the bays and wrapping every corner (a 1 x 2 across the diagonal and the long face's cell, a 1 x 1 on
-  the end face, then the other way round; neighbouring corners in turn so each outside line is crossed every course),
-  all the base's height up to the string course; the plinth a ring of engineering-brick masonry a stud proud under a
-  water table of cheese slopes. Sills the window's width, lintels a stud wider: a sill a stud wider started at the
-  corner's own line, open in the courses the end walls own.
+  x 2 windows at one sill height on door-rail sills (32028, 9 proud), flush buff lintels a stud wider (a 1 x 4 arch,
+  3659, left the frame's two top studs bare in its curve), piers a stud proud between the bays and wrapping every
+  corner (a 1 x 2 across the diagonal and the long face's cell, a 1 x 1 on the end face, then the other way round;
+  neighbouring corners in turn so each outside line is crossed every course), all the base's height up to the string
+  course; the plinth a ring of engineering-brick masonry a stud proud under a water table of cheese slopes. Sills the
+  window's width, lintels a stud wider: a sill a stud wider started at the corner's own line, open in the courses the
+  end walls own.
 - **The seam rule met by structure**: check_design reads a line across the whole model, so matched windows on facing
   walls leave their sides open through the window's six plates. The locking frame inside closes them: a plate run
   along the room at mid-window and a plate across it a plate lower (black, on brick pillars), each spanning every
