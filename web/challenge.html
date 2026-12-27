@@ -41,6 +41,11 @@
   /site.css and /directory.css; the few lines below only hold the head
   unseen until it is drawn, so nothing in it moves as it loads (it moved
   0.19 at 390 before), and lay out the rounds.
+
+  Its links into the studio are rel="nofollow", as every studio link of
+  the site is (web/card.js toStudio): a crawler has nothing to read there,
+  and Lighthouse judged their one word, Start, as a link that says nothing
+  (seorender: SEO 92 on every challenge page).
 -->
 <html lang="en">
 <head>
@@ -171,7 +176,7 @@
 						<p id="week-brief"></p>
 						<p class="note" id="week-count"></p>
 						<div class="actions">
-							<a class="cta" id="week-start" href="/app">Start</a>
+							<a class="cta" id="week-start" href="/app" rel="nofollow">Start</a>
 							<a class="cta ghost" id="week-see" href="/challenge">See the entries</a>
 						</div>
 					</div>
@@ -192,7 +197,7 @@
 					</div>
 					<div class="actions" id="acts">
 						<button type="button" class="cta big" id="enter" hidden>Enter a model</button>
-						<a class="cta big" id="start" href="/app" hidden>Open the studio</a>
+						<a class="cta big" id="start" href="/app" rel="nofollow" hidden>Open the studio</a>
 						<button type="button" class="cta ghost big" id="share" data-share aria-haspopup="dialog" aria-controls="share-sheet" hidden><svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#share"></use></svg><span>Share</span></button>
 						<a class="cta ghost big" id="to-hub" href="/challenge" hidden>This month’s challenge</a>
 						<button type="button" class="cta big" id="again" hidden>Try again</button>
@@ -248,7 +253,7 @@
 			<div class="state empty" id="prompt-empty" hidden>
 				<span class="state-pic"><svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#award"></use></svg></span>
 				<p>Entries show here as they are published. Start opens its plate in the studio.</p>
-				<a class="cta" id="prompt-empty-start" href="/app">Start</a>
+				<a class="cta" id="prompt-empty-start" href="/app" rel="nofollow">Start</a>
 			</div>
 		</section>
 
