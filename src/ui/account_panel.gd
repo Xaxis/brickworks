@@ -340,6 +340,9 @@ func ask_feed(now: bool = false) -> void:
 		var me: Variant = (said as Dictionary).get("me")
 		_tell_person(me if me is Dictionary else {}, asked_for)
 		_show_feed(int((said as Dictionary).get("count", 0)))
+		var notices: Variant = (said as Dictionary).get("notifications")
+		if notices is float or notices is int:
+			_ask_honours(int(notices), token, asked_for)
 	else:
 		_tell_person(null, asked_for)
 
@@ -416,6 +419,108 @@ func _show_feed(count: int) -> void:
 	feed_count = maxi(count, 0)
 	_feed_told = account.signed_in()
 	feed_counted.emit(feed_count)
+	if not account.signed_in():
+		_honours_for = -1
+		tell_honours({})
+
+
+## The bell's honours (featuredtell, docs/APP_UX16.md F7): a level reached,
+## and a model of theirs the gallery featured today or made this week's pick,
+## each a line of the bell's list in the words the site's bell says it
+## (api/_notifications.js noticeSaid, in the studio's language), with Open:
+## its page, read there as the site's bell reads it. The newest five groups
+## (op=notifications&most=5, which marks nothing seen) are asked only when the
+## count of notifications moved, never on a clock of their own.
+const HONOUR := "honour_"
+var _honours_for: int = -1
+
+
+func _ask_honours(notices: int, token: String, asked_for: String) -> void:
+	if notices == _honours_for:
+		return
+	_honours_for = notices
+	if notices <= 0:
+		tell_honours({})
+		return
+	var headers := PackedStringArray(["authorization: Bearer " + token])
+	var result: Array = await PageFetch.ask(self, Deployment.api_base() + "/api/people?op=notifications&most=5&lang="
+		+ Language.current().uri_encode(), headers, HTTPClient.METHOD_GET, "", 20.0)
+	if account.user_id != asked_for or not account.signed_in():
+		return
+	var said: Variant = JSON.parse_string((result[3] as PackedByteArray).get_string_from_utf8()) \
+		if int(result[0]) == HTTPRequest.RESULT_SUCCESS and int(result[1]) == 200 else null
+	if said is Dictionary:
+		tell_honours(said as Dictionary)
+	else:
+		# Asked again at the next telling of the count.
+		_honours_for = -1
+
+
+## What the bell says of [param answer] (op=notifications&most=5's): each
+## unread group whose newest line is a level reached or a model featured or
+## picked, as {id, words, detail, link, read}: the line, its group's name (the
+## model, "Your achievements") in the muted ink under it as the site's bell has
+## it over it, and [read] the body of op=notifications_read that marks it read.
+## Pure, for the probe.
+static func honours_of(answer: Dictionary) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var groups: Variant = answer.get("groups")
+	for one: Variant in (groups if groups is Array else []):
+		if not one is Dictionary or not bool((one as Dictionary).get("unread", false)):
+			continue
+		var group: Dictionary = one
+		var rows: Variant = group.get("rows")
+		if not rows is Array or (rows as Array).is_empty() or not (rows as Array)[0] is Dictionary:
+			continue
+		var row: Dictionary = (rows as Array)[0]
+		var kind: String = str(row.get("kind", ""))
+		var model: String = str(group.get("model", ""))
+		var levelled: bool = bool(group.get("achievements", false)) and kind == "achievement"
+		if not levelled and not (kind == "featured" and model.length() == 10):
+			continue
+		var link: String = str(row.get("link", group.get("link", "")))
+		if not link.begins_with("https://") and not link.begins_with("http://"):
+			continue
+		var who: Variant = row.get("who")
+		var words: String = str(row.get("line", "")).replace("{who}", str(who) if who != null else "")
+		out.append({"id": HONOUR + ("achievements" if levelled else model), "words": words.strip_edges(),
+			"detail": str(group.get("name", "")).strip_edges(), "link": link,
+			"read": {"achievements": true} if levelled else {"model": model}})
+	return out
+
+
+## [param answer]'s honours in the bell, each once (an id a group): one listed
+## already in the same words is left as it is, seen or not, so a count that
+## moves never lights the bell again for it; those no longer unread go.
+func tell_honours(answer: Dictionary) -> void:
+	var told: Array[Dictionary] = honours_of(answer)
+	var ids: Array = told.map(func(one: Dictionary) -> String: return str(one["id"]))
+	var listed: Dictionary = {}
+	for item: Dictionary in Notices.items():
+		if str(item["id"]).begins_with(HONOUR) and not ids.has(str(item["id"])):
+			Notices.drop(str(item["id"]))
+		elif str(item["id"]).begins_with(HONOUR):
+			listed[str(item["id"])] = str(item["words"]) + "\n" + str(item["detail"])
+	for one: Dictionary in told:
+		if str(listed.get(str(one["id"]), "")) == str(one["words"]) + "\n" + str(one["detail"]):
+			continue
+		var link: String = str(one["link"])
+		var body: String = JSON.stringify(one["read"])
+		Notices.post(str(one["id"]), str(one["words"]), tr("Open"), func() -> void:
+			Outside.open_link(link)
+			_read_honour(body), str(one["detail"]), "trophy", false, true)
+
+
+## An honour opened: read on the server, as the site's bell's row reads it.
+func _read_honour(body: String) -> void:
+	if not account.signed_in():
+		return
+	var token: String = await account.access_token()
+	if token.is_empty():
+		return
+	await PageFetch.ask(self, Deployment.api_base() + "/api/people?op=notifications_read",
+		PackedStringArray(["authorization: Bearer " + token, "content-type: application/json"]),
+		HTTPClient.METHOD_POST, body, 20.0)
 
 
 ## What the bell's list says of the feed, for probes and the browser flows

@@ -58,6 +58,10 @@
 // (commfixA, uxaudit16 #2), "{who} started following you", in a group a
 // day: only the person followed is told, of a follower who may be seen in
 // public, and the list of followers is still nobody's (supabase/follows.sql).
+// Since featured_notices.sql (featuredtell), "Featured on Brickworks today"
+// or "This week's pick on Brickworks", under its model, once a model a
+// slot: written by the job that featured it (api/_featured.js tellMaker),
+// never for the house's own, and chosen in Settings as a level reached is.
 // Nothing by somebody you blocked (supabase/block.sql): their rows leave
 // the list and the count on your avatar (api/_blocks.js).
 //
@@ -85,6 +89,7 @@ import { blockCounts, blockedHandles, blockedModels, rowsWithout } from "./_bloc
 import { pinnedAmong } from "./_comments.js";
 import { thanksAmong } from "./_thanks.js";
 import { compareTimes } from "./_time_order.js";
+import { mondayOf } from "./_featured.js";
 
 /// The kinds a pin is told by: a comment on your model, and a mention.
 export const PINNABLE = new Set(["comment", "mention"]);
@@ -130,7 +135,7 @@ export const DEFAULTS = Object.freeze({ here: KINDS, push: ["reply", "mention"],
   done_all: null });
 
 const AS_KIND = { talk_mention: "mention", talk_reply: "talk", challenge_open: "challenge", challenge_closing: "challenge",
-  challenge_won: "result", announcement: "news" };
+  challenge_won: "result", announcement: "news", featured: "achievement" };
 /// A row's kind as the kind a person chooses (notification_kind).
 export const kindOf = (raw) => AS_KIND[raw] || String(raw || "");
 
@@ -292,6 +297,20 @@ export function noticeSaid(row, origin = "", now = Date.now()) {
     // Somebody started following you (supabase/responses_reach.sql): their page.
     return { ...base, who: base.who || say("A builder"), link: by ? `${origin}/u/${by.handle}` : `${origin}/profile`,
       line: say("{who} started following you") };
+  }
+  if (row.kind === "featured") {
+    // The gallery featured it, or made it the week's pick
+    // (supabase/featured_notices.sql; featuredtell): its page. Its model is
+    // the title wherever it is told (its group, a push, the day's email), so
+    // the line says what happened, as it is when read: "Featured on
+    // Brickworks today", "yesterday", "on 3 October"; "This week's pick on
+    // Brickworks", or the week it was.
+    const day = DAY_KEY.test(String(row.day || "")) ? String(row.day) : new Date(now).toISOString().slice(0, 10);
+    const week = mondayOf(new Date(now).toISOString().slice(0, 10));
+    const line = row.slot === "pick"
+      ? (day < week ? say("The pick of the week of {day}", { day: dateWords(day) }) : say("This week's pick on Brickworks"))
+      : say("Featured on Brickworks {day}", { day: dayWords(day, now) });
+    return { ...base, link: `${origin}/m/${model}`, line };
   }
   if (row.kind === "achievement") {
     const level = Number(row.level) || 0;

@@ -50,7 +50,7 @@ export function line(one) {
   if (one.by && one.by.handle) {
     link.append(parsed(avatarHtml({ handle: one.by.handle, name: one.by.name, picture: one.by.picture }, { size: "small" })));
   }
-  else link.append(parsed(iconHtml(["result", "achievement", "challenge_won"].includes(one.kind) ? "award"
+  else link.append(parsed(iconHtml(["result", "achievement", "challenge_won", "featured"].includes(one.kind) ? "award"
     : ["challenge_open", "challenge_closing"].includes(one.kind) ? "build" : one.kind === "likes" ? "like"
       : one.kind === "announcement" ? "spark" : one.kind === "follow" ? "people" : "comment")));
   const words = document.createElement("span");

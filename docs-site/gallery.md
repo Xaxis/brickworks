@@ -117,7 +117,7 @@ The gallery's front (Top, all time, nothing searched) has shelves among the card
 - **You can build now**, signed in: models you own every part for, from [your collection](/docs/collection). With no collection yet it says how to add one (in the app, **Build › My collection…**).
 - **Small builds**: under 200 parts, an evening's build, the most built and remixed first, with **See every small build**.
 
-Everyone sees the same choice all day; nothing is drawn at random. With Order on Top builds, a line under the list says how it weighs: a build finished counts 3, a remix 2 and the Tested mark 5.
+Everyone sees the same choice all day; nothing is drawn at random. Its builder is told: the day a model of yours is the day's or the week's pick, your bell on the site and in the studio says so under its name (*Featured on Brickworks today*, *This week's pick on Brickworks*), with the way to its page, once for each. Turn it off in **Settings › Notifications** with *Levels you reach, and your models featured*. With Order on Top builds, a line under the list says how it weighs: a build finished counts 3, a remix 2 and the Tested mark 5.
 
 <!-- covers
 ui:the gallery's front shelves

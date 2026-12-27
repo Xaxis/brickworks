@@ -2912,6 +2912,34 @@ plan with Claude as the client.
   `share_founder` (opens `/village#founders-h`). `brickworksShare.panel.mail`
   {state, offered, ticked, said} and `.founder`. Before the SQL the state is
   `closed` and nothing is offered. share_flow checks both.
+- `a model featured, told` (`supabase/featured_notices.sql`, **not applied to
+  the live project** until the lead applies it; featuredtell, APP_UX16 F7):
+  `featured_notices` (model, slot featured|pick, owner, day; key model+slot)
+  written by `featured_notice_make(slot, model, day, house)` from the daily
+  cron (`api/_featured.js` `tellMaker` after the keeps, every run: today's
+  featured model, and the week's pick as `gallery_pick` shows it, the
+  owner's open choice first) and the owner's `/api/admin?op=pick`
+  (`maker_told`). Refused: a model `gallery_shows` does not show, a maker
+  whose handle is one of `SHOWCASE_HANDLES`, one told already. Telling never
+  fails the run (404 before the SQL: `refused: missing`); `said.told` is
+  kept with the cron run. `notification_rows` + `featured` rows under the
+  model while it is published and not barred; `notification_kind`: chosen
+  as `achievement` (Settings' row "Levels you reach, and your models
+  featured"). Words: `noticeSaid` "Featured on Brickworks {day}" (today,
+  yesterday, on 3 October) / "This week's pick on Brickworks" / "The pick of
+  the week of {day}", under the model's name (its group, a push's title, the
+  email's card), never repeating it; the award icon on the site, Show ›
+  Achievements keeps them. Proved: the dry run
+  (`tools/featured_notices_try.sql`: Ada told once a slot, never twice nor
+  four weeks on, the house's hall and an unlisted shed refused, her count 2,
+  read once her group opens, nothing once unpublished; production's 30 days
+  tell nobody), `tests/test_featured_notices.py`, `featured browser flow`.
+  Counted with `tools/featured_notices_counts.sql` (made and read, 7 days and
+  ever, counts only) through funnel-2026-12-10's `ro_sql.mjs`.
+- `featured browser flow` (`tools/web/featured_flow.mjs`, local only, the
+  stand-in's Sam with `state.featured_today`): the bell's newest row and
+  /notifications at 1280 light and 390 dark, the German line; `env -u
+  PARTS_URL -u SUPABASE_URL heavy node tools/web/featured_flow.mjs --out=DIR`.
 - `responses browser flow` (`tools/web/responses_flow.mjs`, preview check
   `[responses]`): writes, so on a relay it is `--live-db` under
   `tools/release/live_db.sh`; give the relay NEWS_UNSUB_SECRET (any value)

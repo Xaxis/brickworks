@@ -886,7 +886,17 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   /feed); Account shows the face alone (uxfixC: news had two places, "22" on
   Account beside the bell's dot). `brickworksState.feed.bell` says
   "Notices · N" (follows_flow), `.account` "Account". `uxfixc probe` checks
-  it. `menus2 probe` (windowed, `PROBE_SIZE=1440x900
+  it. Honours (featuredtell, APP_UX16 F7): when feed_count's `notifications`
+  moves, `AccountPanel._ask_honours` asks `op=notifications&most=5&lang=` once
+  and `tell_honours` posts each unread group whose newest line is a level
+  reached or a model featured or picked (`honours_of`, pure) as
+  `honour_<model>` / `honour_achievements`, the server's own words, Open and
+  the trophy; the same words again leave it as it was (seen stays seen), a
+  group read since is dropped, Open opens its page and POSTs
+  `op=notifications_read` ({model} or {achievements: true}). `featuredtell
+  probe` (windowed, `tools/probe.sh featuredtell_probe --pictures=DIR`, and
+  `PROBE_SIZE=390x844` for the phone's Menu row) checks it on a canned
+  answer and pictures the list dark and light. `menus2 probe` (windowed, `PROBE_SIZE=1440x900
   tools/probe.sh menus2_probe --pictures=DIR`) pictures every top menu, the
   menu on a part and on empty space, the search and the list in dark and
   light, and checks every menu is 300 wide with 30-unit rows, every command

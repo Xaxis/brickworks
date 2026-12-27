@@ -26,6 +26,14 @@
 // finds the lock held does nothing and is written down as locked.
 //
 // Pure but for [db], which a test gives its own: tests/test_gallery_crons.py.
+//
+// Its maker is told (featuredtell, 2026-12-27; supabase/featured_notices.sql):
+// once today's featured model is kept, and this week's pick as the gallery
+// shows it (the owner's own choice when there is one), the run tells each
+// one's maker in their bell, once a model a slot, never one of the house's
+// own (SHOWCASE_HANDLES), and never a model the gallery does not show. A
+// telling that fails never fails the run: the gallery is what the run is for.
+import { SHOWCASE_HANDLES } from "./_showcase.js";
 import { compareTimes } from "./_time_order.js";
 
 /// What each signal weighs. A build finished counts most, as Top builds
@@ -175,6 +183,35 @@ export function chooseSet(sets, { day, recent = [], gapDays = LIBRARY_GAP_DAYS }
   return { item: set.id, why: { theme, decade, set: set.set || "", name: set.name || "" } };
 }
 
+/// The handles whose makers are never told their model was featured: the
+/// house's own, Brickworks' and BrickManBill (api/_showcase.js).
+export const HOUSE_HANDLES = Object.freeze([...SHOWCASE_HANDLES]);
+
+/// Model [item]'s maker told it is [slot]: "featured" on [day], or this
+/// week's "pick" ([day] its Monday), in their bell (featured_notice_make):
+/// once a model a slot, never one of [house]'s, nor a model the gallery does
+/// not show. {made} or {made: false, refused}: "told", "house",
+/// "not_in_gallery", "missing" before supabase/featured_notices.sql, or
+/// "failed". Never throws: the featuring stands whatever this says.
+export async function tellMaker(db, slot, item, day, house = HOUSE_HANDLES) {
+  if (!ID.test(String(item || "")) || !DAY.test(String(day || ""))) return { made: false, refused: "none" };
+  try {
+    const said = await db("rpc/featured_notice_make", { method: "POST",
+      body: { p_slot: slot, p_model: item, p_day: day, p_house: [...house] } });
+    return said?.made === true ? { made: true } : { made: false, refused: String(said?.refused || "none") };
+  } catch (trouble) {
+    return { made: false, refused: /: 404$/.test(String(trouble?.message || "")) ? "missing" : "failed" };
+  }
+}
+
+/// The week's pick as a visitor sees it (gallery_pick): the owner's own
+/// choice while one is open, else [kept], the run's. Asked of the database;
+/// [kept] when it cannot say.
+async function pickShown(rpc, kept) {
+  const shown = await rpc("gallery_pick", { tests: false }).catch(() => null);
+  return shown?.chosen === true && ID.test(String(shown?.card?.id || "")) ? shown.card.id : kept;
+}
+
 /// One run of the daily cron, as [holder] (who ran it, for the log), on
 /// the day [now] is in: the week's pick if the week has none, today's
 /// featured model and today's set, each kept unless kept already. [db] is
@@ -216,6 +253,12 @@ export async function runFeatures({ db, sets, now = new Date(), holder = "cron",
     said.library = set ? { item: set.item, made: false }
       : await keep("library", day, chooseSet(await sets(), { day, recent: library }));
     const outcome = [said.pick, said.featured, said.library].some((slot) => slot.made) ? "done" : "unchanged";
+    // Each maker told, every run: the database keeps it once a model a slot,
+    // so a run that failed to tell is made good by the next.
+    said.told = {
+      featured: await tellMaker(db, "featured", said.featured.item, day),
+      pick: await tellMaker(db, "pick", await pickShown(rpc, said.pick.item), week),
+    };
     await rpc("cron_end", { run, holder, outcome, said });
     return { outcome, run, ...said };
   } catch (trouble) {
