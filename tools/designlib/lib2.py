@@ -762,6 +762,7 @@ def hinged_roof(m: Model, x: int, y: int, z: int, length: int, depth: int, style
         n = nf if front else nb
         row = zf if front else zb
         local = Model('half')
+        verge_rows = []
         rows = list(range(row - (n - 1), row + overhang + 1)) if front else list(range(row - overhang, row + n))
         # a tilting hinge tips one way only (probed: unturned, its top tips up toward -z): the back's turned half
         # round so it tips up toward the front
@@ -783,14 +784,18 @@ def hinged_roof(m: Model, x: int, y: int, z: int, length: int, depth: int, style
                 # its whole length, seen from the front and the side (the lead's look: "a cap row that clearly
                 # sits on top of the ridge"). Its end runs on along its normal past the back's top edge: under 45
                 # degrees that is steeper than the back's face, so it stands clear of it
-                lift = (2 if closed else 0) if front else raise_
+                # a style may bring its own cap (ginger.py's piped ridge: a plate and round tiles, `cap_lift` 1)
+                lift = (st.get('cap_lift', 2) if closed else 0) if front else raise_
                 cc = st['cap_colour'] if (closed and front and ridge_colour is None) else rc
                 xs, n_x = (x0 + 1, L - 2) if boards is not None else (x0, L)
                 for q in range(lift):
                     run(local, PLATE1, cc if made_in('3024', cc) else st['under'], xs, y + 5 + q, r, n_x, 'x',
                         rng, note=f'{style} ridge course')
-                run(local, cap, cc if (front or closed) else topmix, xs, y + 5 + lift, r, n_x, 'x', rng,
-                    note=f'{style} {"cap" if front else "top"}')
+                if front and callable(st.get('cap')):
+                    st['cap'](local, xs, n_x, y + 5 + lift, r, rng)
+                else:
+                    run(local, cap, cc if (front or closed) else topmix, xs, y + 5 + lift, r, n_x, 'x', rng,
+                        note=f'{style} {"cap" if front else "top"}')
                 if boards is not None:
                     # the back's top row bears the front's underside: its verge studs no prouder than its cap;
                     # the closed front's cap and its verge one height
@@ -803,10 +808,19 @@ def hinged_roof(m: Model, x: int, y: int, z: int, length: int, depth: int, style
                 # boards' colour standing a plate over the courses, so the roof's edge is a clean raised band
                 # (21325's verge boards), not the courses' teeth
                 _dress(local, st, style, x0 + 1, L - 2, y + 5, r, 1 if front else 0, rng, topmix, k)
+                if st.get('verge_runs'):
+                    verge_rows.append(r)            # laid below as runs along the verge (fewer, longer parts)
+                    continue
                 for vx in (x0, x0 + L - 1):
                     _verge(local, boards, vx, y + 5, r, 1, style)
                 continue
             _dress(local, st, style, x0, L, y + 5, r, 1 if front else 0, rng, topmix, k)
+        # a style's verge trim as one run of plates under one of tiles down each verge (ginger.py's thin icing)
+        for vx in (x0, x0 + L - 1):
+            for seg in _segments(sorted(verge_rows)):
+                seams = run(local, PLATE1, boards, vx, y + 5, seg[0], len(seg), 'z', rng, note=f'{style} verge')
+                run(local, TILE1, boards, vx, y + 6, seg[0], len(seg), 'z', rng, avoid=seams,
+                    note=f'{style} verge')
         placed[front] = tip(front, local)
         m.problems.extend(local.problems)
 
