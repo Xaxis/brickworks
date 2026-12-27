@@ -176,17 +176,34 @@ person with no model sent to an empty plate.
   stays, secondary. No count, entry or countdown is made up.
 - **One tap where the model is.** A finished publish in the gallery, while a
   month takes entries and the model keeps its rules, is answered with the
-  month (`api/share.js` `month`, `api/_challenges.js` `monthOffer`), and
-  Share offers it right under what Publish said: *Enter It moves*, the group
-  asked beside it where the assistant is on. A copy of a week's template is
-  offered it too: one model can be in both. Its entry is `POST ?op=enter`
-  with every check of it. On the model's own page, Enter enters at once
-  where nothing needs asking (no rules, the assistant off).
+  month (`api/share.js` `month`, `api/_challenges.js` `monthOffer`, asked
+  beside the founder's claim and the mail, never after them), and Share
+  offers it right under what Publish said: *Enter It moves*, with a line
+  saying first what the press does (*Enters it as published, with your name
+  on it: Ada*), the group asked beside it where the assistant is on. A copy
+  of a week's template is offered it too: one model can be in both. The one
+  press enters the link exactly as published. When it cannot (no name on
+  it, out of the gallery, changed since it was published) it takes nothing
+  back and sends nothing: it opens More options and says what entering
+  needs, and only the next press, *Publish and enter*, lists it with the
+  name, publishes it again as it is now and enters it. Its entry is
+  `POST ?op=enter` with the offered month's number: if the month turned over
+  between the offer and the press (31 December to 1 January), the entry is
+  taken back and refused (`moved`), never made in the other month. On the
+  model's own page, Enter enters at once when the month has no rules, in
+  the group its own record says (`made`, from `challenge_entry`), never by
+  the browser's Assistant switch.
+- **Somebody else's model never enters.** A model credited to its LDraw
+  Library modeller (`modelled_by`) is never offered, and `op=enter` refuses
+  it (`modelled`) before anything is written.
+- **No start once entries close.** A month in rounds whose judges are
+  choosing, or whose fan vote is open, shows no Start (`challengeEntering`).
 - **What it earned, as counted.** The entry's answer carries the founding
-  builder's number when this entry gave it (`founder`), and both places say
-  *You are founding builder no. N.* An entry featured or picked in the
-  gallery is told in the bell as any model is (featuredtell); the Streak is
-  the weeks', reached by a week's entry.
+  builder's number only when the server read that the account had none
+  before this entry (`founder`), and both places say *You are founding
+  builder no. N.* An entry featured or picked in the gallery is told in the
+  bell as any model is (featuredtell); the Streak is the weeks', reached by
+  a week's entry.
 - **Counted presses:** `challenge_start`, `challenge_start_picture`,
   `challenge_cover` (the home card), `challenge_page_start`,
   `challenge_page_start_picture`, `challenge_page_enter`,
@@ -195,7 +212,8 @@ person with no model sent to an empty plate.
   `share_month_enter`, `share_month_way`.
 
 Proof: `tools/web/challengedoor_flow.mjs` (local only, through
-`challengedoor_run.sh`), `tests/test_challenge_door.py`.
+`challengedoor_run.sh`), `tests/test_challenge_door.py`,
+`tests/test_challenge_door_api.py`.
 
 ## What would change the plan
 

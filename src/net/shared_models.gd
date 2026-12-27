@@ -484,9 +484,14 @@ func challenge_rules(token: String) -> Dictionary:
 ## [param model] entered in the challenge open now, built [param way] (hand
 ## or assistant): {code, body}, body {entered, title, label} or {error,
 ## refused}.
-func enter(token: String, model: String, way: String) -> Dictionary:
-	return await _fetch("/api/people?op=enter", HTTPClient.METHOD_POST, token,
-		JSON.stringify({"model": model, "way": way}))
+## [param challenge]: the challenge the person was offered, by its number
+## (0: whichever is open); the server refuses an entry that would land in
+## another (the month turned over meanwhile: refused "moved").
+func enter(token: String, model: String, way: String, challenge: int = 0) -> Dictionary:
+	var sent: Dictionary = {"model": model, "way": way}
+	if challenge > 0:
+		sent["challenge"] = challenge
+	return await _fetch("/api/people?op=enter", HTTPClient.METHOD_POST, token, JSON.stringify(sent))
 
 
 ## The caller's published model [param model] put in the Brickworks village

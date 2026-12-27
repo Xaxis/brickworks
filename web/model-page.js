@@ -2733,10 +2733,12 @@ async function challengeEntry() {
     go.className = "cta ghost small";
     go.dataset.enter = String(said.challenge.id);
     // One tap where nothing is left to ask (challengedoor): a month with no
-    // rules, and the assistant off, so it was built by hand. Else its rules
-    // and how it was built are asked in the dialog, here on its page.
+    // rules but its brief, its group the model's own record (said.made,
+    // challenge_entry's: made with the assistant or by hand), never this
+    // browser's Assistant switch. Else its rules are shown in the dialog,
+    // here on its page.
     const ruled = said.challenge.rules ? rulesSaid(said.challenge.rules) : (said.challenge.rules_said || []);
-    const oneTap = !assistantOn() && !ruled.length;
+    const oneTap = !ruled.length;
     go.dataset.press = oneTap ? "model_enter_month" : "model_enter_ask";
     go.textContent = say("Enter this month’s challenge");
     go.addEventListener("click", () => enterDialog(said, { now: oneTap }));
@@ -2788,8 +2790,11 @@ function enterDialog(said, { now = false } = {}) {
       choices.append(row);
     }
   } else {
+    // Its group the model's own record (said.made), as the one tap's
+    // (challengedoor): a model made with the assistant is never entered by
+    // hand because this browser has the assistant off.
     const pick = document.createElement("input");
-    Object.assign(pick, { type: "hidden", name: "way", value: "hand" });
+    Object.assign(pick, { type: "hidden", name: "way", value: said.made === "assistant" ? "assistant" : "hand" });
     choices.hidden = true;
     choices.append(pick);
   }
@@ -2824,7 +2829,19 @@ function enterDialog(said, { now = false } = {}) {
   async function entering(way) {
     send.disabled = true;
     status.textContent = say("Checking it against the rules…");
-    const answer = await call("/api/people?op=enter", { method: "POST", body: { model: id, way } });
+    // The challenge it was offered: one that turned over meanwhile is
+    // refused, never entered in its place (api/_challenges.js enter).
+    let answer;
+    try {
+      answer = await call("/api/people?op=enter", { method: "POST", body: { model: id, way, challenge: said.challenge.id } });
+    } catch {
+      // Brickworks out of reach: said, and Enter it to try again.
+      send.disabled = false;
+      if (now) lede.textContent = say("It is not in “{title}” yet.", { title: said.challenge.title });
+      status.textContent = say("That did not go just now. Try again in a minute.");
+      document.documentElement.dataset.challengeRefused = "unreached";
+      return;
+    }
     send.disabled = false;
     if (answer.status !== 201) {
       status.replaceChildren();
@@ -2896,7 +2913,7 @@ function enterDialog(said, { now = false } = {}) {
   if (now) {
     lede.textContent = say("Entering it in “{title}”…", { title: said.challenge.title });
     rules.remove();
-    entering("hand");
+    entering(said.made === "assistant" ? "assistant" : "hand");
   }
 }
 

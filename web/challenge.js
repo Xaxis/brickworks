@@ -522,7 +522,8 @@ function enterDialog(c, models) {
       if (!model || !way) return;
       send.disabled = true;
       status.textContent = say("Checking it against the rules…");
-      const answer = await call("/api/people?op=enter", { method: "POST", body: { model, way } });
+      // The challenge this page shows: one that turned over meanwhile is refused, never entered in its place.
+      const answer = await call("/api/people?op=enter", { method: "POST", body: { model, way, challenge: c.id } });
       send.disabled = false;
       if (answer.status !== 201) {
         status.replaceChildren();

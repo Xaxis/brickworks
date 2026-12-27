@@ -3846,16 +3846,30 @@ plan with Claude as the client.
   `{id, title, words, ends_on, page}`; Share then shows `share_month_enter`
   (Enter <month>) and, with the assistant on, `share_month_way` under the
   status and the founders' link, also for a copy of a week's template (Enter
-  under More options hides while it shows). Pressed: a link published without
-  a name is published again with the profile's name (`_suggest_author`), then
-  `POST ?op=enter`; the status adds "Entered in <month>, built by hand. It is on
-  the challenge's page: …" and, when the answer's `founder` says this entry gave
-  it, "You are founding builder no. N." `page_state().month` {offered, shown,
-  entered, said}. `op=enter`'s 201 carries `founder` only when the account had
-  none before (`founderOf`). On a model's own page (`web/model-page.js`
-  `challengeEntry`) Enter is `model_enter_month` and enters at once
-  (`enterDialog(said, {now: true})`) when the month has no rules and the
-  assistant is off, else `model_enter_ask` opens the dialog as before.
+  under More options hides while it shows), with `_month_said` under it saying
+  what the press does. `_month_as_published` (listed with a name, `_link_now`
+  "current"): one press, `POST ?op=enter` with the offered `challenge` number,
+  no publish; else the first press only opens More options (`_month_confirm`,
+  "Publish and enter"), the second lists it, ticks Show who made it, publishes
+  again (`up` empty: stops) and enters. The status adds "Entered in <month>,
+  built by hand. It is on the challenge's page: …" and, when the answer's
+  `founder` says this entry gave it, "You are founding builder no. N."; refused
+  `moved` (the month turned over) drops the offer and says the server's words.
+  `page_state().month` {offered, shown, entered, said, does, confirm, button};
+  `page_state().credit`. Server (`api/_challenges.js`): `monthOffer` null for a
+  model credited to its LDraw modeller (`modelled`); `enter` refuses such a
+  model (`modelled`, 422) before writing, takes back an entry that landed in
+  another challenge than `challenge` (`moved`, 409), and says `founder` only
+  when the founders read found none (a failed read says nothing);
+  `challengeEntry` answers `made` (`madeOf`) and no challenge for a credited
+  model. On a model's own page (`web/model-page.js` `challengeEntry`) Enter is
+  `model_enter_month` and enters at once (`enterDialog(said, {now: true})`) in
+  the group `said.made` names when the month has no rules, else
+  `model_enter_ask` opens the dialog (its hidden way `said.made` with the
+  assistant off); an unreachable server is said, Enter it back on. The home
+  card's start only while `challengeEntering` (open, its round of entries,
+  the shelves' `entries_until`). Proof: `tests/test_challenge_door_api.py`,
+  `challengedoor browser flow`.
 - `challengedoor browser flow` (`tools/web/challengedoor_flow.mjs`, local only,
   through `tools/web/challengedoor_run.sh PORT OUT`): the site (`tools/site.py`)
   and `build/web` on one relay with `--live-db` (the export's page served at
@@ -3863,9 +3877,14 @@ plan with Claude as the client.
   throwaway; under `live_db.sh --alone`. A test month and week, the run laying
   the template; a fresh account on `/?tests=1` at 1280: the card's start and its
   height beside its row, Start into the copy, Ctrl+A Ctrl+D a part, Share, List
-  it in the gallery, Publish, the month offered, one tap entered, the hub's
-  groups holding it, the card then showing its picture; ends and deletes the
-  month, the week and both throwaways. `RELAY_TREE=<a copy of the code before,
+  it in the gallery, Publish, the month offered saying her name goes on it; an
+  edit to the name: the press publishes nothing, keeps listed and credit, says
+  Publish and enter; the edit taken back, one press enters as published (no new
+  version), the hub's groups holding it, the card then showing its picture; two
+  more models by the API, each offered the month, each entered from its page in
+  one tap in its own record's group (hand, then made with the assistant with the
+  browser's switch off); ends and deletes the month, the week, the models and
+  both throwaways. `RELAY_TREE=<a copy of the code before,
   with this relay_server.mjs and a build/web>` walks the old code.
 - `week's pick check` (`tools/web/weekpick_check.mjs`, weekpick 2026-11-28):
   locally, this checkout's pages (or `--web=DIR`'s) with the stand-in's

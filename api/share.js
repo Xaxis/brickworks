@@ -4954,6 +4954,12 @@ export async function publishModel(claims, body, request, { test = isTestAccount
   }
 
   const origin = originOf(request);
+  // In the gallery and finished, while the month takes entries and it keeps
+  // its rules: the month offered where it was published, one tap to enter
+  // (challengedoor; its entry is POST ?op=enter's), never for a model
+  // credited to its LDraw modeller. Asked now, beside what follows, so the
+  // publish waits on it no longer than on them. Never in the way.
+  const monthAsked = listed && !wip ? monthOffer(origin, owner, id, { modelled: modelledBy || modelledKept }) : null;
   // A copy of the template of this week's quick build, published in the
   // gallery, enters it; prompt_out (the dialog's one tap) keeps it out
   // (api/_prompts.js). Never in the way of the publish.
@@ -4962,19 +4968,19 @@ export async function publishModel(claims, body, request, { test = isTestAccount
   // one of the first 100 is left (api/_village.js). Never in the way. Said
   // in the answer when this publish put it in the gallery, as the village's
   // house says it (uxaudit16 #3: the number was claimed and thrown away).
-  const founder = listed && !wip ? await claimFounder(owner, prompt?.entered ? "entry" : "model", test) : null;
-  // In the gallery and finished, while the month takes entries and it keeps
-  // its rules: the month offered where it was published, one tap to enter
-  // (challengedoor; its entry is POST ?op=enter's). Never in the way.
-  const month = listed && !wip ? await monthOffer(origin, owner, id) : null;
-  // The ask at that act (uxaudit16 #1, Share's "Email me once a day when
-  // someone comments, makes their own version or follows me"): its answer
-  // kept with the publish, and what is on said back. Never in the way.
-  const mail = listed && typeof body.responses_mail === "boolean"
-    ? await responsesMailOf(owner, body.responses_mail).catch((trouble) => {
-      console.error(`share: responses mail: ${String(trouble?.message || trouble).slice(0, 120)}`);
-      return null;
-    }) : null;
+  // These three side by side, none waiting on another (challengedoor's
+  // review: the month's read waited behind the founder's and the mail's).
+  const [founder, month, mail] = await Promise.all([
+    listed && !wip ? claimFounder(owner, prompt?.entered ? "entry" : "model", test) : null,
+    monthAsked,
+    // The ask at that act (uxaudit16 #1, Share's "Email me once a day when
+    // someone comments, makes their own version or follows me"): its answer
+    // kept with the publish, and what is on said back. Never in the way.
+    listed && typeof body.responses_mail === "boolean"
+      ? responsesMailOf(owner, body.responses_mail).catch((trouble) => {
+        console.error(`share: responses mail: ${String(trouble?.message || trouble).slice(0, 120)}`);
+        return null;
+      }) : null]);
   // A work in progress, or its finish, is one post in the model's Talk
   // thread, as its designer (api/_wip.js): never in the way of the publish.
   let talk = null;

@@ -221,9 +221,43 @@ try {
   const enterAt = await until(page, () => (window.brickworksControls || {}).share_month_enter || null, "Enter <month> told", 30)
     .catch(() => null);
   await shot(page, "4_offered-1280.png");
-  check(`the month offered under it, one tap: ${JSON.stringify(offer)} at ${JSON.stringify(enterAt)}`,
-    offer?.shown === true && offer.offered === MONTH && Boolean(enterAt));
+  check(`the month offered under it, one tap, saying first that her name goes on it: ${JSON.stringify(offer)} at ${JSON.stringify(enterAt)}`,
+    offer?.shown === true && offer.offered === MONTH && Boolean(enterAt)
+      && offer.does === "Enters it as published, with your name on it: Ada Door.");
   if (enterAt) {
+    // An edit since the publish: the press never sends it unasked, never
+    // takes a choice back; it says what entering needs and opens the rest.
+    const name = String(up.name || "");
+    await press(page, "share_name");
+    await page.keyboard.press("End");
+    await page.keyboard.type(" too", { delay: 80 });
+    const edited = await until(page, (want) => {
+      const p = (window.brickworksShare || {}).panel || {};
+      return p.name === want && /^It changed since you published it/.test(p.month?.does || "") ? p : null;
+    }, "the edit said", 45, `${name} too`).catch(() => ({}));
+    check(`an edit since publishing: the row says so before any press ("${edited.month?.does}")`, Boolean(edited.month?.does));
+    await press(page, "share_month_enter");
+    const asked = await until(page, () => {
+      const p = (window.brickworksShare || {}).panel || {};
+      return p.month?.confirm ? p : null;
+    }, "the press's ask", 45).catch(() => ({}));
+    await page.waitForTimeout(800);
+    await shot(page, "4_asked-1280.png");
+    check(`...the press publishes nothing and keeps her choices, then says what the next does: version ${asked.version} `
+      + `(was ${up.version}), listed ${asked.listed}, credit ${asked.credit}, "${asked.month?.button}", "${asked.month?.does}", More ${asked.more}`,
+      asked.version === up.version && asked.state === "published" && asked.listed === true && asked.credit === true
+        && asked.month?.button === "Publish and enter" && /^Publish and enter publishes it again as it is now/.test(asked.month?.does || "")
+        && asked.more === true);
+    // The edit taken back: the link is as published again, and one press enters it as it is.
+    await press(page, "share_name");
+    await page.keyboard.press("End");
+    for (let n = 0; n < 4; n++) await page.keyboard.press("Backspace", { delay: 80 });
+    const back = await until(page, (want) => {
+      const p = (window.brickworksShare || {}).panel || {};
+      return p.name === want && /^Enters it as published/.test(p.month?.does || "") ? p : null;
+    }, "the edit taken back", 45, name).catch(() => ({}));
+    check(`the edit taken back: Enter enters it as published again ("${back.month?.button}", "${back.month?.does}")`,
+      back.month?.button === `Enter ${MONTH}`);
     await press(page, "share_month_enter");
     const done = await until(page, () => {
       const p = (window.brickworksShare || {}).panel || {};
@@ -233,7 +267,8 @@ try {
     await shot(page, "4_entered-1280.png");
     check(`entered, said where: "${String(done.status || "").slice(-240)}"`,
       done.month?.entered === "hand" && done.status.includes(`Entered in ${MONTH}, built by hand. It is on the challenge's page`));
-    check(`...and no second Enter for it (${JSON.stringify(done.month)})`, done.month?.shown === false);
+    check(`...as published, no new version (${done.version}, was ${up.version}), and no second Enter for it (${JSON.stringify(done.month)})`,
+      done.version === up.version && done.month?.shown === false);
   }
   const after = await api("/api/people?op=challenge&tests=1");
   const theirs = (after.body.challenge?.groups || []).flatMap((g) => g.entries || []).map((one) => one.id);
@@ -276,6 +311,21 @@ try {
     await shot(page, "6_model_page_entered-1280.png");
     check(`entered at once, nothing asked: "${said}"`, /It is in, built by hand/.test(said));
   }
+  // One its app says was made with the assistant, in a browser with the assistant off: its own record decides.
+  const third = await api("/api/share", { method: "POST", token: ada.access_token, body: { name: `Ada's robot ${rand}`,
+    author: "Ada Door", listed: true, made_with: "assistant", image: PICTURE,
+    model: `0 Ada's robot ${rand}\r\n0 Name: door3_${rand}.ldr\r\n0 Author: Ada Door\r\n1 1 0 -24 0 1 0 0 0 1 0 0 0 1 3001.dat\r\n` } });
+  ids.third = third.body.id || "";
+  await page.goto(`${site}/m/${ids.third}?tests=1`, { waitUntil: "load", timeout: 120000 });
+  const robot = await until(page, () => document.querySelector("button[data-enter]")?.dataset.press || null, "the robot's Enter", 60)
+    .catch(() => null);
+  if (robot) {
+    await page.click("button[data-enter]");
+    const said = await until(page, () => document.documentElement.dataset.challengeEntry === "entered"
+      ? document.querySelector("dialog.enter p")?.textContent || "" : null, "the robot entered", 60).catch(() => "");
+    check(`a model made with the assistant enters in its own group, the browser's switch off: "${said}"`,
+      /It is in, built with the assistant/.test(said));
+  } else check("the robot's page offers Enter", false);
   await context.close();
 } catch (trouble) {
   check(String(trouble.stack || trouble).split("\n").slice(0, 3).join(" | "), false);
@@ -283,7 +333,7 @@ try {
   for (const id of master ? [ids.month, ids.week].filter(Boolean) : []) {
     await api(`/api/admin?op=end_challenge&challenge=${id}&tests=1`, { method: "POST", token: master.access_token }).catch(() => {});
   }
-  for (const id of ada ? [ids.model, ids.second].filter(Boolean) : []) {
+  for (const id of ada ? [ids.model, ids.second, ids.third].filter(Boolean) : []) {
     await api(`/api/share?op=unpublish&id=${id}`, { method: "POST", token: ada.access_token, body: {} }).catch(() => {});
   }
   await browser.close();

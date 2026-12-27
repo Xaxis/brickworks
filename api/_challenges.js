@@ -60,12 +60,12 @@ import { COLOUR_NAMES } from "./_colours.js";
 import { db, orUnknown } from "./_db.js";
 import { withFaces } from "./_faces.js";
 import { PAGE_SHORT, PAGE_TAGS, SITE_LANGS, TESTS_CACHE, Unacceptable, cardOf, escapeHtml, forgetPages, inLanguage, siteWords,
-  summary, testsAsked } from "./_directory.js";
-import { brokenSaid as brokenWords, rulesSaid, say } from "./_card.js";
+  modelledByOf, summary, testsAsked } from "./_directory.js";
+import { brokenSaid as brokenWords, madeOf, rulesSaid, say } from "./_card.js";
 import { besideOfMonth, challengeWords, promptAnswer, promptNow, worded } from "./_prompts.js";
 import { readShard, setHolds, shardOf } from "./_owned.js";
 import { byTime } from "./_time_order.js";
-import { claimFounder, founderOf } from "./_village.js";
+import { claimFounder } from "./_village.js";
 
 const ID = /^[A-Za-z0-9]{10}$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -689,9 +689,15 @@ export async function challengeEntry(request, response) {
   const who = await caller(request);
   const id = String(request.query?.id || "");
   if (!ID.test(id)) throw new Unacceptable("name a link: ?id=<ten characters>");
-  const rows = await db(`shared_models?id=eq.${id}&published=is.true&select=id,owner,listed,author,barred`);
+  const rows = await db(`shared_models?id=eq.${id}&published=is.true&select=id,owner,listed,author,barred,made_with,tags,modelled_by`);
   const model = rows[0];
   if (!model || model.owner !== who.account) return response.status(200).json({ mine: false });
+  // How it was made, as its own record says (challengedoor: the page's one
+  // tap enters it in that group, not by what this browser has turned on).
+  const made = madeOf(model).way;
+  // Credited to somebody else (an LDraw Library model's modeller): never
+  // offered, as op=enter never takes it.
+  if (modelledByOf(model.modelled_by)) return response.status(200).json({ mine: true, ready: true, challenge: null, made });
   let said;
   try {
     said = await db("rpc/challenge_for_model", { method: "POST", body: { account: who.account, model_id: id } });
@@ -699,15 +705,15 @@ export async function challengeEntry(request, response) {
     if (missing(trouble)) return response.status(200).json({ mine: true, ready: false, challenge: null });
     throw trouble;
   }
-  if (!said?.challenge) return response.status(200).json({ mine: true, ready: true, challenge: null });
+  if (!said?.challenge) return response.status(200).json({ mine: true, ready: true, challenge: null, made });
   const c = said.challenge;
   // Entries closed (a challenge in rounds, its judges choosing or its fan
   // vote open): nothing to enter, unless this one is in it already.
   const rounds = roundsOf(await roundsAsked(n(c.id)).catch(() => null));
   if (rounds.rounds && rounds.round !== "entries" && !said.entry) {
-    return response.status(200).json({ mine: true, ready: true, challenge: null });
+    return response.status(200).json({ mine: true, ready: true, challenge: null, made });
   }
-  return response.status(200).json({ mine: true, ready: true,
+  return response.status(200).json({ mine: true, ready: true, made,
     challenge: { id: n(c.id), title: String(c.title), starts_on: c.starts_on, ends_on: c.ends_on,
       days_said: `${dayOf(c.starts_on)} to ${dayOf(c.ends_on)}`, rules_said: rulesSaid(c.rules),
       // And as they are, for a page to say in its own language.
@@ -725,22 +731,30 @@ export async function challengeEntry(request, response) {
 /// month takes entries, the model is not in it, keeps its rules, and its
 /// maker has fewer than three in it; null otherwise, and when it cannot be
 /// read. Its entry is the one POST ?op=enter, with every check of it.
-export async function monthOffer(origin, account, id) {
+/// [modelled]: who the publish credited it to (api/share.js modelledBy, an
+/// LDraw Library model's modeller): never offered then, asked of nothing.
+/// Its round and words are asked side by side once there is a month.
+export async function monthOffer(origin, account, id, { modelled = null } = {}) {
+  if (modelledByOf(modelled)) return null;
   try {
     const said = await db("rpc/challenge_for_model", { method: "POST", body: { account, model_id: id } });
     const c = said?.challenge;
     if (!c || said.entry || said.check?.ok !== true || n(said.entries) >= 3) return null;
-    const rounds = roundsOf(await roundsAsked(n(c.id)).catch(() => null));
+    const [asked, words] = await Promise.all([roundsAsked(n(c.id)).catch(() => null), challengeWords([c.id])]);
+    const rounds = roundsOf(asked);
     if (rounds.rounds && rounds.round !== "entries") return null;
     return worded({ id: n(c.id), title: String(c.title), ends_on: c.ends_on, days_said: `${dayOf(c.starts_on)} to ${dayOf(c.ends_on)}`,
-      page: `${origin}/challenge` }, await challengeWords([c.id]));
+      page: `${origin}/challenge` }, words);
   } catch (trouble) {
     if (!missing(trouble)) console.error(`challenges: month offer: ${String(trouble?.message || trouble).slice(0, 160)}`);
     return null;
   }
 }
 
-/// POST ?op=enter {model, way}.
+/// POST ?op=enter {model, way, challenge?}. [challenge]: the one the person
+/// was offered (Share's row, a model's page): an entry that lands in any
+/// other (the month turned over between the offer and the press) is taken
+/// back and refused, so nobody is told one month and entered in another.
 export async function enter(request, response) {
   response.setHeader("Cache-Control", "no-store");
   const who = await caller(request);
@@ -749,21 +763,43 @@ export async function enter(request, response) {
   const way = String(given.way || "");
   if (!ID.test(model)) throw new Unacceptable("name a model by its link's id");
   if (!(way in WAYS)) throw new Unacceptable("say how it was built: way is hand or assistant");
+  const offered = given.challenge === undefined || given.challenge === null ? null : Number(given.challenge);
+  if (offered !== null && !(Number.isSafeInteger(offered) && offered >= 1)) {
+    throw new Unacceptable("name the challenge you were offered by its number, or leave it out");
+  }
+  // A model credited to somebody else (an LDraw Library model's modeller)
+  // is never entered as its sharer's, whatever asks: refused before
+  // anything is written (challenge_enter checks the owner, not the credit).
+  const rows = await db(`shared_models?id=eq.${model}&select=owner,modelled_by`);
+  const modeller = rows[0]?.owner === who.account ? modelledByOf(rows[0].modelled_by) : null;
+  if (modeller) {
+    return response.status(422).json({ refused: "modelled", error: `It is credited to ${modeller.name}, who modelled it for `
+      + "LDraw's library: only a model you built yourself can enter a challenge." });
+  }
   const entering = { account: who.account, model_id: model, way };
   const said = await db("rpc/challenge_enter_round", { method: "POST", body: entering }).catch((trouble) => (missing(trouble)
     ? db("rpc/challenge_enter", { method: "POST", body: entering }) : Promise.reject(trouble)));
+  if (said?.entered && offered !== null && n(said.challenge) !== offered) {
+    // The month turned over between the offer and the press: not this one.
+    await db("rpc/challenge_withdraw", { method: "POST", body: { account: who.account, model_id: model } }).catch(() => null);
+    return response.status(409).json({ refused: "moved", challenge: n(said.challenge), title: String(said.title),
+      error: `The challenge you were offered is no longer taking entries, so it was not entered. This month's is `
+        + `“${String(said.title)}”: enter it there if it fits.` });
+  }
   if (said?.entered) {
     // Its page says it is entered, with Cheer (enteredIn): the copy the CDN
     // kept, which said neither, out now.
     await forgetPages([PAGE_TAGS.model(model)]);
     // An entry is a public act: a founding builder's number while one of
     // the first 100 is left (api/_village.js). Said in the answer only when
-    // this entry is what earned it (challengedoor: told at the moment they
+    // the server knows this entry is what gave it: none before, read; a
+    // read that failed says nothing (challengedoor: told at the moment they
     // enter, and nothing the server did not count).
-    const had = await founderOf(who.account);
+    const had = await db(`founders?account=eq.${who.account}&select=no`).then((found) => (Array.isArray(found) && found.length ? "yes" : "none"),
+      () => "unknown");
     const founder = await claimFounder(who.account, "entry", who.test);
     return response.status(201).json({ entered: true, challenge: n(said.challenge), title: String(said.title), way,
-      label: WAYS[way], ...(founder && had === null ? { founder } : {}) });
+      label: WAYS[way], ...(founder && had === "none" ? { founder } : {}) });
   }
   if (said?.refused === "rules") {
     const broken = brokenSaid(said.check);
