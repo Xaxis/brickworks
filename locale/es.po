@@ -17212,6 +17212,21 @@ msgstr "color %d"
 msgid "Lists it in the gallery with your name on it, publishes it and enters it"
 msgstr "Lo pone en la galería con tu nombre, lo publica y lo inscribe"
 
+msgid "Enters it in this month's challenge with your name on it: its page shows it at once"
+msgstr "Lo inscribe con tu nombre en el desafío del mes: su página lo muestra al momento"
+
+msgid "Publish and enter"
+msgstr "Publicar e inscribir"
+
+msgid "Enters it as published, with your name on it: %s."
+msgstr "Lo inscribe tal como está publicado, con tu nombre: %s."
+
+msgid "Publish and enter publishes it again as it is now, in the gallery with your name on it, then enters it."
+msgstr "«Publicar e inscribir» lo vuelve a publicar tal como está ahora, en la galería con tu nombre, y luego lo inscribe."
+
+msgid "It changed since you published it, or it is not in the gallery with your name on it: Enter shows what entering needs."
+msgstr "Ha cambiado desde que lo publicaste, o no está en la galería con tu nombre: «Participar» muestra lo que hace falta."
+
 msgid "Built by hand"
 msgstr "Construido a mano"
 
@@ -25122,3 +25137,21 @@ msgstr "Guarda tu coche en este dispositivo, con su nombre"
 
 msgid "A link to your car that anyone can open, with no account"
 msgstr "Un enlace a tu coche que cualquiera puede abrir, sin cuenta"
+
+msgid "%s: someone else's model. Shared or listed, its page credits them, and you as who shared it."
+msgstr "%s: el modelo de otra persona. Compartido o en la galería, su página le da el crédito, y a ti como quien lo compartió."
+
+msgid "Its own licence: anyone may share it, change it and build on it, crediting %s."
+msgstr "Su propia licencia: cualquiera puede compartirlo, modificarlo y basarse en él, mencionando a %s."
+
+msgid "Show who shared it"
+msgstr "Mostrar quién lo compartió"
+
+msgid "Enter lists it in the gallery as %s, shared by you, publishes it and enters it."
+msgstr "Participar lo pone en la galería como %s, compartido por ti, lo publica y lo inscribe."
+
+msgid "Enter lists it in the gallery as %s, shared by you, publishes it and enters it. A publish tests it, as the rules ask."
+msgstr "Participar lo pone en la galería como %s, compartido por ti, lo publica y lo inscribe. La publicación lo prueba, como piden las reglas."
+
+msgid "Lists it in the gallery as %s, shared by you, publishes it and enters it"
+msgstr "Lo pone en la galería como %s, compartido por ti, lo publica y lo inscribe"

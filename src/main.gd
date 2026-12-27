@@ -7717,6 +7717,7 @@ func _maybe_open_library() -> void:
 		_bar.say("Could not open %s: %s" % [title, result["error"]])
 		return
 	_store.credit = ModelLibrary.credit_of(entry)
+	_library_needs(_store, str(got["text"]))
 	_store.touch()
 	# Opened, the address lets it go only once this tab's storage holds it.
 	_address_once_kept("")
@@ -7727,6 +7728,55 @@ func _maybe_open_library() -> void:
 	_bar.offer_moved(false)
 	if build:
 		await _build_from_step_one()
+
+
+## The parts of the Library model [param store] just opened as [param text],
+## counted on a worker (LibraryCredit.needs), which Share holds the model to
+## again as it publishes (SharePanel._hold_theirs); its Publish waits for them.
+func _library_needs(store: ModelStore, text: String) -> void:
+	var model: int = store.model_now()
+	LibraryCredit.under_way += 1
+	var needs: Dictionary = await LibraryCredit.needs_off_frame(text)
+	LibraryCredit.under_way -= 1
+	if store.model_now() == model:
+		store.credit_needs = needs
+
+
+## How many of [method _credit_from_disk]'s checks are under way, for a check.
+var crediting: int = 0
+
+
+## A file of the person's just opened from their disk into [param into] (From
+## a file…, a drop, a file given at the start), [param text] as read: credited
+## as a Library open credits it ([method _maybe_open_library]) when it is a
+## model of the Library, held to that model's own file as the server holds a
+## shared model (LibraryCredit, api/_omr_credit.js), so Share names its
+## modeller and licence, never the person sharing it (APP_UX15 F7). A Library
+## credit the file says of itself is let go of first: anybody can type one.
+## Nothing changes in the model, and nothing is written into any file for it
+## (ModelStore.credit_given): its credit is the Library's at each open, of the
+## file, of the app's own copy of it (ModelStore.brought_opened) and of its
+## work brought back (ModelStore._restored). The status bar says it, after the open's
+## own words while they are still shown.
+func _credit_from_disk(into: ModelStore, text: String, file_name: String) -> void:
+	if str(into.credit.get("from", "")) == ModelLibrary.FROM:
+		into.credit_given = false
+		into.credit_needs = {}
+		into.credit = {}
+	var model: int = into.model_now()
+	crediting += 1
+	var found: Dictionary = await LibraryCredit.find(_model_library, text, file_name)
+	crediting -= 1
+	if found.is_empty() or into.model_now() != model:
+		return
+	var entry: Dictionary = found["entry"]
+	into.credit_given = true
+	into.credit_needs = found["needs"]
+	into.credit = ModelLibrary.credit_of(entry)
+	if into == _store:
+		var whose: String = "%s, %s" % [ModelLibrary.title_of(entry), ModelBar.credit_words(into.credit)]
+		var shown: String = (_bar.get("_status") as Label).text
+		_bar.say("%s — %s" % [shown, whose] if shown.to_lower().begins_with("opened ") else whose)
 
 
 ## The parts of the model the page's address opens (?library=, ?view=,
@@ -10231,6 +10281,9 @@ func _load_journal(view: DocView, entry: Dictionary) -> int:
 			doc.store.called_as_bound(title)
 	doc.restoring = false
 	doc.store.listen()
+	# A file of the person's brought back is credited again by its restore
+	# (ModelStore._restored), once: asked here too, the second check's reset
+	# blanked the first's credit (creditreview).
 	# Read from another file than its own (a closed tab reopened into a new
 	# tab, or into the first's, whose work is the tab's autosave): written
 	# there now, or the next start found its tab gone or empty.
@@ -10688,6 +10741,8 @@ func _build_ui() -> void:
 	# (ModelBar.open_dropped); anything else dropped is left to its taker.
 	get_window().files_dropped.connect(func(paths: PackedStringArray) -> void:
 		_bar.open_dropped(paths))
+	_bar.opened_from_file.connect(_credit_from_disk)
+	ModelStore.brought_opened = _credit_from_disk
 	# A change planned in a model no longer open, refused (ModelDocument
 	# .admits): said over the model, over whatever else is said this frame.
 	_docs.active().doc.refused.connect(_bar.say_over)
@@ -17689,6 +17744,8 @@ func _open_given(path: String) -> int:
 		said += " — " + str(made["note"])
 	_bar.say(said)
 	printerr("opened %s: %s" % [path, said.trim_prefix("opened ")])
+	# After the open's words: the Library's credit is said after them.
+	_credit_from_disk(into, str(made["text"]), path.get_file())
 	_bar.offer_moved(true, path)
 	return int(result["placed"])
 

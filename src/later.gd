@@ -261,7 +261,14 @@ static func script(name: StringName) -> GDScript:
 ## names 343 (the car's booklet on previews at load 6 to 26, bookletbar,
 ## 2026-11-02). Where it cannot be, compiled here. With no job, a frame at a
 ## time.
-static func script_in_background(name: StringName, job: Working.Job) -> GDScript:
+##
+## [param job] is a Working.Job or null, untyped: Later names nothing of the
+## app, as StudioIo names Later and a file browser's picture of a model
+## (ModelThumbnail) compiles all that StudioIo names. Typed, every picture
+## compiled Working, Builder and through them the studio: 142 scripts it
+## never runs at 0.20.7, 228 by 0.0.1227, whose .deb drew its thumbnails in
+## 1.38 times 0.20.7's time (thumbfast, 2026-12-27; test_thumbnail_compile).
+static func script_in_background(name: StringName, job: Variant) -> GDScript:
 	var path: String = PATHS[name]
 	if ResourceLoader.has_cached(path):
 		return load(path)

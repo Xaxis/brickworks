@@ -592,8 +592,8 @@ class Callout extends Control:
 	## Eight marks under the head, filled as parts go in ([Marks]).
 	var marks: Marks
 	var words: Label
-	## The end's answers: Build it with a friend and Share it together
-	## ([member answers]), and Keep building under them at the left.
+	## The card's foot: a row of the steps' own buttons ([member answers]:
+	## Save, Play, Keep going...), and the end's answers in one column under it.
 	var foot: VBoxContainer
 	var answers: HFlowContainer
 	## The side it stands on now ("" before it is placed) and the tail's
@@ -646,15 +646,16 @@ class Callout extends Control:
 		words.accessibility_name = "Next step"
 		words.accessibility_live = AccessibilityServer.LIVE_POLITE
 		column.add_child(words)
-		# The end's answers under its words: Build it with a friend and Share
-		# it together at the right, Share it the one primary, and Keep
-		# building, quiet, under them at the card's left, as the card's words
-		# say it ("Share it ..., or keep building"). Three do not fit the card's 300 across on
-		# one line, in any language (reds10); the two flow onto a second line
-		# only where a language's words are too long for one.
+		# Under its words: a step's own buttons in a row at the right (Save,
+		# Play, Skip's question), and the end's answers one under another,
+		# each the card's width, its one primary first (FirstBuild._end_answer;
+		# three do not fit the card's 300 across on one line in any language,
+		# reds10, and a pair at the right over link rows at the left was two
+		# alignments on one card, backpolish).
 		foot = VBoxContainer.new()
 		foot.name = "first_build_foot"
-		foot.add_theme_constant_override(&"separation", BwTokens.SPACE["s1"])
+		# The room between stacked buttons, as every stack of them has it.
+		foot.theme_type_variation = &"ButtonStack"
 		foot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		foot.visible = false
 		column.add_child(foot)
@@ -1015,52 +1016,44 @@ func _ready() -> void:
 	# not one of 40 people had shared a model).
 	# Build it with a friend (reds10): a Build together session on the house,
 	# its invite link copied, in one press (Main.build_with_friend).
-	_friend = _button("Build it with a friend", "Starts a Build together session and copies its link to send")
+	# The end's answers are one column, each the card's width, the one
+	# primary first and every other one secondary button (backpolish: the
+	# car's card had a pair at the right over two quiet link rows at the
+	# left, three looks and two alignments on one card). In the foot in this
+	# order: the village (the house's primary), Share it (the car's), Build it
+	# with a friend, the next build, this week's, Keep building last.
+	_friend = _end_answer("Build it with a friend", "Starts a Build together session and copies its link to send")
 	_friend.name = "first_build_friend"
 	_friend.visible = true
 	_friend.pressed.connect(_build_with_friend)
-	_callout.answers.add_child(_friend)
-	_share = _button("Share it", "A link to your house that anyone can open, with no account")
+	_share = _end_answer("Share it", "A link to your house that anyone can open, with no account")
 	_share.name = "first_build_share"
-	_share.theme_type_variation = &"SecondaryButton"
 	_share.visible = true
 	_share.pressed.connect(_share_it)
-	_callout.answers.add_child(_share)
-	_keep = _button("Keep building", "End the first model here: it is yours to build on")
+	_keep = _end_answer("Keep building", "End the first model here: it is yours to build on")
 	_keep.name = "first_build_keep"
-	_keep.theme_type_variation = &"QuietButton"
-	# At the card's left under the answers, inside its margins: at their right
-	# end it stood in the card's corner where the Save card's Save had been,
-	# under the pointer that pressed Save, its tooltip over the card's edge
-	# (uxaudit11, uxaudit12 #10).
-	_keep.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_keep.visible = true
 	_keep.pressed.connect(func() -> void:
 		if _answers_settled():
 			stop("done"))
-	_callout.foot.add_child(_keep)
 	# Put it in the village (village, community1's COMMUNITY.txt item 1): the
 	# house published to the person's account and placed on the next plot of
 	# one shared village, beside everyone else's first house (Main.village_it),
 	# the account asked for first where there is none, saying what for. The
-	# end's one primary, the whole card's width under the other answers and
-	# over Keep building: a newcomer's first build given a place and
-	# neighbours. Under them, not over: over them it pushed Share it down
-	# under the pointer that had just pressed the Save card's Save
-	# (sharer_probe (c), the uxaudit12 #10 rule).
-	_village = _button("Put it in the village", "Your house on the next plot of the Brickworks village, with your name on it")
+	# house's one primary, at the head of the column: a newcomer's first build
+	# given a place and neighbours. Where the Save card's Save stood stays
+	# clear of every answer (Callout.clear_of; sharer_probe (c), the uxaudit12
+	# #10 rule).
+	_village = _end_answer("Put it in the village", "Your house on the next plot of the Brickworks village, with your name on it")
 	_village.name = "first_build_village"
 	_village.theme_type_variation = &"PrimaryButton"
-	_village.size_flags_horizontal = Control.SIZE_FILL
 	_village.pressed.connect(_put_in_village)
-	_callout.foot.add_child(_village)
-	_callout.foot.move_child(_village, _callout.answers.get_index() + 1)
-	# Once it is in: the village's page, the house ringed on its plot.
-	_see_village = _button("See it in the village", "Opens the village's page with your house ringed on its plot")
+	# Once it is in: the village's page, the house ringed on its plot, over
+	# Keep building.
+	_see_village = _end_answer("See it in the village", "Opens the village's page with your house ringed on its plot")
 	_see_village.name = "first_build_see_village"
 	_see_village.theme_type_variation = &"PrimaryButton"
 	_see_village.pressed.connect(_see_it)
-	_callout.answers.add_child(_see_village)
 	# The name on the plot, asked once the house is in for an account with
 	# none (naming): the field over the answers, Save name the primary, Skip
 	# quiet beside it.
@@ -1087,19 +1080,17 @@ func _ready() -> void:
 	# item 4): "This week: Tiny workshop · Start", a copy of its template, so
 	# a first model leads to the week everybody builds. Only when the studio
 	# was told a week with a template (Main.week_now).
-	_week = _button("This week", "Your own copy of this week's quick build's plate: publish it to enter")
+	_week = _end_answer("This week", "Your own copy of this week's quick build's plate: publish it to enter")
 	_week.name = "first_build_week"
-	_week.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_week.pressed.connect(_start_week)
-	_callout.foot.add_child(_week)
 	# The next guided build, offered once on the house's last card beside Keep
 	# building (nextbuild, APP_UX16 F4): the house kept as done, the car begun
 	# on a plate of its own in a tab beside it.
-	_next = _button("Next build: a small car", "A guided car of nine parts: a part found by Search, wheels under it, and Play")
+	_next = _end_answer("Next build: a small car", "A guided car of nine parts: a part found by Search, wheels under it, and Play")
 	_next.name = "first_build_next"
-	_next.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_next.pressed.connect(_start_next)
-	_callout.foot.add_child(_next)
+	for answer: Button in [_village, _see_village, _share, _friend, _next, _week, _keep]:
+		_callout.foot.add_child(answer)
 	# The car's Play, its step's one primary: the car driven a little way and
 	# back, its wheels turning ([method _play_it]).
 	_play = _button("Play", "Drives your car a little way and back, its wheels turning on their pins")
@@ -1262,6 +1253,15 @@ func _button(words: String, tip: String) -> Button:
 	button.theme_type_variation = &"QuietButton"
 	button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	button.visible = false
+	return button
+
+
+## One of the end's answers: a secondary button the card's width, in the
+## foot's one column ([method _answers] makes the primary one).
+func _end_answer(words: String, tip: String) -> Button:
+	var button: Button = _button(words, tip)
+	button.theme_type_variation = &"SecondaryButton"
+	button.size_flags_horizontal = Control.SIZE_FILL
 	return button
 
 
@@ -1530,6 +1530,11 @@ func _answers(mode: String) -> void:
 	for button: Button in [_end_guide, _go_on]:
 		if button.visible != (mode == "ask"):
 			button.visible = mode == "ask"
+	# The row over the end's column holds none of the end's answers: shown only
+	# with one of its own, so no gap of it stands over the column.
+	var row_used: bool = _callout.answers.get_children().any(func(one: Node) -> bool: return (one as Control).visible)
+	if _callout.answers.visible != row_used:
+		_callout.answers.visible = row_used
 	if _callout.foot.visible == mode.is_empty():
 		_callout.foot.visible = not mode.is_empty()
 
@@ -2521,6 +2526,14 @@ func _room_made() -> void:
 	# Named in the person's language, and so on their link (uxaudit11 #7: a
 	# German guide built "My first house").
 	shell.app.call("_make_room", atr(CAR_NAME if build == BUILD_CAR else MODEL_NAME))
+	# The card a step's again before the new build is framed round it: the
+	# last build's end (its title and its answers) stayed in it while it was
+	# put away, and on an upright phone the room the card takes across the
+	# top was measured with them. A taller end card (backpolish's one column)
+	# left the car framed below the screen, the view grey.
+	_answers("")
+	_callout.title.visible = false
+	_callout.head.visible = true
 	_at = 0
 	# Undo is the house's lesson; the car has none.
 	_undo = 3 if build == BUILD_CAR else 0

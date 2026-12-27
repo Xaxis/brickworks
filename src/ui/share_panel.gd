@@ -233,6 +233,9 @@ var _credit: CheckBox
 var _author: LineEdit
 ## Under List it in the gallery: a listing with no name is on no profile.
 var _unnamed: Label
+## "LDraw model by Orion Pobursky, CCAL 2.0: someone else's model…", under the
+## name while the model is ([method _theirs]).
+var _modelled: Label
 var _about: TextEdit
 var _tags: LineEdit
 var _kind: OptionButton
@@ -524,6 +527,26 @@ var _mail_told: bool = false
 ## founder), said in the status with the way to the founders' wall.
 var founder: int = 0
 var _founder_link: LinkButton
+## The month open now that this publish may enter in one tap (challengedoor,
+## api/share.js month): {id, title, words?, ends_on, page}, {} for none. Its
+## row stands under what Publish said, where the person is looking: Enter it
+## in <month>, and how it was built where the assistant is on. Shown for a
+## copy of a week's template too, which publishing entered in the week: one
+## model may be in both (Wheels and It moves, docs/CHALLENGES.md).
+var month_offer: Dictionary = {}
+var _month_row: HBoxContainer
+var _month_enter: Button
+var _month_way: OptionButton
+## What the month's press does, said under it before it does it (its name
+## goes on it; or that it publishes again first).
+var _month_said: Label
+## The press asked for more than the link as published (its name is not on
+## it, it is not listed, or it changed since): More options is open, and the
+## next press publishes again as it is now with the name, then enters.
+var _month_confirm: bool = false
+## Whether the link as last published has its designer's name on it, which
+## an entry needs (else the offer publishes it again with the name first).
+var _published_credited: bool = false
 
 ## Signed out: Share it, the one primary, makes an unlisted link from this
 ## browser with no account (uxfixW, uxaudit10's eleventh line; api/share.js
@@ -659,9 +682,18 @@ func setup() -> void:
 	_name.placeholder_text = "What is it called?"
 	_name.max_length = 80
 	_name.text_submitted.connect(func(_text: String) -> void: publish())
-	_name.text_changed.connect(func(_text: String) -> void: _guess_kind())
+	_name.text_changed.connect(func(_text: String) -> void:
+		_name_typed = true
+		_guess_kind())
 	_name_field = BwField.of("Name", _name)
 	form.add_child(_name_field)
+	# Whose model it is, when it is somebody else's from the Library (a
+	# Library open, or a file from disk matched to one: Main._credit_from_disk),
+	# in Simple and Full alike, above every way of listing it (_follow_theirs).
+	_modelled = _line("", 12, 0.85)
+	_modelled.name = "share_modelled_by"
+	_modelled.visible = false
+	form.add_child(_modelled)
 
 	_credit = CheckBox.new()
 	_credit.text = "Show who made it"
@@ -1081,6 +1113,36 @@ func setup() -> void:
 		Outside.open_link(Deployment.api_base() + "/village#founders-h"))
 	_status.get_parent().add_child(_founder_link)
 	_status.get_parent().move_child(_founder_link, _status.get_index() + 1)
+	# The month offered where it was published (challengedoor): one tap, its
+	# group asked beside it where the assistant is on.
+	_month_row = HBoxContainer.new()
+	_month_row.theme_type_variation = &"ButtonRow"
+	_month_row.visible = false
+	_month_enter = Button.new()
+	_month_enter.theme_type_variation = &"SecondaryButton"
+	_month_enter.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_month_enter.focus_mode = Control.FOCUS_NONE
+	_month_enter.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_month_enter.clip_text = true
+	_month_enter.tooltip_text = "Enters it in this month's challenge with your name on it: its page shows it at once"
+	_month_enter.pressed.connect(enter_month)
+	_month_row.add_child(_month_enter)
+	_month_way = OptionButton.new()
+	_month_way.theme_type_variation = &"FieldOption"
+	_month_way.focus_mode = Control.FOCUS_NONE
+	_month_way.add_item("Built by hand")
+	_month_way.set_item_metadata(0, "hand")
+	_month_way.add_item("Built with the assistant")
+	_month_way.set_item_metadata(1, "assistant")
+	_month_way.tooltip_text = "How it was built: the challenge judges the two apart"
+	_month_row.add_child(_month_way)
+	_status.get_parent().add_child(_month_row)
+	_status.get_parent().move_child(_month_row, _founder_link.get_index() + 1)
+	# What the press does, said under it before it does it.
+	_month_said = _line("", 11, 0.75)
+	_month_said.visible = false
+	_status.get_parent().add_child(_month_said)
+	_status.get_parent().move_child(_month_said, _month_row.get_index() + 1)
 	# Signed out, under the link: the gallery and a name on it ask for the
 	# account and the age question, as ever, in one line that is its door.
 	_list_sign_in = LinkButton.new()
@@ -1636,6 +1698,8 @@ func _process(_delta: float) -> void:
 	# changed since it was published (uxaudit11 #3).
 	if _link_now() != _send_for:
 		_follow_send()
+		# And the month's row says what its press does now (challengedoor).
+		_follow_month()
 	if store == null or store.world == null or ask_state == "asking":
 		return
 	if store.world.revision != _asked_revision and Time.get_ticks_msec() - _asked_at >= FRESH_MS:
@@ -1662,10 +1726,26 @@ func _set_kind(id: String) -> void:
 
 
 func _licence_id() -> String:
-	return str(LICENCES[clampi(_licence.selected, 0, LICENCES.size() - 1)][0])
+	var theirs: Dictionary = _theirs()
+	if not theirs.is_empty():
+		return str(THEIR_LICENCES.get(str(theirs.get("licence", "")), "cc-by-2.0"))
+	return str(LICENCES[_licence_at()][0])
+
+
+## The person's licence chosen: CC BY 4.0 when the menu's selection is none of
+## theirs (the item a Library model's licence was shown as, gone or not):
+## clamped, item 3 was All rights reserved, sent with no CREDIT line
+## (creditreview).
+func _licence_at() -> int:
+	var at: int = _licence.selected
+	return at if at >= 0 and at < LICENCES.size() else 0
 
 
 func _set_licence(id: String) -> void:
+	if not _theirs().is_empty() and _licence.item_count > LICENCES.size():
+		_licence.select(LICENCES.size())
+		_say_licence()
+		return
 	for at: int in LICENCES.size():
 		if str(LICENCES[at][0]) == id:
 			_licence.select(at)
@@ -1673,8 +1753,108 @@ func _set_licence(id: String) -> void:
 
 
 func _say_licence() -> void:
-	if _licence_field != null:
-		_licence_field.help = str(LICENCES[clampi(_licence.selected, 0, LICENCES.size() - 1)][2])
+	if _licence_field == null:
+		return
+	var theirs: Dictionary = _theirs()
+	_licence_field.help = ("Its own licence: anyone may share it, change it and build on it, crediting %s."
+		% str(theirs["by"])) if not theirs.is_empty() \
+		else str(LICENCES[_licence_at()][2])
+
+
+## A Library model's licence by the id the site keeps it under
+## (api/_omr_credit.js SITE_LICENCE): somebody else's work stays under its own.
+const THEIR_LICENCES: Dictionary = {"CCAL 2.0": "cc-by-2.0", "CC BY 4.0": "cc-by-4.0"}
+
+
+## Who modelled the model, when it is somebody else's from the Library
+## (ModelStore.credit, from ModelLibrary: a Library open, or a file from disk
+## matched to one): {by, licence, page, from, name}; {} for the person's own,
+## or a copy from the gallery, whose credit its remix line carries.
+func _theirs() -> Dictionary:
+	if _held_now == 0:
+		return {}
+	return _theirs_said()
+
+
+## [method _theirs] as the credit says it, held or not.
+func _theirs_said() -> Dictionary:
+	if store == null or str(store.credit.get("from", "")) != ModelLibrary.FROM \
+			or str(store.credit.get("by", "")).strip_edges().is_empty():
+		return {}
+	return store.credit
+
+
+## Whether the model as it is now is still the Library model its credit names
+## (ModelStore.credit_needs, held as the server holds it: LibraryCredit.held):
+## 1 held, 0 not (Share is then the person's own form), -1 not asked yet.
+## 21002-1.mpd from disk with 60% of its parts taken out still said "its page
+## credits them", its licence locked, and went up as the person's own under
+## CC BY 2.0, a licence nobody chose (creditreview).
+var _held_now: int = -1
+## Whether the person typed into the name since Share last showed the model.
+var _name_typed: bool = false
+## How many [method _check_hold]s are under way, for a check.
+var holding: int = 0
+
+
+## [method _held_now] worked out for the model as it is (its text as a publish
+## sends it, counted on a worker), and the form following it.
+func _check_hold() -> void:
+	if _theirs_said().is_empty() or store.credit_needs.is_empty():
+		_held_now = -1
+		return
+	var model: int = store.model_now()
+	holding += 1
+	var text: String = await store.text_for_rules()
+	var ours: Dictionary = await LibraryCredit.needs_off_frame(text) if not text.is_empty() else {}
+	holding -= 1
+	if store.model_now() != model or text.is_empty():
+		return
+	_held_now = 1 if LibraryCredit.held(ours, store.credit_needs) else 0
+	_follow_theirs()
+
+
+## The credit changed (ModelStore.credit_changed: a check landing seconds after
+## the open, or let go of): the form follows it while it is up.
+func _on_credit_changed() -> void:
+	_held_now = -1
+	if visible:
+		_follow_theirs()
+		_check_hold()
+
+
+## The form for somebody else's model ([method _theirs]): offered under the
+## Library's name for it, its modeller and licence said under the name in
+## the words the Library's open says them (ModelBar.credit_words), its licence
+## its own and not to be chosen, and the box for the sharer's name saying
+## that is who shared it; the person's own model's form as it was otherwise.
+func _follow_theirs() -> void:
+	var theirs: Dictionary = _theirs()
+	var own: bool = theirs.is_empty()
+	_modelled.visible = not own
+	_credit.text = "Show who made it" if own else "Show who shared it"
+	var extra: bool = _licence.item_count > LICENCES.size()
+	if own:
+		if extra:
+			var was: int = _licence.selected
+			_licence.remove_item(LICENCES.size())
+			_licence.select(was if was >= 0 and was < LICENCES.size() else 0)
+		_licence.disabled = false
+		_say_licence()
+		return
+	_modelled.text = "%s: someone else's model. Shared or listed, its page credits them, and you as who shared it." \
+		% ModelBar.credit_words(theirs)
+	var named_so: String = str(theirs.get("name", "")).strip_edges()
+	# Never over a name the person typed since Share opened: the credit can
+	# land seconds later (_on_credit_changed).
+	if not named_so.is_empty() and not _name_typed:
+		_name.text = named_so
+	if not extra:
+		_licence.add_item(str(theirs.get("licence", "")))
+	_licence.set_item_text(LICENCES.size(), str(theirs.get("licence", "")))
+	_licence.select(LICENCES.size())
+	_licence.disabled = true
+	_say_licence()
 
 
 ## What is said about a model with no link yet: nothing, the kind its name
@@ -1829,6 +2009,11 @@ func _show_model(said: String = "") -> void:
 		founder = 0
 		if _founder_link != null:
 			_founder_link.visible = false
+		# The month offered is the publish's that told it, for its model alone.
+		month_offer = {}
+		_month_confirm = false
+		_published_credited = false
+		_follow_month()
 		_mail_told = false
 	# A thanks line is a remix's: copied from another model's link.
 	_follow_thanks()
@@ -1840,6 +2025,15 @@ func _show_model(said: String = "") -> void:
 	# first" (ux13's walk, p10).
 	if title == ModelStore.UNTITLED and store != null and store.world != null:
 		_name.text = SharePanel.one_assembly(store.world, store.scenery)
+	# Somebody else's from the Library: its name, modeller and licence theirs,
+	# as long as the model as it is now holds to it (_check_hold), and
+	# following the credit when it lands or goes (_on_credit_changed).
+	if store != null and not store.credit_changed.is_connected(_on_credit_changed):
+		store.credit_changed.connect(_on_credit_changed)
+	_name_typed = false
+	_held_now = -1
+	_follow_theirs()
+	_check_hold()
 	if state in ["publishing", "unpublishing"]:
 		return
 	# Another model's link is up, down or work in progress as the account's
@@ -1896,8 +2090,9 @@ func _follow_enter() -> void:
 		return
 	var c: Dictionary = challenge_line.get("challenge") if challenge_line != null else {}
 	var title: String = SharedModels.worded(c, "title")
+	# Not twice: with the month offered under what Publish said, that is its Enter.
 	var shown: bool = not c.is_empty() and bool(c.get("entering", true)) and prompt.is_empty() \
-		and not _kept_private() and not _list.disabled
+		and not _kept_private() and not _list.disabled and month_offer.is_empty()
 	if shown and not entry.is_empty():
 		_show(_enter_row, false)
 		_say_enter("In %s, %s. Publishing again keeps it in." % [title,
@@ -1930,6 +2125,168 @@ func _follow_enter() -> void:
 func _say_enter(words: String) -> void:
 	_enter_said.text = words
 	_show(_enter_said, not words.is_empty())
+
+
+## The month's row under what Publish said (challengedoor): shown while the
+## publish offered a month (month_offer), the link is up and the model is not
+## in it yet; Entering… while it is entered.
+func _follow_month() -> void:
+	if _month_row == null:
+		return
+	var shown: bool = not month_offer.is_empty() and entry.is_empty() and state == "published" \
+		and store != null and not store.share_id.is_empty()
+	_month_row.visible = shown
+	_month_said.visible = shown
+	if not shown:
+		_month_confirm = false
+		return
+	var title: String = SharedModels.worded(month_offer, "title")
+	# One press enters the link as published, under the name it carries; when
+	# that would take a choice back or send what was never published (no name
+	# on it, out of the gallery, changed since), the press says so and opens
+	# what entering asks first (enter_month).
+	var as_published: bool = _month_as_published()
+	if not entering.is_empty():
+		_month_enter.text = "Entering…"
+	elif as_published or not _month_confirm:
+		_month_enter.text = "Enter %s" % title
+	else:
+		_month_enter.text = "Publish and enter"
+	if as_published:
+		_month_said.text = "Enters it as published, with your name on it: %s." % _author.text.strip_edges()
+	elif _month_confirm:
+		_month_said.text = "Publish and enter publishes it again as it is now, in the gallery with your name on it, " \
+			+ "then enters it."
+	else:
+		_month_said.text = "It changed since you published it, or it is not in the gallery with your name on it: " \
+			+ "Enter shows what entering needs."
+	_month_enter.disabled = not entering.is_empty() or state in ["publishing", "unpublishing"]
+	# How it was built, asked only where the assistant is on or laid its
+	# parts: else by hand, and nothing says AI (12-06), as Enter's own row.
+	_month_way.visible = ShellPrefs.assistant_shown() or store.made_with == "assistant"
+	if not _month_way.visible:
+		_month_way.select(0)
+	elif _month_way.selected < 0 or entering.is_empty():
+		_month_way.select(1 if store.made_with == "assistant" else maxi(0, _month_way.selected))
+	_month_way.disabled = _month_enter.disabled
+
+
+## Whether the link as published can enter as it is, nothing taken back or
+## sent anew: listed in the gallery with its designer's name on it, and
+## nothing changed since it was published (_link_now "current").
+func _month_as_published() -> bool:
+	return _published_credited and _list.button_pressed and _credit.button_pressed \
+		and not _author.text.strip_edges().is_empty() and _link_now() == "current"
+
+
+## The month's one tap (challengedoor): the link as published enters the
+## month it was offered (?op=enter with its number, every check of it the
+## server's), and the status line says it is in, where, and what it earned
+## as the server counted it. A link that cannot enter as it is (no name on
+## it, out of the gallery, changed since it was published) is never changed
+## by this press: the first press opens More options and says what entering
+## needs; only the next, Publish and enter, lists it with the name and
+## publishes it again as it is now, then enters it.
+func enter_month() -> void:
+	if month_offer.is_empty() or not entering.is_empty() or store.share_id.is_empty() or _month_enter.disabled:
+		return
+	if not _month_as_published() and not _month_confirm:
+		_month_confirm = true
+		show_more()
+		_follow_month()
+		return
+	var press: int = _begin_act()
+	var c: Dictionary = month_offer
+	var way: String = str(_month_way.get_item_metadata(maxi(0, _month_way.selected))) if _month_way.visible else "hand"
+	var name: String = _called()
+	entering = way
+	enter_said = ""
+	_follow_month()
+	await _enter_month_on(press, c, way, name)
+	entering = ""
+	_follow_month()
+	_follow_enter()
+	_end_act(press)
+
+
+func _enter_month_on(press: int, c: Dictionary, way: String, name: String) -> void:
+	if not _month_as_published():
+		# Publish and enter, pressed after it said what it does: listed, the
+		# name on it, published again as it is now.
+		_list.button_pressed = true
+		_credit.button_pressed = true
+		if _author.text.strip_edges().is_empty():
+			await _suggest_author()
+			if store.model_now() != press:
+				_fail(NOT_ENTERED % name)
+				return
+		if _author.text.strip_edges().is_empty():
+			show_more()
+			_author.grab_focus()
+			_fail("Say the name to credit under Show who made it: an entry has its designer's name on it.")
+			return
+		var up: String = await publish()
+		if store.model_now() != press:
+			_fail(NOT_ENTERED % name if up.is_empty() else PUBLISHED_NOT_ENTERED % [name, up])
+			return
+		# Not published: its status says why, and nothing is entered.
+		if up.is_empty() or state != "published" or store.share_id.is_empty():
+			return
+	_month_confirm = false
+	var id: String = store.share_id
+	var token: String = await account.access_token()
+	if store.model_now() != press:
+		_fail(NOT_ENTERED % name)
+		return
+	# The month it was offered, by its number: one that turned over meanwhile
+	# is refused (moved), never entered in its place.
+	var answer: Dictionary = await shared.enter(token, id, way, int(c.get("id", 0)))
+	var said: Variant = answer.get("body")
+	# The challenge the answer names: the offered one's words where it is the
+	# same (in the studio's language), else the answer's own title.
+	var title: String = SharedModels.worded(c, "title")
+	if said is Dictionary and (said as Dictionary).get("title") is String \
+			and int((said as Dictionary).get("challenge", 0)) not in [0, int(c.get("id", 0))]:
+		title = str((said as Dictionary)["title"])
+	# A month that turned over between the offer and the press: no longer
+	# offered here, and the server's words say which is open now.
+	if said is Dictionary and str((said as Dictionary).get("refused", "")) == "moved":
+		month_offer = {}
+	var page: String = str(c.get("page", "")).trim_prefix("https://").trim_prefix("http://")
+	var how: String = "built with the assistant" if way == "assistant" else "built by hand"
+	var entered: bool = int(answer.get("code", 0)) == 201
+	var already: bool = not entered and said is Dictionary and str((said as Dictionary).get("refused", "")) == "entered"
+	var here: bool = store.model_now() == press
+	if (entered or already) and here:
+		entry = {"way": way}
+		_entry_for = id
+	# What it earned, as the server counted it: a founding builder's number
+	# when this entry is what gave it (api/_challenges.js enter).
+	var earned: int = int((said as Dictionary).get("founder", 0)) if entered and said is Dictionary \
+		and ((said as Dictionary).get("founder") is float or (said as Dictionary).get("founder") is int) else 0
+	var why: String = "" if entered or already else SharedModels.trouble(answer,
+		"Brickworks could not enter it just now. Press Enter again in a minute.")
+	# In the words Enter under More options says them (_enter_on).
+	if not here:
+		if entered:
+			enter_said = ("“%s” was entered in %s, %s. It is on the challenge's page: %s. Another model was opened meanwhile."
+				% [name, title, how, page]) if not page.is_empty() \
+				else "“%s” was entered in %s, %s. Another model was opened meanwhile." % [name, title, how]
+		else:
+			enter_said = "“%s” is in %s already. Another model was opened meanwhile." % [name, title] if already \
+				else "“%s” was published but not entered: %s" % [name, why]
+		_status.text = enter_said
+		return
+	if entered:
+		enter_said = "Entered in %s, %s. It is on the challenge's page: %s." % [title, how, page] \
+			if not page.is_empty() else "Entered in %s, %s. It is on the challenge's page." % [title, how]
+	else:
+		enter_said = "It is in %s already." % title if already else "Published, not entered: %s" % why
+	_status.text = "%s %s" % [_status.text.strip_edges(), enter_said]
+	if earned > 0:
+		founder = earned
+		_founder_link.visible = true
+		_status.text = "%s %s" % [_status.text.strip_edges(), tr("You are founding builder no. %d.") % earned]
 
 
 ## Whether the model's link is in the month's challenge (?op=challenge_entry),
@@ -2001,7 +2358,8 @@ func _enter_on(press: int) -> void:
 	if store.model_now() != press:
 		_fail(NOT_ENTERED % name if up.is_empty() else PUBLISHED_NOT_ENTERED % [name, up])
 		return
-	if state != "published" or store.share_id.is_empty():
+	# Not published: its status says why, and nothing is entered (challengedoor's review).
+	if up.is_empty() or state != "published" or store.share_id.is_empty():
 		return
 	# Its link as published, entered whatever is opened while the server answers.
 	var id: String = store.share_id
@@ -2009,7 +2367,8 @@ func _enter_on(press: int) -> void:
 	if store.model_now() != press:
 		_fail(PUBLISHED_NOT_ENTERED % [name, up])
 		return
-	var answer: Dictionary = await shared.enter(token, id, way)
+	# The challenge whose rules were ticked, by its number: refused if it turned over meanwhile.
+	var answer: Dictionary = await shared.enter(token, id, way, int(c.get("id", 0)))
 	var said: Variant = answer.get("body")
 	var title: String = SharedModels.worded(c, "title")
 	# What the server said is the model before's, whatever is open now: the
@@ -2802,6 +3161,15 @@ func _publish_on(as_wip: bool, press: int) -> String:
 	if _not_on(press, name):
 		return ""
 	var png: PackedByteArray = pictures["png"]
+	# Whose model it is, found by the open's check (Main._credit_from_disk):
+	# waited for, so what goes up is what the form said, never a CREDIT line
+	# and their licence under a form that said "crediting you" (creditreview).
+	var waited_until: int = Time.get_ticks_msec() + 120000
+	while (LibraryCredit.under_way > 0 or holding > 0) and Time.get_ticks_msec() < waited_until:
+		_status.text = "Checking whose model it is…"
+		await get_tree().process_frame
+	if _not_on(press, name):
+		return ""
 	if not quick:
 		_status.text = "Publishing…"
 	# A big model's build order a slice at a time, said and counted.
@@ -2811,6 +3179,21 @@ func _publish_on(as_wip: bool, press: int) -> String:
 	if model.is_empty():
 		_fail("Stopped before it was published.")
 		return ""
+	# Somebody else's from the Library only while what goes up holds to it, as
+	# the server holds it: changed past that, it is the person's own, said
+	# before anything is sent, and their licence is theirs to choose.
+	var theirs: Dictionary = _theirs()
+	if not theirs.is_empty() and not store.credit_needs.is_empty():
+		var ours: Dictionary = await LibraryCredit.needs_off_frame(model)
+		if _not_on(press, name):
+			return ""
+		if not LibraryCredit.held(ours, store.credit_needs):
+			_held_now = 0
+			_follow_theirs()
+			show_more()
+			_fail("Fewer than half of its parts are %s's model now, so it is yours to share: choose its licence and publish again."
+				% str(theirs["by"]))
+			return ""
 	# What else is the model's own, taken with its text from the model the
 	# press was made on: the steps and tests below take a minute on a big
 	# one, and another model opened meanwhile has its own link, its own remix
@@ -2824,8 +3207,10 @@ func _publish_on(as_wip: bool, press: int) -> String:
 	# opened: ModelStore.credit), carried in it as a saved file carries it:
 	# the site then says who modelled it and credits them in its licence
 	# (api/_directory.js modelledByIn), whoever shares it.
-	if not store.credit.is_empty():
-		model = ModelStore.with_share(model, "", "", 0, store.credit)
+	var credited: Dictionary = theirs if str(store.credit.get("from", "")) == ModelLibrary.FROM \
+		else store.credit
+	if not credited.is_empty():
+		model = ModelStore.with_share(model, "", "", 0, credited)
 	# Its build steps, worked out here once and carried with it, so a phone
 	# opening the link to build from does not work them out (SharedPages).
 	# And tested by them as it goes (Tested): the four tests the "Tested"
@@ -2882,6 +3267,10 @@ func _publish_on(as_wip: bool, press: int) -> String:
 	body["tags"] = _tags.text.strip_edges()
 	body["kind"] = _kind_id()
 	body["licence"] = _licence_id()
+	# Said as somebody else's from the Library: the server refuses it unless it
+	# holds the model to that page's model itself (api/share.js).
+	if not theirs.is_empty():
+		body["library_page"] = str(theirs.get("page", ""))
 	if not link_id.is_empty():
 		body["id"] = link_id
 	body["listed"] = _list.button_pressed and not _list.disabled
@@ -3026,6 +3415,13 @@ func _publish_on(as_wip: bool, press: int) -> String:
 	if founder > 0:
 		_status.text = "%s %s" % [_status.text.strip_edges(), tr("You are founding builder no. %d.") % founder]
 	_founder_link.visible = founder > 0
+	# In the gallery while the month takes entries and it keeps its rules:
+	# the month offered here, one tap (challengedoor).
+	_published_credited = said.get("author") is String and not str(said.get("author")).strip_edges().is_empty()
+	month_offer = said.get("month") if listed and not unlisted and said.get("month") is Dictionary else {}
+	_month_confirm = false
+	if not month_offer.is_empty():
+		Language.keep_name(SharedModels.worded(month_offer, "title"))
 	# The ask's answer, kept with it: the line under the link says what is on.
 	var mail: Variant = said.get("responses_mail")
 	if mail is Dictionary and bool((mail as Dictionary).get("ready", false)):
@@ -3055,6 +3451,7 @@ func _publish_on(as_wip: bool, press: int) -> String:
 	if not prompt_said.is_empty():
 		_status.text = "%s %s" % [_status.text.strip_edges(), prompt_said]
 	_follow_enter()
+	_follow_month()
 	return up
 
 
@@ -3522,6 +3919,11 @@ func controls_by_name() -> Dictionary:
 	if _enter_row.is_visible_in_tree():
 		named_controls["share_enter"] = _enter
 		named_controls["share_way"] = _way
+	# The month offered under what Publish said (challengedoor).
+	if _month_row != null and _month_row.is_visible_in_tree():
+		named_controls["share_month_enter"] = _month_enter
+		if _month_way.visible:
+			named_controls["share_month_way"] = _month_way
 	if _author.is_visible_in_tree():
 		named_controls["share_author"] = _author
 	# A remix's thanks line and its Send thanks (hostdesk).
@@ -3618,6 +4020,15 @@ func page_state() -> Dictionary:
 			"ticked": _mail_ask.button_pressed if _mail_ask != null else false,
 			"said": _mail_said.text if _mail_box != null and _mail_box.visible else "", "busy": _mail_busy},
 		"founder": founder, "link_checks": link_checks,
+		# The month the publish offered (challengedoor): its title, whether its
+		# row is shown, and the entry once made.
+		"month": {"offered": SharedModels.worded(month_offer, "title") if not month_offer.is_empty() else "",
+			"shown": _month_row.is_visible_in_tree() if _month_row != null else false,
+			"entered": str(entry.get("way", "")), "said": enter_said,
+			# What the press does, said before it does it, and whether it is
+			# the second press of a link that could not enter as published.
+			"does": _month_said.text if _month_said != null and _month_said.visible else "",
+			"confirm": _month_confirm, "button": _month_enter.text if _month_enter != null else ""},
 		"hero_shown": _hero_button.is_visible_in_tree() if _hero_button != null else false,
 		"guidelines_shown": _guidelines.is_visible_in_tree() if _guidelines != null else false,
 		"link": link(), "playing": playing,
@@ -3626,6 +4037,7 @@ func page_state() -> Dictionary:
 		"tall": wanted_tall() if _column != null else 0.0,
 		"moves": Array(moves),
 		"listed": _list.button_pressed if _list != null else false,
+		"credit": _credit.button_pressed if _credit != null else false,
 		"remixed_from": store.remixed_from if store != null else "",
 		"name": _name.text if _name != null else "",
 		"author": _author.text if _author != null else "",
@@ -3636,6 +4048,11 @@ func page_state() -> Dictionary:
 		"made_with_shown": _say_made.button_pressed if _say_made != null else false,
 		"kind": _kind_id() if _kind != null else "",
 		"licence": _licence_id() if _licence != null else "",
+		# Somebody else's from the Library (filecredit): whose, as said under
+		# the name, and the licence as shown and its words.
+		"modelled_by": _modelled.text if _modelled != null and _modelled.visible else "",
+		"licence_shown": _licence.text if _licence != null else "",
+		"licence_said": _licence_field.help if _licence_field != null else "",
 		"note": _note.text if _note != null else "",
 		"note_shown": _note.is_visible_in_tree() if _note != null else false,
 		"version": version, "said": version_said,

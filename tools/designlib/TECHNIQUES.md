@@ -695,3 +695,175 @@ bricks, 24201 and 15068 curved slopes in white on brown roof panels, peppermint 
   "stray parts in dark holes"), pairs of beads anywhere ("eyes"), lanterns of headlight bricks ("brown knobs"),
   snow banks of cheese slopes ("broken parts"), a chimney outside the eave ("a pole with a tabletop"), shutters
   folded flat between two windows (they met each other).
+
+## How closed a roof is, as a number (`ridgegap.py`; techridge, 2026-12-27)
+
+The roof audit asks whether two halves meet a ridge or a cap joins them; it passed showcase12's v13, whose every gate
+trial named "a roof gap at the gable". `ridgegap.measure(parts)` (or `python3 tools/designlib/ridgegap.py FILE.ldr
+[--gables X0,X1] [--pictures DIR]`) looks as a camera does: each part its exact shape (`assets/generated/exact/*.bwx`,
+the convex pieces the app's build check reads), the roof found from its tipped halves (a ridge along z is turned a
+quarter first), the attic the room under both halves inside the walls, the ridge's room the space between two
+halves' top ends where both stop short (under a beam). From the app's Hero, Side, Back, Front and Top cameras and
+square onto each half, a ray is open where it reaches the attic through the roof or through a gable's plane within
+two plates of the roof (not a window in a wall), or runs on more than 6 LDU inside the ridge's room (a pocket at the
+gable). Open pixels are joined into regions; a region's size is the widest disc that fits in it (LDU), and each is
+the gable's whose plane its ray came in by, else the ridge's. Square on each gable along the ridge it also says what a
+ray sees past the gable wall's thickness, or past the verge's end inside the roof's thickness (`square`, stricter
+than any camera). `apex_step`: how much more stands out of the roof's outline on one side of the apex than the other,
+or how far the peak stands off the line where the two faces meet. Closed: every camera's gap, the apex step and the
+verges' mismatch at most 2 LDU (the lattice's own).
+- showcase12's v13: door gable 13.0 LDU from the Hero (17.0 square on), the tower gable 1.0 (10.2 square on; the tower
+  hides it), ridge 0: the pocket under the ridge beam's end at the door gable, between the halves' top ends and the
+  beam, and a band 8-12 LDU wide down both rakes between the gable's stepped top and the halves.
+- lib2's demos before this unit: `techlib_gable_slate` (closed ridge, SNOT gable, turned boards) 7.4 LDU from the
+  Side camera, 9.4 square on; `techlib_slate` (plates stepped up the gable) 12.2 / 15.0 from the cameras, 18.6
+  square on: the stair's teeth.
+
+## A gable closed at its ridge and both rakes (`gable.py`; techridge, 2026-12-27)
+
+Read from the officials (bench/results/techridge-2026-12-27/FINDINGS.txt): none fits its gable to its roof. 10267
+Gingerbread House leaves 3-17 LDU between its studs-up infill (65-degree slopes, two cheese slopes back to back at the
+apex) and the halves, 21325 11-22 and a 24 x 40 slot under its ridge; both hide it: the halves overhang the face by a
+stud and the verge is deeper than the gap (10267: a plate on the underside of each half at the verge only, a
+three-layer stripe; 21325: a rake a stud thick in front of the face), and a part of its own closes the apex.
+`closed_roof(m, x, y, z, length, depth, style)` on lib2's closed hinged ridge:
+- **Mitred** (`hinged_roof(..., mitre=True)`): the closed ridge's front half runs on past the back's top; off 45
+  degrees its square end stood past the back's face, a second peak from the gable (the "half a cap's width past"
+  every critic named). Now the two pitches are searched each (the back's in fifths of a degree, the front's solved so
+  the back's dressed top edge meets its underside), with the back's top course on 0-2 plates and the front's panel on
+  0-2 spacer plates over its hinges (each a different set of ends), for the least proud end: over depths 8-14 the
+  pitches add to 90 within 1.2 degrees, stay within 2.3 of each other (43.9-46.2), and the front's rows end within
+  0.5 LDU of the back's face. `cap_lift: 'match'`: the front's top row on as many plates as the back's, so both top
+  rows stand alike (flush with the courses, or both a plate proud at depths 8 and 11).
+- **The verge stripe** (10267's): under each half's two verge columns plates hung from the panel, two deep over the
+  eave wall and the row in from it (one plate left a 3 LDU triangle open beside the gable's first course there).
+  The front's stripe stops where the back half begins.
+- **The gable** (`fill_gable`, `fill_gable_top`): studs up under the halves, every cell as high as it clears them: a
+  timber sill, courses of 1-wide bricks in a running bond (two timber posts), then bricks and plates cell by cell,
+  cheese slopes facing out, a 45-degree 2 x 1 where two cells stand level, and the apex closed by a double slope
+  (3044b across an even span's middle, 35464 1 x 1 double over an odd span's middle cell: without it a 4.6 LDU notch
+  stayed under the apex). Each part is laid only where its exact shape (studs off) keeps 1 LDU off every part's body.
+- Measured (bench/results/techridge-2026-12-27/gable/, 21 houses 10 long): slate, tile and pantile at every depth 8-14
+  CLOSED: 0-1.8 LDU from every camera, apex step 0.0-0.5, verges level, 303-551 parts. Square on the gables 9.4-13.0
+  LDU remains (slivers along the boards and the gable's stepped edge behind the stripe), which no camera sees.
+- Tried and dropped: closing lib2's beam roof at its ends (plates and bricks hung under the beam's end, the stripe):
+  the halves' top ends leave a triangle under each outer row of the beam that no lattice part fills at 50-59 degrees
+  (5-12 LDU from the side camera); a 45-degree beam roof nesting the halves' ends under a 4 x 1 double inverted slope
+  (32802) needs the halves' inner corners on the lattice within 2 LDU, which no depth 8-14 gave.
+
+## Walls with relief (`relief.py`; techridge, 2026-12-27)
+
+From 10264, 10251, 10297, 10270 and 21325 (FINDINGS.txt): three or more depths a bay, the main step a stud (20 LDU),
+tiles and rails 8-9, moulded texture 2. `wall(m, x, y, z, length, courses, colour, trim, openings, treatments)` lays a
+wall along x facing +z, one stud thick, and what stands proud in the row in front:
+- **plinth**: the bottom course two studs deep in embossed stone (98283, 15533), a water table of cheese slopes on its
+  front row: 20 proud. `plinth_ext` runs it on round a corner the next wall owns.
+- **piers**: a stud wide, 20 proud, every `piers` studs (or at given cells), tied in every other course by a 1 x 2
+  turned across the wall (10264's): the wall between reads as recessed panels.
+- **string**: a course of side-stud bricks (30414, 11211, 87087) carrying tiles turned out, 8 proud, only where the
+  row in front is free (beside piers and lintels it is plain bricks).
+- **quoins**: long and short in turn at each end, a 1 x 2 tile on 11211, a 1 x 1 on 87087, 8 proud (21325's).
+- **surrounds**: jambs of 1 x 2s across the wall each course beside an opening, a sill block two deep under it with
+  cheese slopes shedding water, a lintel block two deep over it with a drip of tiles: 20 proud.
+- **cornice**: two-deep plates over the top with tiles on the front row (none under an eave: `eave=` top courses
+  stand clear of a roof's overhang, which on a hinged half at 45 degrees comes down past the wall's face).
+- Openings are `gallery.Opening`s on brick courses (`facade('q.w.p.d.p.w.q')` lays a front's rhythm). Demos
+  (`relief.py OUTDIR`): each treatment alone and all together, 110-181 parts, 19-26 shapes.
+
+## The vignette (`relief.vignette()`)
+A gabled house 8 x 8 on a dark tan plate, 370 parts, 31 shapes: the -x gable (toward the Hero) a glazed door framed a
+stud proud between quoins, the +x gable a window, each long wall a window, the plinth two deep all round, under a
+slate roof closed at its ridge and both gables (0 LDU from every camera, apex step 0.3).
+
+## A signal box (`signalbox.py`; showcase13, 2026-12-27)
+
+The lead's look at the vignette above named four things (bench/results/showcase13-2026-12-27/FINDINGS.txt): plate
+tubes under the far half's verge from the Hero, surrounds too heavy for the scale, a rake that read as a stair of
+plate edges, and corners laid apart. Then at the module (m4): windows moved to dodge check_design's seam rule had
+broken the base's rhythm, the weatherboarding's corners read serrated, the cab was glazed on one side, a stack of
+trim ends showed at the apex. What answers each:
+
+- **Bargeboards** (`bargeboards`): under every row of each half's verge column a bracket hangs from the panel by its
+  top stud (36841, its upright 4 LDU past the panel's edge, a side stud facing out), and 2-wide tiles stand on those
+  side studs along the rake (2 x 6, 2 x 4, 2 x 2, 1 x 2 on end): one smooth board 40 LDU deep, from 20 under the panel
+  to 20 over it, its face 12 past the panel's edge; the verge trim (plate and tile) stands over it set back. A Hero
+  ray from the panel's underside falls 0.41 LDU per LDU toward -x, so from the verge column's far edge it is 13 down
+  when it meets the board: nothing under the overhang shows, and no soffit is needed. The eave end is a quarter-round
+  2 x 2 tile (27925, its round corner its own +x +z) turned so the curve takes the lower corner. The board's pieces
+  are chosen from the eave up for the most rows in the fewest pieces, each held by at least one bracket (a top row
+  whose bracket would meet the other half rides on a longer tile held lower); the front's board is laid first and
+  runs to the apex, the back's stops a row short under it.
+- **The finial** (`finial_arms`, `finial_posts`): a 2 x 4 brick laid before the gable's fill, in one of its courses
+  (y + 1 + 3k: a plate there left the courses over it standing on nothing), carries out under the boards' V a 2 x 2
+  jumper whose middle stud is on the apex's line and on the boards' column line; on it 10297's slim column (a round
+  tile with a pin, slim cylinders at gallery.slim_post's offsets) rises in front of the boards' meeting point. Round
+  parts a stud across there run 2 LDU into the boards above the V (Tested whole refused them); a stem a stud before
+  the boards read as a pole beside the gable; a stem past the boards' top holds their column alone beside the roof's,
+  a line check_design finds nothing crossing (an antenna to the ridge's height left one of 7 plates; a third slim
+  cylinder, 7.2 LDU round and so clear of the boards, one of 6). The boards stop at the apex's z, each its own side
+  (the front half runs on past the apex to lap the ridge, and its board followed it over the back's like a slab):
+  a mirrored pair whose top corners meet over the finial's tip.
+- **An even base** (`locking_room`): three equal bays a face (c . w w . p w w p . w w . c over 16 studs), matched 1 x 2
+  x 2 windows at one sill height on door-rail sills (32028, 9 proud), flush buff lintels a stud wider (a 1 x 4 arch,
+  3659, left the frame's two top studs bare in its curve), piers a stud proud between the bays and wrapping every
+  corner (a 1 x 2 across the diagonal and the long face's cell, a 1 x 1 on the end face, then the other way round;
+  neighbouring corners in turn so each outside line is crossed every course), all the base's height up to the string
+  course; the plinth a ring of engineering-brick masonry a stud proud under a water table of cheese slopes. Sills the
+  window's width, lintels a stud wider: a sill a stud wider started at the corner's own line, open in the courses the
+  end walls own.
+- **The seam rule met by structure**: check_design reads a line across the whole model, so matched windows on facing
+  walls leave their sides open through the window's six plates. The locking frame inside closes them: a plate run
+  along the room at mid-window and a plate across it a plate lower (black, on brick pillars), each spanning every
+  window's sides; every wall's runs keep their joints off the lines the facing wall's openings leave (`ring(...,
+  avoid_lines=)`); the cab's back sashes sit on even lines, the front's on odd. `seams(model)` is the rule in Python
+  (it matched the app's lines on m3 to the stud), so a layout is checked before it is rendered.
+- **The string course** (`string_floor`): the operating floor, two woven plates over the walls and a stud past them
+  all round (and over the landing's deck, one piece with it), its edge buff, its ledge cheese slopes facing out with
+  quarter-round tiles (25269) at the corners, the piers' tops under it.
+- **The cab** (`cab`): two courses of weatherboarding (grille bricks 2877) whose corners stay smooth (the wall that
+  owns the corner that course lays a plain 1 x 2 over it; the other wall's grille joints then fall a stud apart),
+  1 x 2 x 3 sashes with their glass under 1 x 2 x 2 top lights, side by side post to post round the front (seven), the
+  -x end (three) and the back (four); the door (1 x 4 x 6, four panes) onto the landing at the +x end under two top
+  lights, a door lamp (gallery's sconce), a plain buff nameboard on bricks with side studs (no lettering reads at
+  this scale), the clock (a printed 2 x 2 round tile) on the back wall inside.
+- **Inside** (`interior`): the lever frame along the front wall on a riser two courses high, so the levers (4592 base,
+  4593 stick at 10019's offset; red, black, a white spare, two pulled back 35 degrees) stand in the sashes' lower
+  panes; the signalman behind it facing the line; the register desk under the -x end's windows.
+- **The scene** (`build`): a base of two layers of big plates whose joints cross (a woven base of 2-wide plates took
+  129 parts), the landing (on 1 x 1 x 5 posts with knee braces of inverted slopes, a spindled rail) and the open stair
+  (30134) a stud clear of the plinth (beside it, nothing crosses the line between), its top tab tied to the deck by a
+  plate and a 2 x 4 tile (held at its foot alone, check_design read its two studs past their working load); the
+  semaphore (a slim white post, gallery.slim_post: round bricks read as a column of drums; a headlight brick carrying
+  the red arm with its white band and a clear-red spectacle) clear of the box and under the eaves' height (beside a
+  wall or under the roof's reach a post leaves a line nothing crosses); the line laid as a real one (**`gallery.
+  laid_track`**, any length): a tiled ballast bed, dark brown 1 x 4 sleepers every third stud between the rails,
+  each rail a light grey tile on a dark grey plate, the shoulder 2 x 2 curved slopes falling across it (LEGO's 53401
+  read as a studded grey road; a 1 x 2 cheese slope falls along its length, so a row of them is teeth, and a water
+  table of them would fall along the wall); a cinder path ending in a round stone and a path on past the stair's
+  foot to the ballast, the rodding (a 4L bar in clips on round-brick stools, detail.BAR_IN_CLIP) beside a tiled
+  cinder strip; the lawn in 2-wide tiles, a third of the short ones dark green (6 x 6s read as one glossy sheet,
+  dark 2 x 6s as mown stripes), run under the open stair up to its foot by its exact treads and stringers
+  (`_keeps_off`; its body box refused every tile under it); low shrubs of leaf plates read as litter and came out.
+- **Yard furniture** (**`detail.fire_buckets`, `coal_bunker`, `telegraph_pole`, `potted_plant`**; the lead's look
+  at v17: shapes from a building's own things, kept calm): buckets a stud apart (their rims are wider than a stud;
+  handles on 10251's offset rested on nothing in the audit), a bunker of two panels with a jumper for the coal, a
+  pole on a jumper across the line by a building's row (a pole a row out stood alone against the back wall: an
+  18-plate seam), a crossarm and two insulators, leaves on a terracotta round brick a stud off the plinth (big
+  leaves ran into the water table, tall grass by the wall held a column alone against it, flower plates' tabs ran
+  into the tiles beside them). Parts paid for by corner bricks (2357; a corner plate in the plate course) in the
+  corner piers, one part a course where a 1 x 2 and a 1 x 1 in turn took two, 1 x 1 x 3 bricks in the piers and
+  frame pillars, and the fence and the cab's register desk (hidden behind the glass).
+- **The finial over the apex** (**`gallery.collar_post`**, beside `slim_post`): below the boards' top the slim stem
+  on the apex line; over its bar a neck (85861) and a jumper collar half a stud out; on the collar the turned head
+  past the ridge, in the column before the boards' where nothing beside it is held. A bar into a 1 x 2 plate's tube
+  was no connection to the audit. Its arm a white 2 x 3 in the gable's courses, its face half a stud before the
+  boards (a green 2 x 4 a stud past them read as a block under the finial). **The raised verge**:
+  `lib2.hinged_roof(verge_plates=3)` stands the verge trim level with the slate courses' peaks, so their teeth do
+  not show over it from the side camera.
+- **Open, for the next build** (the gate's judges on the published v21, two of six; the critic; the lead): the
+  bargeboards and finials read clumsy (the verge trim's ends step up behind the finial above the boards' meeting,
+  four layers each side; the finial's arm is still a small white block in the V; a finial anchored from behind with
+  no arm was not found: brackets fill the overhang column under the meeting, the ridge and verge tops are tiles
+  tipped 45 degrees, and a post on the boards' line breaks the seam rule); and the base reads plain (a flat bright
+  green sheet; most judges said so). Start the next gabled build there: a verge whose top course ends square at the
+  apex under a cap, and ground with height and texture.

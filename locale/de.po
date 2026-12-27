@@ -17212,6 +17212,21 @@ msgstr "Farbe %d"
 msgid "Lists it in the gallery with your name on it, publishes it and enters it"
 msgstr "Zeigt es mit deinem Namen in der Galerie, veröffentlicht es und nimmt teil"
 
+msgid "Enters it in this month's challenge with your name on it: its page shows it at once"
+msgstr "Reicht es mit deinem Namen beim Wettbewerb des Monats ein: seine Seite zeigt es sofort"
+
+msgid "Publish and enter"
+msgstr "Veröffentlichen und einreichen"
+
+msgid "Enters it as published, with your name on it: %s."
+msgstr "Reicht es so ein, wie es veröffentlicht ist, mit deinem Namen: %s."
+
+msgid "Publish and enter publishes it again as it is now, in the gallery with your name on it, then enters it."
+msgstr "„Veröffentlichen und einreichen“ veröffentlicht es noch einmal, wie es jetzt ist, in der Galerie mit deinem Namen, und reicht es dann ein."
+
+msgid "It changed since you published it, or it is not in the gallery with your name on it: Enter shows what entering needs."
+msgstr "Es hat sich seit dem Veröffentlichen geändert, oder es ist nicht mit deinem Namen in der Galerie: „Teilnehmen“ zeigt, was dafür nötig ist."
+
 msgid "Built by hand"
 msgstr "Von Hand gebaut"
 
@@ -25124,3 +25139,21 @@ msgstr "Behält dein Auto unter seinem Namen auf diesem Gerät"
 
 msgid "A link to your car that anyone can open, with no account"
 msgstr "Ein Link zu deinem Auto, den jeder ohne Konto öffnen kann"
+
+msgid "%s: someone else's model. Shared or listed, its page credits them, and you as who shared it."
+msgstr "%s: das Modell von jemand anderem. Geteilt oder in der Galerie nennt seine Seite sie, und dich als den, der es geteilt hat."
+
+msgid "Its own licence: anyone may share it, change it and build on it, crediting %s."
+msgstr "Seine eigene Lizenz: Jeder darf es teilen, ändern und darauf aufbauen, wenn er %s nennt."
+
+msgid "Show who shared it"
+msgstr "Zeigen, wer es geteilt hat"
+
+msgid "Enter lists it in the gallery as %s, shared by you, publishes it and enters it."
+msgstr "Teilnehmen zeigt es in der Galerie als %s, von dir geteilt, veröffentlicht es und reicht es ein."
+
+msgid "Enter lists it in the gallery as %s, shared by you, publishes it and enters it. A publish tests it, as the rules ask."
+msgstr "Teilnehmen zeigt es in der Galerie als %s, von dir geteilt, veröffentlicht es und reicht es ein. Die Veröffentlichung testet es, wie die Regeln es verlangen."
+
+msgid "Lists it in the gallery as %s, shared by you, publishes it and enters it"
+msgstr "Zeigt es in der Galerie als %s, von dir geteilt, veröffentlicht es und reicht es ein"

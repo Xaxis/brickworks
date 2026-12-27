@@ -60,8 +60,8 @@ import { COLOUR_NAMES } from "./_colours.js";
 import { db, orUnknown } from "./_db.js";
 import { withFaces } from "./_faces.js";
 import { PAGE_SHORT, PAGE_TAGS, SITE_LANGS, TESTS_CACHE, Unacceptable, cardOf, escapeHtml, forgetPages, inLanguage, siteWords,
-  summary, testsAsked } from "./_directory.js";
-import { brokenSaid as brokenWords, rulesSaid, say } from "./_card.js";
+  modelledByOf, summary, testsAsked } from "./_directory.js";
+import { brokenSaid as brokenWords, madeOf, rulesSaid, say } from "./_card.js";
 import { besideOfMonth, challengeWords, promptAnswer, promptNow, worded } from "./_prompts.js";
 import { readShard, setHolds, shardOf } from "./_owned.js";
 import { byTime } from "./_time_order.js";
@@ -202,6 +202,10 @@ function challengeOf(origin, page, wins = new Map(), rounds = null) {
     winners: (page.winners || []).map((one) => ({ way: one.way, label: WAYS[one.way] || one.way, model: one.model,
       votes: n(one.votes) })),
     ...roundsOf(rounds),
+    // The cover the owner chose, for a month with no entries yet to show
+    // in their place (web/card.js challengeDoor).
+    ...(rounds?.cover && rounds.cover.has_image && ID.test(String(rounds.cover.id || ""))
+      ? { cover: { id: rounds.cover.id, name: String(rounds.cover.name || ""), picture: `/m/${rounds.cover.id}.png` } } : {}),
   };
 }
 
@@ -539,6 +543,44 @@ export function wonSaid(win) {
 /// and was never counted is counted (challenge_settle_due), so its winners
 /// are the pick the week after even when nobody opens its page.
 let dueMissing = false;
+/// /sitemaps/challenges.xml (seoperfect): /challenge, and each month's and
+/// week's page that is not a test (the month open now, the next, every
+/// one that ran, the weeks prompt_list keeps), in English and each language
+/// of the site. None was in any sitemap, and the hub links them only from
+/// its script. Each row's lastmod is the last day its page changed: an
+/// ended one's last day, an open or a coming one's today, the hub's the
+/// newest of theirs. Reads only (challenge_past, never pastOf, which
+/// settles). A read that fails leaves its rows out, never the file.
+export async function challengeSitemap(response, origin) {
+  const read = (name, body) => db(`rpc/${name}`, { method: "POST", body }).catch(() => null);
+  const [now, past, weeks] = await Promise.all([read("challenge_page", { tests: false }), read("challenge_past", { tests: false }),
+    read("prompt_list", { tests: false })]);
+  const next = await read("challenge_next", { tests: false, after: now && now.id ? now.id : null });
+  const today = new Date().toISOString().slice(0, 10);
+  const changed = (row) => {
+    const last = String(row.ended_on || row.ends_on || "").slice(0, 10);
+    return /^\d{4}-\d{2}-\d{2}$/.test(last) && last < today ? last : today;
+  };
+  const shown = new Map();
+  // A week planned ahead is not shown until it opens; the month named next
+  // is, on the hub.
+  const opened = (Array.isArray(weeks) ? weeks : []).filter((row) => row && String(row.starts_on || "").slice(0, 10) <= today);
+  for (const row of [now, next, ...(Array.isArray(past) ? past : []), ...opened]) {
+    if (row && Number(row.id) > 0 && row.test !== true && !shown.has(n(row.id))) shown.set(n(row.id), changed(row));
+  }
+  const newest = [...shown.values()].reduce((most, one) => (one > most ? one : most), "");
+  const rows = [["/challenge", newest, "daily", "0.7"], ...[...shown].map(([id, day]) => [`/challenge?id=${id}`, day, "weekly", "0.5"])]
+    .flatMap(([path, day, often, rank]) => ["", ...SITE_LANGS.map((code) => `/${code}`)].map((at) => `  <url><loc>${escapeHtml(`${origin}${at}${path}`)}</loc>`
+      + `${day ? `<lastmod>${day}</lastmod>` : ""}<changefreq>${often}</changefreq><priority>${at ? "0.3" : rank}</priority></url>`));
+  response.setHeader("Content-Type", "application/xml; charset=utf-8");
+  response.setHeader("Cache-Control", "public, max-age=0, s-maxage=3600, stale-while-revalidate=600");
+  return response.status(200).end(`<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${rows.join("\n")}
+</urlset>
+`);
+}
+
 export async function challengeLine(tests = false) {
   // Before supabase/challenge_rounds.sql (404) it is not asked again here.
   if (!dueMissing) {
@@ -685,9 +727,15 @@ export async function challengeEntry(request, response) {
   const who = await caller(request);
   const id = String(request.query?.id || "");
   if (!ID.test(id)) throw new Unacceptable("name a link: ?id=<ten characters>");
-  const rows = await db(`shared_models?id=eq.${id}&published=is.true&select=id,owner,listed,author,barred`);
+  const rows = await db(`shared_models?id=eq.${id}&published=is.true&select=id,owner,listed,author,barred,made_with,tags,modelled_by`);
   const model = rows[0];
   if (!model || model.owner !== who.account) return response.status(200).json({ mine: false });
+  // How it was made, as its own record says (challengedoor: the page's one
+  // tap enters it in that group, not by what this browser has turned on).
+  const made = madeOf(model).way;
+  // Credited to somebody else (an LDraw Library model's modeller): never
+  // offered, as op=enter never takes it.
+  if (modelledByOf(model.modelled_by)) return response.status(200).json({ mine: true, ready: true, challenge: null, made });
   let said;
   try {
     said = await db("rpc/challenge_for_model", { method: "POST", body: { account: who.account, model_id: id } });
@@ -695,15 +743,15 @@ export async function challengeEntry(request, response) {
     if (missing(trouble)) return response.status(200).json({ mine: true, ready: false, challenge: null });
     throw trouble;
   }
-  if (!said?.challenge) return response.status(200).json({ mine: true, ready: true, challenge: null });
+  if (!said?.challenge) return response.status(200).json({ mine: true, ready: true, challenge: null, made });
   const c = said.challenge;
   // Entries closed (a challenge in rounds, its judges choosing or its fan
   // vote open): nothing to enter, unless this one is in it already.
   const rounds = roundsOf(await roundsAsked(n(c.id)).catch(() => null));
   if (rounds.rounds && rounds.round !== "entries" && !said.entry) {
-    return response.status(200).json({ mine: true, ready: true, challenge: null });
+    return response.status(200).json({ mine: true, ready: true, challenge: null, made });
   }
-  return response.status(200).json({ mine: true, ready: true,
+  return response.status(200).json({ mine: true, ready: true, made,
     challenge: { id: n(c.id), title: String(c.title), starts_on: c.starts_on, ends_on: c.ends_on,
       days_said: `${dayOf(c.starts_on)} to ${dayOf(c.ends_on)}`, rules_said: rulesSaid(c.rules),
       // And as they are, for a page to say in its own language.
@@ -714,7 +762,59 @@ export async function challengeEntry(request, response) {
     keeps: said.check?.ok === true, broken: brokenSaid(said.check), check: checkSaid(said.check) });
 }
 
-/// POST ?op=enter {model, way}.
+/// After [account]'s publish of [id] in the gallery: the month open now that
+/// it may enter in one tap where it was published (challengedoor, 2026-12-27:
+/// Share's result and the model's page offer it, so nobody detours through
+/// /challenge): {id, title, words?, ends_on, days_said, page} while the
+/// month takes entries, the model is not in it, keeps its rules, and its
+/// maker has fewer than three in it; null otherwise, and when it cannot be
+/// read. Its entry is the one POST ?op=enter, with every check of it.
+/// [modelled]: who the publish credited it to (api/share.js modelledBy, an
+/// LDraw Library model's modeller): never offered then, asked of nothing.
+/// Its round and words are asked side by side once there is a month.
+export async function monthOffer(origin, account, id, { modelled = null } = {}) {
+  if (modelledByOf(modelled)) return null;
+  try {
+    const said = await db("rpc/challenge_for_model", { method: "POST", body: { account, model_id: id } });
+    const c = said?.challenge;
+    if (!c || said.entry || said.check?.ok !== true || n(said.entries) >= 3) return null;
+    const [asked, words] = await Promise.all([roundsAsked(n(c.id)).catch(() => null), challengeWords([c.id])]);
+    const rounds = roundsOf(asked);
+    if (rounds.rounds && rounds.round !== "entries") return null;
+    return worded({ id: n(c.id), title: String(c.title), ends_on: c.ends_on, days_said: `${dayOf(c.starts_on)} to ${dayOf(c.ends_on)}`,
+      page: `${origin}/challenge` }, words);
+  } catch (trouble) {
+    if (!missing(trouble)) console.error(`challenges: month offer: ${String(trouble?.message || trouble).slice(0, 160)}`);
+    return null;
+  }
+}
+
+/// The founding builder's number [who]'s entry gave just now, else null (had
+/// one already, all hundred given, or not known). founder_claim_said says
+/// which call inserted the row, under its lock, so two entries at once never
+/// both say it (supabase/founder_claim_said.sql); before that file, the
+/// founders read first: a number only when none was read, nothing when the
+/// read failed.
+async function founderEarned(who) {
+  try {
+    const said = await db("rpc/founder_claim_said", { method: "POST", body: { p_account: who.account, p_act: "entry", p_test: who.test === true } });
+    return said?.new === true && Number.isInteger(said.no) ? said.no : null;
+  } catch (trouble) {
+    if (!missing(trouble)) {
+      console.error(`challenges: founder: ${String(trouble?.message || trouble).slice(0, 160)}`);
+      return null;
+    }
+  }
+  const had = await db(`founders?account=eq.${who.account}&select=no`).then((found) => (Array.isArray(found) && found.length ? "yes" : "none"),
+    () => "unknown");
+  const founder = await claimFounder(who.account, "entry", who.test);
+  return founder && had === "none" ? founder : null;
+}
+
+/// POST ?op=enter {model, way, challenge?}. [challenge]: the one the person
+/// was offered (Share's row, a model's page): an entry that lands in any
+/// other (the month turned over between the offer and the press) is taken
+/// back and refused, so nobody is told one month and entered in another.
 export async function enter(request, response) {
   response.setHeader("Cache-Control", "no-store");
   const who = await caller(request);
@@ -723,18 +823,52 @@ export async function enter(request, response) {
   const way = String(given.way || "");
   if (!ID.test(model)) throw new Unacceptable("name a model by its link's id");
   if (!(way in WAYS)) throw new Unacceptable("say how it was built: way is hand or assistant");
+  const offered = given.challenge === undefined || given.challenge === null ? null : Number(given.challenge);
+  if (offered !== null && !(Number.isSafeInteger(offered) && offered >= 1)) {
+    throw new Unacceptable("name the challenge you were offered by its number, or leave it out");
+  }
+  // A model credited to somebody else (an LDraw Library model's modeller)
+  // is never entered as its sharer's, whatever asks: refused before
+  // anything is written (challenge_enter checks the owner, not the credit).
+  const rows = await db(`shared_models?id=eq.${model}&select=owner,modelled_by`);
+  const modeller = rows[0]?.owner === who.account ? modelledByOf(rows[0].modelled_by) : null;
+  if (modeller) {
+    return response.status(422).json({ refused: "modelled", error: `It is credited to ${modeller.name}, who modelled it for `
+      + "LDraw's library: only a model you built yourself can enter a challenge." });
+  }
+  // The month turned over between the offer and the press (31 December to
+  // 1 January): refused before anything is written, read from the same
+  // function that names the month open for this model (challenge_for_model).
+  // Never taken back after: challenge_withdraw empties the model's entries
+  // in every open challenge, this week's quick build's with them, and there
+  // is no narrower way to the table (challengedoor, round 3).
+  if (offered !== null) {
+    const open = await db("rpc/challenge_for_model", { method: "POST", body: { account: who.account, model_id: model } })
+      .catch(() => null);
+    const now = open?.challenge ? n(open.challenge.id) : 0;
+    if (now && now !== offered) {
+      return response.status(409).json({ refused: "moved", challenge: now, title: String(open.challenge.title),
+        error: `The challenge you were offered is no longer taking entries, so it was not entered. This month's is `
+          + `“${String(open.challenge.title)}”: enter it there if it fits.` });
+    }
+  }
   const entering = { account: who.account, model_id: model, way };
   const said = await db("rpc/challenge_enter_round", { method: "POST", body: entering }).catch((trouble) => (missing(trouble)
     ? db("rpc/challenge_enter", { method: "POST", body: entering }) : Promise.reject(trouble)));
+  // A turn-over in the instant between that read and the entry is kept where
+  // it landed and said so: the answer names that challenge and its title,
+  // which Share and the model's page show; Take it out is on its page.
   if (said?.entered) {
     // Its page says it is entered, with Cheer (enteredIn): the copy the CDN
     // kept, which said neither, out now.
     await forgetPages([PAGE_TAGS.model(model)]);
     // An entry is a public act: a founding builder's number while one of
-    // the first 100 is left (api/_village.js).
-    await claimFounder(who.account, "entry", who.test);
+    // the first 100 is left (api/_village.js). Said in the answer only when
+    // the server knows this entry is what gave it (challengedoor: told at
+    // the moment they enter, and nothing the server did not count).
+    const founder = await founderEarned(who);
     return response.status(201).json({ entered: true, challenge: n(said.challenge), title: String(said.title), way,
-      label: WAYS[way] });
+      label: WAYS[way], ...(founder ? { founder } : {}) });
   }
   if (said?.refused === "rules") {
     const broken = brokenSaid(said.check);

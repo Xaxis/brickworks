@@ -5257,6 +5257,13 @@
   "This browser could not pass {file} to the studio. Open the studio and drop it on its window instead.": "Dieser Browser konnte {file} nicht an das Studio übergeben. Öffne stattdessen das Studio und zieh die Datei auf sein Fenster.",
   "{file} is not a picture the studio reads. Choose a PNG, JPEG, WebP or BMP picture.": "{file} ist kein Bild, das das Studio lesen kann. Wähle ein PNG-, JPEG-, WebP- oder BMP-Bild.",
   "{file} is too big: the studio takes pictures up to 24 MB.": "{file} ist zu groß: Das Studio nimmt Bilder bis 24 MB.",
+  "A start": "Ein Anfang",
+  "Start with {week}": "Mit {week} loslegen",
+  "You have no model in the gallery with your name on it yet. Start with {week}: its first parts are laid. Publish it with Show it in the gallery ticked, and Share offers this challenge in one tap.": "Du hast noch kein Modell mit deinem Namen in der Galerie. Leg mit {week} los: Die ersten Teile liegen schon. Veröffentliche es mit angehaktem „In der Galerie zeigen“, dann bietet dir „Teilen“ diesen Wettbewerb mit einem Tipp an.",
+  "Entries show here as they come in. To begin, build on {week}: its first parts are laid. Publish it in the gallery, then enter it here or from Share in the studio.": "Beiträge erscheinen hier, sobald sie eingehen. Bau zum Anfang auf {week} weiter: Die ersten Teile liegen schon. Veröffentliche es in der Galerie und reiche es hier oder im Studio über „Teilen“ ein.",
+  "It is not in “{title}” yet.": "Es ist noch nicht bei „{title}“ dabei.",
+  "You are founding builder no. {n}.": "Du bist Gründungsmitglied Nr. {n}.",
+  "Entering it in “{title}”…": "Wird bei „{title}“ eingereicht…",
   "{file} is not a 3D model Brickify reads. Choose an OBJ, STL, PLY, 3MF, VOX, FBX, glTF or GLB file.": "{file} ist kein 3D-Modell, das Brickify lesen kann. Wähle eine OBJ-, STL-, PLY-, 3MF-, VOX-, FBX-, glTF- oder GLB-Datei.",
   "{file} is too big: in a browser Brickify takes 3D models up to 32 MB.": "{file} ist zu groß: Im Browser nimmt Brickify 3D-Modelle bis 32 MB."
  }

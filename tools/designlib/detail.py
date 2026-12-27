@@ -759,6 +759,43 @@ DEMOS = {'masonry': demo_masonry, 'band': demo_band, 'window': demo_window, 'scr
          'shrine': demo_shrine, 'turned': demo_turned, 'wash': demo_wash}
 
 
+# -- yard furniture (showcase13's signal box: shapes from a building's own things, kept calm) ----------------------
+
+def fire_buckets(m: Model, x: int, y: float, z: int, n: int = 2, note='fire bucket') -> None:
+    """n red buckets in a row along z, a stud apart: their rims are wider than a stud (side by side they ran into
+    each other), and without a handle (95344 on its 10251 offset rested on nothing in the audit)."""
+    for k in range(n):
+        m.add('95343', RED, x, y, z + 2 * k, note=note)
+
+
+def coal_bunker(m: Model, x: int, y: float, z: int, note='coal bunker') -> None:
+    """A low bunker along x at (x .. x + 1, z .. z + 2): two concrete panels facing each other across the coal, a
+    jumper's single stud its lump."""
+    m.add('4865b', DBG, x, y, z, 0, note=note)
+    m.add('3794b', BLACK, x, y, z + 1, 0, note='coal')
+    m.add('4865a', DBG, x, y, z + 2, 2, note=note)
+
+
+def telegraph_pole(m: Model, x: int, y: float, z: int, note='telegraph pole') -> None:
+    """A pole on a jumper across z's line between cells z - 1 and z (so it crosses that line itself: a pole a row
+    off a building's wall stood alone against it, an 18-plate seam), two 1 x 1 x 6 round bricks, a crossarm along z
+    and a white insulator at each end, 38 plates tall."""
+    m.add('15573', DBG, x, y, z - 1, 1, note=note + ' foot')
+    m.add('43888', REDDISH_BROWN, x, y + 1, z - 0.5, note=note)
+    m.add('43888', REDDISH_BROWN, x, y + 19, z - 0.5, note=note)
+    m.add('3710', REDDISH_BROWN, x, y + 37, z - 1.5, 1, note='telegraph crossarm')
+    for zz in (z - 1.5, z + 1.5):
+        m.add('15470', WHITE, x, y + 38, zz, note='telegraph insulator')
+
+
+def potted_plant(m: Model, x: int, y: float, z: int, colour=GREEN, note='plant') -> None:
+    """Leaves (a round plate with three leaves) on a terracotta round brick, the leaves high enough to clear the
+    tiles round it. Keep it a stud off a plinth's water table: big-leaved plants ran into it, tall grass stems held a
+    column alone against the wall (a seam), and flower plates' tabs ran into the tiles beside them."""
+    m.add('3062b', REDDISH_BROWN, x, y, z, note=note + ' pot')
+    m.add('32607', colour, x, y + 3, z, note=note)
+
+
 def main(argv: list[str]) -> int:
     out = Path(argv[0])
     out.mkdir(parents=True, exist_ok=True)

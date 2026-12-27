@@ -1417,9 +1417,9 @@ func turn_by(degrees: float) -> int:
 	FeelEvents.fire(FeelEvents.STEP, {"turn": degrees})
 	edited.call()
 	aim_again.call()
-	# 22.5° said as it is, never "+23°" (Toolbar.degrees_said).
+	# 22.5° said as it is, never "+23°" ([method degrees_said]).
 	say.call("Turned %s %s° — or type its angle" % [_parts(count),
-		("+" if degrees > 0.0 else "") + Toolbar.degrees_said(degrees)]
+		("+" if degrees > 0.0 else "") + degrees_said(degrees)]
 		+ (" — " + builder.riding_said() if builder.riding_later > 0 else ""))
 	return count
 
@@ -1578,6 +1578,16 @@ var turn_step: float = 90.0:
 		turn_step = degrees
 		if builder != null:
 			builder.turn_step = degrees
+
+
+## A turn's number alone, "22.5", for a sentence's "%s°" (the languages'
+## "%d°" takes whole numbers only): rounded to a whole degree, 22.5° read
+## "23°". Here and not in Toolbar, which the toolbar's pickers and the
+## status bar say it through: naming Toolbar from here joined the studio's
+## two cycles of scripts into one compile, 795k tokens to 1.1M on an iPhone
+## (BrickworksLoop.compile_first_screen; thumbfast, 2026-12-27).
+static func degrees_said(degrees: float) -> String:
+	return ("%.1f" % degrees).trim_suffix(".0")
 
 ## The grid a part is put down and nudged on: across, and up for Shift and
 ## the arrows, in LDU. Named as the toolbar names them.
@@ -1961,9 +1971,9 @@ func hint() -> String:
 		"rotate":
 			if _handles_shown():
 				return "Rotate: drag a ring to turn it, finer further out, the outer ring about the view, inside the rings freely · a number typed makes it exact · click it again to turn it %s° · Alt-click picks the point it turns about · %s" % [
-					Toolbar.degrees_said(turn_step), look]
+					degrees_said(turn_step), look]
 			return "Rotate: click a part for its rings, again to turn it %s° (Shift-click back) · %s" % [
-				Toolbar.degrees_said(turn_step), look]
+				degrees_said(turn_step), look]
 		"hinge":
 			# What swings is outlined (Main._outline_swings), or said to be none.
 			var marked: String = "" if swingable < 0 else (" · what swings is outlined" if swingable > 0

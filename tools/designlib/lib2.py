@@ -678,7 +678,8 @@ def _solve_pitch(D: float, nb: int, T0: float, TOP: float):
 
 def hinged_roof(m: Model, x: int, y: int, z: int, length: int, depth: int, style: str = 'thatch', seed: int = 1,
                 pitch: float | None = None, overhang: int = 1, gable_colour=WHITE, closed: bool = False,
-                boards=None, gable: str = 'stepped', timber=DARK_BROWN, ridge_colour=None) -> dict:
+                boards=None, gable: str = 'stepped', timber=DARK_BROWN, ridge_colour=None,
+                mitre: bool = False, verge_plates: int = 1) -> dict:
     """A pitched roof as 21325 and 21343 build theirs: two halves tipped on tilting hinges (3937 on the eave
     walls, 3938 under each half), ridge along x. Each half is a panel of two plates woven across each other
     (one piece whatever is on it) dressed in the style's courses as on a flat (thatch bands of grilles and
@@ -691,8 +692,14 @@ def hinged_roof(m: Model, x: int, y: int, z: int, length: int, depth: int, style
     other half's face are one plane), so from the back the back's courses run on into the front's end with no
     step; both halves' top courses are the ridge colour, a cap of tiles meeting at the apex from both sides, and
     the pitch the nearest 45 at which the front's rows end within a few LDU of that line. No studs or holes show.
+    mitre (with closed; techridge's closed gable, gable.py): the two pitches solved each so they add to 90 degrees
+    and the front's end lies on the back's top face within half an LDU (one peak from either gable, where the
+    closed ridge alone stood its front's end up to 5 LDU past), the front's panel on 0-2 spacer plates over its
+    hinges where that is what makes it meet; 'pitches' then gives both, 'solved' each half's geometry.
     boards: a colour: a verge trim (each course's end studs flat tiles in that colour, so the roof's edge is a
     clean band, not the courses' teeth) and, with gable='snot', bargeboards on the gables (21325's).
+    verge_plates: the plates under the verge trim's tile (1; 2 stands it as high as a slate course's peaks, so
+    their teeth do not show over it from a gable end: showcase13's side camera).
     gable: 'stepped' (plates up the gable walls, half-timbered), 'snot' (snot_gable: smooth plaster tiles on the
     side studs of 1 x 1 x 1 2/3 columns, posts, and bargeboards turned to the pitch over its stepped top) or None.
 
@@ -739,7 +746,54 @@ def hinged_roof(m: Model, x: int, y: int, z: int, length: int, depth: int, style
         m.problems.append(f'hinged_roof: no pitch meets over a depth of {depth}')
         return {'top': y, 'pitch': 0}
     _, nb, a, nf, s_c, step, raise_ = best
-    sa, ca = math.sin(a), math.cos(a)
+    af = ab = a
+    kf = 0                                              # plates under the front's panel (mitre only)
+    if closed and mitre:
+        # mitred (gable.py's closed gable): one peak at the apex from either side. The front's square end stands
+        # proud of the back's top face by its step along the front plus its thickness times the pitches' miss from
+        # adding to 90 degrees; so the two pitches are searched each (the back's in fifths of a degree, the front's
+        # solved so the back's dressed top edge meets its underside), with the back's top course on 0-2 plates and
+        # the front's panel on 0-2 spacer plates over its hinges (each a different set of ends), for the least
+        # proud end, the pitches near each other and near 45 (a lopsided pair reads as an off-centre ridge)
+        mb = None
+        for kf2 in (0, 1, 2):
+            t0f = T0 + PLATE * kf2
+            for nb2, r2 in ((n, r) for n in range(2, 24) for r in (0, 1, 2)):
+                topb = TOP + PLATE * r2
+                s_end = STUD * (nb2 - 1) + 10
+                for tb in range(400, 501, 2):
+                    a_b = math.radians(tb / 10)
+                    cz_ = pb + s_end * math.cos(a_b) - topb * math.sin(a_b)
+                    cy_ = pin_y + s_end * math.sin(a_b) + topb * math.cos(a_b)
+                    dz, dy = cz_ - pf, cy_ - pin_y
+
+                    def gap(a_f, dz=dz, dy=dy, t0f=t0f):
+                        return dz * math.sin(a_f) + dy * math.cos(a_f) - (t0f - 0.5)
+                    lo, hi = math.radians(38), math.radians(52)
+                    if gap(lo) * gap(hi) > 0:
+                        continue
+                    for _ in range(40):
+                        mid = (lo + hi) / 2
+                        if gap(lo) * gap(mid) <= 0:
+                            hi = mid
+                        else:
+                            lo = mid
+                    a_f = (lo + hi) / 2
+                    sc = -dz * math.cos(a_f) + dy * math.sin(a_f)
+                    nf2 = max(2, math.ceil((sc - 10 - 1.5) / STUD) + 1)
+                    st2 = STUD * (nf2 - 1) + 10 - sc
+                    thick = TOP + PLATE * (r2 + kf2) - 10
+                    proud = abs(st2) + thick * abs(math.tan(math.pi / 2 - a_f - a_b))
+                    spread = abs(math.degrees(a_f - a_b))
+                    if proud > 2.0 or spread > 4.0:
+                        continue
+                    score = 3.0 * proud + spread + abs(math.degrees(a_f + a_b) / 2 - 45) + kf2
+                    if mb is None or score < mb[0]:
+                        mb = (score, nb2, a_f, a_b, nf2, sc, st2, r2, kf2)
+        if mb is not None:
+            _, nb, af, ab, nf, s_c, step, raise_, kf = mb
+            a = ab
+    sa, ca = math.sin(ab), math.cos(ab)
     cy = pin_y + (STUD * (nb - 1) + 10) * sa + (TOP + PLATE * raise_) * ca
     x0, L = x - 1, length + 2
     topmix = mix(*st['colours'])
@@ -748,7 +802,7 @@ def hinged_roof(m: Model, x: int, y: int, z: int, length: int, depth: int, style
     placed = {True: [], False: []}                      # each half's parts in the world: (part, colour, o, M, note)
 
     def tip(front: bool, local: Model) -> list:
-        R = _rx(a if front else -a)
+        R = _rx(af if front else -ab)
         pin = (0.0, pin_y, pf if front else pb)
         out = []
         for p in local.parts:
@@ -768,8 +822,13 @@ def hinged_roof(m: Model, x: int, y: int, z: int, length: int, depth: int, style
         # round so it tips up toward the front
         for hx in hinge_xs:
             local.add('3938', DBG, hx, y + 1, row, 0 if front else 2, note=f'{style} hinge top')
+        # mitred, the front's panel may stand on spacer plates over its hinges (kf): all above them as much higher
+        yp = y + (kf if front else 0)
+        for hx in hinge_xs:
+            for q in range(yp - y):
+                local.add('3023b', DBG, hx, y + 3 + q, row, 0, note=f'{style} hinge spacer')
         cells = {(x0 + i, r) for i in range(L) for r in rows}
-        woven(local, cells, y + 3, st['under'], rng, note=f'{style} panel')
+        woven(local, cells, yp + 3, st['under'], rng, note=f'{style} panel')
         # the dressing, course by course from the eave up; the back half's top course flat tiles (the front's
         # underside rests on its edge), the front's courses past the ridge the cap
         order = sorted(rows, reverse=front)             # eave first
@@ -785,41 +844,48 @@ def hinged_roof(m: Model, x: int, y: int, z: int, length: int, depth: int, style
                 # sits on top of the ridge"). Its end runs on along its normal past the back's top edge: under 45
                 # degrees that is steeper than the back's face, so it stands clear of it
                 # a style may bring its own cap (ginger.py's piped ridge: a plate and round tiles, `cap_lift` 1)
-                lift = (st.get('cap_lift', 2) if closed else 0) if front else raise_
+                # (cap_lift 'match': the front's top row on as many plates as the back's, so both top rows stand
+                # alike on their courses and the apex is the same seen from either side: gable.py's closed gable)
+                cl = st.get('cap_lift', 2)
+                lift = ((raise_ if cl == 'match' else cl) if closed else 0) if front else raise_
                 cc = st['cap_colour'] if (closed and front and ridge_colour is None) else rc
                 xs, n_x = (x0 + 1, L - 2) if boards is not None else (x0, L)
                 for q in range(lift):
-                    run(local, PLATE1, cc if made_in('3024', cc) else st['under'], xs, y + 5 + q, r, n_x, 'x',
+                    run(local, PLATE1, cc if made_in('3024', cc) else st['under'], xs, yp + 5 + q, r, n_x, 'x',
                         rng, note=f'{style} ridge course')
                 if front and callable(st.get('cap')):
-                    st['cap'](local, xs, n_x, y + 5 + lift, r, rng)
+                    st['cap'](local, xs, n_x, yp + 5 + lift, r, rng)
                 else:
-                    run(local, cap, cc if (front or closed) else topmix, xs, y + 5 + lift, r, n_x, 'x', rng,
+                    run(local, cap, cc if (front or closed) else topmix, xs, yp + 5 + lift, r, n_x, 'x', rng,
                         note=f'{style} {"cap" if front else "top"}')
                 if boards is not None:
                     # the back's top row bears the front's underside: its verge studs no prouder than its cap;
                     # the closed front's cap and its verge one height
                     for vx in (x0, x0 + L - 1):
-                        _verge(local, boards, vx, y + 5, r,
-                               lift if (closed and front) else lift + (1 if front else 0), style)
+                        _verge(local, boards, vx, yp + 5, r,
+                               (lift if (closed and front) else lift + (1 if front else 0)) + verge_plates - 1,
+                               style)
                 continue
             if boards is not None:
                 # a verge trim: the courses end a stud in from each verge, the end studs a plate and a tile in the
                 # boards' colour standing a plate over the courses, so the roof's edge is a clean raised band
                 # (21325's verge boards), not the courses' teeth
-                _dress(local, st, style, x0 + 1, L - 2, y + 5, r, 1 if front else 0, rng, topmix, k)
+                _dress(local, st, style, x0 + 1, L - 2, yp + 5, r, 1 if front else 0, rng, topmix, k)
                 if st.get('verge_runs'):
                     verge_rows.append(r)            # laid below as runs along the verge (fewer, longer parts)
                     continue
                 for vx in (x0, x0 + L - 1):
-                    _verge(local, boards, vx, y + 5, r, 1, style)
+                    _verge(local, boards, vx, yp + 5, r, verge_plates, style)
                 continue
-            _dress(local, st, style, x0, L, y + 5, r, 1 if front else 0, rng, topmix, k)
+            _dress(local, st, style, x0, L, yp + 5, r, 1 if front else 0, rng, topmix, k)
         # a style's verge trim as one run of plates under one of tiles down each verge (ginger.py's thin icing)
         for vx in (x0, x0 + L - 1):
             for seg in _segments(sorted(verge_rows)):
-                seams = run(local, PLATE1, boards, vx, y + 5, seg[0], len(seg), 'z', rng, note=f'{style} verge')
-                run(local, TILE1, boards, vx, y + 6, seg[0], len(seg), 'z', rng, avoid=seams,
+                seams = set()
+                for q in range(verge_plates):
+                    seams = run(local, PLATE1, boards, vx, yp + 5 + q, seg[0], len(seg), 'z', rng, avoid=seams,
+                                note=f'{style} verge')
+                run(local, TILE1, boards, vx, yp + 5 + verge_plates, seg[0], len(seg), 'z', rng, avoid=seams,
                     note=f'{style} verge')
         placed[front] = tip(front, local)
         m.problems.extend(local.problems)
@@ -836,13 +902,21 @@ def hinged_roof(m: Model, x: int, y: int, z: int, length: int, depth: int, style
     def under(zz: float):
         """The lowest underside of the halves over z (LDU), where a half reaches over it, else None."""
         hs = []
-        for (front, pz, n) in ((True, pf, nf), (False, pb, nb)):
-            s = (((pz - zz) if front else (zz - pz)) + T0 * sa) / ca
+        for (front, pz, n, ah, t0) in ((True, pf, nf, af, T0 + PLATE * kf), (False, pb, nb, ab, T0)):
+            sh, ch = math.sin(ah), math.cos(ah)
+            s = (((pz - zz) if front else (zz - pz)) + t0 * sh) / ch
             if -(10 + STUD * overhang) <= s <= STUD * (n - 1) + 10:
-                hs.append(pin_y + s * sa + T0 * ca)
+                hs.append(pin_y + s * sh + t0 * ch)
         return min(hs) if hs else None
     info = {'top': math.ceil((cy + 26) / PLATE), 'pitch': round(math.degrees(a), 1), 'step': round(step, 1),
-            'under': under}
+            'under': under,
+            # the solved geometry, for a module that dresses the roof further (gable.py): as beam_roof's 'solved',
+            # with the plates each half's panel stands on over its hinges
+            'solved': {'pin_y': pin_y, 'x0': x0, 'L': L, 'overhang': overhang,
+                       'front': (af, nf, 0, pf, zf), 'back': (ab, nb, raise_, pb, zb),
+                       'panel_lift': {'front': kf, 'back': 0}}}
+    if af != ab:
+        info['pitches'] = (round(math.degrees(ab), 1), round(math.degrees(af), 1))
     if gable == 'snot':
         lines = {'a': a, 'pin_y': pin_y, 'pf': pf, 'pb': pb, 'T0': T0}
         info['gables'] = [snot_gable(m, gx, y, z, depth, face, under, rng, colour=gable_colour, timber=timber,
@@ -858,12 +932,13 @@ def hinged_roof(m: Model, x: int, y: int, z: int, length: int, depth: int, style
     for gx in (x, x + length - 1):
         for zz in range(z, z + depth):
             under = []
-            for (front, pz, n) in ((True, pf, nf), (False, pb, nb)):
+            for (front, pz, n, ah, t0) in ((True, pf, nf, af, T0 + PLATE * kf), (False, pb, nb, ab, T0)):
+                sh, ch = math.sin(ah), math.cos(ah)
                 s_hi = STUD * (n - 1) + 10
                 for zc in (zz * STUD, zz * STUD + STUD):
-                    s = (((pz - zc) if front else (zc - pz)) + T0 * sa) / ca
+                    s = (((pz - zc) if front else (zc - pz)) + t0 * sh) / ch
                     if s_lo <= s <= s_hi:
-                        under.append(pin_y + s * sa + T0 * ca)
+                        under.append(pin_y + s * sh + t0 * ch)
             if not under:
                 continue
             plates = math.floor((min(under) - 4.5 - y * PLATE) / PLATE)

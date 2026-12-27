@@ -920,7 +920,10 @@ $("find-q").addEventListener("keydown", (event) => {
   if (event.key === "ArrowDown") {
     event.preventDefault();
     $("find-list").querySelector("a")?.focus();
-  } else if (event.key === "Escape") {
+  } else if (event.key === "Escape" && !$("find-list").hidden) {
+    // The list closed alone, the words kept: a search box's own Escape
+    // emptied them as it closed (a second Escape still empties it).
+    event.preventDefault();
     findShown(false);
   }
 });

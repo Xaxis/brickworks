@@ -23,6 +23,23 @@ Allow: /app-icon-512.png
 Disallow: /*/parts.csv$
 Disallow: /*/parts.xml$
 Disallow: /*/parts-pab*.csv$
+# And what the 3D view and the studio read, never a page (seoperfect,
+# 2026-12-27): a model's or a set's whole file (an LDraw set's is up to
+# 36 MB, read from storage on every miss), its scene, room and changes.
+# A page a search engine draws shows its picture in their place. Its parts
+# as JSON stay open: a set's page fills its parts list from them.
+Disallow: /*.mpd$
+Disallow: /*/scene.json$
+Disallow: /*/room.json$
+Disallow: /*/changes.json$
+# Site search's results, every query its own address: the searched pages
+# are open, each at its own address.
+Disallow: /search
+Disallow: /de/search
+Disallow: /fr/search
+Disallow: /es/search
+Disallow: /*?q=
+Disallow: /*&q=
 Allow: /
 
 Sitemap: https://brickworks.diy/sitemap.xml

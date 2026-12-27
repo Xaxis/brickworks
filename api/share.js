@@ -103,7 +103,7 @@
 //                            remixed_from?, remixed_from_version?,
 //                            description?, tags?, kind?, licence?, note?,
 //                            tested?, made_with?, made_with_shown?, wip?,
-//                            thanks?}. thanks a remix's one line to the
+//                            thanks?, library_page?}. thanks a remix's one line to the
 //                            original's maker (hostdesk, api/_remix.js)
 //                            tested is what the app found of the model as it
 //                            published it (api/_tested.js); made_with who
@@ -350,7 +350,7 @@ import { freshPool, heldOf, keyed, missingOf, ownedKey, poolOf, readShard, shard
 // of one LDraw has no model of.
 import {
   CREDIT as SETS_CREDIT, PER_PAGE as CATALOG_PER_PAGE, SETS_SORTS, askSets, catalogCard, catalogSet, modelsBySet, ownedOf,
-  searchCatalog, setCatalog, setPage as catalogPage, setsBeside as catalogBeside, sitemapSets, themeTree, titleOf,
+  pictureOf as setPictureOf, searchCatalog, setCatalog, setPage as catalogPage, setsBeside as catalogBeside, sitemapSets, themeTree, titleOf,
   yearsOf, libraryLink, SITEMAP_SETS, hubHtml, hubOf, isTheme, plainHub, BUY_SAID, buyHtml,
 } from "./_sets.js";
 // Every minifigure, a card and a page each (collect1).
@@ -363,10 +363,10 @@ import { drawModel, flatLayJpeg, jpegOf, pngOf } from "./_flatlay.js";
 import { DRAWN as LOTS_DRAWN, indexOf as lotIndexOf, lotSheet, withGeometry } from "./_lot_pictures.js";
 import { parseLbm } from "./_lbm.js";
 import { heightOf, promptNow, promptOnPublish, runPrompts } from "./_prompts.js";
-import { claimFounder, villageList, villageMine, villagePage, villagePicture, villagePlace, villageScene, villageTry } from "./_village.js";
+import { claimFounder, villageHouses, villageList, villageMine, villagePage, villagePicture, villagePlace, villageScene, villageTry } from "./_village.js";
 import { responsesMailOf } from "./_notifications.js";
 import { indexOf as searchIndex } from "./_search.js";
-import { challengeLine, enteredIn, withWins } from "./_challenges.js";
+import { challengeLine, enteredIn, monthOffer, withWins } from "./_challenges.js";
 // What a model is based on (docs/SOCIAL.md section 7, item 5).
 import { bases, basesOf, basesPut, setBased, setFind } from "./_bases.js";
 import { altRowsOf, altSaid, altWorthSaying, keepAlts } from "./_alts.js";
@@ -1007,9 +1007,7 @@ ${canonical ? `<link rel="canonical" href="${escapeHtml(canonical)}">\n` : ""}${
 <meta property="og:description" content="${escapeHtml(description)}">
 <meta property="og:url" content="${escapeHtml(url)}">
 <meta property="og:image" content="${escapeHtml(image)}">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-${video}<meta name="twitter:card" content="summary_large_image">
+${/\/m\/[A-Za-z0-9]{10}\.png$|\/share\.png$/.test(image) ? '<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">\n' : ""}${video}<meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${escapeHtml(title)}">
 <meta name="twitter:description" content="${escapeHtml(description)}">
 <meta name="twitter:image" content="${escapeHtml(image)}">
@@ -1162,13 +1160,37 @@ async function sitemap(response, origin) {
       break;
     }
   }
-  const [pages, sets] = await Promise.all([db("rpc/sitemap_pages", { method: "POST", body: {} }).then((said) => said || {}),
-    librarySets().catch(() => [])]);
+  const [pages, sets, village] = await Promise.all([db("rpc/sitemap_pages", { method: "POST", body: {} }).then((said) => said || {}),
+    librarySets().catch(() => []), villageHouses(false).catch(() => null)]);
+  // Which have a picture, for each model's image entry (a read a 200 ids,
+  // at once, so the address stays short as the gallery grows; a model with
+  // none, or whose read failed, names none).
+  const ids = (pages.models || []).map((m) => m.id).filter((id) => ID.test(String(id)));
+  const chunks = Array.from({ length: Math.ceil(ids.length / 200) }, (_, k) => ids.slice(k * 200, k * 200 + 200));
+  const pictured = new Set((await Promise.all(chunks.map((some) => db(`shared_models?id=in.(${some.join(",")})&select=id,has_image`)
+    .catch(() => [])))).flat().filter((row) => row && row.has_image === true).map((row) => row.id));
   const entry = sitemapEntry;
-  const ours = [...site.matchAll(/<url>[\s\S]*?<\/url>/g)].map((m) => `  ${m[0]}`);
+  // The site's own pages, each dated by what it shows where that is known
+  // (seoperfect): the home and the gallery by the newest listed model, the
+  // village by its newest house. The rest as written.
+  const newest = (list) => list.reduce((most, one) => (String(one || "") > most ? String(one) : most), "").slice(0, 10);
+  const modelled = newest((pages.models || []).map((m) => m.updated_at));
+  const housed = newest((village?.houses || []).map((one) => one.at));
+  const dated = (path) => (/^\/((de|fr|es)\/?)?$|^\/((de|fr|es)\/)?gallery$/.test(path) ? modelled : "");
+  // Talk and /challenge are left to their own sitemaps, which date them
+  // (site_check still reads the file's list).
+  const pathIn = (row) => new URL(/<loc>([^<]+)<\/loc>/.exec(row)?.[1] || "/", origin).pathname;
+  const ours = [...site.matchAll(/<url>[\s\S]*?<\/url>/g)].map((m) => m[0])
+    .filter((row) => !/^\/((de|fr|es)\/)?(talk|challenge)$/.test(pathIn(row))).map((row) => {
+      const day = row.includes("<lastmod>") ? "" : dated(pathIn(row));
+      return `  ${day ? row.replace("</loc>", `</loc><lastmod>${day}</lastmod>`) : row}`;
+    });
+  // The village, in each language, once it has a house.
+  const villageRows = housed ? ["", ...SITE_LANGS.map((code) => `/${code}`)].map((at) => entry(`${origin}${at}/village`, housed, "daily", at ? "0.3" : "0.6")) : [];
   const rows = [
     ...ours,
-    ...(pages.models || []).map((m) => entry(`${origin}/m/${m.id}`, m.updated_at, "weekly", "0.6")),
+    ...villageRows,
+    ...(pages.models || []).map((m) => entry(`${origin}/m/${m.id}`, m.updated_at, "weekly", "0.6", pictured.has(m.id) ? [links(origin, m.id).image] : [])),
     ...(pages.people || []).map((p) => entry(`${origin}/u/${p.handle}`, p.updated_at, "weekly", "0.4")),
     ...(pages.collections || []).map((c) => entry(`${origin}/c/${c.id}`, c.updated_at, "weekly", "0.3")),
     // The LDraw library's sets (api/_library.js), each a page of its own.
@@ -1177,17 +1199,22 @@ async function sitemap(response, origin) {
   response.setHeader("Content-Type", "application/xml; charset=utf-8");
   response.setHeader("Cache-Control", "public, max-age=0, s-maxage=3600, stale-while-revalidate=600");
   return response.status(200).end(`<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset ${URLSET}>
 ${rows.join("\n")}
 </urlset>
 `);
 }
 
-/// A sitemap's row: a page, when it last changed, how often it does, and
-/// how it ranks among the site's.
-function sitemapEntry(loc, when, often, rank) {
+/// A urlset's namespaces: the sitemap's and Google's for pictures.
+const URLSET = 'xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"';
+
+/// A sitemap's row: a page, when it last changed, how often it does, how
+/// it ranks among the site's, and [images], the pictures on it a picture
+/// search should find it by (seoperfect).
+function sitemapEntry(loc, when, often, rank, images = []) {
   return `  <url><loc>${escapeHtml(loc)}</loc>${when ? `<lastmod>${String(when).slice(0, 10)}</lastmod>` : ""}`
-    + `<changefreq>${often}</changefreq><priority>${rank}</priority></url>`;
+    + `<changefreq>${often}</changefreq><priority>${rank}</priority>`
+    + `${images.map((one) => `<image:image><image:loc>${escapeHtml(one)}</image:loc></image:image>`).join("")}</url>`;
 }
 
 /// /sitemaps/models-de.xml: the copy in [lang] of each model /sitemap.xml
@@ -1704,9 +1731,12 @@ function sharePage(origin, id, model, versions = [], shown = null, mark = null, 
   const own = at ? `${origin}${at}${set ? `/library/${id}` : `/m/${id}`}` : links(origin, id).url;
   // The copy's words, for what the page's own scripts say (web/card.js say).
   const scriptWords = words ? wordsScript(lang) : "";
-  // An older version, and a model shared by link only (never listed: a link
-  // made with no account is always one, uxfixW): no search engine lists it.
-  const unindexed = old || model.listed !== true;
+  // An older version, a model shared by link only (never listed: a link
+  // made with no account is always one, uxfixW) and a check's model: no
+  // search engine lists it. An LDraw library set is no shared model and has
+  // no listed of its own: it is always a page to find (seoperfect: from
+  // 12-11 every one of the sitemap's 1,575 said noindex).
+  const unindexed = old || model.test === true || (!set && model.listed !== true);
   return `<!doctype html>
 <html lang="${lang}">
 <head>
@@ -2910,6 +2940,9 @@ async function modelPageAnswer(request, response, origin, id, asked) {
   // page keeps the half minute the checks were written for; asked with
   // kept=1, the way a real one is kept, for tools/web/pagecache_probe.mjs
   // to take one down on a preview.
+  // A check's model is never one to find (seoperfect: "Probe Credited" and
+  // the rest were indexable from the gallery's tests=1 view).
+  page.test = tests;
   const drawn = speak(() => sharePage(origin, id, page, versions, shown, publicMark(mark), ordered, next, counted,
     lists, parts, lang, words, clipShown(origin, id, clip, versions[0], lang === "en" ? "" : `/${lang}`)));
   // Drawn without its parts while storage failed: kept by no cache, so the
@@ -2918,7 +2951,7 @@ async function modelPageAnswer(request, response, origin, id, asked) {
   const asReal = !tests || request.query?.kept === "1";
   // Shared by link only: said in the answer too, for a crawler that reads
   // no page (its meta robots says the same).
-  if (page.listed !== true) response.setHeader("X-Robots-Tag", "noindex");
+  if (page.listed !== true || tests) response.setHeader("X-Robots-Tag", "noindex");
   if (!asReal) return html(response, 200, drawn);
   if (own?.listed !== true || own?.barred === true) return html(response, 200, drawn, { cache: TESTS_CACHE });
   tagged(response, [PAGE_TAGS.model(id), PAGE_TAGS.account(own.owner)]);
@@ -3829,7 +3862,7 @@ function sitemapIndex(response, origin) {
     .flatMap((lang) => Array.from({ length: figSitemaps(origin).length }, (_, k) => `${origin}/sitemaps/figs-${lang}${k + 1}.xml`));
   // Each theme's own page (seo2), /sitemaps/themes.xml.
   const rows = [`${origin}/sitemap.xml`, ...named, ...(catalogue ? [`${origin}/sitemaps/themes.xml`] : []), ...models, ...figs,
-    `${origin}/sitemaps/talk.xml`, `${origin}/sitemaps/docs.xml`]
+    `${origin}/sitemaps/talk.xml`, `${origin}/sitemaps/challenges.xml`, `${origin}/sitemaps/docs.xml`]
     .map((loc) => `  <sitemap><loc>${escapeHtml(loc)}</loc></sitemap>`);
   response.setHeader("Content-Type", "application/xml; charset=utf-8");
   response.setHeader("Cache-Control", "public, max-age=0, s-maxage=86400, stale-while-revalidate=3600");
@@ -3885,19 +3918,36 @@ ${files[k - 1].map((loc) => `  <url><loc>${escapeHtml(loc)}</loc><changefreq>mon
 
 /// /sitemaps/sets-K.xml: the K-th file of the sets' pages; with [lang]
 /// (/sitemaps/sets-de-K.xml), of their copies in it.
-function sitemapOfSets(response, origin, n, lang = "en") {
+async function sitemapOfSets(response, origin, n, lang = "en") {
   if (lang !== "en" && !SITE_LANGS.includes(lang)) return response.status(404).setHeader("Cache-Control", "no-store").end("");
   const catalogue = setCatalog();
   const files = catalogue ? sitemapSets(catalogue.sets, origin, lang) : [];
   const k = /^[1-9][0-9]{0,2}$/.test(n) ? Number(n) : 0;
   if (!k || k > files.length) return response.status(404).setHeader("Cache-Control", "no-store").end("");
+  // Each set's picture, the one its page and its card show (its og:image,
+  // so a crawler meets no address it would not read anyway), in the English
+  // files: one entry a picture (seoperfect). LDraw's shelf decides which a
+  // set modelled in 3D shows; unread, none is named rather than a wrong one.
+  const shelf = lang === "en" ? await librarySets().then((sets) => modelsBySet(sets)).catch(() => null) : null;
+  const picture = (loc) => {
+    const entry = shelf ? catalogSet(decodeURIComponent(loc.slice(loc.lastIndexOf("/") + 1))) : null;
+    const small = entry ? setPictureOf(entry, shelf.get(entry.set.toLowerCase())?.main || null, "card") : "";
+    return small ? [`${origin}${small}`] : [];
+  };
   response.setHeader("Content-Type", "application/xml; charset=utf-8");
   response.setHeader("Cache-Control", "public, max-age=0, s-maxage=86400, stale-while-revalidate=3600");
   return response.status(200).end(`<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${files[k - 1].map((loc) => `  <url><loc>${escapeHtml(loc)}</loc><changefreq>monthly</changefreq><priority>0.3</priority></url>`).join("\n")}
+<urlset ${URLSET}>
+${files[k - 1].map((loc) => sitemapRow(loc, "monthly", "0.3", picture(loc))).join("\n")}
 </urlset>
 `);
+}
+
+/// A row with no lastmod: a catalogue page's day of change is not kept
+/// (a set's or a figure's page changes with the catalogue, all at once),
+/// and a made-up one tells a crawler to read them all again.
+function sitemapRow(loc, often, rank, images = []) {
+  return sitemapEntry(loc, "", often, rank, images);
 }
 
 /// /gallery's models, a page at a time: the listed ones a query asks for
@@ -4520,6 +4570,23 @@ async function testedOwn(request, response) {
   return response.status(200).json({ id, version: n, tested: ownerMark(await markOf(db, id, n)) });
 }
 
+/// Why a publish that says it is somebody else's model from the app's Library
+/// is refused, or "" when it is not: sent as that page's model
+/// ([body].library_page) or under the licence only such a model goes under
+/// (CC BY 2.0), it goes up only when the site holds it to that page's model
+/// itself ([library], api/_omr_credit.js), before anything is kept. A model
+/// changed past holding, or a store that did not answer, went up as its
+/// sharer's own under CC BY 2.0, a licence they never chose (creditreview).
+export function libraryClaimUnheld(body, library) {
+  const page = typeof body?.library_page === "string" ? body.library_page : "";
+  if ((page && library?.page !== page) || (!library && body?.licence === "cc-by-2.0")) {
+    return "Brickworks could not hold this model to the LDraw library's model it is shared as (too much of it "
+      + "has changed, or the library did not answer), so it cannot go up under that model's licence: publish "
+      + "again, or share it as your own under a licence you choose";
+  }
+  return "";
+}
+
 /// What the owner says about the model, checked at this edge: undefined
 /// for anything not said, which a republish keeps as it was.
 function saidAbout(body) {
@@ -4548,7 +4615,7 @@ async function publish(request, response) {
 const LINKISH = /:\/\/|www\.|@|\b[a-z0-9-]+\.(com|net|org|io|co|me|ly|gg|tv|xyz|info|biz|app|dev|site|online|link|shop|store|club|live|top|ru|cn|uk|de|fr|es|us|ai)\b/i;
 // What a link made with no account takes of a POST's body.
 const UNLISTED_CARRIES = ["name", "model", "image", "cutout", "thumb", "tested", "moves", "description", "tags", "kind",
-  "licence", "remixed_from", "remixed_from_version"];
+  "licence", "remixed_from", "remixed_from_version", "library_page"];
 
 /// ?op=unlisted (POST, no account; uxfixW, api/_unlisted.js): the model in
 /// [body] shared by link only from this browser, {claim, name, model, image?,
@@ -4671,6 +4738,8 @@ export async function publishModel(claims, body, request, { test = isTestAccount
   // there and held to its file, never taken from what this file says of
   // itself (api/_omr_credit.js). Its licence is then the library model's.
   const library = await libraryCredit(model, needs, { needsOf: (text) => checkModel(text).needs });
+  const unheld = libraryClaimUnheld(body, library);
+  if (unheld) throw new Refusal(unheld, 422);
   const modelledBy = library
     ? { name: library.name, page: library.page, ...(library.changed ? { changed: true } : {}) } : null;
   const picture = checkImage(body.image);
@@ -4954,6 +5023,12 @@ export async function publishModel(claims, body, request, { test = isTestAccount
   }
 
   const origin = originOf(request);
+  // In the gallery and finished, while the month takes entries and it keeps
+  // its rules: the month offered where it was published, one tap to enter
+  // (challengedoor; its entry is POST ?op=enter's), never for a model
+  // credited to its LDraw modeller. Asked now, beside what follows, so the
+  // publish waits on it no longer than on them. Never in the way.
+  const monthAsked = listed && !wip ? monthOffer(origin, owner, id, { modelled: modelledBy || modelledKept }) : null;
   // A copy of the template of this week's quick build, published in the
   // gallery, enters it; prompt_out (the dialog's one tap) keeps it out
   // (api/_prompts.js). Never in the way of the publish.
@@ -4962,15 +5037,19 @@ export async function publishModel(claims, body, request, { test = isTestAccount
   // one of the first 100 is left (api/_village.js). Never in the way. Said
   // in the answer when this publish put it in the gallery, as the village's
   // house says it (uxaudit16 #3: the number was claimed and thrown away).
-  const founder = listed && !wip ? await claimFounder(owner, prompt?.entered ? "entry" : "model", test) : null;
-  // The ask at that act (uxaudit16 #1, Share's "Email me once a day when
-  // someone comments, makes their own version or follows me"): its answer
-  // kept with the publish, and what is on said back. Never in the way.
-  const mail = listed && typeof body.responses_mail === "boolean"
-    ? await responsesMailOf(owner, body.responses_mail).catch((trouble) => {
-      console.error(`share: responses mail: ${String(trouble?.message || trouble).slice(0, 120)}`);
-      return null;
-    }) : null;
+  // These three side by side, none waiting on another (challengedoor's
+  // review: the month's read waited behind the founder's and the mail's).
+  const [founder, month, mail] = await Promise.all([
+    listed && !wip ? claimFounder(owner, prompt?.entered ? "entry" : "model", test) : null,
+    monthAsked,
+    // The ask at that act (uxaudit16 #1, Share's "Email me once a day when
+    // someone comments, makes their own version or follows me"): its answer
+    // kept with the publish, and what is on said back. Never in the way.
+    listed && typeof body.responses_mail === "boolean"
+      ? responsesMailOf(owner, body.responses_mail).catch((trouble) => {
+        console.error(`share: responses mail: ${String(trouble?.message || trouble).slice(0, 120)}`);
+        return null;
+      }) : null]);
   // A work in progress, or its finish, is one post in the model's Talk
   // thread, as its designer (api/_wip.js): never in the way of the publish.
   let talk = null;
@@ -5009,7 +5088,8 @@ export async function publishModel(claims, body, request, { test = isTestAccount
     description, tags, kind, licence, steps, own_steps: ownSteps, technic,
     version: n, note, changes: readChanges(changes), said: saidOf(n, changes), first_changed: first,
     version_url: `${origin}/m/${id}/v/${n}`, tested: kept, moves: movesKept.moves, motions: movesKept.motions,
-    made_with: madeKept, made_with_shown: shownKept, modelled_by: modelledKept, ...(prompt ? { prompt } : {}), ...links(origin, id),
+    made_with: madeKept, made_with_shown: shownKept, modelled_by: modelledKept, ...(prompt ? { prompt } : {}),
+    ...(month ? { month } : {}), ...links(origin, id),
     ...(founder && !existing?.listed ? { founder } : {}), ...(mail && mail.ready ? { responses_mail: mail } : {}),
   } };
 }
