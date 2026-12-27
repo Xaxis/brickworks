@@ -9777,6 +9777,7 @@
         "src/dev/keeping_probe.gd",
         "src/dev/layout_settle_probe.gd",
         "src/dev/library_search_probe.gd",
+        "src/dev/next_build_probe.gd",
         "src/dev/openframe_probe.gd",
         "src/dev/phonechrome_probe.gd",
         "src/dev/rooms_probe.gd",

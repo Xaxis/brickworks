@@ -147,7 +147,14 @@ static func open_list(bell: Control) -> BwPopover:
 	var column := VBoxContainer.new()
 	column.name = "notices_list"
 	column.theme_type_variation = &"PopoverColumn"
-	column.custom_minimum_size.x = WIDE
+	# As wide as the window has room for: at 320 across its 340 ran past the
+	# window's edge and cut each Open off (backpolish). Its lines' words
+	# give up what the list does.
+	var face: StyleBox = bell.get_theme_stylebox(&"panel", &"Popover")
+	var room: float = bell.get_viewport().get_visible_rect().size.x - BwPopover.EDGE * 2.0 \
+		- (face.get_minimum_size().x if face != null else 24.0)
+	var wide: float = clampf(room, WIDE - WORDS_WIDE + 120.0, WIDE)
+	column.custom_minimum_size.x = wide
 	var shown: Array[Dictionary] = board()._items
 	if shown.is_empty():
 		var none := Label.new()
@@ -167,7 +174,7 @@ static func open_list(bell: Control) -> BwPopover:
 				opened[0].close()
 			var also: Callable = item.get("also", Callable())
 			if also.is_valid():
-				also.call()))
+				also.call(), wide - (WIDE - WORDS_WIDE)))
 	# A line's height is known once it has its width (NoticeRows): the
 	# popover fits itself again as it gets it (BwPopover.refit; reds4, 12-09).
 	opened[0] = BwPopover.open_at(bell, column, "Notices")
@@ -193,7 +200,8 @@ static func controls_by_name() -> Dictionary:
 ## One notice's row: its picture, then its words and its choices in one
 ## NoticeRows over when and what more, and the quieter way's link under
 ## them. [param pressed] takes which choice.
-static func _row(item: Dictionary, pressed: Callable, also_pressed: Callable = Callable()) -> Control:
+static func _row(item: Dictionary, pressed: Callable, also_pressed: Callable = Callable(),
+		words_wide: float = WORDS_WIDE) -> Control:
 	var row := HBoxContainer.new()
 	row.name = "notice_" + str(item["id"])
 	row.theme_type_variation = &"TitleRow"
@@ -211,7 +219,7 @@ static func _row(item: Dictionary, pressed: Callable, also_pressed: Callable = C
 	var choices: Array = _acts_of(item)
 	# Words that wrap are measured at a width they are given: with none, a
 	# line of them was a letter wide and the list as tall as the window.
-	words.custom_minimum_size.x = WORDS_WIDE
+	words.custom_minimum_size.x = words_wide
 	row.add_child(words)
 	# Its words and its choices laid as every notice's line is (NoticeRows,
 	# the theme pass): the row of buttons beside the words where both fit,

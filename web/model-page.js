@@ -533,7 +533,7 @@ function startClaude(panel) {
     if (panel.hidden) menu?.querySelector("summary")?.focus();
   });
   panel.addEventListener("keydown", (event) => {
-    if (event.key !== "Escape" || panel.hidden) return;
+    if (event.key !== "Escape" || panel.hidden || event.defaultPrevented) return;
     event.preventDefault();
     show(false);
     (menu?.querySelector("summary") || opener).focus();

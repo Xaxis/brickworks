@@ -4630,7 +4630,14 @@ plan with Claude as the client.
   comment's link, the picker on a reply (the designer first, narrowed by
   typing, Escape, Enter), the reply's answer naming her, "@mi" in a new
   comment offering Mika (nowhere on the page) and Enter putting him in, a
-  mention in Notifications at 390 px dark. With `--url`, throwaway Pia, Max
+  mention in Notifications at 390 px dark. Escape on an open picker closes
+  it alone, the reply box and the page's box staying with what was typed;
+  with none open, Escape takes the reply box away as its Cancel does (the
+  composer, `web/composer.js`, hears its keys on its form, after the field's
+  own: wired on the field too, it closed the reply box under the picker,
+  backpolish). The admin's find and announcement pickers keep the words on
+  that Escape too, and an open menu (`web/kit.js`) or the model page's
+  panel never takes an Escape a list took. With `--url`, throwaway Pia, Max
   and Lia (`?op=people_find` refused signed out, no `bwm-` test account
   offered without `tests=1`, one letter finds nobody, with `tests=1` finds
   Max by his handle):
@@ -9596,7 +9603,10 @@ Sign in was, no count, its menu her name and handle and the five places
 and Sign out (`1_account_menu-1280-dark.png`); Bob's comment and photo and
 ten likes (each liker with a profile); her count 3 (2 before the file, the
 old feed's), on the avatar labelled "Your account, 3 new" and on
-Notifications in its menu (`2_avatar_count-1280-dark.png`), at 390 px on
+Notifications in its menu (`2_avatar_count-1280-dark.png`), the bell's list
+shut again by Escape with the focus back on the bell (left open, the next
+press on the bell shut it and All notifications was never there to click:
+red from 12-09 to backpolish), at 390 px on
 Menu, which is her avatar and holds the site's links and hers, nothing
 sideways (`3_menu-390-light.png`); /notifications one group, the tower's
 picture drawn, rows likes, photo, comment, "10 new likes today" with no

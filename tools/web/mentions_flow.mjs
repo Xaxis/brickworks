@@ -170,6 +170,12 @@ try {
     await page.click("#comment-103 > .comment-main > .comment-acts button:text-is('Reply')");
     const box = "#comment-103 form.reply-new textarea";
     await page.waitForSelector(box);
+    // With no list open, Escape is the reply box's own: it goes, as Cancel.
+    await page.type(box, "Not this");
+    await page.keyboard.press("Escape");
+    check("Escape with no list open takes the reply box away, as its Cancel does", (await page.locator(box).count()) === 0);
+    await page.click("#comment-103 > .comment-main > .comment-acts button:text-is('Reply')");
+    await page.waitForSelector(box);
     await page.type(box, "Thank you @");
     let pick = await picker(page, box);
     check(`@ offers the people on the page: ${pick.options.join(" | ")} (a ${pick.role}'s listbox, "${pick.said}")`, pick.open
@@ -183,8 +189,8 @@ try {
     await shot(page, "1_picker.png");
     await page.keyboard.press("Escape");
     pick = await picker(page, box);
-    check(`Escape closes the picker alone: open ${pick.open}, the reply box still there`, !pick.open && !pick.said
-      && (await page.locator(box).count()) === 1);
+    check(`Escape closes the picker alone: open ${pick.open}, the reply box still there with "${pick.value}"`, !pick.open
+      && !pick.said && (await page.locator(box).count()) === 1 && pick.value === "Thank you @pr");
     await page.type(box, "i");
     await page.keyboard.press("Enter");
     pick = await picker(page, box);
@@ -210,6 +216,15 @@ try {
     await page.keyboard.press("Enter");
     pick = await picker(page, fresh);
     check(`Enter puts him in: "${pick.value}"`, pick.value === "Ask @mika-mocs " && !pick.open);
+    // The page's own box too: Escape closes the picker and nothing else.
+    await page.type(fresh, "and @ro");
+    pick = await picker(page, fresh);
+    const opened = pick.open;
+    await page.keyboard.press("Escape");
+    pick = await picker(page, fresh);
+    check(`Escape in the page's box closes the picker alone (open ${opened}, then ${pick.open}): "${pick.value}" kept`,
+      opened && !pick.open && pick.value === "Ask @mika-mocs and @ro"
+      && await page.evaluate((selector) => document.activeElement === document.querySelector(selector), fresh));
     await page.fill(fresh, "");
     // Sam's Notifications, at 390 px (dark).
     const phone = await context({ as: {}, width: 390, height: 844, dark: true, phone: true });
@@ -279,7 +294,8 @@ try {
     pick = await picker(page, box);
     check(`"@bwm-m" narrows it to ${pick.options.join(" | ")}`, pick.options.length === 1 && pick.marked === `${names.max} @${handles.max}`);
     await page.keyboard.press("Escape");
-    check("Escape closes it", !(await picker(page, box)).open);
+    pick = await picker(page, box);
+    check(`Escape closes it alone: "${pick.value}" kept`, !pick.open && pick.value === "Ask @bwm-m");
     await page.type(box, "a");
     await page.keyboard.press("Enter");
     pick = await picker(page, box);

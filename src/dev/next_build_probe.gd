@@ -125,6 +125,7 @@ func _run() -> void:
 		return
 	await _settle()
 	await _picture("%s_01_house_end.png" % _tag)
+	await _one_column(guide, "house", "%s_01_house_end" % _tag)
 	var house_doc: ModelDocument = guide.get("_doc")
 	var house_title: String = (_main.get("_store") as ModelStore).title
 	var offers: Dictionary = guide.controls_by_name()
@@ -484,6 +485,7 @@ func _the_end(guide: FirstBuild) -> void:
 	var store: ModelStore = shell.store
 	await _settle()
 	await _picture("%s_end.png" % _tag)
+	await _one_column(guide, "car", "%s_end" % _tag)
 	_check(guide.step_name() == "end" and guide.standing() == FirstBuild.PARTS,
 		"(g) the car finished: %d of %d parts, at \"%s\"" % [guide.standing(), FirstBuild.PARTS, guide.step_name()])
 	_check(not store.has_unsaved_work() and store.title.begins_with(FirstBuild.CAR_NAME)
@@ -540,6 +542,55 @@ func _type(text: String) -> void:
 			key.pressed = down
 			Input.parse_input_event(key)
 			await process_frame
+
+
+## The end card's answers as one column (backpolish: the car's had a pair at
+## the right over two quiet link rows at the left): each at the card's left
+## and its whole inner width, one gap between each, one primary and it
+## first, every other one a secondary button. Pictured light and dark as
+## [param picture]_light.png and _dark.png.
+func _one_column(guide: FirstBuild, which: String, picture: String) -> void:
+	var callout: Control = guide.get("_callout")
+	var card: PanelContainer = callout.find_child("first_build_card", true, false) as PanelContainer
+	var foot: Control = callout.get("foot")
+	if card == null or foot == null:
+		_check(false, "(%s) the end card and its foot are drawn" % which)
+		return
+	var face: StyleBox = card.get_theme_stylebox(&"panel")
+	var scale: Vector2 = card.get_global_transform().get_scale()
+	var whole: Rect2 = card.get_global_rect()
+	var inner := Rect2(whole.position + Vector2(face.get_margin(SIDE_LEFT), face.get_margin(SIDE_TOP)) * scale,
+		whole.size - face.get_minimum_size() * scale)
+	var shown: Array = foot.find_children("*", "Button", true, false).filter(
+		func(one: Node) -> bool: return (one as Button).is_visible_in_tree())
+	shown.sort_custom(func(a: Button, b: Button) -> bool: return a.get_global_rect().position.y < b.get_global_rect().position.y)
+	var faults: PackedStringArray = []
+	var primaries: Array = shown.filter(func(one: Button) -> bool: return one.theme_type_variation == &"PrimaryButton")
+	if primaries.size() != 1 or shown.is_empty() or shown.front() != primaries[0]:
+		faults.append("primaries %s, first \"%s\"" % [primaries.map(func(one: Button) -> String: return one.text),
+			(shown.front() as Button).text if not shown.is_empty() else ""])
+	var gaps: Dictionary = {}
+	for n: int in shown.size():
+		var one: Button = shown[n]
+		var at: Rect2 = one.get_global_rect()
+		if one not in primaries and one.theme_type_variation != &"SecondaryButton":
+			faults.append("\"%s\" a %s" % [one.text, one.theme_type_variation])
+		if absf(at.position.x - inner.position.x) > 1.0 or absf(at.size.x - inner.size.x) > 1.0:
+			faults.append("\"%s\" at %.0f, %.0f wide, in %.0f, %.0f" % [one.text, at.position.x, at.size.x,
+				inner.position.x, inner.size.x])
+		if n > 0:
+			gaps[roundi(at.position.y - (shown[n - 1] as Button).get_global_rect().end.y)] = true
+	if gaps.size() > 1:
+		faults.append("gaps %s" % [gaps.keys()])
+	_check(shown.size() >= 3 and faults.is_empty(),
+		"(%s) the end card's %d answers one column, \"%s\" the one primary at its head, the rest secondary, each the card's width (%s)"
+		% [which, shown.size(), (primaries[0] as Button).text if primaries.size() == 1 else "?",
+			"; ".join(shown.map(func(one: Button) -> String: return one.text)) if faults.is_empty() else "; ".join(faults)])
+	var shell: Shell = _main.get("_shell")
+	for theme: String in ["light", "dark"]:
+		shell.run("theme_" + theme)
+		await _a_while(12)
+		await _picture("%s_%s.png" % [picture, theme])
 
 
 func _finish() -> void:
