@@ -7758,7 +7758,7 @@ func _credit_from_disk(into: ModelStore, text: String, file_name: String) -> voi
 	if into == _store:
 		var whose: String = "%s, %s" % [ModelLibrary.title_of(entry), ModelBar.credit_words(into.credit)]
 		var shown: String = (_bar.get("_status") as Label).text
-		_bar.say("%s — %s" % [shown, whose] if shown.begins_with("Opened ") else whose)
+		_bar.say("%s — %s" % [shown, whose] if shown.to_lower().begins_with("opened ") else whose)
 
 
 ## The parts of the model the page's address opens (?library=, ?view=,
@@ -17716,7 +17716,6 @@ func _open_given(path: String) -> int:
 		printerr("could not open %s: %s" % [path, result["error"]])
 		return 0
 	_bar.bind_file(into, path)
-	_credit_from_disk(into, str(made["text"]), path.get_file())
 	# Opened as a person's open is, after the start laid its floor and the
 	# store listens: its floor laid as the open's own, framed (Main's opened).
 	# Without it the floor laid later was an edit, and the file never changed
@@ -17728,6 +17727,8 @@ func _open_given(path: String) -> int:
 		said += " — " + str(made["note"])
 	_bar.say(said)
 	printerr("opened %s: %s" % [path, said.trim_prefix("opened ")])
+	# After the open's words: the Library's credit is said after them.
+	_credit_from_disk(into, str(made["text"]), path.get_file())
 	_bar.offer_moved(true, path)
 	return int(result["placed"])
 

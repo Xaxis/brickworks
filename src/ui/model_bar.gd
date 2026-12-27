@@ -3315,13 +3315,14 @@ func _open_file_text(text: String, file_name: String, notes: String, path: Strin
 		# (Main._open_given): a package's check reads it there when a second
 		# start handed its file to this window (DeskHandoff).
 		printerr("opened %s: %d parts" % [path, int(result["placed"])])
-	opened_from_file.emit(s, text, file_name)
 	opened.emit(int(result["placed"]))
 	var note: String = "Opened %d parts" % int(result["placed"]) + left_out_words(result) \
 		+ looks_words(s)
 	if not notes.is_empty():
 		note += " — " + notes
 	_say(note)
+	# After the open's words: the Library's credit is said after them.
+	opened_from_file.emit(s, text, file_name)
 	offer_moved(true, file_name)
 
 
