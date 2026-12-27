@@ -65,7 +65,7 @@ Each list of yours is one of three, chosen in **Edit** or when you first press *
 
 - **Only you**: a new list, until you choose otherwise.
 - **Anyone with the link**: it opens at its own link (`brickworks.diy/c/<id>?link=…`) for whoever has it, and nowhere else. It is not on your profile, not in the gallery's Lists, not in the search and not in the sitemap, and search engines are told not to list it. **Stop sharing** (or **Only you** in **Edit**) turns the link off: from the next time anyone opens it, it says there is nothing there. Sharing again makes a new link, so the old one never opens it again.
-- **Public**: its page at `/c/<id>` is on your profile and in the gallery's [Lists](#directory), and anyone may follow it.
+- **Public**: its page at `/c/<id>` is on your profile and in the gallery's [Lists](#directory), and anyone may follow it. While nothing in it is in the gallery, its page asks search engines to leave it out.
 
 A list Brickworks took down after a report stays **Only you**, with everything in it.
 
