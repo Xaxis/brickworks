@@ -483,7 +483,7 @@ def finial_posts(m: Model, info: dict, arms: list, z: int, depth: int) -> int:
     zc = z + depth // 2 - 1
     for gx, side, ya in arms:
         xj = gx - 3 if side < 0 else gx + 2
-        m.add('87580', BOARD, xj, ya + 3, zc, note='finial')
+        m.add('87580', GABLE, xj, ya + 3, zc, note='finial')
         # 10297's slim column (gallery.slim_post): a round tile with a pin, slim cylinders each on the last one's
         # bar, at its offsets; round parts a stud across would run 2 LDU into the boards over the V
         t = m.add('20482', FINIAL, xj + 0.5, ya + 4, zc + 0.5, note='finial', check=False)
@@ -505,7 +505,7 @@ def roof(m: Model, x: int, y: int, z: int, length: int, depth: int, style: str =
     if sv is None:
         return info
     info['boards'] = bargeboards(m, sv, y, board, rng)
-    arms = finial_arms(m, info, x, y, z, length, depth, board)
+    arms = finial_arms(m, info, x, y, z, length, depth, gable_colour)
     for gx in (x, x + length - 1):
         gable.fill_gable(m, gx, y, z, depth, gable_colour, gable_colour, rng, info['under'])
     apex = (z + depth / 2) * STUD
@@ -554,8 +554,9 @@ def landing(m: Model, xr: int, z0: int, y: float, deck_top: float, rng: random.R
     """The landing outside the cab door at the +x end (its deck woven into the operating floor: string_floor's deck,
     xr + 1 .. xr + 6) on two posts of round bricks, boards of tiles on it, a spindled rail round its two open sides;
     and the open staircase (30134, as 10128's tower has) from the ground up to its front edge, a stud clear of the
-    box's plinth (beside it, nothing would cross the line between them: check_design's seam), its top tab and step
-    under tiles."""
+    box's plinth (beside it, nothing would cross the line between them: check_design's seam). The stair's top tab
+    carries a plate, and a 2 x 4 tile laid over it and the deck's front row ties the stair to the landing (held at
+    its foot alone, check_design read its two studs past their working load); its top step under a tile."""
     for zz in (z0 + 1, z0 + 6):
         m.add('2453b', CAB, xr + 6, y, zz, note='landing post')
         m.add('3024', CAB, xr + 6, y + 15, zz, note='landing post')
@@ -563,10 +564,11 @@ def landing(m: Model, xr: int, z0: int, y: float, deck_top: float, rng: random.R
     m.add('30055', FRAME, xr + 6, deck_top, z0 + 2, 1, note='landing rail')
     for k in range(z0 + 2, z0 + 6):
         run(m, TILE1, lib2.REDDISH_BROWN, xr + 1, deck_top, k, 5, 'x', rng, note='landing boards')
-    run(m, TILE1, lib2.REDDISH_BROWN, xr + 1, deck_top, z0 + 6, 6, 'x', rng, note='landing boards')
+    run(m, TILE1, lib2.REDDISH_BROWN, xr + 1, deck_top, z0 + 6, 2, 'x', rng, note='landing boards')
     run(m, TILE1, lib2.REDDISH_BROWN, xr + 1, deck_top, z0 + 1, 2, 'x', rng, note='landing boards')
     m.add('30134', lib2.REDDISH_BROWN, xr + 3, y, z0 + 7, 0, note='stair')
-    m.add('2431', lib2.REDDISH_BROWN, xr + 3, deck_top - 1, z0 + 7, 0, note='stair head', check=False)
+    m.add('3710', lib2.REDDISH_BROWN, xr + 3, deck_top - 1, z0 + 7, 0, note='stair head', check=False)
+    m.add('87079', lib2.REDDISH_BROWN, xr + 3, deck_top, z0 + 6, 0, note='stair head', check=False)
     m.add('2431', lib2.REDDISH_BROWN, xr + 3, deck_top, z0 + 8, 0, note='stair head', check=False)
 
 
@@ -771,9 +773,9 @@ BOX_LAYOUT = {
     'lock_doors': {'right': 3},
     'piers': {'front': [5, 10], 'back': [5, 10]},
     # the cab: glass on three sides (the lead: "glazing that wraps the corners and the end facing the line"): seven
-    # sashes post to post across the front, three across the -x end toward the Hero, a pair in the back; the door
+    # sashes post to post across the front, three across the -x end toward the Hero, four in the back; the door
     # in the +x end onto the landing
-    'sashes': {'front': [1, 3, 5, 7, 9, 11, 13], 'left': [1, 3, 5], 'back': [6, 8]},
+    'sashes': {'front': [1, 3, 5, 7, 9, 11, 13], 'left': [1, 3, 5], 'back': [2, 6, 8, 12]},
     'cab_door': ('right', 2),
 }
 
