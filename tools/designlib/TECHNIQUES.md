@@ -695,3 +695,82 @@ bricks, 24201 and 15068 curved slopes in white on brown roof panels, peppermint 
   "stray parts in dark holes"), pairs of beads anywhere ("eyes"), lanterns of headlight bricks ("brown knobs"),
   snow banks of cheese slopes ("broken parts"), a chimney outside the eave ("a pole with a tabletop"), shutters
   folded flat between two windows (they met each other).
+
+## How closed a roof is, as a number (`ridgegap.py`; techridge, 2026-12-27)
+
+The roof audit asks whether two halves meet a ridge or a cap joins them; it passed showcase12's v13, whose every gate
+trial named "a roof gap at the gable". `ridgegap.measure(parts)` (or `python3 tools/designlib/ridgegap.py FILE.ldr
+[--gables X0,X1] [--pictures DIR]`) looks as a camera does: each part its exact shape (`assets/generated/exact/*.bwx`,
+the convex pieces the app's build check reads), the roof found from its tipped halves (a ridge along z is turned a
+quarter first), the attic the room under both halves inside the walls, the ridge's room the space between two
+halves' top ends where both stop short (under a beam). From the app's Hero, Side, Back, Front and Top cameras and
+square onto each half, a ray is open where it reaches the attic through the roof or through a gable's plane within
+two plates of the roof (not a window in a wall), or runs on more than 6 LDU inside the ridge's room (a pocket at the
+gable). Open pixels are joined into regions; a region's size is the widest disc that fits in it (LDU), and each is
+the gable's whose plane its ray came in by, else the ridge's. Square on each gable along the ridge it also says what a
+ray sees past the gable wall's thickness, or past the verge's end inside the roof's thickness (`square`, stricter
+than any camera). `apex_step`: how much more stands out of the roof's outline on one side of the apex than the other,
+or how far the peak stands off the line where the two faces meet. Closed: every camera's gap, the apex step and the
+verges' mismatch at most 2 LDU (the lattice's own).
+- showcase12's v13: door gable 13.0 LDU from the Hero (17.0 square on), the tower gable 1.0 (10.2 square on; the tower
+  hides it), ridge 0: the pocket under the ridge beam's end at the door gable, between the halves' top ends and the
+  beam, and a band 8-12 LDU wide down both rakes between the gable's stepped top and the halves.
+- lib2's demos before this unit: `techlib_gable_slate` (closed ridge, SNOT gable, turned boards) 7.4 LDU from the
+  Side camera, 9.4 square on; `techlib_slate` (plates stepped up the gable) 12.2 / 15.0 from the cameras, 18.6
+  square on: the stair's teeth.
+
+## A gable closed at its ridge and both rakes (`gable.py`; techridge, 2026-12-27)
+
+Read from the officials (bench/results/techridge-2026-12-27/FINDINGS.txt): none fits its gable to its roof. 10267
+Gingerbread House leaves 3-17 LDU between its studs-up infill (65-degree slopes, two cheese slopes back to back at the
+apex) and the halves, 21325 11-22 and a 24 x 40 slot under its ridge; both hide it: the halves overhang the face by a
+stud and the verge is deeper than the gap (10267: a plate on the underside of each half at the verge only, a
+three-layer stripe; 21325: a rake a stud thick in front of the face), and a part of its own closes the apex.
+`closed_roof(m, x, y, z, length, depth, style)` on lib2's closed hinged ridge:
+- **Mitred** (`hinged_roof(..., mitre=True)`): the closed ridge's front half runs on past the back's top; off 45
+  degrees its square end stood past the back's face, a second peak from the gable (the "half a cap's width past"
+  every critic named). Now the two pitches are searched each (the back's in fifths of a degree, the front's solved so
+  the back's dressed top edge meets its underside), with the back's top course on 0-2 plates and the front's panel on
+  0-2 spacer plates over its hinges (each a different set of ends), for the least proud end: over depths 8-14 the
+  pitches add to 90 within 1.2 degrees, stay within 2.3 of each other (43.9-46.2), and the front's rows end within
+  0.5 LDU of the back's face. `cap_lift: 'match'`: the front's top row on as many plates as the back's, so both top
+  rows stand alike (flush with the courses, or both a plate proud at depths 8 and 11).
+- **The verge stripe** (10267's): under each half's two verge columns plates hung from the panel, two deep over the
+  eave wall and the row in from it (one plate left a 3 LDU triangle open beside the gable's first course there).
+  The front's stripe stops where the back half begins.
+- **The gable** (`fill_gable`, `fill_gable_top`): studs up under the halves, every cell as high as it clears them: a
+  timber sill, courses of 1-wide bricks in a running bond (two timber posts), then bricks and plates cell by cell,
+  cheese slopes facing out, a 45-degree 2 x 1 where two cells stand level, and the apex closed by a double slope
+  (3044b across an even span's middle, 35464 1 x 1 double over an odd span's middle cell: without it a 4.6 LDU notch
+  stayed under the apex). Each part is laid only where its exact shape (studs off) keeps 1 LDU off every part's body.
+- Measured (bench/results/techridge-2026-12-27/gable/, 21 houses 10 long): slate, tile and pantile at every depth 8-14
+  CLOSED: 0-1.8 LDU from every camera, apex step 0.0-0.5, verges level, 303-551 parts. Square on the gables 9.4-13.0
+  LDU remains (slivers along the boards and the gable's stepped edge behind the stripe), which no camera sees.
+- Tried and dropped: closing lib2's beam roof at its ends (plates and bricks hung under the beam's end, the stripe):
+  the halves' top ends leave a triangle under each outer row of the beam that no lattice part fills at 50-59 degrees
+  (5-12 LDU from the side camera); a 45-degree beam roof nesting the halves' ends under a 4 x 1 double inverted slope
+  (32802) needs the halves' inner corners on the lattice within 2 LDU, which no depth 8-14 gave.
+
+## Walls with relief (`relief.py`; techridge, 2026-12-27)
+
+From 10264, 10251, 10297, 10270 and 21325 (FINDINGS.txt): three or more depths a bay, the main step a stud (20 LDU),
+tiles and rails 8-9, moulded texture 2. `wall(m, x, y, z, length, courses, colour, trim, openings, treatments)` lays a
+wall along x facing +z, one stud thick, and what stands proud in the row in front:
+- **plinth**: the bottom course two studs deep in embossed stone (98283, 15533), a water table of cheese slopes on its
+  front row: 20 proud. `plinth_ext` runs it on round a corner the next wall owns.
+- **piers**: a stud wide, 20 proud, every `piers` studs (or at given cells), tied in every other course by a 1 x 2
+  turned across the wall (10264's): the wall between reads as recessed panels.
+- **string**: a course of side-stud bricks (30414, 11211, 87087) carrying tiles turned out, 8 proud, only where the
+  row in front is free (beside piers and lintels it is plain bricks).
+- **quoins**: long and short in turn at each end, a 1 x 2 tile on 11211, a 1 x 1 on 87087, 8 proud (21325's).
+- **surrounds**: jambs of 1 x 2s across the wall each course beside an opening, a sill block two deep under it with
+  cheese slopes shedding water, a lintel block two deep over it with a drip of tiles: 20 proud.
+- **cornice**: two-deep plates over the top with tiles on the front row (none under an eave: `eave=` top courses
+  stand clear of a roof's overhang, which on a hinged half at 45 degrees comes down past the wall's face).
+- Openings are `gallery.Opening`s on brick courses (`facade('q.w.p.d.p.w.q')` lays a front's rhythm). Demos
+  (`relief.py OUTDIR`): each treatment alone and all together, 110-181 parts, 19-26 shapes.
+
+## The vignette (`relief.vignette()`)
+A gabled house 8 x 8 on a dark tan plate, 370 parts, 31 shapes: the -x gable (toward the Hero) a glazed door framed a
+stud proud between quoins, the +x gable a window, each long wall a window, the plinth two deep all round, under a
+slate roof closed at its ridge and both gables (0 LDU from every camera, apex step 0.3).
