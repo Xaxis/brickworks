@@ -44,7 +44,7 @@ import lib2  # noqa: E402
 import gable  # noqa: E402
 import ridgegap  # noqa: E402
 from lib2 import Model, STUD, PLATE, run, woven  # noqa: E402
-from gallery import Opening, fill_openings, BRICK1, PLATE1, TILE1  # noqa: E402
+from gallery import Opening, fill_openings, BRICK1, PLATE1, TILE1, TILE2  # noqa: E402
 
 BRICK = lib2.REDDISH_BROWN          # the locking room's brick
 PLINTH = lib2.DBG                   # engineering brick
@@ -53,6 +53,7 @@ CAB = lib2.DARK_GREEN               # the cab's boarding, the bargeboards, the d
 FRAME = lib2.WHITE                  # window frames and the posts between them
 GABLE = lib2.WHITE                  # the gables' infill
 BOARD = lib2.DARK_GREEN
+FRAME_BLACK = lib2.BLACK            # the locking frame inside, read through the windows as shadow
 
 MASONRY = {1: '3005', 2: '98283', 4: '15533'}
 BOARDING = {2: '2877', 1: '3005'}   # 1 x 2 bricks with grille: weatherboarding laid along the course
@@ -67,15 +68,22 @@ BRACKET_STUD = (-10, 14)            # its side stud: 10 under its top, the uprig
 # -- walls -------------------------------------------------------------------------------------------------------
 
 def ring(m: Model, x0: int, z0: int, W: int, D: int, y: float, bands: list, rng: random.Random, openings=(),
-         start: int = 0, note: str = 'wall') -> float:
+         start: int = 0, note: str = 'wall', avoid_lines: dict | None = None) -> float:
     """Four walls a stud thick round x0..x0+W-1, z0..z0+D-1, from y plates up, course by course; bands: (height in
-    plates, colour, part table or None). The corner cell belongs to the front and back on one course and to the ends
-    on the next (start: which first), so every corner is bonded; joints keep off the course below's (a running
-    bond). openings (gallery.Opening on 'front', 'back', 'left', 'right') are left open. Returns the top."""
+    plates, colour, part table or None[, 'corner board']). The corner cell belongs to the front and back on one
+    course and to the ends on the next (start: which first), so every corner is bonded; joints keep off the course
+    below's (a running bond) and off avoid_lines[wall] (lines a facing wall's openings leave open). openings
+    (gallery.Opening on 'front', 'back', 'left', 'right') are left open. A band marked 'corner board' (weatherboarding:
+    grille bricks, whose grooved ends read as a serrated edge at a corner) keeps the corner itself smooth: the
+    owning wall lays a plain 1 x 2 over it, which the other wall's course meets with its plain end. Returns the
+    top."""
     zf, xr = z0 + D - 1, x0 + W - 1
     prev = {w: set() for w in ('front', 'back', 'left', 'right')}
+    extra = {w: set(v) for w, v in (avoid_lines or {}).items()}
     yy = y
-    for bi, (h, colour, table) in enumerate(bands):
+    for bi, band in enumerate(bands):
+        h, colour, table = band[:3]
+        board = len(band) > 3 and band[3] == 'corner board'
         fronts_own = (bi + start) % 2 == 0
         tb = table or (BRICK1 if h == 3 else PLATE1)
         for w in ('front', 'back', 'left', 'right'):
@@ -83,15 +91,39 @@ def ring(m: Model, x0: int, z0: int, W: int, D: int, y: float, bands: list, rng:
             if along_x:
                 lo, hi = (x0, xr) if fronts_own else (x0 + 1, xr - 1)
                 fixed = zf if w == 'front' else z0
+                ends = (x0, xr)
             else:
                 lo, hi = (z0, zf) if not fronts_own else (z0 + 1, zf - 1)
                 fixed = x0 if w == 'left' else xr
+                ends = (z0, zf)
+            owns = fronts_own == along_x
             cells = [c for c in range(lo, hi + 1) if not any(o.blocks(w, c, yy, yy + h) for o in openings)]
             joints = set()
+            avoid = prev[w] | extra.get(w, set())
             for seg in lib2._segments(cells):
                 a, b = seg[0], seg[-1]
+                if board and owns:
+                    # the corner's smooth studs (the other wall's course meets them with its plain end), then the
+                    # boarding between: grille joints then fall a stud apart course to course
+                    k = 2
+                    plain = BRICK1
+                    if a == ends[0] and a == lo:
+                        n = min(k, b - a + 1)
+                        joints |= run(m, plain, colour, a if along_x else fixed, yy, fixed if along_x else a, n,
+                                      'x' if along_x else 'z', rng, note=note + ' corner board')
+                        joints.add(a + n)
+                        a += n
+                    if b >= a and b == ends[1] and b == hi:
+                        n = min(k, b - a + 1)
+                        joints |= run(m, plain, colour, (b - n + 1) if along_x else fixed, yy,
+                                      fixed if along_x else (b - n + 1), n, 'x' if along_x else 'z', rng,
+                                      note=note + ' corner board')
+                        joints.add(b - n + 1)
+                        b -= n
+                if b < a:
+                    continue
                 joints |= run(m, tb, colour, a if along_x else fixed, yy, fixed if along_x else a, b - a + 1,
-                              'x' if along_x else 'z', rng, avoid=prev[w], note=note)
+                              'x' if along_x else 'z', rng, avoid=avoid, note=note)
                 joints |= {a, b + 1}
             prev[w] = joints
         yy += h
@@ -121,43 +153,56 @@ def _lay_run(m: Model, table: dict, colour, w: str, a: int, n: int, y: float, x0
 
 
 LOCK_H = 16                          # the locking room's walls over the plinth's foot, plates
-PIER_COURSES = ((3, 3), (6, 1), (7, 3), (10, 3), (13, 3))     # (plates over the foot, height) of each course
+COURSES = ((3, 3), (6, 1), (7, 3), (10, 3), (13, 3))     # (plates over the foot, height) of each course over the plinth
+CAB_H = 24                           # the cab's walls: two courses of boarding, 15 plates of window, a head course
+
+
+def _lines(ops: list, piers: dict) -> dict:
+    """The lines (stud boundaries) each wall's openings and piers leave open, by axis: a facing wall's runs keep
+    their joints off them, so check_design's rule (a line across the whole model) always finds a brick over it."""
+    out = {'x': set(), 'z': set()}
+    for o in ops:
+        out['x' if o.wall in ('front', 'back') else 'z'] |= {o.a, o.b + 1}
+    for w, cells in piers.items():
+        for c in cells:
+            out['x' if w in ('front', 'back') else 'z'] |= {c, c + 1}
+    return {'front': out['x'], 'back': out['x'], 'left': out['z'], 'right': out['z']}
 
 
 def locking_room(m: Model, x0: int, z0: int, W: int, D: int, y: float, rng: random.Random, windows: dict,
                  doors: dict | None = None, piers: dict | None = None) -> float:
-    """The brick base: a plinth a stud proud all round (one course of embossed masonry, a water table of cheese
-    slopes on it), then the walls in a running bond with bonded corners, 16 plates: a course behind the plinth, a
-    course, a plate course at sill height, two courses of window, a lintel course. windows: {wall: [(first cell,
-    pad), ...]}: a 2-wide window (a 1 x 2 x 2 frame with its glass) on a sill of buff door-rail plates (32028: a
-    plate course, its rail 9 LDU proud), under a buff lintel flush with the wall, both `pad` studs wider each side
-    (0 between two piers). doors: {wall: first cell}: a glazed door on a threshold, its top at the windows' under the
-    same lintel. piers: {wall: [cells]} a stud proud, tied into the wall by a 1 x 2 across it every other course, a
-    buff cheese slope on top. Returns the top (plates)."""
+    """The brick base, its walls 16 plates over the plinth's foot: a plinth a stud proud all round (one course of
+    embossed engineering brick, a water table of cheese slopes on it), then the walls in a running bond with bonded
+    corners: a course behind the plinth, a course, a plate course at sill height, two courses of window, a lintel
+    course. windows: {wall: [first cell, ...]}: matched 2-wide windows (1 x 2 x 2 frames with glass) at one sill
+    height, each on a sill of buff door-rail plates (a plate course, its rail 9 LDU proud) a stud wider each side,
+    under a flush buff lintel as wide. doors: {wall: first cell}: a glazed door on a threshold, its head at the
+    windows' under a lintel. piers: {wall: [cells]} between the bays, a stud proud the base's full height; and at
+    every corner a pier wrapping it, a stud proud on both faces, its courses laid across the corner one way and then
+    the other. The piers' tops carry the string course (string_floor), which ties them in.
+
+    Seams (check_design's rule, seams()): matched windows on facing walls leave their sides' lines open through the
+    window's six plates. Inside, the locking frame closes them: a plate run along the room at mid-window height and a
+    plate across it a plate lower (on brick pillars), each spanning every window's sides; and every wall's runs keep
+    their joints off the lines the facing wall's openings leave. Returns the top (plates)."""
     piers = piers or {}
     doors = doors or {}
+    zf, xr = z0 + D - 1, x0 + W - 1
     ring(m, x0 - 1, z0 - 1, W + 2, D + 2, y, [(3, PLINTH, MASONRY)], rng, note='plinth')
     yb = y                                         # the walls' first course stands behind the plinth
     y_sill, y_win, y_lin = yb + 6, yb + 7, yb + 13
     ops = []
-    for w, wins in windows.items():
-        for a, pad in wins:
+    for w, firsts in windows.items():
+        for a in firsts:
             ops.append(Opening(w, a, a + 1, y_win, y_lin, 'window'))
-            ops.append(Opening(w, a - pad, a + 1 + pad, y_sill, y_win, 'sill'))
-            ops.append(Opening(w, a - pad, a + 1 + pad, y_lin, y_lin + 3, 'lintel'))
+            ops.append(Opening(w, a, a + 1, y_sill, y_win, 'sill'))
+            ops.append(Opening(w, a - 1, a + 2, y_lin, y_lin + 3, 'lintel'))
     for w, a in doors.items():
         ops.append(Opening(w, a, a + 1, yb + 3, y_lin, 'door'))
-        ops.append(Opening(w, a, a + 1, y_lin, y_lin + 3, 'lintel'))
-    ties = set()
-    for w, cells in piers.items():
-        for c in cells:
-            for k, (h0, hh) in enumerate(PIER_COURSES):
-                if k % 2 == 0:                     # a tie: a 1 x 2 across the wall and the pier's row
-                    ops.append(Opening(w, c, c, yb + h0, yb + h0 + hh, 'tie'))
-                    ties.add((w, c, h0))
+        ops.append(Opening(w, a - 1, a + 2, y_lin, y_lin + 3, 'lintel'))
     bands = [(3, BRICK, None), (3, BRICK, None), (1, BRICK, None), (3, BRICK, None), (3, BRICK, None),
              (3, BRICK, None)]
-    top = ring(m, x0, z0, W, D, yb, bands, rng, ops, note='locking room')
+    top = ring(m, x0, z0, W, D, yb, bands, rng, ops, note='locking room', avoid_lines=_lines(ops, piers))
     for o in ops:
         n = o.b - o.a + 1
         if o.kind == 'lintel':
@@ -168,79 +213,135 @@ def locking_room(m: Model, x0: int, z0: int, W: int, D: int, y: float, rng: rand
             _, rot, along_x = _out(o.wall, x0, z0, W, D)
             for k in range(0, n, 2):
                 xx, zz = (x + k, z) if along_x else (x, z + k)
-                if rot == 0:
-                    m.add('32028', DRESS, xx, o.y0, zz, 0, note='sill')
-                elif rot == 2:
-                    m.add('32028', DRESS, xx, o.y0, zz, 2, note='sill')
-                else:
-                    m.add('32028', DRESS, xx, o.y0, zz, rot, note='sill')
+                m.add('32028', DRESS, xx, o.y0, zz, rot, note='sill')
+    # piers between the bays: a 1 x 1 a stud out each course, from the plinth to the string course
+    stands = set()
     for w, cells in piers.items():
-        orow, rot, along_x = _out(w, x0, z0, W, D)
         for c in cells:
-            for (h0, hh) in PIER_COURSES:
-                yy = yb + h0
-                if (w, c, h0) in ties:
-                    x, z = _at(w, c, x0, z0, W, D)
-                    part = '3004' if hh == 3 else '3023b'
-                    if along_x:
-                        m.add(part, BRICK, x, yy, min(z, orow), 1, note='pier tie')
-                    else:
-                        m.add(part, BRICK, min(x, orow), yy, z, 0, note='pier tie')
-                else:
-                    x, z = _at(w, c, x0, z0, W, D, out=True)
-                    m.add('3005' if hh == 3 else '3024', BRICK, x, yy, z, note='pier')
             x, z = _at(w, c, x0, z0, W, D, out=True)
-            m.add('54200', DRESS, x, yb + LOCK_H, z, rot, note='pier cap')
-    # the water table: cheese slopes facing out on the plinth's top, a tile at a corner, a step at a door, nothing
-    # under a pier
-    stands = {_at(w, c, x0, z0, W, D, out=True) for w, cells in piers.items() for c in cells}
+            stands.add((x, z))
+            for (h0, hh) in COURSES:
+                m.add('3005' if hh == 3 else '3024', BRICK, x, yb + h0, z, note='pier')
+    # a pier at each corner, wrapping it: a 1 x 2 across the diagonal cell and the one before the long face, a 1 x 1
+    # before the end face, then the other way round; neighbouring corners in turn, so every course has a 1 x 2
+    # across each outside line
+    for (cx, cz), (dx, dz), p in (((x0, zf), (-1, 1), 0), ((xr, zf), (1, 1), 1), ((x0, z0), (-1, -1), 1),
+                                  ((xr, z0), (1, -1), 0)):
+        A, B, C = (cx + dx, cz), (cx, cz + dz), (cx + dx, cz + dz)
+        stands |= {A, B, C}
+        for k, (h0, hh) in enumerate(COURSES):
+            two, one = ('3004', '3005') if hh == 3 else ('3023b', '3024')
+            if k % 2 == p:
+                m.add(two, BRICK, min(C[0], B[0]), yb + h0, C[1], 0, note='corner pier')
+                m.add(one, BRICK, A[0], yb + h0, A[1], note='corner pier')
+            else:
+                m.add(two, BRICK, C[0], yb + h0, min(C[1], A[1]), 1, note='corner pier')
+                m.add(one, BRICK, B[0], yb + h0, B[1], note='corner pier')
+    # the water table: cheese slopes facing out on the plinth's top, a step at a door, nothing under a pier
     steps = {_at(w, c, x0, z0, W, D, out=True) for w, a in doors.items() for c in (a, a + 1)}
     for i in range(x0 - 1, x0 + W + 1):
         for k in range(z0 - 1, z0 + D + 1):
             edge_x, edge_z = i in (x0 - 1, x0 + W), k in (z0 - 1, z0 + D)
             if not (edge_x or edge_z) or (i, k) in stands:
                 continue
-            if (edge_x and edge_z) or (i, k) in steps:
-                m.add('3070b', PLINTH, i, y + 3, k, note='plinth step' if (i, k) in steps else 'plinth corner')
+            if (i, k) in steps:
+                m.add('3070b', PLINTH, i, y + 3, k, note='plinth step')
                 continue
             rot = 0 if k == z0 + D else 2 if k == z0 - 1 else 3 if i == x0 - 1 else 1
             m.add('54200', PLINTH, i, y + 3, k, rot, note='water table')
+    # the locking frame: a plate across the room a plate under mid-window, and one along it at mid-window over it,
+    # on brick pillars; the cross plate behind a pier, the long one's joints off the long walls' lines
+    lines = _lines(ops, piers)
+    xs = (piers.get('front') or [x0 + W // 2])[0]
+    zs = z0 + D // 2
+    for zz in (z0 + 1, zf - 1):
+        for q in range(2):
+            m.add('3005', FRAME_BLACK, xs, yb + 3 * q, zz, note='locking frame pillar')
+        for q in range(2):
+            m.add('3024', FRAME_BLACK, xs, yb + 6 + q, zz, note='locking frame pillar')
+    run(m, PLATE1, FRAME_BLACK, xs, y_win + 1, z0 + 1, D - 2, 'z', rng, avoid=lines['left'], note='locking frame')
+    for xx in (x0 + 1, xr - 1):
+        for q in range(3):
+            m.add('3005', FRAME_BLACK, xx, yb + 3 * q, zs, note='locking frame pillar')
+    run(m, PLATE1, FRAME_BLACK, x0 + 1, y_win + 2, zs, W - 2, 'x', rng, avoid=lines['front'] - {x0 + 1, xr},
+        note='locking frame')
     fill_openings(m, [o for o in ops if o.kind in ('window', 'door')], x0, z0, W, D, rng, frame=FRAME,
                   note='locking room')
     return top
 
 
-def _sash(m: Model, w: str, a: int, y: float, x0, z0, W, D, note='cab window'):
-    """A tall sash: a 1 x 2 x 3 frame with its glass, as gallery's door lays it, without the threshold."""
+def string_floor(m: Model, x0: int, z0: int, W: int, D: int, y: float, rng: random.Random, deck=(),
+                 open_cells=()) -> float:
+    """The operating floor, two woven plates over the walls and a stud past them all round (and over deck: a
+    landing's cells, one piece with it): its edge the buff string course, its top past the cab's walls a ledge of
+    cheese slopes facing out (tiles at the corners), the piers' tops under it. open_cells: ledge cells left bare (a
+    door's threshold, the landing). Returns its top."""
+    ring_cells = {(i, k) for i in range(x0 - 1, x0 + W + 1) for k in range(z0 - 1, z0 + D + 1)}
+    woven(m, ring_cells | set(deck), y, DRESS, rng, note='string course')
+    skip = set(deck) | set(open_cells)
+    for (i, k) in sorted(ring_cells):
+        edge_x, edge_z = i in (x0 - 1, x0 + W), k in (z0 - 1, z0 + D)
+        if not (edge_x or edge_z) or (i, k) in skip:
+            continue
+        if edge_x and edge_z:
+            m.add('3070b', DRESS, i, y + 2, k, note='string course corner')
+            continue
+        rot = 0 if k == z0 + D else 2 if k == z0 - 1 else 3 if i == x0 - 1 else 1
+        m.add('54200', DRESS, i, y + 2, k, rot, note='string course')
+    return y + 2
+
+
+def _glazed(m: Model, part: str, glass: str, w: str, a: int, y: float, x0, z0, W, D, note='cab window'):
+    """A frame with its glass in a wall, as gallery's door lays one, without a threshold."""
     from gallery import _place
     from detail import put
     X, Z, rot = _place(w, a, x0, z0, W, D)
-    f = m.add('60593', FRAME, X, y, Z, rot, note=note)
-    put(m, f, '60602', lib2.TRANS_CLEAR, (0, 0, 0), note=note + ' glass')
+    f = m.add(part, FRAME, X, y, Z, rot, note=note)
+    put(m, f, glass, lib2.TRANS_CLEAR, (0, 0, 0), note=note + ' glass')
+    return f
 
 
 def cab(m: Model, x0: int, z0: int, W: int, D: int, y: float, rng: random.Random, sashes: dict,
         door: tuple | None = None) -> float:
-    """The operating floor and the glazed cab: a floor of two woven plates (its edge a timber cill all round), two
-    courses of weatherboarding (grille bricks), three of window, one head course: 20 plates. sashes: {wall: [first
-    cell of each 2-wide sash]} (side by side they glaze a front from post to post, their frames the glazing bars);
-    door: (wall, first cell) a 1 x 4 x 6 frame and four-pane door the cab's height. Boarding, posts and head dark
-    green, the frames white. Returns the walls' top."""
-    woven(m, {(i, k) for i in range(x0, x0 + W) for k in range(z0, z0 + D)}, y, CAB, rng, note='operating floor')
-    yw = y + 2
+    """The glazed cab on the operating floor at y: two courses of weatherboarding (grille bricks, a smooth corner
+    board two studs wide each side of every corner), 15 plates of window, a head course: 24 plates. sashes: {wall:
+    [first cell of each 2-wide sash]}: a 1 x 2 x 3 frame with its glass under a 1 x 2 x 2 top light, side by side
+    from post to post (their frames the glazing bars), round the corners on three sides; door: (wall, first cell):
+    a 1 x 4 x 6 frame and four-pane door under two top lights. Boarding, posts and head dark green, frames white.
+    Every wall's runs keep their joints off the lines the facing wall's openings leave. Returns the walls' top."""
+    yw = y
     ops = []
     for w, firsts in sashes.items():
         for a in firsts:
-            ops.append(Opening(w, a, a + 1, yw + 6, yw + 15, 'sash'))
+            ops.append(Opening(w, a, a + 1, yw + 6, yw + 21, 'sash'))
     if door is not None:
-        ops.append(Opening(door[0], door[1], door[1] + 3, yw, yw + 18, 'door4', door=CAB))
-    bands = [(3, CAB, BOARDING), (3, CAB, BOARDING), (3, CAB, None), (3, CAB, None), (3, CAB, None),
-             (3, CAB, None)]
-    top = ring(m, x0, z0, W, D, yw, bands, rng, ops, note='cab')
+        ops.append(Opening(door[0], door[1], door[1] + 3, yw, yw + CAB_H, 'door4', door=CAB))
+        # a lamp over the door's side: a headlight brick, a clear-yellow round tile on its recessed stud
+        dz = door[1] + 4 if door[1] + 4 < (z0 + D - 1 if door[0] in ('left', 'right') else x0 + W - 1) else \
+            door[1] - 1
+        ops.append(Opening(door[0], dz, dz, yw + 12, yw + 15, 'sconce'))
+    # the nameboard: a plain board (no lettering reads at this scale) on bricks with side studs in the boarding's
+    # upper course, the front's middle eight studs
+    nb = x0 + W // 2 - 4
+    ops.append(Opening('front', nb, nb + 7, yw + 3, yw + 6, 'nameboard'))
+    bands = [(3, CAB, BOARDING, 'corner board'), (3, CAB, BOARDING, 'corner board')] + [(3, CAB, None)] * 6
+    top = ring(m, x0, z0, W, D, yw, bands, rng, ops, note='cab', avoid_lines=_lines(ops, {}))
     for o in ops:
-        if o.kind == 'sash':
-            _sash(m, o.wall, o.a, o.y0, x0, z0, W, D)
-    fill_openings(m, [o for o in ops if o.kind == 'door4'], x0, z0, W, D, rng, frame=FRAME, note='cab')
+        if o.kind == 'nameboard':
+            zf = z0 + D - 1
+            for k in (0, 4):
+                m.add('30414', CAB, o.a + k, o.y0, zf, 0, note='nameboard bracket')
+            m.add_face('4162', DRESS, '+z', (o.a * STUD, o.y0 * PLATE + 4, (zf + 1) * STUD), 0, note='nameboard')
+        elif o.kind == 'sconce':
+            fill_openings(m, [o], x0, z0, W, D, rng, frame=CAB, note='cab')
+        elif o.kind == 'sash':
+            _glazed(m, '60593', '60602', o.wall, o.a, o.y0, x0, z0, W, D)
+            _glazed(m, '60592', '60601', o.wall, o.a, o.y0 + 9, x0, z0, W, D, note='cab top light')
+        elif o.kind == 'door4':
+            fill_openings(m, [Opening(o.wall, o.a, o.b, yw, yw + 18, 'door4', door=CAB)], x0, z0, W, D, rng,
+                          frame=FRAME, note='cab')
+            for k in (0, 2):
+                _glazed(m, '60592', '60601', o.wall, o.a + k, yw + 18, x0, z0, W, D, note='cab door light')
     return top
 
 
@@ -324,6 +425,70 @@ def bargeboards(m: Model, sv: dict, y: int, colour, rng: random.Random) -> dict:
     return out
 
 
+FINIAL = lib2.WHITE
+
+
+def finial_arms(m: Model, info: dict, x: int, y: int, z: int, length: int, depth: int, colour) -> list:
+    """Each gable's finial stands on an arm: a 2 x 4 plate across the apex's two middle cells, from the gable wall out
+    under the boards' V and a stud past them, laid before the gable is filled so the fill stops under it and goes on
+    over it (the arm held both ways). Its top is the highest that keeps off the boards and their brackets (the two
+    boards' lower edges meet about 28 LDU under the halves' underside at the apex). Returns [(gx, side, y_arm)]."""
+    out = []
+    apex_z = (z + depth / 2) * STUD
+    under = info['under'](apex_z)
+    if under is None:
+        return out
+    zc = z + depth // 2 - 1
+    for gx, side in ((x, -1), (x + length - 1, 1)):
+        # the arm on the gable's fill, and under its outer end a second 2 x 4 reaching a stud further: the post
+        # stands two studs off the board's column (beside it, nothing would cross the line between them for the
+        # post's height: check_design's seam)
+        # (the arm a 2 x 4 brick in one of the gable's courses, y + 1 + 3k, so the course under it carries it and
+        # the next stands on its studs: a plate there left the courses over it standing on nothing)
+        x_hi, x_lo = (gx - 3, gx - 4) if side < 0 else (gx, gx + 1)
+        ya = int((under - 28.3 - 2) // PLATE) - 3
+        ya -= (ya - (y + 1)) % 3
+        while ya >= y + 1:
+            probe = Model('arm')
+            p = probe.parts[probe.add('3001', colour, x_hi, ya, zc, 0, note='finial arm')]
+            q = probe.parts[probe.add('3020', colour, x_lo, ya - 1, zc, 0, note='finial arm', check=False)]
+            if gable.clear(m, p['part'], p['M'], p['origin']) and gable.clear(m, q['part'], q['M'], q['origin']):
+                for r in (p, q):
+                    m.add_at(r['part'], colour, r['origin'], r['M'], note='finial arm', check=False)
+                out.append((gx, side, ya))
+                break
+            ya -= 3
+    return out
+
+
+def finial_posts(m: Model, info: dict, arms: list, z: int, depth: int) -> int:
+    """On each arm's outer end, a stud past the board's face: a jumper across the apex's two cells and on its middle
+    stud a turned post of round bricks rising over the ridge, a collar and a cone: one finial over the boards'
+    joint, as a signal box's gables end. Returns the parts laid."""
+    laid = 0
+    zc = z + depth // 2 - 1
+    top = info['top']
+    for gx, side, ya in arms:
+        xo = gx - 4 if side < 0 else gx + 4
+        m.add('15573', BOARD, xo, ya, zc, 1, note='finial')
+        yy = ya + 1
+        laid += 1
+        # the post in the boards' green to the ridge's height (at v2 white posts standing over the ridge read as
+        # aerials), a white collar and a white cone over it
+        while yy + 3 <= top:
+            m.add('3062b', BOARD, xo, yy, zc + 0.5, note='finial post', check=False)
+            yy += 3
+            laid += 1
+        while yy < top:
+            m.add('3024', BOARD, xo, yy, zc + 0.5, note='finial post', check=False)
+            yy += 1
+            laid += 1
+        m.add('6141', FINIAL, xo, yy, zc + 0.5, note='finial collar', check=False)
+        m.add('4589', FINIAL, xo, yy + 1, zc + 0.5, note='finial', check=False)
+        laid += 2
+    return laid
+
+
 def roof(m: Model, x: int, y: int, z: int, length: int, depth: int, style: str = 'slate', seed: int = 1,
          board=BOARD, gable_colour=GABLE, measure: bool = True) -> dict:
     """gable.closed_roof's roof (mitred hinged halves, the gable filled studs up to them) with bargeboards in place
@@ -336,14 +501,161 @@ def roof(m: Model, x: int, y: int, z: int, length: int, depth: int, style: str =
     if sv is None:
         return info
     info['boards'] = bargeboards(m, sv, y, board, rng)
+    arms = finial_arms(m, info, x, y, z, length, depth, board)
     for gx in (x, x + length - 1):
         gable.fill_gable(m, gx, y, z, depth, gable_colour, gable_colour, rng, info['under'])
     apex = (z + depth / 2) * STUD
     info['gable_top'] = sum(gable.fill_gable_top(m, gx, y, z, depth, gable_colour, rng, apex, info['under'])
                             for gx in (x, x + length - 1))
+    info['finials'] = finial_posts(m, info, arms, z, depth)
     if measure:
         info['gaps'] = ridgegap.measure(ridgegap.of_model(m), gables=(x * STUD, (x + length) * STUD))
     return info
+
+
+# -- inside the cab -------------------------------------------------------------------------------------------------
+
+LEVERS = (lib2.RED, lib2.RED, lib2.BLACK, lib2.BLACK, lib2.RED, lib2.WHITE, lib2.BLACK, lib2.RED)
+PULLED = (0, 0.819, 0.574, 0, -0.574, 0.819)          # a lever pulled 35 degrees back toward the signalman
+
+
+def interior(m: Model, x0: int, z0: int, W: int, D: int, y: float, rng: random.Random) -> dict:
+    """What the glass shows: the lever frame along the front wall (levers on a riser two courses high, behind the
+    boarding, so their handles stand in the sashes' lower panes: red for signals, black for points, a white spare,
+    two pulled back), the signalman behind it facing the line, and the train register desk along the -x end under
+    its windows. The riser and the desk cross the lines the boarding's joints and the door leave open. Returns
+    {'levers': n}."""
+    zf, xr = z0 + D - 1, x0 + W - 1
+    from detail import put
+    run(m, BRICK1, lib2.DBG, x0 + 1, y, zf - 1, W - 2, 'x', rng, note='lever frame')
+    run(m, BRICK1, lib2.DBG, x0 + 1, y + 3, zf - 1, W - 2, 'x', rng, note='lever frame')
+    first = x0 + (W - len(LEVERS)) // 2
+    for k, colour in enumerate(LEVERS):
+        b = m.add('4592', lib2.BLACK, first + k, y + 6, zf - 1, note='lever base')
+        pulled = k in (2, 5)
+        mat = (1, 0, 0) + PULLED if pulled else (1, 0, 0, 0, 1, 0, 0, 0, 1)
+        put(m, b, '4593', colour, (0, 0, 0), mat, note='lever')
+    for q in range(2):
+        run(m, BRICK1, lib2.REDDISH_BROWN, x0 + 1, y + 3 * q, z0 + 1, D - 3, 'z', rng, note='desk')
+    run(m, TILE1, lib2.REDDISH_BROWN, x0 + 1, y + 6, z0 + 1, D - 3, 'z', rng, note='desk top')
+    fig = lib2.minifig(m, x0 + W // 2 - 1, y, zf - 3, 0, torso=lib2.WHITE, legs=lib2.DARK_BLUE, note='signalman')
+    cap = m.parts[fig[-1]]
+    cap['part'], cap['colour'] = '86035', lib2.BLACK
+    return {'levers': len(LEVERS)}
+
+
+# -- the scene ---------------------------------------------------------------------------------------------------
+
+def landing(m: Model, xr: int, z0: int, y: float, deck_top: float, rng: random.Random) -> None:
+    """The landing outside the cab door at the +x end (its deck woven into the operating floor: string_floor's deck,
+    xr + 1 .. xr + 6) on two posts of round bricks, boards of tiles on it, a spindled rail round its two open sides;
+    and the open staircase (30134, as 10128's tower has) from the ground up to its front edge, a stud clear of the
+    box's plinth (beside it, nothing would cross the line between them: check_design's seam), its top tab and step
+    under tiles."""
+    for zz in (z0 + 1, z0 + 6):
+        m.add('2453b', CAB, xr + 6, y, zz, note='landing post')
+        m.add('3024', CAB, xr + 6, y + 15, zz, note='landing post')
+    m.add('30055', FRAME, xr + 3, deck_top, z0 + 1, 0, note='landing rail')
+    m.add('30055', FRAME, xr + 6, deck_top, z0 + 2, 1, note='landing rail')
+    for k in range(z0 + 2, z0 + 6):
+        run(m, TILE1, lib2.REDDISH_BROWN, xr + 1, deck_top, k, 5, 'x', rng, note='landing boards')
+    run(m, TILE1, lib2.REDDISH_BROWN, xr + 1, deck_top, z0 + 6, 6, 'x', rng, note='landing boards')
+    run(m, TILE1, lib2.REDDISH_BROWN, xr + 1, deck_top, z0 + 1, 2, 'x', rng, note='landing boards')
+    m.add('30134', lib2.REDDISH_BROWN, xr + 3, y, z0 + 7, 0, note='stair')
+    m.add('2431', lib2.REDDISH_BROWN, xr + 3, deck_top - 1, z0 + 7, 0, note='stair head', check=False)
+    m.add('2431', lib2.REDDISH_BROWN, xr + 3, deck_top, z0 + 8, 0, note='stair head', check=False)
+
+
+def semaphore(m: Model, x: int, z: int, y: float, plates: int) -> None:
+    """A semaphore signal: a 2 x 2 footing, a white post of round bricks on its jumper's middle stud, near the top a
+    headlight brick whose side stud carries the arm (a red plate turned to face the line, a white band near its end)
+    reaching away from the post, and a cap."""
+    from detail import put, SIDE
+    m.add('3003', lib2.DBG, x, y, z, note='signal footing')
+    m.add('87580', lib2.DBG, x, y + 3, z, note='signal footing')
+    yy = y + 4
+    n = plates // 3
+    for k in range(n):
+        if k == n - 2:
+            h = m.add('4070', FRAME, x + 0.5, yy, z + 0.5, 0, note='signal arm pivot', check=False)
+            arm = put(m, h, '3710', lib2.RED, (-30, 10, -14), SIDE, note='signal arm')
+            # the arm's tip is its -x end (its +x stud is on the pivot): red tip, a white band, red to the post
+            for lx, part, colour in ((-30, '3070b', lib2.RED), (-10, '3070b', lib2.WHITE), (20, '3069b', lib2.RED)):
+                put(m, arm, part, colour, (lx, -8, 0), note='signal arm')
+        else:
+            m.add('3062b', FRAME, x + 0.5, yy, z + 0.5, note='signal post', check=False)
+        yy += 3
+    m.add('6141', lib2.BLACK, x + 0.5, yy, z + 0.5, note='signal cap', check=False)
+    m.add('4589', lib2.BLACK, x + 0.5, yy + 1, z + 0.5, note='signal cap', check=False)
+
+
+def rodding(m: Model, x: int, y: float, z: int, runs: int, rng: random.Random) -> None:
+    """Point rodding leaving the box along the line: runs of a 4L bar (30374) held in two clips (61252) on the
+    ground three studs apart, a stud between runs, as 10175 holds bars in clips (detail.BAR_IN_CLIP)."""
+    from detail import put, BAR_IN_CLIP
+    for k in range(runs):
+        for dx in (0, 3):
+            # each clip a plate up on a round plate: its clip hangs past the plate's foot in front
+            m.add('6141', lib2.DBG, x + 5 * k + dx, y, z, note='rodding stool')
+            c = m.add('61252', lib2.LBG, x + 5 * k + dx, y + 1, z, note='rodding stool')
+            if dx == 0:
+                a = c
+        put(m, a, '30374', lib2.LBG, *BAR_IN_CLIP, note='rodding')
+
+
+BASE_W, BASE_D = 32, 26
+BX, BZ = 8, 2                        # the box's corner on the base
+
+# The base, two layers of big plates whose joints cross (the woven base of 2-wide plates took 129 parts): the lower
+# in bands 8 deep of 8 x 16s (a 2 x 16 band at the back), the upper offset 4 deep and 8 along, (x, z, part)
+SLAB = ([(x, z, '92438') for z in (0, 8, 16) for x in (0, 16)] + [(x, 24, '4282') for x in (0, 16)],
+        [(x, 0, '3035') for x in (0, 8, 16, 24)] +
+        [(x, z, p) for z in (4, 12) for (x, p) in ((0, '41539'), (8, '92438'), (24, '41539'))] +
+        [(0, 20, '3036'), (8, 20, '3027'), (24, 20, '3036')])
+
+
+def slab(m: Model, colour) -> None:
+    for layer, plates in enumerate(SLAB):
+        for (x, z, part) in plates:
+            m.add(part, colour, x, layer, z, 0, note='base')
+
+
+def build(seed: int = 1, measure: bool = True) -> tuple:
+    """The signal box by the line: a base of two layers of big plates, the box at the back, its landing and stair at
+    the +x end, a semaphore at the -x end by the line, the track (two 6-stud straights) on a ballast bed with sloped
+    shoulders along the front. Returns (model, info)."""
+    m = Model('Larkspur Junction Signal Box')
+    rng = random.Random(seed)
+    slab(m, lib2.GREEN)
+    y = 2
+    xr = BX + W - 1
+    deck = {(i, k) for i in range(xr + 1, xr + 7) for k in range(BZ + 1, BZ + 7)}
+    info = box(m, BX, BZ, y, rng, seed=seed, measure=False, deck=deck)
+    interior(m, BX, BZ, W, D, info['floor'], rng)
+    landing(m, xr, BZ, y, info['floor'], rng)
+    # the ballast bed: a plate of dark grey under the track, its shoulders 1 x 2 cheese slopes of light grey
+    z1 = BASE_D - 10
+    lib2.fill(m, {(i, k) for i in range(BASE_W) for k in range(z1, BASE_D)}, y, lib2.DBG, rng, note='ballast')
+    for i in range(0, BASE_W, 2):
+        m.add('85984', lib2.LBG, i, y + 1, z1, 2, note='ballast shoulder')
+        m.add('85984', lib2.LBG, i, y + 1, BASE_D - 1, 0, note='ballast shoulder')
+    for k in range(2):
+        m.add_at('53401', lib2.DBG, (160 + 320 * k, (y + 1) * PLATE + 8, (z1 + 1) * STUD + 80), lib2.rot_y(0),
+                 note='track', check=False)
+    # the signal by the line, under the eaves' height and clear of the box (check_design reads a line across the
+    # whole model: a post beside a wall, or under the roof's reach, leaves one nothing crosses)
+    semaphore(m, 3, z1 - 3, y, 36)
+    # a cinder path along the box's front from the signal to the stair's foot, and the rodding that leaves the
+    # locking room for the points: rods (4L bars) in clips on low stools along the line
+    zp = BZ + D + 1
+    run(m, TILE2, lib2.DARK_TAN, 5, y, zp, xr - 4, 'x', rng, note='path')
+    run(m, TILE2, lib2.DARK_TAN, xr + 1, y, zp, 2, 'x', rng, note='path')
+    m.add('3068b', lib2.DARK_TAN, xr + 1, y, zp + 2, note='path')
+    rodding(m, BX + 1, y, zp + 3, 3, rng)
+    if measure:
+        info['gaps'] = ridgegap.measure(ridgegap.of_model(m), gables=(BX * STUD, (BX + W) * STUD))
+    m.problems = [p for p in m.problems if not (p.startswith('overlap') and ('glass' in p or 'pane' in p))]
+    return m, info
 
 
 # -- seams (check_design's rule, src/ai/assistant.gd _unbonded_seam) ---------------------------------------------
@@ -405,41 +717,45 @@ def seams(m: Model) -> list:
 
 # -- the module --------------------------------------------------------------------------------------------------
 
-W, D = 14, 8                         # the box: 14 along the track, 8 deep (the roof's proven depth)
+W, D = 16, 8                         # the box: 16 along the track, 8 deep (the roof's proven depth)
 
 
 BOX_LAYOUT = {
-    # the locking room: the front's bays c . w w . p w w p . w w . c; the back a door and a window, the ends a
-    # window each, every opening placed off the lines of the wall facing it (check_design reads a line through the
-    # whole model: a window's side is bridged by the opposite wall's bricks, so two walls with openings on the same
-    # lines leave a seam their height)
-    # (placed by searching every door and window cell with seams(): the only clean layouts put the door in an end)
-    'lock_windows': {'front': [(2, 1), (6, 0), (10, 1)], 'back': [(3, 1)], 'left': [(2, 1)]},
+    # the locking room (the lead's look at m4: "an even rhythm"): three equal bays a face, a pier at each corner and
+    # between the bays, a matched window centred in each bay at one sill height; the ends a window, and under the
+    # landing a door, each centred
+    'lock_windows': {'front': [2, 7, 12], 'back': [2, 7, 12], 'left': [3]},
     'lock_doors': {'right': 3},
-    'piers': {'front': [5, 8]},
-    # the cab: six sashes across the front, a pair in the back and in the +x end off the front's and the door's
-    # lines, the door in the -x end for the stair
-    'sashes': {'front': [1, 3, 5, 7, 9, 11], 'back': [4, 6], 'right': [1, 3]},
-    'cab_door': ('left', 2),
+    'piers': {'front': [5, 10], 'back': [5, 10]},
+    # the cab: glass on three sides (the lead: "glazing that wraps the corners and the end facing the line"): seven
+    # sashes post to post across the front, three across the -x end toward the Hero, a pair in the back; the door
+    # in the +x end onto the landing
+    'sashes': {'front': [1, 3, 5, 7, 9, 11, 13], 'left': [1, 3, 5], 'back': [6, 8]},
+    'cab_door': ('right', 2),
 }
 
 
 def box(m: Model, x0: int, z0: int, y: float, rng: random.Random, seed: int = 1, measure: bool = True,
-        layout: dict | None = None) -> dict:
+        layout: dict | None = None, deck=()) -> dict:
     """The signal box on the ground at y (BOX_LAYOUT: cells counted from the wall's first): the locking room, the
-    cab and the roof. Returns the roof's info."""
+    operating floor with its string course (and a landing's deck cells, one piece with it), the cab and the roof.
+    Returns the roof's info with 'floor' (the operating floor's top) and 'cab' (the cab walls' top)."""
     lay = dict(BOX_LAYOUT, **(layout or {}))
 
     def at(w, c):
         return (x0 if w in ('front', 'back') else z0) + c
     top = locking_room(m, x0, z0, W, D, y, rng,
-                       windows={w: [(at(w, a), pad) for a, pad in v] for w, v in lay['lock_windows'].items()},
+                       windows={w: [at(w, a) for a in v] for w, v in lay['lock_windows'].items()},
                        doors={w: at(w, a) for w, a in lay['lock_doors'].items()},
                        piers={w: [at(w, c) for c in v] for w, v in lay['piers'].items()})
-    walls = cab(m, x0, z0, W, D, top, rng,
-                sashes={w: [at(w, a) for a in v] for w, v in lay['sashes'].items()},
-                door=(lay['cab_door'][0], at(lay['cab_door'][0], lay['cab_door'][1])))
-    return roof(m, x0, int(round(walls)), z0, W, D, 'slate', seed=seed, measure=measure)
+    dw, da = lay['cab_door']
+    door_ledge = {_at(dw, at(dw, da) + k, x0, z0, W, D, out=True) for k in range(4)}
+    floor = string_floor(m, x0, z0, W, D, top, rng, deck=deck, open_cells=door_ledge)
+    walls = cab(m, x0, z0, W, D, floor, rng, sashes={w: [at(w, a) for a in v] for w, v in lay['sashes'].items()},
+                door=(dw, at(dw, da)))
+    info = roof(m, x0, int(round(walls)), z0, W, D, 'slate', seed=seed, measure=measure)
+    info['floor'], info['cab'] = floor, walls
+    return info
 
 
 def module(seed: int = 1, measure: bool = True) -> tuple:
