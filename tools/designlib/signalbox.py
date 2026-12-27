@@ -196,16 +196,23 @@ def locking_room(m: Model, x0: int, z0: int, W: int, D: int, y: float, rng: rand
         for a in firsts:
             ops.append(Opening(w, a, a + 1, y_win, y_lin, 'window'))
             ops.append(Opening(w, a, a + 1, y_sill, y_win, 'sill'))
-            ops.append(Opening(w, a - 1, a + 2, y_lin, y_lin + 3, 'lintel'))
+            ops.append(Opening(w, a - 1, a + 2, y_lin, y_lin + 3, 'arch'))
     for w, a in doors.items():
         ops.append(Opening(w, a, a + 1, yb + 3, y_lin, 'door'))
         ops.append(Opening(w, a - 1, a + 2, y_lin, y_lin + 3, 'lintel'))
-    bands = [(3, BRICK, None), (3, BRICK, None), (1, BRICK, None), (3, BRICK, None), (3, BRICK, None),
+    # the brick with a little texture: the 1 x 2s of two courses embossed (weathered faces among smooth ones)
+    textured = {**BRICK1, 2: '98283'}
+    bands = [(3, BRICK, None), (3, BRICK, textured), (1, BRICK, None), (3, BRICK, None), (3, BRICK, textured),
              (3, BRICK, None)]
     top = ring(m, x0, z0, W, D, yb, bands, rng, ops, note='locking room', avoid_lines=_lines(ops, piers))
     for o in ops:
         n = o.b - o.a + 1
-        if o.kind == 'lintel':
+        if o.kind == 'arch':
+            # a buff segmental arch over each window, a course high, its feet a stud past the window each side
+            x, z = _at(o.wall, o.a, x0, z0, W, D)
+            _, rot, along_x = _out(o.wall, x0, z0, W, D)
+            m.add('3659', DRESS, x, o.y0, z, 0 if along_x else 1, note='window arch')
+        elif o.kind == 'lintel':
             _lay_run(m, BRICK1, DRESS, o.wall, o.a, n, o.y0, x0, z0, W, D, rng, note='lintel')
         elif o.kind == 'sill':
             # door-rail plates in the wall's row, their rails out (21325 lays them under its windows)
@@ -429,10 +436,11 @@ FINIAL = lib2.WHITE
 
 
 def finial_arms(m: Model, info: dict, x: int, y: int, z: int, length: int, depth: int, colour) -> list:
-    """Each gable's finial stands on an arm: a 2 x 4 plate across the apex's two middle cells, from the gable wall out
-    under the boards' V and a stud past them, laid before the gable is filled so the fill stops under it and goes on
-    over it (the arm held both ways). Its top is the highest that keeps off the boards and their brackets (the two
-    boards' lower edges meet about 28 LDU under the halves' underside at the apex). Returns [(gx, side, y_arm)]."""
+    """Each gable's finial stands on an arm: a 2 x 4 brick across the apex's two middle cells, from the gable wall out
+    under the boards' V a stud past their plane, laid before the gable is filled and in one of its courses (y + 1 +
+    3k), so the course under it carries it and the next stands on its studs. Its top is the highest under the V
+    (the boards' lower edges meet 28 LDU under the halves' underside at the apex, and fall 20 for each stud off it)
+    that keeps off the boards and their brackets. Returns [(gx, side, y_arm)]."""
     out = []
     apex_z = (z + depth / 2) * STUD
     under = info['under'](apex_z)
@@ -440,21 +448,14 @@ def finial_arms(m: Model, info: dict, x: int, y: int, z: int, length: int, depth
         return out
     zc = z + depth // 2 - 1
     for gx, side in ((x, -1), (x + length - 1, 1)):
-        # the arm on the gable's fill, and under its outer end a second 2 x 4 reaching a stud further: the post
-        # stands two studs off the board's column (beside it, nothing would cross the line between them for the
-        # post's height: check_design's seam)
-        # (the arm a 2 x 4 brick in one of the gable's courses, y + 1 + 3k, so the course under it carries it and
-        # the next stands on its studs: a plate there left the courses over it standing on nothing)
-        x_hi, x_lo = (gx - 3, gx - 4) if side < 0 else (gx, gx + 1)
-        ya = int((under - 28.3 - 2) // PLATE) - 3
+        x_lo = gx - 3 if side < 0 else gx
+        ya = int((under - 28.3 - 20) // PLATE) - 3
         ya -= (ya - (y + 1)) % 3
         while ya >= y + 1:
             probe = Model('arm')
-            p = probe.parts[probe.add('3001', colour, x_hi, ya, zc, 0, note='finial arm')]
-            q = probe.parts[probe.add('3020', colour, x_lo, ya - 1, zc, 0, note='finial arm', check=False)]
-            if gable.clear(m, p['part'], p['M'], p['origin']) and gable.clear(m, q['part'], q['M'], q['origin']):
-                for r in (p, q):
-                    m.add_at(r['part'], colour, r['origin'], r['M'], note='finial arm', check=False)
+            p = probe.parts[probe.add('3001', colour, x_lo, ya, zc, 0, note='finial arm')]
+            if gable.clear(m, p['part'], p['M'], p['origin']):
+                m.add_at(p['part'], colour, p['origin'], p['M'], note='finial arm', check=False)
                 out.append((gx, side, ya))
                 break
             ya -= 3
@@ -462,30 +463,26 @@ def finial_arms(m: Model, info: dict, x: int, y: int, z: int, length: int, depth
 
 
 def finial_posts(m: Model, info: dict, arms: list, z: int, depth: int) -> int:
-    """On each arm's outer end, a stud past the board's face: a jumper across the apex's two cells and on its middle
-    stud a turned post of round bricks rising over the ridge, a collar and a cone: one finial over the boards'
-    joint, as a signal box's gables end. Returns the parts laid."""
+    """On each arm's outer end a 2 x 2 jumper whose middle stud is on the apex's line and on the line between the
+    boards' column and the one before it; on that stud a turned stem of round bricks (under the V: off the apex line
+    by the V's half-width their round sides keep 1 LDU off the boards' faces), slim white turned cylinders, up
+    in front of the boards' joint: one finial over the joint. A stem a stud before the boards stood apart from the
+    gable; this one stands on the line where they meet, its round parts crossing the column line. It stops a few
+    plates under the ridge: past the boards' top it would hold their column alone beside the roof's, a line nothing
+    crosses for its height (check_design's seam; an antenna to the ridge's height left one of 7 plates)."""
+    from detail import put
+    from gallery import FLIP
     laid = 0
     zc = z + depth // 2 - 1
-    top = info['top']
     for gx, side, ya in arms:
-        xo = gx - 4 if side < 0 else gx + 4
-        m.add('15573', BOARD, xo, ya, zc, 1, note='finial')
-        yy = ya + 1
-        laid += 1
-        # the post in the boards' green to the ridge's height (at v2 white posts standing over the ridge read as
-        # aerials), a white collar and a white cone over it
-        while yy + 3 <= top:
-            m.add('3062b', BOARD, xo, yy, zc + 0.5, note='finial post', check=False)
-            yy += 3
-            laid += 1
-        while yy < top:
-            m.add('3024', BOARD, xo, yy, zc + 0.5, note='finial post', check=False)
-            yy += 1
-            laid += 1
-        m.add('6141', FINIAL, xo, yy, zc + 0.5, note='finial collar', check=False)
-        m.add('4589', FINIAL, xo, yy + 1, zc + 0.5, note='finial', check=False)
-        laid += 2
+        xj = gx - 3 if side < 0 else gx + 2
+        m.add('87580', BOARD, xj, ya + 3, zc, note='finial')
+        # 10297's slim column (gallery.slim_post): a round tile with a pin, slim cylinders each on the last one's
+        # bar, at its offsets; round parts a stud across would run 2 LDU into the boards over the V
+        t = m.add('20482', FINIAL, xj + 0.5, ya + 4, zc + 0.5, note='finial', check=False)
+        for k in range(2):
+            put(m, t, '37762', FINIAL, (0, -32 - 32 * k, 0), FLIP, note='finial')
+        laid += 4
     return laid
 
 
