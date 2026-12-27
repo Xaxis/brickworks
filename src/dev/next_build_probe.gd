@@ -285,6 +285,7 @@ func _the_car(guide: FirstBuild, shell: Shell) -> void:
 	var unnamed: PackedStringArray = []
 	var marks_wrong: PackedStringArray = []
 	var asked_wrong: PackedStringArray = []
+	var fix_seen: PackedStringArray = []
 	var searched: Dictionary = {}     ## part -> [search ringed, typed, tile ringed]
 	var puts: int = 0
 	var played_seen: bool = false
@@ -310,6 +311,11 @@ func _the_car(guide: FirstBuild, shell: Shell) -> void:
 				on_glow.append("%s (%d%% covered)" % [key, roundi(covered * 100.0)])
 		if lesson in ["colour", "turn", "undo"]:
 			asked_wrong.append(key)
+		# One instruction at a time: no Fix it line while the card guides
+		# (the car tips until its four wheels are on).
+		var fix: Variant = _main.get("_fix_offer")
+		if fix is Control and is_instance_valid(fix) and (fix as Control).is_visible_in_tree():
+			fix_seen.append(key)
 		if lesson not in ["save", "end", "play"] and (int(said.get("marks", -1)) != guide.standing()
 				or int(said.get("of", 0)) != FirstBuild.PARTS):
 			marks_wrong.append("%s %s of %s, %d standing" % [key, said.get("marks"), said.get("of"), guide.standing()])
@@ -400,6 +406,8 @@ func _the_car(guide: FirstBuild, shell: Shell) -> void:
 	_check(asked_wrong.is_empty(), "...no colour, turn or Undo asked: every part comes in hand turned and coloured (%s)"
 		% (", ".join(asked_wrong) if not asked_wrong.is_empty() else "none asked"))
 	_check(puts >= FirstBuild.CAR.size(), "...each of the %d parts put on its glow by a press on it (%d)" % [FirstBuild.CAR.size(), puts])
+	_check(fix_seen.is_empty(), "...no Fix it line beside the card while it guides (%s)"
+		% (", ".join(fix_seen) if not fix_seen.is_empty() else "none"))
 	for found: String in FirstBuild.SEARCHED:
 		# Simple's tray holds the wheel: taken from there with no search.
 		if _simple_run and found in FirstBuild.IN_SIMPLE_TRAY:

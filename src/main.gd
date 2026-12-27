@@ -18280,7 +18280,11 @@ func _weigh(asked: bool = false) -> void:
 	_tint_weak(report)
 	# Simple offers Fix it by itself, in one quiet line, whenever something
 	# is past its working load: no menu there to ask Check stability from.
-	if _layer == &"simple" and _world.revision == revision and (_fix_offer != null
+	# Not while Build your first model guides: its card says the one next
+	# thing, and the car's plate held for its wheels tips till all four are
+	# on (nextbuild's walk at 390: "Fix it" over the guide's card).
+	var guided: bool = _shell != null and _shell.first_build != null and _shell.first_build.guiding()
+	if _layer == &"simple" and not guided and _world.revision == revision and (_fix_offer != null
 			or not report.is_stable()):
 		var line: PanelContainer = _fix_offer_now()
 		if line != null:
