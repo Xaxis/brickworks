@@ -614,3 +614,35 @@ in a Technic brick's hole must meet the next brick at one of its holes (a 1 x 2'
 1 x 4); a figure on a three-deep gallery puts its hands through the railing or the shutters (on the five-deep one
 it stands a row back from the rail); a tile cannot carry what needs a stud (the piano's top became a plate with
 tiles round its board).
+
+## A gingerbread house (`ginger.py`; showcase12, 2026-12-27)
+
+A gingerbread house is known by brown cookie walls outlined in piped white icing, candy-glass windows, a roof of
+chocolate laced with icing, icing dripping from the eaves and candy at the door. Each is laid the way the official
+files lay its parts (10267 Gingerbread House read for what it uses: 6141, 98138 and 25269 round parts, side-stud
+bricks, 24201 and 15068 curved slopes in white on brown roof panels, peppermint tiles 98138p0d; patterns only):
+
+- **Piped icing** (`iced_course`): a course of bricks with studs on one side (87087, 11211, 30414, as 10224 and
+  10297 seat tiles on them) turned to the wall's outside; `dots` a 1 x 1 round tile on every side stud (a string of
+  piped beads), `scallop` two quarter-round tiles (25269) on each 11211 turned so their round corners meet below in a
+  lobe (25269's round corner is its own (+x, -z): stood by SIDE it shows lower right, turned a quarter first lower
+  left). The corners are a bead of white round bricks (3062b) the walls' height.
+- **Candy glass** (`window`): a 1 x 2 x 2 frame with its glass in a boiled-sweet colour at 10197's offset, on a white
+  1 x 4 sill plate, under a curved-top brick (6091, turned to lie along the wall) as an iced crown, a bead at the
+  window's top and foot each side (three a side read as ears) and a swag of scallops under the sill.
+- **The door** (`door`): 10185's 1 x 4 x 6 frame and door, a white tile over the frame's top studs, between candy
+  sticks of 1 x 1 round plates striped red and white, under a white thin-top arch (15254) whose feet stand on the
+  sticks; behind the arch's opening the wall carried on a row in, hung from a top plate two wide (bricks standing on
+  nothing there floated in the audit).
+- **The roof** (`ROOF_STYLES['ginger']`, dressed through lib2's `_dress` hook): each course from the eave up: the
+  eave white tiles with drips of one and two round plates hung under its edge, every third course white
+  quarter-round tiles lying flat in pairs whose round corners point down the roof (a swag of icing across it), the
+  fifth course a row of peppermints set in the chocolate, the rest chocolate 1 x 2 tiles in a running bond. On
+  `beam_roof` (the default) the panel and both bargeboards are white, so every eave has a fascia of icing and the
+  gable is outlined the same on both sides up to a white ridge beam; the cap slopes' top studs are tiled over (bare,
+  the beam read as a white studded slab). The eave overhangs two studs: hung under a one-stud eave, the drips ran
+  into the wall's top under a 43-degree hinged half.
+- **Gable-on**: `house()` builds with the ridge along x and the door in the +x gable; `module()` turns it so the
+  door faces the viewer and a long wall and its roof show beside it, as a gingerbread house is shown. `transplant`
+  places it by its footprint: placed by its parts' boxes, a gable face's tiles (8 LDU past the lattice) set the
+  whole house 8 LDU off its studs.
