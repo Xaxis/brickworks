@@ -2655,6 +2655,38 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   alike, says "Nothing to share yet…" in its tooltip and when pressed (`ModelBar._share_waits`,
   `PhoneShell._share_waits`). `firstbuild tabs probe` (windowed; PROBE_SIZE 1440x900, 1024x768
   `--light`, 390x844; `--pictures=DIR`) checks all of it on a new tab and back.
+  **The next build, a small car** (nextbuild, docs/APP_UX16.md F4 and unit 5): the house is the first of a
+  short line of guided builds (`FirstBuild.build`: `BUILD_HOUSE` 1, `BUILD_CAR` 2). Offered once
+  (`FirstBuild.next_offerable`: the house "done", the car's own pref `next_build` neither done nor
+  skipped): on the house's last card as a quiet **Next build: a small car** (`first_build_next`) under Keep
+  building, and in Welcome back as a row at What came back's head (`start_next`, `StudioStart._offer_next`,
+  page state `next_offer`). Pressed, the house is kept as done and the car begins on a plate of its own in a
+  tab beside it (File › New's), named "My first car" (`FirstBuild.begin_next`, begun's n 4 from the card, 5
+  from Welcome back). Nine parts (`FirstBuild.CAR`): a 2×8 plate held in the air where the car will stand
+  ("air"), a 2×2 plate with wheel pins under each end ("under", "under_other"), four wheels 4624c01 on
+  the pins ("wheel"), the seat and the windscreen ("seat", "windscreen"); each part comes in hand turned
+  and coloured (the house taught both), no Undo lesson. **Search**: the wheel (Full only: Simple's
+  Specials hold it), the seat and the windscreen are found by name (`FirstBuild.SEARCHED`): lesson
+  `search` rings the search where the person types (the parts browser's, a phone's Parts then its
+  sheet's, Simple's More then `simple_more_search`), then `pick` rings the tile the search listed
+  (`_found_tile`); the words the card says to type are each language's (de Rad/Sitz/Windschutzscheibe,
+  PartWords hears them; `seat` was added to `PartWords.NOUNS`). **Play** (step 10, lesson `play`, head
+  "Drive it"): the card's **Play** (`first_build_play`) drives the car out and back
+  (`FirstBuild._play_it`: `MotionPlayer.drive_path` 6 studs, frames drawn by `BrickWorld.set_drawn`,
+  nothing kept, no step), its wheels turning on their pins; then Save, the view's turn, and the end card
+  "Your first car is built" with Share it its primary and no village. Done tells `studio.guide_done` n 2
+  (the house's n 1). Simple offers a part on the guide's glow wherever it is (`SimpleLayer._offered` asks
+  `FirstBuild.holds_hand`), so the plate in the air and the holders under it go down there; and a guide's
+  glow takes a wheel aimed at its pin (`Builder.update_preview`'s joint path asks the magnet). A whole
+  wheel (rim and tyre one part, `Bodies._whole_wheel`) turns on its pin as its rim does: read as a bare
+  tyre held on its wheel, 4624c01 was joined to the holder and no car of them rolled; a gallery card's words
+  are as before (`Playable._carries_whole_wheel`: a body with whole wheels on its pins still holds a tyre, so
+  5761-1's swivel is no steering, `moves probe`). `next build probe`
+  (windowed; PROBE_SIZE 1280x800, 390x844 `--simple`, `--return` through Welcome back;
+  `--pictures=DIR`) walks it by presses: the offer, every step's ring and card, the searches typed, the
+  holders under the plate, Play's four wheels turning more than a round and the car back where it was
+  built, Save, the end card, what was told (done n 2, the beacon in node), the saved car Tested with four
+  wheels found, and the offer gone after.
 - `settings` (`src/ui/controls_dialog.gd`, "," and Tools, Settings…; a BwDialog since
   12-06 through BwPanel, a sheet on a phone): its sections down the left (General,
   Navigation, Look, Sound and touch, Assistant, Updates; `settings_section_<id>`)

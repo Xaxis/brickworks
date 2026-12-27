@@ -18280,7 +18280,11 @@ func _weigh(asked: bool = false) -> void:
 	_tint_weak(report)
 	# Simple offers Fix it by itself, in one quiet line, whenever something
 	# is past its working load: no menu there to ask Check stability from.
-	if _layer == &"simple" and _world.revision == revision and (_fix_offer != null
+	# Not while Build your first model guides: its card says the one next
+	# thing, and the car's plate held for its wheels tips till all four are
+	# on (nextbuild's walk at 390: "Fix it" over the guide's card).
+	var guided: bool = _shell != null and _shell.first_build != null and _shell.first_build.guiding()
+	if _layer == &"simple" and not guided and _world.revision == revision and (_fix_offer != null
 			or not report.is_stable()):
 		var line: PanelContainer = _fix_offer_now()
 		if line != null:
@@ -20296,6 +20300,13 @@ func _studio_start_now() -> Control:
 	_studio_start.set("village_wanted", func(path: String) -> void:
 		if _shell.first_build != null:
 			await village_back(path))
+	# The next guided build, once the house is done (nextbuild): the car begun
+	# on a plate of its own, as the house's last card begins it.
+	_studio_start.set("next_wanted", func() -> void:
+		if _shell.first_build != null:
+			_shell.first_build.begin_next(FirstBuild.BY_RETURN))
+	_studio_start.set("next_offered", func() -> bool:
+		return _shell.first_build != null and _shell.first_build.next_offerable())
 	# Open beside New, and the account's own links opened as theirs.
 	_studio_start.set("open_file", func() -> void: _bar._on_open())
 	_studio_start.set("open_own", _start_copy.bind(true))

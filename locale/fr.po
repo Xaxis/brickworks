@@ -25009,3 +25009,99 @@ msgstr "Votre maison prend place sur sa parcelle…"
 
 msgid "%s: in the file, placed by nothing. Click to list its parts"
 msgstr "%s : dans le fichier, placé nulle part. Cliquez pour lister ses pièces"
+
+msgid "Next build: a small car"
+msgstr "Prochaine construction : une petite voiture"
+
+msgid "A guided car of nine parts: a part found by Search, wheels under it, and Play"
+msgstr "Une voiture guidée de neuf pièces : une pièce trouvée par la recherche, des roues dessous, et Lire"
+
+msgid "Drives your car a little way and back, its wheels turning on their pins"
+msgstr "Fait avancer votre voiture un peu puis revenir, ses roues tournant sur leurs axes"
+
+msgid "My first car"
+msgstr "Ma première voiture"
+
+msgid "seat"
+msgstr "siège"
+
+msgid "windscreen"
+msgstr "pare-brise"
+
+msgid "It drives. Save keeps your car as yours."
+msgstr "Elle roule. Enregistrer garde votre voiture comme la vôtre."
+
+msgid "It drives. Save keeps your car as yours (or press %s)."
+msgstr "Elle roule. Enregistrer garde votre voiture comme la vôtre (ou appuyez sur %s)."
+
+msgid "Find it by its name: tap More at a row's end, then type %s."
+msgstr "Trouvez-la par son nom : touchez Plus au bout d'une rangée, puis tapez %s."
+
+msgid "Find it by its name: tap %s, then type %s in its search."
+msgstr "Trouvez-la par son nom : touchez %s, puis tapez %s dans sa recherche."
+
+msgid "Find it by its name: type %s in the search over %s."
+msgstr "Trouvez-la par son nom : tapez %s dans la recherche au-dessus de %s."
+
+msgid "Tap the glow: the plate waits there for its wheels."
+msgstr "Touchez la lueur : la plaque y attend ses roues."
+
+msgid "Click the glow: the plate waits there for its wheels."
+msgstr "Cliquez sur la lueur : la plaque y attend ses roues."
+
+msgid "This one goes under the plate: tap the glow under it."
+msgstr "Celle-ci va sous la plaque : touchez la lueur en dessous."
+
+msgid "This one goes under the plate: click the glow under it."
+msgstr "Celle-ci va sous la plaque : cliquez sur la lueur en dessous."
+
+msgid "And one under its other end: tap the glow."
+msgstr "Et une sous son autre bout : touchez la lueur."
+
+msgid "And one under its other end: click the glow."
+msgstr "Et une sous son autre bout : cliquez sur la lueur."
+
+msgid "A wheel on each pin: tap the glowing wheel."
+msgstr "Une roue sur chaque axe : touchez la roue lumineuse."
+
+msgid "A wheel on each pin: click the glowing wheel."
+msgstr "Une roue sur chaque axe : cliquez sur la roue lumineuse."
+
+msgid "The seat goes behind: tap its glow."
+msgstr "Le siège va derrière : touchez sa lueur."
+
+msgid "The seat goes behind: click its glow."
+msgstr "Le siège va derrière : cliquez sur sa lueur."
+
+msgid "And the windscreen before it: tap its glow."
+msgstr "Et le pare-brise devant : touchez sa lueur."
+
+msgid "And the windscreen before it: click its glow."
+msgstr "Et le pare-brise devant : cliquez sur sa lueur."
+
+msgid "Tap Play: your car drives a little way and back, its wheels turning."
+msgstr "Touchez Lire : votre voiture avance un peu puis revient, ses roues tournent."
+
+msgid "Press Play: your car drives a little way and back, its wheels turning."
+msgstr "Appuyez sur Lire : votre voiture avance un peu puis revient, ses roues tournent."
+
+msgid "Your first car is built"
+msgstr "Votre première voiture est construite"
+
+msgid "Saved as yours. Share it with a link, or keep building."
+msgstr "Enregistrée comme la vôtre. Partagez-la avec un lien ou continuez à construire."
+
+msgid "Drive it"
+msgstr "Faites-la rouler"
+
+msgid "Nine parts, guided · Start"
+msgstr "Neuf pièces, guidées · Commencer"
+
+msgid "wheel"
+msgstr "roue"
+
+msgid "Keeps your car on this device, under its name"
+msgstr "Garde votre voiture sur cet appareil, sous son nom"
+
+msgid "A link to your car that anyone can open, with no account"
+msgstr "Un lien vers votre voiture que tout le monde peut ouvrir, sans compte"

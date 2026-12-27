@@ -25003,6 +25003,96 @@ msgid_plural "and %s pieces are held by nothing, and come away when the model is
 msgstr[0] "und %s Stück wird von nichts gehalten und löst sich, wenn man das Modell anhebt: %s"
 msgstr[1] "und %s Stücke werden von nichts gehalten und lösen sich, wenn man das Modell anhebt: %s"
 
+msgid "Next build: a small car"
+msgstr "Nächster Bau: ein kleines Auto"
+
+msgid "A guided car of nine parts: a part found by Search, wheels under it, and Play"
+msgstr "Ein geführtes Auto aus neun Teilen: ein Teil über die Suche, Räder darunter und Abspielen"
+
+msgid "Drives your car a little way and back, its wheels turning on their pins"
+msgstr "Fährt dein Auto ein Stück vor und zurück, die Räder drehen sich auf ihren Stiften"
+
+msgid "My first car"
+msgstr "Mein erstes Auto"
+
+msgid "seat"
+msgstr "Sitz"
+
+msgid "windscreen"
+msgstr "Windschutzscheibe"
+
+msgid "It drives. Save keeps your car as yours."
+msgstr "Es fährt. Speichern behält dein Auto als deins."
+
+msgid "It drives. Save keeps your car as yours (or press %s)."
+msgstr "Es fährt. Speichern behält dein Auto als deins (oder drücke %s)."
+
+msgid "Find it by its name: tap More at a row's end, then type %s."
+msgstr "Finde es über seinen Namen: Tippe auf Mehr am Ende einer Reihe, dann gib %s ein."
+
+msgid "Find it by its name: tap %s, then type %s in its search."
+msgstr "Finde es über seinen Namen: Tippe auf %s, dann gib %s in die Suche ein."
+
+msgid "Find it by its name: type %s in the search over %s."
+msgstr "Finde es über seinen Namen: Gib %s in die Suche über %s ein."
+
+msgid "Tap the glow: the plate waits there for its wheels."
+msgstr "Tippe auf das Leuchten: Die Platte wartet dort auf ihre Räder."
+
+msgid "Click the glow: the plate waits there for its wheels."
+msgstr "Klicke auf das Leuchten: Die Platte wartet dort auf ihre Räder."
+
+msgid "This one goes under the plate: tap the glow under it."
+msgstr "Dieses Teil kommt unter die Platte: Tippe auf das Leuchten darunter."
+
+msgid "This one goes under the plate: click the glow under it."
+msgstr "Dieses Teil kommt unter die Platte: Klicke auf das Leuchten darunter."
+
+msgid "And one under its other end: tap the glow."
+msgstr "Und eins unter ihr anderes Ende: Tippe auf das Leuchten."
+
+msgid "And one under its other end: click the glow."
+msgstr "Und eins unter ihr anderes Ende: Klicke auf das Leuchten."
+
+msgid "A wheel on each pin: tap the glowing wheel."
+msgstr "Ein Rad auf jeden Stift: Tippe auf das leuchtende Rad."
+
+msgid "A wheel on each pin: click the glowing wheel."
+msgstr "Ein Rad auf jeden Stift: Klicke auf das leuchtende Rad."
+
+msgid "The seat goes behind: tap its glow."
+msgstr "Der Sitz kommt nach hinten: Tippe auf sein Leuchten."
+
+msgid "The seat goes behind: click its glow."
+msgstr "Der Sitz kommt nach hinten: Klicke auf sein Leuchten."
+
+msgid "And the windscreen before it: tap its glow."
+msgstr "Und die Windschutzscheibe davor: Tippe auf ihr Leuchten."
+
+msgid "And the windscreen before it: click its glow."
+msgstr "Und die Windschutzscheibe davor: Klicke auf ihr Leuchten."
+
+msgid "Tap Play: your car drives a little way and back, its wheels turning."
+msgstr "Tippe auf Abspielen: Dein Auto fährt ein Stück vor und zurück, und die Räder drehen sich."
+
+msgid "Press Play: your car drives a little way and back, its wheels turning."
+msgstr "Drücke auf Abspielen: Dein Auto fährt ein Stück vor und zurück, und die Räder drehen sich."
+
+msgid "Your first car is built"
+msgstr "Dein erstes Auto steht"
+
+msgid "Saved as yours. Share it with a link, or keep building."
+msgstr "Als deins gespeichert. Teile es mit einem Link oder bau weiter."
+
+msgid "Drive it"
+msgstr "Lass es fahren"
+
+msgid "Nine parts, guided · Start"
+msgstr "Neun Teile, geführt · Starten"
+
+msgid "wheel"
+msgstr "Rad"
+
 msgid "Plot no. %d is free: sign in to put your house there"
 msgstr "Grundstück Nr. %d ist frei: Melde dich an, um dein Haus dorthin zu stellen"
 
@@ -25011,3 +25101,9 @@ msgstr "Es kommt neben das erste Haus aller anderen, mit deinem Namen. Zum Bauen
 
 msgid "Drawing your house on its plot…"
 msgstr "Dein Haus wird auf sein Grundstück gestellt…"
+
+msgid "Keeps your car on this device, under its name"
+msgstr "Behält dein Auto unter seinem Namen auf diesem Gerät"
+
+msgid "A link to your car that anyone can open, with no account"
+msgstr "Ein Link zu deinem Auto, den jeder ohne Konto öffnen kann"

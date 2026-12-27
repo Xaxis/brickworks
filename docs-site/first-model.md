@@ -25,6 +25,8 @@ Came from somebody's model? **Make your own version** on its page brings you her
 
 While the card asks for a turn, the part in hand waits on its glow and turns there at each press of **Rotate** or [[R]], even with the pointer up on the tool bar, and after a press the card says how many more turns it needs.
 
+**Next build: a small car.** Once your house is done, its last card offers one more guided build, and the studio's welcome back offers it too until you have built it or skipped it. Press it and a small car of nine parts begins on a baseplate of its own, in a tab beside your house, built the same way, a glow and a card at each step. It teaches three things the house did not: a part found by its name (type *wheel*, *seat* or *windscreen* in the search over **Parts**, or in Simple tap **More** at the end of a row and type there; the part you need is ringed in what it finds), a part put under another (the plate waits in the air where the car will stand, and its two wheel holders go under it), and **Play**: the card's **Play** drives your car a little way and back, its four wheels turning on their pins. Then **Save**, and the view turns once round your car (*My first car*). Its last card offers **Share it** and **Keep building**.
+
 **Skip guide**, at the card's far end from the glowing part, ends it at any step, and it is not offered again. For ten seconds the card stays to say so, with **Bring it back**, which takes you back to the part you were at; after that **Help › Take the tour** brings it back, on a baseplate of its own (**File › New model** asks first if your model is not saved). A link to [/app?tour](/app?tour) starts it too.
 
 <!-- covers
