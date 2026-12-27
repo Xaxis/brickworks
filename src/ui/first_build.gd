@@ -2526,6 +2526,14 @@ func _room_made() -> void:
 	# Named in the person's language, and so on their link (uxaudit11 #7: a
 	# German guide built "My first house").
 	shell.app.call("_make_room", atr(CAR_NAME if build == BUILD_CAR else MODEL_NAME))
+	# The card a step's again before the new build is framed round it: the
+	# last build's end (its title and its answers) stayed in it while it was
+	# put away, and on an upright phone the room the card takes across the
+	# top was measured with them. A taller end card (backpolish's one column)
+	# left the car framed below the screen, the view grey.
+	_answers("")
+	_callout.title.visible = false
+	_callout.head.visible = true
 	_at = 0
 	# Undo is the house's lesson; the car has none.
 	_undo = 3 if build == BUILD_CAR else 0
