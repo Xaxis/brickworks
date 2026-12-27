@@ -6211,6 +6211,10 @@ static func _meta_families(asked: Dictionary, here: MetaIndex, text: String) -> 
 				_from_file_read))
 		elif bool(asked.get("kept_copy", false)):
 			out.append(_family(metas, ["FROM_FILE"], PackedStringArray(), MetaIndex.TITLE, _from_file_read))
+			# Nor the Library's credit its copy carries: the app's, given at each
+			# open (Main._credit_from_disk), never the file's. 10179-1.mpd kept,
+			# opened again and exported came back with a CREDIT line (filecredit).
+			out.append(_family(metas, ["CREDIT"], PackedStringArray(), MetaIndex.TITLE, _credit_read))
 		# The steps a shared link carries (SharedPages) go: a save is no share.
 		# Its PAGE lines alone, each "PAGE {...}": a step's "PAGE NEW" or
 		# "PAGE ALONE" is the booklet's (BookletLooks), kept where it is. Up

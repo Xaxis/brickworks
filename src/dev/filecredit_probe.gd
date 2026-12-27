@@ -33,11 +33,14 @@
 ##             open's (the app's own model) carries one CREDIT line; the
 ##             person's matched file gains its edit alone, no line of the
 ##             app's, and opened again from disk is credited again; unedited,
-##             it is the file byte for byte; car.ldr gains no CREDIT line.
+##             it is the file byte for byte; car.ldr gains no CREDIT line; a
+##             file with a credit line typed in, edited and Saved, keeps that
+##             line, gains the edit alone and opened again credits nobody.
 ##   kept      the web's own copy of 21002-1 from disk (KeepByName), edited
 ##             and kept again, opened from it as File › Open opens it (as a
-##             reload brings a tab back): credited again; and the same with a
-##             typed credit line in the file: nobody.
+##             reload brings a tab back): credited again, and exported it is
+##             the file and its edit alone, no CREDIT line; and the same with
+##             a typed credit line in the file: nobody.
 ##   published 346-2 from disk: the text Share publishes carries the credit
 ##             line, and is tests/fixtures/omr_credit/346-2.from_disk.ldr, which
 ##             test_modelled_by.py holds the server to (--filecredit-write
@@ -78,7 +81,7 @@ var _work: String = ""
 
 
 func _initialize() -> void:
-	_cases = PackedStringArray(["disk", "desk", "changed", "nomatch", "forged", "library", "bytes", "published"])
+	_cases = PackedStringArray(["disk", "desk", "changed", "nomatch", "forged", "library", "kept", "bytes", "published"])
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--filecredit-cases="):
 			_cases = arg.trim_prefix("--filecredit-cases=").split(",", false)
@@ -389,6 +392,32 @@ func _case_bytes() -> void:
 	var car: Dictionary = _keep_bytes("disk_car_edited_saved.ldr", car_path, CAR)
 	_check("car.ldr from disk, edited, Saved: no CREDIT line (%s)" % _credit_lines(car["added"]),
 		_credit_lines(car["added"]).is_empty())
+	# Forged: a credit line naming 10283-1 typed into a file of 40 bricks,
+	# from disk, bound, edited and Saved, then opened again: their file keeps
+	# the line they typed and gains the edit alone, and credits nobody.
+	var bricks: String = ""
+	for x: int in 40:
+		bricks += "1 4 %d 0 0 1 0 0 0 1 0 0 0 1 3001.dat\n" % (x * 20)
+	var typed: String = "0 FILE castle.ldr\n" + TYPED + "\n0 Castle\n" + bricks
+	var typed_original: String = _file_of("forged_original/castle.ldr", typed)
+	var typed_path: String = _file_of("forged/castle.ldr", typed)
+	await _main.call("_open_given", typed_path)
+	await _settled()
+	await _credited()
+	var opened_credit: String = _credit_said(_store().credit)
+	await _touch_first()
+	await _bar.call("_on_save", _store().model_now())
+	await _settled()
+	var forged: Dictionary = _keep_bytes("disk_forged_castle_edited_saved.ldr", typed_path, typed_original)
+	var forged_added: PackedStringArray = forged["added"]
+	_check("a typed credit line from disk (credited %s), edited, Saved: their file gains the edit alone (%s), %d lines gone"
+		% [opened_credit, forged_added, int(forged["gone"])], opened_credit == "none" and forged_added.size() == 1
+		and forged_added[0].begins_with("1 4 ") and int(forged["gone"]) == 0)
+	var typed_again: String = _file_of("forged_again/castle.ldr", FileAccess.get_file_as_string(typed_path))
+	await _main.call("_open_given", typed_again)
+	await _settled()
+	await _credited()
+	_check("...that file opened again from disk: credited %s" % _credit_said(_store().credit), _store().credit.is_empty())
 
 
 ## The web's own copy of a file from disk (KeepByName, as a pause keeps it),
@@ -418,6 +447,19 @@ func _case_kept() -> void:
 	await _credited()
 	_check("...opened again from the app's copy as File › Open opens it: credited %s" % _credit_said(_store().credit),
 		str(_store().credit.get("by", "")) == "Orion Pobursky")
+	# Given back (File › Export): the person's file with their edit, and no
+	# line of the app's, its credit the copy's alone (filename_probe's bar).
+	var folder: String = _work.path_join("exported")
+	DirAccess.make_dir_recursive_absolute(folder)
+	var offered: String = SubmodelFile.named(_bar.model_name(), _bar.ldraw_extension())
+	if FileAccess.file_exists(folder.path_join(offered)):
+		DirAccess.remove_absolute(folder.path_join(offered))
+	print("        export: %s" % await _bar.export_now(folder))
+	var given: Dictionary = _keep_bytes("web_kept_21002-1_exported.mpd", folder.path_join(offered),
+		FILES + "21002-1.mpd")
+	var given_added: PackedStringArray = given["added"]
+	_check("...exported as %s: the file and its edit alone, no line of the app's (%s)" % [offered, given_added],
+		given_added.size() == 1 and given_added[0].begins_with("1 4 ") and int(given["gone"]) == 0)
 	# A typed credit line in a file of bricks, kept by its name, its copy opened.
 	var bricks: String = ""
 	for x: int in 40:
