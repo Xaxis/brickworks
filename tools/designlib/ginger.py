@@ -290,6 +290,10 @@ def fill(m: Model, openings: list, spans: dict, y: float, rng: random.Random, ic
             # a white tile over the frame's top studs, inside the arch's opening (the box check would read the
             # arch's whole box; the audit's exact shapes judge it)
             m.add('2431', icing, x, y + 18, z, rot, note=note + ' door head', check=False)
+            # a lit hall behind the door's panes, two rows in (a row in, the door's leaf met it by 2 LDU)
+            inward = {'front': (0, -1), 'back': (0, 1), 'left': (1, 0), 'right': (-1, 0)}[o.wall]
+            for k in (0, 9):
+                m.add('49311', LIT, x + 2 * inward[0], y + k, z + 2 * inward[1], rot, note=note + ' lit hall')
         elif o.kind == 'stick':
             candy_stick(m, x, y, z, 18, note=note + ' candy stick')
         elif o.kind == 'arch':
@@ -596,7 +600,8 @@ def tower(m: Model, x0: int, z0: int, y: float, wall_top: int, win_at: int, rng:
     m.add('3942c', RED, x0 + 1, sy, z0 + 1, note=note + ' spire')
     m.on_stud('3062b', WHITE, x0 + 1.5, sy + 6, z0 + 1.5, note=note + ' spire')
     m.on_stud('4589', RED, x0 + 1.5, sy + 9, z0 + 1.5, note=note + ' spire')
-    return {'top': sy + 12}
+    m.on_stud('11609', lib2.YELLOW, x0 + 1.5, sy + 12, z0 + 1.5, note=note + ' spire star')
+    return {'top': sy + 13}
 
 
 # -- the module ---------------------------------------------------------------------------------------------------

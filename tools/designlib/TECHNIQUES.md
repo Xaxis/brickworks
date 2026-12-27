@@ -646,3 +646,35 @@ bricks, 24201 and 15068 curved slopes in white on brown roof panels, peppermint 
   door faces the viewer and a long wall and its roof show beside it, as a gingerbread house is shown. `transplant`
   places it by its footprint: placed by its parts' boxes, a gable face's tiles (8 LDU past the lattice) set the
   whole house 8 LDU off its studs.
+
+### The build's roof, gable, tower and ground (after the lead's look at the module)
+- **A thin iced ridge** (the lead: "a thick white lid"): lib2's closed hinged ridge with the style's own cap
+  (`ROOF_STYLES[...]['cap']`, `cap_lift` 1): one white plate under piped round tiles with a red or green candy
+  button every fourth, one plate over the courses; the course under it a swag of scallops, icing dripping from the
+  ridge.
+- **Thin verges with hanging scallops** (the lead: "heavy slabs"): the verge trim as one run of plates under one of
+  tiles down each verge (`verge_runs`, 80 parts per roof became 24), and under each verge column an inverted curved
+  slope (24201) hung by its studs in the panel every second course: a scalloped fringe. It stops two courses short
+  of the top: there it ran into the other half's cap.
+- **A gable closed against the rake** (`iced_gable`): courses of bricks studs up, each as wide as the roof allows,
+  each end's last cell a 45-degree 2 x 1 slope's high end with its low end a cell further out (the slope falls a
+  brick a stud, steeper than a 43-degree rake, so it stays under it), then plate courses to the apex while a cell
+  fits; in the door's gable an iced round-topped window (30044 with its lattice at 10243's offset) on a white sill,
+  a lit wall behind it standing on the two-wide top plate the door's arch needs.
+- **Casements** (`window4`): 10185's 1 x 4 x 3 frame with two latticed panes at the set's offsets (closed, turned,
+  never mirrored), a curved-top 1 x 4 brick as the crown, a white 1 x 6 sill, the sill-height scallop course as its
+  drip, a lit room of two 1 x 4 x 3 bricks a row in. Shutters (3581/3582) folded flat beside two such windows met
+  each other between them.
+- **The tower** (`tower`): masonry rings (1 x 4 and 1 x 2 embossed bricks lapped at the corners) up to the link's
+  top, then candy-stick corners of round bricks striped red and white, masonry faces, bands of beads on headlight
+  bricks' recessed studs, round-topped lattice windows on a one-plate floor with a lit 2 x 2 core seen through all
+  four, white lintels over them (a band brick on a round top ran 3 LDU into it), a white cornice of inverted slopes,
+  a chocolate first ring with white double convex hips and a steep top of four 75-degree double convex corners
+  (two 45-degree rings read as a flat white hat), a striped spire and a star. It stands past the far gable's verge
+  and a link of 1 x 4 bricks joins it to the house under the rake's scallops.
+- **The chimney** (`chimney`, turned onto the back wall with `transplant_box`): a breast three studs out under the
+  eave and the stack beyond the eave's dressing (the tipped half carries its dressing a stud past its own rows),
+  embossed chocolate masonry, an iced weathering, a white cap a stud past the stack with drips and dollops.
+- **The ground**: a chocolate board of two crossed layers of big plates (one layer left an edge plate loose), a
+  chocolate rim of tiles, smooth snow tiles, an iced step, a short path of a round candy and a doughnut on white
+  plates, two dome gumdrops. No bare studs anywhere: the walls' top courses are tiled beside the hinges.
