@@ -379,7 +379,7 @@ export async function challengeCard(request, response, { origin }) {
   const found = lang === "en" ? page : worded(page, await challengeWords([page.id]));
   const rounds = page.kind === "prompt" ? null : await roundsAsked(page.id).catch(() => null);
   const said = inLanguage(lang, lang === "en" ? null : siteWords(lang), () => cardSaid(found, lang, rounds));
-  const [{ drawCard, pictureOfPng }, { pngOf }] = await Promise.all([import("./_challenge_card.js"), import("./_flatlay.js")]);
+  const [{ drawCard, pictureOfPng }, { pngOf }] = await Promise.all([import("./_challenge_card.js"), import("./_png.js")]);
   let picture = null;
   if (said.model) {
     const got = await fetch(`${origin}/m/${said.model.id}.png`, { signal: AbortSignal.timeout(8000) }).catch(() => null);
