@@ -491,7 +491,7 @@ def finial_posts(m: Model, info: dict, arms: list, z: int, depth: int) -> int:
     zc = z + depth // 2 - 1
     for gx, side, ya in arms:
         xj = gx - 3 if side < 0 else gx + 2
-        m.add('87580', GABLE, xj, ya + 3, zc, note='finial')
+        m.add('87580', BOARD, xj, ya + 3, zc, note='finial')
         # 10297's slim column (gallery.slim_post): a round tile with a pin, slim cylinders each on the last one's
         # bar, at its offsets; round parts a stud across would run 2 LDU into the boards over the V
         t = m.add('20482', FINIAL, xj + 0.5, ya + 4, zc + 0.5, note='finial', check=False)
@@ -513,7 +513,7 @@ def roof(m: Model, x: int, y: int, z: int, length: int, depth: int, style: str =
     if sv is None:
         return info
     info['boards'] = bargeboards(m, sv, y, board, rng)
-    arms = finial_arms(m, info, x, y, z, length, depth, gable_colour)
+    arms = finial_arms(m, info, x, y, z, length, depth, board)
     for gx in (x, x + length - 1):
         gable.fill_gable(m, gx, y, z, depth, gable_colour, gable_colour, rng, info['under'])
     apex = (z + depth / 2) * STUD
@@ -583,28 +583,26 @@ def landing(m: Model, xr: int, z0: int, y: float, deck_top: float, rng: random.R
 
 
 def semaphore(m: Model, x: int, z: int, y: float, plates: int) -> None:
-    """A semaphore signal: a 2 x 2 footing, a white post of round bricks on its jumper's middle stud, near the top a
-    headlight brick whose side stud carries the arm (a red plate turned to face the line, a white band near its end)
-    reaching away from the post, and a cap."""
+    """A semaphore signal: a 2 x 2 footing, on its jumper's middle stud a slender white post (10297's slim column,
+    gallery.slim_post: a cone foot, slim cylinders on bars; round bricks stacked read as a column of drums), at its
+    top a headlight brick whose side stud carries the arm (a red plate turned to face the line, a white band near
+    its tip, a clear-red spectacle glass at the pivot) reaching away from the post, and a cap."""
     from detail import put, SIDE
+    from gallery import slim_post
     m.add('3003', lib2.DBG, x, y, z, note='signal footing')
     m.add('87580', lib2.DBG, x, y + 3, z, note='signal footing')
-    yy = y + 4
-    n = plates // 3
-    for k in range(n):
-        if k == n - 2:
-            h = m.add('4070', FRAME, x + 0.5, yy, z + 0.5, 0, note='signal arm pivot', check=False)
-            arm = put(m, h, '3710', lib2.RED, (-30, 10, -14), SIDE, note='signal arm')
-            # the arm's tip is its -x end (its +x stud is on the pivot): red tip, a white band, red, and at the pivot
-            # the spectacle's red glass (a clear-red round tile)
-            for lx, part, colour in ((-30, '3070b', lib2.RED), (-10, '3070b', lib2.WHITE), (10, '3070b', lib2.RED),
-                                     (30, '98138', 36)):
-                put(m, arm, part, colour, (lx, -8, 0), note='signal arm')
-        else:
-            m.add('3062b', FRAME, x + 0.5, yy, z + 0.5, note='signal post', check=False)
-        yy += 3
-    m.add('6141', lib2.BLACK, x + 0.5, yy, z + 0.5, note='signal cap', check=False)
-    m.add('4589', lib2.BLACK, x + 0.5, yy + 1, z + 0.5, note='signal cap', check=False)
+    slim_post(m, x + 0.5, y + 4, z + 0.5, plates - 6, FRAME, note='signal post')
+    yy = y + 4 + plates - 6
+    h = m.add('4070', FRAME, x + 0.5, yy, z + 0.5, 0, note='signal arm pivot', check=False)
+    arm = put(m, h, '3710', lib2.RED, (-30, 10, -14), SIDE, note='signal arm')
+    # the arm's tip is its -x end (its +x stud is on the pivot): red tip, a white band, red, and at the pivot the
+    # spectacle's red glass (a clear-red round tile)
+    for lx, part, colour in ((-30, '3070b', lib2.RED), (-10, '3070b', lib2.WHITE), (10, '3070b', lib2.RED),
+                             (30, '98138', 36)):
+        put(m, arm, part, colour, (lx, -8, 0), note='signal arm')
+    m.add('3062b', FRAME, x + 0.5, yy + 3, z + 0.5, note='signal post', check=False)
+    m.add('6141', lib2.BLACK, x + 0.5, yy + 6, z + 0.5, note='signal cap', check=False)
+    m.add('4589', lib2.BLACK, x + 0.5, yy + 7, z + 0.5, note='signal cap', check=False)
 
 
 def rodding(m: Model, x: int, y: float, z: int, runs: int, rng: random.Random) -> None:
