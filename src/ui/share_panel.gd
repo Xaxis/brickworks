@@ -233,6 +233,9 @@ var _credit: CheckBox
 var _author: LineEdit
 ## Under List it in the gallery: a listing with no name is on no profile.
 var _unnamed: Label
+## "LDraw model by Orion Pobursky, CCAL 2.0: someone else's model…", under the
+## name while the model is ([method _theirs]).
+var _modelled: Label
 var _about: TextEdit
 var _tags: LineEdit
 var _kind: OptionButton
@@ -662,6 +665,13 @@ func setup() -> void:
 	_name.text_changed.connect(func(_text: String) -> void: _guess_kind())
 	_name_field = BwField.of("Name", _name)
 	form.add_child(_name_field)
+	# Whose model it is, when it is somebody else's from the Library (a
+	# Library open, or a file from disk matched to one: Main._credit_from_disk),
+	# in Simple and Full alike, above every way of listing it (_follow_theirs).
+	_modelled = _line("", 12, 0.85)
+	_modelled.name = "share_modelled_by"
+	_modelled.visible = false
+	form.add_child(_modelled)
 
 	_credit = CheckBox.new()
 	_credit.text = "Show who made it"
@@ -1662,10 +1672,17 @@ func _set_kind(id: String) -> void:
 
 
 func _licence_id() -> String:
+	var theirs: Dictionary = _theirs()
+	if not theirs.is_empty():
+		return str(THEIR_LICENCES.get(str(theirs.get("licence", "")), "cc-by-2.0"))
 	return str(LICENCES[clampi(_licence.selected, 0, LICENCES.size() - 1)][0])
 
 
 func _set_licence(id: String) -> void:
+	if not _theirs().is_empty() and _licence.item_count > LICENCES.size():
+		_licence.select(LICENCES.size())
+		_say_licence()
+		return
 	for at: int in LICENCES.size():
 		if str(LICENCES[at][0]) == id:
 			_licence.select(at)
@@ -1673,8 +1690,60 @@ func _set_licence(id: String) -> void:
 
 
 func _say_licence() -> void:
-	if _licence_field != null:
-		_licence_field.help = str(LICENCES[clampi(_licence.selected, 0, LICENCES.size() - 1)][2])
+	if _licence_field == null:
+		return
+	var theirs: Dictionary = _theirs()
+	_licence_field.help = ("Its own licence: anyone may share it, change it and build on it, crediting %s."
+		% str(theirs["by"])) if not theirs.is_empty() \
+		else str(LICENCES[clampi(_licence.selected, 0, LICENCES.size() - 1)][2])
+
+
+## A Library model's licence by the id the site keeps it under
+## (api/_omr_credit.js SITE_LICENCE): somebody else's work stays under its own.
+const THEIR_LICENCES: Dictionary = {"CCAL 2.0": "cc-by-2.0", "CC BY 4.0": "cc-by-4.0"}
+
+
+## Who modelled the model, when it is somebody else's from the Library
+## (ModelStore.credit, from ModelLibrary: a Library open, or a file from disk
+## matched to one): {by, licence, page, from, name}; {} for the person's own,
+## or a copy from the gallery, whose credit its remix line carries.
+func _theirs() -> Dictionary:
+	if store == null or str(store.credit.get("from", "")) != ModelLibrary.FROM \
+			or str(store.credit.get("by", "")).strip_edges().is_empty():
+		return {}
+	return store.credit
+
+
+## The form for somebody else's model ([method _theirs]): offered under the
+## Library's name for it, its modeller and licence said under the name in
+## the words the Library's open says them (ModelBar.credit_words), its licence
+## its own and not to be chosen, and the box for the sharer's name saying
+## that is who shared it; the person's own model's form as it was otherwise.
+func _follow_theirs() -> void:
+	var theirs: Dictionary = _theirs()
+	var own: bool = theirs.is_empty()
+	_modelled.visible = not own
+	_credit.text = "Show who made it" if own else "Show who shared it"
+	var extra: bool = _licence.item_count > LICENCES.size()
+	if own:
+		if extra:
+			var was: int = _licence.selected
+			_licence.remove_item(LICENCES.size())
+			_licence.select(was if was >= 0 and was < LICENCES.size() else 0)
+		_licence.disabled = false
+		_say_licence()
+		return
+	_modelled.text = "%s: someone else's model. Shared or listed, its page credits them, and you as who shared it." \
+		% ModelBar.credit_words(theirs)
+	var named_so: String = str(theirs.get("name", "")).strip_edges()
+	if not named_so.is_empty():
+		_name.text = named_so
+	if not extra:
+		_licence.add_item(str(theirs.get("licence", "")))
+	_licence.set_item_text(LICENCES.size(), str(theirs.get("licence", "")))
+	_licence.select(LICENCES.size())
+	_licence.disabled = true
+	_say_licence()
 
 
 ## What is said about a model with no link yet: nothing, the kind its name
@@ -1840,6 +1909,8 @@ func _show_model(said: String = "") -> void:
 	# first" (ux13's walk, p10).
 	if title == ModelStore.UNTITLED and store != null and store.world != null:
 		_name.text = SharePanel.one_assembly(store.world, store.scenery)
+	# Somebody else's from the Library: its name, modeller and licence theirs.
+	_follow_theirs()
 	if state in ["publishing", "unpublishing"]:
 		return
 	# Another model's link is up, down or work in progress as the account's
@@ -1922,9 +1993,23 @@ func _follow_enter() -> void:
 		_say_enter("Ticking %s's rules on the model…" % title)
 	else:
 		var tested_rule: bool = bool((c.get("rules", {}) as Dictionary).get("tested", false))
-		_say_enter("Enter lists it in the gallery with your name on it, publishes it and enters it. "
-			+ "A publish tests it, as the rules ask." if tested_rule and not challenge_line.call("tested_now") is Dictionary
-			else "Enter lists it in the gallery with your name on it, publishes it and enters it.")
+		var lists: String = listing_words(_theirs())
+		_say_enter(lists + " A publish tests it, as the rules ask." if tested_rule
+			and not challenge_line.call("tested_now") is Dictionary else lists)
+	_enter.tooltip_text = listing_words(_theirs(), true)
+
+
+## What Enter does, in words (its tooltip's with [param tip]): lists it in
+## the gallery with the person's name on it, or, for somebody else's from the
+## Library ([param theirs]: [method _theirs]), as theirs
+## (ModelBar.credit_words), shared by the person.
+static func listing_words(theirs: Dictionary, tip: bool = false) -> String:
+	if theirs.is_empty():
+		return "Lists it in the gallery with your name on it, publishes it and enters it" if tip \
+			else "Enter lists it in the gallery with your name on it, publishes it and enters it."
+	return ("Lists it in the gallery as %s, shared by you, publishes it and enters it" if tip
+		else "Enter lists it in the gallery as %s, shared by you, publishes it and enters it.") \
+		% ModelBar.credit_words(theirs)
 
 
 func _say_enter(words: String) -> void:
@@ -3636,6 +3721,11 @@ func page_state() -> Dictionary:
 		"made_with_shown": _say_made.button_pressed if _say_made != null else false,
 		"kind": _kind_id() if _kind != null else "",
 		"licence": _licence_id() if _licence != null else "",
+		# Somebody else's from the Library (filecredit): whose, as said under
+		# the name, and the licence as shown and its words.
+		"modelled_by": _modelled.text if _modelled != null and _modelled.visible else "",
+		"licence_shown": _licence.text if _licence != null else "",
+		"licence_said": _licence_field.help if _licence_field != null else "",
 		"note": _note.text if _note != null else "",
 		"note_shown": _note.is_visible_in_tree() if _note != null else false,
 		"version": version, "said": version_said,

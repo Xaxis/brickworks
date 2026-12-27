@@ -251,3 +251,91 @@ def test_a_changed_one_s_page_says_who_changed_it() -> None:
     assert "Modelled by" not in side and 'class="shared-by"' in side
     licence = re.search(r'<div class="licence">.*?</div>', html, flags=re.S)[0]
     assert "LDraw&#39;s Official Model Repository</a>, and say Robin Castell changed it and link" in licence
+
+
+# A file of the Library's opened from the person's disk (filecredit, APP_UX15
+# F7): the app holds it to its Library model by the server's rules
+# (src/net/library_credit.gd) and writes the credit a Library open writes.
+# 346-2.from_disk.ldr is what Share publishes of 346-2.mpd opened so, as the
+# app writes it (filecredit_probe's published case checks it is, and
+# --filecredit-write makes it).
+FROM_DISK = (FIXTURE / "346-2.from_disk.ldr").read_text()
+AS_LDRAW = (FIXTURE / "library/omr/346-2.mpd").read_text()
+APP_CREDIT = (ROOT / "src/net/library_credit.gd").read_text()
+OMR_CREDIT = (ROOT / "api/_omr_credit.js").read_text()
+
+
+def test_the_app_holds_a_file_from_disk_to_the_server_s_own_rules() -> None:
+    # The same least share and the same number of a page's models held to.
+    assert "export const LEAST_SHARED = 0.5;" in OMR_CREDIT and "const LEAST_SHARED := 0.5" in APP_CREDIT
+    assert "const MOST_CANDIDATES = 8;" in OMR_CREDIT and "const MOST_CANDIDATES := 8" in APP_CREDIT
+    # The same name inside: the first FILE, else "0 Name:".
+    assert "/^[ \\t]*0[ \\t]+FILE[ \\t]+(.+?)[ \\t\\r]*$/m" in OMR_CREDIT
+    assert '"(?m)^[ \\\\t]*0[ \\\\t]+FILE[ \\\\t]+(.+?)[ \\\\t\\\\r]*$"' in APP_CREDIT
+    assert "/^[ \\t]*0[ \\t]+Name:[ \\t]*(.+?)[ \\t\\r]*$/m" in OMR_CREDIT
+    assert '"(?m)^[ \\\\t]*0[ \\\\t]+Name:[ \\\\t]*(.+?)[ \\\\t\\\\r]*$"' in APP_CREDIT
+    # The licences it passes on, and a flexible part's pieces, as the publish counts them.
+    assert re.search(r'SITE_LICENCE = \{ "CCAL 2\.0": "cc-by-2\.0", "CC BY 4\.0": "cc-by-4\.0" \}', OMR_CREDIT)
+    assert 'const LICENCES: Array[String] = ["CCAL 2.0", "CC BY 4.0"]' in APP_CREDIT
+    share = (ROOT / "api/share.js").read_text()
+    in_server = dict(re.findall(r'\["([a-z0-9]+)", "([a-z_]+)"\]', re.search(r"FLEX_PIECES = new Map\(\[(.*?)\]\);",
+                                                                          share, flags=re.S)[1]))
+    in_app = dict(re.findall(r'"([a-z0-9]+)": "([a-z_]+)"', re.search(r"const FLEX_PIECES: Dictionary = \{(.*?)\}",
+                                                                     APP_CREDIT, flags=re.S)[1]))
+    assert in_server == in_app and len(in_app) == 11
+    # The credit it writes is the Library open's (ModelLibrary.credit_of), and
+    # a Library credit a file from disk says of itself is let go of first.
+    main = (ROOT / "src/main.gd").read_text()
+    body = re.search(r"func _credit_from_disk\(.*?\n(?=\n\n)", main, flags=re.S)[0]
+    assert "into.credit = {}" in body and "into.credit = ModelLibrary.credit_of(entry)" in body
+    assert "LibraryCredit.find(_model_library, text, file_name)" in body
+
+
+def test_a_file_from_disk_that_matches_is_credited_as_a_library_open_is() -> None:
+    # What Share publishes of it carries the credit line a Library open writes.
+    line = next(one for one in FROM_DISK.splitlines() if one.startswith("0 !BRICKWORKS CREDIT "))
+    said = json.loads(line[len("0 !BRICKWORKS CREDIT "):])
+    assert said == {"by": "Marc Giraudet", "from": "LDraw's Official Model Repository", "licence": "CCAL 2.0",
+                    "name": "346-2 House with Car", "page": "https://library.ldraw.org/omr/sets/1024"}
+    # Everything else of the file is LDraw's, as it was, but the name it is
+    # shared under, which a publish writes for any file it names otherwise.
+    assert [one for one in FROM_DISK.splitlines() if one not in (line, "0 !BRICKWORKS TITLE 346-2")] \
+        == AS_LDRAW.splitlines()
+    credited = credits(FROM_DISK, PUBLISHED)
+    if credited is None:
+        return
+    # The same as the Library's own open of it gets.
+    assert credited[0] == credited[1] == {"name": "Marc Giraudet", "page": "https://library.ldraw.org/omr/sets/1024",
+                                          "licence": "cc-by-2.0", "changed": False, "set": "346-2", "alternate_of": None}
+
+
+def test_a_file_from_disk_that_does_not_match_gets_nothing() -> None:
+    # The app writes no credit for a file it cannot match; the file as LDraw
+    # has it, with none, is nobody's; and the line carried over onto a file
+    # whose name inside is not the model's, or with too few of its parts, is
+    # nobody's either.
+    line = next(one for one in FROM_DISK.splitlines() if one.startswith("0 !BRICKWORKS CREDIT "))
+    renamed = FROM_DISK.replace("0 FILE 346-2 - Main.ldr", "0 FILE my house.ldr", 1)
+    parts = [n for n, one in enumerate(FROM_DISK.splitlines()) if one.startswith("1 ") and one.rstrip().endswith(".dat")]
+    cut = set(parts[: int(len(parts) * 0.6)])
+    thinned = "\n".join(one for n, one in enumerate(FROM_DISK.splitlines()) if n not in cut) + "\n"
+    said = credits(AS_LDRAW, renamed, thinned)
+    if said is None:
+        return
+    assert line in renamed and line in thinned
+    assert said == [None, None, None], said
+
+
+def test_a_credit_typed_into_a_file_from_disk_gets_nothing() -> None:
+    # The app's own line, typed by hand: over bricks of its own; over the
+    # model's own name inside and bricks of its own; naming another page over
+    # the model itself.
+    line = next(one for one in FROM_DISK.splitlines() if one.startswith("0 !BRICKWORKS CREDIT "))
+    bricks = "".join(f"1 4 {x * 20} 0 0 1 0 0 0 1 0 0 0 1 3001.dat\n" for x in range(40))
+    own = "0 FILE my house.ldr\n" + line + "\n0 My house\n" + bricks
+    dressed = "0 FILE 346-2 - Main.ldr\n" + line + "\n0 Main\n" + bricks
+    elsewhere = FROM_DISK.replace("https://library.ldraw.org/omr/sets/1024", "https://library.ldraw.org/omr/sets/1034")
+    said = credits(own, dressed, elsewhere)
+    if said is None:
+        return
+    assert said == [None, None, None], said

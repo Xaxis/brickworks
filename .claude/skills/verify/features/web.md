@@ -3088,6 +3088,35 @@ plan with Claude as the client.
   word, another key, no name refused; no row refused after; no client
   reach) and `tools/sql_compare.mjs supabase/modelled_by.sql modelled_by`
   (17 of 17 the same). The lead applies them.
+  **A file of the Library's opened from disk** (filecredit, 2026-12-27,
+  APP_UX15 F7): From a file…, a drop (`ModelBar.opened_from_file`) and a
+  file given on the desktop (`Main._open_given`) go through
+  `Main._credit_from_disk`: a Library credit the file says of itself is let
+  go of, then `LibraryCredit.find` (`src/net/library_credit.gd`) holds the
+  file to the Library by the server's own rules (candidates: the index entry
+  its file is named for, then the set its name inside begins with, among
+  the first 8 of their page's; each one's file read as a Library open reads
+  it, kept on the desktop; byte for byte the same, or the same name inside
+  and half the parts each way, counted as `checkModel` counts needs, a slice
+  of lines a frame), and a match gets the Library open's credit
+  (`ModelLibrary.credit_of`, which carries the Library's name too:
+  `"name":"10283-1 NASA Space Shuttle Discovery"`). Only a file named as the
+  repository names its files (its name inside or its own name begins with a
+  set number) reads the index. Nothing marks the model changed: an unedited
+  Save writes the person's file byte for byte, an edited one their edit
+  alone (no line of the app's in their file: the credit is the Library's at
+  each open); the app's own copies carry the CREDIT line (a Library open's
+  Save; KeepByName's copy of a brought file, which `keepable` now keeps
+  credited when it goes by its file's name), and the app's own copy of a
+  brought file (FROM_FILE) is held to the Library again at each open
+  (`ModelStore.brought_opened`), so a typed line kept with it gets nothing.
+  The server stays the judge. Held by `filecredit_probe` (disk, desk, changed,
+  nomatch, forged, library, bytes, published) and `tests/test_modelled_by.py`
+  (the app's rules the server's; 346-2 from disk as Share publishes it,
+  `tests/fixtures/omr_credit/346-2.from_disk.ldr`, credited as the Library
+  open is; renamed, thinned, or as LDraw has it with no line: nobody; a
+  typed line: nobody). 10283-1 itself (2.9 MB) is over the 2 MB a shared
+  model may be, so its publish is refused whoever made it.
 - `first steps browser flow` (`tools/web/first_steps_flow.mjs`, preview
   check `[first_steps]`): below.
 - `the app's Account count` (`src/ui/account_panel.gd`): `ask_feed`, and

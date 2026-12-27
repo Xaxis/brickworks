@@ -119,6 +119,10 @@ const SET_META := "0 !BRICKWORKS FROM_SET "
 ## selected (Inspector).
 var credit: Dictionary = {}
 const CREDIT_META := "0 !BRICKWORKS CREDIT "
+## Told (store, text, the file's name) once the app's own copy of a file the
+## person brought is opened again (Main._credit_from_disk): a Library credit
+## is the Library's to give, at every open of a file from outside the app.
+static var brought_opened: Callable = Callable()
 ## The hidden parts' colours chosen for this model (HiddenColours.Plan
 ## .scheme), for the booklet to show; empty when none were.
 var hidden_scheme: Dictionary = {}
@@ -4541,6 +4545,12 @@ func _open_into(out: Array, text: String, name: String, parsed: LdrModel,
 	remixed_from = read["remix"]
 	remixed_from_version = read["remix_version"] if not remixed_from.is_empty() else 0
 	credit = read["credit"]
+	# The app's own copy of a file the person brought (FROM_FILE: kept by its
+	# name, a tab brought back, File › Open of it): its credit held to the
+	# Library again, as at the file's own open (Main._credit_from_disk), never
+	# taken from a line the file may have carried in (filecredit).
+	if source != null and source.kept_copy and brought_opened.is_valid():
+		brought_opened.call_deferred(self, text, source.file_name)
 	made_with = read["made"]
 	var said: ModelFloor = read["floor"]
 	model_floor = said if said != null else ModelFloor.unsaid(foreign)
@@ -9459,7 +9469,7 @@ static func _share_families(metas: MetaIndex, id: String, remix: String, remix_v
 
 
 ## Who a model's text says made it ([member credit]), or {}: each of by,
-## licence, page and from a line of words, the page an https address.
+## licence, page, from and name a line of words, the page an https address.
 static func credit_in(text: String) -> Dictionary:
 	return credit_from(MetaIndex.of_text(text))
 
@@ -9476,7 +9486,7 @@ static func _credit_read(said: String) -> Variant:
 	if not said.begins_with("{") or json.parse(said) != OK or not json.data is Dictionary:
 		return null
 	var out: Dictionary = {}
-	for key: String in ["by", "licence", "page", "from"]:
+	for key: String in ["by", "licence", "page", "from", "name"]:
 		var value: Variant = (json.data as Dictionary).get(key)
 		if value is String and not (value as String).is_empty():
 			out[key] = (value as String).replace("\n", " ").left(200)

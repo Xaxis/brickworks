@@ -201,6 +201,10 @@ signal library_wanted()
 ## Someone wants to rename or delete saved models (SavedModelsDialog).
 signal saved_models_wanted()
 signal opened(bricks: int)
+## A file of the person's opened from their disk (From a file…, a drop) into
+## [param into], as [param text] read: Main holds it to the Library
+## (Main._credit_from_disk).
+signal opened_from_file(into: ModelStore, text: String, file_name: String)
 ## An open found parts its file names by a number LDraw has moved or made an
 ## alias, or has no file for (ModelStore.moved): Shell offers the renumbered
 ## ones in a person's [param own] file once, the file named by [param of]
@@ -3311,6 +3315,7 @@ func _open_file_text(text: String, file_name: String, notes: String, path: Strin
 		# (Main._open_given): a package's check reads it there when a second
 		# start handed its file to this window (DeskHandoff).
 		printerr("opened %s: %d parts" % [path, int(result["placed"])])
+	opened_from_file.emit(s, text, file_name)
 	opened.emit(int(result["placed"]))
 	var note: String = "Opened %d parts" % int(result["placed"]) + left_out_words(result) \
 		+ looks_words(s)

@@ -1,0 +1,456 @@
+## filecredit (APP_UX15 F7): a file of LDraw's Official Model Repository
+## opened from the person's disk is credited to its modeller as the Library's
+## own open credits it, and Share says it is someone else's model. Before:
+## 10283-1.mpd from disk was offered as "main 2", CC BY 4.0, "crediting you",
+## while the file said Orion Pobursky, CCAL 2.0, and so did the Library.
+##
+## The Library is a few of the index's own entries (taken from the store's
+## library/index.json) and their files from vendor/omr/files, kept where the
+## desktop keeps what it fetched (ModelLibrary.KEPT): nothing is fetched.
+##   disk      10283-1.mpd opened as the web's From a file opens it (no path):
+##             credited {by Orion Pobursky, licence CCAL 2.0, its LDraw page,
+##             from LDraw's OMR, name "10283-1 NASA Space Shuttle Discovery"};
+##             Share offers it under that name, says "LDraw model by Orion
+##             Pobursky, CCAL 2.0: someone else's model", its licence CCAL
+##             2.0 and not to be chosen, crediting him and never "crediting
+##             you", the box "Show who shared it"; Enter's words list it as his.
+##   desk      the same file given on the desktop, bound to its path
+##             (Main._open_given): credited the same.
+##   changed   21002-1 with a tenth of its parts taken out, from disk: credited
+##             (the server says changed).
+##   nomatch   car.ldr; 10283-1 with its model's FILE renamed; 21002-1 with six
+##             tenths of its parts taken out: none credited, Share the
+##             person's own form (CC BY 4.0, "crediting you", Show who made it).
+##   forged    a credit line naming 10283-1's page typed into a file of 40
+##             bricks, and into one called "10283 - main.ldr" inside: none
+##             credited, the typed line let go of at the open.
+##   library   10283-1 opened from the Library (?library=): credited the same,
+##             Share the same.
+##   bytes     the save path: 21002-1 from the Library, Saved; from disk (bound)
+##             edited and Saved; from disk unedited and Saved; car.ldr from disk
+##             edited and Saved. Each file's bytes written to --filecredit-out
+##             with the lines each added to the file it came from: the Library
+##             open's (the app's own model) carries one CREDIT line; the
+##             person's matched file gains its edit alone, no line of the
+##             app's, and opened again from disk is credited again; unedited,
+##             it is the file byte for byte; car.ldr gains no CREDIT line.
+##   kept      the web's own copy of 21002-1 from disk (KeepByName), edited
+##             and kept again, opened from it as File › Open opens it (as a
+##             reload brings a tab back): credited again; and the same with a
+##             typed credit line in the file: nobody.
+##   published 346-2 from disk: the text Share publishes carries the credit
+##             line, and is tests/fixtures/omr_credit/346-2.from_disk.ldr, which
+##             test_modelled_by.py holds the server to (--filecredit-write
+##             writes it).
+## With --pictures=DIR in a window: DIR/share_<case>_WxH.png.
+##
+##   tools/probe.sh filecredit_probe
+##   godot --headless --path . --script src/dev/filecredit_probe.gd -- [--filecredit-cases=disk,...]
+extends "res://src/dev/doctabs_probe.gd"
+
+const FILES := "res://vendor/omr/files/"
+const CAR := "res://models/car.ldr"
+const FIXTURE := "res://tests/fixtures/omr_credit/346-2.from_disk.ldr"
+const FROM := "LDraw's Official Model Repository"
+## The store's library/index.json entries for the models here.
+const ENTRIES: Array = [
+	{"id": "omr-10283-1", "kind": "set", "set": "10283-1", "name": "NASA Space Shuttle Discovery",
+		"theme": "Icons", "year": 2021, "parts": 2346, "box": 2351, "file": "library/omr/10283-1.mpd",
+		"cover": "library/covers/omr-10283-1.webp", "author": "Orion Pobursky", "licence": "CCAL 2.0",
+		"page": "https://library.ldraw.org/omr/sets/1443", "alternate_of": null},
+	{"id": "omr-21002-1", "kind": "set", "set": "21002-1", "name": "Empire State Building",
+		"theme": "Architecture", "year": 2009, "parts": 77, "box": 77, "file": "library/omr/21002-1.mpd",
+		"cover": "library/covers/omr-21002-1.webp", "author": "Orion Pobursky", "licence": "CCAL 2.0",
+		"page": "https://library.ldraw.org/omr/sets/11", "alternate_of": null},
+	{"id": "omr-346-2", "kind": "set", "set": "346-2", "name": "House with Car",
+		"theme": "LEGOLAND® > Building", "year": 1969, "parts": 165, "box": 167,
+		"file": "library/omr/346-2.mpd", "cover": "library/covers/omr-346-2.webp",
+		"author": "Marc Giraudet", "licence": "CCAL 2.0",
+		"page": "https://library.ldraw.org/omr/sets/1024", "alternate_of": null},
+]
+const SHUTTLE := {"by": "Orion Pobursky", "licence": "CCAL 2.0", "page": "https://library.ldraw.org/omr/sets/1443",
+	"from": FROM, "name": "10283-1 NASA Space Shuttle Discovery"}
+const TYPED := "0 !BRICKWORKS CREDIT {\"by\":\"Orion Pobursky\",\"from\":\"LDraw's Official Model Repository\",\"licence\":\"CCAL 2.0\",\"page\":\"https://library.ldraw.org/omr/sets/1443\"}"
+
+var _out: String = ""
+var _write_fixture: bool = false
+var _work: String = ""
+
+
+func _initialize() -> void:
+	_cases = PackedStringArray(["disk", "desk", "changed", "nomatch", "forged", "library", "bytes", "published"])
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--filecredit-cases="):
+			_cases = arg.trim_prefix("--filecredit-cases=").split(",", false)
+		elif arg.begins_with("--filecredit-out="):
+			_out = arg.trim_prefix("--filecredit-out=")
+		elif arg == "--filecredit-write":
+			_write_fixture = true
+	if _out.is_empty():
+		_out = OS.get_user_data_dir().path_join("filecredit probe out")
+	_work = OS.get_user_data_dir().path_join("filecredit files")
+	DirAccess.make_dir_recursive_absolute(_out)
+	DirAccess.make_dir_recursive_absolute(_work)
+	super._initialize()
+
+
+func _store() -> ModelStore:
+	return _main.get("_store")
+
+
+## The Library as the store has it for these models, read already, each file
+## kept where a fetch keeps it.
+func _library_ready() -> void:
+	var library: ModelLibrary = _main.get("_model_library")
+	if not (library.get("_by_id") as Dictionary).has("omr-10283-1"):
+		library.set("_models", library.shelved(ENTRIES, PackedStringArray()))
+	for entry: Dictionary in ENTRIES:
+		var kept: String = ModelLibrary.KEPT + str(entry["file"]).trim_prefix(ModelLibrary.ROOT)
+		DirAccess.make_dir_recursive_absolute(kept.get_base_dir())
+		var file: FileAccess = FileAccess.open(kept, FileAccess.WRITE)
+		file.store_buffer(FileAccess.get_file_as_bytes(FILES + str(entry["file"]).get_file()))
+		file.close()
+
+
+## Until the open's check against the Library is over (Main.crediting), at
+## most 30 s.
+func _credited() -> void:
+	await _frames(2)
+	var until: int = Time.get_ticks_msec() + 30000
+	while Time.get_ticks_msec() < until:
+		var under_way: Variant = _main.get("crediting")
+		if under_way == null or int(under_way) == 0:
+			break
+		await process_frame
+	await _frames(3)
+
+
+## [param text] opened as the web's From a file opens one, called [param name].
+func _open_text(text: String, name: String) -> void:
+	await _library_ready()
+	await _bar.call("_open_file_text", text, name, "")
+	await _settled()
+	await _credited()
+
+
+func _open_file(path: String) -> void:
+	var made: Dictionary = ModelFilePicker.read(FileAccess.get_file_as_bytes(path), path.get_file(),
+		_store().library)
+	await _open_text(str(made["text"]), path.get_file())
+
+
+## [param text] written as a file of the person's at [param name] in the run's folder.
+func _file_of(name: String, text: String) -> String:
+	var path: String = _work.path_join(name)
+	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+	_write(path, text)
+	return path
+
+
+## [param text] with [param share] of its part lines taken out, from the first.
+static func _without(text: String, share: float) -> String:
+	var lines: PackedStringArray = text.split("\n")
+	var parts: Array = []
+	for n: int in lines.size():
+		if lines[n].strip_edges().begins_with("1 ") and lines[n].strip_edges().to_lower().ends_with(".dat"):
+			parts.append(n)
+	var cut: Dictionary = {}
+	for n: int in int(parts.size() * share):
+		cut[parts[n]] = true
+	var out := PackedStringArray()
+	for n: int in lines.size():
+		if not cut.has(n):
+			out.append(lines[n])
+	return "\n".join(out)
+
+
+func _credit_said(credit: Dictionary) -> String:
+	return JSON.stringify(credit) if not credit.is_empty() else "none"
+
+
+## The Share panel opened on the model shown, as File › Share opens it signed
+## out, without its publish (Main._share_panel's own open).
+func _share() -> SharePanel:
+	var panel: SharePanel = _main.get("_share_panel")
+	if not panel.visible:
+		panel.open()
+	await _frames(20)
+	return panel
+
+
+func _close_share() -> void:
+	var panel: SharePanel = _main.get("_share_panel_made")
+	if panel != null and panel.visible:
+		panel.open()
+	await _frames(4)
+
+
+## Share as it is for a model of someone else's: its name, modeller and licence.
+func _share_theirs(what: String, name: String, by: String, licence: String) -> void:
+	var panel: SharePanel = await _share()
+	var field: LineEdit = panel.get("_name")
+	var modelled: Label = panel.get("_modelled")
+	var licence_button: OptionButton = panel.get("_licence")
+	var licence_field: BwField = panel.get("_licence_field")
+	var credit_box: CheckBox = panel.get("_credit")
+	var said: String = modelled.text if modelled != null else ""
+	_check("%s: Share offers it as \"%s\" (%s)" % [what, name, field.text], field.text == name)
+	_check("...says \"%s\" (%s)" % [said, "shown" if modelled != null and modelled.is_visible_in_tree() else "not shown"],
+		modelled != null and modelled.is_visible_in_tree() and said.contains("LDraw model by %s, %s" % [by, licence])
+		and said.contains("someone else's model"))
+	_check("...its licence %s and not to be chosen (%s, %s), crediting %s: \"%s\"" % [licence,
+		licence_button.text, "fixed" if licence_button.disabled else "a choice", by, licence_field.help],
+		licence_button.text == licence and licence_button.disabled and licence_field.help.contains("crediting " + by)
+		and not licence_field.help.contains("crediting you"))
+	_check("...sent as the site's id for it (%s)" % panel.call("_licence_id"), panel.call("_licence_id") == "cc-by-2.0")
+	_check("...the box for the sharer's name says \"%s\"" % credit_box.text, credit_box.text == "Show who shared it")
+	var panel_script: GDScript = load("res://src/ui/share_panel.gd")
+	var enter: String = str(panel_script.call("listing_words", _store().credit)) \
+		if panel_script.get_script_method_list().any(func(m: Dictionary) -> bool:
+			return str(m["name"]) == "listing_words") else ""
+	_check("...Enter lists it as his: \"%s\"" % enter, enter.contains("as LDraw model by " + by)
+		and not enter.contains("your name on it"))
+	await _picture("share_" + what.get_slice(" ", 0))
+	await _close_share()
+
+
+## Share as it is for the person's own model: CC BY 4.0, crediting them.
+func _share_own(what: String) -> void:
+	var panel: SharePanel = await _share()
+	var modelled: Label = panel.get("_modelled")
+	var licence_button: OptionButton = panel.get("_licence")
+	var licence_field: BwField = panel.get("_licence_field")
+	var credit_box: CheckBox = panel.get("_credit")
+	_check("%s: Share is the person's own form (%s; %s, %s: \"%s\"; %s)" % [what,
+		"no credit line" if modelled == null or not modelled.visible else modelled.text, licence_button.text,
+		"a choice" if not licence_button.disabled else "fixed", licence_field.help, credit_box.text],
+		(modelled == null or not modelled.visible) and licence_button.text == "CC BY 4.0"
+		and not licence_button.disabled and licence_field.help.contains("crediting you")
+		and credit_box.text == "Show who made it")
+	await _close_share()
+
+
+func _case_disk() -> void:
+	await _open_file(FILES + "10283-1.mpd")
+	var credit: Dictionary = _store().credit
+	_check("10283-1.mpd from disk: credited %s" % _credit_said(credit), credit == SHUTTLE)
+	await _share_theirs("disk 10283-1.mpd", "10283-1 NASA Space Shuttle Discovery", "Orion Pobursky", "CCAL 2.0")
+
+
+func _case_desk() -> void:
+	await _library_ready()
+	var path: String = _file_of("10283-1.mpd", FileAccess.get_file_as_string(FILES + "10283-1.mpd"))
+	await _main.call("_open_given", path)
+	await _settled()
+	await _credited()
+	var credit: Dictionary = _store().credit
+	_check("10283-1.mpd given on the desktop, bound to %s: credited %s" % [_store().file_opened,
+		_credit_said(credit)], credit == SHUTTLE and _store().file_opened == path)
+	await _share_theirs("desk 10283-1.mpd", "10283-1 NASA Space Shuttle Discovery", "Orion Pobursky", "CCAL 2.0")
+
+
+func _case_changed() -> void:
+	var text: String = _without(FileAccess.get_file_as_string(FILES + "21002-1.mpd"), 0.1)
+	await _open_text(text, "21002-1.mpd")
+	var credit: Dictionary = _store().credit
+	_check("21002-1 a tenth of its parts out, from disk: credited %s" % _credit_said(credit),
+		str(credit.get("by", "")) == "Orion Pobursky" and str(credit.get("page", "")).ends_with("/sets/11"))
+
+
+func _case_nomatch() -> void:
+	await _open_file(CAR)
+	_check("car.ldr from disk: credited %s" % _credit_said(_store().credit), _store().credit.is_empty())
+	await _share_own("car.ldr")
+	var shuttle: String = FileAccess.get_file_as_string(FILES + "10283-1.mpd")
+	await _open_text(shuttle.replace("0 FILE 10283 - main.ldr", "0 FILE shuttle.ldr"), "shuttle.mpd")
+	_check("10283-1 its model's FILE renamed shuttle.ldr: credited %s" % _credit_said(_store().credit),
+		_store().credit.is_empty())
+	await _open_text(_without(FileAccess.get_file_as_string(FILES + "21002-1.mpd"), 0.6), "21002-1.mpd")
+	_check("21002-1 six tenths of its parts out, from disk: credited %s" % _credit_said(_store().credit),
+		_store().credit.is_empty())
+
+
+func _case_forged() -> void:
+	var bricks: String = ""
+	for x: int in 40:
+		bricks += "1 4 %d 0 0 1 0 0 0 1 0 0 0 1 3001.dat\n" % (x * 20)
+	await _open_text("0 FILE my castle.ldr\n" + TYPED + "\n0 My castle\n" + bricks, "castle.mpd")
+	_check("a typed credit over 40 bricks of its own: credited %s" % _credit_said(_store().credit),
+		_store().credit.is_empty())
+	await _share_own("typed credit")
+	await _open_text("0 FILE 10283 - main.ldr\n" + TYPED + "\n0 main\n" + bricks, "10283-1.mpd")
+	_check("...and in a file called \"10283 - main.ldr\" inside, named 10283-1.mpd: credited %s"
+		% _credit_said(_store().credit), _store().credit.is_empty())
+
+
+func _case_library() -> void:
+	await _library_ready()
+	_main.set("_from_library", "omr-10283-1")
+	await _main.call("_maybe_open_library")
+	await _settled()
+	var credit: Dictionary = _store().credit
+	_check("10283-1 from the Library: credited %s" % _credit_said(credit), credit == SHUTTLE)
+	await _share_theirs("library 10283-1", "10283-1 NASA Space Shuttle Discovery", "Orion Pobursky", "CCAL 2.0")
+
+
+## [param path]'s lines not in [param original]'s, and how many of its lines are gone.
+func _added(path: String, original: String) -> Dictionary:
+	var now: PackedStringArray = FileAccess.get_file_as_string(path).split("\n")
+	var was: PackedStringArray = FileAccess.get_file_as_string(original).split("\n")
+	var added := PackedStringArray()
+	for line: String in now:
+		if not was.has(line):
+			added.append(line.strip_edges())
+	var gone: int = 0
+	for line: String in was:
+		if not now.has(line):
+			gone += 1
+	return {"added": added, "gone": gone, "same": FileAccess.get_file_as_bytes(path) == FileAccess.get_file_as_bytes(original)}
+
+
+func _keep_bytes(name: String, path: String, original: String) -> Dictionary:
+	var said: Dictionary = _added(path, original)
+	var copy: String = _out.path_join(name)
+	_write(copy, FileAccess.get_file_as_string(path))
+	var report: String = "%s: %d bytes (was %d), byte for byte %s; lines added %s; lines gone %d\n" % [name,
+		FileAccess.get_file_as_bytes(path).size(), FileAccess.get_file_as_bytes(original).size(), said["same"],
+		JSON.stringify(said["added"]), said["gone"]]
+	var log: FileAccess = FileAccess.open(_out.path_join("bytes.txt"), FileAccess.READ_WRITE) \
+		if FileAccess.file_exists(_out.path_join("bytes.txt")) else FileAccess.open(_out.path_join("bytes.txt"), FileAccess.WRITE)
+	log.seek_end()
+	log.store_string(report)
+	log.close()
+	print("        " + report.strip_edges())
+	return said
+
+
+static func _credit_lines(added: PackedStringArray) -> PackedStringArray:
+	return PackedStringArray(Array(added).filter(func(line: String) -> bool:
+		return line.begins_with("0 !BRICKWORKS CREDIT ")))
+
+
+func _case_bytes() -> void:
+	if FileAccess.file_exists(_out.path_join("bytes.txt")):
+		DirAccess.remove_absolute(_out.path_join("bytes.txt"))
+	var original: String = FILES + "21002-1.mpd"
+	# From the Library, Saved as Save writes a model with no file of its own.
+	await _library_ready()
+	_main.set("_from_library", "omr-21002-1")
+	await _main.call("_maybe_open_library")
+	await _settled()
+	var store: ModelStore = _store()
+	var name: String = _bar.model_name()
+	var saved: bool = store.save_as(name, false, store.save_target(name))
+	await _settled()
+	var library: Dictionary = _keep_bytes("library_21002-1_saved.mpd", store.known_path(), original)
+	var library_credit: PackedStringArray = _credit_lines(library["added"])
+	_check("21002-1 from the Library, Saved (%s): one CREDIT line, %s" % [saved, library_credit],
+		saved and library_credit.size() == 1 and library_credit[0].contains("\"by\":\"Orion Pobursky\""))
+	# From disk, bound, edited and Saved.
+	var edited_path: String = _file_of("edited/21002-1.mpd", FileAccess.get_file_as_string(original))
+	await _main.call("_open_given", edited_path)
+	await _settled()
+	await _credited()
+	await _touch_first()
+	await _bar.call("_on_save", _store().model_now())
+	await _settled()
+	var edited: Dictionary = _keep_bytes("disk_21002-1_edited_saved.mpd", edited_path, original)
+	var added: PackedStringArray = edited["added"]
+	_check("21002-1 from disk (credited), edited, Saved: the person's file gains the edit alone, no line of the app's (%s)"
+		% added, added.size() == 1 and added[0].begins_with("1 4 ") and int(edited["gone"]) == 0)
+	# Its credit is the Library's at each open, never a line in their file.
+	var again: String = _file_of("again/21002-1.mpd", FileAccess.get_file_as_string(edited_path))
+	await _main.call("_open_given", again)
+	await _settled()
+	await _credited()
+	_check("...that file opened again from disk: credited again (%s)" % _credit_said(_store().credit),
+		str(_store().credit.get("by", "")) == "Orion Pobursky")
+	# From disk, bound, unedited and Saved.
+	var same_path: String = _file_of("unedited/21002-1.mpd", FileAccess.get_file_as_string(original))
+	await _main.call("_open_given", same_path)
+	await _settled()
+	await _credited()
+	await _bar.call("_on_save", _store().model_now())
+	await _settled()
+	var unedited: Dictionary = _keep_bytes("disk_21002-1_unedited_saved.mpd", same_path, original)
+	_check("21002-1 from disk, unedited, Saved: the file byte for byte (credited %s)" % _credit_said(_store().credit),
+		bool(unedited["same"]) and not _store().credit.is_empty())
+	# Not matched: car.ldr from disk, bound, edited and Saved.
+	var car_path: String = _file_of("car/car.ldr", FileAccess.get_file_as_string(CAR))
+	await _main.call("_open_given", car_path)
+	await _settled()
+	await _credited()
+	await _touch_first()
+	await _bar.call("_on_save", _store().model_now())
+	await _settled()
+	var car: Dictionary = _keep_bytes("disk_car_edited_saved.ldr", car_path, CAR)
+	_check("car.ldr from disk, edited, Saved: no CREDIT line (%s)" % _credit_lines(car["added"]),
+		_credit_lines(car["added"]).is_empty())
+
+
+## The web's own copy of a file from disk (KeepByName, as a pause keeps it),
+## edited and kept again, then opened from it as File › Open opens a saved
+## model, as a reload brings the tab back: credited still.
+func _case_kept() -> void:
+	await _open_file(FILES + "21002-1.mpd")
+	_check("21002-1.mpd from disk (web): credited %s" % _credit_said(_store().credit), not _store().credit.is_empty())
+	_main.set("keep_for_probe", true)
+	await (_main.get("_keep_by_name") as Node).call("look", true)
+	await _settled()
+	await _touch_first()
+	await (_main.get("_keep_by_name") as Node).call("look", true)
+	await _settled()
+	var kept: String = ModelStore.saved_path("21002-1")
+	var there: bool = FileAccess.file_exists(kept)
+	var said: Dictionary = _keep_bytes("web_kept_21002-1.mpd", kept, FILES + "21002-1.mpd") \
+		if there else {"added": PackedStringArray()}
+	_check("...kept by its name, edited, kept again (%s): its lines of the app's %s" % [kept, said["added"]], there)
+	if not there:
+		return
+	var by: Builder.Intent = Builder.carry()
+	await _bar.ask_to_replace("“21002-1”", by)
+	var landed: Variant = await Builder.on_wait(by, _bar.open_with_progress.bind(kept))
+	_store().named_as_saved(kept, "21002-1", landed if landed is int else 0)
+	await _settled()
+	await _credited()
+	_check("...opened again from the app's copy as File › Open opens it: credited %s" % _credit_said(_store().credit),
+		str(_store().credit.get("by", "")) == "Orion Pobursky")
+	# A typed credit line in a file of bricks, kept by its name, its copy opened.
+	var bricks: String = ""
+	for x: int in 40:
+		bricks += "1 4 %d 0 0 1 0 0 0 1 0 0 0 1 3001.dat\n" % (x * 20)
+	await _open_text("0 FILE castle.ldr\n" + TYPED + "\n0 Castle\n" + bricks, "castle.mpd")
+	await (_main.get("_keep_by_name") as Node).call("look", true)
+	await _settled()
+	var castle: String = ModelStore.saved_path("castle")
+	var castle_kept: bool = FileAccess.file_exists(castle)
+	_check("a typed credit line, kept by its name (%s, %s): credited %s" % [castle, "kept" if castle_kept else "not kept",
+		_credit_said(_store().credit)], castle_kept and _store().credit.is_empty())
+	if not castle_kept:
+		return
+	var by_again: Builder.Intent = Builder.carry()
+	await _bar.ask_to_replace("“castle”", by_again)
+	var placed: Variant = await Builder.on_wait(by_again, _bar.open_with_progress.bind(castle))
+	_store().named_as_saved(castle, "castle", placed if placed is int else 0)
+	await _settled()
+	await _credited()
+	_check("...its copy opened again (its line %s): credited %s" % ["kept" if FileAccess.get_file_as_string(castle)
+		.contains("!BRICKWORKS CREDIT") else "gone", _credit_said(_store().credit)], _store().credit.is_empty())
+
+
+func _case_published() -> void:
+	await _open_file(FILES + "346-2.mpd")
+	var store: ModelStore = _store()
+	_check("346-2.mpd from disk: credited %s" % _credit_said(store.credit),
+		str(store.credit.get("by", "")) == "Marc Giraudet")
+	# What Share's publish writes of it, as SharePanel._publish does.
+	var name: String = _bar.model_name()
+	var model: String = await store.text_for_file(name, "Writing it for its link…")
+	if not store.credit.is_empty():
+		model = ModelStore.with_share(model, "", "", 0, store.credit)
+	_write(_out.path_join("346-2.from_disk.ldr"), model)
+	if _write_fixture:
+		_write(ProjectSettings.globalize_path(FIXTURE), model)
+	var fixture: String = FileAccess.get_file_as_string(FIXTURE)
+	_check("...the text Share publishes carries its CREDIT line, and is the server's fixture (%d bytes, %d)"
+		% [model.length(), fixture.length()], model.contains("\n0 !BRICKWORKS CREDIT {") and model == fixture)

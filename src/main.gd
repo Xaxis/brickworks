@@ -7729,6 +7729,33 @@ func _maybe_open_library() -> void:
 		await _build_from_step_one()
 
 
+## How many of [method _credit_from_disk]'s checks are under way, for a check.
+var crediting: int = 0
+
+
+## A file of the person's just opened from their disk into [param into] (From
+## a file…, a drop, a file given at the start), [param text] as read: credited
+## as a Library open credits it ([method _maybe_open_library]) when it is a
+## model of the Library, held to that model's own file as the server holds a
+## shared model (LibraryCredit, api/_omr_credit.js), so Share names its
+## modeller and licence, never the person sharing it (APP_UX15 F7). A Library
+## credit the file says of itself is let go of first: anybody can type one.
+## Nothing changes in the model, and an unedited Save still writes the file
+## as it was; a Save after an edit carries the credit, as a Library open's does.
+func _credit_from_disk(into: ModelStore, text: String, file_name: String) -> void:
+	if str(into.credit.get("from", "")) == ModelLibrary.FROM:
+		into.credit = {}
+	var model: int = into.model_now()
+	crediting += 1
+	var entry: Dictionary = await LibraryCredit.find(_model_library, text, file_name)
+	crediting -= 1
+	if entry.is_empty() or into.model_now() != model:
+		return
+	into.credit = ModelLibrary.credit_of(entry)
+	if into == _store:
+		_bar.say("%s — %s" % [ModelLibrary.title_of(entry), ModelBar.credit_words(into.credit)])
+
+
 ## The parts of the model the page's address opens (?library=, ?view=,
 ## ?copy=) whose geometry [method _ask_early_model] asked for, by the name
 ## each is laid under.
@@ -10688,6 +10715,8 @@ func _build_ui() -> void:
 	# (ModelBar.open_dropped); anything else dropped is left to its taker.
 	get_window().files_dropped.connect(func(paths: PackedStringArray) -> void:
 		_bar.open_dropped(paths))
+	_bar.opened_from_file.connect(_credit_from_disk)
+	ModelStore.brought_opened = _credit_from_disk
 	# A change planned in a model no longer open, refused (ModelDocument
 	# .admits): said over the model, over whatever else is said this frame.
 	_docs.active().doc.refused.connect(_bar.say_over)
@@ -17678,6 +17707,7 @@ func _open_given(path: String) -> int:
 		printerr("could not open %s: %s" % [path, result["error"]])
 		return 0
 	_bar.bind_file(into, path)
+	_credit_from_disk(into, str(made["text"]), path.get_file())
 	# Opened as a person's open is, after the start laid its floor and the
 	# store listens: its floor laid as the open's own, framed (Main's opened).
 	# Without it the floor laid later was an edit, and the file never changed

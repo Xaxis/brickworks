@@ -364,10 +364,12 @@ static func _begins_a_word(said: String, word: String) -> bool:
 
 
 ## Who made [param entry] and on what terms, as the model carries it once
-## opened (ModelStore.credit): {by, licence, page, from}.
+## opened from the Library or matched to it from a file (Main._credit_from_disk):
+## {by, licence, page, from, name}, the name the Library's ("10283-1 NASA
+## Space Shuttle Discovery"), which Share offers it under.
 static func credit_of(entry: Dictionary) -> Dictionary:
 	return {"by": str(entry.get("author", "")), "licence": str(entry.get("licence", "")),
-		"page": str(entry.get("page", "")), "from": FROM}
+		"page": str(entry.get("page", "")), "from": FROM, "name": title_of(entry)}
 
 
 ## "106-1 UNICEF Van": the set it is and what the LEGO Group called it.

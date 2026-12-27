@@ -175,7 +175,9 @@ static func keepable(store: ModelStore) -> bool:
 	# hands: where a saved model has it, their own Save asks.
 	if store.named_unsaved and ModelStore.free_name(store.title) != store.title:
 		return false
-	return own >= PARTS and store.credit.is_empty()
+	# A file the person brought is theirs to keep, credited to the Library's
+	# modeller or not (Main._credit_from_disk): 10283-1.mpd from disk is.
+	return own >= PARTS and (store.credit.is_empty() or store.named_by_file())
 
 
 ## Whether [param path] is the file the guide's own Save wrote the house to
