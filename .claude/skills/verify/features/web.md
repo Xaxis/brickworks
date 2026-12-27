@@ -3858,8 +3858,10 @@ plan with Claude as the client.
   `page_state().month` {offered, shown, entered, said, does, confirm, button};
   `page_state().credit`. Server (`api/_challenges.js`): `monthOffer` null for a
   model credited to its LDraw modeller (`modelled`); `enter` refuses such a
-  model (`modelled`, 422) before writing, takes back an entry that landed in
-  another challenge than `challenge` (`moved`, 409), and says `founder` only
+  model (`modelled`, 422) before writing, refuses before writing when the month
+  open for the model (`challenge_for_model`) is not `challenge` (`moved`, 409;
+  never `challenge_withdraw`, which empties every open challenge of the model,
+  the week's entry too), and says `founder` only
   when this entry gave it (`founderEarned`: `rpc/founder_claim_said`'s `new`,
   `supabase/founder_claim_said.sql`, **not applied**: additive, the lead applies
   it; before it the founders read found none, a failed read says nothing);

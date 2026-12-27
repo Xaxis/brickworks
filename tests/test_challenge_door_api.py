@@ -48,8 +48,18 @@ globalThis.fetch = async (url, init = {}) => {
   if (rpc === "challenge_for_model") return world.forModel instanceof Error ? reply({ message: "x" }, 500) : reply(world.forModel);
   if (rpc === "challenge_rounds_of") return reply(world.rounds ?? null);
   if (rpc === "challenge_words") return reply({});
-  if (rpc === "challenge_enter_round") return reply(world.entered);
-  if (rpc === "challenge_withdraw") return reply(true);
+  // challenge_entries as the database keeps them (world.table: week and month entries in the one table), each
+  // function changing it as its SQL does: an entry made in the challenge it lands in; challenge_withdraw takes
+  // the model's entries out of every open challenge (supabase/challenges.sql), the week's with the month's.
+  const sent = init.body ? JSON.parse(init.body) : {};
+  if (rpc === "challenge_enter_round") {
+    if (world.entered?.entered && world.table) world.table.push({ challenge: world.entered.challenge, model: sent.model_id, owner: sent.account });
+    return reply(world.entered);
+  }
+  if (rpc === "challenge_withdraw") {
+    if (world.table) world.table = world.table.filter((row) => !(row.model === sent.model_id && row.owner === sent.account));
+    return reply(true);
+  }
   if (rpc === "founder_claim") return reply(world.claim ?? null);
   if (rpc === "founder_claim_said") return world.claimSaid === undefined ? reply({ message: "no such function" }, 404) : reply(world.claimSaid);
   if (at.pathname === "/rest/v1/founders") return world.founders instanceof Error ? reply({ message: "x" }, 500) : reply(world.founders ?? []);
@@ -99,7 +109,8 @@ out.credited = await offer({ challenge: MONTH, entry: null, entries: 0, check: k
 const credit = { name: "Some Modeller", page: "https://library.ldraw.org/omr/sets/1" };
 world = { rows: [{ owner: OWNER, modelled_by: credit }], entered: { entered: true, challenge: 109, title: "Winter village" } };
 out.enterCredited = await enter({ model: "ModelOne01", way: "hand", challenge: 109 });
-world = { rows: [{ owner: OWNER, modelled_by: null }], entered: { entered: true, challenge: 110, title: "It moves" }, founders: [], claim: 7 };
+world = { rows: [{ owner: OWNER, modelled_by: null }], forModel: { challenge: { ...MONTH, id: 110, title: "It moves" }, entry: null, entries: 0, check: { ok: true } },
+  entered: { entered: true, challenge: 110, title: "It moves" }, founders: [], claim: 7 };
 out.enterMoved = await enter({ model: "ModelOne01", way: "hand", challenge: 109 });
 world = { rows: [{ owner: OWNER, modelled_by: null }], entered: { entered: true, challenge: 109, title: "Winter village" }, founders: [], claim: 7 };
 out.enterFirst = await enter({ model: "ModelOne01", way: "hand", challenge: 109 });
@@ -113,6 +124,17 @@ world = { rows: [{ owner: OWNER, modelled_by: null }], entered: { entered: true,
 out.enterSaidHad = await enter({ model: "ModelOne01", way: "hand", challenge: 109 });
 world = { rows: [{ owner: OWNER, modelled_by: null }], entered: { entered: true, challenge: 109, title: "Winter village" }, founders: [], claim: 7 };
 out.enterBadId = await enter({ model: "ModelOne01", way: "hand", challenge: "x" });
+// A model in this week's quick build (940), pressed for the month offered (109) after It moves (110) opened.
+const weekEntry = { challenge: 940, model: "ModelOne01", owner: OWNER };
+world = { rows: [{ owner: OWNER, modelled_by: null }], table: [{ ...weekEntry }],
+  forModel: { challenge: { ...MONTH, id: 110, title: "It moves" }, entry: null, entries: 0, check: keeps },
+  entered: { entered: true, challenge: 110, title: "It moves" }, founders: [], claim: 7 };
+out.staleWeek = { ...(await enter({ model: "ModelOne01", way: "hand", challenge: 109 })), table: world.table };
+// The month turning over in the instant between that read and the entry: kept where it landed, said so, nothing taken back.
+world = { rows: [{ owner: OWNER, modelled_by: null }], table: [{ ...weekEntry }],
+  forModel: { challenge: MONTH, entry: null, entries: 0, check: keeps },
+  entered: { entered: true, challenge: 110, title: "It moves" }, founders: [], claim: 7 };
+out.raceWeek = { ...(await enter({ model: "ModelOne01", way: "hand", challenge: 109 })), table: world.table };
 
 world = { forModel: { challenge: MONTH, entry: null, entries: 0, check: keeps } };
 out.entryMade = await entry({ id: "ModelOne01", owner: OWNER, listed: true, author: "Ada", barred: false, made_with: "assistant", tags: [], modelled_by: null });
@@ -155,13 +177,31 @@ def test_a_model_credited_to_somebody_else_is_never_offered_nor_entered() -> Non
     assert got["entryCredited"]["challenge"] is None
 
 
+def test_a_stale_month_press_writes_nothing_and_keeps_the_weeks_entry() -> None:
+    if shutil.which("node") is None:
+        return
+    got = said()
+    stale = got["staleWeek"]
+    assert stale["status"] == 409 and stale["body"]["refused"] == "moved", stale
+    assert stale["body"]["challenge"] == 110 and stale["body"]["title"] == "It moves"
+    assert {"challenge": 940, "model": "ModelOne01", "owner": "00000000-0000-4000-8000-000000000001"} in stale["table"], \
+        "the week's entry is still there"
+    assert not any(row["challenge"] in (109, 110) for row in stale["table"]), "no month entry made or left"
+    assert not any("challenge_enter" in call or "challenge_withdraw" in call for call in stale["calls"]), \
+        "refused before anything is written, and nothing taken back"
+    race = got["raceWeek"]
+    assert race["status"] == 201 and race["body"]["challenge"] == 110 and race["body"]["title"] == "It moves", race
+    assert len(race["table"]) == 2 and not any("challenge_withdraw" in call for call in race["calls"]), \
+        "a turn-over between the read and the entry keeps both entries and says where it landed"
+
+
 def test_an_entry_lands_only_in_the_challenge_it_was_offered() -> None:
     if shutil.which("node") is None:
         return
     got = said()
     moved = got["enterMoved"]
     assert moved["status"] == 409 and moved["body"]["refused"] == "moved", moved
-    assert any("challenge_withdraw" in call for call in moved["calls"]), "the entry that landed elsewhere is taken back"
+    assert not any("challenge_enter" in call or "challenge_withdraw" in call for call in moved["calls"]), "refused before writing"
     assert "founder" not in moved["body"]
     assert got["enterBadId"]["status"] == 400, got["enterBadId"]
 

@@ -798,16 +798,28 @@ export async function enter(request, response) {
     return response.status(422).json({ refused: "modelled", error: `It is credited to ${modeller.name}, who modelled it for `
       + "LDraw's library: only a model you built yourself can enter a challenge." });
   }
+  // The month turned over between the offer and the press (31 December to
+  // 1 January): refused before anything is written, read from the same
+  // function that names the month open for this model (challenge_for_model).
+  // Never taken back after: challenge_withdraw empties the model's entries
+  // in every open challenge, this week's quick build's with them, and there
+  // is no narrower way to the table (challengedoor, round 3).
+  if (offered !== null) {
+    const open = await db("rpc/challenge_for_model", { method: "POST", body: { account: who.account, model_id: model } })
+      .catch(() => null);
+    const now = open?.challenge ? n(open.challenge.id) : 0;
+    if (now && now !== offered) {
+      return response.status(409).json({ refused: "moved", challenge: now, title: String(open.challenge.title),
+        error: `The challenge you were offered is no longer taking entries, so it was not entered. This month's is `
+          + `“${String(open.challenge.title)}”: enter it there if it fits.` });
+    }
+  }
   const entering = { account: who.account, model_id: model, way };
   const said = await db("rpc/challenge_enter_round", { method: "POST", body: entering }).catch((trouble) => (missing(trouble)
     ? db("rpc/challenge_enter", { method: "POST", body: entering }) : Promise.reject(trouble)));
-  if (said?.entered && offered !== null && n(said.challenge) !== offered) {
-    // The month turned over between the offer and the press: not this one.
-    await db("rpc/challenge_withdraw", { method: "POST", body: { account: who.account, model_id: model } }).catch(() => null);
-    return response.status(409).json({ refused: "moved", challenge: n(said.challenge), title: String(said.title),
-      error: `The challenge you were offered is no longer taking entries, so it was not entered. This month's is `
-        + `“${String(said.title)}”: enter it there if it fits.` });
-  }
+  // A turn-over in the instant between that read and the entry is kept where
+  // it landed and said so: the answer names that challenge and its title,
+  // which Share and the model's page show; Take it out is on its page.
   if (said?.entered) {
     // Its page says it is entered, with Cheer (enteredIn): the copy the CDN
     // kept, which said neither, out now.

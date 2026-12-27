@@ -188,8 +188,12 @@ person with no model sent to an empty plate.
   needs, and only the next press, *Publish and enter*, lists it with the
   name, publishes it again as it is now and enters it. Its entry is
   `POST ?op=enter` with the offered month's number: if the month turned over
-  between the offer and the press (31 December to 1 January), the entry is
-  taken back and refused (`moved`), never made in the other month. On the
+  between the offer and the press (31 December to 1 January), it is refused
+  (`moved`) before anything is written, read from `challenge_for_model`;
+  nothing is ever taken back after, since `challenge_withdraw` empties the
+  model's entries in every open challenge, the week's too. A turn-over in
+  the instant between that read and the entry is kept and said by its
+  title. On the
   model's own page, Enter enters at once when the month has no rules, in
   the group its own record says (`made`, from `challenge_entry`), never by
   the browser's Assistant switch.
