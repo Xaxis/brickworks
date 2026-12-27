@@ -1450,6 +1450,9 @@ def _column(m, colour, x, y, z, plates, rng, note):
 
 
 def _dress(m, st, style, x0, L, y, r, side, rng, topmix, k):
+    if callable(st.get('dress')):
+        # a style a module brings with its own dressing (ginger.py's iced courses): (m, x0, L, y, r, side, rng, k)
+        return st['dress'](m, x0, L, y, r, side, rng, k)
     rot = 2 if side == 0 else 0          # slopes run down toward the eave: -z on the front, +z on the back
     at = 0
     parts = st['top']
