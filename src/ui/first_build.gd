@@ -1612,6 +1612,7 @@ func _save_it() -> void:
 		if build == BUILD_HOUSE:
 			ShellPrefs.put("first_house", shell.store.known_path())
 			ShellPrefs.put("first_house_village", 0)
+			MadeHere.tell_page()
 		_step()
 		_follow()
 
@@ -1928,6 +1929,8 @@ func _skip_name() -> void:
 func _mark_in(said: Dictionary) -> void:
 	if bool(said.get("ok", false)) and int(said.get("plot", 0)) > 0:
 		ShellPrefs.put("first_house_village", int(said["plot"]))
+		# The home's village row says its number in this browser (MadeHere).
+		MadeHere.tell_page()
 
 
 ## Welcome back's Put it in (StudioStart, uxaudit14 #2): the first house this
@@ -3056,6 +3059,7 @@ func _end() -> void:
 	_at = SAVE_AT + 1
 	ended_ms = Time.get_ticks_msec()
 	ShellPrefs.put(_pref(), "done")
+	MadeHere.tell_page()
 	# n: the build done, 1 the house, 2 the car (nextbuild).
 	_tell(DONE, build, _since())
 	# The moment marked: the view turns once round the house (none under

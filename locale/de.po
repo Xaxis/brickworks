@@ -25087,8 +25087,25 @@ msgstr "Als deins gespeichert. Teile es mit einem Link oder bau weiter."
 msgid "Drive it"
 msgstr "Lass es fahren"
 
-msgid "Nine parts, guided · Start"
-msgstr "Neun Teile, geführt · Starten"
+msgid "Next build"
+msgstr "Nächster Bau"
+
+msgid "A small car"
+msgstr "Ein kleines Auto"
+
+msgid "First house"
+msgstr "Erstes Haus"
+
+msgid "First car"
+msgstr "Erstes Auto"
+
+msgid "Continue “%s”"
+msgstr "Weiter an „%s“"
+
+msgid "built on %d day this week"
+msgid_plural "built on %d days this week"
+msgstr[0] "an %d Tag diese Woche gebaut"
+msgstr[1] "an %d Tagen diese Woche gebaut"
 
 msgid "wheel"
 msgstr "Rad"
