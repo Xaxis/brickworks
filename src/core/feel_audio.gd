@@ -165,7 +165,7 @@ static func touch() -> bool:
 	var chosen: String = str(ShellPrefs.value("haptics"))
 	if not chosen.is_empty():
 		return chosen == "on"
-	return not ShellPrefs.reduce_motion() and not _browser_reduces_motion()
+	return not ShellPrefs.reduce_motion() and BwTheme.page_reduces() != 1
 
 
 static func set_touch(want: bool) -> void:
@@ -177,19 +177,6 @@ static func set_touch(want: bool) -> void:
 ## ones a buzz is asked of. A desktop's browser and a desktop are not.
 static func handheld() -> bool:
 	return Phone.on() or OS.has_feature("mobile")
-
-
-static func _browser_reduces_motion() -> bool:
-	if not OS.has_feature("web"):
-		return false
-	if _reduces < 0:
-		_reduces = 1 if bool(JavaScriptBridge.eval(
-			"matchMedia('(prefers-reduced-motion: reduce)').matches", true)) else 0
-	return _reduces == 1
-
-
-## The browser's prefers-reduced-motion, read once: -1 until it is.
-static var _reduces: int = -1
 
 
 # -- the events --------------------------------------------------------------------

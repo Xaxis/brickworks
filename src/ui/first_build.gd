@@ -3059,23 +3059,13 @@ func _end() -> void:
 	# n: the build done, 1 the house, 2 the car (nextbuild).
 	_tell(DONE, build, _since())
 	# The moment marked: the view turns once round the house (none under
-	# Reduce motion, the OS's or Settings'), the card standing beside it.
-	if shell.camera != null and not _less_motion() and not _targets.is_empty():
+	# Reduce motion, the OS's or Settings'), the card standing still beside
+	# it ([method _place_card]).
+	if shell.camera != null and not BwTheme.reduce_motion() and not _targets.is_empty():
 		var house: AABB = _targets[0][3]
 		for t: Array in _targets:
 			house = house.merge(t[3])
 		shell.camera.turn_round(TURN_S, house.get_center())
-
-
-## Whether the system asks for less motion: the OS's answer 1, or a check's
-## override (Settings' Reduce motion is CadCamera.turn_round's own). The
-## engine answers -1 where it cannot say (the web, Linux), which
-## BwTheme.reduce_motion, typed bool, reads as yes: the turn never ran in a
-## browser (yourhouse's walk, the canvas still after Save).
-static func _less_motion() -> bool:
-	if BwTheme.reduce_override >= 0:
-		return BwTheme.reduce_override == 1
-	return int(DisplayServer.accessibility_should_reduce_animation()) == 1
 
 
 ## Each part of the house in for the first time this run, told as a step:
@@ -3472,6 +3462,17 @@ func _place_card(glowing: bool) -> void:
 	if camera == null or _targets.is_empty() or not camera.is_inside_tree():
 		_callout.visible = false
 		return
+	# The view's one turn round the house at the end: the card stands where
+	# the turn began, beside the house as the turn leaves it (it ends where
+	# it began), so it never moves under a press. Kept beside the turning
+	# house, it slid as the house's box swung, and a press read at one frame
+	# landed on Build it with a friend at the next, beside Share it
+	# (housepolish).
+	var turning: bool = camera is CadCamera and (camera as CadCamera).round_share() >= 0.0
+	if turning and _turn_held:
+		_callout.place(_glow_box, shell.app.call("_model_rect"), _house_box)
+		return
+	_turn_held = turning
 	var goal: Array = _goal() if glowing else []
 	var box: AABB = goal[3] if not goal.is_empty() else AABB()
 	if goal.is_empty():
@@ -3514,6 +3515,9 @@ func _place_card(glowing: bool) -> void:
 ## The house's box on the screen, every part's of it (the glows and the parts
 ## put down), in the HUD's units: what the card stands beside.
 var _house_box: Rect2 = Rect2()
+## Whether the boxes the card stands by are held for the view's turn round
+## the house, from its first frame ([method _place_card]).
+var _turn_held: bool = false
 
 
 ## [param boxes] on the screen as one box; empty where none is in front of
