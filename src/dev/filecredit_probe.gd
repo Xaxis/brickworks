@@ -532,24 +532,23 @@ func _case_hold() -> void:
 	await _close_share()
 
 
-## Share opened before the open's check has landed: the form follows the
-## credit when it does (ModelStore.credit_changed), and when the credit goes
-## with its licence shown (the menu's fourth item), CC BY 4.0 is sent, never
-## All rights reserved.
+## Share up when the open's check lands: the form follows the credit then
+## (ModelStore.credit_changed), and when the credit goes with its licence
+## shown (the menu's fourth item), CC BY 4.0 is sent, never All rights
+## reserved. The check is made to land with Share up: its credit let go of,
+## Share opened on the person's own form, then the check run again.
 func _case_follow() -> void:
-	await _library_ready()
-	await _bar.call("_open_file_text", FileAccess.get_file_as_string(FILES + "21002-1.mpd"), "21002-1.mpd", "")
-	var panel: SharePanel = _main.get("_share_panel")
-	if not panel.visible:
-		panel.open()
-	var early: String = str(panel.call("_licence_id"))
-	await _settled()
-	await _credited()
-	await _held(panel)
+	var text: String = FileAccess.get_file_as_string(FILES + "21002-1.mpd")
+	await _open_text(text, "21002-1.mpd")
+	_let_go()
+	var panel: SharePanel = await _share()
 	var licence_button: OptionButton = panel.get("_licence")
 	var modelled: Label = panel.get("_modelled")
-	_check("Share up before the check (it sent %s then); once credited, it follows: %s, %s, sending %s" % [early,
-		licence_button.text, "fixed" if licence_button.disabled else "a choice", panel.call("_licence_id")],
+	var before: String = "%s, %s" % [licence_button.text, "fixed" if licence_button.disabled else "a choice"]
+	await _main.call("_credit_from_disk", _store(), text, "21002-1.mpd")
+	await _held(panel)
+	_check("Share up (%s) as the check lands: it follows, %s, %s, sending %s" % [before, licence_button.text,
+		"fixed" if licence_button.disabled else "a choice", panel.call("_licence_id")],
 		licence_button.text == "CCAL 2.0" and licence_button.disabled and modelled != null and modelled.visible
 		and panel.call("_licence_id") == "cc-by-2.0")
 	# Opened again on the credited model, its licence shown as the menu's
@@ -558,15 +557,20 @@ func _case_follow() -> void:
 	panel = await _share()
 	licence_button = panel.get("_licence")
 	modelled = panel.get("_modelled")
-	_store().set("credit_given", false)
-	_store().set("credit_needs", {})
-	_store().credit = {}
+	_let_go()
 	await _frames(4)
 	_check("...the credit let go of with its licence shown: %s, %s, sending %s" % [licence_button.text,
 		"fixed" if licence_button.disabled else "a choice", panel.call("_licence_id")],
 		not licence_button.disabled and panel.call("_licence_id") == "cc-by-4.0"
 		and (modelled == null or not modelled.visible))
 	await _close_share()
+
+
+## The model's Library credit let go of, as an open lets go of one it cannot hold.
+func _let_go() -> void:
+	_store().set("credit_given", false)
+	_store().set("credit_needs", {})
+	_store().credit = {}
 
 
 ## The staged library's index (tools/library_build.py stage), for the cases
