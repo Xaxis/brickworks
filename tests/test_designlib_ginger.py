@@ -82,12 +82,18 @@ def test_roof_is_dressed_thin_at_the_ridge_and_the_verges() -> None:
     for note in ("ginger eave icing", "ginger eave candy", "ginger drip", "ginger scallop", "ginger peppermint",
                  "ginger chocolate", "ginger ridge bead", "ginger ridge candy", "ginger rake drip"):
         assert n[note] > 0, note
-    # the ridge: one plate under the piped rounds (the lead: at most a plate over the roof planes)
-    assert lib2.ROOF_STYLES["ginger"]["cap_lift"] == 1
-    # the verges: thin white runs (a plate and a tile), not per-row stacks or slabs
-    verge = [p for p in m.parts if p["note"] == "ginger verge"]
-    assert verge and all(p["colour"] == ginger.ICING for p in verge)
-    assert len(verge) < 50, len(verge)
+    # the ridge: the halves at a 2 x 1 slope's own pitch, so the white cap of such slopes carries the planes on
+    # through the ridge, the same at both gables; piped rounds on its top studs a plate over it
+    assert info["roof"]["pitch"] == (50.2, 50.2), info["roof"]["pitch"]
+    cap = [p for p in m.parts if p["note"] == "ridge cap"]
+    assert cap and all(p["colour"] == ginger.ICING and p["part"] == "3040b" for p in cap)
+    kb = info["roof"]["beam"][0]
+    beads = [p for p in m.parts if p["note"] in ("ginger ridge bead", "ginger ridge candy")]
+    assert beads and all(abs(p["lo"][1] - (kb + 5 + 2) * 8) < 0.5 for p in beads), {p["lo"][1] for p in beads}
+    # the bargeboards: chocolate like the roof, a thin line of white tiles along their tops
+    boards = [p for p in m.parts if p["note"] == "bargeboard"]
+    assert any(p["colour"] == ginger.ICING for p in boards) and any(p["colour"] == ginger.CHOC for p in boards)
+    assert all(p["colour"] == ginger.ICING for p in boards if p["part"] in ginger.TILE_IDS)
     hinges = [p for p in m.parts if p["part"] in ("3937", "3938")]
     assert hinges and all(p["colour"] in (ginger.WALL, ginger.CHOC) for p in hinges)
 
@@ -113,4 +119,5 @@ def test_tower_link_chimney_and_calm_ground() -> None:
 
 def test_other_roof_styles_untouched() -> None:
     assert "dress" not in lib2.ROOF_STYLES["slate"] and "cap" not in lib2.ROOF_STYLES["slate"]
-    assert callable(lib2.ROOF_STYLES["ginger"]["dress"]) and callable(lib2.ROOF_STYLES["ginger"]["cap"])
+    assert "verge_runs" not in lib2.ROOF_STYLES["slate"]
+    assert callable(lib2.ROOF_STYLES["ginger"]["dress"])

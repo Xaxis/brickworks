@@ -43,6 +43,7 @@ ICING = WHITE
 CHOC = REDDISH_BROWN
 LIT = 191                                    # bright light orange: a lamp-lit room seen through the glass
 PEPPERMINT = '98138p0d'                      # Tile 1 x 1 Round with Spiral Red Pattern (10267's)
+TILE_IDS = {'3070b', '3069b', '63864', '2431', '6636', '4162'}
 
 BRICK1 = {1: '3005', 2: '3004', 3: '3622', 4: '3010', 6: '3009', 8: '3008'}
 MASONRY = {2: '98283', 4: '15533'}
@@ -360,22 +361,22 @@ def _peppermints(m: Model, x0: int, L: int, y: float, r: int):
 
 
 def _eave(m: Model, x0: int, L: int, y: float, r: int):
-    """The eave: white piped rounds with a candy button every third stud, drips of one and two round plates hung
-    under its edge."""
+    """The eave: white piped rounds with a candy button every third stud, a drip of a round plate hung under its
+    edge at every stud."""
     for i in range(L):
         c = CANDY[(i // 3) % len(CANDY)] if i % 3 == 1 else ICING
         m.add('98138', c, x0 + i, y, r, note='ginger eave icing' if c == ICING else 'ginger eave candy')
-        m.add('6141', ICING, x0 + i, y - 3, r, note='ginger drip')
-        if i % 3 == 1:
-            m.add('6141', ICING, x0 + i, y - 4, r, note='ginger drip')
+        m.add('6141', ICING, x0 + i, y - 3, r, note='ginger drip')     # (a second under it met the eave's beads)
 
 
 def _fringe(m: Model, xs: tuple, y: float, r: int, down: int, k: int):
     """Icing dripping under the rake: under each verge column a round plate hung by its stud in the panel's
     underside, every third a second under it (the eave's drips, carried up both rakes)."""
+    if k % 2:
+        return
     for vx in xs:
         m.add('6141', ICING, vx, y - 3, r, note='ginger rake drip')
-        if k % 3 == 1:
+        if k % 4 == 2:
             m.add('6141', ICING, vx, y - 4, r, note='ginger rake drip')
 
 
@@ -388,8 +389,8 @@ def _cap(m: Model, xs: int, n: int, y: float, r: int, rng: random.Random):
 
 def _make_dress(top: dict):
     """The dressing of each course k (from the eave) of a half whose top dressed course is top[side]: the eave;
-    the top course a swag of scallops (icing dripping from the ridge) and every third below it; a row of
-    peppermints under every second swag; chocolate between; hanging scallops under both rakes."""
+    the top course a swag of scallops (icing dripping from the ridge) and every fourth below it; a row of
+    peppermints between swags; chocolate between; icing drips under both rakes."""
     def dress(m: Model, x0: int, L: int, y: float, r: int, side: int, rng: random.Random, k: int):
         down = 1 if side == 1 else -1             # the eave's side of this half (its local frame, untipped)
         kmax = top[side]
@@ -397,9 +398,9 @@ def _make_dress(top: dict):
             _fringe(m, (x0 - 1, x0 + L), y, r, down, k)
         if k == 0:
             _eave(m, x0, L, y, r)
-        elif (kmax - k) % 3 == 0 and k >= 2:
+        elif (kmax - k) % 4 == 0 and k >= 2:
             _scallops(m, x0, L, y, r, down)
-        elif (kmax - k) % 6 == 1 and k >= 2:
+        elif (kmax - k) % 4 == 2 and k >= 2:
             _peppermints(m, x0, L, y, r)
         else:
             _chocolate(m, x0, L, y, r, k)
@@ -412,23 +413,49 @@ lib2.ROOF_STYLES['ginger'] = dict(GINGER, dress=_make_dress({0: 99, 1: 99}), cap
 
 
 def iced_roof(m: Model, x0: int, y: float, z0: int, W: int, D: int, seed: int = 1, colour=WALL,
-              pitch: float = 45.0) -> dict:
-    """The roof on tilting hinges (lib2.hinged_roof, its closed ridge), its courses dressed in chocolate and
-    icing (`_make_dress`), the cap one plate over the courses in piped rounds and candy buttons, the verges a thin
-    white trim a plate over the courses with scallops hung under it; the gables left to `iced_gable`; the hinges
-    in the walls' and the roof's own colours. A dry run first finds each half's top dressed course (the ridge's
-    drip line)."""
+              pitch: float = 45.0, kind: str = 'beam') -> dict:
+    """The roof on tilting hinges, its courses dressed in chocolate and icing (`_make_dress`), icing drips under
+    its eaves and rakes, the gables left to `iced_gable`, the hinges in the walls' and the roof's own colours. A dry
+    run first finds each half's top dressed course (the ridge's drip line).
+
+    kind 'beam' (the default since the critics, c2 and c3: "the ridge does not meet, the peak lopsided"):
+    lib2.beam_roof, both halves stopping under a level ridge beam, symmetric at both gables. Over a depth of 11 or
+    12 its pitch is 50.2 degrees, the face of a 2 x 1 slope, so the white cap of 2 x 1 slopes back to back carries
+    the roof's planes on through the ridge (at 58.9 degrees, the module's, it stood on the roof as a lid); piped
+    round tiles and candy buttons on the cap's two rows of top studs, a plate over the planes. The bargeboards
+    (21325's brick on each half's verge) chocolate like the panel, a thin white line of tiles along their tops.
+    kind 'closed': lib2's closed ridge (the front half runs on as the cap, a cap's width past the back at each
+    gable), its cap one plate of piped rounds, its verges a thin white run."""
     top = {}
 
     def record(mm, xx, LL, yy, rr, side, rng, k):
         top[side] = max(top.get(side, -1), k)
-    lib2.ROOF_STYLES['ginger'] = dict(GINGER, dress=record, cap=_cap, cap_lift=1)
-    lib2.hinged_roof(Model('dry'), x0, int(y), z0, W, D, style='ginger', seed=seed, closed=True, boards=ICING,
-                     overhang=2, gable=None, ridge_colour=ICING, pitch=pitch)
-    lib2.ROOF_STYLES['ginger'] = dict(GINGER, dress=_make_dress(top), cap=_cap, cap_lift=1)
     first = len(m.parts)
-    info = lib2.hinged_roof(m, x0, int(y), z0, W, D, style='ginger', seed=seed, closed=True, boards=ICING,
-                            overhang=2, gable=None, ridge_colour=ICING, pitch=pitch)
+    if kind == 'beam':
+        lib2.ROOF_STYLES['ginger'] = dict(GINGER, dress=record)
+        lib2.beam_roof(Model('dry'), x0, int(y), z0, W, D, style='ginger', seed=seed, overhang=2, boards=CHOC,
+                       cap_colour=ICING, gable=None, pitch=pitch)
+        lib2.ROOF_STYLES['ginger'] = dict(GINGER, dress=_make_dress(top))
+        info = lib2.beam_roof(m, x0, int(y), z0, W, D, style='ginger', seed=seed, overhang=2, boards=CHOC,
+                              cap_colour=ICING, gable=None, pitch=pitch)
+        kb, r0, bw = info['beam']
+        for p in m.parts[first:]:
+            if p['note'] == 'bargeboard' and p['part'] in TILE_IDS:
+                p['colour'] = ICING                  # a thin line of icing along each chocolate bargeboard
+        if bw == 4:
+            # piped rounds on the cap's top studs (its slopes' high ends, two rows), a candy button every fourth
+            for i in range(W + 2):
+                for j, row in enumerate((r0 + 1, r0 + 2)):
+                    c = CANDY[((i + 2 * j) // 4) % len(CANDY)] if (i + 2 * j) % 4 == 2 else ICING
+                    m.add('98138', c, x0 - 1 + i, kb + 5, row,
+                          note='ginger ridge bead' if c == ICING else 'ginger ridge candy')
+    else:
+        lib2.ROOF_STYLES['ginger'] = dict(GINGER, dress=record, cap=_cap, cap_lift=1)
+        lib2.hinged_roof(Model('dry'), x0, int(y), z0, W, D, style='ginger', seed=seed, closed=True, boards=ICING,
+                         overhang=2, gable=None, ridge_colour=ICING, pitch=pitch)
+        lib2.ROOF_STYLES['ginger'] = dict(GINGER, dress=_make_dress(top), cap=_cap, cap_lift=1)
+        info = lib2.hinged_roof(m, x0, int(y), z0, W, D, style='ginger', seed=seed, closed=True, boards=ICING,
+                                overhang=2, gable=None, ridge_colour=ICING, pitch=pitch)
     for p in m.parts[first:]:
         if p['part'] == '3937' and made_in('3937', colour):
             p['colour'] = colour
@@ -439,7 +466,7 @@ def iced_roof(m: Model, x0: int, y: float, z0: int, W: int, D: int, seed: int = 
 
 
 def iced_gable(m: Model, gx: int, y: int, z0: int, D: int, under, face: str, rng: random.Random, colour=WALL,
-               window: bool = False, icing=ICING, note='gable') -> dict:
+               window: bool = False, icing=ICING, beam=None, note='gable') -> dict:
     """A gable filled studs up to the rake, closed against it: courses of bricks, each as wide as the roof over it
     allows with 1 LDU to spare, each end's last cell a 45-degree 2 x 1 slope's high end (3040b) with its low end a
     cell further out (a 2 x 1 slope falls a brick a stud, steeper than the rake, so it stays under it), then plate
@@ -450,10 +477,33 @@ def iced_gable(m: Model, gx: int, y: int, z0: int, D: int, under, face: str, rng
     lit_dx = 1 if face == '-x' else -1
     rot = 1 if face == '+x' else 3                       # a side stud toward the gable's face
     zc = z0 + D // 2 - 1                                # the middle cells zc, zc + 1 (D even)
+    if beam is not None:
+        # under a ridge beam (beam_roof's (plates of its underside, first row, rows)): where no half reaches, the
+        # beam's underside is the roof, and the gable is built up to it exactly (its middle rows are its posts)
+        kb, r0, bw = beam
+        roof = under
+
+        post = (r0 + 1, r0 + bw - 2)                   # the beam's middle rows: its posts
+
+        def under(zz, roof=roof):
+            u = roof(zz)
+            if u is None and post[0] * lib2.STUD <= zz <= (post[1] + 1) * lib2.STUD:
+                return kb * lib2.PLATE
+            return u
 
     def fits(c, top):
         us = [under(c * lib2.STUD + t) for t in (0, 5, 10, 15, 20)]
         return all(u is not None and u >= top + 1 for u in us)
+    def slope_fits(c, cy, out):
+        # a 2 x 1 slope's toe over cell c, falling from a brick at the cell it leaves to a plate's half at the far
+        # edge: the roof over it must clear that line by 1 LDU (under a beam the halves' top edges come low)
+        yb = cy * lib2.PLATE
+        for t in (0, 5, 10, 15, 20):
+            zz = c * lib2.STUD + (t if out > 0 else 20 - t)
+            u = under(zz)
+            if u is None or u < yb + 24 - t + 1:
+                return False
+        return True
     # first the courses (where each runs), then the window and the peppermints, then the bricks
     plan = []
     yy = y
@@ -484,10 +534,14 @@ def iced_gable(m: Model, gx: int, y: int, z0: int, D: int, under, face: str, rng
                 and not (hi_end and c == b)]
         for seg in lib2._segments(body):
             lib2.run(m, BRICK1, colour, gx, cy, seg[0], len(seg), 'z', rng, note=note)
-        if lo_end:
+        if lo_end and slope_fits(a - 1, cy, -1):
             m.add('3040b', colour, gx, cy, a - 1, 2, note=note + ' rake slope')
-        if hi_end:
+        elif lo_end:
+            m.add('3005', colour, gx, cy, a, note=note)          # no room for the slope's toe: the high cell alone
+        if hi_end and slope_fits(b + 1, cy, 1):
             m.add('3040b', colour, gx, cy, b, 0, note=note + ' rake slope')
+        elif hi_end:
+            m.add('3005', colour, gx, cy, b, note=note)
         if cy == pep:
             h = m.add('11211', colour, gx, cy, zc, rot, note=note + ' peppermint brick')
             for sx in (-10, 10):
@@ -503,6 +557,23 @@ def iced_gable(m: Model, gx: int, y: int, z0: int, D: int, under, face: str, rng
             break
         lib2.run(m, PLATE1, colour, gx, yy, ok[0], len(ok), 'z', rng, note=note + ' apex')
         yy += 1
+    if beam is not None:
+        # the beam's rows built up to its underside exactly: a 1 x 1 plate on each where the apex left a plate
+        kb, r0, bw = beam
+        tops = {}
+        for q in m.parts:
+            if abs(q['M'][1][1]) > 0.999 and int(q['lo'][0] // 20) <= gx <= int((q['hi'][0] - 1) // 20):
+                for c in range(int(q['lo'][2] // 20), int((q['hi'][2] - 1) // 20) + 1):
+                    if r0 <= c < r0 + bw and q['hi'][1] <= kb * lib2.PLATE + 0.5:
+                        tops[c] = max(tops.get(c, 0), q['hi'][1])
+        for c in range(r0 + 1, r0 + bw - 1):
+            t = tops.get(c)
+            if t is None:
+                continue
+            k = round(t / lib2.PLATE)
+            while k < kb:
+                m.add('3024', colour, gx, k, c, note=note + ' beam post')
+                k += 1
     if win is not None:
         m.add('3023b', icing, gx, win, zc, 1, note=note + ' window sill')
         f = m.add('30044', icing, gx, win + 1, zc, 1, note=note + ' round window')
@@ -689,27 +760,27 @@ def build(seed: int = 7) -> tuple[Model, dict]:
     what `gingerbread_house` turns gable-on."""
     rng = random.Random(seed)
     m = Model('gingerbread house')
-    W, D = 16, 10
+    W, D = 16, 12                                        # 12 deep: the beam roof's pitch is its cap's own 50 degrees
     x0 = z0 = 0
     xr, zf = x0 + W - 1, z0 + D - 1
-    bx0, bx1, bz0, bz1 = -7, 24, -3, 12
+    bx0, bx1, bz0, bz1 = -7, 24, -3, zf + 3
     board = {(x, z) for x in range(bx0, bx1 + 1) for z in range(bz0, bz1 + 1)}
     # two layers of big plates laid across each other, so the board is one piece whatever stands on it
     lib2.fill(m, board, -2, CHOC, rng, kind='plate', note='board', along='z')
     lib2.fill(m, board, -1, CHOC, rng, kind='plate', note='board', along='x', from_front=True)
-    # the house's walls: the door in the +x gable between two lanterns, arched casements down both long walls,
-    # plain courses where the link stands against the far gable
-    openings = door('right', z0 + 3) + [Opening('right', z0 + 1, z0 + 1, 0, 25, 'plain'),
-                                        Opening('right', z0 + 8, z0 + 8, 0, 25, 'plain'),
-                                        Opening('left', z0 + 3, z0 + 6, 0, 25, 'plain')]
+    # the house's walls: the door in the middle of the +x gable, arched casements down both long walls, plain
+    # courses where the link stands against the far gable
+    dz = z0 + (D - 4) // 2                               # the door's first cell
+    tz0 = z0 + (D - 4) // 2                              # the tower's (and the link's) first row
+    openings = door('right', dz) + [Opening('left', tz0, tz0 + 3, 0, 25, 'plain')]
     for a in (x0 + 3, x0 + 9):
         openings += window4('front', a) + window4('back', a)
     walls = iced_walls(m, x0, z0, W, D, 0, openings, seed=seed, courses=HOUSE_COURSES, masonry=0.3)
     top = walls['top']
-    roof = iced_roof(m, x0, top, z0, W, D, seed=seed, pitch=50.0)
+    roof = iced_roof(m, x0, top, z0, W, D, seed=seed, pitch=45.0)
     under = roof['under']
-    gables = [iced_gable(m, x0, top, z0, D, under, '-x', rng),
-              iced_gable(m, xr, top, z0, D, under, '+x', rng, window=True)]
+    gables = [iced_gable(m, x0, top, z0, D, under, '-x', rng, beam=roof['beam']),
+              iced_gable(m, xr, top, z0, D, under, '+x', rng, window=True, beam=roof['beam'])]
     # no bare studs under the eaves: the walls' top course tiled beside the hinges
     hinged = set()
     for p in m.parts:
@@ -721,12 +792,13 @@ def build(seed: int = 7) -> tuple[Model, dict]:
         tile_tops(m, [(x, zz) for x in range(x0, xr + 1) if (x, zz) not in hinged | standing], top, WALL, rng,
                   'wall top tile')
     # the tower behind the far gable, past the rake's verge, and the link that joins it to the house
-    tx0, tz0 = x0 - 5, z0 + 3
+    tx0 = x0 - 5
     rt = roof['top']
-    win_at = rt - 2
+    win_at = rt - 5
     while win_at % 3 != 1:
         win_at += 1
-    lowest = min(under(zz * 20 + t) for zz in range(tz0, tz0 + 4) for t in (0, 10, 20))
+    kb = roof['beam'][0]
+    lowest = min(under(zz * 20 + t) or kb * lib2.PLATE for zz in range(tz0, tz0 + 4) for t in (0, 10, 20))
     link_top = int((lowest - 36) // 24) * 3
     tw = tower(m, tx0, tz0, 0, win_at + 16, win_at, rng, link_top=link_top)
     yy = 0
@@ -739,38 +811,50 @@ def build(seed: int = 7) -> tuple[Model, dict]:
     taken = {(x, z) for x in range(x0, xr + 1) for z in range(z0, zf + 1)}
     taken |= {(x, z) for x in range(tx0, tx0 + 4) for z in range(tz0, tz0 + 4)}
     taken |= {(x0 - 1, z) for z in range(tz0, tz0 + 4)}
-    for zz in (z0 + 4, z0 + 5):
+    for zz in (dz + 1, dz + 2):
         m.add('11477', ICING, xr + 1, 0, zz, 1, note='door step')
         taken.add((xr + 1, zz))
         taken.add((xr + 2, zz))
-    # the path: round candies laid flush in the snow (on the board), wandering a stud to the board's edge
-    stones = [('14769', RED, 4), ('15535p05', WHITE, 5), ('14769', lib2.LIME, 4)]
+    # the path: round candies on the snow (each on a white plate, so no pit shows the board round it), wandering
+    # a stud to the board's edge
+    stones = [('14769', RED, dz - z0 + 1), ('15535p05', WHITE, dz - z0 + 2), ('14769', lib2.LIME, dz - z0 + 1)]
     for i, (part, c, pz) in enumerate(stones):
         px = xr + 3 + 2 * i
-        m.add(part, c, px, 0, z0 + pz, note='candy path')
+        m.add('3022', ICING, px, 0, z0 + pz, note='snow under the path')
+        m.add(part, c, px, 1, z0 + pz, note='candy path')
         taken |= {(px + a, z0 + pz + b) for a in (0, 1) for b in (0, 1)}
-    # by the door, at most a couple of pieces: a cluster of gumdrops on one side, a little tree of cones on the other
-    for (gx, gz, part, c) in ((xr + 3, z0 + 1, '30367b', RED), (xr + 5, z0, '30367b', lib2.LIME)):
-        m.add(part, c, gx, 0, gz, note='gumdrop')
+    # by the door, at most a couple of pieces: a cluster of gumdrops on one side, a little fir on the other, each on
+    # snow
+    for (gx, gz, c) in ((xr + 3, dz - 3, RED), (xr + 5, dz - 4, lib2.LIME)):
+        m.add('3022', ICING, gx, 0, gz, note='snow under a gumdrop')
+        m.add('30367b', c, gx, 1, gz, note='gumdrop')
         taken |= {(gx + a, gz + b) for a in (0, 1) for b in (0, 1)}
-    m.add('15470', lib2.BRIGHT_PINK, xr + 5, 0, z0 + 2, note='gumdrop')
-    taken.add((xr + 5, z0 + 2))
-    tx, tz = xr + 3, z0 + 7
-    m.add('3941', lib2.DARK_GREEN, tx, 0, tz, note='tree')
-    m.add('3942c', lib2.DARK_GREEN, tx, 3, tz, note='tree')
-    m.on_stud('4589', GREEN, tx + 0.5, 9, tz + 0.5, note='tree')
-    m.on_stud('11609', lib2.YELLOW, tx + 0.5, 12, tz + 0.5, note='tree star')
-    taken |= {(tx + a, tz + b) for a in (0, 1) for b in (0, 1)}
+    m.add('3024', ICING, xr + 5, 0, dz - 2, note='snow under a gumdrop')
+    m.add('15470', lib2.BRIGHT_PINK, xr + 5, 1, dz - 2, note='gumdrop')
+    taken.add((xr + 5, dz - 2))
+    tx, tz = xr + 5, dz + 7
+    m.add('3024', ICING, tx, 0, tz, note='snow under the tree')
+    m.on_stud('2435', lib2.DARK_GREEN, tx, 1, tz, note='tree')
+    taken.add((tx, tz))
     # snow banked against the plinth (critic r1: an empty tray): a row of white cheese slopes at the walls' foot
     # running down and out, broken at the door and where the link stands
     banks = [((x, zf + 1), 0) for x in range(x0, xr + 1)] + [((x, z0 - 1), 2) for x in range(x0, xr + 1)]
-    banks += [((xr + 1, z), 1) for z in range(z0, zf + 1) if z not in (z0 + 3, z0 + 4, z0 + 5, z0 + 6)]
+    banks += [((xr + 1, z), 1) for z in range(z0, zf + 1) if z not in range(dz, dz + 4)]
     banks += [((x0 - 1, z), 3) for z in range(z0, zf + 1) if z not in range(tz0, tz0 + 4)]
-    for (bx, bz), rot in banks:
-        if (bx, bz) in taken:
-            continue
-        m.add('54200', ICING, bx, 0, bz, rot, note='snow bank')
-        taken.add((bx, bz))
+    free = [((bx, bz), rot) for (bx, bz), rot in banks if (bx, bz) not in taken]
+    i = 0
+    while i < len(free):
+        (bx, bz), rot = free[i]
+        nxt = free[i + 1] if i + 1 < len(free) else None
+        step = (1, 0) if rot in (0, 2) else (0, 1)
+        if nxt and nxt[1] == rot and nxt[0] == (bx + step[0], bz + step[1]):
+            m.add('85984', ICING, bx, 0, bz, rot, note='snow bank')
+            taken |= {(bx, bz), nxt[0]}
+            i += 2
+        else:
+            m.add('54200', ICING, bx, 0, bz, rot, note='snow bank')
+            taken.add((bx, bz))
+            i += 1
     for (cx, cz, r) in ((x0 - 1, z0 - 1, 2), (xr + 1, z0 - 1, 1), (x0 - 1, zf + 1, 3), (xr + 1, zf + 1, 0)):
         if (cx, cz) not in taken:
             m.add('6141', ICING, cx, 0, cz, note='snow bank corner')
