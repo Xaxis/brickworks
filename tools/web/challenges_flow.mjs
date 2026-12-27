@@ -901,19 +901,25 @@ try {
     const [own, plain, visitor] = [await raw(`/challenge?id=${ids.challenge}&tests=1`), await raw("/challenge?tests=1"),
       await raw(`/challenge?id=${ids.challenge}`)];
     const pictured = [ids.house, ids.shed].find((id) => (list.body.models || []).find((one) => one.id === id)?.image);
-    check(`its link's head: "${tag(own.html, "og:title")}", ${tag(own.html, "og:url").replace(site, "")}, `
-      + `${tag(own.html, "og:image").replace(site, "")}, ${tag(own.html, "robots")}; `
-      + `the page's policy ${local ? "(the deployment's header; none here)" : own.csp === plain.csp && Boolean(own.csp)}`,
-      own.status === 200 && tag(own.html, "og:title") === `${TITLE} · Brickworks challenge`
-      && tag(own.html, "twitter:title") === tag(own.html, "og:title")
-      && tag(own.html, "og:url") === `${site}/challenge?id=${ids.challenge}&amp;tests=1`
-      && tag(own.html, "og:description").endsWith(": see who won.") && tag(own.html, "robots") === "noindex"
+    // Each thing its head and page must be, named, so a red says which.
+    const held = {
+      status: own.status === 200, title: tag(own.html, "og:title") === `${TITLE} · Brickworks challenge`,
+      twitter: tag(own.html, "twitter:title") === tag(own.html, "og:title"),
+      url: tag(own.html, "og:url") === `${site}/challenge?id=${ids.challenge}&amp;tests=1`,
+      about: tag(own.html, "og:description").endsWith(": see who won."), robots: tag(own.html, "robots") === "noindex",
       // Its own card (seorender, api/_challenge_card.js), whose address says
       // what it shows; and the challenge drawn into the page before any
       // script, its title the h1 (api/_challenge_page.js), the hub's file not.
-      && new RegExp(`^${site.replace(/[.]/g, "[.]")}/challenge/${ids.challenge}[.]png[?]v=[0-9a-f]{10}&amp;tests=1$`).test(tag(own.html, "og:image"))
-      && (local || (Boolean(own.csp) && own.csp === plain.csp)) && /<html\b[^>]*\bdata-drawn\b/.test(own.html)
-      && own.html.includes(`id="title">${TITLE}</h1>`) && !/<html\b[^>]*\bdata-drawn\b/.test(plain.html));
+      card: new RegExp(`^${site.replace(/[.]/g, "[.]")}/challenge/${ids.challenge}[.]png[?]v=[0-9a-f]{10}&amp;tests=1$`).test(tag(own.html, "og:image")),
+      policy: local || (Boolean(own.csp) && own.csp === plain.csp), drawn: /<html\b[^>]*\bdata-drawn\b/.test(own.html),
+      h1: own.html.includes(`id="title">${TITLE}</h1>`), hub: !/<html\b[^>]*\bdata-drawn\b/.test(plain.html),
+    };
+    const unheld = Object.keys(held).filter((key) => !held[key]);
+    check(`its link's head: "${tag(own.html, "og:title")}", ${tag(own.html, "og:url").replace(site, "")}, `
+      + `${tag(own.html, "og:image").replace(site, "")}, ${tag(own.html, "robots")}; drawn with its h1 ${held.drawn && held.h1}; `
+      + `the page's policy ${local ? "(the deployment's header; none here)" : own.csp === plain.csp && Boolean(own.csp)}`
+      + `${unheld.length ? `; not: ${unheld.join(", ")} ("${tag(own.html, "og:description")}", ${(own.html.match(/<h1[^>]*>[^<]*<\/h1>/) || ["no h1"])[0]})` : ""}`,
+    !unheld.length);
     // Not there for a visitor, so a 404 with noindex since seoaudit
     // (793ffb7fc: a page that names nothing answered 200, a soft 404).
     check(`...a visitor's, without tests=1: ${visitor.status}, ${tag(visitor.html, "robots") || "no robots"}, "${tag(visitor.html, "og:title")}"`,
