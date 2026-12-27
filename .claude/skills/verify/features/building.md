@@ -2696,7 +2696,11 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   "Drive it"): the card's **Play** (`first_build_play`) drives the car out and back
   (`FirstBuild._play_it`: `MotionPlayer.drive_path` 6 studs, frames drawn by `BrickWorld.set_drawn`,
   nothing kept, no step), its wheels turning on their pins; then Save, the view's turn, and the end card
-  "Your first car is built" with Share it its primary and no village. Done tells `studio.guide_done` n 2
+  "Your first car is built" with Share it its primary and no village. Every end card's answers are one column
+  (`FirstBuild._end_answer`, in the Callout's foot under the steps' own row): each the card's width, the
+  one primary at the head (the house's Put it in the village, the car's Share it), every other one a
+  SecondaryButton, Keep building last (the car's had a pair at the right over two quiet link rows at the
+  left, backpolish). Done tells `studio.guide_done` n 2
   (the house's n 1). Simple offers a part on the guide's glow wherever it is (`SimpleLayer._offered` asks
   `FirstBuild.holds_hand`), so the plate in the air and the holders under it go down there; and a guide's
   glow takes a wheel aimed at its pin (`Builder.update_preview`'s joint path asks the magnet). A whole
@@ -2708,7 +2712,9 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   `--pictures=DIR`) walks it by presses: the offer, every step's ring and card, the searches typed, the
   holders under the plate, Play's four wheels turning more than a round and the car back where it was
   built, Save, the end card, what was told (done n 2, the beacon in node), the saved car Tested with four
-  wheels found, and the offer gone after.
+  wheels found, and the offer gone after; at the house's end and the car's, the answers one column, one
+  primary first and the rest secondary, pictured light and dark (`<tag>_01_house_end_<theme>.png`,
+  `<tag>_end_<theme>.png`).
   **Coming back: one next thing, and what was made** (returnnext, docs/APP_UX16.md F5 and unit 6): Welcome
   back (`StudioStart`) leads with one next thing in `_lead_slot` (`StartLead`, `StudioStart._lead_now`,
   page state `lead`): the next guided build while one waits ("next": the car's card under "Next build",
