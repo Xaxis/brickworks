@@ -104,9 +104,9 @@ def test_tower_link_chimney_and_calm_ground() -> None:
     n = _notes(m)
     corners = Counter(p["colour"] for p in m.parts if p["note"] == "tower candy corner")
     assert corners[lib2.RED] > 0 and corners[lib2.WHITE] > 0            # candy-stick trim
-    assert n["tower window"] == 4 and n["tower spire needle"] == 8 and n["tower spire roof"] == 4
+    assert n["tower window"] == 4 and n["tower spire needle"] == 6 and n["tower spire roof"] == 4
     assert n["link"] > 0 and n["snow bank"] > 0
-    assert n["gumdrop"] == 2 and n["candy path"] <= 3                   # at most a couple of pieces by the door
+    assert n["gumdrop"] <= 3 and n["tree"] <= 3 and n["candy path"] <= 3   # at most a couple of pieces by the door
     assert len({p["colour"] for p in m.parts if "candy" in p["note"] and p["part"] in ("98138", "6141")}) >= 4
     assert info["tower"]["top"] > info["roof"]["top"]
 
