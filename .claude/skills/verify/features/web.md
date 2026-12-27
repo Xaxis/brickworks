@@ -9603,7 +9603,10 @@ Sign in was, no count, its menu her name and handle and the five places
 and Sign out (`1_account_menu-1280-dark.png`); Bob's comment and photo and
 ten likes (each liker with a profile); her count 3 (2 before the file, the
 old feed's), on the avatar labelled "Your account, 3 new" and on
-Notifications in its menu (`2_avatar_count-1280-dark.png`), at 390 px on
+Notifications in its menu (`2_avatar_count-1280-dark.png`), the bell's list
+shut again by Escape with the focus back on the bell (left open, the next
+press on the bell shut it and All notifications was never there to click:
+red from 12-09 to backpolish), at 390 px on
 Menu, which is her avatar and holds the site's links and hers, nothing
 sideways (`3_menu-390-light.png`); /notifications one group, the tower's
 picture drawn, rows likes, photo, comment, "10 new likes today" with no
