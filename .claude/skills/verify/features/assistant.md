@@ -3983,6 +3983,22 @@ Proves it when: the tests pass, every house and the vignette print `CLOSED` and 
 PASS` for each file, and Best renders show the gables closed from the Hero, Side and Back
 (bench/results/techridge-2026-12-27/renders/).
 
+The signal box (showcase13, 12-27): `tools/designlib/signalbox.py` lays a railway signal box: a brick locking room on
+a plinth a stud proud (a water table of cheese slopes), piers tied in, windows on door-rail sills under flush buff
+lintels; a glazed cab (sashes post to post over weatherboarding); gable.py's closed roof with `bargeboards` (2-wide
+tiles on brackets hung under each verge, 20 under the panel to 20 over it, a quarter-round tail at the eave) in place
+of its stripe. `ring` bonds every corner course by course, and `seams(model)` reads check_design's unbridged-line rule
+in Python (the layout's openings were placed by it so no wall's opening lines up with the facing wall's).
+
+```sh
+python3 tools/minitest.py tests/test_designlib_signalbox.py
+python3 tools/designlib/signalbox.py $OUT        # the box on a plate: parts, shapes, 0 problems, roof gaps CLOSED
+```
+
+Proves it when: the tests pass, the module prints `"closed": true` and no problems, the audit prints `AUDIT PASS`,
+check_design in the app names no "Nothing bridges" line, and the Hero shows each verge as one board with a curved tail
+(bench/results/showcase13-2026-12-27/module/).
+
 ## Gotchas
 
 - **Four tests here once asserted against the thing under test** and passed with
