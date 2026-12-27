@@ -678,3 +678,20 @@ bricks, 24201 and 15068 curved slopes in white on brown roof panels, peppermint 
 - **The ground**: a chocolate board of two crossed layers of big plates (one layer left an edge plate loose), a
   chocolate rim of tiles, smooth snow tiles, an iced step, a short path of a round candy and a doughnut on white
   plates, two dome gumdrops. No bare studs anywhere: the walls' top courses are tiled beside the hinges.
+
+### Where the build ended (v13, after four critics and the gate; bench/results/showcase12-2026-12-27/FINDINGS.txt)
+- **The ridge**: lib2's closed hinged ridge always runs one half a cap's width past the other at each gable (two
+  critics running put it first). `iced_roof(kind='beam')` (the default now) uses `beam_roof` over a depth of 12,
+  where its pitch is 50.2 degrees, a 2 x 1 slope's own face, so the beam's white cap of such slopes carries both
+  planes through the ridge; piped round tiles and candy on the cap's two rows of top studs. At 58.9 degrees (depth
+  8-10) the same cap stood on the roof as a lid. Still open: from the hero a dark notch shows between the back
+  half's top edge and the beam at the gable; every gate trial named it.
+- **Bargeboards**: two plates and a tile on each half's verge, all white (`board_rise` 2). One plate fails the
+  audit's ridge ("ridge gap 42.7 LDU"), as ideas4 found; three (21325's brick) read as heavy planks.
+- **The gable under a beam** (`iced_gable(..., beam=)`): where no half reaches, the beam's underside is the roof,
+  only over its middle rows (its posts); a rake slope is laid only where its toe clears the roof line (under a beam
+  the halves' top edges come low and a toe ran 2.6 LDU into one), else the high cell alone.
+- **Dropped after critics**: drips hung under the rakes (first curved slopes: "loose bits"; then round plates:
+  "stray parts in dark holes"), pairs of beads anywhere ("eyes"), lanterns of headlight bricks ("brown knobs"),
+  snow banks of cheese slopes ("broken parts"), a chimney outside the eave ("a pole with a tabletop"), shutters
+  folded flat between two windows (they met each other).
