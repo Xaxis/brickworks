@@ -11,8 +11,12 @@
 ##             axles' references 16 at the model's origin, each section one
 ##             "-flex.dat" line and LDCad's lines gone (#456).
 ##   flexedit  8063-1 with one chain link painted, written whole: that chain is
-##             written from its parts, every other path as LDCad wrote it, and
-##             opened again the same parts in the same colours and places.
+##             written from its parts, placed by its line, its other links in 16;
+##             every other path as LDCad wrote it, and opened again the same
+##             parts in the same colours and places.
+##   flexunique 8063-1's trailer made unique (the edit that most often writes a
+##             file whole): every path still as LDCad wrote it, the chains
+##             placed by the file's lines in the trailer's new section.
 ##   cycle     c16r2's fuzz round 106: a copy moved into a copy of the sub-model
 ##             it is in, then another copy of it moved inside that one. The
 ##             second is refused ("inside another copy of itself"): moved, the
@@ -21,14 +25,14 @@
 ##             reopened standing 16 LDU lower (#463). Written whole and opened
 ##             again, every part where it was.
 ##
-## WHOLEWRITE_CASES=flex,cycle for some; WHOLEWRITE_FILES=a.mpd,b.mpd for other
+## WHOLEWRITE_CASES=flex,cycle for some (flex, flexedit, flexunique, cycle); WHOLEWRITE_FILES=a.mpd,b.mpd for other
 ## files in flex; WHOLEWRITE_OUT=DIR keeps each text written, for tripdiff.py.
 ##
 ##   tools/probe.sh wholewrite_probe
 ##   godot --headless --path . --script src/dev/wholewrite_probe.gd
 extends SceneTree
 
-const CASES: Array = ["flex", "flexedit", "cycle"]
+const CASES: Array = ["flex", "flexedit", "flexunique", "cycle"]
 const OMR := "res://vendor/omr/files/"
 const FLEX_FILES: Array = ["8063-1.mpd", "10179-1.mpd", "10283-1.mpd"]
 
@@ -110,6 +114,7 @@ func _run() -> void:
 		match name:
 			"flex": await _case_flex()
 			"flexedit": await _case_flexedit()
+			"flexunique": await _case_flexunique()
 			"cycle": await _case_cycle()
 	print("")
 	print("wholewrite probe: %s" % ("all checks passed" if _failures == 0
@@ -171,12 +176,44 @@ func _case_flexedit() -> void:
 	await _reopened(written, before)
 
 
+## 8063-1's trailer made a copy of its own (Make this copy unique), the edit
+## that writes a file whole most often: the paths in it are no one's edit,
+## and are written as LDCad wrote them, placed by the file's lines in the
+## trailer's new section.
+func _case_flexunique() -> void:
+	print("\nflexunique: 8063-1's trailer made unique, written whole")
+	var text: String = FileAccess.get_file_as_string(OMR + "8063-1.mpd")
+	await _open(text, "8063-1")
+	var trailer: String = ""
+	for path: String in _shell.assemblies.paths():
+		if path.to_lower() == "trailer#1":
+			trailer = path
+	if not _check("the trailer found (%s)" % trailer, not trailer.is_empty()):
+		return
+	var made: String = _shell.verbs.make_unique(trailer)
+	await _frames(20)
+	var before: Array = _every_part()
+	_note("made %s unique: %s" % [trailer, made])
+	var written: String = _whole("whole_8063-1_trailer_unique.mpd")
+	# The trailer's new section: the one the file had not that places a chain.
+	var had: Dictionary = _sections(text)
+	var now: Dictionary = _sections(written)
+	var chains: Array = ["8063 - minifigchain-1.ldr", "8063 - minifigchain-2.ldr"]
+	var found: String = ""
+	for key: String in now:
+		if not had.has(key) and not _placing(now[key], chains, {}).is_empty():
+			found = key
+	_check("...the trailer written as a new section (%s)" % found, not found.is_empty())
+	_paths_held(text, written, {}, {"8063 - trailer.ldr": found})
+	await _reopened(written, before)
+
+
 ## Each LDCad path of [param text] (a section with LDCad's PATH_SKIN or
 ## GENERATED lines) in [param written] as the file has it: its section's
 ## lines, but those of [param edited], and every line placing one, those
 ## too (painted, where it stands), in the section of the same name; no
 ## "-flex.dat" section of the app's.
-func _paths_held(text: String, written: String, edited: Dictionary) -> void:
+func _paths_held(text: String, written: String, edited: Dictionary, renamed: Dictionary = {}) -> void:
 	var had: Dictionary = _sections(text)
 	var now: Dictionary = _sections(written)
 	var paths: Array = had.keys().filter(func(key: String) -> bool:
@@ -202,7 +239,7 @@ func _paths_held(text: String, written: String, edited: Dictionary) -> void:
 		var placing: Dictionary = _placing(had[key], paths, {})
 		if placing.is_empty():
 			continue
-		var there: Dictionary = _placing(now.get(key, PackedStringArray()), paths, {})
+		var there: Dictionary = _placing(now.get(str(renamed.get(key, key)), PackedStringArray()), paths, {})
 		for line: String in placing:
 			lines += int(placing[line])
 			if int(there.get(line, 0)) < int(placing[line]):

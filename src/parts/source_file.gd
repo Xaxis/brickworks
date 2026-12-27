@@ -633,28 +633,34 @@ func unplaced_into(text: String, origins: Array) -> String:
 ## written from its parts, as before; but one whose every part is still on
 ## its line where the file read it, only painted, is placed by its copies'
 ## lines still, so its pieces the file gave 16 are written in 16 again
-## (LdrModel.write_tree's "handed"). [param placements] are the model's parts
-## as a whole write takes them (LdrModel.Placement in the file's coordinates,
-## each by its copy's path and its origin); [param files] each definition's
-## section as BrickWorld.section_files has it. {"keys": section key -> true,
-## for the sections written as the file has them; "units": the paths of
-## their copies -> true; "lines": the path of each copy placed by its line
-## -> that line; "frames": path -> where that line places it}.
+## (LdrModel.write_tree's "handed"). A copy round a path made unique or
+## renamed is no edit of the path: its paths change, not the copy the file
+## read each part in (by its origin), nor the path's own definition.
+## [param placements] are the model's parts as a whole write takes them
+## (LdrModel.Placement in the file's coordinates, each by its copy's path and
+## its origin); [param files] each definition's section as BrickWorld
+## .section_files has it. {"keys": section key -> true, for the sections
+## written as the file has them; "units": the paths of their copies now ->
+## true; "lines": the path now of each copy placed by its line -> that line;
+## "frames": path now -> where that line places it}.
 func paths_as_read(placements: Array, files: Dictionary) -> Dictionary:
 	var out: Dictionary = {"keys": {}, "lines": {}, "frames": {}, "units": {}}
 	if flexible.is_empty():
 		return out
 	# Two counts: parts on their lines where the file read them, and those of
-	# them in the colour it read them in too.
-	var placed: Dictionary = {}     ## a copy's path -> how many of its parts are where read
+	# them in the colour it read them in too; each copy by its path now, and
+	# the path the file read it at.
+	var placed: Dictionary = {}     ## a copy's path now -> how many of its parts are where read
 	var held: Dictionary = {}       ## ... and in the colour read
+	var read_as: Dictionary = {}    ## a copy's path now -> its path as read
+	var now_as: Dictionary = {}     ## a copy's path as read -> its path now
 	var moved: Dictionary = {}      ## section key -> true: a part of a copy of it is not where read
 	var spoilt: Dictionary = {}     ## section key -> true: ... or not in the colour read
 	for item: Variant in placements:
 		var placement: LdrModel.Placement = item
 		var read: Read = by_origin.get(placement.origin)
-		var there: bool = read != null and read.unit == placement.unit and not read.mirrored \
-			and read.part_id == placement.part_id and _same(read.at, placement.transform)
+		var there: bool = read != null and not read.mirrored and read.part_id == placement.part_id \
+			and _same(read.at, placement.transform)
 		var as_read: bool = there and read.colour == placement.color_code
 		# Counted for every path round it too: a spring's mesh is a path
 		# inside the spring's (10283-1's shuttle shocks). A path holding a
@@ -662,22 +668,29 @@ func paths_as_read(placements: Array, files: Dictionary) -> Dictionary:
 		# the file has it would place that copy by the file's line, wherever
 		# the write frames the copy's own section.
 		var at: String = placement.unit
+		var was: String = read.unit if read != null else ""
 		var plain: bool = false
 		while not at.is_empty():
 			var key: String = LdrModel._key(str(files.get(Assemblies.definition(Assemblies.leaf(at)), "")))
 			if flexible.has(key) and sections.has(key):
-				if there and not plain:
+				var same: bool = there and not plain and str(unit_sections.get(was, "")) == key \
+					and Assemblies.definition(Assemblies.leaf(was)) == Assemblies.definition(Assemblies.leaf(at)) \
+					and str(read_as.get(at, was)) == was and str(now_as.get(was, at)) == at
+				if same:
+					read_as[at] = was
+					now_as[was] = at
 					placed[at] = int(placed.get(at, 0)) + 1
+					if as_read:
+						held[at] = int(held.get(at, 0)) + 1
+					else:
+						spoilt[key] = true
 				else:
 					moved[key] = true
-				if as_read and not plain:
-					held[at] = int(held.get(at, 0)) + 1
-				else:
-					spoilt[key] = true
 			else:
 				plain = true
 			at = Assemblies.parent_of(at)
-	var reads: Dictionary = {}      ## a copy's path -> how many parts the file read in it and inside it
+			was = Assemblies.parent_of(was)
+	var reads: Dictionary = {}      ## a copy's path as read -> how many parts the file read in it and inside it
 	for origin: String in by_origin:
 		var unit: String = (by_origin[origin] as Read).unit
 		while not unit.is_empty():
@@ -691,24 +704,23 @@ func paths_as_read(placements: Array, files: Dictionary) -> Dictionary:
 			unit = Assemblies.parent_of(unit)
 	# A copy taken off whole is gone, and its section still the file's; one
 	# with a part more or less is not as read.
-	for unit: String in unit_sections:
-		var key: String = unit_sections[unit]
-		if not flexible.has(key) or not sections.has(key) or int(placed.get(unit, 0)) == 0:
-			continue
-		if int(placed[unit]) != int(reads.get(unit, 0)) or not unit_lines.has(unit) \
-				or not unit_frames.has(unit):
+	for at: String in placed:
+		var was: String = read_as[at]
+		var key: String = unit_sections[was]
+		if int(placed[at]) != int(reads.get(was, 0)) or not unit_lines.has(was) or not unit_frames.has(was):
 			moved[key] = true
-		if int(held.get(unit, 0)) != int(reads.get(unit, 0)):
+		if int(held.get(at, 0)) != int(reads.get(was, 0)):
 			spoilt[key] = true
-	for unit: String in unit_sections:
-		var key: String = unit_sections[unit]
-		if not flexible.has(key) or not sections.has(key) or moved.has(key) or not placed.has(unit):
+	for at: String in placed:
+		var was: String = read_as[at]
+		var key: String = unit_sections[was]
+		if moved.has(key):
 			continue
-		(out["lines"] as Dictionary)[unit] = int(unit_lines[unit])
-		(out["frames"] as Dictionary)[unit] = unit_frames[unit]
+		(out["lines"] as Dictionary)[at] = int(unit_lines[was])
+		(out["frames"] as Dictionary)[at] = unit_frames[was]
 		if not spoilt.has(key):
 			(out["keys"] as Dictionary)[key] = true
-			(out["units"] as Dictionary)[unit] = true
+			(out["units"] as Dictionary)[at] = true
 	return out
 
 
