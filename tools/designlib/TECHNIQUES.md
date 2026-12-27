@@ -800,7 +800,9 @@ trim ends showed at the apex. What answers each:
   parts a stud across there run 2 LDU into the boards above the V (Tested whole refused them); a stem a stud before
   the boards read as a pole beside the gable; a stem past the boards' top holds their column alone beside the roof's,
   a line check_design finds nothing crossing (an antenna to the ridge's height left one of 7 plates; a third slim
-  cylinder, 7.2 LDU round and so clear of the boards, one of 6). So the finial stands under the joint, not over it.
+  cylinder, 7.2 LDU round and so clear of the boards, one of 6). The boards stop at the apex's z, each its own side
+  (the front half runs on past the apex to lap the ridge, and its board followed it over the back's like a slab):
+  a mirrored pair whose top corners meet over the finial's tip.
 - **An even base** (`locking_room`): three equal bays a face (c . w w . p w w p . w w . c over 16 studs), matched 1 x 2
   x 2 windows at one sill height on door-rail sills (32028, 9 proud), flush buff lintels a stud wider (a 1 x 4 arch,
   3659, left the frame's two top studs bare in its curve), piers a stud proud between the bays and wrapping every

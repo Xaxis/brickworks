@@ -366,12 +366,14 @@ def cab(m: Model, x0: int, z0: int, W: int, D: int, y: float, rng: random.Random
 
 # -- the roof ----------------------------------------------------------------------------------------------------
 
-def bargeboards(m: Model, sv: dict, y: int, colour, rng: random.Random) -> dict:
+def bargeboards(m: Model, sv: dict, y: int, colour, rng: random.Random, apex=None) -> dict:
     """One board down each verge of each half (module docstring): brackets hung under the panel's verge column
     (36841), 2-wide tiles on their side studs along the rake, the eave end a quarter-round 2 x 2 tile (27925) with
-    its curve on the lower corner. Laid in each half's own flat frame and tipped with it; the back half first, then
-    the front, each part only where its exact shape keeps off everything laid (at the apex the front's board stops
-    against the back's). Returns {'brackets': n, 'tiles': n, 'short': rows left bare at the top}."""
+    its curve on the lower corner. Laid in each half's own flat frame and tipped with it, each part only where its
+    exact shape keeps off everything laid and, given the apex's z, stays its own side of it: the two boards a
+    mirrored pair whose top corners meet over the finial (the front half runs on past the apex to lap the ridge, and
+    its board followed, standing over the back's like a slab). Returns {'brackets': n, 'tiles': n, 'short': rows
+    left bare at the top}."""
     out = {'brackets': 0, 'tiles': 0, 'short': []}
     x0, L, overhang, pin_y = sv['x0'], sv['L'], sv['overhang'], sv['pin_y']
     for front in (True, False):          # the front first: it runs to the apex, the back stops under it
@@ -408,7 +410,9 @@ def bargeboards(m: Model, sv: dict, y: int, colour, rng: random.Random) -> dict:
                 rs = eave_first[k:k + ln]
                 part = '27925' if k == 0 and ln == 2 else TILE2_ALONG[ln]
                 tile = tipped(part, rs)
-                if not any(r in brackets and r != eave_first[0] for r in rs) or \
+                lo, hi = lib2.box_of(tile[0], tile[3], tile[2])
+                past = apex is not None and (lo[2] < apex - 1 if front else hi[2] > apex + 1)
+                if past or not any(r in brackets and r != eave_first[0] for r in rs) or \
                         not gable.clear(m, tile[0], tile[3], tile[2]):
                     return None
                 return tile, rs
@@ -508,7 +512,7 @@ def roof(m: Model, x: int, y: int, z: int, length: int, depth: int, style: str =
     sv = info.get('solved')
     if sv is None:
         return info
-    info['boards'] = bargeboards(m, sv, y, board, rng)
+    info['boards'] = bargeboards(m, sv, y, board, rng, apex=(z + depth / 2) * STUD)
     arms = finial_arms(m, info, x, y, z, length, depth, board)
     for gx in (x, x + length - 1):
         gable.fill_gable(m, gx, y, z, depth, gable_colour, gable_colour, rng, info['under'])

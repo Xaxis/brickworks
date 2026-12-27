@@ -42,8 +42,22 @@ def test_the_roof_is_closed_and_every_verge_has_a_board_with_a_shaped_end() -> N
     boards = [p for p in m.parts if p["note"] == "bargeboard"]
     tails = [p for p in boards if p["part"] == "27925"]
     assert len(tails) == 4, len(tails)                     # each half's two verges end in the quarter round
-    # a board covers its half's whole rake but for at most one row at the apex, where it meets the other's
-    assert all(n <= 1 for (_half, _vx, n) in info["boards"]["short"]), info["boards"]
+    # the two boards of a gable are one mirrored pair whose top corners meet at the apex (the front's board once ran
+    # on past it over the ridge's lap and stood over the back's like a slab: the lead's look at m4)
+    for gable_end in (min, max):
+        edge = gable_end(p["lo"][0] for p in boards)
+        tiles = [p for p in boards if p["lo"][0] == edge and p["part"] != "36841"]
+        ends = [p for p in tiles if p["part"] == "27925"]
+        apex = (min(lib2.box_of(p["part"], p["M"], p["origin"])[0][2] for p in ends)
+                + max(lib2.box_of(p["part"], p["M"], p["origin"])[1][2] for p in ends)) / 2
+        boxes = [(p["part"], lib2.box_of(p["part"], p["M"], p["origin"])) for p in tiles]
+        back = sorted((round(apex - hi[2]), round(apex - lo[2]), part) for part, (lo, hi) in boxes
+                      if hi[2] <= apex + 1)
+        front = sorted((round(lo[2] - apex), round(hi[2] - apex), part) for part, (lo, hi) in boxes
+                       if lo[2] >= apex - 1)
+        assert len(back) + len(front) == len(tiles), (edge, boxes)
+        assert back == front, (edge, back, front)
+        assert back[0][0] == 0, (edge, back)                # the top pieces meet at the apex
     # every tile is held: a bracket under it (the audit's held check is the proof; here at least one each)
     assert info["boards"]["brackets"] >= info["boards"]["tiles"], info["boards"]
 
