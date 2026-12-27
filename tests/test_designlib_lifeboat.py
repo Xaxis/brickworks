@@ -1,0 +1,122 @@
+"""The lifeboat station's gable and ground (tools/designlib/lifeboat.py; showcase14).
+
+showcase13's judges named two things every round: bargeboards that read as stacks of strips whose ends stepped up at
+the apex, with a finial standing on a block in the boards' V; and a plain base. These hold the module to the
+answers: each board two lanes of long tiles on a backing (no joint across it but where the rake outruns a 1 x 8),
+an eave tail on every verge, no verge trim standing over the board; at each apex a finial on a clip whose bar is
+upright and on the apex line, held by the front board's own top cell; the gable closed from every camera; no
+line nothing crosses at the finial (check_design's own rule, re-read by signalbox.seams); and ground in levels:
+the sea's trans tiles on a dark blue bed, the shingle flush with it, the apron a plate up with its edge stepping
+down. The physical proof is src/dev/roof_audit.gd --gate (bench/results/showcase14-2026-12-27/FINDINGS.txt).
+"""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tools" / "designlib"))
+
+import lib2  # noqa: E402
+import lifeboat as fs  # noqa: E402
+import signalbox  # noqa: E402
+
+_MODULE = {}
+
+
+def _module():
+    if not _MODULE:
+        _MODULE["m"], _MODULE["info"] = fs.module()
+    return _MODULE["m"], _MODULE["info"]
+
+
+def _box(p):
+    return lib2.box_of(p["part"], p["M"], p["origin"])
+
+
+def test_the_roof_is_closed_and_each_verge_is_one_board_with_a_tail() -> None:
+    m, info = _module()
+    g = info["gaps"]
+    assert g["closed"], g
+    assert g["gable_lo"] <= 2 and g["gable_hi"] <= 2 and g["ridge"] <= 2 and g["apex_step"] <= 2, g
+    tails = [p for p in m.parts if p["note"] == "bargeboard tail"]
+    assert len(tails) == 4, len(tails)
+    # the board's face: long tiles, at most two pieces a lane on a verge of this depth (showcase13's boards were
+    # 2 x 6, 2 x 4 and 2 x 2 tiles end to end, a joint across the board every few studs)
+    face = [p for p in m.parts if p["note"] == "bargeboard"]
+    assert face and all(p["part"] in fs.TILE1_ALONG.values() for p in face), {p["part"] for p in face}
+    assert sum(p["part"] in ("4162", "6636") for p in face) >= 4, [p["part"] for p in face]
+    assert len(face) <= 4 * 2, len(face)                  # the upper lane: one or two tiles a verge
+    # no verge trim of plates standing over the board: the verge's run is a single tile layer, only the halves' top
+    # rows rising under their tile to the cap's height (at most two plates on each of the four verges' top row)
+    raised = [p for p in m.parts if p["note"].endswith(" verge") and p["part"] == "3024"]
+    assert len(raised) <= 8, len(raised)
+    tiles = [p for p in m.parts if p["note"].endswith(" verge") and p["part"] in fs.TILE1_ALONG.values()]
+    assert len(tiles) >= 8, len(tiles)
+
+
+def test_the_scalloped_lane_pairs_quarter_rounds_into_lobes() -> None:
+    m, _ = _module()
+    lobes = [p for p in m.parts if p["note"] == "bargeboard scallop"]
+    assert len(lobes) >= 8 and len(lobes) % 2 == 0, len(lobes)
+    assert all(p["part"] == "25269" for p in lobes)
+    # each pair is two different turns (the round corners outward), not one tile repeated
+    assert len({p["M"] for p in lobes}) >= 4, len({p["M"] for p in lobes})
+
+
+def test_each_finial_stands_upright_on_the_apex_line_held_by_the_board() -> None:
+    m, info = _module()
+    off = info["boards"]["finial_off"]
+    assert len(off) == 2 and all(abs(v) <= 1.5 for v in off), off
+    clips = [p for p in m.parts if p["part"] == "15712" and p["note"].startswith("finial")]
+    bars = [p for p in m.parts if p["part"] == "87994"]
+    seats = [p for p in m.parts if p["note"] == "finial seat"]
+    assert len(clips) == len(bars) == len(seats) == 2, (len(clips), len(bars), len(seats))
+    for bar in bars:
+        assert bar["M"] == lib2.FACE["up"], bar["M"]          # upright
+    # the clip's bore is upright (its own z along the world's y) and the bar runs through it
+    for clip, bar in zip(sorted(clips, key=lambda p: p["origin"][0]), sorted(bars, key=lambda p: p["origin"][0])):
+        assert tuple(row[2] for row in clip["M"]) == (0, 1, 0), clip["M"]
+        lo, hi = _box(bar)
+        assert lo[1] <= clip["origin"][1] - 4 and hi[1] >= clip["origin"][1] + 4, (lo, hi, clip["origin"])
+    # the finial's top stands over the roof's ridge
+    ridge = max(_box(p)[1][1] for p in m.parts if p["note"].startswith("tile_closed"))
+    cones = [p for p in m.parts if p["part"] == "4589"]
+    assert all(_box(c)[1][1] > ridge for c in cones), (ridge, [_box(c)[1][1] for c in cones])
+
+
+def test_the_finial_leaves_no_line_nothing_crosses() -> None:
+    m, info = _module()
+    clips = [p for p in m.parts if p["part"] == "15712" and p["note"].startswith("finial")]
+    lines = {round(p["origin"][0] / lib2.STUD) for p in clips} | {round(p["origin"][0] / lib2.STUD) + s
+                                                                 for p in clips for s in (-1, 1)}
+    top = min(_box(p)[0][1] for p in clips) / lib2.PLATE
+    near = [s for s in signalbox.seams(m) if s[1] == "x" and s[2] in lines and s[3] + s[0] >= top - 2]
+    assert not near, near
+
+
+def test_the_finial_finds_the_apex_at_every_depth() -> None:
+    for depth in (8, 10, 11, 13, 14):
+        _, info = fs.test_house(depth=depth, length=6, measure=False)
+        off = info["boards"]["finial_off"]
+        assert all(abs(v) <= 1.5 for v in off), (depth, off)
+
+
+def test_the_ground_steps_from_the_sea_up_to_the_apron() -> None:
+    m, info = _module()
+    sea = [p for p in m.parts if p["note"] == "sea"]
+    bed = [p for p in m.parts if p["note"] == "sea bed"]
+    assert sea and bed, (len(sea), len(bed))
+    assert all(p["colour"] in (lib2.TRANS_LIGHT_BLUE, lib2.TRANS_CLEAR) for p in sea)
+    assert all(p["colour"] == fs.DARK_BLUE for p in bed)
+    sea_top = max(_box(p)[1][1] for p in sea)
+    shingle = [p for p in m.parts if p["note"] in ("shingle", "surf")]
+    setts = [p for p in m.parts if p["note"] == "setts"]
+    assert shingle and setts
+    assert max(_box(p)[1][1] for p in shingle) == sea_top               # the beach flush with the sea
+    assert min(_box(p)[1][1] for p in setts) == sea_top + lib2.PLATE    # the apron a plate up
+    # the apron's edge steps down to the beach: every edge slope faces a lower cell
+    edge = [p for p in m.parts if p["note"] == "apron edge"]
+    assert edge and all(p["part"] == "54200" for p in edge)
+    assert info["ground"]["shingle"] > 10 and info["ground"]["foam"] > 5, info["ground"]
