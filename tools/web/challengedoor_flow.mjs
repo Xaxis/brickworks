@@ -20,13 +20,16 @@
 //   4. Share, List it in the gallery, Publish: the publish says the week took it, and under it the month is
 //      offered: Enter <month>. One tap: entered, said with the challenge's page; her model in the month.
 //   5. The home again: the month card shows her entry's picture.
+//   6. A second model of hers, published in the gallery by the API: the answer offers the month; on its own page
+//      Enter this month's challenge enters it at once (no rules, the assistant off), "It is in, built by hand".
 //
 // Pictures in --out.
 import { launch, clickStill } from "./browser.mjs";
 import { deleteAccount, deleteTestChallenges, mintSession, STORAGE_KEY } from "./session.mjs";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 const args = Object.fromEntries(process.argv.slice(2).map((a) => {
   const [k, ...rest] = a.replace(/^--/, "").split("=");
@@ -41,6 +44,7 @@ if (!/^delivered\+[a-z0-9-]+@resend\.dev$/i.test(MASTER) || !/^http:\/\/(127\.0\
   process.exit(2);
 }
 const rand = randomBytes(4).toString("hex");
+const PICTURE = readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "../../web/share.png")).toString("base64");
 const EMAIL = `delivered+bw-cdoor-ada-${rand}@resend.dev`;
 const MONTH = `Door month ${rand}`;
 const WEEK = `Door week ${rand}`;
@@ -249,6 +253,29 @@ try {
     Boolean(ids.model) && (now?.entries || []).some((href) => String(href).endsWith(`/m/${ids.model}`)) && !now.door);
   check(`still as tall as its row (${now?.height} beside ${JSON.stringify(now?.row)})`,
     Boolean(now) && now.row.every((h) => Math.abs(h - now.height) <= 1));
+
+  // --- 6. A model's own page: one tap where nothing is asked -------------------------
+  console.log("6. a second model of hers, published in the gallery, entered from its page in one tap");
+  const second = await api("/api/share", { method: "POST", token: ada.access_token, body: { name: `Ada's lamp ${rand}`,
+    author: "Ada Door", listed: true, made_with: "hand", image: PICTURE,
+    model: `0 Ada's lamp ${rand}\r\n0 Name: door_${rand}.ldr\r\n0 Author: Ada Door\r\n1 4 0 -24 0 1 0 0 0 1 0 0 0 1 3001.dat\r\n` } });
+  ids.second = second.body.id || "";
+  check(`the publish's answer offers the month: ${second.status} ${JSON.stringify(second.body.month || null)}`,
+    [200, 201].includes(second.status) && second.body.month?.title === MONTH);
+  await page.goto(`${site}/m/${ids.second}?tests=1`, { waitUntil: "load", timeout: 120000 });
+  const line = await until(page, () => document.documentElement.dataset.challengeEntry
+    ? { state: document.documentElement.dataset.challengeEntry, press: document.querySelector("button[data-enter]")?.dataset.press || "",
+      text: document.getElementById("challenge-entry")?.textContent.replace(/\s+/g, " ").trim() || "" } : null,
+  "the page's challenge line", 60).catch(() => null);
+  check(`its page offers the month, one tap: ${JSON.stringify(line)}`, line?.state === "open" && line.press === "model_enter_month");
+  if (line?.press) {
+    await page.click("button[data-enter]");
+    const said = await until(page, () => document.documentElement.dataset.challengeEntry === "entered"
+      ? document.querySelector("dialog.enter p")?.textContent || "" : null, "entered from its page", 60).catch(() => "");
+    await page.waitForTimeout(600);
+    await shot(page, "6_model_page_entered-1280.png");
+    check(`entered at once, nothing asked: "${said}"`, /It is in, built by hand/.test(said));
+  }
   await context.close();
 } catch (trouble) {
   check(String(trouble.stack || trouble).split("\n").slice(0, 3).join(" | "), false);
@@ -256,7 +283,9 @@ try {
   for (const id of master ? [ids.month, ids.week].filter(Boolean) : []) {
     await api(`/api/admin?op=end_challenge&challenge=${id}&tests=1`, { method: "POST", token: master.access_token }).catch(() => {});
   }
-  if (ids.model && ada) await api(`/api/share?op=unpublish&id=${ids.model}`, { method: "POST", token: ada.access_token, body: {} }).catch(() => {});
+  for (const id of ada ? [ids.model, ids.second].filter(Boolean) : []) {
+    await api(`/api/share?op=unpublish&id=${id}`, { method: "POST", token: ada.access_token, body: {} }).catch(() => {});
+  }
   await browser.close();
   const mine = [ids.month, ids.week].filter(Boolean);
   const stay = await deleteTestChallenges(mine).catch(() => mine);
