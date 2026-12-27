@@ -210,11 +210,12 @@ static func _entry(raw: Variant) -> Dictionary:
 		"page": page if page.begins_with("https://") else "",
 		"alternate_of": str(given["alternate_of"]) if given.get("alternate_of") is String else "",
 		# What a file from disk is held to it by before any fetch (LibraryCredit,
-		# tools/library_build.py): its name inside, its bytes' SHA-256 and how
-		# many parts it needs; absent from an index made before them.
+		# tools/library_build.py): its name inside, the first 16 hex of its
+		# bytes' SHA-256 and how many parts it needs; absent from an index made
+		# before them.
 		"inside": str(given.get("inside", "")).left(200) if given.get("inside") is String else "",
-		"sha256": str(given.get("sha256", "")) if given.get("sha256") is String
-			and str(given["sha256"]).length() == 64 else "",
+		"sha16": str(given.get("sha16", "")) if given.get("sha16") is String
+			and str(given["sha16"]).length() == 16 else "",
 		"needs": int(given.get("needs", 0)) if given.get("needs") is float or given.get("needs") is int else 0}
 
 

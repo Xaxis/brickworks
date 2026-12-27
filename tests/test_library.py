@@ -39,7 +39,7 @@ def good() -> dict:
         "cover": "library/covers/omr-10179-1.webp", "author": "Roland Dahl",
         "licence": "CCAL 2.0", "page": "https://library.ldraw.org/omr/sets/657",
         "alternate_of": None, "inside": "10179 - millennium falcon.ldr",
-        "sha256": "0" * 64, "needs": 5203}]}
+        "sha16": "0" * 16, "needs": 5203}]}
 
 
 def test_a_good_index_has_no_problems() -> None:
@@ -60,7 +60,7 @@ def test_a_good_index_has_no_problems() -> None:
     (lambda m: m.update(page="library.ldraw.org/omr/sets/657"), "page"),
     (lambda m: m.update(id="10179-1"), "id"),
     (lambda m: m.update(inside="10179 - Millennium Falcon.ldr"), "inside"),
-    (lambda m: m.update(sha256="abc"), "sha256"),
+    (lambda m: m.update(sha16="0" * 64), "sha16"),
     (lambda m: m.update(needs=-1), "needs"),
 ])
 def test_each_way_of_breaking_a_model_is_caught(break_it, said) -> None:
@@ -125,7 +125,7 @@ def test_the_index_built_from_every_file_holds() -> None:
     # its bytes' hash, and how many parts the site's publish counts in it.
     falcon = of["omr-10179-1"]
     assert falcon["inside"].startswith("10179 - ") and falcon["inside"] == falcon["inside"].lower()
-    assert falcon["sha256"] == hashlib.sha256((lb.OMR / "files" / "10179-1.mpd").read_bytes()).hexdigest()
+    assert falcon["sha16"] == hashlib.sha256((lb.OMR / "files" / "10179-1.mpd").read_bytes()).hexdigest()[:16]
     assert falcon["needs"] > 5000 and sum(1 for m in models if m["needs"] > 0) > 1500
 
 

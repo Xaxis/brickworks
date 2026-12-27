@@ -3154,7 +3154,7 @@ plan with Claude as the client.
   that it cannot hold there (`libraryClaimUnheld`, 422). A CREDIT line the
   file says of itself is left in every copy (`credit_left`), crediting
   nobody. Cost: `LibraryCredit.find` reads the index first: its `inside`,
-  `sha256` and `needs` (tools/library_build.py, tools/library_needs.mjs) skip
+  `sha16` (its SHA-256's first 16 hex) and `needs` (tools/library_build.py, tools/library_needs.mjs) skip
   every fetch they can; on the web a file over the 2 MB publish cap fetches
   only the model its name is for; reads and counts run on a worker; the
   desktop keeps the index a day. Only names shaped as the repository's ask

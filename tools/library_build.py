@@ -32,9 +32,11 @@ The index, which the app's library screen reads:
       "cover": "library/covers/omr-10179-1.webp", "author": "Roland Dahl",
       "licence": "CCAL 2.0", "page": "https://library.ldraw.org/omr/sets/...",
       "alternate_of": null, "inside": "10179 - millennium falcon.ldr",
-      "sha256": "<64 hex>", "needs": 5203}]}
+      "sha16": "<16 hex>", "needs": 5203}]}
 
-inside, sha256 and needs (tools/library_needs.mjs, the site's own count) let
+inside, sha16 (the first 16 hex of the file's SHA-256: enough to know one of
+1,576 files, and a quarter of the bytes in every browser that reads the index)
+and needs (tools/library_needs.mjs, the site's own count) let
 the app hold a file from disk to a model without fetching it
 (src/net/library_credit.gd). The store keeps the index tools/storage_library.py
 sent: an index sent before them has none, and the app fetches as before.
@@ -75,7 +77,7 @@ DEFAULT_OUT = ROOT / "bench" / "results" / "library-2026-10-26"
 PAGE = "https://library.ldraw.org/omr/sets/"
 LICENCES = ("CCAL 2.0", "CC BY 4.0")
 FIELDS = ("id", "kind", "set", "name", "theme", "year", "parts", "box", "file", "cover",
-          "author", "licence", "page", "alternate_of", "inside", "sha256", "needs")
+          "author", "licence", "page", "alternate_of", "inside", "sha16", "needs")
 CORE = Path.home() / ".claude" / "claude-core" / "bin"
 sys.path.insert(0, str(ROOT / "tools"))
 import probe_watch  # noqa: E402
@@ -194,6 +196,11 @@ def name_inside(text: str) -> str:
     return ""
 
 
+def sha16(data: bytes) -> str:
+    """The first 16 hex of [data]'s SHA-256, as the index keeps it."""
+    return hashlib.sha256(data).hexdigest()[:16]
+
+
 def needs_counts(paths: list[Path]) -> dict[str, int]:
     """How many parts each file needs as the site's publish counts them
     (tools/library_needs.mjs, api/share.js checkModel); 0 for one it refuses."""
@@ -249,10 +256,11 @@ def entries(models_path: Path = MODELS, files_dir: Path = OMR / "files") -> tupl
             "alternate_of": number if alternate else None,
             # What a file from disk is held to it by before any fetch
             # (src/net/library_credit.gd): its name inside, its bytes'
-            # SHA-256 (the same bytes are this model) and how many parts it
+            # SHA-256's first 16 hex (the same bytes are this model; a false
+            # match only says whose it is, which the server holds again) and how many parts it
             # needs (too few or too many hold nothing).
             "inside": name_inside(path.read_bytes().decode("utf-8", "replace")),
-            "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+            "sha16": sha16(path.read_bytes()),
             "needs": counted.get(str(path), 0),
             "_source": str(path),
         })
@@ -299,8 +307,8 @@ def problems(index: dict, root: Path | None = None) -> list[str]:
             wrong.append(f"{at}: set {m['set']!r}")
         if not isinstance(m["inside"], str) or m["inside"] != m["inside"].lower():
             wrong.append(f"{at}: inside {m['inside']!r} is not a name in lower case")
-        if not isinstance(m["sha256"], str) or not re.fullmatch(r"[0-9a-f]{64}", m["sha256"]):
-            wrong.append(f"{at}: sha256 {m['sha256']!r}")
+        if not isinstance(m["sha16"], str) or not re.fullmatch(r"[0-9a-f]{16}", m["sha16"]):
+            wrong.append(f"{at}: sha16 {m['sha16']!r}")
         if not isinstance(m["needs"], int) or isinstance(m["needs"], bool) or m["needs"] < 0:
             wrong.append(f"{at}: needs {m['needs']!r} is not a count")
         if m["alternate_of"] is not None and m["alternate_of"] != m["set"]:

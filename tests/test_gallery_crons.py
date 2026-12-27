@@ -459,7 +459,7 @@ def test_an_arrival_is_held_to_our_checks_before_it_is_staged(tmp_path: Path) ->
     assert entry["id"] == "omr-31153-1" and entry["licence"] == "CC BY 4.0" and entry["author"] == "Johann Eisner"
     assert entry["page"] == "https://library.ldraw.org/omr/sets/4515" and entry["parts"] == 2
     # And what a file from disk is held to it by: its name inside, hash and parts.
-    assert entry["inside"] == "31153-1.ldr" and len(entry["sha256"]) == 64 and entry["needs"] == 2
+    assert entry["inside"] == "31153-1.ldr" and len(entry["sha16"]) == 16 and entry["needs"] == 2
     assert entry["theme"] == "Creator" and entry["year"] == 2024 and entry["file"] == "library/omr/31153-1.mpd"
     # A licence the site cannot pass on, no parts, or no theme and year: refused, with why.
     closed = tmp_path / "closed.mpd"

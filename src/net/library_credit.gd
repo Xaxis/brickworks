@@ -59,7 +59,8 @@ static var read_bytes: int = 0
 ## [method needs] counts them, which Share holds the model to again as it is
 ## published}, or {} for none, or when the Library could not be read. The
 ## index says first what it can (tools/library_build.py: each model's name
-## inside, its bytes' hash and how many parts it needs), so a file as LDraw
+## inside, its bytes' hash's first 16 hex and how many parts it needs; a
+## false match only says whose it is, which the server holds again), so a file as LDraw
 ## has it, or one no model can hold, fetches nothing; only the rest is fetched
 ## (kept on the desktop) and compared, read and counted on a worker.
 static func find(library: ModelLibrary, text: String, file_name: String) -> Dictionary:
@@ -84,7 +85,7 @@ static func _find(library: ModelLibrary, text: String, file_name: String) -> Dic
 	var read: Dictionary = await _read_off_frame(bytes)
 	var ours: Dictionary = read["needs"]
 	var ours_all: int = _sum(ours)
-	var sha: String = read["sha256"]
+	var sha16: String = str(read["sha256"]).left(16)
 	var stem: String = _stem(file_name)
 	var over: bool = OS.has_feature("web") and bytes.size() > PUBLISH_MOST
 	for entry: Dictionary in tried:
@@ -94,7 +95,7 @@ static func _find(library: ModelLibrary, text: String, file_name: String) -> Dic
 		var said_inside: String = str(entry.get("inside", ""))
 		if not said_inside.is_empty() and said_inside != inside:
 			continue
-		if not str(entry.get("sha256", "")).is_empty() and str(entry["sha256"]) == sha:
+		if not str(entry.get("sha16", "")).is_empty() and str(entry["sha16"]) == sha16:
 			return {"entry": entry, "needs": ours}
 		var said_needs: int = int(entry.get("needs", 0))
 		if said_needs > 0 and (ours_all < LEAST_SHARED * said_needs or said_needs < LEAST_SHARED * ours_all):

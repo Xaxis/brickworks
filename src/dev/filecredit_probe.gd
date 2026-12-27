@@ -615,7 +615,7 @@ static func _with_fields(entry: Dictionary) -> Dictionary:
 	var hashing := HashingContext.new()
 	hashing.start(HashingContext.HASH_SHA256)
 	hashing.update(bytes)
-	out["sha256"] = hashing.finish().hex_encode()
+	out["sha16"] = hashing.finish().hex_encode().left(16)
 	var all: int = 0
 	var needs: Dictionary = LibraryCredit.needs(text)
 	for key: String in needs:
