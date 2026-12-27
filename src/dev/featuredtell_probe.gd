@@ -85,8 +85,8 @@ func _picture(name: String) -> void:
 ## Open onto a line of its own while a short one kept it beside): "ok ..."
 ## where it is at its line's right, its middle level with the words' first
 ## line, and the words wrapped left of it; else what is wrong.
-func _open_beside(rows: Array) -> Array[String]:
-	var said: Array[String] = []
+func _open_beside(rows: Array) -> PackedStringArray:
+	var said := PackedStringArray()
 	for row: Node in rows:
 		var line: NoticeRows = row.find_child("notice_line", true, false) as NoticeRows
 		var words: Label = line.get_child(0) as Label if line != null and line.get_child_count() > 0 else null
@@ -97,7 +97,9 @@ func _open_beside(rows: Array) -> Array[String]:
 			continue
 		var at: Rect2 = open.get_global_rect()
 		var drawn: Rect2 = words.get_global_rect()
-		var first: float = drawn.position.y + float(line.call("_first_middle"))
+		var box: StyleBox = words.get_theme_stylebox(&"normal")
+		var first: float = drawn.position.y + (box.get_margin(SIDE_TOP) if box != null else 0.0) \
+			+ words.get_theme_font(&"font").get_height(words.get_theme_font_size(&"font_size")) * 0.5
 		var right: bool = absf(at.end.x - line.get_global_rect().end.x) < 1.5
 		var level: bool = absf(at.get_center().y - first) <= 2.0
 		var left_of: bool = drawn.end.x <= at.position.x - NoticeRows.GAP + 0.5
@@ -173,10 +175,12 @@ func _run() -> void:
 		var window := Rect2(Vector2.ZERO, Vector2(root.get_visible_rect().size))
 		_check("both honours drawn in the list, inside the window: %d" % rows.size(), rows.size() == 2
 			and rows.all(func(row: Node) -> bool: return window.encloses((row as Control).get_global_rect())))
-		var beside: Array[String] = _open_beside(rows)
+		var beside: PackedStringArray = _open_beside(rows)
+		var all_ok: bool = rows.size() == 2 and beside.size() == 2
+		for said: String in beside:
+			all_ok = all_ok and said.begins_with("ok")
 		_check("each row's Open at the right of its words' first line, the words wrapped beside it, at %d across (%s)"
-			% [roundi(window.size.x), "; ".join(beside)], rows.size() == 2 and beside.all(
-				func(said: String) -> bool: return said.begins_with("ok")))
+			% [roundi(window.size.x), "; ".join(beside)], all_ok)
 		await _picture("bell_%s" % ("dark" if dark else "light"))
 		for popover: Node in root.find_children("*", "BwPopover", true, false):
 			if (popover as BwPopover).visible:
