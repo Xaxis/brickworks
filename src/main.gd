@@ -7740,8 +7740,11 @@ var crediting: int = 0
 ## shared model (LibraryCredit, api/_omr_credit.js), so Share names its
 ## modeller and licence, never the person sharing it (APP_UX15 F7). A Library
 ## credit the file says of itself is let go of first: anybody can type one.
-## Nothing changes in the model, and an unedited Save still writes the file
-## as it was; a Save after an edit carries the credit, as a Library open's does.
+## Nothing changes in the model, and nothing is written into the person's
+## file for it: its credit is the Library's at each open. The app's own copies
+## carry it (KeepByName's, as a Library open's Save does), and are held to the
+## Library again when they open (ModelStore.brought_opened). The status bar
+## says it, after the open's own words while they are still shown.
 func _credit_from_disk(into: ModelStore, text: String, file_name: String) -> void:
 	if str(into.credit.get("from", "")) == ModelLibrary.FROM:
 		into.credit = {}
@@ -7753,7 +7756,9 @@ func _credit_from_disk(into: ModelStore, text: String, file_name: String) -> voi
 		return
 	into.credit = ModelLibrary.credit_of(entry)
 	if into == _store:
-		_bar.say("%s — %s" % [ModelLibrary.title_of(entry), ModelBar.credit_words(into.credit)])
+		var whose: String = "%s, %s" % [ModelLibrary.title_of(entry), ModelBar.credit_words(into.credit)]
+		var shown: String = (_bar.get("_status") as Label).text
+		_bar.say("%s — %s" % [shown, whose] if shown.begins_with("Opened ") else whose)
 
 
 ## The parts of the model the page's address opens (?library=, ?view=,

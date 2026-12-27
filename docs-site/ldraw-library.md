@@ -20,7 +20,7 @@ description: Open LDraw's 3D models of real LEGO® sets, find any set's parts li
 
 The set opens in a new tab, and the model you had stays as it was. It opens as it comes in the box: on the grid, with no baseplate added unless the set has one among its parts (**View › Floor** lays one under it). The parts browser becomes the set's parts and follows its booklet, the step you are on first ([building from a set's parts](/docs/collection#set-bin)). The **Inspector**, with nothing selected, names the LDraw member who modelled it and its licence on its **Credit** row, with **Its LDraw page**.
 
-A file of LDraw's Official Model Repository opened from your computer (**File › Open…**, **From a file…**, or dropped on the window) is credited the same, once Brickworks has found it in the library: the same model inside, with at least half its parts. The status bar says so (*10283-1 NASA Space Shuttle Discovery — LDraw model by Orion Pobursky, CCAL 2.0*), and [Share](/docs/sharing#share) shares it as theirs. Nothing is written into your file for it, and a credit typed into a file is never taken.
+A file of LDraw's Official Model Repository opened from your computer (**File › Open…**, **From a file…**, or dropped on the window) is credited the same, once Brickworks has found it in the library: the same model inside, with at least half its parts. The status bar says so (*10283-1 NASA Space Shuttle Discovery, LDraw model by Orion Pobursky, CCAL 2.0*), and [Share](/docs/sharing#share) shares it as theirs. Nothing is written into your file for it, and a credit typed into a file is never taken.
 
 When nothing is found it says so where the covers were, with **Clear the search**, the filters let go, and the other shelf to look in.
 

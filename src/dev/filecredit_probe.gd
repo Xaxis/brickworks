@@ -234,6 +234,9 @@ func _case_disk() -> void:
 	await _open_file(FILES + "10283-1.mpd")
 	var credit: Dictionary = _store().credit
 	_check("10283-1.mpd from disk: credited %s" % _credit_said(credit), credit == SHUTTLE)
+	var said: String = (_bar.get("_status") as Label).text
+	_check("...the status bar says so: \"%s\"" % said,
+		said.contains("10283-1 NASA Space Shuttle Discovery, LDraw model by Orion Pobursky, CCAL 2.0"))
 	await _share_theirs("disk 10283-1.mpd", "10283-1 NASA Space Shuttle Discovery", "Orion Pobursky", "CCAL 2.0")
 
 
