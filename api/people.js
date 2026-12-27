@@ -2054,7 +2054,8 @@ ${shareSheetHtml({ url, name: person.name, text: say("{name} on Brickworks", { n
   // a new account, a check's) is no page to find (seoperfect). Said only
   // once what they have was read: a page that could not read it says
   // nothing either way.
-  const nothing = Boolean(about) && !counts.models && !counts.builds && !counts.lists && !counts.sets;
+  const nothing = Boolean(about) && Array.isArray(built) && !counts.models && !counts.builds && !counts.lists && !counts.sets
+    && !(earned && earned.models);
   return page(origin, {
     title: earned ? say("{name} (@{handle}) — a designer in Brickworks", { name: person.name, handle: person.handle })
       : say("{name} (@{handle}) — models built in Brickworks", { name: person.name, handle: person.handle }),
