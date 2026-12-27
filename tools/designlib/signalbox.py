@@ -331,6 +331,7 @@ def cab(m: Model, x0: int, z0: int, W: int, D: int, y: float, rng: random.Random
     # upper course, the front's middle eight studs
     nb = x0 + W // 2 - 4
     ops.append(Opening('front', nb, nb + 7, yw + 3, yw + 6, 'nameboard'))
+    ops.append(Opening('back', x0 + W - 5, x0 + W - 5, yw + 12, yw + 15, 'clock'))
     bands = [(3, CAB, BOARDING, 'corner board'), (3, CAB, BOARDING, 'corner board')] + [(3, CAB, None)] * 6
     top = ring(m, x0, z0, W, D, yw, bands, rng, ops, note='cab', avoid_lines=_lines(ops, {}))
     for o in ops:
@@ -339,6 +340,12 @@ def cab(m: Model, x0: int, z0: int, W: int, D: int, y: float, rng: random.Random
             for k in (0, 4):
                 m.add('30414', CAB, o.a + k, o.y0, zf, 0, note='nameboard bracket')
             m.add_face('4162', DRESS, '+z', (o.a * STUD, o.y0 * PLATE + 4, (zf + 1) * STUD), 0, note='nameboard')
+        elif o.kind == 'clock':
+            # the box's clock on the back wall inside, seen through the front sashes: a printed round tile on a
+            # brick's side stud
+            m.add('87087', CAB, o.a, o.y0, z0, 0, note='clock bracket')
+            m.add_face('14769p0f', FRAME, '+z', (o.a * STUD - 10, o.y0 * PLATE + 14 - 20, (z0 + 1) * STUD), 0,
+                       note='clock')
         elif o.kind == 'sconce':
             fill_openings(m, [o], x0, z0, W, D, rng, frame=CAB, note='cab')
         elif o.kind == 'sash':
@@ -600,6 +607,29 @@ def rodding(m: Model, x: int, y: float, z: int, runs: int, rng: random.Random) -
         put(m, a, '30374', lib2.LBG, *BAR_IN_CLIP, note='rodding')
 
 
+LAWN_TILES = [(6, 6, '10202'), (2, 6, '69729'), (2, 4, '87079'), (2, 3, '26603'), (2, 2, '3068b'), (1, 4, '2431'),
+              (1, 3, '63864'), (1, 2, '3069b'), (1, 1, '3070b')]
+
+
+def lawn(m: Model, cells: set, y: float, rng: random.Random) -> None:
+    """Grass tiled with the biggest green tiles that fit (6 x 6s first), a dark green 2 x 2 here and there."""
+    left = set(cells)
+    for (x, z) in sorted(cells, key=lambda c: (c[1], c[0])):
+        if (x, z) not in left:
+            continue
+        for (a, b, part) in LAWN_TILES:
+            colour = lib2.DARK_GREEN if part == '3068b' and rng.random() < 0.5 else lib2.GREEN
+            for (w, d, rot) in ((b, a, 0), (a, b, 1)) if a != b else ((a, b, 0),):
+                cc = [(x + i, z + k) for i in range(w) for k in range(d)]
+                if all(q in left for q in cc):
+                    m.add(part, colour, x, y, z, rot, note='lawn')
+                    left -= set(cc)
+                    break
+            else:
+                continue
+            break
+
+
 BASE_W, BASE_D = 32, 26
 BX, BZ = 8, 2                        # the box's corner on the base
 
@@ -648,7 +678,23 @@ def build(seed: int = 1, measure: bool = True) -> tuple:
     run(m, TILE2, lib2.DARK_TAN, 5, y, zp, xr - 4, 'x', rng, note='path')
     run(m, TILE2, lib2.DARK_TAN, xr + 1, y, zp, 2, 'x', rng, note='path')
     m.add('3068b', lib2.DARK_TAN, xr + 1, y, zp + 2, note='path')
-    rodding(m, BX + 1, y, zp + 3, 3, rng)
+    # the railway's boundary along the back: white lattice fencing
+    for i in range(0, BASE_W, 4):
+        m.add('3633', FRAME, i, y, 0, 0, note='boundary fence')
+    # the rodding on a strip of cinders between the path and the line
+    lib2.fill(m, {(i, k) for i in range(BX - 1, xr) for k in (zp + 3, zp + 4)}, y, lib2.DARK_TAN, rng,
+              note='cinders')
+    rodding(m, BX + 1, y + 1, zp + 3, 3, rng)
+    # the grass tiled smooth in big tiles round everything that stands on the base (a studded lawn read as
+    # unfinished beside the tiled path and ballast)
+    taken = set()
+    for p in m.parts:
+        if p['note'] == 'base' or p['lo'][1] >= y * PLATE + 4:
+            continue
+        lo, hi = whole_box(p)
+        taken |= {(i, k) for i in range(int(lo[0] // STUD), int((hi[0] - 0.5) // STUD) + 1)
+                  for k in range(int(lo[2] // STUD), int((hi[2] - 0.5) // STUD) + 1)}
+    lawn(m, {(i, k) for i in range(BASE_W) for k in range(BASE_D)} - taken, y, rng)
     if measure:
         info['gaps'] = ridgegap.measure(ridgegap.of_model(m), gables=(BX * STUD, (BX + W) * STUD))
     m.problems = [p for p in m.problems if not (p.startswith('overlap') and ('glass' in p or 'pane' in p))]
