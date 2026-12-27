@@ -202,3 +202,40 @@ def test_every_part_is_made_in_its_colour_and_stands_on_something() -> None:
     assert m.floating() == [], [m.parts[i]["note"] for i in m.floating()[:5]]
     for p in m.parts:
         assert lib2.made_in(p["part"], p["colour"]), (p["part"], p["colour"], p["note"])
+
+
+def test_a_laid_track_shows_no_stud_and_its_rails_stand_over_the_sleepers() -> None:
+    import gallery
+    m = lib2.Model("track")
+    gallery.laid_track(m, 0, 20, 0, 0, random.Random(3))
+    assert m.problems == [], m.problems[:5]
+    covered = set()
+    for p in m.parts:
+        lo, hi = signalbox.whole_box(p)
+        assert lo[1] >= 0, p
+        covered |= {(i, k) for i in range(int(lo[0] // 20), int((hi[0] - 0.5) // 20) + 1)
+                    for k in range(int(lo[2] // 20), int((hi[2] - 0.5) // 20) + 1)}
+    assert covered >= {(i, k) for i in range(20) for k in range(10)}, sorted({(i, k) for i in range(20)
+                                                                             for k in range(10)} - covered)[:5]
+    # every stud a rail plate has is under its rail tile; nothing else that shows has studs
+    rails = [p for p in m.parts if p["note"] == "rail"]
+    heads = [p for p in rails if p["lo"][1] >= 8]
+    assert heads and all(p["part"] in gallery.RAIL_TILES.values() for p in heads)
+    sleepers = [p for p in m.parts if p["note"] == "sleeper"]
+    assert len(sleepers) == 7 and max(s["hi"][1] for s in sleepers) + 8 <= max(h["hi"][1] for h in heads)
+
+
+def test_the_yard_furniture_stands_on_a_plate_and_keeps_off_itself() -> None:
+    import detail
+    m = lib2.Model("yard")
+    lib2.fill(m, {(i, k) for i in range(12) for k in range(8)}, 0, lib2.GREEN, random.Random(1), note="base")
+    detail.fire_buckets(m, 1, 1, 1)
+    detail.coal_bunker(m, 4, 1, 1)
+    detail.telegraph_pole(m, 9, 1, 3)
+    detail.potted_plant(m, 1, 1, 6)
+    notes = [p["note"] for p in m.parts]
+    assert notes.count("fire bucket") == 2 and notes.count("coal bunker") == 2 and notes.count("telegraph pole") == 2
+    assert max(p["hi"][1] for p in m.parts if p["note"] == "telegraph insulator") >= 38 * 8, "38 plates tall"
+    assert m.problems == [], m.problems[:5]
+    assert m.floating() == [], [m.parts[i]["note"] for i in m.floating()[:5]]
+    assert signalbox.seams(m) == []

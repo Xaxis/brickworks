@@ -468,37 +468,19 @@ def finial_arms(m: Model, info: dict, x: int, y: int, z: int, length: int, depth
     return out
 
 
-FINIAL_TOP = (('3062b', 3), ('6141', 1), ('3062b', 3), ('4589', 3))     # (part, plates) upward, over the collar
-
-
 def finial_posts(m: Model, info: dict, arms: list, z: int, depth: int) -> int:
-    """The finial, white, from the arm up through the boards' meeting and past the ridge. On the arm's outer studs a
+    """The finial, white, from the arm up through the boards' meeting and past the ridge: on the arm's outer studs a
     2 x 2 jumper whose middle stud, half a stud out over nothing, is on the apex's line and on the line between the
-    boards' column and the one before it; on it a slim stem (a round tile with a pin, a slim cylinder 7.2 LDU round,
-    0.8 off the boards' face) to just over the boards' meeting; on its bar a neck (85861), on the neck a jumper collar
-    half a stud out, and on the collar's stud the turned post (round bricks, a round-plate collar, a cone). Why the
-    jog: the stem crosses the line between the boards' column and the one before it, so below the boards' top
-    nothing stands alone beside them; above it, a post on that line held a column alone against the roof's verge
-    (check_design's seam: an antenna left 7 plates, a stem to the ridge 6), and the post half a stud out stands in a
-    column with nothing held beside it. Returns the parts laid."""
-    from detail import put, ID
-    from gallery import FLIP
+    boards' column and the one before it, and on it gallery.collar_post (a slim stem to just over the boards'
+    meeting, a jumper collar half a stud out, the turned head past the ridge; why the jog: its docstring). Returns
+    the parts laid."""
+    from gallery import collar_post
     laid = 0
     zc = z + depth // 2 - 1
     for gx, side, ya in arms:
         xj = gx - 3 if side < 0 else gx + 2
         m.add('87580', FINIAL, xj, ya + 3, zc, note='finial')        # its outer half over nothing, held by two studs
-        t = m.add('20482', FINIAL, xj + 0.5, ya + 4, zc + 0.5, note='finial', check=False)
-        put(m, t, '37762', FINIAL, (0, -32, 0), FLIP, note='finial')
-        put(m, t, '85861', FINIAL, (0, -40, 0), ID, note='finial')         # 10297's neck, on the cylinder's bar
-        # the collar: a jumper half a stud out, its inner end on the neck's stud, its stud the post's
-        m.add('15573', FINIAL, xj - 0.5 if side < 0 else xj + 0.5, ya + 10, zc + 0.5, 0, note='finial')
-        out_x = xj if side < 0 else xj + 1
-        yy = ya + 11
-        for part, h in FINIAL_TOP:
-            m.add(part, FINIAL, out_x, yy, zc + 0.5, note='finial')
-            yy += h
-        laid += 6 + len(FINIAL_TOP)
+        laid += 1 + collar_post(m, xj, ya + 4, zc, side, FINIAL)
     return laid
 
 
@@ -702,63 +684,25 @@ def slab(m: Model, colour) -> None:
             m.add(part, colour, x, layer, z, 0, note='base')
 
 
-SLEEPER = lib2.DARK_BROWN
-RAIL_TILES = {8: '4162', 6: '6636', 4: '2431', 3: '63864', 2: '3069b', 1: '3070b'}
-RAIL_PLATES = {8: '3460', 6: '3666', 4: '3710', 3: '3623', 2: '3023', 1: '3024'}
-
-
 def track(m: Model, z1: int, y: float, rng: random.Random) -> None:
-    """The line, laid on the base as a real one is (LEGO's straight track read as a studded grey road at the lead's
-    look): rows z1 + 8 and z1 + 9 the ballast's shoulder toward the viewer (2 x 2 curved slopes falling across it:
-    a 1 x 2 cheese slope falls along its length, and a row of them read as teeth); z1 and z1 + 1 ballast (dark grey
-    tiles, meeting the cinders); z1 + 2 and z1 + 7 the rails, a light grey tile on a dark grey plate so the head
-    stands a plate over the sleepers on its web; between them a sleeper every third stud (a dark brown 1 x 4 tile
-    across) and ballast (a dark grey 2 x 4 tile) between: no stud shows."""
-    W = BASE_W
-    run(m, {**TILE2, 6: '69729'}, lib2.DBG, 0, y, z1, W, 'x', rng, note='ballast')
-    for k in (z1 + 2, z1 + 7):
-        seams = run(m, RAIL_PLATES, lib2.DBG, 0, y, k, W, 'x', rng, note='rail')
-        run(m, RAIL_TILES, lib2.LBG, 0, y + 1, k, W, 'x', rng, avoid=seams, note='rail')
-    i = 0
-    while i < W:
-        m.add('2431', SLEEPER, i, y, z1 + 3, 1, note='sleeper')
-        gap = min(2, W - i - 1)
-        if gap == 2:
-            m.add('87079', lib2.DBG, i + 1, y, z1 + 3, 1, note='ballast')
-        elif gap == 1:
-            m.add('2431', lib2.DBG, i + 1, y, z1 + 3, 1, note='ballast')
-        i += 3
-    for i in range(0, W, 2):
-        m.add('15068', lib2.DBG, i, y, z1 + 8, 0, note='ballast shoulder')
+    """The line along the base's front, laid as a real one is (gallery.laid_track; LEGO's straight track read as a
+    studded grey road at the lead's look)."""
+    from gallery import laid_track
+    laid_track(m, 0, BASE_W, z1, y, rng)
 
 
 def furniture(m: Model, y: float, xr: int, rng: random.Random) -> None:
     """The box's own things, few and where a signalman keeps them (the lead's look: shapes from signal-box
-    furniture, kept calm): two red fire buckets by the stair's foot, a coal bunker for the stove and a water butt
-    at the -x end, and a telegraph pole with its crossarm and two insulators at the back corner."""
-    for k in range(2):               # a stud apart: their rims are wider than a stud (handles rested on nothing)
-        m.add('95343', lib2.RED, xr + 7, y, BZ + 9 + 2 * k, note='fire bucket')
-    # the coal bunker: two low concrete panels with the coal (a jumper's lump) between them
-    m.add('4865b', lib2.DBG, 2, y, BZ + 2, 0, note='coal bunker')
-    m.add('3794b', lib2.BLACK, 2, y, BZ + 3, 0, note='coal')
-    m.add('4865a', lib2.DBG, 2, y, BZ + 4, 2, note='coal bunker')
+    furniture, kept calm; detail.py's yard furniture): two red fire buckets by the stair's foot, a coal bunker for
+    the stove, a water butt and two potted plants, each its own green, by the -x end wall (plants by the wall, not
+    scattered), and a telegraph pole at the back corner on the line by the box's back row."""
+    from detail import fire_buckets, coal_bunker, telegraph_pole, potted_plant
+    fire_buckets(m, xr + 7, y, BZ + 9)
+    coal_bunker(m, 2, y, BZ + 2)
     m.add('2489', lib2.REDDISH_BROWN, BX - 3, y, BZ + 5, note='water butt')
-    # two potted plants by the -x end wall, each its own green (the lead's look at v20: the lawn a flat sheet; plants
-    # by the wall, not scattered): leaves on a terracotta round brick, high enough that the leaves clear the lawn
-    # tiles and a stud off the plinth's water table (big-leaved plants ran into it; tall grass beside the wall held
-    # a column alone against it, a seam; a flower plate's tabs ran into the tiles beside it)
     for k, colour in enumerate((lib2.GREEN, lib2.DARK_GREEN)):
-        m.add('3062b', lib2.REDDISH_BROWN, BX - 3, y, BZ + 1 + 2 * k, note='plant pot')
-        m.add('32607', colour, BX - 3, y + 3, BZ + 1 + 2 * k, note='plant')
-    # the telegraph pole at the back corner on a jumper across the line between the box's back row and the one
-    # before it (a pole in the row before stood alone against the box's back wall: a line nothing crosses, 18
-    # plates), its crossarm across the line of the wires, a white insulator at each end
-    m.add('15573', lib2.DBG, 0, y, BZ - 1, 1, note='telegraph pole foot')
-    m.add('43888', lib2.REDDISH_BROWN, 0, y + 1, BZ - 0.5, note='telegraph pole')
-    m.add('43888', lib2.REDDISH_BROWN, 0, y + 19, BZ - 0.5, note='telegraph pole')
-    m.add('3710', lib2.REDDISH_BROWN, 0, y + 37, BZ - 1.5, 1, note='telegraph crossarm')
-    for zz in (BZ - 1.5, BZ + 1.5):
-        m.add('15470', FRAME, 0, y + 38, zz, note='telegraph insulator')
+        potted_plant(m, BX - 3, y, BZ + 1 + 2 * k, colour)
+    telegraph_pole(m, 0, y, BZ)
 
 
 def build(seed: int = 1, measure: bool = True) -> tuple:
