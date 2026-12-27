@@ -1781,6 +1781,10 @@ static func write_tree(
 	# line again ([method kept_for]): a part's by its origin, a copy's by the
 	# line placing it, a section's head and end in the section the file had.
 	var copy_lines: Dictionary = _copy_lines(placements, carried, files)
+	# And each copy the caller knows the line of that its parts cannot say:
+	# an LDCad path's, whose section's lines are none of the kept ones
+	# (SourceFile.paths_as_read).
+	copy_lines.merge(carried.get("lined", {}), true)
 	var placed: Dictionary = {}
 	for section: String in children:
 		for child: String in children[section]:

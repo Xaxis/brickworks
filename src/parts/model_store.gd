@@ -1424,6 +1424,12 @@ func _restored(text: String, result: Dictionary) -> int:
 			source.file_name = str(journal["file_name"])
 			source.file_says = str(journal.get("file_says", ""))
 			source.kept_copy = bool(journal.get("kept_copy", false))
+			# The work of the app's own copy says the person's line in its
+			# place (_meta_families), and is read as that line's file.
+			if journal.has("file_had"):
+				source.file_had = str(journal["file_had"])
+				if not source.kept_copy:
+					source.from_file_line = source.file_had
 	var back: int = int(result["placed"]) + (awaited.size() if opened else 0)
 	if back > 0:
 		return back
@@ -4527,10 +4533,15 @@ func _open_into(out: Array, text: String, name: String, parsed: LdrModel,
 	# name, and its lines are its own: 10179-1.ldr from an All my models zip
 	# lost two of them, and falcon.ldr took the name "10179-1".
 	var from_file: Dictionary = read["from_file"]
+	if source != null:
+		source.from_file_line = str(read["from_file_line"])
 	if source != null and not from_file.is_empty() and called.strip_edges().is_empty():
 		source.file_name = str(from_file.get("name", ""))
 		source.file_says = str(from_file.get("title", ""))
 		source.kept_copy = true
+		# And the person's own line its file had, which the app's took the
+		# place of (SourceFile.own_from_file).
+		source.file_had = str(from_file.get("had", ""))
 	# Bound again by whoever opened a person's file, once it is open; its first
 	# line kept to head a write of it (heading_for).
 	file_opened = ""
@@ -4728,6 +4739,7 @@ static func _read_text(text: String, model: LdrModel, known: Array, mirrored_lin
 				model._assembly_names(), model.main_key)),
 		"title": title_meta_from(metas) if foreign else "",
 		"from_file": from_file_from(metas),
+		"from_file_line": from_file_line(metas),
 		"share": share_from(metas),
 		"remix": remix_from(metas),
 		"remix_version": remix_version_from(metas),
@@ -6052,6 +6064,7 @@ func _metas_asked(source: SourceFile, kept_apart: bool = false) -> Dictionary:
 		"kept_apart": kept_apart, "file_name": source.file_name if source != null else "",
 		"file_says": source.file_says if source != null else "",
 		"kept_copy": source != null and source.kept_copy,
+		"file_had": source.own_from_file() if source != null else "",
 		"floor": model_floor, "floor_unsaid": _floor_unsaid,
 		"hidden": hidden_scheme.duplicate(true),
 		"cut": world.cut_kept.duplicate(true),
@@ -6194,13 +6207,19 @@ static func _meta_families(asked: Dictionary, here: MetaIndex, text: String) -> 
 		# file's still (_open_into), renamed since or not. Said in no other write:
 		# taken out of a file given back that the app's own copy was, and left as
 		# written in a file of the person's (SourceFile.kept_copy).
+		# A file's own FROM_FILE line goes with the app's ("had"), and back in
+		# its place where that is taken out (SourceFile.own_from_file).
 		var file_name: String = str(asked.get("file_name", ""))
+		var had: String = str(asked.get("file_had", ""))
 		if bool(asked.get("kept_apart", false)) and not file_name.is_empty():
+			var said: Dictionary = {"name": file_name, "title": str(asked.get("file_says", ""))}
+			if not had.is_empty():
+				said["had"] = had
 			out.append(_family(metas, ["FROM_FILE"], PackedStringArray([FROM_FILE_META + JSON.stringify(
-				{"name": file_name, "title": str(asked.get("file_says", ""))})]), MetaIndex.TITLE,
-				_from_file_read))
+				said)]), MetaIndex.TITLE, _from_file_read))
 		elif bool(asked.get("kept_copy", false)):
-			out.append(_family(metas, ["FROM_FILE"], PackedStringArray(), MetaIndex.TITLE, _from_file_read))
+			out.append(_family(metas, ["FROM_FILE"], PackedStringArray([had] if not had.is_empty()
+				else []), MetaIndex.TITLE, _from_file_read))
 		# The steps a shared link carries (SharedPages) go: a save is no share.
 		# Its PAGE lines alone, each "PAGE {...}": a step's "PAGE NEW" or
 		# "PAGE ALONE" is the booklet's (BookletLooks), kept where it is. Up
@@ -6306,6 +6325,15 @@ static func _title_read(said: String) -> Variant:
 static func from_file_from(metas: MetaIndex) -> Dictionary:
 	var found: Variant = metas.first_read("FROM_FILE", _from_file_read)
 	return found if found is Dictionary else {}
+
+
+## The FROM_FILE_META line [method from_file_from] reads, as the file has it
+## (its line end aside); "" for none.
+static func from_file_line(metas: MetaIndex) -> String:
+	for line: MetaIndex.Line in metas.own(["FROM_FILE"]):
+		if _from_file_read(line.said) != null:
+			return line.raw.trim_suffix("\r")
+	return ""
 
 
 static func _from_file_read(said: String) -> Variant:
@@ -6820,6 +6848,13 @@ func _text_into(made: Array, title: String, with_steps: bool, worked: Dictionary
 	# comparison written out here, which took a quarter of a second of
 	# Orthanc's every save, export and autosave.
 	placements = _in_file_order(placements)
+	# Someone else's file written whole: each LDCad path it holds as the file
+	# read it is written as LDCad wrote it, its section and each line placing
+	# a copy of it the file's (SourceFile.paths_as_read, paths_into).
+	var paths_kept: Dictionary = _live_source().paths_as_read(placements, world.section_files) \
+		if _live_source() != null and not _writing_whole and keep_file_lines else {}
+	var path_units: Dictionary = paths_kept.get("units", {})
+	var path_frames: Dictionary = paths_kept.get("frames", {})
 	# A made part goes out inside the file, or the file means nothing
 	# anywhere the part was not made: and so does one the file carries that
 	# could not be built, which the model holds unshown (below), as the file
@@ -6828,7 +6863,13 @@ func _text_into(made: Array, title: String, with_steps: bool, worked: Dictionary
 	# kept a reference to nothing.
 	var used: Dictionary = {}
 	for item: Variant in placements:
-		used[(item as LdrModel.Placement).part_id] = true
+		# Not a kept path's skin: its section draws what LDCad generated. Its
+		# pieces are written as before, the file's own parts among them.
+		var placement: LdrModel.Placement = item
+		if path_units.has(placement.unit) and library != null and library.parts.has(placement.part_id) \
+				and (library.parts[placement.part_id] as PartLibrary.PartInfo).category == CustomParts.SKIN_CATEGORY:
+			continue
+		used[placement.part_id] = true
 	for item: Variant in _held_placements():
 		used[(item as LdrModel.Placement).part_id] = true
 	var embedded: Dictionary = _part_files(used.keys())
@@ -6870,6 +6911,11 @@ func _text_into(made: Array, title: String, with_steps: bool, worked: Dictionary
 		entry["frame"] = back * (entry["frame"] as Transform3D)
 		if first.has(path):
 			entry["first"] = int(first[path])
+		# A path's copy where its line places it, its parts on their lines
+		# where the file read them (paths_as_read): fitted to them, the first
+		# copy's frame was the model's origin and the line was written anew.
+		if path_frames.has(path):
+			entry["frame"] = path_frames[path]
 	# What has not arrived, or could not be fetched, goes out last, where the
 	# file had it, and so does what the catalogue has not got. Someone else's
 	# file carries below what it cannot write so (carried_into); the app's own
@@ -6983,13 +7029,19 @@ func _text_into(made: Array, title: String, with_steps: bool, worked: Dictionary
 	var tally: Dictionary = {}
 	var keep: Callable = _live_source().kept_said.bind(library, tally) \
 		if _live_source() != null and not _writing_whole and keep_file_lines else Callable()
+	# A kept path's copy placed by its line, which its pieces cannot say: its
+	# section's lines are none of the kept lines' (LdrModel.parse drops them).
+	var carried: Dictionary = world.kept_lines if path_frames.is_empty() \
+		else world.kept_lines.merged({"lined": paths_kept["lines"]})
 	var text: String = LdrModel.write_tree(placements, title, "Brickworks", instances, embedded,
 		unit_steps, known, steps, tree.lines_written(world, instances, back, units_written),
 		world.section_files, tree.lines_within(world, instances, back, units_written),
-		world.kept_lines, sectioned, keep) \
+		carried, sectioned, keep) \
 		if not instances.is_empty() \
 		else LdrModel.write_ldr(placements, title, "Brickworks", figures, embedded, known, steps,
 			world.section_files, world.kept_lines, keep)
+	if not path_units.is_empty():
+		text = _live_source().paths_into(text, paths_kept["keys"])
 	# Not the app's own steps read back from its file (BrickWorld.steps_own):
 	# kept, and still no one's, the file says no more than it did.
 	if authored and not model.steps_own:
@@ -8511,6 +8563,10 @@ func journal_said(title_now: String) -> Dictionary:
 		said["file_name"] = source.file_name
 		said["file_says"] = source.file_says
 		said["kept_copy"] = source.kept_copy
+		# And the person's own FROM_FILE line, whatever line of it the work
+		# says (SourceFile.own_from_file), where there is one.
+		if not source.own_from_file().is_empty():
+			said["file_had"] = source.own_from_file()
 	if binding != null and binding.path.begins_with(SAVE_DIR):
 		said["file"] = binding.path.trim_prefix(SAVE_DIR)
 		# And the name the model has as that file, which a restore gives back:

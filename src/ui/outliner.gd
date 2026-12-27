@@ -1905,7 +1905,8 @@ func _can_drop(at: Vector2, data: Variant) -> bool:
 	if into.begins_with("#"):
 		return false
 	var path: String = str((data as Dictionary)["assembly"])
-	return not Assemblies.within(into, path) and Assemblies.parent_of(path) != into
+	return not Assemblies.within(into, path) and Assemblies.parent_of(path) != into \
+		and not Assemblies.into_itself(path, into)
 
 
 func _drop(at: Vector2, data: Variant) -> void:

@@ -788,7 +788,20 @@ Whether what you built is still there tomorrow, and still means the same thing.
   Saved untouched the file is itself; the piece moved, recoloured, taken
   away or added writes the model whole (`SourceFile.write` returns null),
   the skin carried as `0 FILE <sub-model>-flex.dat` with its donors, which
-  opens again as a skin (`0 !CATEGORY Flexible`). A generated copy of only
+  opens again as a skin (`0 !CATEGORY Flexible`). Written whole for any
+  other edit, a path the model holds as the file read it (every piece and
+  skin on its line, in its copy, its part, colour and place) is written as
+  LDCad wrote it: its section byte for byte, each copy placed by the file's
+  line, no `-flex.dat` (`SourceFile.paths_as_read`, `paths_into`; write_tree
+  takes each copy's line as "lined", since LdrModel.parse keeps none of a
+  generated section's lines). A path only painted is placed by its lines
+  still and written from its parts, its pieces of 16 in 16 (colour16's
+  "handed"); one bent, cut or added to is written from its parts as before.
+  Up to wholewrite (#456) every whole write re-framed each path round its
+  first copy at the model's origin, its pieces in their reference's colour
+  and the reference in 16, LDCad's lines gone: 8063-1's chain links 16 -> 72,
+  10179-1's hoses one `-flex.dat` line each. `wholewrite_probe` (flex:
+  8063-1, 10179-1, 10283-1; flexedit: a link painted). A generated copy of only
   parts (a pneumatic hose of 166 segments, a chain) has no skin: its parts
   were drawn already, and `Flex.items_in` reads it as one hose. Every build
   ships LDraw's primitives (`PartForge.SHIPPED`, copied by tools/export.sh),
@@ -2430,7 +2443,11 @@ Whether what you built is still there tomorrow, and still means the same thing.
   a line written there alone (`FROM_FILE_META`, `kept_apart`, renamed since or
   not) and taken out of every file given back. Only an open given no file
   name of the person's reads it (`SourceFile.kept_copy`): that copy opened as
-  a file (an All my models zip) goes by its own name and keeps both lines. A file's name is kept by that name or not at all
+  a file (an All my models zip) goes by its own name and keeps both lines;
+  kept, its own FROM_FILE line goes in the app's as "had" and back in its
+  place in every file given back from that copy (`SourceFile.own_from_file`,
+  the journal's `file_had`; filename_probe's wagonkept: up to wholewrite
+  (#457) wagon.ldr kept and exported from its copy lost that line). A file's name is kept by that name or not at all
   (`KeepByName.keepable`: no "10283-1 2", no "My build" for Untitled.ldr).
   Two tabs of one name are told apart in the tab's label alone
   (`Main._title_of`). **Check:** `tools/probe.sh filename_probe` (headless,
@@ -2906,6 +2923,7 @@ tools/probe.sh wholetext2_probe   # a save written whole keeps each untouched li
 tools/probe.sh pubbind_probe   # Publish, Enter, Ask in Talk, Take down, Clear and a design run stay the model's they were pressed on: another opened during the steps, the name's ask or the server's answer gets nothing, the panel then shows it, and the status names the pressed model in en/de/fr/es (-- --cases=steps,server,author,normal,follows,ask,ask_fail,ask_moved,enter_server,enter_enter,unpublish,clear,assistant)
 godot --headless --path . --script src/dev/fidelity_probe.gd -- vendor/omr/files/3315-1.mpd vendor/omr/files/42082-1.mpd   # someone else's file comes back as it went in, edits as such
 godot --headless --path . --script src/dev/flex_skin_probe.gd -- vendor/omr/files/42082-1.mpd vendor/omr/files/8202-1.mpd vendor/omr/files/42058-1.mpd vendor/omr/files/42053-1.mpd   # LDCad's flexible parts drawn, one piece each, the file still itself
+tools/probe.sh wholewrite_probe   # written whole, 8063-1's, 10179-1's and 10283-1's LDCad paths as LDCad wrote them (sections, placing lines, no -flex.dat), a painted link's chain placed by its lines; a copy never moved into another copy of itself (c16r2 round 106, 16 LDU lower); WHOLEWRITE_CASES=flex,flexedit,cycle, WHOLEWRITE_OUT=DIR (~6 min)
 # ...and in a browser, on a local export (tools/export.sh web), served with tools/web/serve.py
 node --env-file=.env tools/web/flex_skin_flow.mjs --url=http://127.0.0.1:8871/ --out=shots/flex_skin vendor/omr/files/42082-1.mpd
 godot --headless --path . --script src/dev/carried_fetch_probe.gd -- vendor/omr/files/21321-1.mpd   # carried parts built from LDraw files fetched over HTTP, the library withheld

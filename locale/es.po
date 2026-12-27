@@ -18750,6 +18750,11 @@ msgstr "No se movió: %1$s saldría con la sección a la que va, donde está %2$
 msgid "Not moved: %s would go out with the section it goes into, and has no room there: put that section back first, then move it in"
 msgstr "No se movió: %s saldría con la sección a la que va, y no tiene sitio allí: vuelve a poner primero esa sección y luego muévela dentro"
 
+# A copy moved in the model tree into another copy of the same sub-model
+# (Assemblies.into_itself): the copy moved.
+msgid "Not moved: %s would go inside another copy of itself"
+msgstr "No se movió: %s iría dentro de otra copia de sí mismo"
+
 msgid "More like this"
 msgstr "Otras parecidas"
 

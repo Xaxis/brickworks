@@ -108,6 +108,21 @@ var file_says: String = ""
 ## taken out of every file given back. A file of the person's that has one
 ## (an All my models zip opened) keeps it as written.
 var kept_copy: bool = false
+## The FROM_FILE line the file itself has, as it has it (a file taken out of
+## an All my models zip), "" for none; and, opened from the app's own copy,
+## the person's own line that copy carries ("had"): written back where the
+## app's line goes ([method own_from_file]).
+var from_file_line: String = ""
+var file_had: String = ""
+
+
+## The FROM_FILE line that is the person's own, not the app's: the file's
+## own line, or the one the app's own copy carries for its file. Kept, wagon.ldr
+## (car's copy out of a zip, its own line naming car) had that line put over
+## by the app's, and its export from the copy took the app's out and left
+## none: 3370 bytes, was 3467 (filenamereview R1, #457).
+func own_from_file() -> String:
+	return file_had if kept_copy else from_file_line
 
 
 ## [param placements] are what the model opened as: every part put down or
@@ -602,6 +617,136 @@ func unplaced_into(text: String, origins: Array) -> String:
 			out += as_had + ("\n" if as_had.to_upper().ends_with("0 NOFILE") else "\n0 NOFILE\n")
 		keys = more
 	return out
+
+
+## The LDCad paths a model written whole writes as LDCad wrote them: each
+## flexible section ([member flexible]) whose every copy the model still
+## places it holds as the file read it, every part of it (its pieces and the
+## skin the open made of what LDCad generated, CustomParts.put_skins) on its
+## line, in the copy it was read in, its part, colour and place the line's,
+## none added and none taken off. Written from its parts, such a section was
+## framed anew round its first copy, its pieces written in the colour its
+## reference gave them and the reference in 16, and LDCad's own lines left
+## out: 8063-1's chain links 16 -> 72 and their reference 72 -> 16, 10179-1's
+## hoses one "-flex.dat" line each (colour16, #456). A path someone edited
+## (painted, bent by a grab, a piece taken off or put on, a copy pasted) is
+## written from its parts, as before; but one whose every part is still on
+## its line where the file read it, only painted, is placed by its copies'
+## lines still, so its pieces the file gave 16 are written in 16 again
+## (LdrModel.write_tree's "handed"). [param placements] are the model's parts
+## as a whole write takes them (LdrModel.Placement in the file's coordinates,
+## each by its copy's path and its origin); [param files] each definition's
+## section as BrickWorld.section_files has it. {"keys": section key -> true,
+## for the sections written as the file has them; "units": the paths of
+## their copies -> true; "lines": the path of each copy placed by its line
+## -> that line; "frames": path -> where that line places it}.
+func paths_as_read(placements: Array, files: Dictionary) -> Dictionary:
+	var out: Dictionary = {"keys": {}, "lines": {}, "frames": {}, "units": {}}
+	if flexible.is_empty():
+		return out
+	# Two counts: parts on their lines where the file read them, and those of
+	# them in the colour it read them in too.
+	var placed: Dictionary = {}     ## a copy's path -> how many of its parts are where read
+	var held: Dictionary = {}       ## ... and in the colour read
+	var moved: Dictionary = {}      ## section key -> true: a part of a copy of it is not where read
+	var spoilt: Dictionary = {}     ## section key -> true: ... or not in the colour read
+	for item: Variant in placements:
+		var placement: LdrModel.Placement = item
+		var read: Read = by_origin.get(placement.origin)
+		var there: bool = read != null and read.unit == placement.unit and not read.mirrored \
+			and read.part_id == placement.part_id and _same(read.at, placement.transform)
+		var as_read: bool = there and read.colour == placement.color_code
+		# Counted for every path round it too: a spring's mesh is a path
+		# inside the spring's (10283-1's shuttle shocks). A path holding a
+		# copy of anything else is written from its parts: its section as
+		# the file has it would place that copy by the file's line, wherever
+		# the write frames the copy's own section.
+		var at: String = placement.unit
+		var plain: bool = false
+		while not at.is_empty():
+			var key: String = LdrModel._key(str(files.get(Assemblies.definition(Assemblies.leaf(at)), "")))
+			if flexible.has(key) and sections.has(key):
+				if there and not plain:
+					placed[at] = int(placed.get(at, 0)) + 1
+				else:
+					moved[key] = true
+				if as_read and not plain:
+					held[at] = int(held.get(at, 0)) + 1
+				else:
+					spoilt[key] = true
+			else:
+				plain = true
+			at = Assemblies.parent_of(at)
+	var reads: Dictionary = {}      ## a copy's path -> how many parts the file read in it and inside it
+	for origin: String in by_origin:
+		var unit: String = (by_origin[origin] as Read).unit
+		while not unit.is_empty():
+			reads[unit] = int(reads.get(unit, 0)) + 1
+			unit = Assemblies.parent_of(unit)
+	for origin: String in unshown_origins:
+		var unit: String = (unshown_origins[origin] as LdrModel.Placement).unit
+		while not unit.is_empty():
+			if flexible.has(str(unit_sections.get(unit, ""))):
+				moved[str(unit_sections[unit])] = true
+			unit = Assemblies.parent_of(unit)
+	# A copy taken off whole is gone, and its section still the file's; one
+	# with a part more or less is not as read.
+	for unit: String in unit_sections:
+		var key: String = unit_sections[unit]
+		if not flexible.has(key) or not sections.has(key) or int(placed.get(unit, 0)) == 0:
+			continue
+		if int(placed[unit]) != int(reads.get(unit, 0)) or not unit_lines.has(unit) \
+				or not unit_frames.has(unit):
+			moved[key] = true
+		if int(held.get(unit, 0)) != int(reads.get(unit, 0)):
+			spoilt[key] = true
+	for unit: String in unit_sections:
+		var key: String = unit_sections[unit]
+		if not flexible.has(key) or not sections.has(key) or moved.has(key) or not placed.has(unit):
+			continue
+		(out["lines"] as Dictionary)[unit] = int(unit_lines[unit])
+		(out["frames"] as Dictionary)[unit] = unit_frames[unit]
+		if not spoilt.has(key):
+			(out["keys"] as Dictionary)[key] = true
+			(out["units"] as Dictionary)[unit] = true
+	return out
+
+
+## [param text], a model written whole, with each section of [param keys]
+## ([method paths_as_read]'s) as the file has it, byte for byte, in place of
+## the one written from its parts: its FILE line to the last line before
+## the file's next section, blank lines at its end aside. A section written
+## under another name than the file's is left as written.
+func paths_into(text: String, keys: Dictionary) -> String:
+	if keys.is_empty():
+		return text
+	var now: PackedStringArray = text.split("\n")
+	var out := PackedStringArray()
+	var done: Dictionary = {}
+	var n: int = 0
+	while n < now.size():
+		var line: String = now[n]
+		var key: String = LdrModel._key(LdrModel.file_name_of(line)) \
+			if LdrModel.section_word(line) == "FILE" else ""
+		if key.is_empty() or not keys.has(key) or done.has(key) or not sections.has(key):
+			out.append(line)
+			n += 1
+			continue
+		done[key] = true
+		n += 1
+		while n < now.size() and not LdrModel.section_word(now[n]) in ["FILE", "NOFILE", "!DATA"]:
+			n += 1
+		if n < now.size() and LdrModel.section_word(now[n]) == "NOFILE":
+			n += 1
+		var span: Array = sections[key]
+		var block := PackedStringArray()
+		for k: int in range(int(span[0]), int(span[1])):
+			block.append(original[k].trim_suffix("\r"))
+		while block.size() > 1 and block[block.size() - 1].strip_edges().is_empty():
+			block.remove_at(block.size() - 1)
+		out.append_array(block)
+		out.append("0 NOFILE")
+	return "\n".join(out)
 
 
 ## The keys of the file's sections nothing in the model is read through, for

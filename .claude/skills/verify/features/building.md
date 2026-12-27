@@ -3519,7 +3519,12 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
   lock it whole, and dragging a row onto
   another nests it there (onto Model, back to the top), one undo step, the
   row it would go into outlined (none where it may not: itself, its parent,
-  a row inside it); a suggestion dragged onto another merges them. The drag
+  a row inside it, a row inside another copy of itself, `Assemblies
+  .into_itself`, which `move_into` refuses too, "Not moved: ... would go
+  inside another copy of itself": moved so, the copies following it took
+  the copy it went into out with it, two parts nobody moved gone, and the
+  file reopened 16 LDU lower, c16r2's fuzz round 106, #463;
+  `wholewrite_probe`'s cycle); a suggestion dragged onto another merges them. The drag
   begins from the row the press was on (`Outliner._carry_input`): the mouse
   past the window's drag threshold, a finger held still `FlingScroll.HOLD_MS`
   and then moved (moved at once, it scrolls the tree), heard by the window
