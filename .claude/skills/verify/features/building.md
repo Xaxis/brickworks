@@ -2701,8 +2701,10 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   up from beside What came back, Start `start_prompt`), else Continue ("continue": one button, Continue
   “the newest model”, `start_continue`, its tile staying in Continue). Its button is the screen's one
   primary: under a next build the week's Start is a secondary button beside What came back; with Continue
-  leading the week's box is not shown and What came back has the width. While the server is asked the
-  week is expected where the last answer had one (`start_seen` "prompt"). Under it one quiet line,
+  leading the week's box is not shown and What came back has the width. While the server is asked, or
+  when it did not answer, the week is expected where the last answer had one (`start_seen` "prompt"); not
+  answered ("away", `StudioStart._week_unknown`), the week's place stays with its Retry beside What came back
+  even while Continue leads (`loading probe` (c)). Under it one quiet line,
   `StudioStart.made_line` (`StartMade`, page state `made`): "First house", "First car", the models saved on
   this device and their parts, and "built on N days this week" from two (the days a part was put down here,
   `MadeHere.built_now` on `Builder.placed`, ShellPrefs `built_days`, the last 14, the device's own calendar);
