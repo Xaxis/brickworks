@@ -178,10 +178,19 @@ def test_a_finial_stands_on_each_gable_s_apex_line_and_the_stair_is_tied_to_the_
     m, _info = _build()
     z0, D = signalbox.BZ, signalbox.D
     apex = (z0 + D / 2) * 20
-    stems = [p for p in m.parts if p["note"] == "finial" and p["part"] == "37762"]
-    assert len(stems) == 4, len(stems)
-    for p in stems:
-        assert abs((p["lo"][2] + p["hi"][2]) / 2 - apex) < 0.5          # on the apex's line
+    fin = [p for p in m.parts if p["note"] == "finial"]
+    for p in fin:
+        assert abs((p["lo"][2] + p["hi"][2]) / 2 - apex) < 0.5          # every piece on the apex's line
+    # each finial's tip stands over the ridge (the lead's look at v17: under the boards' meeting it read as a stove
+    # pipe in front of the gable), and the post above the boards is a column out from theirs (check_design's seam)
+    ridge = max(p["hi"][1] for p in m.parts if "slate" in (p["note"] or ""))
+    cones = [p for p in fin if p["part"] == "4589"]
+    assert len(cones) == 2 and all(p["hi"][1] > ridge + 4 for p in cones), (ridge, [p["hi"] for p in cones])
+    boards = [p for p in m.parts if p["note"] == "bargeboard"]
+    for c in cones:
+        near = min(abs(c["lo"][0] - b["hi"][0]) if c["lo"][0] < 300 else abs(b["lo"][0] - c["hi"][0])
+                   for b in boards)
+        assert near >= 8, near
     # the stair's top tab carries a plate, and a 2 x 4 tile spans it and the deck's front row
     head = [p for p in m.parts if p["note"] == "stair head" and p["part"] == "87079"]
     assert len(head) == 1 and head[0]["hi"][2] - head[0]["lo"][2] == 40, head

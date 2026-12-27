@@ -230,24 +230,21 @@ def locking_room(m: Model, x0: int, z0: int, W: int, D: int, y: float, rng: rand
         for c in cells:
             x, z = _at(w, c, x0, z0, W, D, out=True)
             stands.add((x, z))
-            for (h0, hh) in COURSES:
-                m.add('3005' if hh == 3 else '3024', BRICK, x, yb + h0, z, note='pier')
-    # a pier at each corner, wrapping it: a 1 x 2 across the diagonal cell and the one before the long face, a 1 x 1
-    # before the end face, then the other way round; neighbouring corners in turn, so every course has a 1 x 2
-    # across each outside line
-    for (cx, cz), (dx, dz), p in (((x0, zf), (-1, 1), 0), ((xr, zf), (1, 1), 1), ((x0, z0), (-1, -1), 1),
-                                  ((xr, z0), (1, -1), 0)):
+            # a brick, the plate course, then one 1 x 1 x 3 up to the string course (a 1 x 1 a course took 20 parts)
+            m.add('3005', BRICK, x, yb + 3, z, note='pier')
+            m.add('3024', BRICK, x, yb + 6, z, note='pier')
+            m.add('14716', BRICK, x, yb + 7, z, note='pier')
+    # a pier at each corner, wrapping it: a corner brick (2357; the plate course a corner plate) each course, its L
+    # across both outside lines (a 1 x 2 and a 1 x 1 in turn took twice the parts)
+    for (cx, cz), (dx, dz) in (((x0, zf), (-1, 1)), ((xr, zf), (1, 1)), ((x0, z0), (-1, -1)), ((xr, z0), (1, -1))):
         A, B, C = (cx + dx, cz), (cx, cz + dz), (cx + dx, cz + dz)
         stands |= {A, B, C}
-        for k, (h0, hh) in enumerate(COURSES):
-            two, one = ('3004', '3005') if hh == 3 else ('3023b', '3024')
-            if k % 2 == p:
-                m.add(two, BRICK, min(C[0], B[0]), yb + h0, C[1], 0, note='corner pier')
-                m.add(one, BRICK, A[0], yb + h0, A[1], note='corner pier')
-            else:
-                m.add(two, BRICK, C[0], yb + h0, min(C[1], A[1]), 1, note='corner pier')
-                m.add(one, BRICK, B[0], yb + h0, B[1], note='corner pier')
+        lx, lz = min(cx, cx + dx), min(cz, cz + dz)
+        rot = {(1, 0): 0, (0, 0): 1, (0, 1): 2, (1, 1): 3}[(cx - lx, cz - lz)]      # the wall's own cell left out
+        for (h0, hh) in COURSES:
+            m.add('2357' if hh == 3 else '2420', BRICK, lx, yb + h0, lz, rot, note='corner pier', check=False)
     # the water table: cheese slopes facing out on the plinth's top, a step at a door, nothing under a pier
+    # (1 x 1s: a 1 x 2 cheese slope falls along its length, so pairs would fall along the wall, not off it)
     steps = {_at(w, c, x0, z0, W, D, out=True) for w, a in doors.items() for c in (a, a + 1)}
     for i in range(x0 - 1, x0 + W + 1):
         for k in range(z0 - 1, z0 + D + 1):
@@ -271,8 +268,7 @@ def locking_room(m: Model, x0: int, z0: int, W: int, D: int, y: float, rng: rand
             m.add('3024', FRAME_BLACK, xs, yb + 6 + q, zz, note='locking frame pillar')
     run(m, PLATE1, FRAME_BLACK, xs, y_win + 1, z0 + 1, D - 2, 'z', rng, avoid=lines['left'], note='locking frame')
     for xx in (x0 + 1, xr - 1):
-        for q in range(3):
-            m.add('3005', FRAME_BLACK, xx, yb + 3 * q, zs, note='locking frame pillar')
+        m.add('14716', FRAME_BLACK, xx, yb, zs, note='locking frame pillar')
     run(m, PLATE1, FRAME_BLACK, x0 + 1, y_win + 2, zs, W - 2, 'x', rng, avoid=lines['front'] - {x0 + 1, xr},
         note='locking frame')
     fill_openings(m, [o for o in ops if o.kind in ('window', 'door')], x0, z0, W, D, rng, frame=FRAME,
@@ -332,20 +328,13 @@ def cab(m: Model, x0: int, z0: int, W: int, D: int, y: float, rng: random.Random
         dz = door[1] + 4 if door[1] + 4 < (z0 + D - 1 if door[0] in ('left', 'right') else x0 + W - 1) else \
             door[1] - 1
         ops.append(Opening(door[0], dz, dz, yw + 12, yw + 15, 'sconce'))
-    # the nameboard: a plain board (no lettering reads at this scale) on bricks with side studs in the boarding's
-    # upper course, the front's middle eight studs
-    nb = x0 + W // 2 - 4
-    ops.append(Opening('front', nb, nb + 7, yw + 3, yw + 6, 'nameboard'))
+    # no nameboard: no lettering reads at this scale, and a blank board read as a blank board (the lead's look at
+    # v17); the weatherboarding runs through under the front windows
     ops.append(Opening('back', x0 + W - 5, x0 + W - 5, yw + 12, yw + 15, 'clock'))
     bands = [(3, CAB, BOARDING, 'corner board'), (3, CAB, BOARDING, 'corner board')] + [(3, CAB, None)] * 6
     top = ring(m, x0, z0, W, D, yw, bands, rng, ops, note='cab', avoid_lines=_lines(ops, {}))
     for o in ops:
-        if o.kind == 'nameboard':
-            zf = z0 + D - 1
-            for k in (0, 4):
-                m.add('30414', CAB, o.a + k, o.y0, zf, 0, note='nameboard bracket')
-            m.add_face('4162', DRESS, '+z', (o.a * STUD, o.y0 * PLATE + 4, (zf + 1) * STUD), 0, note='nameboard')
-        elif o.kind == 'clock':
+        if o.kind == 'clock':
             # the box's clock on the back wall inside, seen through the front sashes: a printed round tile on a
             # brick's side stud
             m.add('87087', CAB, o.a, o.y0, z0, 0, note='clock bracket')
@@ -455,8 +444,8 @@ def finial_arms(m: Model, info: dict, x: int, y: int, z: int, length: int, depth
     """Each gable's finial stands on an arm: a 2 x 4 brick across the apex's two middle cells, from the gable wall out
     under the boards' V a stud past their plane, laid before the gable is filled and in one of its courses (y + 1 +
     3k), so the course under it carries it and the next stands on its studs. Its top is the highest under the V
-    (the boards' lower edges meet 28 LDU under the halves' underside at the apex, and fall 20 for each stud off it)
-    that keeps off the boards and their brackets. Returns [(gx, side, y_arm)]."""
+    (the boards' lower corners meet 28 LDU under the halves' underside at the apex, and their lower edges fall 20
+    for each stud off it) that keeps off the boards and their brackets. Returns [(gx, side, y_arm)]."""
     out = []
     apex_z = (z + depth / 2) * STUD
     under = info['under'](apex_z)
@@ -478,26 +467,37 @@ def finial_arms(m: Model, info: dict, x: int, y: int, z: int, length: int, depth
     return out
 
 
+FINIAL_TOP = (('3062b', 3), ('6141', 1), ('3062b', 3), ('4589', 3))     # (part, plates) upward, over the collar
+
+
 def finial_posts(m: Model, info: dict, arms: list, z: int, depth: int) -> int:
-    """On each arm's outer end a 2 x 2 jumper whose middle stud is on the apex's line and on the line between the
-    boards' column and the one before it; on that stud a white turned stem (a round tile with a pin, two slim
-    cylinders 7.2 LDU round, 0.8 off the boards' face) up to just under the boards' joint. A stem a stud before the
-    boards stood apart from the gable; this one stands on the line where they meet, crossing the column line. Past
-    the boards' top it would hold their column alone beside the roof's, a line nothing crosses (check_design's seam:
-    an antenna to the ridge's height left one of 7 plates, a third cylinder one of 6)."""
-    from detail import put
+    """The finial, white, from the arm up through the boards' meeting and past the ridge. On the arm's outer end a
+    2 x 2 jumper whose middle stud is on the apex's line and on the line between the boards' column and the one
+    before it; on it a slim stem (a round tile with a pin, a slim cylinder 7.2 LDU round, 0.8 off the boards' face)
+    to just over the boards' meeting; on its bar a collar (a 1 x 2 plate whose middle tube takes it), and on the
+    collar's outer stud the turned post (round bricks, a round-plate collar, a cone), its inner stud under a round
+    tile. Why the jog: the stem crosses the line between the boards' column and the one before it, so below the
+    boards' top nothing stands alone beside them; above it, a post on that line held a column alone against the
+    roof's verge (check_design's seam: an antenna left 7 plates, a stem to the ridge 6), and the post a stud out
+    stands in a column with nothing held beside it. Returns the parts laid."""
+    from detail import put, ID
     from gallery import FLIP
     laid = 0
     zc = z + depth // 2 - 1
     for gx, side, ya in arms:
         xj = gx - 3 if side < 0 else gx + 2
         m.add('87580', BOARD, xj, ya + 3, zc, note='finial')
-        # 10297's slim column (gallery.slim_post): a round tile with a pin, slim cylinders each on the last one's
-        # bar, at its offsets; round parts a stud across would run 2 LDU into the boards over the V
         t = m.add('20482', FINIAL, xj + 0.5, ya + 4, zc + 0.5, note='finial', check=False)
-        for k in range(2):
-            put(m, t, '37762', FINIAL, (0, -32 - 32 * k, 0), FLIP, note='finial')
-        laid += 4
+        put(m, t, '37762', FINIAL, (0, -32, 0), FLIP, note='finial')
+        put(m, t, '85861', FINIAL, (0, -40, 0), ID, note='finial')         # 10297's neck, on the cylinder's bar
+        # the collar: a jumper half a stud out, its inner end on the neck's stud, its stud the post's
+        m.add('15573', FINIAL, xj - 0.5 if side < 0 else xj + 0.5, ya + 10, zc + 0.5, 0, note='finial')
+        out_x = xj if side < 0 else xj + 1
+        yy = ya + 11
+        for part, h in FINIAL_TOP:
+            m.add(part, FINIAL, out_x, yy, zc + 0.5, note='finial')
+            yy += h
+        laid += 6 + len(FINIAL_TOP)
     return laid
 
 
@@ -508,7 +508,7 @@ def roof(m: Model, x: int, y: int, z: int, length: int, depth: int, style: str =
     and the panel's. Returns hinged_roof's info with 'boards' and, measured, 'gaps' (ridgegap)."""
     rng = random.Random(seed * 7 + 3)
     info = lib2.hinged_roof(m, x, y, z, length, depth, style=gable._matched(style, board), seed=seed, closed=True,
-                            boards=board, gable=None, gable_colour=gable_colour, mitre=True)
+                            boards=board, gable=None, gable_colour=gable_colour, mitre=True, verge_plates=3)
     sv = info.get('solved')
     if sv is None:
         return info
@@ -666,6 +666,8 @@ def lawn(m: Model, cells: set, y: float, rng: random.Random, under=(), over=None
                 lib2.DARK_GREEN if r < 0.33 and part in ('87079', '3068b') else lib2.GREEN
             if not lib2.made_in(part, colour):
                 colour = lib2.GREEN
+            if part == '3070b' and colour == lib2.LIME:
+                part = '33291'               # a lime cell a clump of flowers (a round plate with tabs), not a tile
             for (w, d, rot) in ((b, a, 0), (a, b, 1)) if a != b else ((a, b, 0),):
                 cc = [(x + i, z + k) for i in range(w) for k in range(d)]
                 if not all(q in left for q in cc):
@@ -703,6 +705,58 @@ def slab(m: Model, colour) -> None:
             m.add(part, colour, x, layer, z, 0, note='base')
 
 
+SLEEPER = lib2.DARK_BROWN
+RAIL_TILES = {8: '4162', 6: '6636', 4: '2431', 3: '63864', 2: '3069b', 1: '3070b'}
+RAIL_PLATES = {8: '3460', 6: '3666', 4: '3710', 3: '3623', 2: '3023', 1: '3024'}
+
+
+def track(m: Model, z1: int, y: float, rng: random.Random) -> None:
+    """The line, laid on the base as a real one is (LEGO's straight track read as a studded grey road at the lead's
+    look): rows z1 + 8 and z1 + 9 the ballast's shoulder toward the viewer (2 x 2 curved slopes falling across it:
+    a 1 x 2 cheese slope falls along its length, and a row of them read as teeth); z1 and z1 + 1 ballast (dark grey
+    tiles, meeting the cinders); z1 + 2 and z1 + 7 the rails, a light grey tile on a dark grey plate so the head
+    stands a plate over the sleepers on its web; between them a sleeper every third stud (a dark brown 1 x 4 tile
+    across) and ballast (a dark grey 2 x 4 tile) between: no stud shows."""
+    W = BASE_W
+    run(m, {**TILE2, 6: '69729'}, lib2.DBG, 0, y, z1, W, 'x', rng, note='ballast')
+    for k in (z1 + 2, z1 + 7):
+        seams = run(m, RAIL_PLATES, lib2.DBG, 0, y, k, W, 'x', rng, note='rail')
+        run(m, RAIL_TILES, lib2.LBG, 0, y + 1, k, W, 'x', rng, avoid=seams, note='rail')
+    i = 0
+    while i < W:
+        m.add('2431', SLEEPER, i, y, z1 + 3, 1, note='sleeper')
+        gap = min(2, W - i - 1)
+        if gap == 2:
+            m.add('87079', lib2.DBG, i + 1, y, z1 + 3, 1, note='ballast')
+        elif gap == 1:
+            m.add('2431', lib2.DBG, i + 1, y, z1 + 3, 1, note='ballast')
+        i += 3
+    for i in range(0, W, 2):
+        m.add('15068', lib2.DBG, i, y, z1 + 8, 0, note='ballast shoulder')
+
+
+def furniture(m: Model, y: float, xr: int, rng: random.Random) -> None:
+    """The box's own things, few and where a signalman keeps them (the lead's look: shapes from signal-box
+    furniture, kept calm): two red fire buckets by the stair's foot, a coal bunker for the stove and a water butt
+    at the -x end, and a telegraph pole with its crossarm and two insulators at the back corner."""
+    for k in range(2):               # a stud apart: their rims are wider than a stud (handles rested on nothing)
+        m.add('95343', lib2.RED, xr + 7, y, BZ + 9 + 2 * k, note='fire bucket')
+    # the coal bunker: two low concrete panels with the coal (a jumper's lump) between them
+    m.add('4865b', lib2.DBG, 2, y, BZ + 2, 0, note='coal bunker')
+    m.add('3794b', lib2.BLACK, 2, y, BZ + 3, 0, note='coal')
+    m.add('4865a', lib2.DBG, 2, y, BZ + 4, 2, note='coal bunker')
+    m.add('2489', lib2.REDDISH_BROWN, BX - 3, y, BZ + 5, note='water butt')
+    # the telegraph pole at the back corner on a jumper across the line between the box's back row and the one
+    # before it (a pole in the row before stood alone against the box's back wall: a line nothing crosses, 18
+    # plates), its crossarm across the line of the wires, a white insulator at each end
+    m.add('15573', lib2.DBG, 0, y, BZ - 1, 1, note='telegraph pole foot')
+    m.add('43888', lib2.REDDISH_BROWN, 0, y + 1, BZ - 0.5, note='telegraph pole')
+    m.add('43888', lib2.REDDISH_BROWN, 0, y + 19, BZ - 0.5, note='telegraph pole')
+    m.add('3710', lib2.REDDISH_BROWN, 0, y + 37, BZ - 1.5, 1, note='telegraph crossarm')
+    for zz in (BZ - 1.5, BZ + 1.5):
+        m.add('15470', FRAME, 0, y + 38, zz, note='telegraph insulator')
+
+
 def build(seed: int = 1, measure: bool = True) -> tuple:
     """The signal box by the line: a base of two layers of big plates, the box at the back, its landing and stair at
     the +x end, a semaphore at the -x end by the line, the track (two 6-stud straights) on a ballast bed with sloped
@@ -716,15 +770,8 @@ def build(seed: int = 1, measure: bool = True) -> tuple:
     info = box(m, BX, BZ, y, rng, seed=seed, measure=False, deck=deck)
     interior(m, BX, BZ, W, D, info['floor'], rng)
     landing(m, xr, BZ, y, info['floor'], rng)
-    # the ballast bed: a plate of dark grey under the track, its shoulders 1 x 2 cheese slopes of light grey
     z1 = BASE_D - 10
-    lib2.fill(m, {(i, k) for i in range(BASE_W) for k in range(z1, BASE_D)}, y, lib2.DBG, rng, note='ballast')
-    for i in range(0, BASE_W, 2):
-        m.add('85984', lib2.LBG, i, y + 1, z1, 2, note='ballast shoulder')
-        m.add('85984', lib2.LBG, i, y + 1, BASE_D - 1, 0, note='ballast shoulder')
-    for k in range(2):
-        m.add_at('53401', lib2.DBG, (160 + 320 * k, (y + 1) * PLATE + 8, (z1 + 1) * STUD + 80), lib2.rot_y(0),
-                 note='track', check=False)
+    track(m, z1, y, rng)
     # the signal by the line, under the eaves' height and clear of the box (check_design reads a line across the
     # whole model: a post beside a wall, or under the roof's reach, leaves one nothing crosses)
     semaphore(m, 3, z1 - 3, y, 36)
@@ -733,14 +780,15 @@ def build(seed: int = 1, measure: bool = True) -> tuple:
     zp = BZ + D + 1
     run(m, TILE2, lib2.DARK_TAN, 5, y, zp, xr - 4, 'x', rng, note='path')
     run(m, TILE2, lib2.DARK_TAN, xr + 1, y, zp, 2, 'x', rng, note='path')
-    m.add('3068b', lib2.DARK_TAN, xr + 1, y, zp + 2, note='path')
+    m.add('14769', lib2.DARK_TAN, xr + 1, y, zp + 2, note='path')               # a round stone at its end
     # the railway's boundary along the back: white lattice fencing
     for i in range(0, BASE_W, 4):
         m.add('3633', FRAME, i, y, 0, 0, note='boundary fence')
-    # the rodding on a strip of cinders between the path and the line
-    lib2.fill(m, {(i, k) for i in range(BX - 1, xr) for k in (zp + 3, zp + 4)}, y, lib2.DARK_TAN, rng,
-              note='cinders')
-    rodding(m, BX + 1, y + 1, zp + 3, 3, rng)
+    # the rodding leaving the box on its stools in the grass, a tiled cinder strip beside the ballast (a strip of
+    # studded plates under it read unfinished once the track was tiled)
+    run(m, TILE1, lib2.DARK_TAN, BX - 1, y, zp + 4, xr - BX + 1, 'x', rng, note='cinders')
+    rodding(m, BX + 1, y, zp + 3, 1, rng)
+    furniture(m, y, xr, rng)
     # the grass tiled smooth in big tiles round everything that stands on the base (a studded lawn read as
     # unfinished beside the tiled path and ballast)
     taken = set()
