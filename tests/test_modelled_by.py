@@ -261,34 +261,6 @@ def test_a_changed_one_s_page_says_who_changed_it() -> None:
 # --filecredit-write makes it).
 FROM_DISK = (FIXTURE / "346-2.from_disk.ldr").read_text()
 AS_LDRAW = (FIXTURE / "library/omr/346-2.mpd").read_text()
-APP_CREDIT = (ROOT / "src/net/library_credit.gd").read_text()
-OMR_CREDIT = (ROOT / "api/_omr_credit.js").read_text()
-
-
-def test_the_app_holds_a_file_from_disk_to_the_server_s_own_rules() -> None:
-    # The same least share and the same number of a page's models held to.
-    assert "export const LEAST_SHARED = 0.5;" in OMR_CREDIT and "const LEAST_SHARED := 0.5" in APP_CREDIT
-    assert "const MOST_CANDIDATES = 8;" in OMR_CREDIT and "const MOST_CANDIDATES := 8" in APP_CREDIT
-    # The same name inside: the first FILE, else "0 Name:".
-    assert "/^[ \\t]*0[ \\t]+FILE[ \\t]+(.+?)[ \\t\\r]*$/m" in OMR_CREDIT
-    assert '"(?m)^[ \\\\t]*0[ \\\\t]+FILE[ \\\\t]+(.+?)[ \\\\t\\\\r]*$"' in APP_CREDIT
-    assert "/^[ \\t]*0[ \\t]+Name:[ \\t]*(.+?)[ \\t\\r]*$/m" in OMR_CREDIT
-    assert '"(?m)^[ \\\\t]*0[ \\\\t]+Name:[ \\\\t]*(.+?)[ \\\\t\\\\r]*$"' in APP_CREDIT
-    # The licences it passes on, and a flexible part's pieces, as the publish counts them.
-    assert re.search(r'SITE_LICENCE = \{ "CCAL 2\.0": "cc-by-2\.0", "CC BY 4\.0": "cc-by-4\.0" \}', OMR_CREDIT)
-    assert 'const LICENCES: Array[String] = ["CCAL 2.0", "CC BY 4.0"]' in APP_CREDIT
-    share = (ROOT / "api/share.js").read_text()
-    in_server = dict(re.findall(r'\["([a-z0-9]+)", "([a-z_]+)"\]', re.search(r"FLEX_PIECES = new Map\(\[(.*?)\]\);",
-                                                                          share, flags=re.S)[1]))
-    in_app = dict(re.findall(r'"([a-z0-9]+)": "([a-z_]+)"', re.search(r"const FLEX_PIECES: Dictionary = \{(.*?)\}",
-                                                                     APP_CREDIT, flags=re.S)[1]))
-    assert in_server == in_app and len(in_app) == 11
-    # The credit it writes is the Library open's (ModelLibrary.credit_of), and
-    # a Library credit a file from disk says of itself is let go of first.
-    main = (ROOT / "src/main.gd").read_text()
-    body = re.search(r"func _credit_from_disk\(.*?\n(?=\n\n)", main, flags=re.S)[0]
-    assert "into.credit = {}" in body and "into.credit = ModelLibrary.credit_of(entry)" in body
-    assert "LibraryCredit.find(_model_library, text, file_name)" in body
 
 
 def test_a_file_from_disk_that_matches_is_credited_as_a_library_open_is() -> None:

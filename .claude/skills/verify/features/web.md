@@ -3117,8 +3117,24 @@ plan with Claude as the client.
   which also check the repository tabs credited again at a restart). A
   credit line typed into the person's own file stays as they typed it in
   their Save, crediting nobody.
+  Share holds the model as it is to the credit's Library model again
+  (`ModelStore.credit_needs`, `SharePanel._check_hold` at open, and the text
+  itself at Publish, which waits for `LibraryCredit.under_way`): changed
+  past holding, it is the person's own form and says so before anything is
+  sent; the form follows `ModelStore.credit_changed`. The server refuses a
+  publish said to be a Library model (`library_page`) or under CC BY 2.0
+  that it cannot hold there (`libraryClaimUnheld`, 422). A CREDIT line the
+  file says of itself is left in every copy (`credit_left`), crediting
+  nobody. Cost: `LibraryCredit.find` reads the index first: its `inside`,
+  `sha256` and `needs` (tools/library_build.py, tools/library_needs.mjs) skip
+  every fetch they can; on the web a file over the 2 MB publish cap fetches
+  only the model its name is for; reads and counts run on a worker; the
+  desktop keeps the index a day. Only names shaped as the repository's ask
+  the index at all (`file_named`, `set_said`).
   The server stays the judge. Held by `filecredit_probe` (disk, desk, changed,
-  nomatch, forged, library, kept, bytes, published) and `tests/test_modelled_by.py`
+  nomatch, forged, library, kept, hold, follow, bytes, published, cost),
+  `tests/test_library_credit.py` (the app's needs, names and holds against
+  the site's own functions on 30+ real files; the server's refusal) and `tests/test_modelled_by.py`
   (the app's rules the server's; 346-2 from disk as Share publishes it,
   `tests/fixtures/omr_credit/346-2.from_disk.ldr`, credited as the Library
   open is; renamed, thinned, or as LDraw has it with no line: nobody; a

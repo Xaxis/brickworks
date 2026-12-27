@@ -103,7 +103,7 @@
 //                            remixed_from?, remixed_from_version?,
 //                            description?, tags?, kind?, licence?, note?,
 //                            tested?, made_with?, made_with_shown?, wip?,
-//                            thanks?}. thanks a remix's one line to the
+//                            thanks?, library_page?}. thanks a remix's one line to the
 //                            original's maker (hostdesk, api/_remix.js)
 //                            tested is what the app found of the model as it
 //                            published it (api/_tested.js); made_with who
@@ -4520,6 +4520,23 @@ async function testedOwn(request, response) {
   return response.status(200).json({ id, version: n, tested: ownerMark(await markOf(db, id, n)) });
 }
 
+/// Why a publish that says it is somebody else's model from the app's Library
+/// is refused, or "" when it is not: sent as that page's model
+/// ([body].library_page) or under the licence only such a model goes under
+/// (CC BY 2.0), it goes up only when the site holds it to that page's model
+/// itself ([library], api/_omr_credit.js), before anything is kept. A model
+/// changed past holding, or a store that did not answer, went up as its
+/// sharer's own under CC BY 2.0, a licence they never chose (creditreview).
+export function libraryClaimUnheld(body, library) {
+  const page = typeof body?.library_page === "string" ? body.library_page : "";
+  if ((page && library?.page !== page) || (!library && body?.licence === "cc-by-2.0")) {
+    return "Brickworks could not hold this model to the LDraw library's model it is shared as (too much of it "
+      + "has changed, or the library did not answer), so it cannot go up under that model's licence: publish "
+      + "again, or share it as your own under a licence you choose";
+  }
+  return "";
+}
+
 /// What the owner says about the model, checked at this edge: undefined
 /// for anything not said, which a republish keeps as it was.
 function saidAbout(body) {
@@ -4548,7 +4565,7 @@ async function publish(request, response) {
 const LINKISH = /:\/\/|www\.|@|\b[a-z0-9-]+\.(com|net|org|io|co|me|ly|gg|tv|xyz|info|biz|app|dev|site|online|link|shop|store|club|live|top|ru|cn|uk|de|fr|es|us|ai)\b/i;
 // What a link made with no account takes of a POST's body.
 const UNLISTED_CARRIES = ["name", "model", "image", "cutout", "thumb", "tested", "moves", "description", "tags", "kind",
-  "licence", "remixed_from", "remixed_from_version"];
+  "licence", "remixed_from", "remixed_from_version", "library_page"];
 
 /// ?op=unlisted (POST, no account; uxfixW, api/_unlisted.js): the model in
 /// [body] shared by link only from this browser, {claim, name, model, image?,
@@ -4671,6 +4688,8 @@ export async function publishModel(claims, body, request, { test = isTestAccount
   // there and held to its file, never taken from what this file says of
   // itself (api/_omr_credit.js). Its licence is then the library model's.
   const library = await libraryCredit(model, needs, { needsOf: (text) => checkModel(text).needs });
+  const unheld = libraryClaimUnheld(body, library);
+  if (unheld) throw new Refusal(unheld, 422);
   const modelledBy = library
     ? { name: library.name, page: library.page, ...(library.changed ? { changed: true } : {}) } : null;
   const picture = checkImage(body.image);

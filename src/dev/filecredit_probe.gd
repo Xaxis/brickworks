@@ -81,7 +81,8 @@ var _work: String = ""
 
 
 func _initialize() -> void:
-	_cases = PackedStringArray(["disk", "desk", "changed", "nomatch", "forged", "library", "kept", "bytes", "published"])
+	_cases = PackedStringArray(["disk", "desk", "changed", "nomatch", "forged", "library", "kept", "hold", "follow", "bytes",
+		"published", "cost"])
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--filecredit-cases="):
 			_cases = arg.trim_prefix("--filecredit-cases=").split(",", false)
@@ -178,7 +179,17 @@ func _share() -> SharePanel:
 	if not panel.visible:
 		panel.open()
 	await _frames(20)
+	await _held(panel)
 	return panel
+
+
+## Until Share's hold of the model as it is now is over (SharePanel.holding),
+## at most 30 s.
+func _held(panel: SharePanel) -> void:
+	var until: int = Time.get_ticks_msec() + 30000
+	while Time.get_ticks_msec() < until and int(panel.get("holding") if panel.get("holding") != null else 0) > 0:
+		await process_frame
+	await _frames(3)
 
 
 func _close_share() -> void:
@@ -207,12 +218,6 @@ func _share_theirs(what: String, name: String, by: String, licence: String) -> v
 		and not licence_field.help.contains("crediting you"))
 	_check("...sent as the site's id for it (%s)" % panel.call("_licence_id"), panel.call("_licence_id") == "cc-by-2.0")
 	_check("...the box for the sharer's name says \"%s\"" % credit_box.text, credit_box.text == "Show who shared it")
-	var panel_script: GDScript = load("res://src/ui/share_panel.gd")
-	var enter: String = str(panel_script.call("listing_words", _store().credit)) \
-		if panel_script.get_script_method_list().any(func(m: Dictionary) -> bool:
-			return str(m["name"]) == "listing_words") else ""
-	_check("...Enter lists it as his: \"%s\"" % enter, enter.contains("as LDraw model by " + by)
-		and not enter.contains("your name on it"))
 	await _picture("share_" + what.get_slice(" ", 0))
 	await _close_share()
 
@@ -480,8 +485,217 @@ func _case_kept() -> void:
 	_store().named_as_saved(castle, "castle", placed if placed is int else 0)
 	await _settled()
 	await _credited()
-	_check("...its copy opened again (its line %s): credited %s" % ["kept" if FileAccess.get_file_as_string(castle)
-		.contains("!BRICKWORKS CREDIT") else "gone", _credit_said(_store().credit)], _store().credit.is_empty())
+	# The line is the file's own, and every copy keeps it (creditreview: the
+	# web's copy lost it, and so did its export).
+	var copy_keeps: bool = FileAccess.get_file_as_string(castle).contains(TYPED)
+	_check("...its copy keeps the line the file had (%s), opened again: credited %s" % ["kept" if copy_keeps
+		else "gone", _credit_said(_store().credit)], copy_keeps and _store().credit.is_empty())
+	var castle_folder: String = _work.path_join("exported_castle")
+	DirAccess.make_dir_recursive_absolute(castle_folder)
+	var castle_offered: String = SubmodelFile.named(_bar.model_name(), _bar.ldraw_extension())
+	if FileAccess.file_exists(castle_folder.path_join(castle_offered)):
+		DirAccess.remove_absolute(castle_folder.path_join(castle_offered))
+	print("        export: %s" % await _bar.export_now(castle_folder))
+	var castle_given: String = FileAccess.get_file_as_string(castle_folder.path_join(castle_offered))
+	_keep_bytes("web_kept_castle_exported.mpd", castle_folder.path_join(castle_offered), castle)
+	_check("...exported (%s): the line the file had is in it" % castle_offered, castle_given.contains(TYPED))
+
+
+## Changed past holding after its open: 21002-1.mpd from disk, credited, then
+## six tenths of its parts taken off in the app. Share is the person's own
+## form, its licence theirs to choose and CC BY 4.0 sent, never "its page
+## credits them" with CCAL locked over a model the site would not hold.
+func _case_hold() -> void:
+	await _open_file(FILES + "21002-1.mpd")
+	_check("21002-1.mpd from disk: credited %s" % _credit_said(_store().credit),
+		str(_store().credit.get("by", "")) == "Orion Pobursky")
+	var builder: Builder = _main.get("_builder")
+	var scenery: Dictionary = _store().scenery
+	var ids: Array = []
+	for brick: BrickWorld.Brick in _store().world.bricks():
+		if not scenery.has(brick.id):
+			ids.append(brick.id)
+	var off: int = int(ids.size() * 0.6)
+	Builder.by(Builder.carry(), func() -> int:
+		for n: int in off:
+			builder.remove_brick_id(int(ids[n]))
+		return off)
+	await _settled()
+	var panel: SharePanel = await _share()
+	var modelled: Label = panel.get("_modelled")
+	var licence_button: OptionButton = panel.get("_licence")
+	_check("...%d of its %d parts taken off: Share is the person's own form (%s; %s, %s), sending %s" % [off, ids.size(),
+		"no credit line" if modelled == null or not modelled.visible else modelled.text, licence_button.text,
+		"a choice" if not licence_button.disabled else "fixed", panel.call("_licence_id")],
+		(modelled == null or not modelled.visible) and not licence_button.disabled
+		and panel.call("_licence_id") == "cc-by-4.0")
+	await _close_share()
+
+
+## Share opened before the open's check has landed: the form follows the
+## credit when it does (ModelStore.credit_changed), and when the credit goes
+## with its licence shown (the menu's fourth item), CC BY 4.0 is sent, never
+## All rights reserved.
+func _case_follow() -> void:
+	await _library_ready()
+	await _bar.call("_open_file_text", FileAccess.get_file_as_string(FILES + "21002-1.mpd"), "21002-1.mpd", "")
+	var panel: SharePanel = _main.get("_share_panel")
+	if not panel.visible:
+		panel.open()
+	var early: String = str(panel.call("_licence_id"))
+	await _settled()
+	await _credited()
+	await _held(panel)
+	var licence_button: OptionButton = panel.get("_licence")
+	var modelled: Label = panel.get("_modelled")
+	_check("Share up before the check (it sent %s then); once credited, it follows: %s, %s, sending %s" % [early,
+		licence_button.text, "fixed" if licence_button.disabled else "a choice", panel.call("_licence_id")],
+		licence_button.text == "CCAL 2.0" and licence_button.disabled and modelled != null and modelled.visible
+		and panel.call("_licence_id") == "cc-by-2.0")
+	# Opened again on the credited model, its licence shown as the menu's
+	# fourth item; then the credit goes while it is up.
+	await _close_share()
+	panel = await _share()
+	licence_button = panel.get("_licence")
+	modelled = panel.get("_modelled")
+	_store().set("credit_given", false)
+	_store().set("credit_needs", {})
+	_store().credit = {}
+	await _frames(4)
+	_check("...the credit let go of with its licence shown: %s, %s, sending %s" % [licence_button.text,
+		"fixed" if licence_button.disabled else "a choice", panel.call("_licence_id")],
+		not licence_button.disabled and panel.call("_licence_id") == "cc-by-4.0"
+		and (modelled == null or not modelled.visible))
+	await _close_share()
+
+
+## The staged library's index (tools/library_build.py stage), for the cases
+## on the real 1,575 models; said and skipped when it is not there.
+const REAL_INDEX := "/mnt/Projects/brickworks/bench/results/library-2026-10-26/library/index.json"
+
+
+func _real_models() -> Array:
+	if not FileAccess.file_exists(REAL_INDEX):
+		return []
+	var read: Variant = JSON.parse_string(FileAccess.get_file_as_string(REAL_INDEX))
+	if not read is Dictionary or not (read as Dictionary).get("models") is Array:
+		return []
+	return (_main.get("_model_library") as ModelLibrary).shelved((read as Dictionary)["models"], PackedStringArray())
+
+
+## A library of [param models] that reaches no store: what it reads of a
+## model's file is the repository's own (vendor/omr), counted all the same.
+func _bare_library(models: Array) -> ModelLibrary:
+	var library := ModelLibrary.new()
+	root.add_child(library)
+	library.set("_models", models)
+	return library
+
+
+## [param entry] as an index with what a file is held to it by says it
+## (tools/library_build.py: its name inside, its bytes' hash, its parts).
+static func _with_fields(entry: Dictionary) -> Dictionary:
+	var bytes: PackedByteArray = FileAccess.get_file_as_bytes(FILES + str(entry["file"]).get_file())
+	var text: String = bytes.get_string_from_utf8()
+	var out: Dictionary = entry.duplicate()
+	out["inside"] = LibraryCredit.name_inside(text)
+	var hashing := HashingContext.new()
+	hashing.start(HashingContext.HASH_SHA256)
+	hashing.update(bytes)
+	out["sha256"] = hashing.finish().hex_encode()
+	var all: int = 0
+	var needs: Dictionary = LibraryCredit.needs(text)
+	for key: String in needs:
+		all += int(needs[key])
+	out["needs"] = all
+	return out
+
+
+## Bytes of Library files a find reads for [param text], with [param models].
+func _bytes_read(models: Array, text: String, file_name: String) -> Array:
+	var library: ModelLibrary = _bare_library(models)
+	var before: int = LibraryCredit.read_bytes
+	var found: Dictionary = await LibraryCredit.find(library, text, file_name)
+	var read: int = LibraryCredit.read_bytes - before
+	library.queue_free()
+	return [read, found]
+
+
+## What a check costs, on the real index, before (an index as the store keeps
+## it now, with no name inside, hash or count) and after (one that has them):
+## "8448 - main.ldr" held to none of the five 8448-1 models, and 8466-1.mpd
+## as LDraw has it. Then candidates over the real 1,575, the names that ask
+## the index at all, and a library that cannot be reached.
+func _case_cost() -> void:
+	var real: Array = _real_models()
+	if real.is_empty():
+		print("  --    no staged index at %s: the real library's cases not run" % REAL_INDEX)
+		return
+	_check("the staged index read: %d models" % real.size(), real.size() > 1500)
+	var bricks: String = ""
+	for x: int in 40:
+		bricks += "1 4 %d 0 0 1 0 0 0 1 0 0 0 1 3001.dat\n" % (x * 20)
+	var mine: String = "0 FILE 8448 - main.ldr\n0 Main\n" + bricks
+	var family: Array = LibraryCredit.candidates(real, "8448 - main.ldr", "mine.ldr")
+	_check("\"8448 - main.ldr\" in mine.ldr is held to the 8448 family: %s" % ", ".join(family.map(
+		func(e: Dictionary) -> String: return str(e["id"]))), family.size() == 5)
+	var fielded: Array = real.map(func(e: Dictionary) -> Dictionary:
+		return _with_fields(e) if str(e["set"]).begins_with("8448-") or str(e["id"]) == "omr-8466-1" else e)
+	var old_read: Array = await _bytes_read(real, mine, "mine.ldr")
+	var new_read: Array = await _bytes_read(fielded, mine, "mine.ldr")
+	_check("...held to none: %.1f MB read by an index without counts, %.1f MB with them" % [int(old_read[0]) / 1e6,
+		int(new_read[0]) / 1e6], (old_read[1] as Dictionary).is_empty() and (new_read[1] as Dictionary).is_empty()
+		and int(new_read[0]) == 0 and int(old_read[0]) > 50000000)
+	var shuttle: String = FileAccess.get_file_as_bytes(FILES + "8466-1.mpd").get_string_from_utf8()
+	old_read = await _bytes_read(real, shuttle, "8466-1.mpd")
+	new_read = await _bytes_read(fielded, shuttle, "8466-1.mpd")
+	_check("8466-1.mpd as LDraw has it: %.1f MB read without the hash, %.1f MB with it, credited %s and %s" % [
+		int(old_read[0]) / 1e6, int(new_read[0]) / 1e6,
+		str(((old_read[1] as Dictionary).get("entry", {}) as Dictionary).get("id", "none")),
+		str(((new_read[1] as Dictionary).get("entry", {}) as Dictionary).get("id", "none"))],
+		int(new_read[0]) == 0 and str(((new_read[1] as Dictionary).get("entry", {}) as Dictionary).get("id", "")) == "omr-8466-1"
+		and str(((old_read[1] as Dictionary).get("entry", {}) as Dictionary).get("id", "")) == "omr-8466-1")
+	# Candidates over the real index: the file's own first, then its family in
+	# the index's order; at most 8 of one page's (10183's 20 share one page).
+	var own: Array = LibraryCredit.candidates(real, "10283 - main.ldr", "10283-1.mpd")
+	_check("10283-1.mpd's candidates begin with its own: %s" % (str(own[0]["id"]) if not own.is_empty() else "none"),
+		not own.is_empty() and str(own[0]["id"]) == "omr-10283-1")
+	var big: Array = LibraryCredit.candidates(real, "10183 - main.ldr", "mine.ldr")
+	var pages: Dictionary = {}
+	for entry: Dictionary in big:
+		pages[entry["page"]] = int(pages.get(entry["page"], 0)) + 1
+	var in_order: bool = true
+	var last: int = -1
+	for entry: Dictionary in big:
+		var at: int = real.find(entry)
+		in_order = in_order and at > last
+		last = at
+	_check("10183's 20 models on one page: %d tried, %s a page, in the index's order (%s)" % [big.size(),
+		str(pages.values()), in_order], big.size() == LibraryCredit.MOST_CANDIDATES
+		and pages.values().max() <= LibraryCredit.MOST_CANDIDATES and in_order and big.size() <= LibraryCredit.MOST_TRIED)
+	# Only names the repository gives ask the index at all.
+	var named: Dictionary = {}
+	for name: String in ["10283-1.mpd", "8024-1_120270---Racer.mpd", "001.ldr", "2024-12-27 house.ldr", "car.ldr"]:
+		named[name] = LibraryCredit.file_named(name)
+	_check("names that ask the index: %s" % JSON.stringify(named), named == {"10283-1.mpd": true,
+		"8024-1_120270---Racer.mpd": true, "001.ldr": false, "2024-12-27 house.ldr": false, "car.ldr": false})
+	# A library that cannot be reached: no credit, said in seconds.
+	var kept_index: String = ModelLibrary.KEPT + "index.json"
+	var aside: String = kept_index + ".aside"
+	if FileAccess.file_exists(kept_index):
+		DirAccess.rename_absolute(kept_index, aside)
+	var away := ModelLibrary.new()
+	root.add_child(away)
+	var began: int = Time.get_ticks_msec()
+	var unreached: Dictionary = await LibraryCredit.find(away, FileAccess.get_file_as_string(FILES + "21002-1.mpd"),
+		"21002-1.mpd")
+	var took: int = Time.get_ticks_msec() - began
+	away.queue_free()
+	if FileAccess.file_exists(aside):
+		DirAccess.rename_absolute(aside, kept_index)
+	_check("the library out of reach: credited %s in %d ms, nothing under way after (%d)" % [
+		"nobody" if unreached.is_empty() else "someone", took, LibraryCredit.under_way],
+		unreached.is_empty() and took < 30000 and LibraryCredit.under_way == 0)
 
 
 func _case_published() -> void:

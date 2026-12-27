@@ -1675,7 +1675,16 @@ func _licence_id() -> String:
 	var theirs: Dictionary = _theirs()
 	if not theirs.is_empty():
 		return str(THEIR_LICENCES.get(str(theirs.get("licence", "")), "cc-by-2.0"))
-	return str(LICENCES[clampi(_licence.selected, 0, LICENCES.size() - 1)][0])
+	return str(LICENCES[_licence_at()][0])
+
+
+## The person's licence chosen: CC BY 4.0 when the menu's selection is none of
+## theirs (the item a Library model's licence was shown as, gone or not):
+## clamped, item 3 was All rights reserved, sent with no CREDIT line
+## (creditreview).
+func _licence_at() -> int:
+	var at: int = _licence.selected
+	return at if at >= 0 and at < LICENCES.size() else 0
 
 
 func _set_licence(id: String) -> void:
@@ -1695,7 +1704,7 @@ func _say_licence() -> void:
 	var theirs: Dictionary = _theirs()
 	_licence_field.help = ("Its own licence: anyone may share it, change it and build on it, crediting %s."
 		% str(theirs["by"])) if not theirs.is_empty() \
-		else str(LICENCES[clampi(_licence.selected, 0, LICENCES.size() - 1)][2])
+		else str(LICENCES[_licence_at()][2])
 
 
 ## A Library model's licence by the id the site keeps it under
@@ -1708,10 +1717,54 @@ const THEIR_LICENCES: Dictionary = {"CCAL 2.0": "cc-by-2.0", "CC BY 4.0": "cc-by
 ## matched to one): {by, licence, page, from, name}; {} for the person's own,
 ## or a copy from the gallery, whose credit its remix line carries.
 func _theirs() -> Dictionary:
+	if _held_now == 0:
+		return {}
+	return _theirs_said()
+
+
+## [method _theirs] as the credit says it, held or not.
+func _theirs_said() -> Dictionary:
 	if store == null or str(store.credit.get("from", "")) != ModelLibrary.FROM \
 			or str(store.credit.get("by", "")).strip_edges().is_empty():
 		return {}
 	return store.credit
+
+
+## Whether the model as it is now is still the Library model its credit names
+## (ModelStore.credit_needs, held as the server holds it: LibraryCredit.held):
+## 1 held, 0 not (Share is then the person's own form), -1 not asked yet.
+## 21002-1.mpd from disk with 60% of its parts taken out still said "its page
+## credits them", its licence locked, and went up as the person's own under
+## CC BY 2.0, a licence nobody chose (creditreview).
+var _held_now: int = -1
+## How many [method _check_hold]s are under way, for a check.
+var holding: int = 0
+
+
+## [method _held_now] worked out for the model as it is (its text as a publish
+## sends it, counted on a worker), and the form following it.
+func _check_hold() -> void:
+	if _theirs_said().is_empty() or store.credit_needs.is_empty():
+		_held_now = -1
+		return
+	var model: int = store.model_now()
+	holding += 1
+	var text: String = await store.text_for_rules()
+	var ours: Dictionary = await LibraryCredit.needs_off_frame(text) if not text.is_empty() else {}
+	holding -= 1
+	if store.model_now() != model or text.is_empty():
+		return
+	_held_now = 1 if LibraryCredit.held(ours, store.credit_needs) else 0
+	_follow_theirs()
+
+
+## The credit changed (ModelStore.credit_changed: a check landing seconds after
+## the open, or let go of): the form follows it while it is up.
+func _on_credit_changed() -> void:
+	_held_now = -1
+	if visible:
+		_follow_theirs()
+		_check_hold()
 
 
 ## The form for somebody else's model ([method _theirs]): offered under the
@@ -1909,8 +1962,14 @@ func _show_model(said: String = "") -> void:
 	# first" (ux13's walk, p10).
 	if title == ModelStore.UNTITLED and store != null and store.world != null:
 		_name.text = SharePanel.one_assembly(store.world, store.scenery)
-	# Somebody else's from the Library: its name, modeller and licence theirs.
+	# Somebody else's from the Library: its name, modeller and licence theirs,
+	# as long as the model as it is now holds to it (_check_hold), and
+	# following the credit when it lands or goes (_on_credit_changed).
+	if store != null and not store.credit_changed.is_connected(_on_credit_changed):
+		store.credit_changed.connect(_on_credit_changed)
+	_held_now = -1
 	_follow_theirs()
+	_check_hold()
 	if state in ["publishing", "unpublishing"]:
 		return
 	# Another model's link is up, down or work in progress as the account's
@@ -1993,23 +2052,9 @@ func _follow_enter() -> void:
 		_say_enter("Ticking %s's rules on the model…" % title)
 	else:
 		var tested_rule: bool = bool((c.get("rules", {}) as Dictionary).get("tested", false))
-		var lists: String = listing_words(_theirs())
-		_say_enter(lists + " A publish tests it, as the rules ask." if tested_rule
-			and not challenge_line.call("tested_now") is Dictionary else lists)
-	_enter.tooltip_text = listing_words(_theirs(), true)
-
-
-## What Enter does, in words (its tooltip's with [param tip]): lists it in
-## the gallery with the person's name on it, or, for somebody else's from the
-## Library ([param theirs]: [method _theirs]), as theirs
-## (ModelBar.credit_words), shared by the person.
-static func listing_words(theirs: Dictionary, tip: bool = false) -> String:
-	if theirs.is_empty():
-		return "Lists it in the gallery with your name on it, publishes it and enters it" if tip \
-			else "Enter lists it in the gallery with your name on it, publishes it and enters it."
-	return ("Lists it in the gallery as %s, shared by you, publishes it and enters it" if tip
-		else "Enter lists it in the gallery as %s, shared by you, publishes it and enters it.") \
-		% ModelBar.credit_words(theirs)
+		_say_enter("Enter lists it in the gallery with your name on it, publishes it and enters it. "
+			+ "A publish tests it, as the rules ask." if tested_rule and not challenge_line.call("tested_now") is Dictionary
+			else "Enter lists it in the gallery with your name on it, publishes it and enters it.")
 
 
 func _say_enter(words: String) -> void:
@@ -2887,6 +2932,15 @@ func _publish_on(as_wip: bool, press: int) -> String:
 	if _not_on(press, name):
 		return ""
 	var png: PackedByteArray = pictures["png"]
+	# Whose model it is, found by the open's check (Main._credit_from_disk):
+	# waited for, so what goes up is what the form said, never a CREDIT line
+	# and their licence under a form that said "crediting you" (creditreview).
+	var waited_until: int = Time.get_ticks_msec() + 120000
+	while (LibraryCredit.under_way > 0 or holding > 0) and Time.get_ticks_msec() < waited_until:
+		_status.text = "Checking whose model it is…"
+		await get_tree().process_frame
+	if _not_on(press, name):
+		return ""
 	if not quick:
 		_status.text = "Publishing…"
 	# A big model's build order a slice at a time, said and counted.
@@ -2896,6 +2950,21 @@ func _publish_on(as_wip: bool, press: int) -> String:
 	if model.is_empty():
 		_fail("Stopped before it was published.")
 		return ""
+	# Somebody else's from the Library only while what goes up holds to it, as
+	# the server holds it: changed past that, it is the person's own, said
+	# before anything is sent, and their licence is theirs to choose.
+	var theirs: Dictionary = _theirs()
+	if not theirs.is_empty() and not store.credit_needs.is_empty():
+		var ours: Dictionary = await LibraryCredit.needs_off_frame(model)
+		if _not_on(press, name):
+			return ""
+		if not LibraryCredit.held(ours, store.credit_needs):
+			_held_now = 0
+			_follow_theirs()
+			show_more()
+			_fail("Fewer than half of its parts are %s's model now, so it is yours to share: choose its licence and publish again."
+				% str(theirs["by"]))
+			return ""
 	# What else is the model's own, taken with its text from the model the
 	# press was made on: the steps and tests below take a minute on a big
 	# one, and another model opened meanwhile has its own link, its own remix
@@ -2909,8 +2978,10 @@ func _publish_on(as_wip: bool, press: int) -> String:
 	# opened: ModelStore.credit), carried in it as a saved file carries it:
 	# the site then says who modelled it and credits them in its licence
 	# (api/_directory.js modelledByIn), whoever shares it.
-	if not store.credit.is_empty():
-		model = ModelStore.with_share(model, "", "", 0, store.credit)
+	var credited: Dictionary = theirs if str(store.credit.get("from", "")) == ModelLibrary.FROM \
+		else store.credit
+	if not credited.is_empty():
+		model = ModelStore.with_share(model, "", "", 0, credited)
 	# Its build steps, worked out here once and carried with it, so a phone
 	# opening the link to build from does not work them out (SharedPages).
 	# And tested by them as it goes (Tested): the four tests the "Tested"
@@ -2967,6 +3038,10 @@ func _publish_on(as_wip: bool, press: int) -> String:
 	body["tags"] = _tags.text.strip_edges()
 	body["kind"] = _kind_id()
 	body["licence"] = _licence_id()
+	# Said as somebody else's from the Library: the server refuses it unless it
+	# holds the model to that page's model itself (api/share.js).
+	if not theirs.is_empty():
+		body["library_page"] = str(theirs.get("page", ""))
 	if not link_id.is_empty():
 		body["id"] = link_id
 	body["listed"] = _list.button_pressed and not _list.disabled

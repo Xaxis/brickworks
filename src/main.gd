@@ -7717,6 +7717,7 @@ func _maybe_open_library() -> void:
 		_bar.say("Could not open %s: %s" % [title, result["error"]])
 		return
 	_store.credit = ModelLibrary.credit_of(entry)
+	_library_needs(_store, str(got["text"]))
 	_store.touch()
 	# Opened, the address lets it go only once this tab's storage holds it.
 	_address_once_kept("")
@@ -7727,6 +7728,18 @@ func _maybe_open_library() -> void:
 	_bar.offer_moved(false)
 	if build:
 		await _build_from_step_one()
+
+
+## The parts of the Library model [param store] just opened as [param text],
+## counted on a worker (LibraryCredit.needs), which Share holds the model to
+## again as it publishes (SharePanel._hold_theirs); its Publish waits for them.
+func _library_needs(store: ModelStore, text: String) -> void:
+	var model: int = store.model_now()
+	LibraryCredit.under_way += 1
+	var needs: Dictionary = await LibraryCredit.needs_off_frame(text)
+	LibraryCredit.under_way -= 1
+	if store.model_now() == model:
+		store.credit_needs = needs
 
 
 ## How many of [method _credit_from_disk]'s checks are under way, for a check.
@@ -7747,16 +7760,19 @@ var crediting: int = 0
 ## own words while they are still shown.
 func _credit_from_disk(into: ModelStore, text: String, file_name: String) -> void:
 	if str(into.credit.get("from", "")) == ModelLibrary.FROM:
-		into.credit = {}
 		into.credit_given = false
+		into.credit_needs = {}
+		into.credit = {}
 	var model: int = into.model_now()
 	crediting += 1
-	var entry: Dictionary = await LibraryCredit.find(_model_library, text, file_name)
+	var found: Dictionary = await LibraryCredit.find(_model_library, text, file_name)
 	crediting -= 1
-	if entry.is_empty() or into.model_now() != model:
+	if found.is_empty() or into.model_now() != model:
 		return
-	into.credit = ModelLibrary.credit_of(entry)
+	var entry: Dictionary = found["entry"]
 	into.credit_given = true
+	into.credit_needs = found["needs"]
+	into.credit = ModelLibrary.credit_of(entry)
 	if into == _store:
 		var whose: String = "%s, %s" % [ModelLibrary.title_of(entry), ModelBar.credit_words(into.credit)]
 		var shown: String = (_bar.get("_status") as Label).text
@@ -10265,11 +10281,9 @@ func _load_journal(view: DocView, entry: Dictionary) -> int:
 			doc.store.called_as_bound(title)
 	doc.restoring = false
 	doc.store.listen()
-	# A file of the person's brought back: its credit the Library's again, as
-	# at its open (filecredit), its work carrying none (ModelStore.credit_given;
-	# a work that kept the file's name asks at its restore, ModelStore._restored).
-	if view.disk != null and not text.is_empty():
-		_credit_from_disk(doc.store, text, view.disk.path.get_file())
+	# A file of the person's brought back is credited again by its restore
+	# (ModelStore._restored), once: asked here too, the second check's reset
+	# blanked the first's credit (creditreview).
 	# Read from another file than its own (a closed tab reopened into a new
 	# tab, or into the first's, whose work is the tab's autosave): written
 	# there now, or the next start found its tab gone or empty.

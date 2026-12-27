@@ -28,8 +28,6 @@ const MOST_CANDIDATES := 8
 const MOST_TRIED := 16
 ## The licences the server passes on (api/_omr_credit.js SITE_LICENCE).
 const LICENCES: Array[String] = ["CCAL 2.0", "CC BY 4.0"]
-## Lines counted a frame, for a big file: 10283-1.mpd has 36,000.
-const LINES_A_FRAME := 2000
 ## The pieces a flexible part is laid from, by kind (api/share.js
 ## FLEX_PIECES): a sub-model of one kind's pieces alone is no part to count.
 const FLEX_PIECES: Dictionary = {
@@ -40,38 +38,113 @@ const FLEX_PIECES: Dictionary = {
 	"71149k01": "string", "71149k02": "string",
 }
 const SPACE := " \t\n\r\u000b\u000c"
+## The most a shared model may be (api/share.js MAX_MODEL_BYTES): on the web,
+## a file over it is held only to the model its own name is for, since no
+## publish of it can carry the credit; the rest is status-bar words.
+const PUBLISH_MOST := 2 * 1024 * 1024
+## A file named as the repository names its own ("10283-1.mpd",
+## "8024-1_120270---Racer.mpd"): never "001.ldr" nor "2024-12-27 house.ldr".
+const FILE_NAMED := "^[0-9]{3,7}-[0-9]{1,2}([_ .]|$)"
+
+## How many [method find]s are under way: Share's Publish waits for none
+## (SharePanel), so what it sends is what the check found.
+static var under_way: int = 0
+## The bytes of Library files [method find] has read, all told (kept on the
+## desktop after the first time), for a check to count what a find costs.
+static var read_bytes: int = 0
 
 
 ## The Library model [param text] is, opened from the file [param file_name]:
-## its index entry (ModelLibrary), or {} for none, or when the Library could
-## not be read. Each candidate's own file is fetched (kept on the desktop)
-## and the two compared, a big one's counted a slice a frame.
+## {"entry": its index entry (ModelLibrary), "needs": that model's parts as
+## [method needs] counts them, which Share holds the model to again as it is
+## published}, or {} for none, or when the Library could not be read. The
+## index says first what it can (tools/library_build.py: each model's name
+## inside, its bytes' hash and how many parts it needs), so a file as LDraw
+## has it, or one no model can hold, fetches nothing; only the rest is fetched
+## (kept on the desktop) and compared, read and counted on a worker.
 static func find(library: ModelLibrary, text: String, file_name: String) -> Dictionary:
+	under_way += 1
+	var found: Dictionary = await _find(library, text, file_name)
+	under_way -= 1
+	return found
+
+
+static func _find(library: ModelLibrary, text: String, file_name: String) -> Dictionary:
 	var inside: String = name_inside(text)
 	if library == null or inside.is_empty():
 		return {}
 	# The index (half a megabyte) read only for a file named as the
 	# repository names its files, inside or out: "car.ldr" asks nothing.
-	var set_like := RegEx.create_from_string("^[0-9]{2,7}(-[0-9]+)?([_ .-]|$)")
-	if set_said(inside).is_empty() and set_like.search(file_name.get_file().to_lower()) == null:
+	if set_said(inside).is_empty() and not file_named(file_name):
 		return {}
 	var tried: Array = candidates(await library.models(), inside, file_name)
 	if tried.is_empty():
 		return {}
-	var ours: Dictionary = {}
+	var bytes: PackedByteArray = text.to_utf8_buffer()
+	var read: Dictionary = await _read_off_frame(bytes)
+	var ours: Dictionary = read["needs"]
+	var ours_all: int = _sum(ours)
+	var sha: String = read["sha256"]
+	var stem: String = _stem(file_name)
+	var over: bool = OS.has_feature("web") and bytes.size() > PUBLISH_MOST
 	for entry: Dictionary in tried:
-		var got: Dictionary = await library.model_text(entry)
-		var theirs: String = str(got.get("text", ""))
-		if theirs.is_empty() or name_inside(theirs) != inside:
+		# What the index says of it, where it says it: another name inside,
+		# or too few or too many parts for either to hold half the other's,
+		# is no model to fetch; the same bytes are the model, nothing to fetch.
+		var said_inside: String = str(entry.get("inside", ""))
+		if not said_inside.is_empty() and said_inside != inside:
+			continue
+		if not str(entry.get("sha256", "")).is_empty() and str(entry["sha256"]) == sha:
+			return {"entry": entry, "needs": ours}
+		var said_needs: int = int(entry.get("needs", 0))
+		if said_needs > 0 and (ours_all < LEAST_SHARED * said_needs or said_needs < LEAST_SHARED * ours_all):
+			continue
+		if over and str(entry["file"]).get_file().get_basename().to_lower() != stem:
+			continue
+		var theirs: PackedByteArray = await library.model_bytes(entry)
+		read_bytes += theirs.size()
+		if theirs.is_empty():
 			continue
 		# As LDraw has it, byte for byte: the same model, nothing to count.
-		if theirs == text:
-			return entry
-		if ours.is_empty():
-			ours = await needs_paced(text)
-		if held(ours, await needs_paced(theirs)):
-			return entry
+		if theirs == bytes:
+			return {"entry": entry, "needs": ours}
+		var their_read: Dictionary = await _read_off_frame(theirs)
+		if str(their_read["inside"]) == inside and held(ours, their_read["needs"]):
+			return {"entry": entry, "needs": their_read["needs"]}
 	return {}
+
+
+## Whether [param file_name] is named as the repository names its files
+## ([constant FILE_NAMED]).
+static func file_named(file_name: String) -> bool:
+	return RegEx.create_from_string(FILE_NAMED).search(file_name.get_file().to_lower()) != null
+
+
+static func _stem(file_name: String) -> String:
+	var stem: String = file_name.get_file().to_lower()
+	if stem.get_extension() in ["mpd", "ldr", "dat", "io", "lxf"]:
+		stem = stem.get_basename()
+	return stem
+
+
+## [param bytes] read on a worker, the frames going on meanwhile: {"inside"
+## (its name inside), "needs" ([method needs]), "sha256" (of the bytes, hex)}.
+## 36 MB decoded, split and counted in one frame held the app seconds.
+static func _read_off_frame(bytes: PackedByteArray) -> Dictionary:
+	var out: Dictionary = {}
+	var task: int = WorkerTasks.add(func() -> void:
+		var text: String = bytes.get_string_from_utf8()
+		var hashing := HashingContext.new()
+		hashing.start(HashingContext.HASH_SHA256)
+		hashing.update(bytes)
+		out["sha256"] = hashing.finish().hex_encode()
+		out["inside"] = name_inside(text)
+		out["needs"] = needs(text), false, "count a file's parts for its credit")
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	while tree != null and not WorkerThreadPool.is_task_completed(task):
+		await tree.process_frame
+	WorkerTasks.collect(task)
+	return out
 
 
 ## The index's entries [param text] (its name inside [param inside]) may be,
@@ -82,9 +155,7 @@ static func find(library: ModelLibrary, text: String, file_name: String) -> Dict
 ## hold it to: a page and an author, a licence it passes on, and among the
 ## first [constant MOST_CANDIDATES] of their page's.
 static func candidates(models: Array, inside: String, file_name: String) -> Array:
-	var stem: String = file_name.get_file().to_lower()
-	if stem.get_extension() in ["mpd", "ldr", "dat", "io", "lxf"]:
-		stem = stem.get_basename()
+	var stem: String = _stem(file_name)
 	var number: String = set_said(inside)
 	var first: Array = []
 	var rest: Array = []
@@ -112,10 +183,11 @@ static func _creditable(entry: Dictionary) -> bool:
 		and str(entry.get("licence", "")) in LICENCES
 
 
-## The set a name inside begins with, as the repository names its files'
-## models ("10283 - main.ldr": "10283"; "6080-1 - castle.ldr": "6080-1"), or "".
+## The set a name inside begins with, as the repository names every one of
+## its files' models ("10283 - main.ldr": "10283"; "6080-1 - castle.ldr":
+## "6080-1"), or "": never "001 house.ldr" nor "2024-12-27 house.ldr".
 static func set_said(inside: String) -> String:
-	var found: RegExMatch = RegEx.create_from_string("^([0-9]{2,7}(-[0-9]+)?)[ \\t]").search(inside)
+	var found: RegExMatch = RegEx.create_from_string("^([0-9]{3,7}(-[0-9]{1,2})?)[ \\t]+-[ \\t]").search(inside)
 	return found.get_string(1) if found != null else ""
 
 
@@ -151,19 +223,9 @@ static func _sum(counted: Dictionary) -> int:
 	return all
 
 
-## [method needs], a big text a slice of its lines a frame.
-static func needs_paced(text: String) -> Dictionary:
-	var reading: Dictionary = _reading()
-	var lines: PackedStringArray = text.trim_prefix(String.chr(0xFEFF)).split("\n")
-	var tree: SceneTree = Engine.get_main_loop() as SceneTree
-	var at: int = 0
-	while at < lines.size():
-		var upto: int = mini(at + LINES_A_FRAME, lines.size())
-		_read(reading, lines, at, upto)
-		at = upto
-		if at < lines.size() and tree != null:
-			await tree.process_frame
-	return _needs_read(reading)
+## [method needs] of [param text], counted on a worker.
+static func needs_off_frame(text: String) -> Dictionary:
+	return (await _read_off_frame(text.to_utf8_buffer()))["needs"]
 
 
 ## What [param text] needs, by part and colour, as api/share.js checkModel

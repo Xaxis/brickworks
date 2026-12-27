@@ -13,6 +13,7 @@ one.
 from __future__ import annotations
 
 import copy
+import hashlib
 import json
 import sys
 from pathlib import Path
@@ -37,7 +38,8 @@ def good() -> dict:
         "parts": 5264, "box": 5205, "file": "library/omr/10179-1.mpd",
         "cover": "library/covers/omr-10179-1.webp", "author": "Roland Dahl",
         "licence": "CCAL 2.0", "page": "https://library.ldraw.org/omr/sets/657",
-        "alternate_of": None}]}
+        "alternate_of": None, "inside": "10179 - millennium falcon.ldr",
+        "sha256": "0" * 64, "needs": 5203}]}
 
 
 def test_a_good_index_has_no_problems() -> None:
@@ -57,6 +59,9 @@ def test_a_good_index_has_no_problems() -> None:
     (lambda m: m.update(name="LEGO Truck"), "LEGO without its ®"),
     (lambda m: m.update(page="library.ldraw.org/omr/sets/657"), "page"),
     (lambda m: m.update(id="10179-1"), "id"),
+    (lambda m: m.update(inside="10179 - Millennium Falcon.ldr"), "inside"),
+    (lambda m: m.update(sha256="abc"), "sha256"),
+    (lambda m: m.update(needs=-1), "needs"),
 ])
 def test_each_way_of_breaking_a_model_is_caught(break_it, said) -> None:
     index = good()
@@ -116,6 +121,12 @@ def test_the_index_built_from_every_file_holds() -> None:
     # Three cars of one set, with no model of the whole, are each its own.
     assert of["omr-10022-1_Dining-Car"]["alternate_of"] is None
     assert of["omr-3740-1_Model-B"]["alternate_of"] == "3740-1"
+    # What a file from disk is held to it by before any fetch: its name inside,
+    # its bytes' hash, and how many parts the site's publish counts in it.
+    falcon = of["omr-10179-1"]
+    assert falcon["inside"].startswith("10179 - ") and falcon["inside"] == falcon["inside"].lower()
+    assert falcon["sha256"] == hashlib.sha256((lb.OMR / "files" / "10179-1.mpd").read_bytes()).hexdigest()
+    assert falcon["needs"] > 5000 and sum(1 for m in models if m["needs"] > 0) > 1500
 
 
 @pytest.mark.skipif(not STAGED.is_file(), reason="nothing staged (tools/library_build.py stage)")
