@@ -867,3 +867,43 @@ trim ends showed at the apex. What answers each:
   tipped 45 degrees, and a post on the boards' line breaks the seam rule); and the base reads plain (a flat bright
   green sheet; most judges said so). Start the next gabled build there: a verge whose top course ends square at the
   apex under a cap, and ground with height and texture.
+
+## A lifeboat station (`lifeboat.py`; showcase14, 2026-12-27)
+
+The signal box's open items, answered first in a close-up (bench/results/showcase14-2026-12-27/module/m5), then in the
+station after the lead's look at it (finial too tall, ground busy, a window stacked on a door, walls to be one
+bonded ring):
+
+- **One board a verge** (`boards`): 36841 brackets hung under the verge column, a 2-wide plate backing from the second
+  row up with its longest piece at the top (so its top corner lands on the apex line within 1 LDU at every depth from
+  8 to 14), long 1 x 6 and 1 x 8 tiles in the upper lane, 25269 quarter-round pairs scalloping the lower lane, a 27925
+  tail at the eave, and no verge trim over it at all: `lib2.hinged_roof(verge_plates=0)` lays the verge as a flat
+  white tile run level with the slates, rising to the cap at the top row.
+- **A finial fixed at the apex** (`finial`): a round plate on the front board's top cell, a clip tile (15712) on it
+  turned square to the world so its clip stands upright on the apex line, a bar in the clip, and on the bar a collar,
+  one round brick and a cone: a third of the gable's height (five stacked pieces read as spikes from the Hero).
+  Nothing stands in the boards' V, so no line beside it is left bare.
+- **Walls as one bonded ring** (`ring`): every course laid round all four walls, corners bonded long and short with
+  granite quoins, each wall's joints kept off the lines the facing wall's openings leave (`avoid_lines`), and a
+  string course of granite tiles on a course of side-stud bricks. Facing openings never share a side: the front's
+  round-topped window and square-headed door, the back's two square lights behind the door's two ends (each light's
+  middle line a door side, crossed by the light's own frame). check_design leaves out every curved part and fills no
+  cell with a side stud, so a round top, an arch or a plank on side studs crosses no line in its reading;
+  `signalbox.seams` now reads it the same way (re-reading v6, v7 and v9 gives the app's own findings).
+- **Distinct openings**: the window a round-topped lattice frame alone on a door-rail sill under a granite keystone,
+  its sill well above the door's foot (a plain glazed frame under the round top read as a white door under it); the
+  door a granite 1 x 4 x 6 frame and navy door under a 1 x 4 lintel; the +x gable's light up in the gable over the
+  walls (`gable.fill_gable` now lays its sill and courses round what stands there before it).
+- **Ground read as nature** (`coast`, `turf`, `marram`): the sea's trans tiles straight on a dark blue base, laid with
+  the swell; one white line of 1 x 1 rounds only at the waterline (`shore`); the beach one sand tone with a few larger
+  grey stones; the lawn one green, two layers of big plates under smooth turf, studded only under what stands on it
+  and in a few rough 2 x 2 patches, its edge to the beach rolled down in curved slopes; marram grass on the sand at the
+  foot of that edge, never two stems side by side or on the diagonal; the path granite flags with one dark border.
+- **The launch**: the slipway on tilting hinges (3937/3938) at the apron's edge, dark timber with granite rails, on
+  round piles where it leaves the ground; a double-ended pulling boat built from bricks (a hull element's anti-studs sit
+  inside its keel, so nothing holds it), its ends decked with a 2 x 4 tile over the wedges' studs (their outer columns
+  are studless slopes), oars shipped in clips, on a carriage of inboard wheels; crew in oilskins.
+
+```sh
+python3 tools/designlib/lifeboat.py $OUT build   # the station: parts, shapes, problems [], seams [], gaps closed
+```

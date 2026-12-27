@@ -4004,6 +4004,25 @@ Proves it when: the tests pass, the module prints `"closed": true` and no proble
 check_design in the app names no "Nothing bridges" line, and the Hero shows each verge as one board with a curved tail
 (bench/results/showcase13-2026-12-27/module/).
 
+The lifeboat station (showcase14, 12-27): `tools/designlib/lifeboat.py` lays a coastal lifeboat station: a sandstone
+boathouse whose walls are one bonded ring (`ring`: granite quoins, a string course on side-stud bricks, each wall's
+joints off the facing wall's opening lines), boat doors under a granite arch, a round-topped window and a square
+door at the front, square lights at the back and up in the +x gable; gable.py's closed roof in one-tone slates with
+one scalloped white board a verge (`boards`, `lib2.hinged_roof(verge_plates=0)`) and a finial clipped on the front
+board's top cell at each apex (`finial`); ground in levels (`coast`, `turf`, `marram`: sea, one surf line, sand,
+turfed lawn rolled down to it, flags); the slipway on hinges, the brick-built pulling boat on its carriage, crew.
+`signalbox.seams` reads check_design's line rule as the app does (curved parts and side studs cross nothing).
+
+```sh
+python3 tools/minitest.py tests/test_designlib_lifeboat.py
+python3 tools/designlib/lifeboat.py $OUT          # the close-up: "closed": true, no problems
+python3 tools/designlib/lifeboat.py $OUT build    # the station: 0 problems, seams [], "closed": true
+```
+
+Proves it when: the tests pass, both print no problems and `"closed": true`, the audit prints `AUDIT PASS` for the
+station's file, check_design in the app names no "Nothing bridges" line, and the Share panel body's Tested reads 4 of 4
+(bench/results/showcase14-2026-12-27/build/).
+
 ## Gotchas
 
 - **Four tests here once asserted against the thing under test** and passed with

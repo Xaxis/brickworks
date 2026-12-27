@@ -721,8 +721,8 @@ def boathouse(m: Model, x0: int, z0: int, L: int, D: int, y: float, rng: random.
         door_h = [h for h in holes if h.kind == 'door'][0]
         if w == 'front' and c == 4 and cell == door_h.b + 1:
             return ('4070', WALL, 1)
-        if w == 'front' and c == 6 and cell == door_h.a - 2:       # over the window's sill lip
-            return ('87087', WALL, 1)
+        if w == 'right' and c == 5 and cell == z0 + D // 2 - 1:    # under the gable's light (beside the front
+            return ('87087', WALL, 1)                               # window it crowded the window and door)
         for h in holes:
             if h.wall != w or h.kind not in ('window', 'door', 'light'):
                 continue
@@ -752,11 +752,11 @@ def boathouse(m: Model, x0: int, z0: int, L: int, D: int, y: float, rng: random.
             continue
         if p['part'] == '4070':
             put(m, i, '98138', lib2.TRANS_YELLOW, (0, 10, -14), (1, 0, 0, 0, 0, -1, 0, 1, 0), note='door lamp')
-        elif p['part'] == '87087' and p['lo'][2] >= zf * STUD - 1:
+        elif p['part'] == '87087' and p['lo'][0] >= xr * STUD - 1:
             # the ring's anti-stud on the side stud (14 over the brick's foot), the ring hanging under it flat
-            # against the wall
-            sx = (p['lo'][0] + p['hi'][0]) / 2
-            m.add_at('30340', lib2.RED, (sx, p['lo'][1] + 14, (zf + 1) * STUD + 8), lib2.FACE['+z'],
+            # against the +x gable's wall
+            sz = (p['lo'][2] + p['hi'][2]) / 2
+            m.add_at('30340', lib2.RED, ((xr + 1) * STUD + 8, p['lo'][1] + 14, sz), lib2.FACE['+x'],
                      note='life ring', check=False)
     # the arch over the boat doors (its feet a stud either side of the opening)
     m.add('16577', DRESS, x0, y + 18, gz - 1, 3, note='gate arch')
