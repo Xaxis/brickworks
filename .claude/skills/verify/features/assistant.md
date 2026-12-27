@@ -3987,8 +3987,10 @@ The signal box (showcase13, 12-27): `tools/designlib/signalbox.py` lays a railwa
 three even bays on a plinth (matched windows on door-rail sills under buff lintels, piers between the bays and round
 every corner, a locking frame inside crossing the windows' lines), a buff string course, a cab glazed on three sides
 (sashes under top lights post to post, smooth corner boards, the door onto a landing), gable.py's closed roof with
-`bargeboards` (2-wide tiles on brackets hung under each verge, a quarter-round tail at the eave) and a slim finial
-on each apex's line; `build()` sets it by the line (stair, semaphore, track on ballast, rodding, a tiled lawn).
+`bargeboards` (2-wide tiles on brackets hung under each verge, a quarter-round tail at the eave, a raised verge
+trim: `lib2.hinged_roof(verge_plates=3)`) and a white finial rising through each apex past the ridge; `build()`
+sets it by the line (stair, semaphore, a laid `track` of tiled ballast, sleepers and raised rails, rodding,
+`furniture`: fire buckets, a coal bunker, a water butt, a telegraph pole; a tiled lawn), within 1000 parts.
 `ring` bonds every corner course by course, and `seams(model)` reads check_design's unbridged-line rule in Python.
 
 ```sh

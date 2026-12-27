@@ -835,9 +835,23 @@ trim ends showed at the apex. What answers each:
   plate and a 2 x 4 tile (held at its foot alone, check_design read its two studs past their working load); the
   semaphore (a slim white post, gallery.slim_post: round bricks read as a column of drums; a headlight brick carrying
   the red arm with its white band and a clear-red spectacle) clear of the box and under the eaves' height (beside a
-  wall or under the roof's reach a post leaves a line nothing crosses); two 6-stud straights on a ballast bed with
-  light grey shoulders; a cinder path, the rodding (4L bars in clips on low stools, detail.BAR_IN_CLIP) on a cinder
-  strip; the lawn in 2-wide tiles, a third of the short ones dark green (6 x 6s read as one glossy sheet, dark 2 x 6s
-  as mown stripes), run under the open stair up to its foot by its exact treads and stringers (`_keeps_off`; its
-  body box refused every tile under it); low shrubs of leaf plates read as litter and came out; a white lattice
-  fence along the back.
+  wall or under the roof's reach a post leaves a line nothing crosses); the line (`track`) laid as a real one: a
+  tiled ballast bed, dark brown 1 x 4 sleepers every third stud between the rails, each rail a light grey tile on a
+  dark grey plate, the shoulder 2 x 2 curved slopes falling across it (LEGO's 53401 read as a studded grey road; a
+  1 x 2 cheese slope falls along its length, so a row of them is teeth, and a water table of them would fall along
+  the wall); a cinder path, the rodding (a 4L bar in clips on round-brick stools, detail.BAR_IN_CLIP) beside a tiled
+  cinder strip; the lawn in 2-wide tiles, a third of the short ones dark green (6 x 6s read as one glossy sheet,
+  dark 2 x 6s as mown stripes), a lime cell a clump of flowers, run under the open stair up to its foot by its exact
+  treads and stringers (`_keeps_off`; its body box refused every tile under it); low shrubs of leaf plates read as
+  litter and came out; a white lattice fence along the back.
+- **Furniture** (`furniture`, the lead's look at v17): fire buckets at the stair's foot a stud apart (their rims are
+  wider than a stud; the bucket handles rested on nothing in the audit), a coal bunker of two panels with a jumper
+  for the coal, a water butt, a telegraph pole on a jumper across the line by the box's back row (a pole a row out
+  stood alone against the back wall: an 18-plate seam), a crossarm and two insulators. Parts paid for by corner
+  bricks (2357; a corner plate in the plate course) in the corner piers, one part a course where a 1 x 2 and a 1 x 1
+  in turn took two, and 1 x 1 x 3 bricks in the piers and frame pillars.
+- **The finial over the apex** (v20): below the boards' top the slim stem on the apex line; over its bar a neck
+  (85861) and a jumper collar half a stud out; on the collar the turned post (round bricks, a collar, a cone) past
+  the ridge, in the column before the boards' where nothing beside it is held. A bar into a 1 x 2 plate's tube was
+  no connection to the audit. **The raised verge**: `lib2.hinged_roof(verge_plates=3)` stands the verge trim level
+  with the slate courses' peaks, so their teeth do not show over it from the side camera.
