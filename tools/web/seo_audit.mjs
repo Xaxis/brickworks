@@ -559,7 +559,7 @@ for (const page of pages.values()) {
     const lang = langOf(where);
     const own = (field) => String((lang !== "en" && item.words?.[lang]?.[field]) || item[field] || "").replace(/\s+/g, " ").trim();
     if (page.h1Text !== own("title")) note("a challenge's h1 before scripts is not its own title", where, page.h1Text || "none");
-    if (own("brief") && !page.text.includes(own("brief").slice(0, 60))) note("a challenge's brief is not in its HTML before scripts", where);
+    if (own("brief") && !unescape(page.text).includes(own("brief").slice(0, 60))) note("a challenge's brief is not in its HTML before scripts", where);
     const entries = (answered.prompt ? item.entries || [] : (item.groups || []).filter((one) => one.way === "hand").flatMap((one) => one.entries || []))
       .filter((one) => /^[A-Za-z0-9]{10}$/.test(String(one?.id || ""))).slice(0, 24);
     const linked = new Set(page.anchors.map((href) => pathOf(href).replace(/^\/(de|fr|es)(?=\/)/, "")));

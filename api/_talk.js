@@ -1728,7 +1728,8 @@ async function drawnPage(request, response, { origin }) {
   const plain = sort === "latest" && !q && !period && !before;
   return sendPage(request, response, 200, draw(() => talkShell(origin, {
     title: `${board ? say("{board} · Brickworks Talk", { board: said.name }) : say("Talk · the Brickworks builders’ forum")}${page > 1 ? ` · ${say("page {n}", { n: number(page) })}` : ""}`,
-    about: board ? boardAbout(said, got.listed) : say("Show what you built, ask for help, share ideas and talk about the month’s challenge with other builders."),
+    about: boardAbout(board ? said : { about: say("Show what you built, ask for help, share ideas and talk about the month’s challenge with other builders.") },
+      got.listed),
     path, lang, words, robots: tests || !plain || page > pages ? "noindex" : "",
     links: got.legacy ? "" : pagerLinks({ at: page, more: page < pages, href: (n) => `${at}${listPath({ board, q, sort, period, page: n, tests })}` }),
     rss: { title: board ? say("Brickworks Talk: {board}", { board: said.name }) : say("Brickworks Talk"), href: `${board ? `/talk/b/${board}` : "/talk"}.rss` },

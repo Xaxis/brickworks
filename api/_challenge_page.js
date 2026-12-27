@@ -282,6 +282,8 @@ function monthBody(html, c, { tests }) {
     + `${cardHtml({ ...entry, won: [] })}</div>`).join("") });
   // The entries, the first page of the group shown (challenge.js drawEntries).
   made = show(made, "entries");
+  // One group shown (the assistant off): no row of one tab over it, as the script hides it.
+  made = show(made, "group-tabs", false);
   const groups = shownGroups(c);
   const way = WAYS.find((one) => groups.some((group) => group.way === one && (group.entries || []).length)) || "hand";
   const said = c.state === "open" && c.rounds && roundOf(c) !== "vote" ? "" : c.state === "open"
