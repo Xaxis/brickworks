@@ -276,7 +276,12 @@ func _take_away(how: String) -> void:
 		_away = _library.parts[HELD]
 		_parts_own()
 		_library.parts.erase(HELD)
-		var ids: PackedStringArray = _library._ordered_ids
+		# A copy: a packed array a script member holds is shared, not copied
+		# on write, so changed in place it changed the spare's ids
+		# (PartLibrary._spare_ids) under the spare being made from them, which
+		# then skipped a part, and the library took that spare as its parts
+		# (u9625 gone, PartLike.read_some's SCRIPT ERROR in section 7).
+		var ids: PackedStringArray = _library._ordered_ids.duplicate()
 		_away_at = ids.find(HELD)
 		if _away_at >= 0:
 			ids.remove_at(_away_at)
@@ -294,7 +299,7 @@ func _bring_back() -> void:
 		_library.parts[HELD] = _away
 		_away = null
 		if _away_at >= 0:
-			var ids: PackedStringArray = _library._ordered_ids
+			var ids: PackedStringArray = _library._ordered_ids.duplicate()
 			ids.insert(_away_at, HELD)
 			_library._ordered_ids = ids
 			_away_at = -1
