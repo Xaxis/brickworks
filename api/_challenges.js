@@ -543,6 +543,44 @@ export function wonSaid(win) {
 /// and was never counted is counted (challenge_settle_due), so its winners
 /// are the pick the week after even when nobody opens its page.
 let dueMissing = false;
+/// /sitemaps/challenges.xml (seoperfect): /challenge, and each month's and
+/// week's page that is not a test (the month open now, the next, every
+/// one that ran, the weeks prompt_list keeps), in English and each language
+/// of the site. None was in any sitemap, and the hub links them only from
+/// its script. Each row's lastmod is the last day its page changed: an
+/// ended one's last day, an open or a coming one's today, the hub's the
+/// newest of theirs. Reads only (challenge_past, never pastOf, which
+/// settles). A read that fails leaves its rows out, never the file.
+export async function challengeSitemap(response, origin) {
+  const read = (name, body) => db(`rpc/${name}`, { method: "POST", body }).catch(() => null);
+  const [now, past, weeks] = await Promise.all([read("challenge_page", { tests: false }), read("challenge_past", { tests: false }),
+    read("prompt_list", { tests: false })]);
+  const next = await read("challenge_next", { tests: false, after: now && now.id ? now.id : null });
+  const today = new Date().toISOString().slice(0, 10);
+  const changed = (row) => {
+    const last = String(row.ended_on || row.ends_on || "").slice(0, 10);
+    return /^\d{4}-\d{2}-\d{2}$/.test(last) && last < today ? last : today;
+  };
+  const shown = new Map();
+  // A week planned ahead is not shown until it opens; the month named next
+  // is, on the hub.
+  const opened = (Array.isArray(weeks) ? weeks : []).filter((row) => row && String(row.starts_on || "").slice(0, 10) <= today);
+  for (const row of [now, next, ...(Array.isArray(past) ? past : []), ...opened]) {
+    if (row && Number(row.id) > 0 && row.test !== true && !shown.has(n(row.id))) shown.set(n(row.id), changed(row));
+  }
+  const newest = [...shown.values()].reduce((most, one) => (one > most ? one : most), "");
+  const rows = [["/challenge", newest, "daily", "0.7"], ...[...shown].map(([id, day]) => [`/challenge?id=${id}`, day, "weekly", "0.5"])]
+    .flatMap(([path, day, often, rank]) => ["", ...SITE_LANGS.map((code) => `/${code}`)].map((at) => `  <url><loc>${escapeHtml(`${origin}${at}${path}`)}</loc>`
+      + `${day ? `<lastmod>${day}</lastmod>` : ""}<changefreq>${often}</changefreq><priority>${at ? "0.3" : rank}</priority></url>`));
+  response.setHeader("Content-Type", "application/xml; charset=utf-8");
+  response.setHeader("Cache-Control", "public, max-age=0, s-maxage=3600, stale-while-revalidate=600");
+  return response.status(200).end(`<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${rows.join("\n")}
+</urlset>
+`);
+}
+
 export async function challengeLine(tests = false) {
   // Before supabase/challenge_rounds.sql (404) it is not asked again here.
   if (!dueMissing) {

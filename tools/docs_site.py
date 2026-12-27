@@ -1334,9 +1334,33 @@ def search_index(pages: list[Page]) -> list[dict]:
     return rows
 
 
+def changed_on() -> dict[str, str]:
+    """Each docs-site/ file's last day in the history, by its name ("index.md": "2026-12-20"),
+    read in one git log; nothing where there is no history to read."""
+    import subprocess
+    try:
+        said = subprocess.run(["git", "-C", str(ROOT), "log", "--format=__%cs", "--name-only", "--", "docs-site"],
+                              capture_output=True, text=True, timeout=60, check=True).stdout
+    except (OSError, subprocess.SubprocessError):
+        return {}
+    days: dict[str, str] = {}
+    day = ""
+    for line in said.splitlines():
+        if line.startswith("__"):
+            day = line[2:]
+        elif line.strip() and day:
+            days.setdefault(Path(line.strip()).name, day)
+    return days
+
+
 def docs_sitemap(pages: list[Page]) -> str:
-    """/sitemaps/docs.xml: each docs page at its address on brickworks.diy, the index first."""
-    rows = [f"  <url><loc>{html.escape(SITE + page.url)}</loc><changefreq>monthly</changefreq>"
+    """/sitemaps/docs.xml: each docs page at its address on brickworks.diy, the index first, each with
+    the last day its words changed (its file's, or the assistants' template's for theirs: seoperfect)."""
+    days = changed_on()
+    when = lambda page: days.get(f"{page.name}.md", "") if (SRC / f"{page.name}.md").exists() \
+        else days.get("_connect.md", "")  # noqa: E731
+    rows = [f"  <url><loc>{html.escape(SITE + page.url)}</loc>"
+            f"{f'<lastmod>{when(page)}</lastmod>' if when(page) else ''}<changefreq>monthly</changefreq>"
             f"<priority>{'0.6' if page.name == 'index' else '0.4'}</priority></url>"
             for page in sorted(pages, key=lambda one: (one.name != "index", one.url))]
     return ('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'

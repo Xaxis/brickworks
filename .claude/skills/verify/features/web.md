@@ -11303,6 +11303,26 @@ node tools/web/seo_audit.mjs --url=http://127.0.0.1:15850 --sets=500 --out=/tmp/
 BW_BYPASS=$VERCEL_BYPASS node tools/web/seo_audit.mjs --url=<preview>
 ```
 
+seoperfect (2026-12-27, `bench/results/seoperfect-2026-12-27/CODE_DONE.md`)
+added what came after 12-10, each failing the run when broken: the month's and
+week's challenge pages (found from `/api/people?op=challenge` and
+`/sitemaps/challenges.xml`, `api/_challenges.js challengeSitemap`), the
+village and the home's first posts, in every language; a model's remix line
+against its `isBasedOn` and an LDraw credit against its `author`; every
+indexable page's link card (og:title, description, image, url equal to the
+canonical, twitter:card) and each og:image answering as a picture of at
+least 200 px, under 5 MB, at the size it claims; a lastmod on every row of a
+page that keeps its day (never a stamp: a catalogue page keeps none) and an
+`<image:image>` on each model's and set's row (the og:image, no new address);
+robots.txt read as RFC 9309 (`*`, `$`, longest rule) with the costly
+addresses shut (the API, /app, /e/, /b/, a whole .mpd, scene, room and
+changes, site search's results) and every page open; and a page with nothing
+of its own (a check's model, a profile with no model, build, list or set, a
+list with nothing in the gallery) kept out of the index. The relay types
+robots.txt as text: as octet-stream the audit read no rule of it.
+`tests/test_seo.py` holds the server's side of each; each of its seoperfect
+tests fails on the code before.
+
 A model's page now says its builder in its title ("X by Y — a Brickworks
 model", in each language), the way to it as a BreadcrumbList (the gallery,
 its sharer's page, the model) and its clip as a VideoObject; a minifigure's
