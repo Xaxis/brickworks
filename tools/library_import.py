@@ -34,6 +34,7 @@ from __future__ import annotations
 
 import argparse
 import datetime
+import hashlib
 import json
 import re
 import shutil
@@ -116,6 +117,10 @@ def entry_of(arrival: dict, path: Path, sets: dict[str, dict]) -> tuple[dict | N
         "file": f"library/omr/{stem}.mpd", "cover": f"library/covers/{model_id}.webp",
         "author": library_build.author_name(said_author) or "unknown", "licence": licence,
         "page": f"{library_build.PAGE}{arrival['page']}", "alternate_of": number if alternate else None,
+        # What a file from disk is held to it by before any fetch (library_build).
+        "inside": library_build.name_inside(path.read_bytes().decode("utf-8", "replace")),
+        "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+        "needs": library_build.needs_counts([path]).get(str(path), 0),
     }
     wrong = library_build.problems({"version": 1, "models": [entry]})
     return (entry, "") if not wrong else (None, "; ".join(wrong)[:400])
