@@ -120,3 +120,14 @@ def test_the_ground_steps_from_the_sea_up_to_the_apron() -> None:
     edge = [p for p in m.parts if p["note"] == "apron edge"]
     assert edge and all(p["part"] == "54200" for p in edge)
     assert info["ground"]["shingle"] > 10 and info["ground"]["foam"] > 5, info["ground"]
+
+
+def test_a_figure_turned_a_quarter_is_not_read_as_a_roof_half() -> None:
+    # a figure's arms hang 10 degrees off upright; turned to face -x they are tipped about x like a hinged half, and
+    # ridgegap once took them for the roof's (the station's coxswain moved its apex 3.6 LDU off closed)
+    import ridgegap
+    m, info = fs.test_house(depth=10, length=6, measure=True)
+    before = info["gaps"]["apex_step"]
+    lib2.minifig(m, 0, 2, 1, 3, note="crew")
+    after = ridgegap.measure(ridgegap.of_model(m), gables=(2 * lib2.STUD, 8 * lib2.STUD))
+    assert after["apex_step"] == before and after["closed"], (before, after["apex_step"])
