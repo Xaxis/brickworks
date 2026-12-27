@@ -799,7 +799,8 @@ trim ends showed at the apex. What answers each:
   tile with a pin, slim cylinders at gallery.slim_post's offsets) rises in front of the boards' meeting point. Round
   parts a stud across there run 2 LDU into the boards above the V (Tested whole refused them); a stem a stud before
   the boards read as a pole beside the gable; a stem past the boards' top holds their column alone beside the roof's,
-  a line check_design finds nothing crossing (an antenna to the ridge's height left one of 7 plates).
+  a line check_design finds nothing crossing (an antenna to the ridge's height left one of 7 plates; a third slim
+  cylinder, 7.2 LDU round and so clear of the boards, one of 6). So the finial stands under the joint, not over it.
 - **An even base** (`locking_room`): three equal bays a face (c . w w . p w w p . w w . c over 16 studs), matched 1 x 2
   x 2 windows at one sill height on door-rail sills (32028, 9 proud), flush buff lintels a stud wider (a 1 x 4 arch,
   3659, left the frame's two top studs bare in its curve), piers a stud proud between the bays and wrapping every
@@ -830,8 +831,11 @@ trim ends showed at the apex. What answers each:
   129 parts), the landing (on 1 x 1 x 5 posts with knee braces of inverted slopes, a spindled rail) and the open stair
   (30134) a stud clear of the plinth (beside it, nothing crosses the line between), its top tab tied to the deck by a
   plate and a 2 x 4 tile (held at its foot alone, check_design read its two studs past their working load); the
-  semaphore (a white post of round bricks, a headlight brick carrying the red arm with its white band and a clear-red
-  spectacle) clear of the box and under the eaves' height (beside a wall or under the roof's reach a post leaves a
-  line nothing crosses); two 6-stud straights on a ballast bed with light grey shoulders; a cinder path, the rodding
-  (4L bars in clips on low stools, detail.BAR_IN_CLIP) on a cinder strip; the lawn tiled in big tiles (low shrubs of
-  leaf plates read as litter and came out); a white lattice fence along the back.
+  semaphore (a slim white post, gallery.slim_post: round bricks read as a column of drums; a headlight brick carrying
+  the red arm with its white band and a clear-red spectacle) clear of the box and under the eaves' height (beside a
+  wall or under the roof's reach a post leaves a line nothing crosses); two 6-stud straights on a ballast bed with
+  light grey shoulders; a cinder path, the rodding (4L bars in clips on low stools, detail.BAR_IN_CLIP) on a cinder
+  strip; the lawn in 2-wide tiles, a third of the short ones dark green (6 x 6s read as one glossy sheet, dark 2 x 6s
+  as mown stripes), run under the open stair up to its foot by its exact treads and stringers (`_keeps_off`; its
+  body box refused every tile under it); low shrubs of leaf plates read as litter and came out; a white lattice
+  fence along the back.

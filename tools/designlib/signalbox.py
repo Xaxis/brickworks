@@ -476,12 +476,11 @@ def finial_arms(m: Model, info: dict, x: int, y: int, z: int, length: int, depth
 
 def finial_posts(m: Model, info: dict, arms: list, z: int, depth: int) -> int:
     """On each arm's outer end a 2 x 2 jumper whose middle stud is on the apex's line and on the line between the
-    boards' column and the one before it; on that stud a turned stem of round bricks (under the V: off the apex line
-    by the V's half-width their round sides keep 1 LDU off the boards' faces), slim white turned cylinders, up
-    in front of the boards' joint: one finial over the joint. A stem a stud before the boards stood apart from the
-    gable; this one stands on the line where they meet, its round parts crossing the column line. It stops a few
-    plates under the ridge: past the boards' top it would hold their column alone beside the roof's, a line nothing
-    crosses for its height (check_design's seam; an antenna to the ridge's height left one of 7 plates)."""
+    boards' column and the one before it; on that stud a white turned stem (a round tile with a pin, two slim
+    cylinders 7.2 LDU round, 0.8 off the boards' face) up to just under the boards' joint. A stem a stud before the
+    boards stood apart from the gable; this one stands on the line where they meet, crossing the column line. Past
+    the boards' top it would hold their column alone beside the roof's, a line nothing crosses (check_design's seam:
+    an antenna to the ridge's height left one of 7 plates, a third cylinder one of 6)."""
     from detail import put
     from gallery import FLIP
     laid = 0
@@ -562,11 +561,12 @@ def interior(m: Model, x0: int, z0: int, W: int, D: int, y: float, rng: random.R
 
 def landing(m: Model, xr: int, z0: int, y: float, deck_top: float, rng: random.Random) -> None:
     """The landing outside the cab door at the +x end (its deck woven into the operating floor: string_floor's deck,
-    xr + 1 .. xr + 6) on two posts of round bricks, boards of tiles on it, a spindled rail round its two open sides;
-    and the open staircase (30134, as 10128's tower has) from the ground up to its front edge, a stud clear of the
-    box's plinth (beside it, nothing would cross the line between them: check_design's seam). The stair's top tab
-    carries a plate, and a 2 x 4 tile laid over it and the deck's front row ties the stair to the landing (held at
-    its foot alone, check_design read its two studs past their working load); its top step under a tile."""
+    xr + 1 .. xr + 6) on two 1 x 1 x 5 posts with knee braces, boards of tiles on it, a spindled rail round its two
+    open sides; and the open staircase (30134, as 10128's tower has) from the ground up to its front edge, a stud
+    clear of the box's plinth (beside it, nothing would cross the line between them: check_design's seam). The
+    stair's top tab carries a plate, and a 2 x 4 tile laid over it and the deck's front row ties the stair to the
+    landing (held at its foot alone, check_design read its two studs past their working load); its top step under a
+    tile."""
     for zz in (z0 + 1, z0 + 6):
         m.add('2453b', CAB, xr + 6, y, zz, note='landing post')
         m.add('3024', CAB, xr + 6, y + 15, zz, note='landing post')
