@@ -29,7 +29,7 @@
 //   moved      somebody's house moved into the village (api/_village.js)
 // No card says a count of 0: a row of zeros reads as a dead site.
 import {
-  appAt, avatarHtml, challengeSaid, counted, escapeHtml, goLink, HOUSE_HANDLE, iconButtonHtml, iconHtml, langAt, likeName, madeOf, madePublic,
+  appAt, avatarHtml, challengeDoor, challengeSaid, counted, escapeHtml, goLink, HOUSE_HANDLE, iconButtonHtml, iconHtml, langAt, likeName, madeOf, madePublic,
   modellerOf, motionsHtml, number, ownedHtml, personOf, photoSrc, pickNoteHtml, pictureOf, saidLineHtml, saidUnderTitle, say, studioAttrs,
 } from "./card.js";
 
@@ -320,9 +320,10 @@ export function daysOf(from, to) {
 /// ?op=challenge's with its entries): its name and brief in the page's
 /// language where the console gave them, else as its maker wrote them
 /// (English, marked so), its days, up to four entries' pictures, and the way in.
-/// Its badges and line keep their ids, which web/landing.js says again with
-/// the days left once it has asked.
-export function challengePostHtml(c, entries = []) {
+/// With none yet, [week] (the week open now, prompt_now's) may be its way in
+/// (challengeDoor). Its badges and line keep their ids, which web/landing.js
+/// says again with the days left once it has asked.
+export function challengePostHtml(c, entries = [], week = null) {
   if (!c || !c.title) return "";
   const at = langAt();
   // In the page's language where the console gave it its words, else in
@@ -330,27 +331,42 @@ export function challengePostHtml(c, entries = []) {
   const [title, brief] = [challengeSaid(c, "title"), challengeSaid(c, "brief")];
   const shown = entries.filter((one) => one && MODEL.test(String(one.id)) && pictureOf(one)).slice(0, 4);
   const span = c.starts_on && c.ends_on ? daysOf(c.starts_on, c.ends_on) : "";
+  const door = shown.length || c.state !== "open" ? null : challengeDoor(c, week);
   // Every card's shape (samecards): its head the month's, its entries'
   // pictures in the picture's box (one to four, site.css .post-entries) as
   // a build's picture fills its card, See the entries over them; none yet,
-  // the site's empty state there (card.js emptyHtml's look), not a blank
-  // box (uxaudit7). Then its title, its days and brief on one line, and its
-  // way in at the foot. This week's quick build has its own card on the
-  // same screen (#home-now, weekRowHtml), so it is not said again here.
+  // its way in there (challengeDoor): its cover, or a week's template marked
+  // A start with Start with {week} over it, so nobody meets an empty box;
+  // with neither, the site's empty state (card.js emptyHtml's look), not a
+  // blank box (uxaudit7). Then its title, its days and brief on one line,
+  // and Enter at the foot, as ever.
   const strip = shown.length
     ? `<ul class="post-entries" data-n="${shown.length}" aria-label="${escapeHtml(say("Entries"))}">${shown.map((one) => `<li><a href="${at}/m/${one.id}">`
       + `<img src="${escapeHtml(pictureOf(one))}" alt="${escapeHtml(String(one.name || ""))}" width="240" height="180" loading="lazy" decoding="async"></a></li>`).join("")}</ul>`
       + `<a class="pill entries-all" href="${at}/challenge#entries" data-press="challenge_entries">${escapeHtml(say("See the entries"))}</a>`
-    : `<div class="post-entries none"><span class="state-pic">${iconHtml("award")}</span>`
-      + `<p>${escapeHtml(say("Build one in the studio and enter it: entries show here."))}</p></div>`;
+    : door?.cover
+      ? `<ul class="post-entries" data-n="1" aria-label="${escapeHtml(say("Cover"))}"><li><a href="${at}/m/${door.cover.id}" data-press="challenge_cover">`
+        + `<img src="${escapeHtml(door.cover.picture)}" alt="${escapeHtml(String(door.cover.name || ""))}" width="480" height="360" loading="lazy" decoding="async"></a></li></ul>`
+      : door
+        ? `<ul class="post-entries start" data-n="1" data-door="${door.linked ? "linked" : "week"}" aria-label="${escapeHtml(say("A start"))}">`
+          + `<li><a ${studioAttrs(door.start)} tabindex="-1" aria-hidden="true" data-press="challenge_start_picture">`
+          + `<img src="/m/${door.template}.png" alt="" width="480" height="360" loading="lazy" decoding="async"></a></li></ul>`
+          + `<span class="pill new entries-mark">${escapeHtml(say("A start"))}</span>`
+          + `<a class="cta small entries-start" ${studioAttrs(door.start)} id="challenge-start" data-press="challenge_start">`
+          + `<span>${escapeHtml(say("Start with {week}", { week: challengeSaid(door.week, "title").text }))}</span></a>`
+        : `<div class="post-entries none"><span class="state-pic">${iconHtml("award")}</span>`
+          + `<p>${escapeHtml(say("Build one in the studio and enter it: entries show here."))}</p></div>`;
   const badges = `<span class="badge accent" id="challenge-when">${escapeHtml(say("This month"))}</span>`
     + `<span class="badge good" id="challenge-left" hidden></span>`;
   return `<article class="post challenge" id="challenge" data-kind="challenge" aria-labelledby="challenge-h">`
     + glyphHeadHtml("award", say("The month’s challenge"), badges)
     + `<div class="post-pic entries-pic">${strip}</div>`
     + `<div class="post-words"><h3 class="post-title" id="challenge-h"${title.lang}>${escapeHtml(title.text)}</h3>`
-    + `<p class="post-meta"${brief.text ? ` title="${escapeHtml(brief.text)}"` : ""}><span class="note" id="challenge-days">${escapeHtml(span)}</span>`
-    + `<span id="challenge-brief"${brief.lang}>${escapeHtml(brief.text)}</span></p>`
+    // Its days and brief clipped to their one line inside the line's box: on a
+    // phone that box reaches 12 px over and under for a finger (samecards), and
+    // the brief's second line showed in it behind Enter (challengedoor).
+    + `<p class="post-meta"${brief.text ? ` title="${escapeHtml(brief.text)}"` : ""}><span class="meta-clip"><span class="note" id="challenge-days">${escapeHtml(span)}</span>`
+    + `<span id="challenge-brief"${brief.lang}>${escapeHtml(brief.text)}</span></span></p>`
     + `<p class="go-on"><a class="cta ghost small" href="${at}/challenge" id="challenge-go" data-press="challenge_enter">${escapeHtml(say("Enter the challenge"))}</a></p></div></article>`;
 }
 
@@ -576,7 +592,7 @@ export function postSkeletonHtml() {
 export function postHtml(item, { eager = false } = {}) {
   if (item.kind === "build") return buildPostHtml(item.model, { eager, said: item.said, line: item.line, pick: item.pick, mine: item.mine, note: item.note });
   if (item.kind === "talk") return talkPostHtml(item.thread);
-  if (item.kind === "challenge") return challengePostHtml(item.challenge, item.entries);
+  if (item.kind === "challenge") return challengePostHtml(item.challenge, item.entries, item.week);
   if (item.kind === "try") return tryPostHtml(item.model);
   if (item.kind === "people") return peoplePostHtml(item.designers);
   if (item.kind === "photo") return photoPostHtml(item.photo);
@@ -637,7 +653,9 @@ const FOR_YOU = ["build", "build", "challenge", "moved", "build", "talk", "try",
 ///   latest       /api/people?op=latest (photos of builds, builders to follow)
 /// [tab] "foryou" (signed out it is the one stream) or "new": everything
 /// newest first, the challenge third. [skip] the keys already shown.
-export function compose(given, { tab = "foryou", skip = new Set() } = {}) {
+/// [tests]: the page was asked with tests=1, so the checks' own challenge
+/// is the one shown, as /challenge?tests=1 shows it.
+export function compose(given, { tab = "foryou", skip = new Set(), tests = false } = {}) {
   // The week's pick only if it may lead (leads), as the server's shelves
   // hold it: a deploy bakes these posts from the deployment before it, whose
   // shelves may still name one of the house's LISTED builds as the pick.
@@ -687,9 +705,12 @@ export function compose(given, { tab = "foryou", skip = new Set() } = {}) {
   const threads = (Array.isArray(given.talk?.threads) ? given.talk.threads : []).map((thread) => ({ kind: "talk", thread }));
   const photos = (Array.isArray(given.latest?.photos) ? given.latest.photos : []).map((photo) => ({ kind: "photo", photo }));
   const c = given.challenge?.challenge || given.shelves?.challenge || null;
-  const live = c && !c.test && ["open", "upcoming"].includes(c.state) && c.title ? c : null;
+  const live = c && (tests || !c.test) && ["open", "upcoming"].includes(c.state) && c.title ? c : null;
   const entries = live && Array.isArray(live.groups) ? live.groups.flatMap((group) => group.entries || []) : [];
-  const challenge = live ? [{ kind: "challenge", challenge: live, entries }] : [];
+  // The week open now, its template the month's way in while it has no
+  // entries (challengeDoor).
+  const week = given.challenge?.prompt_now || given.shelves?.prompt_now || null;
+  const challenge = live ? [{ kind: "challenge", challenge: live, entries, week }] : [];
   // The model to try in 3D: one that may lead (leads), as the feed's first build is.
   const movers = [...top, ...newest].filter((m) => (m.motions || []).length || (m.moves || []).length);
   const tryModel = [...movers, top[0], newest[0], pick].find((m) => m && leads(m));

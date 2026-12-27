@@ -8629,6 +8629,27 @@
       "area": "web"
     },
     {
+      "kind": "ui",
+      "label": "a month's way in with no entries",
+      "entry": "web/card.js",
+      "reach": "https://brickworks.diy/ (the feed's month card) and /challenge, while the month has no entries: its cover, else the open week's template marked A start with Start with <week> (web/card.js challengeDoor, web/home-feed.js challengePostHtml, web/challenge.js doorPicture/doorStart), Enter beside it; /challenge's Enter a model with no model offers the same start",
+      "area": "web"
+    },
+    {
+      "kind": "ui",
+      "label": "the month offered after a publish",
+      "entry": "src/ui/share_panel.gd",
+      "reach": "/app, Share, List it in the gallery, Publish while a month takes entries and the model keeps its rules: Enter <month> under what Publish said (share_month_enter, share_month_way with the assistant on; api/share.js month, api/_challenges.js monthOffer), one tap through POST ?op=enter, the line saying it is in and a founding builder's number the entry gave; a model's own page enters at once where nothing is asked",
+      "area": "web"
+    },
+    {
+      "kind": "cli",
+      "label": "challengedoor browser flow",
+      "entry": "tools/web/challengedoor_flow.mjs",
+      "reach": "set -a; . ./.env; set +a; heavy bash tools/release/live_db.sh --alone NAME bash tools/web/challengedoor_run.sh PORT DIR   (build/web first; a local relay with --live-db and a throwaway MASTER_EMAIL: a test month and week, a fresh account on /?tests=1: the card's start, Start into the copy, a part, Publish in the gallery, Enter <month> in one tap, the card then shows the entry; RELAY_TREE=<base copy> walks the code before)",
+      "area": "web"
+    },
+    {
       "kind": "lib",
       "label": "this week's Monday draft",
       "entry": "api/_weekly.js",

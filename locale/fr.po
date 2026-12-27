@@ -17212,6 +17212,9 @@ msgstr "couleur %d"
 msgid "Lists it in the gallery with your name on it, publishes it and enters it"
 msgstr "Le met dans la galerie avec votre nom, le publie et l’inscrit"
 
+msgid "Enters it in this month's challenge: its page shows it at once"
+msgstr "L’inscrit au défi du mois : sa page l’affiche aussitôt"
+
 msgid "Built by hand"
 msgstr "Construit à la main"
 

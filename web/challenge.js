@@ -43,7 +43,8 @@
 // as the language writes it, and what the server says through told().
 import { askToSignIn, call, signedIn } from "/account.js";
 import { assistantOn } from "/kit.js";
-import { appAt, brokenSaid, challengeInto, challengeSaid, counted, iconHtml, langAt, modelCard, mosaicHtml, number, rulesSaid, say, toStudio, told } from "/card.js";
+import { appAt, brokenSaid, challengeDoor, challengeInto, challengeSaid, counted, iconHtml, langAt, modelCard, mosaicHtml, number, rulesSaid, say, toStudio,
+  told } from "/card.js";
 import { PAGE_SIZE, pageAsked, pager } from "/pager.js";
 import { openShare, saidAct, sheetFor } from "/share-sheet.js";
 import { startTabs } from "/tabs.js";
@@ -395,6 +396,30 @@ async function enter() {
   enterDialog(state.challenge, me && me.status === 200 ? (me.body.showcase?.models || []).filter((one) => ID.test(String(one.id))) : null);
 }
 
+/// A week's template as a start to build on ([door], card.js
+/// challengeDoor's): its picture, marked A start, opening its copy in the
+/// studio as Start does.
+function doorPicture(door) {
+  const pic = el("a", "door-pic");
+  toStudio(pic, door.start);
+  pic.tabIndex = -1;
+  pic.setAttribute("aria-hidden", "true");
+  pic.dataset.press = "challenge_page_start_picture";
+  const img = el("img");
+  Object.assign(img, { src: `/m/${door.template}.png`, alt: "", width: 320, height: 240, loading: "lazy", decoding: "async" });
+  pic.append(img, el("span", "pill new", say("A start")));
+  return pic;
+}
+
+/// Start with {week}: [door]'s copy in the studio, in the page's language,
+/// its press named [press].
+function doorStart(door, { press }) {
+  const go = el("a", "cta small", say("Start with {week}", { week: challengeSaid(door.week, "title").text }));
+  toStudio(go, door.start);
+  go.dataset.press = press;
+  return go;
+}
+
 /// The dialog: your models in the gallery to choose from, how it was built,
 /// and Enter it; the server checks the rules on the model as it is stored
 /// and says which it breaks. [models] null: they did not come.
@@ -424,11 +449,22 @@ function enterDialog(c, models) {
     row.append(close);
     dialog.append(title, lede, row);
   } else if (!models.length) {
-    lede.textContent = say("You have no model in the gallery with your name on it yet. Build one in the app, share it with Show it in the gallery ticked, then enter it here.");
-    const app = el("a", "cta", say("Open the studio"));
-    app.href = appAt();
-    row.append(app, close);
-    dialog.append(title, lede, row);
+    // Sent to a start, not an empty plate (challengedoor): the week's
+    // template where one is open, and Share then offers this challenge.
+    const door = challengeDoor(c, state.prompt_now);
+    if (door?.template) {
+      lede.textContent = say("You have no model in the gallery with your name on it yet. Start with {week}: its first parts are laid. Publish it with Show it in the gallery ticked, and Share offers this challenge in one tap.",
+        { week: challengeSaid(door.week, "title").text });
+      row.append(doorStart(door, { press: "challenge_dialog_start" }), close);
+      dialog.append(title, doorPicture(door), lede, row);
+    } else {
+      lede.textContent = say("You have no model in the gallery with your name on it yet. Build one in the app, share it with Show it in the gallery ticked, then enter it here.");
+      const app = el("a", "cta", say("Open the studio"));
+      app.href = appAt();
+      app.dataset.press = "challenge_dialog_studio";
+      row.append(app, close);
+      dialog.append(title, lede, row);
+    }
   } else {
     lede.textContent = say("Choose one of your models in the gallery. Brickworks checks the rules on it as you shared it.");
     const form = el("form");
@@ -1031,16 +1067,27 @@ function drawEntries(c, focus = "") {
     const entries = sorted((one.entries || []).filter((entry) => ID.test(String(entry.id))), order,
       c.rounds && (c.shortlisted || c.state === "ended"));
     if (!entries.length) {
-      const empty = el("div", "state");
-      // What to do, never that nobody did (oneroom).
+      // What to do, never that nobody did (oneroom); and while it takes
+      // entries, a start to build on where a week has one (challengeDoor,
+      // challengedoor): nobody begins at an empty plate. Its picture, line
+      // and two acts down the middle, as the site's empty state lays them.
+      const door = entering(c) ? challengeDoor(c, state.prompt_now) : null;
+      const empty = el("div", door?.template ? "state empty door" : "state");
+      if (door?.template) empty.append(doorPicture(door));
       empty.append(el("p", "", c.state === "upcoming" ? say("Entries open with the challenge, on {day}.", { day: dayOf(c.starts_on) })
-        : entering(c) ? say("Entries show here as they come in. Build yours, then enter it from here or from Share in the studio.")
-          : say("It ran {days}.", { days: daysOf(c.starts_on, c.ends_on) })));
+        : door?.template ? say("Entries show here as they come in. To begin, build on {week}: its first parts are laid. Publish it in the gallery, then enter it here or from Share in the studio.",
+          { week: challengeSaid(door.week, "title").text })
+          : entering(c) ? say("Entries show here as they come in. Build yours, then enter it from here or from Share in the studio.")
+            : say("It ran {days}.", { days: daysOf(c.starts_on, c.ends_on) })));
       if (entering(c)) {
+        const row = el("p", "actions");
+        if (door?.template) row.append(doorStart(door, { press: "challenge_page_start" }));
         const go = el("button", "cta ghost small", say("Enter a model"));
         go.type = "button";
+        go.dataset.press = "challenge_page_enter";
         go.addEventListener("click", enter);
-        empty.append(go);
+        row.append(go);
+        empty.append(row);
       }
       panel.append(empty);
       continue;
@@ -1235,7 +1282,10 @@ function drawWeek(week) {
   $("week-count").textContent = people ? counted(people, "entry", "entries")
     : say("Build on its plate in the studio, then publish it to enter.");
   $("week-start").hidden = !week.start;
-  if (week.start) $("week-start").href = week.start;
+  // Its copy in the studio in the page's language, as the home's Start
+  // (challengedoor: /de/challenge's Start opened the studio in English).
+  const template = /^\/app\?copy=([A-Za-z0-9]{10})$/.exec(String(week.start || ""))?.[1];
+  if (week.start) $("week-start").href = template ? appAt(`copy=${template}`) : week.start;
   $("week-see").href = page;
   // Its entries' pictures, the example first, each to its model.
   const shots = (Array.isArray(week.shown) ? week.shown : []).filter((one) => ID.test(String(one?.id)) && one.picture);

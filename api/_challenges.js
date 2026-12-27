@@ -65,7 +65,7 @@ import { brokenSaid as brokenWords, rulesSaid, say } from "./_card.js";
 import { besideOfMonth, challengeWords, promptAnswer, promptNow, worded } from "./_prompts.js";
 import { readShard, setHolds, shardOf } from "./_owned.js";
 import { byTime } from "./_time_order.js";
-import { claimFounder } from "./_village.js";
+import { claimFounder, founderOf } from "./_village.js";
 
 const ID = /^[A-Za-z0-9]{10}$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -202,6 +202,10 @@ function challengeOf(origin, page, wins = new Map(), rounds = null) {
     winners: (page.winners || []).map((one) => ({ way: one.way, label: WAYS[one.way] || one.way, model: one.model,
       votes: n(one.votes) })),
     ...roundsOf(rounds),
+    // The cover the owner chose, for a month with no entries yet to show
+    // in their place (web/card.js challengeDoor).
+    ...(rounds?.cover && rounds.cover.has_image && ID.test(String(rounds.cover.id || ""))
+      ? { cover: { id: rounds.cover.id, name: String(rounds.cover.name || ""), picture: `/m/${rounds.cover.id}.png` } } : {}),
   };
 }
 
@@ -714,6 +718,28 @@ export async function challengeEntry(request, response) {
     keeps: said.check?.ok === true, broken: brokenSaid(said.check), check: checkSaid(said.check) });
 }
 
+/// After [account]'s publish of [id] in the gallery: the month open now that
+/// it may enter in one tap where it was published (challengedoor, 2026-12-27:
+/// Share's result and the model's page offer it, so nobody detours through
+/// /challenge): {id, title, words?, ends_on, days_said, page} while the
+/// month takes entries, the model is not in it, keeps its rules, and its
+/// maker has fewer than three in it; null otherwise, and when it cannot be
+/// read. Its entry is the one POST ?op=enter, with every check of it.
+export async function monthOffer(origin, account, id) {
+  try {
+    const said = await db("rpc/challenge_for_model", { method: "POST", body: { account, model_id: id } });
+    const c = said?.challenge;
+    if (!c || said.entry || said.check?.ok !== true || n(said.entries) >= 3) return null;
+    const rounds = roundsOf(await roundsAsked(n(c.id)).catch(() => null));
+    if (rounds.rounds && rounds.round !== "entries") return null;
+    return worded({ id: n(c.id), title: String(c.title), ends_on: c.ends_on, days_said: `${dayOf(c.starts_on)} to ${dayOf(c.ends_on)}`,
+      page: `${origin}/challenge` }, await challengeWords([c.id]));
+  } catch (trouble) {
+    if (!missing(trouble)) console.error(`challenges: month offer: ${String(trouble?.message || trouble).slice(0, 160)}`);
+    return null;
+  }
+}
+
 /// POST ?op=enter {model, way}.
 export async function enter(request, response) {
   response.setHeader("Cache-Control", "no-store");
@@ -731,10 +757,13 @@ export async function enter(request, response) {
     // kept, which said neither, out now.
     await forgetPages([PAGE_TAGS.model(model)]);
     // An entry is a public act: a founding builder's number while one of
-    // the first 100 is left (api/_village.js).
-    await claimFounder(who.account, "entry", who.test);
+    // the first 100 is left (api/_village.js). Said in the answer only when
+    // this entry is what earned it (challengedoor: told at the moment they
+    // enter, and nothing the server did not count).
+    const had = await founderOf(who.account);
+    const founder = await claimFounder(who.account, "entry", who.test);
     return response.status(201).json({ entered: true, challenge: n(said.challenge), title: String(said.title), way,
-      label: WAYS[way] });
+      label: WAYS[way], ...(founder && had === null ? { founder } : {}) });
   }
   if (said?.refused === "rules") {
     const broken = brokenSaid(said.check);

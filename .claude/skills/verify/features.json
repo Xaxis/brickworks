@@ -2222,6 +2222,14 @@
       "tests": []
     },
     {
+      "id": "cli:challengedoor browser flow",
+      "kind": "cli",
+      "entry": "tools/web/challengedoor_flow.mjs",
+      "reach": "set -a; . ./.env; set +a; heavy bash tools/release/live_db.sh --alone NAME bash tools/web/challengedoor_run.sh PORT DIR   (build/web first; a local relay with --live-db and a throwaway MASTER_EMAIL: a test month and week, a fresh account on /?tests=1: the card's start, Start into the copy, a part, Publish in the gallery, Enter <month> in one tap, the card then shows the entry; RELAY_TREE=<base copy> walks the code before)",
+      "area": "web",
+      "tests": []
+    },
+    {
       "id": "cli:challengefit probe",
       "kind": "cli",
       "entry": "src/dev/challengefit_probe.gd",
@@ -11323,6 +11331,7 @@
         "src/dev/challenge_line_probe.gd",
         "src/dev/challenge_rules_probe.gd",
         "src/dev/challengefit_probe.gd",
+        "tests/test_challenge_door.py",
         "tests/test_challenge_notices.py",
         "tests/test_challenge_plan.py",
         "tests/test_challenge_words.py",
@@ -11699,6 +11708,41 @@
         "src/dev/uxaudit_probe.gd",
         "src/dev/uxfixl_probe.gd",
         "tests/test_packaged_facts.py"
+      ]
+    },
+    {
+      "id": "ui:a month's way in with no entries",
+      "kind": "ui",
+      "entry": "web/card.js",
+      "reach": "https://brickworks.diy/ (the feed's month card) and /challenge, while the month has no entries: its cover, else the open week's template marked A start with Start with <week> (web/card.js challengeDoor, web/home-feed.js challengePostHtml, web/challenge.js doorPicture/doorStart), Enter beside it; /challenge's Enter a model with no model offers the same start",
+      "area": "web",
+      "tests": [
+        "tests/test_gallery_builds.py",
+        "src/dev/card_after_probe.gd",
+        "src/dev/share_card_probe.gd",
+        "src/dev/columns_probe.gd",
+        "src/dev/corners_probe.gd",
+        "src/dev/first_build_probe.gd",
+        "src/dev/firstbuild_tabs_probe.gd",
+        "src/dev/languages_probe.gd",
+        "src/dev/modelinfo_probe.gd",
+        "src/dev/next_build_probe.gd",
+        "src/dev/outline_probe.gd",
+        "src/dev/uxfixz_probe.gd",
+        "tests/test_alts.py",
+        "tests/test_billing_pay.py",
+        "tests/test_designers.py",
+        "tests/test_face_minifig.py",
+        "tests/test_figs.py",
+        "tests/test_gallery_tabs.py",
+        "tests/test_gatefix.py",
+        "tests/test_library_site.py",
+        "tests/test_made_with.py",
+        "tests/test_motions.py",
+        "tests/test_play.py",
+        "tests/test_sets.py",
+        "tests/test_site_lang.py",
+        "tests/test_strip_comments.py"
       ]
     },
     {
@@ -16296,6 +16340,7 @@
         "src/dev/challenge_line_probe.gd",
         "src/dev/challenge_rules_probe.gd",
         "src/dev/challengefit_probe.gd",
+        "tests/test_challenge_door.py",
         "tests/test_challenge_notices.py",
         "tests/test_challenge_plan.py",
         "tests/test_challenge_words.py",
@@ -16690,6 +16735,18 @@
       "tests": []
     },
     {
+      "id": "ui:the month offered after a publish",
+      "kind": "ui",
+      "entry": "src/ui/share_panel.gd",
+      "reach": "/app, Share, List it in the gallery, Publish while a month takes entries and the model keeps its rules: Enter <month> under what Publish said (share_month_enter, share_month_way with the assistant on; api/share.js month, api/_challenges.js monthOffer), one tap through POST ?op=enter, the line saying it is in and a founding builder's number the entry gave; a model's own page enters at once where nothing is asked",
+      "area": "web",
+      "tests": [
+        "tests/test_feed_self.py",
+        "tests/test_made_with.py",
+        "tests/test_wip.py"
+      ]
+    },
+    {
       "id": "ui:the month's challenge in the studio",
       "kind": "ui",
       "entry": "src/ui/challenge_line.gd",
@@ -16995,6 +17052,7 @@
         "src/dev/challenge_line_probe.gd",
         "src/dev/challenge_rules_probe.gd",
         "src/dev/challengefit_probe.gd",
+        "tests/test_challenge_door.py",
         "tests/test_challenge_notices.py",
         "tests/test_challenge_plan.py",
         "tests/test_challenge_words.py",
@@ -17102,6 +17160,7 @@
         "src/dev/challenge_line_probe.gd",
         "src/dev/challenge_rules_probe.gd",
         "src/dev/challengefit_probe.gd",
+        "tests/test_challenge_door.py",
         "tests/test_challenge_notices.py",
         "tests/test_challenge_plan.py",
         "tests/test_challenge_words.py",

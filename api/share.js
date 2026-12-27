@@ -366,7 +366,7 @@ import { heightOf, promptNow, promptOnPublish, runPrompts } from "./_prompts.js"
 import { claimFounder, villageList, villageMine, villagePage, villagePicture, villagePlace, villageScene, villageTry } from "./_village.js";
 import { responsesMailOf } from "./_notifications.js";
 import { indexOf as searchIndex } from "./_search.js";
-import { challengeLine, enteredIn, withWins } from "./_challenges.js";
+import { challengeLine, enteredIn, monthOffer, withWins } from "./_challenges.js";
 // What a model is based on (docs/SOCIAL.md section 7, item 5).
 import { bases, basesOf, basesPut, setBased, setFind } from "./_bases.js";
 import { altRowsOf, altSaid, altWorthSaying, keepAlts } from "./_alts.js";
@@ -4963,6 +4963,10 @@ export async function publishModel(claims, body, request, { test = isTestAccount
   // in the answer when this publish put it in the gallery, as the village's
   // house says it (uxaudit16 #3: the number was claimed and thrown away).
   const founder = listed && !wip ? await claimFounder(owner, prompt?.entered ? "entry" : "model", test) : null;
+  // In the gallery and finished, while the month takes entries and it keeps
+  // its rules: the month offered where it was published, one tap to enter
+  // (challengedoor; its entry is POST ?op=enter's). Never in the way.
+  const month = listed && !wip ? await monthOffer(origin, owner, id) : null;
   // The ask at that act (uxaudit16 #1, Share's "Email me once a day when
   // someone comments, makes their own version or follows me"): its answer
   // kept with the publish, and what is on said back. Never in the way.
@@ -5009,7 +5013,8 @@ export async function publishModel(claims, body, request, { test = isTestAccount
     description, tags, kind, licence, steps, own_steps: ownSteps, technic,
     version: n, note, changes: readChanges(changes), said: saidOf(n, changes), first_changed: first,
     version_url: `${origin}/m/${id}/v/${n}`, tested: kept, moves: movesKept.moves, motions: movesKept.motions,
-    made_with: madeKept, made_with_shown: shownKept, modelled_by: modelledKept, ...(prompt ? { prompt } : {}), ...links(origin, id),
+    made_with: madeKept, made_with_shown: shownKept, modelled_by: modelledKept, ...(prompt ? { prompt } : {}),
+    ...(month ? { month } : {}), ...links(origin, id),
     ...(founder && !existing?.listed ? { founder } : {}), ...(mail && mail.ready ? { responses_mail: mail } : {}),
   } };
 }
