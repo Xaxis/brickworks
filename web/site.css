@@ -3179,6 +3179,9 @@ a.picture-gone { text-decoration: none; }
 .post-meta .said-line:not(:last-child) { display: none; }
 .post.talk .post-meta .said-line p { -webkit-line-clamp: 1; line-clamp: 1; }
 .post-meta #challenge-brief:not(:empty)::before { content: "·"; padding: 0 0.45em; }
+.post-meta > .meta-clip {
+	display: -webkit-box; height: var(--post-line); overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 1; line-clamp: 1;
+}
 /* How it was made and what it does, then its size: one quiet line of
    words under the name, as a Printables card's, each a link to its docs
    that underlines under the pointer, held to one line: what does not fit
@@ -3347,6 +3350,23 @@ a.picture-gone { text-decoration: none; }
 	text-align: center; text-wrap: pretty;
 }
 .post-entries.none p { margin: 0; }
+/* None yet, with a week's template to build on (challengedoor): its
+   picture fills the box as one entry's would, marked A start at its top
+   left as the week's own card marks it, and Start with {week} over its
+   foot where See the entries stands, the one act a stranger needs. */
+.entries-pic > .entries-mark { position: absolute; left: var(--s-2); top: var(--s-2); z-index: 1; max-width: calc(100% - 2 * var(--s-2));
+	overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: var(--panel); }
+.entries-pic > .entries-start { position: absolute; right: var(--s-2); bottom: var(--s-2); z-index: 1; max-width: calc(100% - 2 * var(--s-2));
+	box-shadow: var(--shadow-2); }
+.entries-pic > .entries-start > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The same start on /challenge, over its empty entries and in Enter's
+   dialog for a person with no model yet: the template's picture, 4:3,
+   marked as the card marks it. */
+.door-pic { position: relative; display: block; width: min(100%, 320px); aspect-ratio: 4 / 3; overflow: hidden; border: 1px solid var(--line);
+	border-radius: var(--r-2); background: var(--picture-ground); }
+.door-pic img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.door-pic .pill { position: absolute; left: var(--s-2); top: var(--s-2); background: var(--panel); }
+dialog .door-pic { margin-block: var(--s-3); }
 /* The studio to try: its picture until it is asked for, then the studio
    itself in the picture's place, the frame's own size (the pictures' 4:3
    on a phone too: its 4:5 made the one card of a phone's feed taller than

@@ -11,10 +11,13 @@ Each month Brickworks sets a building challenge: a theme, a brief and rules it c
 
 The page has the brief and its days, **The rules**, **How to enter**, and the entries **Built by hand**. Where you have turned the assistant on ([Settings](/settings) › **Assistant**), a second group, **Built with the assistant**, is beside them as a tab, judged apart.
 
+A month with no entries yet is never an empty box. On the home page and here, where its entries would be, is a start to build on: the month's cover where it has one, else this week's [quick build](#quick-build)'s template, its first parts laid, marked **A start**, with **Start with** and the week's name (*Start with Wheels* beside *It moves*, whose brief a car on four wheels meets). Start opens a copy in the studio in your language; **Enter the challenge** is still there beside it. With no model in the gallery yet, **Enter a model** says the same: start with the week, publish it in the gallery, and Share offers the month in one tap.
+
 ![The challenge page: this week's quick build first with Start; then the month's challenge, its brief, the rules Brickworks checks, Enter a model and Share beside the time left; then Entries and How it works, the entries Built by hand and Built with the assistant, each card with Vote.](/docs/img/challenge-page.webp "brickworks.diy/challenge.")
 
 <!-- covers
 ui:this month's challenge page
+ui:a month's way in with no entries
 lib:the monthly challenge's rules
 -->
 
@@ -30,6 +33,8 @@ Its **Rules**, or **Tools › Challenge › This month's challenge…** (type *c
 
 When the model keeps the rules, [Share](/docs/sharing#share) says **Enter Wheels and tracks** under **More options**, with how you built it: **Built by hand** or **Built with the assistant**. One press lists it in the gallery with your name on it, publishes it and enters it, and the status line says it is in and where to see it. While a rule is broken, Enter says what to change, and **Publish** alone still publishes.
 
+You need not open More options. Publish a model with **List it in the gallery** ticked while a month is open, and when it keeps the month's rules, the month is offered right under what Publish said: **Enter Wheels and tracks**, one press, with **Built by hand** or **Built with the assistant** beside it where the assistant is turned on, and a line saying what it does: *Enters it as published, with your name on it.* A copy of this week's [quick build](#quick-build) is offered it too, once the week has taken it: one model can be in both. The press enters the model exactly as you published it. If it has no name on it, is no longer listed, or you changed it since, it says so and opens **More options** instead, and only **Publish and enter** then publishes it again as it is now, listed with your name, and enters it. The line then says *Entered in …, built by hand. It is on the challenge's page*, and, when this entry is your first public act, *You are founding builder no. 12.* If the month ended between the offer and your press, nothing is entered and it says which challenge is open now. A model from LDraw's library, credited to the person who modelled it, cannot enter.
+
 ![Share for the sports car with More options open: its words, tags, kind and licence, then Enter Wheels and tracks with Built by hand, saying Enter lists it in the gallery with your name on it, publishes it and enters it, over Share progress and Publish.](/docs/img/challenge-share-enter.webp "Enter, under More options while the model keeps the rules: one press publishes and enters it.")
 
 A copy of this week's [quick build](#quick-build) names the quick build in the bell's list instead, once you have read its brief, and its **Brief** opens *This week's quick build*.
@@ -37,13 +42,14 @@ A copy of this week's [quick build](#quick-build) names the quick build in the b
 <!-- covers
 ui:the month's challenge in the studio
 ui:Enter from Share
+ui:the month offered after a publish
 -->
 
 ## Enter from a model's page {#enter}
 
 1. [Share the model](/docs/sharing#share) with **List it in the gallery** and **Show who made it** ticked.
 2. Signed in, open its page. Under its buttons it says *This month's challenge is …, open until …*: press **Enter this month's challenge**.
-3. The card lists the rules it will check. With the assistant turned on, choose under **How did you build it?** **By hand** or **With the assistant**; without it, the entry is by hand. Press **Enter it**.
+3. The card lists the rules it will check. With the assistant turned on, choose under **How did you build it?** **By hand** or **With the assistant**; without it, the entry is by hand. Press **Enter it**. When the month has no rules but its brief, **Enter this month's challenge** enters it at once, in the group the model's own record says (made with the assistant, or by hand), and the card says what came of it.
 
 ![Entering a challenge: Enter and the challenge's title, the rules Brickworks checks on the model as shared, How did you build it? The two are judged apart, with By hand and With the assistant, and Enter it and Cancel.](/docs/img/challenge-enter.webp "Enter this month's challenge, on your own model's page.")
 

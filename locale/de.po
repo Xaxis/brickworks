@@ -17212,6 +17212,21 @@ msgstr "Farbe %d"
 msgid "Lists it in the gallery with your name on it, publishes it and enters it"
 msgstr "Zeigt es mit deinem Namen in der Galerie, veröffentlicht es und nimmt teil"
 
+msgid "Enters it in this month's challenge with your name on it: its page shows it at once"
+msgstr "Reicht es mit deinem Namen beim Wettbewerb des Monats ein: seine Seite zeigt es sofort"
+
+msgid "Publish and enter"
+msgstr "Veröffentlichen und einreichen"
+
+msgid "Enters it as published, with your name on it: %s."
+msgstr "Reicht es so ein, wie es veröffentlicht ist, mit deinem Namen: %s."
+
+msgid "Publish and enter publishes it again as it is now, in the gallery with your name on it, then enters it."
+msgstr "„Veröffentlichen und einreichen“ veröffentlicht es noch einmal, wie es jetzt ist, in der Galerie mit deinem Namen, und reicht es dann ein."
+
+msgid "It changed since you published it, or it is not in the gallery with your name on it: Enter shows what entering needs."
+msgstr "Es hat sich seit dem Veröffentlichen geändert, oder es ist nicht mit deinem Namen in der Galerie: „Teilnehmen“ zeigt, was dafür nötig ist."
+
 msgid "Built by hand"
 msgstr "Von Hand gebaut"
 

@@ -745,7 +745,10 @@ http.createServer(async (incoming, outgoing) => {
     outgoing.writeHead(302, { location: `/app${url.search}` });
     return outgoing.end();
   }
-  if (site && url.pathname === "/app" && serveFile("/index.html", outgoing)) return;
+  // A site put together with a web export beside it (challengedoor_run.sh:
+  // the home's Start into the studio on one origin) keeps the export's page
+  // as app.html, the site's home being its index.html; else the export's own.
+  if (site && url.pathname === "/app" && serveFile(existsSync(join(site, "app.html")) ? "/app.html" : "/index.html", outgoing)) return;
   if (!handler && !found && !mapped && serveFile(url.pathname, outgoing)) return;
   if (!handler) {
     const file = incoming.method === "GET" ? page(url.pathname) : null;
