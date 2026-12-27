@@ -697,7 +697,10 @@ Whether what you built is still there tomorrow, and still means the same thing.
   on the plane, a mirror in a mirror, Find and Replace, paste, undo/redo and
   Claude's mirror_parts, both forms), `exactsave` (a model reopens
   exactly: a whole write keeps each copy's frame as the file read it, not
-  one fitted to its parts, and mirrors only where the file does; a paste of
+  one fitted to its parts, its parts' votes a hair apart counted as one
+  (`Assemblies._read_said`: 10179-1's subModel-153, placed by a matrix the
+  file rounded, split 9, 8 and 1 of 18 and went to the model's origin up to
+  wholewrite), and mirrors only where the file does; a paste of
   copies of the file's own sub-models is a patch, one line placing each
   copy, laid on the file's own copy as it reads: 10030-1 pasted whole saves
   byte for byte plus 3 lines, and twelve sets with rounded matrices take one

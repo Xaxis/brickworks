@@ -716,37 +716,54 @@ func paths_as_read(placements: Array, files: Dictionary) -> Dictionary:
 ## ([method paths_as_read]'s) as the file has it, byte for byte, in place of
 ## the one written from its parts: its FILE line to the last line before
 ## the file's next section, blank lines at its end aside. A section written
-## under another name than the file's is left as written.
+## under another name than the file's is left as written. Found by the lines
+## LdrModel.write_tree heads and ends each section with ("0 FILE ", "0
+## NOFILE"), each searched for: split into lines and joined again, 10283-1's
+## 3 MB took 150 ms of each whole write.
 func paths_into(text: String, keys: Dictionary) -> String:
 	if keys.is_empty():
 		return text
-	var now: PackedStringArray = text.split("\n")
 	var out := PackedStringArray()
 	var done: Dictionary = {}
-	var n: int = 0
-	while n < now.size():
-		var line: String = now[n]
-		var key: String = LdrModel._key(LdrModel.file_name_of(line)) \
-			if LdrModel.section_word(line) == "FILE" else ""
-		if key.is_empty() or not keys.has(key) or done.has(key) or not sections.has(key):
-			out.append(line)
-			n += 1
+	var copied: int = 0             ## the text is in out up to here
+	var look: int = 0
+	while true:
+		var start: int = text.find("0 FILE ", look)
+		if start < 0:
+			break
+		var line_end: int = text.find("\n", start)
+		if line_end < 0:
+			line_end = text.length()
+		look = line_end
+		if start > 0 and text[start - 1] != "\n":
+			continue
+		var key: String = LdrModel._key(LdrModel.file_name_of(text.substr(start, line_end - start)))
+		if not keys.has(key) or done.has(key) or not sections.has(key):
 			continue
 		done[key] = true
-		n += 1
-		while n < now.size() and not LdrModel.section_word(now[n]) in ["FILE", "NOFILE", "!DATA"]:
-			n += 1
-		if n < now.size() and LdrModel.section_word(now[n]) == "NOFILE":
-			n += 1
+		# Its end: the NOFILE line after it, else the next section's head.
+		var ends: Array = []
+		for after: String in ["\n0 NOFILE", "\n0 FILE ", "\n0 !DATA "]:
+			var at: int = text.find(after, line_end)
+			if at >= 0:
+				ends.append(at)
+		var cut: int = text.length() if ends.is_empty() else int(ends.min()) + 1
+		var nofile: bool = cut < text.length() and text.substr(cut, 8) == "0 NOFILE"
+		if nofile:
+			var past: int = text.find("\n", cut)
+			cut = text.length() if past < 0 else past + 1
 		var span: Array = sections[key]
-		var block := PackedStringArray()
-		for k: int in range(int(span[0]), int(span[1])):
-			block.append(original[k].trim_suffix("\r"))
-		while block.size() > 1 and block[block.size() - 1].strip_edges().is_empty():
-			block.remove_at(block.size() - 1)
-		out.append_array(block)
-		out.append("0 NOFILE")
-	return "\n".join(out)
+		var first: int = int(span[0])
+		var last: int = int(span[1])
+		while last > first + 1 and original[last - 1].strip_edges().is_empty():
+			last -= 1
+		var block: String = "\n".join(original.slice(first, last)).replace("\r\n", "\n").trim_suffix("\r")
+		out.append(text.substr(copied, start - copied))
+		out.append(block + "\n0 NOFILE" + ("\n" if not nofile or text[cut - 1] == "\n" else ""))
+		copied = cut
+		look = cut
+	out.append(text.substr(copied))
+	return "".join(out)
 
 
 ## The keys of the file's sections nothing in the model is read through, for
