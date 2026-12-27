@@ -210,9 +210,11 @@ var _under_head: VBoxContainer
 ## primary. [member lead_is] says which: "next", "prompt" or "continue".
 var _lead_slot: VBoxContainer
 var lead_is: String = ""
-## Under it, one quiet line of what this device has made ([method made_line]);
-## under Continue when Continue leads. Hidden with nothing to say.
+## One quiet line of what this device has made ([method made_line]), under
+## the Your models heading in [member _models_head]. Hidden with nothing to
+## say, and with the heading where no model is listed.
 var _made: Label
+var _models_head: VBoxContainer
 ## The models saved on this device and their parts, as ModelStore last
 ## listed them ([method set_models]).
 var _made_models: int = 0
@@ -322,13 +324,22 @@ func _ready() -> void:
 	_lead_slot.theme_type_variation = &"ButtonStack"
 	_lead_slot.visible = false
 	column.add_child(_lead_slot)
+
+	# Their models, headed "Your models" as File › Open heads them, with the
+	# quiet line of what this device has made under the heading as its own
+	# line, the way the title has its lead (backpolish: "Continue" over a
+	# button "Continue “My first car”" said it twice, and the line, between
+	# the lead's card and the heading, read as that card's caption).
+	_models_head = VBoxContainer.new()
+	_models_head.name = "StartModelsHead"
+	_models_head.add_theme_constant_override("separation", 2)
+	column.add_child(_models_head)
+	_continue_title = _section("Your models")
+	_models_head.add_child(_continue_title)
 	_made = _label("", 12, &"StatusText", true)
 	_made.name = "StartMade"
 	_made.visible = false
-	column.add_child(_made)
-
-	_continue_title = _section("Continue")
-	column.add_child(_continue_title)
+	_models_head.add_child(_made)
 	_continue = GridContainer.new()
 	_continue.add_theme_constant_override("h_separation", 12)
 	_continue.add_theme_constant_override("v_separation", 12)
@@ -855,6 +866,7 @@ func _fill_continue(why: String = "") -> void:
 	_clear(_continue_none)
 	_continue_none.visible = models.is_empty() and not _bringing
 	_continue_title.visible = not models.is_empty() or _bringing
+	_models_head.visible = _continue_title.visible
 	if models.is_empty():
 		if _bringing:
 			# Their models on their way from the account: as many tiles as
@@ -995,9 +1007,19 @@ func _prompt_card(week: Dictionary) -> PanelContainer:
 	title.mouse_filter = Control.MOUSE_FILTER_PASS
 	inside.add_child(BwSkeleton.on_line(title, 0.55) if waiting else title)
 	var brief := _label(SharedModels.worded(week, "brief").left(240), 13, &"", true)
-	brief.max_lines_visible = 3
+	brief.max_lines_visible = BRIEF_MOST
 	brief.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	inside.add_child(BwSkeleton.on_lines(brief, [0.96, 0.9, 0.62]) if waiting else brief)
+	# The skeleton's brief as many lines as the last week's took here, so the
+	# card that comes is the skeleton's size with no room left blank in it
+	# (backpolish: three lines held for a brief of one stood empty under its
+	# button); its lines counted again once the card has its width.
+	if waiting:
+		inside.add_child(BwSkeleton.on_lines(brief, BRIEF_SHARES.slice(BRIEF_MOST - _seen("brief", 2, BRIEF_MOST))))
+	else:
+		inside.add_child(brief)
+		brief.resized.connect(func() -> void:
+			if brief.size.x > 0.0 and brief.get_line_count() > 0:
+				_keep_seen("brief", mini(brief.get_line_count(), BRIEF_MOST)))
 	var facts := PackedStringArray()
 	var day: String = SharedModels.day_words(str(week.get("ends_on", "")))
 	if not day.is_empty():
@@ -1018,6 +1040,7 @@ func _prompt_card(week: Dictionary) -> PanelContainer:
 		like.free()
 		var bone := BwSkeleton.block(tall.x, tall.y, 8.0)
 		bone.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		bone.size_flags_vertical = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END
 		inside.add_child(bone)
 		return box
 	var start: String = str(week.get("start", "")) if week.get("start") is String else ""
@@ -1030,6 +1053,9 @@ func _prompt_card(week: Dictionary) -> PanelContainer:
 	# that leads, a secondary one ([method _fill_lead] says it again).
 	var go := _button("Start from its template" if has_template else "See it and its entries", _lead_now() != "next")
 	go.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	# At the card's foot: where a new week's brief is shorter than the room
+	# kept for it, the room stands over the button, never under it.
+	go.size_flags_vertical = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END
 	go.disabled = not has_template and page.is_empty()
 	go.tooltip_text = "Your own copy of its template, on the baseplate: publish it to enter" if has_template \
 		else "Its page: the brief, what others built, and how to enter"
@@ -1294,6 +1320,10 @@ static func _resume_words(one: Dictionary) -> String:
 
 ## The most of a model's name Continue's button says.
 const RESUME_MOST := 28
+## The most lines of the week's brief its card shows, and its skeleton's
+## lines' lengths, the last one short ([method _prompt_card]).
+const BRIEF_MOST := 3
+const BRIEF_SHARES: Array = [0.96, 0.9, 0.62]
 
 
 ## The next guided build's card, the week's card's family: its name, what it

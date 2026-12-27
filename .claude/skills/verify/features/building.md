@@ -2725,7 +2725,10 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   leading the week's box is not shown and What came back has the width. While the server is asked, or
   when it did not answer, the week is expected where the last answer had one (`start_seen` "prompt"); not
   answered ("away", `StudioStart._week_unknown`), the week's place stays with its Retry beside What came back
-  even while Continue leads (`loading probe` (c)). Under it one quiet line,
+  even while Continue leads (`loading probe` (c)). The saved models are headed **Your models** (as File › Open
+  heads them; it said "Continue" over a button "Continue “My first car”", backpolish), and under that heading,
+  in `StartModelsHead`, one quiet line, the line of what this device has made (it stood between the lead's
+  card and the heading, read as that card's caption),
   `StudioStart.made_line` (`StartMade`, page state `made`): "First house", "First car", the models saved on
   this device and their parts, and "built on N days this week" from two (the days a part was put down here,
   `MadeHere.built_now` on `Builder.placed`, ShellPrefs `built_days`, the last 14, the device's own calendar);
@@ -2736,7 +2739,12 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   1280x800, 390x844 `--simple`; `--pictures=DIR`) builds the house, comes back (the car leads), builds the
   car on the next day by a moved clock (`MadeHere.now_said`), comes back with no quick build (Continue
   leads) and with one (the week leads), checks the one primary each time, the line equal to what it built,
-  "built on" gone eight days on, and /app?village opening the house.
+  "built on" gone eight days on, and /app?village opening the house. At each return, with the server answering
+  and then away (`FakeShared.away`, the answer forgotten), it checks "Continue" said once at most (once where
+  it leads), the line under Your models, the week's box and What came back level at their headings and first
+  cards, and the week's card with no room under its button (its Start at the card's foot; the skeleton's brief
+  as many lines as the last week's took, `start_seen` "brief"), and pictures each light and dark
+  (`back_<w>_<state>[_away]_<theme>.png`).
 - `settings` (`src/ui/controls_dialog.gd`, "," and Tools, Settings…; a BwDialog since
   12-06 through BwPanel, a sheet on a phone): its sections down the left (General,
   Navigation, Look, Sound and touch, Assistant, Updates; `settings_section_<id>`)

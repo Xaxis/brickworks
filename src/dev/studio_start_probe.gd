@@ -46,9 +46,14 @@ class FakeShared extends SharedModels:
 	var asked_start: int = 0
 	var gallery_asked: int = 0
 
+	## The server away: no answer comes (a probe's own switch).
+	var away: bool = false
+
 	func studio_start(_token: String, _lang: String = "en", _links: PackedStringArray = PackedStringArray()) -> Dictionary:
 		asked_start += 1
 		await (Engine.get_main_loop() as SceneTree).process_frame
+		if away:
+			return {"code": 0, "body": null}
 		return {"code": 200, "body": start.duplicate(true)}
 
 	func gallery(_words: String, _token: String = "") -> Dictionary:
