@@ -376,6 +376,22 @@ static func reduce_motion() -> bool:
 	return bool(value("reduce_motion"))
 
 
+## Where a browser keeps Reduce motion for the loading page, which is drawn
+## before any of this is read: "reduce" when on, nothing when off. The page
+## then shows the mark still, breathing, and lays nothing in a loop through
+## the start's holds (src/boot/shell.html bootWall; phonehold).
+const MOTION_KEY := "brickworks.motion"
+
+
+static func _tell_page_motion() -> void:
+	if not OS.has_feature("web"):
+		return
+	if bool(_values.get("reduce_motion", false)):
+		JavaScriptBridge.eval("try { localStorage.setItem('%s', 'reduce'); } catch (e) {}" % MOTION_KEY, true)
+	else:
+		JavaScriptBridge.eval("try { localStorage.removeItem('%s'); } catch (e) {}" % MOTION_KEY, true)
+
+
 static func used_claude_here() -> bool:
 	# The connector keeps its file in this tab's folder unless a probe points
 	# it at one (ClaudeConnector.where), which only a loaded connector can be.
@@ -431,6 +447,8 @@ static func put(name: String, to: Variant) -> void:
 	if _values.get(name) == to:
 		return
 	_values[name] = to
+	if name == "reduce_motion":
+		_tell_page_motion()
 	if not keeps():
 		return
 	var file := ConfigFile.new()
@@ -455,6 +473,9 @@ static func _load() -> void:
 	_loaded = true
 	_values = DEFAULTS.duplicate()
 	_read()
+	# A choice made before the page read it, told to the page for the next start.
+	if bool(_values.get("reduce_motion", false)):
+		_tell_page_motion()
 	# The language chosen, applied before anything is drawn in it.
 	Language.start()
 

@@ -114,8 +114,13 @@ function watch() {
       window.brickworksCount && window.brickworksCount.fadesAt ? window.brickworksCount.fadesAt : 0,
       // Put to rest (faded out in 240 ms, the compositor's) before a hold
       // the page knows is coming: the engine's start (54d5346ac).
-      count && count.classList.contains("resting") ? 1 : 0];
-    const key = [row[1], row[2], row[3], row[4], row[6], row[8], row[10], row[11], row[12]].join("|");
+      count && count.classList.contains("resting") ? 1 : 0,
+      // The step being laid in a loop over the resting video, a compositor
+      // animation that goes on through a held stretch (phonehold), 0 for none.
+      typeof bootWall !== "undefined" && bootWall.laying ? bootWall.laying() : 0,
+      // The still, where there is no video, breathing through a held stretch.
+      document.querySelector("#mark-still.breathing:not([hidden])") ? 1 : 0];
+    const key = [row[1], row[2], row[3], row[4], row[6], row[8], row[10], row[11], row[12], row[13], row[14]].join("|");
     if (key !== last || now - at > 250) {
       last = key;
       at = now;
@@ -325,7 +330,21 @@ function judge(run) {
   if (wholeAt) said.push(`the mark stood whole at ${(wholeAt[0] / 1000).toFixed(1)} s, before the studio was up`);
   const after = rows.filter((r) => up && r[0] >= up && r[7] >= 2);
   if (up && video.length && !after.some((r) => r[5] >= MARK.turn[0])) said.push("the turn never began after the studio came up");
-  return { said, up, still };
+  // The mark moves through every held stretch over --still ms (phonehold): as
+  // it began, the video was playing, or the next step was being laid over it
+  // in a loop, or the still was breathing. Each is drawn by the compositor
+  // with the page's thread held; a row inside the stretch can see none of it,
+  // so the films are the picture of it. pre261's video rested through the
+  // engine's whole start (16-55 s on a phone), nothing on it moving.
+  const marked = [];
+  for (const l of run.long) {
+    if (l[1] - l[0] <= STILL_MS || (up && l[0] >= up)) continue;
+    const at = rows.filter((r) => r[0] <= l[0] + 1).pop();
+    const moving = Boolean(at && (at[6] === 1 || at[13] > 0 || at[14] === 1));
+    marked.push({ from: l[0], ms: l[1] - l[0], moving, how: !at ? "" : at[6] === 1 ? "playing" : at[13] > 0 ? `laying step ${at[13]}` : at[14] === 1 ? "breathing" : "still" });
+    if (!moving) said.push(`the mark stood still through a held stretch of ${((l[1] - l[0]) / 1000).toFixed(1)} s from ${(l[0] / 1000).toFixed(1)} s`);
+  }
+  return { said, up, still, marked };
 }
 
 // The count against time, its words when they change, and each hold.
@@ -401,6 +420,7 @@ for (const run of results) {
   run.said = verdict.said;
   run.up = verdict.up;
   run.still = verdict.still;
+  run.marked = verdict.marked;
   const told = run.rows.some((r) => r[9] >= 0);
   const share = (t) => {
     if (!told) return oldShare(run, t);
@@ -417,6 +437,7 @@ for (const run of results) {
     + ` thread held ${(heldMs / 1000).toFixed(1)} s in long tasks (longest ${(heldMost / 1000).toFixed(1)} s)`);
   for (const s of run.said) console.log(`     ${s}`);
   for (const s of run.still.filter((x) => x.announced)) console.log(`     held ${(s.ms / 1000).toFixed(1)} s from ${(s.from / 1000).toFixed(1)} s, the count in sight ${(Math.max(0, s.seenMs) / 1000).toFixed(1)} s of it, said: "${s.words}"`);
+  for (const m of run.marked.filter((x) => x.moving)) console.log(`     the mark through ${(m.ms / 1000).toFixed(1)} s held from ${(m.from / 1000).toFixed(1)} s: ${m.how}`);
   if (run.engineErrors.length) console.log(`     the engine's console: ${run.engineErrors.length} errors, first: ${run.engineErrors[0]}`);
   if (run.said.length) failed += 1;
   if (OUT) {
