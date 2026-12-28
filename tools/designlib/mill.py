@@ -48,7 +48,7 @@ FRAME = lib2.REDDISH_BROWN        # the sails' stocks, whips, bars and hemlaths
 CLOTH = lib2.TAN                  # the sail cloth spread on two sails
 IRON = lib2.DBG                   # the poll end, the windshaft's collars
 TIMBER = lib2.REDDISH_BROWN       # the trestle
-PIER = lib2.DBG                   # the brick piers under the crosstrees
+PIER = lib2.LBG                   # the masonry piers under the crosstrees, on dark stone pads
 STRATA = (lib2.DBG, lib2.LBG, lib2.DARK_TAN, lib2.LBG, lib2.DBG, lib2.LBG)    # the outcrop's layers, bottom up
 CURVED_BANK = True                # the turf banks' long slopes as curved slopes
 
@@ -81,39 +81,30 @@ def stand_up(m: Model, local: Model, at: tuple, spin: float, note: str | None = 
 # -- the sails ---------------------------------------------------------------------------------------------------------
 
 SAIL_IN, SAIL_OUT = 4, 16         # a sail's lattice from 4 to 16 studs out
-GAP = 2                            # the lattice's opening between whip and hemlath, studs
+GAP = 1                            # the lattice's opening between whip and hemlath, studs
 BARS = (4, 6, 8, 10, 12, 14, 15)   # the sail bars, every second stud and at the tip
 
 
 def _arm(base: float, clothed: bool, frame=FRAME, cloth=CLOTH) -> Model:
-    """One sail built along +x, two plates thick (the lead's look at the module: 2 x 16 stocks and stacked frames
-    read as heavy ladders): on the layer `base` the whip, one plate a stud wide from the poll end (r -2) to the tip,
-    and the hemlath GAP studs past it from SAIL_IN; on the layer over them the sail bars, 1 x 4 tiles across whip and
-    hemlath (BARS), and a tile on every other stud of both. Clothed: 2 x 2 tan plates in the opening, one under each
-    bar (the bar's tile holds it), and tan tiles between the bars over them, flush: the cloth spread; else the
-    opening stays open. Every piece of whip and hemlath carries a bar, so the joints are held through them."""
+    """One sail built along +x, two plates thick and three studs wide: on the layer `base` the whip, one plate a
+    stud wide from the poll end (r -2) to the tip, and the hemlath GAP studs past it from SAIL_IN; on the layer over
+    them the sail bars, 1 x 3 tiles across whip and hemlath (BARS), a tile on every other stud of both, the openings
+    a stud square, a lattice you see through. Clothed: the cloth reefed, rolled along the whip and tied at each bar,
+    as tan round tiles on the whip between the bars. (Four studs wide with 1 x 4 bars the sails read as ladders, and
+    a cloth panel of tan plates under the frame showed its plates' undersides from behind and striped the stock in
+    three colours: the lead's look at v12.) Every piece of whip and hemlath carries a bar, so their joints are held
+    through them."""
     a = Model('sail')
     lib2.run(a, lib2.PLATE1, frame, -2, base, 0, SAIL_OUT + 2, 'x', note='whip')
     lib2.run(a, lib2.PLATE1, frame, SAIL_IN, base, 1 + GAP, SAIL_OUT - SAIL_IN, 'x', note='hemlath')
     a.add('3069b', frame, 2, base + 1, 0, note='whip tile')             # the whip's bare studs inside the lattice
-    if not clothed:
-        for r in BARS:
-            a.add('2431', frame, r, base + 1, 0, 1, note='sail bar')
-        for r in range(SAIL_IN, SAIL_OUT):
-            if r not in BARS:
-                for z in (0, 1 + GAP):
-                    a.add('3070b', frame, r, base + 1, z, note='sail tile')
-        return a
-    # clothed: the cloth spread over the frame between whip and hemlath, the bars under it: plates under whip,
-    # opening and hemlath (they tie the two), the opening's studs under tan tiles a plate under the frame's edge
-    # tiles, so the canvas reads as one panel framed by the whip and the hemlath (cloth tiles between brown bars read
-    # as a ladder with tan rungs, b3 and v5)
-    lib2.fill(a, {(r, z) for r in range(SAIL_IN, SAIL_OUT) for z in range(GAP + 2)}, base - 1, cloth,
-              random.Random(5), 'plate', note='sail cloth', along='x')
-    for z in range(1, 1 + GAP):
-        lib2.run(a, lib2.TILE1, cloth, SAIL_IN, base, z, SAIL_OUT - SAIL_IN, 'x', note='sail cloth')
-    for z in (0, 1 + GAP):
-        lib2.run(a, lib2.TILE1, frame, SAIL_IN, base + 1, z, SAIL_OUT - SAIL_IN, 'x', note='sail edge')
+    for r in BARS:
+        a.add('63864', frame, r, base + 1, 0, 1, note='sail bar')
+    for r in range(SAIL_IN, SAIL_OUT):
+        if r not in BARS:
+            a.add('98138' if clothed else '3070b', cloth if clothed else frame, r, base + 1, 0,
+                  note='sail cloth' if clothed else 'sail tile')
+            a.add('3070b', frame, r, base + 1, 1 + GAP, note='sail tile')
     return a
 
 
@@ -314,7 +305,6 @@ def clapboard(m: Model, x0: int, z0: int, W: int, D: int, y: int, courses: int, 
                     m.add(part, col, fixed, yy, cell, rot if part in SIDE_STUD.values() else 1, note='wall')
 
             fixed_pieces = {}                      # first cell -> (part, colour, length)
-            corners = (x0, xr) if along_x else (z0, zf)     # behind the corner posts: no boards there
             if special is not None:
                 for cc in cells:
                     sp = special(w, cc, c)
@@ -338,11 +328,8 @@ def clapboard(m: Model, x0: int, z0: int, W: int, D: int, y: int, courses: int, 
                 joints |= {a + j for j in lib2.joints_of(pieces)} | {a, b + 1}
                 if not boards:
                     continue
-                a = a + 1 if a in corners else a
-                b = b - 1 if b in corners else b
-                n = b - a + 1
-                if n <= 0:
-                    continue
+                # the wall that owns a corner boards its corner cell too: the corner post lies across the other
+                # face that course (left bare, every corner showed a column of hollow side studs: v12)
                 at = a
                 for k in lib2.split(n, [8, 6, 4, 3, 2, 1], rng, {j - a for j in bj}):
                     if along_x:
@@ -437,80 +424,108 @@ def _frame(ex: tuple, ez: tuple) -> tuple:
     return tuple(tuple((ex, ey, ez)[j][i] for j in range(3)) for i in range(3))
 
 
-def quarterbar(m: Model, low: tuple, high: tuple, out: tuple, colour=TIMBER, foot: bool = False) -> int:
-    """A quarterbar from a crosstree's hole to the post's: a 7-long Technic beam lying on the faces they share (out:
-    the faces' outward normal), pinned at `low` and `high` (the holes' centres on the face, LDU; 100 apart: a 3-4-5
-    triangle, 60 across and 80 up) by holes 1 and 6 with `foot` (its first hole a foot past the crosstree, as a
-    real quarterbar's), else by holes 0 and 5 (the x bars: a foot past the crosstree stood beside the stair as a
-    stud's column of its own, a seam); a friction pin in each, half in the brick, half in the beam; the open holes
-    on its face plugged with half pins as bolt heads, but the one under the cap plate. Returns 3."""
-    d = tuple((high[i] - low[i]) / 100.0 for i in range(3))
-    assert abs(sum(v * v for v in d) - 1) < 1e-6, d
-    # a beam's holes run along its own y (20 thick that way), its length along z, hole i at z -60 + 20 i
-    first = 1 if foot else 0                    # the hole pinned at the crosstree: the second (a foot past it) or the first
-    centre = tuple(low[i] + (60 - 20 * first) * d[i] + 10 * out[i] for i in range(3))
-    ex = (out[1] * d[2] - out[2] * d[1], out[2] * d[0] - out[0] * d[2], out[0] * d[1] - out[1] * d[0])
-    M = tuple(tuple((ex, out, d)[j][i] for j in range(3)) for i in range(3))
-    m.add_at('32524', colour, centre, M, note='quarterbar', check=False)
-    # the open holes on its outer face plugged with half pins, iron bolt heads (the lead's look at the module: open
-    # holes read as machinery, not timber)
-    bolt = _frame(tuple(-v for v in out), d)
-    for i in sorted(set(range(7)) - {first, first + 5} - ({6} if not foot else set())):
-        z = -60 + 20 * i
-        m.add_at('4274', lib2.LBG, tuple(centre[k] + d[k] * z + out[k] * 10 for k in range(3)), bolt,
-                 note='quarterbar bolt', check=False)
-    up = (0, 1, 0)
-    pin = _frame(out, (up[1] * out[2] - up[2] * out[1], up[2] * out[0] - up[0] * out[2],
-                       up[0] * out[1] - up[1] * out[0]))
-    for p in (low, high):
-        m.add_at('2780', lib2.BLACK, p, pin, note='quarterbar pin', check=False)
-    return 3
+def tilt_beam(m: Model, pivot: tuple, k: int, pitch: float, plates: list, tiles: list, colour=TIMBER,
+              note: str = 'beam', row: int | None = None) -> list:
+    """A timber on a tilting hinge: the hinge's base (3937) on the studs under it, its top (3938) and on that a
+    2-wide run of plates (`plates`: lengths, from the hinge's cell outward) under a run of tiles (`tiles`), tipped
+    `pitch` degrees up (down when negative) about the hinge's pin; row 0 or 1: a 1-wide timber on that stud of the
+    hinge's two, a 1 x 1 tile on the other. pivot: the pin's middle (world LDU); k: quarter turns that point the
+    beam (0 +x, 1 -z, 2 -x, 3 +z, as lib2.rot_y turns +x). Returns the parts' indices."""
+    if row is None:
+        PL = {2: '3022', 3: '3021', 4: '3020', 6: '3795', 8: '3034', 10: '3832', 12: '2445'}
+        TL = {2: '3068b', 3: '26603', 4: '87079', 6: '69729'}
+    else:
+        PL = {1: '3024', 2: '3023b', 3: '3623', 4: '3710', 6: '3666', 8: '3460'}
+        TL = {1: '3070b', 2: '3069b', 3: '63864', 4: '2431', 6: '6636', 8: '4162'}
+    local = Model('beam')
+    local.add('3937', colour, 0, 0, 0, 1, note=note)
+    local.add('3938', colour, 0, 1, 0, 1, note=note)
+    for run, table, y in ((plates, PL, 3), (tiles, TL, 4)):
+        at = 0
+        for n in run:
+            local.add(table[n], colour, at, y, row or 0, 0, note=note)
+            at += n
+    if row is not None:
+        local.add('3070b', colour, 0, 3, 1 - row, note=note)
+    P = (10.0, 14.0, 20.0)                                   # the pin's middle in the hinge's own frame
+    a = math.radians(pitch)
+    c, s = math.cos(a), math.sin(a)
+    Rt = ((c, -s, 0), (s, c, 0), (0, 0, 1))                  # up toward +x for a positive pitch
+    Y = lib2.rot_y(k)
+    out = []
+    for i, p in enumerate(local.parts):
+        o = tuple(p['origin'][j] - P[j] for j in range(3))
+        M = p['M']
+        if i > 0:                                            # all but the base tip about the pin
+            o, M = lib2.apply(Rt, o), lib2.mul(Rt, M)
+        w = lib2.apply(Y, o)
+        out.append(m.add_at(p['part'], p['colour'], tuple(pivot[j] + w[j] for j in range(3)), lib2.mul(Y, M),
+                            note=p['note'], check=False))
+    return out
+
+
+QUARTER_PITCH = 55.0               # the quarterbars' fall from the collar to the crosstrees' ends
+
+
+def _pier(m: Model, x: int, y: int, z: int) -> None:
+    """A 2 x 2 pier a brick tall of two 1 x 2 bricks with embossed stonework, the stone faces out."""
+    m.add('98283', PIER, x, y, z, 2, note='pier')
+    m.add('98283', PIER, x, y, z + 1, 0, note='pier')
 
 
 def trestle(m: Model, xc: int, zc: int, yg: int, yb: int, rng: random.Random) -> dict:
-    """The trestle under the buck's middle (xc, zc: the post's line, a stud corner): brick piers on the ground (top
-    yg plates), two crosstrees (two rows of 1-wide bricks, along x then along z over it), the post up to a 4 x 4
-    plate and the 4 x 4 turntable the buck turns on (base and top, the app's joint), its top at yb plates (rounded
-    down to the post's courses), and four quarterbars, each a Technic beam pinned from a crosstree's Technic brick
-    to the post's: the post's first course a plate, so its holes stand 80 LDU over the crosstrees' (a 3-4-5
-    triangle: 3 studs out, 4 up, the beam's holes 5 apart). Returns info."""
+    """The trestle under the buck's middle (xc, zc: the post's line, a stud corner), carpentry with nothing grey or
+    Technic showing (Technic beams pinned on a 3-4-5 with half-pin bolts read as machinery and a chain: the lead's
+    look at v12): brick piers on the stone pads (top yg plates); two crosstrees at one level, crossing as a halved
+    joint (one along x through the middle, the other its two halves along z), tied under a 4 x 4 plate; the post of
+    2 x 2 bricks with a 4 x 4 collar plate in it; four quarterbars, each a 1-wide timber of a plate under a tile on a
+    hinge at the collar's edge, falling outward to stop over its crosstree's tiled end (2 wide, the four closed into a
+    tent round the post); the post on up to a 4 x 4
+    plate and the 4 x 4 turntable the buck turns on (base and top, the app's joint), its top at yb plates. (Hinged
+    at the crosstrees and rising, a timber's own foot swung into its hinge's base.) Returns info."""
     info = {}
     for dx in (-4, 2):
-        m.add('3003', PIER, xc + dx, yg, zc - 1, note='pier')
+        _pier(m, xc + dx, yg, zc - 1)
     for dz in (-4, 2):
-        m.add('3003', PIER, xc - 1, yg, zc + dz, note='pier')
-        m.add('3003', PIER, xc - 1, yg + 3, zc + dz, note='pier')
-    # crosstree A along x (rows zc-1 and zc), a Technic brick in each row 3 studs off the post's line, other ends
-    ya, yb_ = yg + 3, yg + 6
+        _pier(m, xc - 1, yg, zc + dz)
+    ya = yg + 3
+    # crosstree A along x (rows zc-1 and zc), the rows' joints apart; B's halves along z beside it
     m.add('3009', TIMBER, xc - 4, ya, zc, 0, note='crosstree')
-    m.add('3700', TIMBER, xc + 2, ya, zc, 0, note='crosstree')
-    m.add('3700', TIMBER, xc - 4, ya, zc - 1, 0, note='crosstree')
+    m.add('3004', TIMBER, xc + 2, ya, zc, 0, note='crosstree')
+    m.add('3004', TIMBER, xc - 4, ya, zc - 1, 0, note='crosstree')
     m.add('3009', TIMBER, xc - 2, ya, zc - 1, 0, note='crosstree')
-    # crosstree B along z (columns xc-1 and xc) over it
-    m.add('3700', TIMBER, xc, yb_, zc - 4, 1, note='crosstree')
-    m.add('3009', TIMBER, xc, yb_, zc - 2, 1, note='crosstree')
-    m.add('3009', TIMBER, xc - 1, yb_, zc - 4, 1, note='crosstree')
-    m.add('3700', TIMBER, xc - 1, yb_, zc + 2, 1, note='crosstree')
-    # the post: a plate, a brick, the x bars' Technic course, the z bars' Technic course, then bricks
-    y = yg + 9
-    m.add('3022', TIMBER, xc - 1, y, zc - 1, note='post')
-    m.add('3003', TIMBER, xc - 1, y + 1, zc - 1, note='post')
-    m.add('3700', TIMBER, xc - 1, y + 4, zc - 1, 0, note='post')
-    m.add('3700', TIMBER, xc - 1, y + 4, zc, 0, note='post')
-    m.add('3700', TIMBER, xc - 1, y + 7, zc - 1, 1, note='post')
-    m.add('3700', TIMBER, xc, y + 7, zc - 1, 1, note='post')
-    ha, hb = ya * PLATE + 3 * PLATE - 10, yb_ * PLATE + 3 * PLATE - 10        # the crosstrees' holes (LDU)
+    for cz in (zc - 4, zc + 1):
+        for cx in (xc - 1, xc):
+            m.add('3622', TIMBER, cx, ya, cz, 1, note='crosstree')
+    # the tie over the crossing, its studs round the post under tiles; the crosstrees' ends tiled
+    m.add('3031', TIMBER, xc - 2, ya + 3, zc - 2, note='crosstree tie')
+    for (x, z, part, rot) in ((xc - 2, zc - 2, '2431', 0), (xc - 2, zc + 1, '2431', 0),
+                              (xc - 2, zc - 1, '3069b', 1), (xc + 1, zc - 1, '3069b', 1)):
+        m.add(part, TIMBER, x, ya + 4, z, rot, note='crosstree tie')
+    for (x, z) in ((xc - 4, zc - 1), (xc + 2, zc - 1), (xc - 1, zc - 4), (xc - 1, zc + 2)):
+        m.add('3068b', TIMBER, x, ya + 3, z, note='crosstree end')
+    # the post, a collar plate in it, the quarterbars hinged on the collar's edges
+    y = ya + 4
+    m.add('3003', TIMBER, xc - 1, y, zc - 1, note='post')
+    m.add('3022', TIMBER, xc - 1, y + 3, zc - 1, note='post')
+    yk = y + 5                                   # the collar's top
+    m.add('3031', TIMBER, xc - 2, yk - 1, zc - 2, note='post collar')
+    for (x, z) in ((xc - 2, zc - 2), (xc + 1, zc - 2), (xc - 2, zc + 1), (xc + 1, zc + 1)):
+        m.add('3070b', TIMBER, x, yk, z, note='post collar')
     X, Z = xc * STUD, zc * STUD
-    # a pinwheel: each bar passes outside a different corner of the post (an x bar and a z bar past one corner
-    # crossed each other there: the audit, m7)
-    for sx, sz in ((1, 1), (-1, -1)):        # the x bars on the post's +z and -z faces
-        quarterbar(m, (X + 60 * sx, ha, Z + 20 * sz), (X, ha + 80, Z + 20 * sz), (0, 0, sz))
-    for sx, sz in ((1, -1), (-1, 1)):        # the z bars on its +x and -x faces
-        quarterbar(m, (X + 20 * sx, hb, Z + 60 * sz), (X + 20 * sx, hb + 80, Z), (sx, 0, 0), foot=True)
-    y += 10
-    while y + 3 <= yb - 4:
-        m.add('3941', TIMBER, xc - 1, y, zc - 1, note='post')
+    pin = yk * PLATE + 14
+    for (px, k) in ((X + 30, 0), (X - 30, 2)):
+        tilt_beam(m, (px, pin, Z), k, -QUARTER_PITCH, [4], [4], note='quarterbar', row=0)
+    for (pz, k) in ((Z + 30, 3), (Z - 30, 1)):
+        tilt_beam(m, (X, pin, pz), k, -QUARTER_PITCH, [4], [4], note='quarterbar', row=0)
+    y = yk
+    cap = yb - 6
+    while y + 3 <= cap:
+        m.add('3003', TIMBER, xc - 1, y, zc - 1, note='post')
         y += 3
+    while y < cap:
+        m.add('3022', TIMBER, xc - 1, y, zc - 1, note='post')
+        y += 1
     m.add('3031', TIMBER, xc - 2, y, zc - 2, note='post cap')
     info['turntable'] = m.add('3403', lib2.BLACK, xc - 2, y + 1, zc - 2, note='post turntable')
     info['turntable_top'] = m.add_at('3404', lib2.BLACK, m.parts[info['turntable']]['origin'], lib2.FACE['up'],
@@ -856,13 +871,14 @@ BX0, BZ0, BL, BDK = 12, 12, 8, 8          # the buck
 # toward the Hero its cut face, rock in beds with the turf over its top (two bricks up it read as a garden's
 # terrace, the face a kerb behind the rail: v10's Hero)
 RISE = 3                                  # the plateau's height in bricks
-PLATEAU_ROWS = {10: (12, 22), 11: (11, 25)} | {z: (10, 30) for z in range(12, 21)} | {21: (25, 30)}
+PLATEAU_ROWS = {10: (13, 21), 11: (11, 26)} | {z: (10, 31) for z in range(12, 21)} | {21: (25, 31)}
 # (the outline steers where the courses' joints fall: with row 10 from 13 to 21 every course of the core broke on
 # x 26 and the plateau parted there 7 plates up; signalbox.seams over a few outlines found this one whole)
 CUT = (10, 24, 21, 22)                    # the cut face's band: x0..x1, z0..z1 (cells), looking +z, to the Hero
 # (its end on an odd line, which the plateau's courses cross: ended on x 26, every course of the plateau had a joint
 # on that line and the two met along it 7 plates up with nothing across)
-CUT_LEDGE = {(x, 23): h for x, h in ((13, 4), (14, 5), (15, 4), (16, 3))}    # a fallen block's shelf at its foot
+# its left flank, under the sails, the same face turned -x (a stack of turf banks there read as a pile of slopes)
+FLANK = (8, 9, 12, 22)                    # x0..x1, z0..z1 (cells)
 CUT_BEDS = ((1, lib2.DARK_TAN), (3, lib2.DBG), (1, lib2.LBG), (3, lib2.DBG))  # under the turf's plate, bottom up
 KNOLL = {(x, z): h for (x, z, h) in      # rock on the plateau under the stair's foot, a step down toward the path
          [(x, z, 5) for x in (27, 28, 29) for z in range(13, 18)] + [(x, 18, 3) for x in (27, 28, 29)]}
@@ -871,22 +887,22 @@ STEPS = {(28, 21): 3, (29, 21): 3, (28, 22): 2, (29, 22): 2, (28, 23): 1, (29, 2
 # the path to the steps, two studs wide so it reads as a path, not a dotted line (v7)
 PATH = {(x + a, z + b) for (x, z) in ((28, 24), (29, 26), (30, 28), (31, 30)) for a in (0, 1)
         for b in (0, 1) if x + a < BW and z + b < BD}
-# low stones half sunk at the cut face's foot, as pieces fallen from it (scattered over the lawn they read as dots)
-STONES = [(10, 23, "wedge"), (18, 24, "slope"), (23, 23, "wedge")]
-
-
 def rise_plan() -> tuple:
-    """The rise's cells: (plateau, bank, cut band). The bank (cell -> bricks) is every cell within RISE - 1 studs of
-    the plateau (rounded at the corners) that is not in front of the cut face, a brick lower a stud out; the stone
-    steps sit in the plateau and the bank."""
+    """The rise's cells: (plateau, bank, cut band). The band is the cut face toward the Hero and its left flank;
+    the bank (cell -> bricks) is every cell within RISE - 1 studs of the plateau (rounded at the corners) that is
+    not in front of the face or beside the flank, a brick lower a stud out; the stone steps sit in the plateau and
+    the bank."""
     plateau = {(x, z) for z, (x0, x1) in PLATEAU_ROWS.items() for x in range(x0, x1 + 1)}
     x0, x1, z0, z1 = CUT
-    band = {(x, z) for x in range(x0, x1 + 1) for z in range(z0, z1 + 1)} | set(CUT_LEDGE)
+    f0, f1, g0, g1 = FLANK
+    band = {(x, z) for x in range(x0, x1 + 1) for z in range(z0, z1 + 1)} | \
+        {(x, z) for x in range(f0, f1 + 1) for z in range(g0, g1 + 1)}
     bank = {}
     for i in range(BW):
         for k in range(BD):
             c = (i, k)
-            if c in plateau or c in band or c in PATH or (k >= z0 and x0 <= i <= x1 + 1):
+            if c in plateau or c in band or c in PATH or (k >= z0 and f0 <= i <= x1 + 1) or \
+                    (i < f0 and g0 <= k <= g1 + 1):
                 continue
             d = min(math.hypot(i - p[0], k - p[1]) for p in plateau)
             ring = 1 if d <= 1.5 else 2 if d <= 2.3 else 0
@@ -895,44 +911,6 @@ def rise_plan() -> tuple:
     return plateau, bank, band
 
 
-def stones(m: Model, spots, y: int, rng: random.Random) -> set:
-    """Low stones half sunk in the turf: a wing plate and a slope at different heights in two greys and dark tan,
-    on the turf's lower plates (y: their top) so the turf's top course comes up round them. Returns the cells."""
-    used = set()
-    for (x, z, kind) in spots:
-        c1, c2 = rng.sample((lib2.DBG, lib2.LBG, lib2.DARK_TAN, lib2.DBG), 2)
-        if kind == 'wedge':
-            idx = [m.add('43722a', c1, x, y, z, 0, note='stone'),            # a wing plate, a cut corner
-                   m.add('3040b', c2, x, y + 1, z, 1, note='stone')]
-        else:
-            idx = [m.add('3039', c1, x, y, z, 2, note='stone'),
-                   m.add('26601', c2, x + 2, y, z, 1, note='stone')]
-        for i in idx:
-            lo, hi = m.parts[i]['lo'], m.parts[i]['hi']
-            used |= {(a, b) for a in range(int(lo[0] // STUD), int((hi[0] - 0.5) // STUD) + 1)
-                     for b in range(int(lo[2] // STUD), int((hi[2] - 0.5) // STUD) + 1)}
-    return used
-
-
-def yard(m: Model, y: int, rng: random.Random) -> set:
-    """What lies about a working mill: by the sacks on the plateau (y: its top) a barrel, a crate and a bucket; on
-    the lawn two low bushes, broad leaves a brick up on a stem so they spread over the turf's tiles. Returns the
-    ground cells they hold (the turf leaves them studded). (A sitting cat on the crate was held by nothing in the
-    audit: its underside is no anti-stud the app knows. Tufts, curled grass stems and a millstone laid in the
-    grass read as dots on the lawn: v10's Hero.)"""
-    m.add('2489', TIMBER, 20, y, 18, note='yard barrel')
-    lib2.crate(m, 22, y, 12, colour=TIMBER)            # behind the stair, clear of it as the buck turns
-    m.add('6141', lib2.DBG, 19, y, 20, note='yard bucket seat')             # its rim flares over the next cells
-    m.add('12884', lib2.LBG, 19, y + 1, 20, note='yard bucket')
-    held = set()
-    for (bx, bz) in BUSHES:
-        m.add('3062b', lib2.REDDISH_BROWN, bx, 2, bz, note='bush stem')
-        m.on_stud('2417', lib2.DARK_GREEN, bx, 5, bz, rng.choice((0, 90, 180, 270)), note='bush')
-        held.add((bx, bz))
-    return held
-
-
-BUSHES = ((3, 27), (31, 4))
 FENCE = (11, 21, 3)               # a rail along the cut face's top: its first cell (x, z) and its 1 x 4 sections
 
 
@@ -942,7 +920,9 @@ def stair(m: Model, x: int, z: int, top: int) -> list:
     tab (two studs a plate lower) at x; a 1 x 2 plate on the tab and a 2 x 4 over it and the top step grip the stair
     by six studs, and a doorstep plank on the landing ties that to the floor (held by the tab's two studs alone, the
     stair hung past where they let go). Its foot rests on tiles on the knoll, so it turns with the buck (gripped
-    there too, the stair tied the buck to the ground and the turntable could not turn). Returns the parts laid."""
+    there too, the stair tied the buck to the ground and the turntable could not turn). A tread tile on each step,
+    and a stringer down each side, a 1-wide timber hinged at the doorstep's outer edge falling at the steps' pitch
+    (bare, the steps read as stacked plates: the lead's look at v12). Returns the parts laid."""
     return [m.add('30134', TIMBER, x, top - 19, z, 1, note='mill stair'),
             m.add('3023b', TIMBER, x, top - 2, z + 1, 1, note='mill stair head', check=False),   # on the tab (the stair's
             # box reaches the top step's height over it; the audit's shapes find no overlap)
@@ -951,7 +931,12 @@ def stair(m: Model, x: int, z: int, top: int) -> list:
             # check_design read a seam 6 plates up there), its planks' grain and nails printed
             m.add('3031', TIMBER, x - 2, top, z, note='mill doorstep')] + \
         [m.add(('2431p03', '2431p01')[i % 2], TIMBER, x - 2 + i, top + 1, z, 1, note='mill doorstep')
-         for i in range(4)]
+         for i in range(3)] + \
+        [i for (pz, row) in ((z + 1, 0), (z + 3, 1))       # the stringers, hinged at the doorstep's edge, falling
+         for i in tilt_beam(m, ((x + 1) * STUD + 10, (top + 1) * PLATE + 14, pz * STUD), 0,   # with the steps
+                            -math.degrees(math.atan2(3 * PLATE, STUD)), [8], [8], note='mill stringer', row=row)] + \
+        [m.add('2431', TIMBER, x + 1 + i, top - 1 - 3 * i, z, 1, note='mill tread', check=False)   # a tread on
+         for i in range(1, 6)]       # each step's studs (bare, the steps read as stacked plates: v12)
 
 
 def tailpole(m: Model, x: int, y: int, z: int, length: int, deg: float, rng: random.Random) -> dict:
@@ -962,13 +947,14 @@ def tailpole(m: Model, x: int, y: int, z: int, length: int, deg: float, rng: ran
     m.add('3937', TIMBER, x, y, z, 1, note='tailpole hinge')
     local = Model('tailpole')
     local.add('3938', TIMBER, x, y + 1, z, 1, note='tailpole hinge')
-    # the long plate over the hinge, the short one at the far end wholly under the longest tile (the tiles' joints
-    # off the plates': on one line the beam's end was a piece of its own, v4; a 2 x 3 end held through a tile's 2
-    # studs hung past where they let go, v10)
+    # a short plate over the hinge, the long one beyond it under a 2 x 6 tile across their joint (6 studs a side),
+    # so the long plate's box keeps clear of the landing's line (over the hinge, its box held a stud column there 10
+    # plates down, beside a quarterbar's: a seam, v13; a 2 x 3 end held through a tile's 2 studs hung past where
+    # they let go, v10)
     plates = {12: '2445', 3: '3021', 4: '3020', 2: '3022'}
     tiles = {2: '3068b', 3: '26603', 4: '87079', 6: '69729'}
-    p_run = [12, length - 12] if length > 12 else [length]
-    t_run = {15: [2, 3, 4, 6], 16: [2, 4, 4, 6], 14: [2, 2, 4, 6]}[length]
+    p_run = [3, length - 3]
+    t_run = {15: [6, 4, 3, 2], 16: [6, 4, 4, 2], 14: [6, 4, 2, 2]}[length]
     for run, table, yy in ((p_run, plates, y + 3), (t_run, tiles, y + 4)):
         at = x
         for k in run:
@@ -988,12 +974,12 @@ def tailpole(m: Model, x: int, y: int, z: int, length: int, deg: float, rng: ran
 
 
 def build(seed: int = 11, spin: float = 35.0, measure: bool = True, roof_seed: int = 151) -> tuple:
-    """The post mill on its rise (module docstring; the lead's go and four notes, FINDINGS.txt): a base of big
-    plates; a turfed rise of three terraces under the trestle, longer toward the back; its cut face toward the Hero
-    in strata, turf rolling over the top; a rock knoll behind with steps down its side, where the stair lands; a
-    path from the front corner to the steps; low stones half sunk at the scarp's foot; the trestle's piers on stone
-    pads; the buck with its sails, the stair up to its door at the tail and the tailpole, the miller at its end, sacks
-    by the steps. Returns (model, info)."""
+    """The post mill on its rise (module docstring; the lead's go and looks, FINDINGS.txt): a base of big plates;
+    the rise, a plateau in turf banks, its cut face toward the Hero and its left flank in beds of rock under the
+    turf's lip, a rail along the face's top; a rock knoll on it where the stair lands, stone steps down the bank and
+    a path to the front corner; the trestle's piers on stone pads; the buck with its sails, the stair up to its door
+    at the tail and the tailpole, the miller at its end. Nothing else on the ground (stones, a barrel, a bucket, a
+    crate, sacks and bushes read as dropped pieces: the lead's look at v12). Returns (model, info)."""
     m = Model('post mill on a rise')
     rng = random.Random(seed)
     base = {(i, k) for i in range(BW) for k in range(BD)}
@@ -1014,20 +1000,18 @@ def build(seed: int = 11, spin: float = 35.0, measure: bool = True, roof_seed: i
     # he stands a brick up on a stone at the bank's foot: the tailpole's end is as much higher as the rise is
     stand = {miller_at: 1, (miller_at[0], miller_at[1] + 1): 1}
     H = {c: RISE for c in plateau} | bank | STEPS | stand
-    sack_at = (22, 18)
-    sacks = {(sack_at[0] + a, sack_at[1] + b) for a in range(4) for b in range(2)}
-    props = {(20, 18), (21, 18), (20, 19), (21, 19), (22, 12), (23, 12), (22, 13), (23, 13), (19, 20)}
-    keep = set(piers) | knoll | sacks | props | set(stand)
+    keep = set(piers) | knoll | set(stand)
     paint = {c: lib2.DBG for c in pads} | {c: lib2.TAN for c in STEPS} | \
         {(x, z): lib2.TAN for x in (28, 29) for z in (19, 20)}
     info = {'rise': outcrop(m, 0, 2, 0, H, rng, face=(0, 1), strata=(lib2.GREEN,), keep=keep, paint=paint,
                             moss=False, plain=set(STEPS) | set(stand),
-                            beside={c: RISE for c in band - set(CUT_LEDGE)})}
-    # the cut face: rock in beds, the turf's plate over its top and lipped down its edge (the turf rolling over)
+                            beside={c: RISE for c in band})}
+    # the cut face and its flank: rock in beds, the turf's plate over its top and lipped down its edge (the turf
+    # rolling over), the outer row a plate lower here and there
     x0, x1, z0, z1 = CUT
-    hs = {(x - x0, z - z0): (3 * RISE if z < z1 or (x * 7) % 5 else 3 * RISE - 1) for (x, z) in band
-          if (x, z) not in CUT_LEDGE}
-    hs |= {(x - x0, z - z0): h for (x, z), h in CUT_LEDGE.items()}
+    f0 = FLANK[0]
+    hs = {(x - x0, z - z0): (3 * RISE - 1 if (z == z1 or x == f0) and (x * 7 + z * 3) % 5 == 0 else 3 * RISE)
+          for (x, z) in band}
     fx, fz, fn = FENCE
     rail = {(fx - x0 + i, fz - z0) for i in range(4 * fn)}
     kw = dict(turf_back=-1, beds=CUT_BEDS, beside={c: 3 * RISE for c in plateau} | {c: 3 * h for c, h in bank.items()},
@@ -1047,27 +1031,28 @@ def build(seed: int = 11, spin: float = 35.0, measure: bool = True, roof_seed: i
     big_tiles(m, {(kx + i, kz + k) for (i, k) in foot}, top + KNOLL[(27, 14)], lib2.DBG, note='knoll top')
     # the path on the ground up to the steps
     big_tiles(m, PATH, 2, lib2.TAN, note='path')
-    # the ground beyond the rise: turf, stones half sunk in it at the cut face's foot
+    # the ground beyond the rise: turf
     ground = base - set(H) - band - PATH
-    sunk = stones(m, STONES, 2, rng)
-    reserved = {miller_at, (miller_at[0], miller_at[1] + 1)} | yard(m, top, rng)
-    big_tiles(m, ground - sunk - reserved, 2, lib2.GREEN, note='turf')
+    big_tiles(m, ground, 2, lib2.GREEN, note='turf')
     yg = top
-    info['trestle'] = tr = trestle(m, xc, zc, yg, yg + 9 + 12 + 4, rng)
-    yf = tr['top'] + 2
+    # the buck before the trestle, so the roof's measure sees no other leaning timbers (it took the quarterbars,
+    # falling from the post like a roof's halves, for the roof); the trestle's height read from a dry run
+    yf = trestle(Model('dry'), xc, zc, yg, yg + 9 + 12 + 4, random.Random(0))['top'] + 2
     landing = {(BX0 + BL + a, zc - 2 + b) for a in (0, 1) for b in range(7)}
     n0 = m.count()
     info['buck'] = buck(m, BX0, BZ0, BL, BDK, yf, 8, rng, spin=spin, measure=measure, landing=landing,
                         roof_seed=roof_seed)
     info['yf'] = yf
-    moving = set(range(n0, m.count())) | {tr['turntable_top']}
+    moving = set(range(n0, m.count()))
+    info['trestle'] = tr = trestle(m, xc, zc, yg, yg + 9 + 12 + 4, rng)
+    assert tr['top'] + 2 == yf
+    moving |= {tr['turntable_top']}
     moving |= set(stair(m, BX0 + BL + 2, zc - 2, yf))
     n1 = m.count()
     info['tailpole'] = tailpole(m, BX0 + BL + 1, yf, zc + 3, TAIL_LEN, TAIL_DEG, rng)
     info['moving'] = moving | set(range(n1, m.count()))        # what turns with the buck on its post
     lib2.minifig(m, miller_at[0], 2 + 3 * H[miller_at] if miller_at in H else 2, miller_at[1], 3,
                  torso=lib2.WHITE, legs=lib2.DARK_TAN, hair=lib2.REDDISH_BROWN, note='miller')
-    lib2.sacks(m, sack_at[0], 2 + 3 * H.get(sack_at, 0) if sack_at in H else 2, sack_at[1], rng)
     return m, info
 
 
