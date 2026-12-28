@@ -52,8 +52,6 @@ PIER = lib2.LBG                   # the masonry piers under the crosstrees, on d
 STRATA = (lib2.DBG, lib2.LBG, lib2.DARK_TAN, lib2.LBG, lib2.DBG, lib2.LBG)    # the outcrop's layers, bottom up
 CURVED_BANK = True                # the turf banks' long slopes as curved slopes
 
-WEATHERBOARD = {1: '3005', 2: '2877'}         # grille bricks: their ribs read as boards
-
 
 # -- turning a part list ----------------------------------------------------------------------------------------------
 
@@ -418,12 +416,6 @@ def buck(m: Model, x0: int, z0: int, L: int, D: int, yf: int, courses: int, rng:
 
 # -- the trestle ---------------------------------------------------------------------------------------------------------
 
-def _frame(ex: tuple, ez: tuple) -> tuple:
-    """The turn whose local x is ex and local z is ez (unit, square to each other)."""
-    ey = (ez[1] * ex[2] - ez[2] * ex[1], ez[2] * ex[0] - ez[0] * ex[2], ez[0] * ex[1] - ez[1] * ex[0])
-    return tuple(tuple((ex, ey, ez)[j][i] for j in range(3)) for i in range(3))
-
-
 def tilt_beam(m: Model, pivot: tuple, k: int, pitch: float, plates: list, tiles: list, colour=TIMBER,
               note: str = 'beam', row: int | None = None) -> list:
     """A timber on a tilting hinge: the hinge's base (3937) on the studs under it, its top (3938) and on that a
@@ -689,9 +681,6 @@ BANDS = (lib2.DBG, lib2.DBG, lib2.DBG, lib2.LBG, lib2.DBG, lib2.DARK_TAN, lib2.D
          lib2.DBG, lib2.DARK_TAN, lib2.DARK_TAN, lib2.DBG, lib2.DBG, lib2.LBG)
 DIRS = ((0, 1), (0, -1), (1, 0), (-1, 0))
 
-
-BEDS = ((3, lib2.DBG), (1, lib2.DARK_TAN), (3, lib2.DBG), (1, lib2.LBG), (3, lib2.DBG), (1, lib2.DARK_TAN),
-        (1, lib2.DBG), (3, lib2.DBG), (1, lib2.LBG))      # a brick or a plate a bed, bottom up
 
 
 def strata(m: Model, x: int, y: int, z: int, H: dict, rng: random.Random, face=(0, 1), bands=BANDS,

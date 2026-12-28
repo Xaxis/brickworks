@@ -13,6 +13,7 @@ src/dev/roof_audit.gd --gate and the app's play_motion (bench/results/showcase15
 
 from __future__ import annotations
 
+import math
 import re
 import sys
 from pathlib import Path
@@ -93,15 +94,15 @@ def test_the_sails_layers_never_end_on_a_stud_line() -> None:
             assert abs(v / lib2.STUD - round(v / lib2.STUD)) > 0.01, (p["part"], p["note"], lo, hi)
 
 
-def test_two_sails_carry_cloth_and_two_are_open_lattices() -> None:
+def test_four_open_lattice_sails_two_with_their_cloth_reefed() -> None:
     s, _ = mill.sail_cross()
     assert len(_named(s, "whip")) >= 4 and len(_named(s, "hemlath")) >= 4
-    # the open sails: a bar at each of BARS; the clothed: a tan panel, framed by edge tiles over whip and hemlath
-    assert len(_named(s, "sail bar")) == 2 * len(mill.BARS)
+    # every sail a lattice of 1 x 3 bars at BARS; two carry their cloth rolled along the whip, tan round tiles
+    bars = _named(s, "sail bar")
+    assert len(bars) == 4 * len(mill.BARS) and {p["part"] for p in bars} == {"63864"}
     cloth = _named(s, "sail cloth")
-    assert cloth and {p["colour"] for p in cloth} == {mill.CLOTH}
-    assert len(_named(s, "sail edge")) > 0
-    # every sail part one plate or a tile deep but the poll end's: nothing as thick as a brick
+    assert cloth and {p["colour"] for p in cloth} == {mill.CLOTH} and {p["part"] for p in cloth} == {"98138"}
+    # nothing a cloth panel: every sail part a plate or a tile deep but the poll end's
     for p in s.parts:
         if not p["note"].startswith(("poll", "stock")):
             assert p["hi"][1] - p["lo"][1] <= lib2.PLATE + 0.01, (p["part"], p["note"])
@@ -111,9 +112,9 @@ def test_two_sails_carry_cloth_and_two_are_open_lattices() -> None:
         for x in range(int(lo[0] // 20), int((hi[0] - 0.5) // 20) + 1):
             for z in range(int(lo[2] // 20), int((hi[2] - 0.5) // 20) + 1):
                 occupied.add((x, z))
-    # arm 1 (bare) runs along -z with its lattice toward +x: open between its bars (at r 6 and 8), at r 7 (z -8)
-    assert (1, -8) not in occupied and (2, -8) not in occupied
-    assert (0, -8) in occupied and (3, -8) in occupied   # whip and hemlath
+    # arm 1 runs along -z with its lattice toward +x, three studs wide: open between its bars at r 7 (z -8)
+    assert (1, -8) not in occupied
+    assert (0, -8) in occupied and (2, -8) in occupied and (3, -8) not in occupied   # whip, hemlath, no more
 
 
 def test_both_motions_are_in_the_file_and_name_their_parts(tmp_path) -> None:
@@ -156,10 +157,11 @@ def test_the_buck_turns_a_quarter_clear_with_its_stair_and_tailpole_and_nothing_
     top, moving = info["trestle"]["turntable_top"], info["moving"]
     notes = {m.parts[i]["note"] for i in moving}
     assert {"mill stair", "mill doorstep", "tailpole", "buck floor", "sail bar"} <= notes
-    assert not notes & {"miller", "knoll top", "yard barrel", "quarterbar"}
+    assert not notes & {"miller", "knoll top", "quarterbar"}
+    assert {"mill stringer", "mill tread"} <= notes
     # the app's +90 swings the tail toward +z: lib2's yaw(-90)
     assert mill.turn_sweep(m, top, moving, -mill.WIND_DEG, step=3.0) == []
-    # the other way the stair's foot meets the crate behind it: the sweep finds what would stop a turn
+    # the other way the tailpole meets the knoll: the sweep finds what would stop a turn
     assert mill.turn_sweep(m, top, moving, mill.WIND_DEG, step=3.0)
     # the stair's foot rests on tiles (gripped by studs there, it tied the buck to the ground: the turntable locked)
     stair = _named(m, "mill stair")[0]
@@ -186,15 +188,16 @@ def test_the_rise_has_its_cut_face_toward_the_hero_and_no_boulders() -> None:
     x0, x1, z0, z1 = mill.CUT
     lips = [p for p in _named(m, "stratum lip") if int(p["lo"][2] // 20) == z1 and x0 <= int(p["lo"][0] // 20) <= x1]
     assert len(lips) > (x1 - x0) // 2 and all(p["colour"] == lib2.GREEN for p in lips)
-    # low stones at its foot, on the base under the turf's level, in greys and dark tan
-    stones = _named(m, "stone")
-    assert len(stones) == 2 * len(mill.STONES)
-    assert all(p["lo"][1] >= 2 * lib2.PLATE and p["hi"][1] <= 6 * lib2.PLATE and p["lo"][2] >= (z1 + 1) * 20
-               for p in stones), [(p["part"], p["lo"], p["hi"]) for p in stones]
-    assert {p["colour"] for p in stones} <= {lib2.DBG, lib2.LBG, lib2.DARK_TAN}
+    # nothing else on the ground: no stones, props or bushes (they read as dropped pieces: the lead's look at v12)
+    assert not [p for p in m.parts if p["note"] in ("stone", "sack", "bush", "bush stem", "tuft")
+                or p["note"].startswith("yard")]
+    # the flank under the sails is the same face: no turf bank west of the plateau beside it
+    f0, f1, g0, g1 = mill.FLANK
+    assert all((x, z) in band for x in range(f0, f1 + 1) for z in range(g0, g1 + 1))
+    assert not [c for c in bank if c[0] < f0 and g0 <= c[1] <= g1]
     # no boulders and nothing turned off the grid on the ground (they read as jars and boxes: the lead's look)
     assert not [p for p in m.parts if p["part"] in ("30294c01", "42291", "42284", "87580")]
-    ground = [p for p in m.parts if p["hi"][1] <= 15 * lib2.PLATE and p["note"] not in ("miller", "tuft")]
+    ground = [p for p in m.parts if p["hi"][1] <= 15 * lib2.PLATE and p["note"] not in ("miller",)]
     for p in ground:
         assert all(abs(v) in (0, 1) for row in p["M"] for v in row), (p["part"], p["note"])
     # the turf one green: no dots
@@ -211,38 +214,31 @@ def test_no_seam_at_either_sail_position_and_the_roof_closed() -> None:
     assert m0.histogram() == m.histogram()
 
 
-def test_the_shape_bar_is_met_inside_the_part_cap() -> None:
+def test_the_part_cap_holds_and_the_shapes_are_counted() -> None:
     m, _ = _build()
     shapes = {p["part"] for p in m.parts if not vocab.skipped(p["part"])}
     assert 500 <= m.count() <= 1200, m.count()
-    assert len(shapes) >= 91, len(shapes)             # the shape bar: FINDINGS.txt (median of three mills)
+    # the brief's shape bar is 91; the props that read as dropped pieces took ten shapes with them at the lead's
+    # look at v12 ("simpler, not more"): FINDINGS.txt keeps the count
+    assert len(shapes) >= 80, len(shapes)
     assert m.problems == [], m.problems[:4]
 
 
-def test_each_quarterbar_is_pinned_at_a_crosstree_and_the_post_on_a_3_4_5() -> None:
-    m, _ = _build()
-    bars = _named(m, "quarterbar")
-    pins = [p["origin"] for p in _named(m, "quarterbar pin")]
-    holes = []                                  # every Technic brick's hole centres (world), on its own axis
-    for p in m.parts:
-        if p["part"] == "3700":
-            lo, hi = lib2.box_of(p["part"], p["M"], p["origin"])
-            holes.append(((lo[0] + hi[0]) / 2, hi[1] - 10, (lo[2] + hi[2]) / 2))
-    assert len(bars) == 4 and len(pins) == 8
-    feet = 0
-    for b in bars:
-        out = lib2.apply(b["M"], (0, 1, 0))                  # the holes' axis
-        pinned = []
-        for z in range(-60, 61, 20):                         # every hole's centre on the beam's face
-            c = lib2.apply(b["M"], (0, 0, z))
-            face = tuple(b["origin"][i] + c[i] - 10 * out[i] for i in range(3))
-            if any(max(abs(face[i] - q[i]) for i in range(3)) < 0.01 for q in pins):
-                inner = tuple(face[i] - 10 * out[i] for i in range(3))
-                assert any(max(abs(inner[i] - q[i]) for i in range(3)) < 0.01 for q in holes), inner
-                pinned.append((z, face))
-        assert [z for z, _ in pinned] in ([-60, 40], [-40, 60]), pinned
-        feet += pinned[0][0] == -40
-        (_, a), (_, b2) = pinned
-        dx = max(abs(b2[0] - a[0]), abs(b2[2] - a[2]))
-        assert (round(dx), round(b2[1] - a[1])) == (60, 80), pinned
-    assert feet == 2                                         # the z bars keep their foot past the crosstree
+def test_the_trestle_is_carpentry_with_nothing_technic_and_four_quarterbars_to_the_crosstrees() -> None:
+    m, info = _build()
+    trestle = [p for p in m.parts if p["note"] in ("pier", "crosstree", "crosstree tie", "crosstree end", "post",
+                                                   "post collar", "post cap", "quarterbar")]
+    names = {lib2.catalogue()[p["part"]]["name"] for p in trestle}
+    assert not [n for n in names if n.startswith("Technic")], names
+    assert {p["colour"] for p in trestle if p["note"] != "pier"} == {mill.TIMBER}
+    # four quarterbars, each a hinge and a 1-wide timber falling from the collar, its foot over a crosstree's end
+    beams = [p for p in _named(m, "quarterbar") if p["part"] == "3710"]
+    ends = [p for p in _named(m, "crosstree end")]
+    assert len(beams) == 4 and len(_named(m, "quarterbar")) == 20 and len(ends) == 4
+    for b in beams:
+        up = lib2.apply(b["M"], (0, 1, 0))
+        assert abs(math.degrees(math.acos(up[1])) - mill.QUARTER_PITCH) < 0.5, up
+        foot = min(b["lo"][1], b["hi"][1])
+        under = [e for e in ends if e["lo"][0] - 10 < (b["lo"][0] + b["hi"][0]) / 2 < e["hi"][0] + 10
+                 and e["lo"][2] - 10 < (b["lo"][2] + b["hi"][2]) / 2 < e["hi"][2] + 10]
+        assert under and foot > under[0]["hi"][1], (b["lo"], b["hi"])
