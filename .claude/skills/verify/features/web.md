@@ -12600,8 +12600,13 @@ ground (`_mark_into`, meta `mark`), never an empty box; each opened as their own
 **New in the gallery** (`StudioStart._find("")`, tiles `start_found_N`, page state
 `studio_start.found`) takes one model a maker, each maker's newest, then fills from the rest
 (`StudioStart.one_a_maker`, `maker_of`: the card's `by.handle`, else its `author`; uxaudit14 #4,
-five of five tiles had been one maker's); a search keeps its found order. Check: studio_start_probe's
-(a) "no maker has two" (four by one maker first in its list) and "with fewer makers it fills".
+five of five tiles had been one maker's); a search keeps its found order. Each tile asks the picture
+its card says it has (`StudioStart.card_picture`: `thumb`/`has_thumb`, else `image`/`has_image`, else
+the brick mark), never a guessed `/m/<id>.webp`: a model shared from the site has none, and every
+stranger's studio asked Benny's S2rNeEU8c4.webp, a 404 that failed rel-m540's deploy check
+(`tools/web/check.mjs`). The Library's gallery cards and Shared by you take it the same way. Check:
+studio_start_probe's (a) "no maker has two" (four by one maker first in its list), "with fewer
+makers it fills" and "asks each card's own picture".
 `welcomeback_probe -- --signed-in` (windowed; `--signed-in` makes the window
 read the session kept, a file of the probe's own, as a person's does; the
 face kept for it, FakeShared's `mine`; PROBE_SIZE 1440x900, 390x844

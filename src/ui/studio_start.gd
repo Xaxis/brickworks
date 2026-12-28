@@ -567,15 +567,16 @@ func _fill_mine() -> void:
 func _shared_picture(shown: TextureRect, one: Dictionary) -> void:
 	if shown == null:
 		return
-	if one.get("has_image") == false:
+	# The one its row says it has (card_picture): a link with no .webp was asked
+	# for one first, a 404, before its page's picture.
+	var picture: String = card_picture(one) if one.get("has_image") != false else ""
+	if picture.is_empty():
 		_mark_into(shown)
 		return
 	BwSkeleton.cover(shown.get_parent() as Control, 6.0)
-	var page: String = str(one.get("image", "")) if one.get("image") is String else ""
-	if page.begins_with("/"):
-		page = Deployment.api_base() + page
-	_picture_into(shown, _picture_of(str(one.get("id", ""))), func() -> void:
-		if page.begins_with("http"):
+	var page: String = _address_of(one.get("image"))
+	_picture_into(shown, picture, func() -> void:
+		if not page.is_empty() and page != picture:
 			_picture_into(shown, page, _mark_into.bind(shown))
 		else:
 			_mark_into(shown))
@@ -1604,9 +1605,11 @@ func _fill_found(answered: bool) -> void:
 			or one.get("parts") is int else 0)
 		if not by.is_empty():
 			facts = "by %s · %s" % [by, facts]
-		var thumb: String = str(one["thumb"]) if one.get("thumb") is String else ""
-		var tile: Button = _tile(str(one.get("name", "?")), facts,
-			thumb if thumb.begins_with("http") else _picture_of(id), PICTURE * 0.82)
+		var picture: String = card_picture(one)
+		var tile: Button = _tile(str(one.get("name", "?")), facts, picture, PICTURE * 0.82)
+		# None to ask for: the quiet brick mark, never an empty box.
+		if picture.is_empty():
+			_mark_into(tile.find_child("Shown", true, false) as TextureRect)
 		tile.tooltip_text = "A copy of “%s” of your own, on the baseplate" % str(one.get("name", "?"))
 		tile.pressed.connect(func() -> void:
 			_chose({"what": "copy", "id": id})
@@ -2084,6 +2087,37 @@ func _faces() -> int:
 ## The gallery's picture of a model by its link.
 static func _picture_of(link: String) -> String:
 	return "%s/m/%s.webp" % [Deployment.api_base(), link]
+
+
+## The picture a gallery card or one of the account's links ([param one]) says
+## the model has, as web/card.js pictureOf takes it: its small one (thumb, or
+## has_thumb), else its page's (image, or has_image), else none (""). Never one
+## guessed from its link: a model shared from the site has no .webp, and New in
+## the gallery asked /m/S2rNeEU8c4.webp of every stranger's studio, a 404 that
+## failed rel-m540's deploy check.
+static func card_picture(one: Dictionary) -> String:
+	var id: String = str(one.get("id", ""))
+	var known: bool = SharedModels.is_id(id)
+	var thumb: String = _address_of(one.get("thumb"))
+	if not thumb.is_empty():
+		return thumb
+	if known and one.get("has_thumb") == true:
+		return "%s/m/%s.webp" % [Deployment.api_base(), id]
+	var image: String = _address_of(one.get("image"))
+	if not image.is_empty():
+		return image
+	if known and one.get("has_image") == true:
+		return "%s/m/%s.png" % [Deployment.api_base(), id]
+	return ""
+
+
+## [param given] as an address to ask: one of the site's paths made whole, an
+## address as it is; "" for anything else.
+static func _address_of(given: Variant) -> String:
+	var address: String = str(given) if given is String else ""
+	if address.begins_with("/"):
+		address = Deployment.api_base() + address
+	return address if address.begins_with("http") else ""
 
 
 ## The picture at [param address] into [param rect]; [param otherwise] called
