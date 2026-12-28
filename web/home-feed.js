@@ -336,7 +336,9 @@ export function challengePostHtml(c, entries = [], week = null) {
   // pictures in the picture's box (one to four, site.css .post-entries) as
   // a build's picture fills its card, See the entries over them; none yet,
   // its way in there (challengeDoor): its cover, or a week's template marked
-  // A start with Start with {week} over it, so nobody meets an empty box;
+  // A start with Start with {week} over it, so nobody meets an empty box
+  // (secondary, as the card's Enter is: the screen's one yellow is the
+  // home's own, Start building or Share a build; rel-m540's design check);
   // with neither, the site's empty state (card.js emptyHtml's look), not a
   // blank box (uxaudit7). Then its title, its days and brief on one line,
   // and Enter at the foot, as ever.
@@ -352,7 +354,7 @@ export function challengePostHtml(c, entries = [], week = null) {
           + `<li><a ${studioAttrs(door.start)} tabindex="-1" aria-hidden="true" data-press="challenge_start_picture">`
           + `<img src="/m/${door.template}.png" alt="" width="480" height="360" loading="lazy" decoding="async"></a></li></ul>`
           + `<span class="pill new entries-mark">${escapeHtml(say("A start"))}</span>`
-          + `<a class="cta small entries-start" ${studioAttrs(door.start)} id="challenge-start" data-press="challenge_start">`
+          + `<a class="cta ghost small entries-start" ${studioAttrs(door.start)} id="challenge-start" data-press="challenge_start">`
           + `<span>${escapeHtml(say("Start with {week}", { week: challengeSaid(door.week, "title").text }))}</span></a>`
         : `<div class="post-entries none"><span class="state-pic">${iconHtml("award")}</span>`
           + `<p>${escapeHtml(say("Build one in the studio and enter it: entries show here."))}</p></div>`;
@@ -407,7 +409,8 @@ export function weekRowHtml(week) {
     + `<div class="now-words"><p class="eyebrow">${escapeHtml(say("This week’s quick build"))}${until ? ` · <span class="now-until">${escapeHtml(say("until {day}", { day: until }))}</span>` : ""}</p>`
     + `<h2 class="now-title" id="home-week-h"><a href="${page}"${title.lang}>${escapeHtml(title.text)}</a></h2>`
     + `${brief.text ? `<p class="now-said"${brief.lang}>${escapeHtml(brief.text)}</p>` : ""}`
-    + `<p class="now-acts">${start ? `<a class="cta small" href="${escapeHtml(start)}" id="home-week-start" data-press="week_start">${escapeHtml(say("Start"))}</a>` : ""}`
+    // Start secondary: the first screen's one yellow is the home's own (Open the studio, Share a build).
+    + `<p class="now-acts">${start ? `<a class="cta ghost small" href="${escapeHtml(start)}" id="home-week-start" data-press="week_start">${escapeHtml(say("Start"))}</a>` : ""}`
     + `<a class="cta ghost small" href="${page}" data-press="week_see">${escapeHtml(people ? counted(people, "entry", "entries") : say("See it"))}</a></p></div></article>`;
 }
 

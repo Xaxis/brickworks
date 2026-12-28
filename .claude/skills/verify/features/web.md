@@ -3880,7 +3880,9 @@ plan with Claude as the client.
   else the open week's template (`prompt_now.start`) as `ul.post-entries.start`
   (`data-door` `linked` where the plan runs the week beside it, `c.beside`,
   else `week`) marked `.entries-mark` A start, with `#challenge-start`
-  (`.entries-start`, Start with <week>, `studioAttrs` so the copy is in
+  (`.cta.ghost.entries-start`, secondary: the home's screen has one yellow,
+  its own Start building or Share a build, design_flow's `yellowScreens`,
+  rel-m540; Start with <week>, `studioAttrs` so the copy is in
   `data-app`, `data-press="challenge_start"`; the picture `challenge_start_picture`),
   else `.post-entries.none`; `#challenge-go` Enter stays. `compose` carries
   `prompt_now` as the item's `week`, and a test month only with `tests`
@@ -12966,7 +12968,10 @@ heavy python3 tools/minitest.py tests/test_talk.py tests/test_home_shelf.py test
   `a.now-pic[data-template]` to the week's page, marked "Template"), never
   the medal placeholder while Start names a template (siteB, uxaudit14 #6;
   `tests/test_home_shelf.py` `test_a_week_with_no_entry_yet_shows_its_template`).
-  The challenge post's empty strip says what to do.
+  Its Start (`#home-week-start`) is `cta ghost small`, secondary: signed out it
+  stood yellow beside the band's Open the studio on the first screen (homelead,
+  rel-m540; design_flow's stand-in has no week, so a relay with the real data
+  shows it). The challenge post's empty strip says what to do.
 - **The studio**: Welcome back counts people's entries only once there are
   any; the first build's end card has *This week: <title> · Start*
   (`first_build_week`, Main.week_now / start_week) once the studio was told
