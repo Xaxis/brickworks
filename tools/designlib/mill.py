@@ -50,6 +50,7 @@ IRON = lib2.DBG                   # the poll end, the windshaft's collars
 TIMBER = lib2.REDDISH_BROWN       # the trestle
 PIER = lib2.DBG                   # the brick piers under the crosstrees
 STRATA = (lib2.DBG, lib2.LBG, lib2.DARK_TAN, lib2.LBG, lib2.DBG, lib2.LBG)    # the outcrop's layers, bottom up
+CURVED_BANK = True                # the turf banks' long slopes as curved slopes
 
 WEATHERBOARD = {1: '3005', 2: '2877'}         # grille bricks: their ribs read as boards
 
@@ -604,6 +605,16 @@ def outcrop(m: Model, x: int, y: int, z: int, H: dict, rng: random.Random, face=
             if part in ('4286', '3298'):
                 used += [hi2] + ([hi2b] if wide else [])
                 stud_cells = [hi2] + ([hi2b] if wide else [])
+            # a turf bank's long slope rounds over as a curved 3 x 1 (a row of 33-degree slopes read as a stepped
+            # terrace), where nothing stands over its top cell (a curved slope has no stud there)
+            rows_ = [((ex, ez), hi, hi2)] + ([(pair, pair_hi, hi2b)] if wide else [])
+            if CURVED_BANK and part in ('4286', '3298') and set(strata) == {lib2.GREEN} and \
+                    all(free_above(r[2]) for r in rows_):
+                for r in rows_:
+                    m.add('50950', lib2.GREEN, min(c[0] for c in r), yy, min(c[1] for c in r), rot,
+                          note=f'rock {L} curve')
+                taken |= set(used)
+                continue
             m.add(part, pick(part, (ex, ez), (ddx, ddz)), min(c[0] for c in used), yy, min(c[1] for c in used), rot,
                   note=f'rock {L}')
             taken |= set(used)
