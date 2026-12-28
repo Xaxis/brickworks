@@ -239,6 +239,17 @@ html, body {
 .mark[hidden] { display: none; }
 #mark.dark { mix-blend-mode: screen; }
 #mark.light { mix-blend-mode: multiply; }
+/* The next step's parts over the video while it rests through a held
+   stretch, coming down and fading in a loop (bootWall.next): a transform and
+   an opacity on a layer of their own, which the compositor goes on drawing
+   while the start holds the page's thread, where the video cannot be steered
+   and nothing else could move (phonehold). Drawn as the video drew them, on
+   the page's own ground. */
+#mark-next { opacity: 0; will-change: transform, opacity; }
+/* The still, where there is no video (less motion asked for, data saved, no
+   codec): through a held stretch it breathes, an opacity alone, slowly. */
+#mark-still.breathing { animation: breathing 4s ease-in-out infinite; will-change: opacity; }
+@keyframes breathing { 0%, 100% { opacity: 1; } 50% { opacity: 0.7; } }
 /* Stopped when the start failed or the model is in another tab: nothing
    more is coming, so the mark stands whole and still (bootWall.hold), and
    no count of pieces goes on saying a share. */
@@ -697,6 +708,7 @@ $GODOT_HEAD_INCLUDE
 		     it (bootWall, below). -->
 		<div id="wall" class="stage" role="img" aria-label="The mark’s shape, built in real parts as the app loads">
 			<video class="mark" id="mark" muted playsinline preload="auto" disablepictureinpicture disableremoteplayback aria-hidden="true"></video>
+			<img class="mark" id="mark-next" alt="" hidden>
 			<img class="mark" id="mark-still" alt="" hidden>
 		</div>
 		<h1 class="wordmark">Brickworks</h1>
@@ -1391,6 +1403,11 @@ const loaderSays = (function () {
 			"This browser can't draw the studio in 3D: it has no WebGL 2. Turn on hardware acceleration in its settings or update it, or open Brickworks in another browser or on a computer. A model's page still shows its picture and its parts.": "Dieser Browser kann das Studio nicht in 3D zeichnen: Ihm fehlt WebGL 2. Schalte in seinen Einstellungen die Hardwarebeschleunigung ein oder aktualisiere ihn, oder öffne Brickworks in einem anderen Browser oder an einem Computer. Die Seite eines Modells zeigt weiterhin sein Bild und seine Teile.",
 			"First visit on this phone: about {n} s to go. Later visits start sooner.": "Erster Besuch auf diesem Handy: noch etwa {n} s. Spätere Besuche starten schneller.",
 			"First visit on this phone: about {n} min to go. Later visits start sooner.": "Erster Besuch auf diesem Handy: noch etwa {n} min. Spätere Besuche starten schneller.",
+			"The first start on this phone takes about a minute.": "Der erste Start auf diesem Handy dauert etwa eine Minute.",
+			"The first start on this phone takes about {n} minutes.": "Der erste Start auf diesem Handy dauert etwa {n} Minuten.",
+			"The first start after an update takes about a minute.": "Der erste Start nach einem Update dauert etwa eine Minute.",
+			"The first start after an update takes about {n} minutes.": "Der erste Start nach einem Update dauert etwa {n} Minuten.",
+			"Later starts are quicker.": "Spätere Starts gehen schneller.",
 			"This browser would not give the studio the memory it needs ({why}). Close other tabs and reload, or open Brickworks on a computer.": "Dieser Browser gibt dem Studio nicht den Speicher, den es braucht ({why}). Schließe andere Tabs und lade neu, oder öffne Brickworks an einem Computer.",
 			"Tip": "Tipp",
 			"Press {{F1}} for every key and click Brickworks answers to, with a box to search them.": "Drücke {{F1}} für jede Taste und jeden Klick, die Brickworks versteht, mit einem Suchfeld dazu.",
@@ -1493,6 +1510,11 @@ const loaderSays = (function () {
 			"This browser can't draw the studio in 3D: it has no WebGL 2. Turn on hardware acceleration in its settings or update it, or open Brickworks in another browser or on a computer. A model's page still shows its picture and its parts.": "Ce navigateur ne peut pas afficher le studio en 3D : il n’a pas WebGL 2. Activez l’accélération matérielle dans ses réglages ou mettez-le à jour, ou ouvrez Brickworks dans un autre navigateur ou sur un ordinateur. La page d’un modèle montre toujours son image et ses pièces.",
 			"First visit on this phone: about {n} s to go. Later visits start sooner.": "Première visite sur ce téléphone : encore environ {n} s. Les visites suivantes démarrent plus vite.",
 			"First visit on this phone: about {n} min to go. Later visits start sooner.": "Première visite sur ce téléphone : encore environ {n} min. Les visites suivantes démarrent plus vite.",
+			"The first start on this phone takes about a minute.": "Le premier démarrage sur ce téléphone prend environ une minute.",
+			"The first start on this phone takes about {n} minutes.": "Le premier démarrage sur ce téléphone prend environ {n} minutes.",
+			"The first start after an update takes about a minute.": "Le premier démarrage après une mise à jour prend environ une minute.",
+			"The first start after an update takes about {n} minutes.": "Le premier démarrage après une mise à jour prend environ {n} minutes.",
+			"Later starts are quicker.": "Les démarrages suivants sont plus rapides.",
 			"This browser would not give the studio the memory it needs ({why}). Close other tabs and reload, or open Brickworks on a computer.": "Ce navigateur ne donne pas au studio la mémoire dont il a besoin ({why}). Fermez d’autres onglets et rechargez, ou ouvrez Brickworks sur un ordinateur.",
 			"Tip": "Astuce",
 			"Press {{F1}} for every key and click Brickworks answers to, with a box to search them.": "Appuyez sur {{F1}} pour voir chaque touche et chaque clic que Brickworks comprend, avec un champ pour les chercher.",
@@ -1595,6 +1617,11 @@ const loaderSays = (function () {
 			"This browser can't draw the studio in 3D: it has no WebGL 2. Turn on hardware acceleration in its settings or update it, or open Brickworks in another browser or on a computer. A model's page still shows its picture and its parts.": "Este navegador no puede mostrar el estudio en 3D: no tiene WebGL 2. Activa la aceleración por hardware en su configuración o actualízalo, o abre Brickworks en otro navegador o en un ordenador. La página de un modelo sigue mostrando su imagen y sus piezas.",
 			"First visit on this phone: about {n} s to go. Later visits start sooner.": "Primera visita en este teléfono: faltan unos {n} s. Las próximas visitas empiezan antes.",
 			"First visit on this phone: about {n} min to go. Later visits start sooner.": "Primera visita en este teléfono: faltan unos {n} min. Las próximas visitas empiezan antes.",
+			"The first start on this phone takes about a minute.": "El primer inicio en este teléfono tarda alrededor de un minuto.",
+			"The first start on this phone takes about {n} minutes.": "El primer inicio en este teléfono tarda unos {n} minutos.",
+			"The first start after an update takes about a minute.": "El primer inicio tras una actualización tarda alrededor de un minuto.",
+			"The first start after an update takes about {n} minutes.": "El primer inicio tras una actualización tarda unos {n} minutos.",
+			"Later starts are quicker.": "Los inicios siguientes son más rápidos.",
 			"This browser would not give the studio the memory it needs ({why}). Close other tabs and reload, or open Brickworks on a computer.": "Este navegador no le da al estudio la memoria que necesita ({why}). Cierra otras pestañas y vuelve a cargar, o abre Brickworks en un ordenador.",
 			"Tip": "Consejo",
 			"Press {{F1}} for every key and click Brickworks answers to, with a box to search them.": "Pulsa {{F1}} para ver cada tecla y cada clic que entiende Brickworks, con un cuadro para buscarlos.",
@@ -1721,12 +1748,15 @@ const bootWall = (function () {
 	// The video for the page's ground, as its theme says (the tokens above):
 	// on black for the dark one, screened over it, on white for the light
 	// one, multiplied, so either leaves the page's own ground.
+	// Less motion as the system asks it, or as the app's Settings › Reduce
+	// motion chose it, which it keeps here too (ShellPrefs, "brickworks.motion").
 	let dark = true;
 	let quiet = false;
 	try {
 		const theme = document.documentElement.getAttribute("data-theme");
 		dark = theme ? theme !== "light" : !matchMedia("(prefers-color-scheme: light)").matches;
 		quiet = matchMedia("(prefers-reduced-motion: reduce)").matches
+			|| localStorage.getItem("brickworks.motion") === "reduce"
 			|| Boolean(navigator.connection && navigator.connection.saveData);
 	} catch (e) {}
 	const codec = video.canPlayType('video/mp4; codecs="av01.0.04M.08"') ? "av1"
@@ -1751,11 +1781,80 @@ const bootWall = (function () {
 	function whole() {
 		if (still) return;
 		still = true;
+		nextStop();
 		picture.src = "/img/boot/mark.webp";
 		picture.hidden = false;
 		video.hidden = true;
 		video.pause();
 		count();
+	}
+
+	// The next step laid again and again while the start holds the page's
+	// thread (phonehold). Through a held stretch the video can be neither
+	// steered nor stopped, and on a phone's first start the engine's start
+	// alone held it on one frame for 16-55 s, the mark still, nothing moving
+	// but the breathing words. So while it rests on a step's held frame, the
+	// parts of the step after it (tools/site/boot_next.py: the video's own
+	// pixels, on nothing) come down onto it and fade, over and over, a
+	// transform and an opacity the compositor draws without that thread. They
+	// never stay: the video lays them only when the start has reached them,
+	// so the mark never claims more than it has, and nothing pretends to end.
+	// Each step's picture is fetched as the start comes near it (12 KB).
+	const ghost = document.getElementById("mark-next");
+	const NEXT_MS = 2800;
+	const LAYING = [
+		{ transform: "translateY(-7%)", opacity: 0, easing: "cubic-bezier(0.25, 0.1, 0.25, 1)" },
+		{ transform: "translateY(-4.5%)", opacity: 0.85, offset: 0.25, easing: "cubic-bezier(0.25, 0.1, 0.25, 1)" },
+		{ transform: "translateY(0)", opacity: 0.85, offset: 0.6 },
+		{ transform: "translateY(0)", opacity: 0.85, offset: 0.72 },
+		{ transform: "translateY(0)", opacity: 0, offset: 1 },
+	];
+	const nextPictures = {};
+	let nextShown = 0;    // the step whose parts are being laid now, 0 for none
+	let nextLoop = null;
+	function fetchNext(k) {
+		if (still || !codec || k < 1 || k >= STEPS || nextPictures[k]) return;
+		const one = nextPictures[k] = new Image();
+		one.src = "/img/boot/next-" + (dark ? "dark" : "light") + "-" + k + ".webp";
+		const ready = function () { one.ready = true; };
+		if (one.decode) one.decode().then(ready, function () {});
+		else one.onload = ready;
+	}
+	// Step [k]'s parts laid in a loop over the video from [delay] ms on.
+	function next(k, delay) {
+		if (k === nextShown) return;
+		nextStop();
+		const one = nextPictures[k];
+		if (still || stopped || up || !one || !one.ready || !ghost.animate) {
+			fetchNext(k);
+			return;
+		}
+		nextShown = k;
+		ghost.src = one.src;
+		ghost.hidden = false;
+		nextLoop = ghost.animate(LAYING, { duration: NEXT_MS, delay: Math.max(0, Math.round(delay)),
+			iterations: Infinity, fill: "backwards" });
+	}
+	// Resting on [frame]: the step after it laid, where it rests on a held
+	// frame (a step's parts all home) and there is a step after it to lay;
+	// caught part way through a step, that step's own parts, which the start
+	// has reached. A loaded phone's decoder can leave the video there when
+	// the rest's REST_MOST runs out, and then nothing moved through a 51 s
+	// engine start (phonehold2's film at load 70).
+	function nextAfter(frame) {
+		const k = stepOf(frame);
+		if (k >= STEPS) nextStop();
+		else next(frame >= MARK.ends[k] ? k + 1 : k, 0);
+	}
+	function nextStop() {
+		if (nextLoop) nextLoop.cancel();
+		nextLoop = null;
+		nextShown = 0;
+		// Only when it changes: this runs each frame once the app is up.
+		if (!ghost.hidden) ghost.hidden = true;
+	}
+	function breathe(on) {
+		if (picture.classList.contains("breathing") !== on) picture.classList.toggle("breathing", on);
 	}
 	function play() {
 		const playing = video.play();
@@ -1858,11 +1957,15 @@ const bootWall = (function () {
 			}
 			if (!engineHeld || frame >= until - 0.5) {
 				if (!video.paused) video.pause();
+				nextAfter(frame);
 				return;
 			}
 			const seconds = Math.max(0.6, 1.25 * Math.max(engineHeld, stepsHeld) / 1000);
-			rate(Math.max(0.1, Math.min(3, (until - frame) / (MARK.fps * seconds))));
+			const speed = Math.max(0.1, Math.min(3, (until - frame) / (MARK.fps * seconds)));
+			rate(speed);
 			if (video.paused && !video.ended) play();
+			// The step after the one it is laying towards, once it is there.
+			next(stepOf(until) + 1, 1000 * (until - frame) / (MARK.fps * speed));
 			return;
 		}
 		if (frame >= until) {
@@ -1901,6 +2004,15 @@ const bootWall = (function () {
 		// The last step's parts only once the app is up: until then the
 		// start is not done, however far its share.
 		allowed = Math.max(allowed, up ? STEPS + 1 : Math.min(STEPS - 1, Math.ceil(reached * STEPS)));
+		if (up) {
+			nextStop();
+			breathe(false);
+		} else {
+			// The pictures of the step it is laying and the one it would lay
+			// next, ready for a hold.
+			if (video.readyState >= 1) fetchNext(stepOf(frameNow()));
+			fetchNext(allowed);
+		}
 		steer();
 		count();
 		if (up && !finishing && !still && !stopped) {
@@ -1925,6 +2037,10 @@ const bootWall = (function () {
 	function holding() {
 		held = true;
 		count();
+		if (still && !stopped) breathe(true);
+		// The steps it may lay from here on, each one's picture fetched while
+		// the engine starts, so each is there for the moment before its hold.
+		for (let k = allowed + 1; k < STEPS; k++) fetchNext(k);
 		const frame = frameNow();
 		const k = stepOf(frame);
 		if (still || stopped || video.readyState < 2 || video.paused || k >= STEPS || frame >= MARK.ends[k]) {
@@ -1953,6 +2069,8 @@ const bootWall = (function () {
 	// video's decoder is let go (a phone's memory is the studio's).
 	function stop() {
 		stopped = true;
+		nextStop();
+		breathe(false);
 		video.pause();
 		video.removeAttribute("src");
 		video.load();
@@ -1961,7 +2079,9 @@ const bootWall = (function () {
 	// mark whole and still.
 	function hold() {
 		stopped = true;
+		nextStop();
 		whole();
+		breathe(false);
 		wall.classList.add("held");
 	}
 	// The app up: every part counted at once, with "Ready", the mark's last
@@ -1971,6 +2091,9 @@ const bootWall = (function () {
 	}
 	return { count: MARK.parts, lay: lay, holding: holding, still: stop, hold: hold, steps: STEPS, video: video,
 		allCounted: allCounted,
+		// The step being laid in a loop over the resting video, 0 for none
+		// (for a check: tools/web/loadcount_flow.mjs).
+		laying: function () { return nextShown; },
 		shown: function () { return shown; }, frame: function () { return Math.round(frameNow()); } };
 })();
 
@@ -2547,7 +2670,9 @@ brickworksEngine.ready.then(function (chosen) {
 		if (!stepsBegun || n === countSaid) return;
 		countSaid = n;
 		for (const fade of countFade) fade.cancel();
-		countFade = countLine.animate ? [countLine, etaLine].map(function (line) {
+		// The hold's line stands where the time to go was (eta.hold): not faded.
+		const holding = Boolean(window.brickworksEta && window.brickworksEta.holding);
+		countFade = countLine.animate ? (holding ? [countLine] : [countLine, etaLine]).map(function (line) {
 			return line.animate([{ opacity: 1 }, { opacity: 1, offset: 0.7 }, { opacity: 0 }],
 				{ duration: COUNT_FADE_MS, fill: "forwards" });
 		}) : [];
@@ -2577,6 +2702,8 @@ brickworksEngine.ready.then(function (chosen) {
 		if (stage === "ui") setTimeout(writeLater, 0);
 		if (!running) return;
 		counted.said.push([Math.round(performance.now()), String(stage)]);
+		// The hold's line kept if it came in, taken back if the hold was short.
+		eta.settle();
 		// The app's first step: the count back, moving, and from now each
 		// step shown and faded out by itself if the next is far (showCount).
 		stepsBegun = true;
@@ -2613,6 +2740,9 @@ brickworksEngine.ready.then(function (chosen) {
 		say("Starting the studio…");
 		note.classList.add("working");
 		rest();
+		// A phone's first start: how long it takes, said once, in sight if the
+		// hold runs long (eta.hold).
+		eta.hold();
 		return bootWall.holding().then(function () {
 			render(startShare());
 			return new Promise(function (resolve) {
@@ -4422,6 +4552,12 @@ brickworksEngine.ready.then(function (chosen) {
 	// started this engine before (its address, /e/<hash>/, kept when it last
 	// came up) are told nothing. window.brickworksEta is what it worked out.
 	const eta = (function () {
+		// The hold's line (hold, below): in this far into a hold, said only
+		// where the whole start comes to this many seconds, and later starts
+		// said to be quicker only where the files took this long.
+		const HOLD_SAY_MS = 5000;
+		const HOLD_WHOLE_S = 40;
+		const HOLD_FILES_S = 8;
 		const line = document.getElementById("eta");
 		const engineAt = window.brickworksEngine.wasm || "";
 		let had = "";
@@ -4432,7 +4568,8 @@ brickworksEngine.ready.then(function (chosen) {
 				&& Math.min(screen.width, screen.height) < 600;
 		} catch (e) {}
 		const state = window.brickworksEta = { on: phone && Boolean(engineAt) && had !== engineAt, phone: phone,
-			start_s: 40, from: 0, got: 0, current: 0, total: 0, rate: 0, end: 0, left: NaN, said: "" };
+			start_s: 40, from: 0, got: 0, current: 0, total: 0, rate: 0, end: 0, left: NaN, said: "",
+			holding: false, hold: "", holdAt: 0, holdShown: null };
 		if (state.on) {
 			// On an iPhone the engine's choice asked already: one question.
 			(brickworksEngine.rules || fetch("/api/plans?op=phone").then(function (reply) { return reply.ok ? reply.json() : null; })).then(function (rules) {
@@ -4441,6 +4578,20 @@ brickworksEngine.ready.then(function (chosen) {
 			}).catch(function () {});
 		}
 		let ticking = 0;
+		// The hold's line at [now]: the whole start as worked out then (what
+		// has passed, and what phone_start_s leaves of it, 10 s at least), in
+		// minutes; "" where it comes to under HOLD_WHOLE_S.
+		function holdSays(now) {
+			const left = state.end ? state.start_s - (now - state.end) / 1000 : state.start_s;
+			const whole = now / 1000 + Math.max(10, left);
+			if (whole < HOLD_WHOLE_S) return "";
+			const minutes = Math.round(whole / 60);
+			const first = had
+				? minutes <= 1 ? "The first start after an update takes about a minute." : "The first start after an update takes about {n} minutes."
+				: minutes <= 1 ? "The first start on this phone takes about a minute." : "The first start on this phone takes about {n} minutes.";
+			const filesTook = (state.end || now) / 1000;
+			return loaderSays(first, { n: minutes }) + (filesTook >= HOLD_FILES_S ? " " + loaderSays("Later starts are quicker.") : "");
+		}
 		function show() {
 			const now = performance.now();
 			if (state.end) state.left = state.start_s - (now - state.end) / 1000;
@@ -4473,6 +4624,64 @@ brickworksEngine.ready.then(function (chosen) {
 				if (current >= total && !state.end) state.end = now;
 				if (!ticking) ticking = setInterval(show, 1000);
 				show();
+			},
+			// The start about to hold the page's thread (beforeHold). A time to
+			// go is written each second, which a held stretch cannot do: through
+			// a 34 s compile "about 40 s to go" stood (loadcount2), so it rests
+			// with the count. In its place, one line written once, true however
+			// long the hold runs (phonehold): how long this first start takes as
+			// worked out here, from the files' own time and phone_start_s (as the
+			// time to go is), and, only where the files took a while to come,
+			// that later starts, which have them, are quicker. It comes in
+			// HOLD_SAY_MS into the hold, on the compositor's clock, so a phone
+			// whose start is quick never reads it; the page's first moment after
+			// the hold takes it back if it had not come in (settle).
+			hold: function () {
+				if (!state.on || state.holding || !line.animate) return;
+				const now = performance.now();
+				state.hold = holdSays(now);
+				if (!state.hold) return;
+				state.holding = true;
+				state.holdAt = Math.round(now);
+				if (ticking) clearInterval(ticking);
+				ticking = 0;
+				line.textContent = state.hold;
+				line.hidden = false;
+				// Out of the count's rest, with no transition: the rest's fade
+				// begun a frame before (the files in, above) kept this fade-in off
+				// the compositor, so the line came in only once the engine's
+				// start had let the page go, 25 s late on a phone (phonehold2).
+				line.style.transition = "none";
+				line.classList.remove("resting");
+				state.holdShown = line.animate([{ opacity: 0 }, { opacity: 0, offset: HOLD_SAY_MS / (HOLD_SAY_MS + 600) },
+					{ opacity: 1 }], { duration: HOLD_SAY_MS + 600, fill: "both" });
+			},
+			// Each step the app marks, a moment of the page's: kept, the line
+			// is said again where the start has run past what it said ("about
+			// a minute" becomes "about 2 minutes"), so it never stays short.
+			settle: function () {
+				const shown = state.holdShown;
+				if (!state.holding || !shown) return;
+				if (!state.settled) {
+					state.settled = true;
+					// By the page's clock, not the animation's: this runs inside the
+					// task that held the page, where an animation's time is still
+					// the time that task began.
+					if (performance.now() - state.holdAt < HOLD_SAY_MS) {
+						shown.cancel();
+						line.style.transition = "";
+						state.holdShown = null;
+						state.holding = false;
+						state.hold = "";
+						if (state.on) {
+							ticking = setInterval(show, 1000);
+							show();
+						}
+						return;
+					}
+				}
+				const said = holdSays(performance.now());
+				if (said && said !== state.hold) line.textContent = state.hold = said;
 			},
 			up: function () {
 				this.stop();

@@ -6530,7 +6530,38 @@ plan with Claude as the client.
   shown (unless the video waits on its own bytes); every part with "Ready"
   at the app up; never back. Proven by the loading count browser flow and the
   loading counter browser flow.
-  Reduced motion, data
+  Through a held stretch the video can be neither steered nor stopped, and
+  pre261's rested on one frame through the engine's whole start (16-55 s on a
+  phone, CPU/4). So while it rests on a step's held frame (or once it is
+  where it plays towards, at the rate set), the next step's parts are laid
+  over it in a loop, and where a hold catches it part way through a step
+  (a loaded decoder short of the held frame when the rest's 220 ms ran out:
+  phonehold2's film at load 70, still through a 51 s start), that step's
+  own parts (`bootWall.next`, `#mark-next`, phonehold 2026-12-28): a
+  picture of the pixels that step brings (`tools/site/boot_next.py` writes
+  `web/img/boot/next-{light,dark}-K.webp` from the committed videos, K 1-13,
+  ~12 KB each) comes down 7% of its height and fades, every 2.8 s, a
+  transform and opacity animation the compositor runs with the page's thread
+  held; it never stays, so the mark claims no step the start has not
+  reached. A step's picture is fetched as the share reaches it, the rest
+  as the engine starts (`fetchNext`); `bootWall.laying()` is the step laid
+  now, 0 for none; stopped at the app up, a stop or a hold. With the still
+  (below) the mark breathes instead through the holds (`.breathing`, opacity
+  1 to 0.7 over 4 s). On a phone's first start of this engine (`#eta`'s own
+  case) the time to go gives way, at the engine's start, to one line written
+  once (`eta.hold`): "The first start on this phone takes about a minute."
+  (or "about N minutes", "after an update" where another engine came up here
+  before), worked out from the files' time and `phone_start_s`, said only
+  where that comes to 40 s or more, with " Later starts are quicker." only
+  where the files took 8 s or more (a later start has them); it fades in 5 s
+  into the hold on the compositor's clock (taken out of the count's rest,
+  with no transition: a transition begun a frame before keeps a fade-in off
+  the compositor), and the page's first moment after
+  a shorter hold takes it back (`eta.settle`); kept, each later step says it
+  again where the start has run past it ("about 2 minutes");
+  `window.brickworksEta.hold` is what it says. Reduced motion, Settings › Reduce motion (kept for this page
+  as localStorage `brickworks.motion` = "reduce" by ShellPrefs, set or taken
+  back at each start from what is kept, never by a shared model's visitor), data
   saving, no codec, a refused play() or a load error: the still, no video
   asked for; the count goes on. `bootWall.still` (the page faded) pauses it
   and lets the decoder go (src removed); `bootWall.hold` (a failed start, the
@@ -6587,10 +6618,19 @@ plan with Claude as the client.
   as it began is taken as in sight until its `fadesAt`, the compositor's
   fade, which no row inside a held step can see: the films show it); a count that went back,
   read 189 before the studio was up or never reached it; the mark whole
-  before the studio was up, or no turn after it. The engine's console
+  before the studio was up, or no turn after it; a long task over `--still`
+  ms before up that began with the mark neither playing, nor laying a step
+  in a loop (`bootWall.laying()`), nor breathing (phonehold: pre261 failed
+  every engine start); the hold's line said on a laptop or a later start, or,
+  with `--film`, not in sight in the film half way between its fade-in and
+  the end of the hold it was written for, read in the box the page's record
+  gives it (phonehold2: phonehold's page wrote it but the count's rest,
+  begun a frame before, kept its fade-in off the compositor, so it came in
+  25 s late). The engine's console
   errors are said. pre261's page failed every visit (laptop warm: one 26.5 s
   task from the compile to the studio shown, the count at 141 with "Sorting
-  the bin…").
+  the bin…"). `--judge=DIR/LABEL.json [--out=DIR2]` judges a run's saved
+  visits again with no browser, its films where they were kept.
 - `loading page browser flow` (`tools/web/bootlook_flow.mjs`, local, under
   heavy): `--dir=<build> [--base=<build>] --out=DIR [--port=11651]`, each
   served by serve.py `--compressed --cached`. Pictures at 1280x800 and

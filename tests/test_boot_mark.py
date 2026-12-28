@@ -127,3 +127,38 @@ def test_every_file_the_page_asks_for_is_there():
     # The first screen's cost: the one video a visitor fetches stays small.
     for name in ["mark-dark.av1.mp4", "mark-light.av1.mp4"]:
         assert (BOOT / name).stat().st_size < 450_000, name
+
+
+next_spec = importlib.util.spec_from_file_location("boot_next", ROOT / "tools" / "site" / "boot_next.py")
+boot_next = importlib.util.module_from_spec(next_spec) if Image is not None else None
+if boot_next is not None:
+    next_spec.loader.exec_module(boot_next)
+
+
+@needs_pil
+def test_the_next_step_is_the_pixels_it_brings_holes_closed():
+    # tools/site/boot_next.py: the step's held frame against the one before it.
+    before = Image.new("RGB", (60, 40), (250, 250, 250))
+    after = before.copy()
+    after.paste((200, 30, 30), (10, 10, 50, 30))
+    # A stud of the same colour seen through the new part: the same pixel in both.
+    before.paste((200, 30, 30), (28, 18, 31, 21))
+    out = boot_next.next_parts(before, after)
+    alpha = out.getchannel("A")
+    assert alpha.getpixel((2, 2)) == 0, "a pixel no part changed is nothing"
+    assert alpha.getpixel((20, 15)) == 255 and out.getpixel((20, 15))[:3] == (200, 30, 30)
+    assert alpha.getpixel((29, 19)) == 255, "the stud's hole is closed, so the part comes down whole"
+
+
+def test_every_step_after_the_first_has_its_next_picture_and_they_stay_small():
+    steps = len(shell_mark()["ends"])
+    total = 0
+    for theme in ("light", "dark"):
+        for k in range(1, steps):
+            path = BOOT / f"next-{theme}-{k}.webp"
+            assert path.is_file(), f"web/img/boot/{path.name} (tools/site/boot_next.py)"
+            # One is fetched as the start comes near its step: each a few KB.
+            assert path.stat().st_size < 20_000, path.name
+            total += path.stat().st_size
+    assert not (BOOT / "next-light-0.webp").exists() and not (BOOT / f"next-light-{steps}.webp").exists()
+    assert total < 400_000

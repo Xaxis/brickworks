@@ -21,11 +21,16 @@
 //   - the count did not reach every part as the studio came up;
 //   - the mark stood whole before the studio was up (the last step's parts
 //     came down, or the turn began, before it), or the turn never began
-//     after it.
+//     after it;
+//   - the hold's line (a phone's first start) was said on a laptop or a
+//     later start, or, with --film, was not in sight in the film through the
+//     hold it was written for.
 //
 //   node tools/web/loadcount_flow.mjs --url=http://127.0.0.1:17420 [--app=/app]
 //       [--windows=laptop,phone] [--cases=cold,warm] [--engines=threads,nothreads]
 //       [--film] [--still=1500] [--label=after] [--out=DIR]
+//   node tools/web/loadcount_flow.mjs --judge=DIR/LABEL.json [--out=DIR2]
+//       judges a run's saved visits again, its films where they were kept, with no browser
 //
 // --url is the origin of `tools/web/serve.py STATIC PORT --compressed --cached
 // --site web --app /b/<sha>/index.html` on a folder tools/web/place_build.py
@@ -42,7 +47,7 @@
 import { chromium } from "playwright";
 import { SOFTWARE } from "./browser.mjs";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import http from "node:http";
 import { loadavg, tmpdir } from "node:os";
 import { join } from "node:path";
@@ -51,7 +56,7 @@ const args = Object.fromEntries(process.argv.slice(2).map((a) => {
   const m = /^--([^=]+)(?:=(.*))?$/.exec(a);
   return m ? [m[1], m[2] === undefined ? true : m[2]] : [a, true];
 }));
-if (!args.url || /brickworks\.diy/.test(String(args.url))) {
+if (!args.judge && (!args.url || /brickworks\.diy/.test(String(args.url)))) {
   console.error("loadcount_flow: --url=http://127.0.0.1:PORT (a local serve.py --site; never the live site)");
   process.exit(2);
 }
@@ -86,8 +91,9 @@ const MARK = { starts: [1, 17, 33, 49, 65, 81, 97, 113, 129, 145, 161, 177, 193,
 
 // The page's own record, from before its first script.
 function watch() {
-  const rec = window.__count = { rows: [], holds: [], long: [], frames: 0 };
+  const rec = window.__count = { rows: [], holds: [], long: [], frames: 0, eta: [] };
   let last = "";
+  let etaSaid = "";
   let at = 0;
   const text = (id) => { const el = document.getElementById(id); return el ? el.textContent.replace(/\s+/g, " ").trim() : ""; };
   const read = () => {
@@ -114,12 +120,27 @@ function watch() {
       window.brickworksCount && window.brickworksCount.fadesAt ? window.brickworksCount.fadesAt : 0,
       // Put to rest (faded out in 240 ms, the compositor's) before a hold
       // the page knows is coming: the engine's start (54d5346ac).
-      count && count.classList.contains("resting") ? 1 : 0];
-    const key = [row[1], row[2], row[3], row[4], row[6], row[8], row[10], row[11], row[12]].join("|");
+      count && count.classList.contains("resting") ? 1 : 0,
+      // The step being laid in a loop over the resting video, a compositor
+      // animation that goes on through a held stretch (phonehold), 0 for none.
+      typeof bootWall !== "undefined" && bootWall.laying ? bootWall.laying() : 0,
+      // The still, where there is no video, breathing through a held stretch.
+      document.querySelector("#mark-still.breathing:not([hidden])") ? 1 : 0];
+    const key = [row[1], row[2], row[3], row[4], row[6], row[8], row[10], row[11], row[12], row[13], row[14]].join("|");
     if (key !== last || now - at > 250) {
       last = key;
       at = now;
       rec.rows.push(row);
+    }
+    // The line under the note (a phone's time to go, then the hold's line):
+    // its words and its box each time they change, for the film to be read
+    // where it stands (judge).
+    const eta = document.getElementById("eta");
+    const said = eta && !eta.hidden ? text("eta") : "";
+    if (said !== etaSaid) {
+      etaSaid = said;
+      const box = eta ? eta.getBoundingClientRect() : { x: 0, y: 0, width: 0, height: 0 };
+      rec.eta.push([Math.round(now), said, Math.round(box.x), Math.round(box.y), Math.round(box.width), Math.round(box.height)]);
     }
   };
   setInterval(read, 50);
@@ -140,7 +161,7 @@ function watch() {
   } catch (e) {}
   document.addEventListener("DOMContentLoaded", () => {
     const seen = new MutationObserver(read);
-    for (const id of ["laid", "note", "boot"]) {
+    for (const id of ["laid", "note", "boot", "eta"]) {
       const el = document.getElementById(id);
       if (el) seen.observe(el, { childList: true, characterData: true, subtree: true, attributes: id !== "laid" });
     }
@@ -232,8 +253,11 @@ async function visit(context, origin, win, tag, filmDir) {
     bar: window.brickworksBar ? { from: window.brickworksBar.from, total: window.brickworksBar.total, heard: window.brickworksBar.heard } : null,
     told: window.brickworksCount ? { steps: window.brickworksCount.steps || null, said: window.brickworksCount.said || [] } : null,
     engine: window.brickworksEngine ? { threads: window.brickworksEngine.threads } : null,
+    // The hold's line, where the page said one (eta.hold, phonehold).
+    hold: window.brickworksEta && window.brickworksEta.hold
+      ? { said: window.brickworksEta.hold, at: window.brickworksEta.holdAt } : null,
     origin: performance.timeOrigin,
-  })).catch(() => null), 30000) || { rec: { rows: [], holds: [], long: [] }, boot: {}, bar: null, told: null, engine: null, origin: 0 };
+  })).catch(() => null), 30000) || { rec: { rows: [], holds: [], long: [] }, boot: {}, bar: null, told: null, engine: null, hold: null, origin: 0 };
   const video = page.video ? page.video() : null;
   await page.close().catch(() => {});
   let film = "";
@@ -243,7 +267,8 @@ async function visit(context, origin, win, tag, filmDir) {
   const net = [...files.values()].map((f) => ({ path: f.path, from: f.from, bytes: f.bytes,
     start: zero ? Math.round((f.start - zero) * 1000) : 0, end: zero && f.end ? Math.round((f.end - zero) * 1000) : 0 }));
   return { tag, win, load, done, rows: got.rec.rows, holds: got.rec.holds, long: got.rec.long, boot: got.boot, bar: got.bar,
-    told: got.told, engine: got.engine, net, bytes, errors, engineErrors, film, filmOffset: got.origin ? got.origin - filmFrom : 0 };
+    told: got.told, engine: got.engine, net, bytes, errors, engineErrors, film, filmOffset: got.origin ? got.origin - filmFrom : 0,
+    eta: got.rec.eta || [], hold: got.hold || null };
 }
 
 // The share as a page before loadcount worked it out (src/boot/shell.html
@@ -325,7 +350,58 @@ function judge(run) {
   if (wholeAt) said.push(`the mark stood whole at ${(wholeAt[0] / 1000).toFixed(1)} s, before the studio was up`);
   const after = rows.filter((r) => up && r[0] >= up && r[7] >= 2);
   if (up && video.length && !after.some((r) => r[5] >= MARK.turn[0])) said.push("the turn never began after the studio came up");
-  return { said, up, still };
+  // The mark moves through every held stretch over --still ms (phonehold): as
+  // it began, the video was playing, or the next step was being laid over it
+  // in a loop, or the still was breathing. Each is drawn by the compositor
+  // with the page's thread held; a row inside the stretch can see none of it,
+  // so the films are the picture of it. pre261's video rested through the
+  // engine's whole start (16-55 s on a phone), nothing on it moving.
+  const marked = [];
+  for (const l of run.long) {
+    if (l[1] - l[0] <= STILL_MS || (up && l[0] >= up)) continue;
+    const at = rows.filter((r) => r[0] <= l[0] + 1).pop();
+    const moving = Boolean(at && (at[6] === 1 || at[13] > 0 || at[14] === 1));
+    marked.push({ from: l[0], ms: l[1] - l[0], moving, how: !at ? "" : at[6] === 1 ? "playing" : at[13] > 0 ? `laying step ${at[13]}` : at[14] === 1 ? "breathing" : "still" });
+    if (!moving) said.push(`the mark stood still through a held stretch of ${((l[1] - l[0]) / 1000).toFixed(1)} s from ${(l[0] / 1000).toFixed(1)} s`);
+  }
+  return { said, up, still, marked, held: holdLine(run, said) };
+}
+
+// The hold's line (src/boot/shell.html eta.hold): said only on a phone's first
+// start, and in sight through the hold it was written for, from HOLD_SAY_MS in,
+// which only the film can show (the page's thread is held). phonehold's page
+// wrote it, but the count's rest had begun its fade a frame before, which kept
+// the line's fade-in off the compositor: it came in 25 s late, after the
+// engine's start (phonehold2). Read where the page's record says its box was,
+// half way between its fade-in and the hold's end.
+const HOLD_SAY_MS = 5000;
+function holdLine(run, said) {
+  const hold = run.hold;
+  if (!hold) return null;
+  if (run.win !== "phone") said.push(`the hold's line was said on a ${run.win}: "${hold.said}"`);
+  if (run.kind === "warm") said.push(`the hold's line was said on a start after the first: "${hold.said}"`);
+  const task = run.long.find((l) => l[0] >= hold.at - 50 && l[0] - hold.at < 2000);
+  if (!run.film || !existsSync(run.film) || !task || task[1] - hold.at < HOLD_SAY_MS + 4000) return { said: hold.said };
+  // Its box as the page wrote it, at the hold (later steps may say it again, longer: hold.said is the last).
+  const box = run.eta.filter((e) => e[0] >= hold.at - 50 && e[0] <= task[0] + 1 && e[1] && e[4] > 0).pop();
+  if (!box) {
+    said.push(`the hold's line was never written where the page's record could see it: "${hold.said}"`);
+    return { said: hold.said };
+  }
+  const at = (hold.at + HOLD_SAY_MS + 1000 + task[1]) / 2;
+  const [, , x, y, w, h] = box;
+  const got = spawnSync("ffmpeg", ["-loglevel", "error", "-ss", String(Math.max(0, (at + run.filmOffset) / 1000)), "-i", run.film,
+    "-frames:v", "1", "-vf", `crop=${w}:${h}:${x}:${y},format=gray`, "-f", "rawvideo", "-"], { maxBuffer: 1 << 24 });
+  const pixels = got.stdout || Buffer.alloc(0);
+  if (pixels.length !== w * h) return { said: hold.said, unread: true };
+  const sorted = Uint8Array.from(pixels).sort();
+  const ground = sorted[sorted.length >> 1];
+  let ink = 0;
+  for (const v of pixels) if (Math.abs(v - ground) > 60) ink += 1;
+  const share = ink / pixels.length;
+  const into = (at - task[0]) / 1000;
+  if (share < 0.015) said.push(`the hold's line was not in sight ${into.toFixed(1)} s into the ${((task[1] - task[0]) / 1000).toFixed(1)} s hold (ink ${(share * 100).toFixed(1)}%): "${hold.said}"`);
+  return { said: hold.said, into, ink: share };
 }
 
 // The count against time, its words when they change, and each hold.
@@ -363,10 +439,10 @@ function sheets(run, up, dir) {
   return [sheet];
 }
 
-const results = [];
+const results = args.judge ? JSON.parse(readFileSync(String(args.judge), "utf8")) : [];
 let failed = 0;
 const proxies = {};
-for (const engine of engines) {
+for (const engine of args.judge ? [] : engines) {
   let origin = ORIGIN;
   if (engine === "nothreads") {
     proxies.nothreads = proxies.nothreads || await isolationOff(ORIGIN);
@@ -401,6 +477,8 @@ for (const run of results) {
   run.said = verdict.said;
   run.up = verdict.up;
   run.still = verdict.still;
+  run.marked = verdict.marked;
+  run.held = verdict.held || null;
   const told = run.rows.some((r) => r[9] >= 0);
   const share = (t) => {
     if (!told) return oldShare(run, t);
@@ -417,6 +495,9 @@ for (const run of results) {
     + ` thread held ${(heldMs / 1000).toFixed(1)} s in long tasks (longest ${(heldMost / 1000).toFixed(1)} s)`);
   for (const s of run.said) console.log(`     ${s}`);
   for (const s of run.still.filter((x) => x.announced)) console.log(`     held ${(s.ms / 1000).toFixed(1)} s from ${(s.from / 1000).toFixed(1)} s, the count in sight ${(Math.max(0, s.seenMs) / 1000).toFixed(1)} s of it, said: "${s.words}"`);
+  for (const m of run.marked.filter((x) => x.moving)) console.log(`     the mark through ${(m.ms / 1000).toFixed(1)} s held from ${(m.from / 1000).toFixed(1)} s: ${m.how}`);
+  if (run.held && run.held.ink >= 0.015) console.log(`     the hold's line in sight ${run.held.into.toFixed(1)} s into its hold (the film, ink ${(run.held.ink * 100).toFixed(1)}%): "${run.held.said}"`);
+  else if (run.held) console.log(`     the hold's line said: "${run.held.said}"${run.held.unread ? " (its film frame unread)" : ""}`);
   if (run.engineErrors.length) console.log(`     the engine's console: ${run.engineErrors.length} errors, first: ${run.engineErrors[0]}`);
   if (run.said.length) failed += 1;
   if (OUT) {
