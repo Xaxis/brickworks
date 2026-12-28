@@ -209,6 +209,11 @@ def sweep(m: Model, shaft: dict, step: float = 5.0, clothed=(0, 2)) -> list:
     Fi = tuple(tuple(FRONT[j][i] for j in range(3)) for i in range(3))
     Y = lib2.mul(Fi, R0)
     spin0 = math.degrees(math.atan2(Y[0][2], Y[0][0]))
+    # the cross's own origin, on the windshaft's line: the poll end's origin less its place in the flat cross (laid
+    # at the poll end's origin, the cross stood 24 LDU off the real sails' plane and the sweep missed a post in it)
+    local_hub = next(p for p in sails.parts if p['part'] == hub['part'])
+    o0 = lib2.apply(lib2.mul(FRONT, lib2.yaw(spin0)), local_hub['origin'])
+    at = tuple(at[i] - o0[i] for i in range(3))
     xs = [m.parts[i]['lo'][0] for i in shaft['sails']] + [m.parts[i]['hi'][0] for i in shaft['sails']]
     x0, x1 = min(xs) - 2, max(xs) + 2
     reach = 330
