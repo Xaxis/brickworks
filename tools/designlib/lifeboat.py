@@ -707,15 +707,11 @@ def boathouse(m: Model, x0: int, z0: int, L: int, D: int, y: float, rng: random.
 
     def special(w, cell, c):
         yy = y + 3 * c
-        # the folded doors' side studs: a 1 x 2 with two side studs each course they cover, the opening's height;
-        # on a course whose corner quoin takes the outer cell, a 1 x 1 with one at the inner cell (the plank rides
-        # on it)
-        if w == 'left' and y + 9 <= yy < y + 18:
-            quoined = c % 2 == 1                    # the ends own the corners on odd courses
-            if quoined and cell in (gz - 1, gz + 6):
-                return ('87087', WALL, 1)
-            if not quoined and cell in (gz - 2, gz + 6):
-                return (SIDE2, WALL, 2)
+        # the folded doors' side studs: one course of them, a 1 x 2 with two side studs under each leaf (course 4:
+        # its studs 126 LDU up, where a 1 x 4 plank standing on end from just over the apron's flags meets one with
+        # its third anti-stud; studs in any other course would meet a plank between its anti-studs)
+        if w == 'left' and c == 4 and cell in (gz - 2, gz + 6):
+            return (SIDE2, WALL, 2)
         # beside the side door a lamp (a headlight brick, its lens on the recessed stud), and between the window and
         # the door a life ring hung from a side stud
         door_h = [h for h in holes if h.kind == 'door'][0]
@@ -760,11 +756,11 @@ def boathouse(m: Model, x0: int, z0: int, L: int, D: int, y: float, rng: random.
                      note='life ring', check=False)
     # the arch over the boat doors (its feet a stud either side of the opening)
     m.add('16577', DRESS, x0, y + 18, gz - 1, 3, note='gate arch')
-    # the folded doors: navy planks, one 1 x 2 tile a course on the side studs (the 4 LDU between courses reads as
-    # the planks' joints)
-    for zc in (gz - 2, gz + 6):
-        for c in range(3, 6):                   # over the apron's flags (they stand to a plate over course 2)
-            m.add_face('3069b', NAVY, '-x', (x0 * STUD - 8, (y + 3 * c) * PLATE + 4, zc * STUD), 1, note='door leaf')
+    # the folded doors: each leaf two navy planks, 1 x 4 tiles standing on end against the wall, 76 to 156 LDU (just
+    # over the apron's flags to just under the opening's head), on the course-4 side studs (one 1 x 2 tile a course
+    # read from the Hero as three navy blocks, not doors: the lead's look at v15)
+    for zc in sorted(leaves):
+        m.add_face('2431', NAVY, '-x', (x0 * STUD - 8, 76, zc * STUD), 0, note='door leaf')
     # the plinth: a ring of dark masonry a stud proud on the three sides the apron does not cover, a water table
     # of cheese slopes on it, a step at the side door
     door = [h for h in holes if h.kind == 'door'][0]
@@ -803,23 +799,28 @@ _SLATE_JOINTS: dict = {}
 
 def _slate_dress(m, x0, L, y, r, side, rng, k):
     """One course of flat slates in random widths, as a Welsh slate roof is laid: 1 x 2 and 1 x 3 tiles, no joint
-    over one in the course below, all dark grey (grille tiles among them read as vents from the Hero, a light one now
-    and then as the polka dots the lead's look turned down on the ground; 1 x 2s alone put 124 of one part on the
-    roof, past what check_design calls usual)."""
+    over one in the course below (1 x 2s alone put 124 of one part on the roof, past what check_design calls usual),
+    in three greys, dark six, black two, light one (one grey read from the Hero as one flat plane: the lead's look
+    at v15; light three in five read as pale patches).
+    Flat, not the signal box's 30-degree slopes: their teeth stand a plate over a verge laid flush with the slates,
+    and the boards are fitted to that verge."""
     key = (x0, side)
     prev = _SLATE_JOINTS.get(key, set()) if k else set()
     joints, at = set(), 0
     while at < L:
         fits = [s for s in (3, 2, 1) if s <= L - at and (at + s == L or at + s not in prev)]
         s = (rng.choice([f for f in fits if f > 1] or fits) if fits else 1)
-        m.add({3: '63864', 2: '3069b', 1: '3070b'}[s], lib2.DBG, x0 + at, y, r, 0, note=f'slate {k}')
+        c = rng.choices((lib2.DBG, lib2.BLACK, lib2.LBG), (6, 2, 1))[0]
+        m.add({3: '63864', 2: '3069b', 1: '3070b'}[s], c, x0 + at, y, r, 0, note=f'slate {k}')
         at += s
         joints.add(at)
     _SLATE_JOINTS[key] = joints
 
 
+# the ridge capped in terracotta, as a Victorian slate roof's ridge tiles are: the front half's top row and the two
+# plates it stands on (lib2.hinged_roof's closed cap)
 lib2.ROOF_STYLES[QUIET_SLATE] = dict(lib2.ROOF_STYLES['tile'], colours=((lib2.DBG, 1),),
-                                     dress=_slate_dress)
+                                     cap_colour=lib2.REDDISH_BROWN, dress=_slate_dress)
 APRON_TOP = 9                                         # the apron and the boathouse floor, plates
 BUOY = (5, 20)                                        # the can buoy's low cell, in the cove before the Hero
 DEEP = 33                                             # trans dark blue: the deeper water
@@ -898,12 +899,12 @@ def coast(m: Model, zn: dict, rng: random.Random, keep=frozenset()) -> dict:
     # deeper water out from the shore in trans dark blue, its edge six studs out all along the curve of the shore
     # (a depth line, as the surf is the waterline: one tone each side of it)
     sea = by.get('sea', set())
+    spray = foam(m, by.get('surf', set()), sea, rng)
+    sea = sea - spray
     deep = {(x, z) for (x, z) in sea if x < shore(z) - 6}
     counts['water'] = _long_tiles(m, sea - deep, 2, water, rng, along='z', note='sea')
     counts['deep'] = _long_tiles(m, deep, 2, lambda r: DEEP, rng, along='z', note='sea')
-    for (x, z) in sorted(by.get('surf', set())):
-        m.add('98138', lib2.WHITE, x, 2, z, note='surf')
-    counts['surf'] = len(by.get('surf', ()))
+    counts['surf'] = len(by.get('surf', ())) + len(spray)
     # the beach: smooth sand, a few larger stones flush or standing a plate proud
     beach = by.get('beach', set())
     stones = set()
@@ -948,6 +949,28 @@ def coast(m: Model, zn: dict, rng: random.Random, keep=frozenset()) -> dict:
     lib2.fill(m, border, 4, PLINTH, rng, kind='tile', note='path border')
     counts['path'] = len(path)
     return counts
+
+
+def foam(m: Model, surf: set, sea: set, rng: random.Random) -> set:
+    """The surf as one broken line of foam along the waterline (the lead's look at v15: a row of separate dots with
+    gaps read as dots): down the shore, a 1 x 2 tile with rounded ends or a half round where two surf cells line up,
+    corner rounds, rounded ends and 1 x 1 rounds between, every one touching the next, each turned its own way; now
+    and then a white piece on the water a stud out. All white, one tile high, flush with the water. Returns the sea
+    cells it took."""
+    done, spray = set(), set()
+    for (x, z) in sorted(surf, key=lambda c: (c[1], c[0])):
+        if (x, z) in done:
+            continue
+        if (x, z + 1) in surf and (x, z + 1) not in done and rng.random() < 0.5:
+            m.add(rng.choice(('1126', '1748')), lib2.WHITE, x, 2, z, rng.choice((1, 3)), note='surf')
+            done |= {(x, z), (x, z + 1)}
+        else:
+            m.add(rng.choice(('98138', '25269', '24246')), lib2.WHITE, x, 2, z, rng.randrange(4), note='surf')
+            done.add((x, z))
+        if (x - 1, z) in sea and (x - 1, z - 1) not in spray and rng.random() < 0.3:
+            m.add(rng.choice(('98138', '25269')), lib2.WHITE, x - 1, 2, z, rng.randrange(4), note='surf spray')
+            spray.add((x - 1, z))
+    return spray
 
 
 def turf(m: Model, cells: set, y: int, rng: random.Random, keep=frozenset()) -> dict:
@@ -1185,6 +1208,46 @@ def lifeboat(m: Model, xb: int, zc: int, y: float, rng: random.Random) -> dict:
     return {'beds': beds, 'cells': {(x, z) for b in beds for x in (b, b + 1) for z in (zc - 1, zc)}}
 
 
+def capstan(m: Model, at: tuple, lead: tuple, y: int) -> int:
+    """The capstan that hauls the boat back up the slipway (the lead's look at v15: story and technique together),
+    on the apron at the slipway's head: a dark round base, the drum a tan 2 x 2 round brick (the rope wound on it),
+    a dark round cap and a smooth round top; its rope a tan bar from a clip on the flags before it (the fairlead)
+    toward the carriage's bow axle, under the hull, clear of the tyres. Returns parts."""
+    from detail import put
+    n0 = m.count()
+    x, z = at
+    m.add('4032a', lib2.DBG, x, y, z, note='capstan')
+    m.add('3941', SAND, x, y + 1, z, note='capstan drum')
+    m.add('4032a', lib2.DBG, x, y + 4, z, note='capstan')
+    m.add('14769', lib2.DBG, x, y + 5, z, note='capstan')
+    # the fairlead: a clip on a short dark post (a round brick), its rope 3 studs on toward the bow axle at x - 0.5
+    # (turned 3, the clip's arm reaches -x: the rope runs beside the tyres, not through them)
+    m.add('3062b', lib2.DBG, lead[0], y, lead[1], note='capstan fairlead post')
+    c = m.add('61252', lib2.DBG, lead[0], y + 3, lead[1], 3, note='capstan fairlead')
+    put(m, c, '30374', SAND, (0, 2, -20), (0, -1, 0, 1, 0, 0, 0, 0, 1), note='capstan rope')
+    return m.count() - n0
+
+
+def oculus(m: Model, gx: int, top: int, z: int) -> int:
+    """The -x gable's centrepiece over the boat doors' arch (the lead's look at v15: "the classic face of these
+    buildings"): a round window in a granite surround, built into the gable before its courses (gable.fill_gable
+    lays them round it). On the arch's top a stack in the gable's tan, a plate and a brick, then a 1 x 2 with two
+    side studs (z, z + 1); on the studs a granite jumper turned out, its centre stud on the gable's middle line; on
+    that a 4 x 4 dish, granite, its hollow out, and in it a 2 x 2 dish in trans black: the glass. Returns parts."""
+    n0 = m.count()
+    m.add('3023', WALL, gx, top, z, 1, note='oculus stack')
+    m.add('3004', WALL, gx, top + 1, z, 1, note='oculus stack')
+    m.add('11211', WALL, gx, top + 4, z, 3, note='oculus stack')
+    stud = (top + 4) * PLATE + 14                   # the side studs' centre height (LDU)
+    face = gx * STUD                                # the gable's outer face (LDU)
+    m.add_face('3794b', DRESS, '-x', (face - 8, stud - 10, z * STUD), 1, note='oculus')
+    mid = (z + 1) * STUD
+    m.add_face('3960', DRESS, '-x', (face - 8 - 16, stud - 40, mid - 40), 0, note='oculus surround')
+    m.add_face('4740', lib2.TRANS_BLACK if hasattr(lib2, 'TRANS_BLACK') else 40, '-x',
+               (face - 8 - 16 - 8, stud - 20, mid - 20), 0, note='oculus glass')
+    return m.count() - n0
+
+
 def flagstaff(m: Model, x: int, z: int, y: float) -> int:
     """A white flagstaff on the lawn: two round bricks as its foot, a 4L bar as its pole (its foot in the upper
     brick's hollow stud) and a red flag clipped to it by both clips (11055: its clips at its own top and 32 under)."""
@@ -1266,10 +1329,12 @@ def build(seed: int = 5, measure: bool = True, parts=('house', 'roof', 'ground',
     xb = 9                                        # the boat's bow cell
     beds = (xb + 6, xb + 9)
     bed_cells = {(x, z) for b in beds for x in (b, b + 1) for z in (gz + 2, gz + 3)}
-    # the coxswain at the apron's front end watching the boat, his feet across the kerb's line (alone in the kerb's
-    # column he left the line beside it bare for 7 plates: check_design), a hand at its back end facing the boat
-    crew_spots = [(14, z0 + D - 1, APRON_TOP, 2), (16, z0 - 1, APRON_TOP, 0)]
-    figure_cells = {(x, z) for (x, z, _, _) in crew_spots for x in (x, x + 1)}
+    # the coxswain at the capstan on the apron's front end, facing it (-x), a hand at its back end facing the boat
+    crew_spots = [(17, z0 + D - 1, APRON_TOP, 3), (16, z0 - 1, APRON_TOP, 0)]
+    figure_cells = {((x + i, z) if rot % 2 == 0 else (x, z + i)) for (x, z, _, rot) in crew_spots for i in (0, 1)}
+    # the capstan at the slipway's head, beside the boat's bow axle, and the fairlead its rope runs through
+    cap_at, lead_at = (14, z0 + D - 2), (15, z0 + D - 3)
+    figure_cells |= {(cap_at[0] + i, cap_at[1] + k) for i in (0, 1) for k in (0, 1)} | {lead_at}
     # rocks at the waterline: one behind the slipway's foot, one out in the water before it (the Hero's foreground)
     rocks = [(4, 3, ((1, 1, 0, 0), (1, 2, 2, 1), (1, 2, 1, 1), (0, 1, 1, 0))),
              (1, 17, ((0, 1, 1, 0), (1, 2, 1, 1), (1, 1, 1, 0)))]
@@ -1312,6 +1377,7 @@ def build(seed: int = 5, measure: bool = True, parts=('house', 'roof', 'ground',
     if 'boat' in parts:
         lifeboat(m, xb, gz + 3, APRON_TOP, rng)
         info['crew'] = crew(m, crew_spots)
+        info['capstan'] = capstan(m, cap_at, lead_at, APRON_TOP)
     if 'ground' in parts:
         # the flagstaff on the lawn behind the apron, by the shore; a flower bed under the front window
         flagstaff(m, *flag_at, LAWN_TOP)
@@ -1339,6 +1405,7 @@ def build(seed: int = 5, measure: bool = True, parts=('house', 'roof', 'ground',
         from detail import put, ID
         put(m, f, '60601', lib2.TRANS_CLEAR, (0, 0, 0), ID, note='window glass')
         m.add('98283', DRESS, X, bh['top'] + 7, Z, 1, note='gable light lintel')
+        oculus(m, x0, bh['top'], z0 + D // 2 - 1)
         r = roof(m, x0, bh['top'], z0, L, D, style=QUIET_SLATE, seed=seed, gable_colour=WALL, lower='scallop',
                  measure=measure)
         info.update({k: v for k, v in r.items() if k not in ('under',)})

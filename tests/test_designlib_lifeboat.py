@@ -224,3 +224,37 @@ def test_the_seam_rule_counts_nothing_curved_or_a_side_stud_as_crossing_a_line()
     assert towers(square_frame) == []
     assert towers(round_top) and towers(round_top)[0][0] >= 8, towers(round_top)
     assert towers(lambda m: None) and towers(side_studs), towers(side_studs)
+
+
+def test_the_lead_s_v15_notes_hold_doors_foam_oculus_capstan_and_slates() -> None:
+    m, info = _station()
+    # the folded doors: planks standing on end, the opening's height, two to a leaf
+    leaf = [p for p in m.parts if p["note"] == "door leaf"]
+    assert len(leaf) == 4 and all(_box(p)[1][1] - _box(p)[0][1] == 80 for p in leaf), [_box(p) for p in leaf]
+    # the surf: every waterline cell covered by white foam, so the line has no gaps
+    zn = fs.coast_zones(*fs.HOUSE)
+    surf = {c for c, k in zn.items() if k == "surf"}
+    foam = set()
+    for p in m.parts:
+        if p["note"] in ("surf", "surf spray"):
+            assert p["colour"] == lib2.WHITE
+            lo, hi = _box(p)
+            foam |= {(x, z) for x in range(round(lo[0] / 20), round(hi[0] / 20))
+                     for z in range(round(lo[2] / 20), round(hi[2] / 20))}
+    # (the rocks at the waterline take a few of its cells: build() lays them over the zones)
+    taken = set()
+    for p in m.parts:
+        lo, hi = _box(p)
+        if p["note"] not in ("surf", "surf spray", "sea", "base") and lo[1] <= 2 * lib2.PLATE < hi[1]:
+            taken |= {(x, z) for x in range(round(lo[0] / 20), round(hi[0] / 20))
+                      for z in range(round(lo[2] / 20), round(hi[2] / 20))}
+    assert surf - taken <= foam, sorted(surf - taken - foam)[:5]
+    # the oculus over the arch, centred on the gable's middle line; the capstan and its rope toward the bow axle
+    rim = [p for p in m.parts if p["note"] == "oculus surround"]
+    assert len(rim) == 1 and abs((_box(rim[0])[0][2] + _box(rim[0])[1][2]) / 2 - (fs.HOUSE[1] + fs.HOUSE[3] / 2) * 20) < 1
+    rope = [p for p in m.parts if p["note"] == "capstan rope"]
+    assert rope and _box(rope[0])[0][2] < 13 * 20, _box(rope[0])
+    # the slates in more than one grey, the ridge capped in terracotta
+    slates = {p["colour"] for p in m.parts if p["note"].startswith("slate")}
+    assert len(slates) >= 2 and lib2.DBG in slates, slates
+    assert any(p["colour"] == lib2.REDDISH_BROWN and "cap" in p["note"] for p in m.parts)
