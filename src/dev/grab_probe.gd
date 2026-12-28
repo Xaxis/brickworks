@@ -759,6 +759,40 @@ func _new_grab(bodies: Bodies = null) -> Grab:
 	return held
 
 
+## [param held]'s pose kept as a drag keeps it (GrabDrag, as it is let go):
+## each sub-assembly round what moves that has other copies made its own
+## (GrabDrag._own_copies), the pose kept, the two one step, and the frame's
+## end let hear it (Assemblies.after_edit). Kept by Grab.commit alone, a
+## pose that moved part of one copy of a sub-model was an edit to every copy,
+## which the others could not take: the frame's end took it all back, and
+## 42043-1's arm and its hose stood as they were (red since 12-10 or before).
+## How many parts it moved.
+func _keep(held: Grab) -> int:
+	var depth: int = _builder.history_depth()
+	_grab.call("_own_copies", held)
+	# A hose in a copy made its own is under the copy's new name (8285-1's
+	# bonnet): read where its pieces are before they are laid afresh.
+	_kept_path.clear()
+	if held.flex != null:
+		for one: FlexFollow.Item in held.flex.items:
+			var first: BrickWorld.Brick = _world.get_brick(one.slots[0])
+			if first != null:
+				_kept_path[one.path] = Assemblies.path_of(first)
+	var moved: int = held.commit(held.step_words())
+	_builder.fold_since(depth)
+	await _frames(3)
+	return moved
+
+
+## Each hose's path as it was read -> its path once [method _keep] made the
+## copies round it their own.
+var _kept_path: Dictionary = {}
+
+
+func _assemblies() -> Assemblies:
+	return _grab.assemblies
+
+
 func _part_numbered(part_id: String) -> int:
 	for brick: BrickWorld.Brick in _world.bricks():
 		if brick.part_id == part_id:
@@ -826,8 +860,8 @@ func _hose_made() -> void:
 	_check("hoses: and it is as long as it was (%.2f against %.2f LDU)" % [float(shape.get("length", 0.0)),
 		float(rest_shape["length"])], absf(float(shape.get("length", 0.0)) - float(rest_shape["length"])) < 1.0)
 	_lay_checks("hoses: the made tube", held, worst_ms, rests)
-	var moved: int = held.commit(held.step_words())
-	await _frames(2)
+	var moved: int = await _keep(held)
+	item_path = str(_kept_path.get(item_path, item_path))
 	var kept_miss: float = _ends_held(item, _hose_pieces(item_path), held.placed)
 	_check("hoses: kept, its pieces stand where it was drawn, ends in their holes (%.3f LDU, %d parts moved)"
 		% [kept_miss, moved], kept_miss < 0.3 and moved > 0)
@@ -1059,12 +1093,13 @@ func _hose_set(name: String, path: String, word: String, degrees: float, ask: St
 	_timings["hoses_" + path.get_file().get_basename()] = {"hoses": bent, "worst_ms": worst_ms,
 		"first_ms": first_ms, "fit_off_ldu": fit, "bend_points": item.controls.size(),
 		"read_ahead_ms": _grab.ready_took.get("hoses", -1)}
-	var moved: int = held.commit(held.step_words())
-	await _frames(3)
+	var moved: int = await _keep(held)
+	item_path = str(_kept_path.get(item_path, item_path))
 	if _windowed:
 		await _shot("hose_" + path.get_file().get_basename(), "after")
 	var kept_miss: float = _ends_held(item, _hose_pieces(item_path), held.placed)
-	_check("%s: kept, its ends are in their fittings (%.3f LDU, %d parts moved)" % [name, kept_miss, moved],
+	_check("%s: kept, its ends are in their fittings (%.3f LDU, %d parts moved%s)" % [name, kept_miss, moved,
+		"; refused: " + _assemblies().refused if not _assemblies().refused.is_empty() else ""],
 		kept_miss < 0.5)
 	if ask == "ldcad":
 		var kept_shape: Dictionary = _hose_shape(item.kind, _hose_pieces(item_path))
