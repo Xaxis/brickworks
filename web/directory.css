@@ -1289,8 +1289,7 @@ button.follow[aria-pressed="true"] { color: var(--ink-soft); }
 .profile-head .links a { color: var(--ink-soft); font-size: var(--t-small); overflow-wrap: anywhere; }
 .profile-head .links a:hover { color: var(--ink); }
 /* Their numbers, one quiet line as an object's facts are (site.css
-   .obj-facts): a dot between two shown, each hidden at none. The models
-   and whom they follow are links to them. */
+   .obj-facts): a dot between two shown, each hidden at none. */
 .profile-head .numbers {
 	display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 0; margin: var(--s-3) 0 0; padding: 0; list-style: none;
 	color: var(--ink-soft); font-size: var(--t-small);
@@ -1303,8 +1302,6 @@ button.follow[aria-pressed="true"] { color: var(--ink-soft); }
 	content: "\00B7"; display: inline-block; width: 16px; text-align: center; color: var(--ink-faint);
 }
 .profile-head .numbers b { color: var(--ink); font-size: inherit; font-weight: 640; font-variant-numeric: tabular-nums; }
-.profile-head .numbers a { color: inherit; text-decoration: none; padding-block: 6px; }
-.profile-head .numbers a:hover span { color: var(--ink); text-decoration: underline; }
 /* What they earned, pills that wrap; each the same height (a challenge won
    is a link, the rest words), 28 px. On a phone one line from the first
    paint, the rest behind "+N" (web/card.js fitAwards), so nothing under
@@ -1312,8 +1309,8 @@ button.follow[aria-pressed="true"] { color: var(--ink-soft); }
 .profile-head .awards { margin: var(--s-3) 0 0; }
 .profile-head .awards :is(.pill, a.pill, button.pill) {
 	min-height: 28px; max-width: 100%; padding: 3px 10px; font-size: var(--t-tiny); line-height: 20px;
-	overflow: hidden; text-overflow: ellipsis;
 }
+.profile-head .awards .pill > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .profile-head .awards li { display: flex; min-width: 0; max-width: 100%; }
 .profile-head .awards .more-awards .pill { color: var(--ink); font-weight: 600; }
 .profile-head .pick-note { margin: var(--s-3) 0 0; }
@@ -1349,7 +1346,13 @@ button.follow[aria-pressed="true"] { color: var(--ink-soft); }
 	.profile-head .bio { margin-top: var(--s-2); line-height: 1.5; }
 	.profile-head :is(.links, .numbers, .awards, .pick-note) { margin-top: var(--s-2); }
 	.profile-head :is(.numbers, .links) { line-height: 1.4; }
-	.profile-head .awards:not([data-fitted="all"]) { max-height: 28px; overflow: clip; overflow-clip-margin: 4px; }
+	/* One line of pills, clipped at its padding, which is a finger's room over
+	   and under them (site.css gives each pill a 44-point box round its middle):
+	   the next line, 12 px further down, is past it. Drawn where an unclipped
+	   line would be, its padding taken back by its margins. */
+	.profile-head .awards:not([data-fitted="all"]) {
+		max-height: calc(28px + 2 * var(--s-2)); padding-block: var(--s-2); margin-block: 0 calc(-1 * var(--s-2)); overflow: clip;
+	}
 	.profile-head .acts { margin-top: var(--s-3); }
 	.profile-head .acts .cta.follow, .profile-head .acts > .cta:first-child { flex: 1 1 auto; }
 	.profile-head .follow-line .said { text-align: start; }

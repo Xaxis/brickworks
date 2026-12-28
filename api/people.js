@@ -1603,14 +1603,12 @@ const zero = (n) => (Number(n) ? "" : " hidden");
 /// finished of their models and remixes first, as the gallery's Top builds
 /// weighs them. Each is the sum of what the cards say. Followers is
 /// [data-followers], which web/follow.js counts again once somebody follows.
-/// [to]: where a count leads, by its kind, already escaped (the models to
-/// the Models tab, whom they follow to their list): a quiet link, the
-/// others words.
-function numbersHtml(earned, about, follows, to = {}) {
-  const stat = (kind, n, one, many, extra = "") => {
-    const said = `<b>${escapeHtml(number(Number(n) || 0))}</b> <span>${escapeHtml(Number(n) === 1 ? one : many)}</span>`;
-    return `<li data-stat="${kind}"${extra}${zero(n)}>${to[kind] ? `<a href="${to[kind]}">${said}</a>` : said}</li>`;
-  };
+/// Words, not links (profilepolish): in a line that wraps on a phone a count
+/// cannot be a finger's 44 points without spreading the head, and the tabs
+/// under it and whom they follow further down are each a press away.
+function numbersHtml(earned, about, follows) {
+  const stat = (kind, n, one, many, extra = "") => `<li data-stat="${kind}"${extra}${zero(n)}>`
+    + `<b>${escapeHtml(number(Number(n) || 0))}</b> <span>${escapeHtml(Number(n) === 1 ? one : many)}</span></li>`;
   const ready = follows && follows.ready;
   return `<ul class="numbers" aria-label="${asText(say("Their numbers"))}">`
     + stat("builds", earned?.builds, say("build finished"), say("builds finished"))
@@ -1933,10 +1931,9 @@ function profileHtml(origin, { person, tests, asked, tab, tabs, counts, shown, a
   const banner = showcase.banner ? `<div class="banner"><img src="/m/${showcase.banner}.cutout.png" alt="" width="1200" height="630" decoding="async"></div>` : "";
   // Who they are, across the page's top (profilepolish, the owner 12-28:
   // "more elegant and more organized"): their avatar; their name, one quiet
-  // line of handle, role and since, their words, links and numbers (the
-  // models and whom they follow links to them) and what they earned; and
-  // Follow, the page's one yellow (Edit profile, for them), Share and More
-  // at its end. Their work under it, the page's width. A region named for
+  // line of handle, role and since, their words, links and numbers and what
+  // they earned; and Follow, the page's one yellow (Edit profile, for them),
+  // Share and More at its end. Their work under it, the page's width. A region named for
   // them, as the aside was (a header in main is generic, and names nothing).
   const awards = awardsHtml(achievementsOf({ about, earned, built, wins, levels, founder }));
   const head = `<section class="profile-head" aria-label="${asText(say("About {name}", { name: person.name }))}">
@@ -1947,8 +1944,7 @@ function profileHtml(origin, { person, tests, asked, tab, tabs, counts, shown, a
       ? ` · ${asText(say("building here since {when}", { when: sinceSaid(since) }))}` : ""}</p>
     ${person.bio ? `<p class="bio">${escapeHtml(person.bio)}</p>` : ""}
     ${links ? `<ul class="links" aria-label="${asText(say("Elsewhere"))}">${links}</ul>` : ""}
-    ${numbersHtml(earned, about, follows, { models: `${at}/u/${escapeHtml(person.handle)}${escapeHtml(query({ tab: "models" }))}#work`,
-      following: following?.length ? "#follows" : "" })}
+    ${numbersHtml(earned, about, follows)}
     ${awards}
     ${picked ? pickNoteHtml(picked.note, { className: "pick-note profile-note", lead: `${iconHtml("award")}${sayHtml("This week’s pick: {model}", {
       model: `<a href="${at}/m/${escapeHtml(picked.model)}">${escapeHtml(String(picked.name || say("a model of theirs")))}</a>` })}` }) : ""}

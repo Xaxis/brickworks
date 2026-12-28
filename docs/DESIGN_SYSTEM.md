@@ -1109,7 +1109,7 @@ row read as counts missing (the lead, 2026-11-23); the label still says no
     since, the bio (64ch), their links, `.numbers` as one quiet line of
     counts in `--ink-soft` (each `<b>` and its word, hidden at none, a dot
     after each but the last shown so a wrapped line starts with a count;
-    the models a link to the Models tab, the following to `#follows`) and
+    words, not links: a finger could not hit one in a wrapped line) and
     `.pills.awards` (28 px pills that wrap; under 700 px one line from the
     first paint, the rest behind "+N", `web/card.js` `fitAwards`); `.acts`
     at its end, its width held from the first paint: Follow, the page's one

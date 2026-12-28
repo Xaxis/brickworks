@@ -400,7 +400,9 @@ export function awardsHtml(awards, { id = "", row = false } = {}) {
   const shown = (awards || []).filter((one) => one && one.name);
   if (!shown.length) return "";
   return `<ul class="pills awards${row ? " scroller inset" : ""}"${id ? ` id="${escapeHtml(id)}"` : ""} aria-label="${escapeHtml(say("Achievements"))}">${shown.map((one) => {
-    const inside = `${iconHtml("award")}${escapeHtml(one.name)}`;
+    // Its name in a span of its own, which a narrow row cuts with an
+    // ellipsis, so the pill keeps its finger's box round it (site.css).
+    const inside = `${iconHtml("award")}<span>${escapeHtml(one.name)}</span>`;
     const said = one.said ? ` title="${escapeHtml(one.said)}"` : "";
     const level = Number(one.level) > 0 ? ` data-level="${Number(one.level)}"` : "";
     return `<li data-award="${escapeHtml(one.id)}"${level}${one.model ? ` data-won="${escapeHtml(one.model)}"` : ""}>${one.model

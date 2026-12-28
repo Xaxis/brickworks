@@ -1331,8 +1331,8 @@ plan with Claude as the client.
   links (`ul.links`, https, `rel="ugc nofollow noopener"`, said as their
   domain), one quiet line of numbers (`ul.numbers li[data-stat]`: builds,
   remixes, models, likes, followers `[data-followers]`, following, each
-  `hidden` at none, models a link to `?tab=models#work`, following to
-  `#follows`), wins and levels as pills (one line under 700 px, "+N" for the
+  `hidden` at none, words, not links), wins and levels as pills (one line
+  under 700 px, clipped at a finger's room, "+N" for the
   rest); `.acts` at its end, its width held from the first paint: Follow,
   Share `button[data-share]` (the `share sheet`, on the page's link, its
   banner the picture Pinterest pins), More `details.more-menu` with Report
