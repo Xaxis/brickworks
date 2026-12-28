@@ -571,7 +571,9 @@ func _paths_held(text: String, written: String, edited: Dictionary, renamed: Dic
 
 
 ## Every reference of [param written] resolves: to a section of it, a part
-## the library has, or a file of LDraw's (a primitive, a part's sub-file).
+## LDraw's library has (not one made here: a skin's part is the app's
+## until its file goes with it), or a file of LDraw's (a primitive, a
+## part's sub-file).
 ## A reference to nothing is a part gone in LDCad, LeoCAD and the next open.
 func _refs_resolve(written: String, what: String) -> void:
 	var have: Dictionary = {}
@@ -588,8 +590,11 @@ func _refs_resolve(written: String, what: String) -> void:
 		var name: String = LdrModel._key(LdrModel.reference_of(raw))
 		if have.has(name) or missing.has(name):
 			continue
+		# A part LDraw's library has, not one made here (a skin, a part the
+		# file carries): one made here is only where its file goes with it.
 		var stem: String = LdrModel.stem(name)
-		if _store.library.parts.has(stem) or _store.library.parts.has(_store.library.resolve(stem)):
+		var part: String = stem if _store.library.parts.has(stem) else _store.library.resolve(stem)
+		if _store.library.parts.has(part) and _store.library.custom_source(part).is_empty():
 			continue
 		var found: bool = false
 		for folder: String in ["res://vendor/ldraw/p/", "res://vendor/ldraw/parts/",
