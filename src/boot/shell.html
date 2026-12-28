@@ -4572,6 +4572,20 @@ brickworksEngine.ready.then(function (chosen) {
 			}).catch(function () {});
 		}
 		let ticking = 0;
+		// The hold's line at [now]: the whole start as worked out then (what
+		// has passed, and what phone_start_s leaves of it, 10 s at least), in
+		// minutes; "" where it comes to under HOLD_WHOLE_S.
+		function holdSays(now) {
+			const left = state.end ? state.start_s - (now - state.end) / 1000 : state.start_s;
+			const whole = now / 1000 + Math.max(10, left);
+			if (whole < HOLD_WHOLE_S) return "";
+			const minutes = Math.round(whole / 60);
+			const first = had
+				? minutes <= 1 ? "The first start after an update takes about a minute." : "The first start after an update takes about {n} minutes."
+				: minutes <= 1 ? "The first start on this phone takes about a minute." : "The first start on this phone takes about {n} minutes.";
+			const filesTook = (state.end || now) / 1000;
+			return loaderSays(first, { n: minutes }) + (filesTook >= HOLD_FILES_S ? " " + loaderSays("Later starts are quicker.") : "");
+		}
 		function show() {
 			const now = performance.now();
 			if (state.end) state.left = state.start_s - (now - state.end) / 1000;
@@ -4619,16 +4633,8 @@ brickworksEngine.ready.then(function (chosen) {
 			hold: function () {
 				if (!state.on || state.holding || !line.animate) return;
 				const now = performance.now();
-				const left = state.end ? state.start_s - (now - state.end) / 1000 : state.start_s;
-				const whole = now / 1000 + Math.max(10, left);
-				if (whole < HOLD_WHOLE_S) return;
-				const minutes = Math.round(whole / 60);
-				const first = had
-					? minutes <= 1 ? "The first start after an update takes about a minute." : "The first start after an update takes about {n} minutes."
-					: minutes <= 1 ? "The first start on this phone takes about a minute." : "The first start on this phone takes about {n} minutes.";
-				const filesTook = (state.end || now) / 1000;
-				state.hold = loaderSays(first, { n: minutes })
-					+ (filesTook >= HOLD_FILES_S ? " " + loaderSays("Later starts are quicker.") : "");
+				state.hold = holdSays(now);
+				if (!state.hold) return;
 				state.holding = true;
 				state.holdAt = Math.round(now);
 				if (ticking) clearInterval(ticking);
@@ -4638,19 +4644,28 @@ brickworksEngine.ready.then(function (chosen) {
 				state.holdShown = line.animate([{ opacity: 0 }, { opacity: 0, offset: HOLD_SAY_MS / (HOLD_SAY_MS + 600) },
 					{ opacity: 1 }], { duration: HOLD_SAY_MS + 600, fill: "both" });
 			},
+			// Each step the app marks, a moment of the page's: kept, the line
+			// is said again where the start has run past what it said ("about
+			// a minute" becomes "about 2 minutes"), so it never stays short.
 			settle: function () {
 				const shown = state.holdShown;
-				if (!state.holding || !shown || state.settled) return;
-				state.settled = true;
-				if (Number(shown.currentTime) >= HOLD_SAY_MS) return;
-				shown.cancel();
-				state.holdShown = null;
-				state.holding = false;
-				state.hold = "";
-				if (state.on) {
-					ticking = setInterval(show, 1000);
-					show();
+				if (!state.holding || !shown) return;
+				if (!state.settled) {
+					state.settled = true;
+					if (Number(shown.currentTime) < HOLD_SAY_MS) {
+						shown.cancel();
+						state.holdShown = null;
+						state.holding = false;
+						state.hold = "";
+						if (state.on) {
+							ticking = setInterval(show, 1000);
+							show();
+						}
+						return;
+					}
 				}
+				const said = holdSays(performance.now());
+				if (said && said !== state.hold) line.textContent = state.hold = said;
 			},
 			up: function () {
 				this.stop();
