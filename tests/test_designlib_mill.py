@@ -232,7 +232,8 @@ def test_the_trestle_is_carpentry_with_nothing_technic_and_four_quarterbars_to_t
                                                    "post collar", "post cap", "quarterbar")]
     names = {lib2.catalogue()[p["part"]]["name"] for p in trestle}
     assert not [n for n in names if n.startswith("Technic")], names
-    assert {p["colour"] for p in trestle if p["note"] != "pier"} == {mill.TIMBER}
+    assert {p["colour"] for p in trestle if p["note"] not in ("pier", "post")} == {mill.TIMBER}
+    assert {p["colour"] for p in trestle if p["note"] == "post"} == {mill.POST_WOOD}    # the post dark among the bars
     # four quarterbars, each a hinge and a 1-wide timber falling from the collar, its foot over a crosstree's end
     beams = [p for p in _named(m, "quarterbar") if p["part"] == "3710"]
     ends = [p for p in _named(m, "crosstree end")]

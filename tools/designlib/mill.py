@@ -50,6 +50,8 @@ CLOTH = lib2.TAN                  # the sail cloth spread on two sails
 IRON = lib2.DBG                   # the poll end, the windshaft's collars
 TIMBER = lib2.REDDISH_BROWN       # the trestle
 PIER = lib2.LBG                   # the masonry piers under the crosstrees, on dark stone pads
+POST_WOOD = lib2.DARK_BROWN       # the great post, dark against the bars and collar (one brown, the trestle merged
+#                                   into a lump: the critic on v14)
 STRATA = (lib2.DBG, lib2.LBG, lib2.DARK_TAN, lib2.LBG, lib2.DBG, lib2.LBG)    # the outcrop's layers, bottom up
 CURVED_BANK = True                # the turf banks' long slopes as curved slopes
 
@@ -499,7 +501,7 @@ def trestle(m: Model, xc: int, zc: int, yg: int, yb: int, rng: random.Random) ->
         m.add('3068b', TIMBER, x, ya + 3, z, note='crosstree end')
     # the post, a collar plate in it, the quarterbars hinged on the collar's edges
     y = ya + 4
-    m.add('3003', TIMBER, xc - 1, y, zc - 1, note='post')
+    m.add('3003', POST_WOOD, xc - 1, y, zc - 1, note='post')
     yk = y + 4                                   # the collar's top
     m.add('3031', TIMBER, xc - 2, yk - 1, zc - 2, note='post collar')
     for (x, z) in ((xc - 2, zc - 2), (xc + 1, zc - 2), (xc - 2, zc + 1), (xc + 1, zc + 1)):
@@ -513,10 +515,10 @@ def trestle(m: Model, xc: int, zc: int, yg: int, yb: int, rng: random.Random) ->
     y = yk
     cap = yb - 6
     while y + 3 <= cap:
-        m.add('3003', TIMBER, xc - 1, y, zc - 1, note='post')
+        m.add('3003', POST_WOOD, xc - 1, y, zc - 1, note='post')
         y += 3
     while y < cap:
-        m.add('3022', TIMBER, xc - 1, y, zc - 1, note='post')
+        m.add('3022', POST_WOOD, xc - 1, y, zc - 1, note='post')
         y += 1
     m.add('3031', TIMBER, xc - 2, y, zc - 2, note='post cap')
     info['turntable'] = m.add('3403', lib2.BLACK, xc - 2, y + 1, zc - 2, note='post turntable')
@@ -687,7 +689,8 @@ DIRS = ((0, 1), (0, -1), (1, 0), (-1, 0))
 
 
 def strata(m: Model, x: int, y: int, z: int, H: dict, rng: random.Random, face=(0, 1), bands=BANDS,
-           turf_back: int = 2, keep=frozenset(), beds=None, beside=None, lip_gaps: bool = False) -> dict:
+           turf_back: int = 2, keep=frozenset(), beds=None, beside=None, lip_gaps: bool = False,
+           broken: bool = False) -> dict:
     """Rock as beds of plates (the strata), on the surface at y over cells x+i, z+k, each column H[(i, k)] plates
     tall: every plate layer filled with the biggest plates that fit in its bed's colour (BANDS, bottom up; beds: a
     brick or a plate a bed), in a random order of cells; the columns more than `turf_back` studs behind the face
@@ -742,8 +745,13 @@ def strata(m: Model, x: int, y: int, z: int, H: dict, rng: random.Random, face=(
                 _rfill(m, full, y + b0, col, rng, note=f'stratum {b0}', kind='brick')
             for layer in range(b0, b0 + t):
                 cs = {c for c in Hr if Hr[c] > layer and (t != 3 or Hr[c] < b0 + t)}
-                if cs:
-                    _rfill(m, cs, y + layer, col, rng, note=f'stratum {layer}')
+                # broken: a light bed of a plate comes and goes in runs (one unbroken line round the face read as
+                # a ruled stripe on a castle wall: the critics on v13 and v14)
+                dark = {c for c in cs if broken and t == 1 and col == lib2.LBG and
+                        (int(c[0] * 0.7 + c[1] * 1.3) // 2) % 3 == 0}
+                for part, colour in ((cs - dark, col), (dark, lib2.DBG)):
+                    if part:
+                        _rfill(m, part, y + layer, colour, rng, note=f'stratum {layer}')
         by_layer = {}
         for c in H:
             if Hr[c] < H[c]:
@@ -876,7 +884,7 @@ FLANK = (8, 9, 12, 22)                    # x0..x1, z0..z1 (cells)
 # the dark tan hardly showing read as a planter's wall: the critic on v13)
 CUT_BEDS = ((3, lib2.DBG), (1, lib2.LBG), (3, lib2.DBG), (1, lib2.DARK_TAN))
 # the face's outer row stepped back a stud here and there, its corner cut: cells that are ground, not face
-CUT_BACK = {(13, 22), (14, 22), (19, 22), (20, 22), (8, 15), (8, 16), (8, 22)}
+CUT_BACK = {(8, 15), (8, 16), (8, 22)}     # (stepped back along the front too, it read as buttresses: v14)
 KNOLL = {(x, z): h for (x, z, h) in      # rock on the plateau under the stair's foot, a step down toward the path
          [(x, z, 5) for x in (27, 28, 29) for z in range(13, 18)] + [(x, 18, 3) for x in (27, 28, 29)]}
 # (its top 5 plates, then a course of tiles: the stair's foot, a plate under the landing's top, rests on them)
@@ -931,7 +939,8 @@ def stair(m: Model, x: int, z: int, top: int) -> list:
          for i in range(3)] + \
         [i for (pz, row) in ((z + 1, 0), (z + 3, 1))       # the stringers, hinged at the doorstep's edge, falling
          for i in tilt_beam(m, ((x + 1) * STUD + 10, (top + 1) * PLATE + 14, pz * STUD), 0,   # with the steps
-                            -math.degrees(math.atan2(3 * PLATE, STUD)), [8], [8], note='mill stringer', row=row)] + \
+                            -math.degrees(math.atan2(3 * PLATE, STUD)), [8, 1], [1, 8], note='mill stringer',
+                            row=row)] + \
         [m.add('2431', TIMBER, x + 1 + i, top - 1 - 3 * i, z, 1, note='mill tread', check=False)   # a tread on
          for i in range(1, 6)]       # each step's studs (bare, the steps read as stacked plates: v12)
 
@@ -1013,7 +1022,7 @@ def build(seed: int = 11, spin: float = 35.0, measure: bool = True, roof_seed: i
     fx, fz, fn = FENCE
     rail = {(fx - x0 + i, fz - z0) for i in range(4 * fn)}
     kw = dict(turf_back=-1, beds=CUT_BEDS, beside={c: 3 * RISE for c in plateau} | {c: 3 * h for c, h in bank.items()},
-              keep=rail, lip_gaps=True)
+              keep=rail, lip_gaps=True, broken=True)
     info['cut'] = strata(m, x0, 2, z0, hs, random.Random(rock_seed(hs, seed, **kw)), **kw)
     lib2.fence(m, fx, 2 + hs[(fx - x0, fz - z0)], fz, fn, colour=TIMBER)
     # the knoll on the plateau under the stair's foot: rock, no turf, its top studded where the stair stands
