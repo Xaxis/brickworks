@@ -1026,7 +1026,16 @@ def yard(m: Model, y: int, rng: random.Random) -> set:
     for (gx, gz) in GRASS:
         m.add('15279', lib2.OLIVE_GREEN, gx, 2, gz, note='tall grass')
         held.add((gx, gz))
+    # two low bushes at the rise's back foot: leaves on a stem a brick up, so they spread over the turf's tiles
+    for (bx, bz) in BUSHES:
+        m.add('3062b', lib2.REDDISH_BROWN, bx, 2, bz, note='bush stem')
+        m.on_stud('2423', lib2.DARK_GREEN, bx, 5, bz, rng.choice((0, 90, 180, 270)), note='bush')
+        held.add((bx, bz))
     return held
+
+
+BUSHES = ((3, 6), (30, 4))
+FENCE = (11, 21, 3)               # a rail along the cut face's top: its first cell (x, z) and its 1 x 4 sections
 
 
 def stair(m: Model, x: int, y: int, z: int, top: int) -> int:
@@ -1098,8 +1107,12 @@ def build(seed: int = 11, spin: float = 35.0, measure: bool = True, roof_seed: i
     x0, x1, z0, z1 = CUT
     hs = {(x - x0, z - z0): (6 if z < z1 or (x * 7) % 5 else 5) for (x, z) in band if (x, z) not in CUT_LEDGE}
     hs |= {(x - x0, z - z0): h for (x, z), h in CUT_LEDGE.items()}
-    kw = dict(turf_back=-1, facets=False, beds=CUT_BEDS, beside={c: 6 for c in plateau} | {c: 3 for c in bank})
+    fx, fz, fn = FENCE
+    rail = {(fx - x0 + i, fz - z0) for i in range(4 * fn)}
+    kw = dict(turf_back=-1, facets=False, beds=CUT_BEDS, beside={c: 6 for c in plateau} | {c: 3 for c in bank},
+              keep=rail)
     info['cut'] = strata(m, x0, 2, z0, hs, random.Random(rock_seed(hs, seed, **kw)), **kw)
+    lib2.fence(m, fx, 2 + hs[(fx - x0, fz - z0)], fz, fn, colour=TIMBER)
     # the knoll on the plateau under the stair's foot: rock, no turf, its top studded where the stair stands
     kx = min(c[0] for c in knoll)
     kz = min(c[1] for c in knoll)
