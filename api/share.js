@@ -1232,7 +1232,8 @@ function modelPages(pages, origin, lang) {
 /// day), the models' copies, Talk's (read back to [since]) and the
 /// challenges'. The sets' and minifigures' keep no day either, and the docs
 /// change only with a release. One read of sitemap_pages for both of its.
-async function searchPages(since) {
+/// Exported for the ping's proof against a stand-in (searchreach).
+export async function searchPages(since) {
   const pages = await db("rpc/sitemap_pages", { method: "POST", body: {} }).then((said) => said || {});
   const [site, talk, challenges] = await Promise.all([sitePages(INDEXNOW_SITE, { pages, library: false, pictures: false }),
     talkPages(INDEXNOW_SITE, { since }), challengePages(INDEXNOW_SITE)]);
