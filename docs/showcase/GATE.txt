@@ -304,3 +304,12 @@ PASS FEATURED 0a8143ec6093f2e0aaaac54c75854a8c12414c1b1c551b8ddbf081ff08df6a1d s
 AUDIT PASS 0a8143ec6093f2e0aaaac54c75854a8c12414c1b1c551b8ddbf081ff08df6a1d signalbox_r2: 0 faults, 1000 parts, stands, one piece
 PASS FEATURED 0a8143ec6093f2e0aaaac54c75854a8c12414c1b1c551b8ddbf081ff08df6a1d CoZ3JWJPvR "Larkspur Junction Signal Box" (brickmanbill): published 19:54Z 12-27 from the body above (signalbox_r2, v21, its picture the Hero cropped to 92% of its height); share 0.67 vs bar 0.28, front page 6/6, places 2,3,2,4,1,4 of 6, above both official sets (10128, 60050) in 6/6; Tested 4/4; the lead's go after its look (FEATURED, as the gate earned it).
 AUDIT PASS 0a8143ec6093f2e0aaaac54c75854a8c12414c1b1c551b8ddbf081ff08df6a1d CoZ3JWJPvR: 0 faults, 1000 parts, stands, one piece
+#
+# showcase14 (12-27/28): a coastal lifeboat station for BrickManBill, built by tools/designlib/lifeboat.py from a
+# technique close-up the lead looked at (m5, 21:25Z GO with four notes), then two more looks (v15: five notes; v20:
+# shorter finials, the lead's go). Four fresh critics (front page: no each round); the gate judged v20 (PASS
+# FEATURED) and the final v21 (judged/lifeboat_v21.ldr) beside 6387 and 7739 (official) and Derfel Cadarn's "The Old
+# Lifeboat Station" (fan build; refs/lifeboat/CREDITS.txt; three references, BAR.md's 3-5). The Share panel's body
+# of v21 is keyed here.
+PASS FEATURED 37f12f1a8444576d7d2261b4c831dabaadedf385bb01565b0b6845876c4bdae7 lifeboat_v21 "Kittiwake Cove Lifeboat Station" (brickmanbill): share 0.625 vs bar 0.208 (refs 0.458 - A/A 0.250), front page 6/6, score 7 vs 6.22; places 2,3,2,3,3,2 of 5, above both official sets (6387, 7739) in 6/6; tier FEATURED; judge: "A charming cottage-style station with a smooth mottled slate roof, scalloped white bargeboards, quoined stone and a clear slipway into tiled water, held back by a crude blocky lifeboat"
+AUDIT PASS 37f12f1a8444576d7d2261b4c831dabaadedf385bb01565b0b6845876c4bdae7 lifeboat_v21: 0 faults, 1101 parts, stands, one piece

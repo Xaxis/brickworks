@@ -271,3 +271,77 @@ def test_the_finial_is_clip_collar_and_cone_about_a_quarter_of_the_gable() -> No
     apex = max(c["origin"][1] for c in clips)
     rise = max(_box(c)[1][1] for c in cones) - apex
     assert rise <= 0.4 * (apex - gable_lo), (rise, apex - gable_lo)
+
+
+# -- the station's techniques, each on its own (reusable by the next build) -------------------------------------
+
+
+def test_slate_dress_lays_random_widths_with_no_joint_over_one_below_and_scatters_the_second_grey() -> None:
+    import random
+    m = lib2.Model("slates")
+    rng = random.Random(3)
+    joints_by_course = []
+    for k in range(10):
+        n0 = m.count()
+        fs._slate_dress(m, 0, 13, 0, k, "front", rng, k)
+        course = sorted(m.parts[n0:], key=lambda p: p["lo"][0])
+        assert course[0]["lo"][0] == 0 and course[-1]["hi"][0] == 13 * lib2.STUD
+        assert all(abs(a["hi"][0] - b["lo"][0]) < 0.5 for a, b in zip(course, course[1:]))   # no gap, no overlap
+        joints_by_course.append({round(p["hi"][0] / lib2.STUD) for p in course[:-1]})
+    for below, above in zip(joints_by_course, joints_by_course[1:]):
+        assert not below & above, (below, above)
+    colours = [p["colour"] for p in m.parts]
+    assert set(colours) <= {lib2.DBG, fs.OLD_DARK_GREY}
+    share = colours.count(fs.OLD_DARK_GREY) / len(colours)
+    assert 0.04 < share < 0.3, share
+    assert all(p["part"] != "63864" for p in m.parts if p["colour"] == fs.OLD_DARK_GREY)   # no 1 x 3 in it
+
+
+def test_foam_covers_every_waterline_cell_with_white_touching_pieces_and_sprays_only_onto_water() -> None:
+    import random
+    m = lib2.Model("foam")
+    surf = {(6, z) for z in range(0, 8)} | {(7, z) for z in range(8, 14)}
+    sea = {(x, z) for z in range(14) for x in range(0, 6 if z < 8 else 7)}
+    spray = fs.foam(m, surf, sea, random.Random(5))
+    cover = set()
+    for p in m.parts:
+        assert p["colour"] == lib2.WHITE and p["lo"][1] == 2 * lib2.PLATE
+        cover |= {(x, z) for x in range(round(p["lo"][0] / 20), round(p["hi"][0] / 20))
+                  for z in range(round(p["lo"][2] / 20), round(p["hi"][2] / 20))}
+    assert surf <= cover and spray <= sea and spray <= cover, (sorted(surf - cover), sorted(spray - sea))
+    assert any(p["part"] in ("1126", "1748") for p in m.parts)        # 1 x 2 pieces where two cells line up
+    assert len({p["part"] for p in m.parts}) >= 3                      # not one shape in a row
+
+
+def test_oculus_centres_its_glass_on_the_gable_line_out_from_either_face() -> None:
+    for face, sign in (("-x", -1), ("+x", 1)):
+        m = lib2.Model("oculus")
+        fs.oculus(m, 5, 0, 3, face=face)
+        jumper, rim, glass = (next(p for p in m.parts if p["note"] == n)
+                              for n in ("oculus", "oculus surround", "oculus glass"))
+        mid = (3 + 1) * lib2.STUD
+        for p in (rim, glass):
+            assert abs((p["lo"][2] + p["hi"][2]) / 2 - mid) < 0.5, (face, p["note"])
+        # layered outward from the wall face: jumper, then the dish, then the glass
+        outward = [sign * (p["lo"][0] + p["hi"][0]) / 2 for p in (jumper, rim, glass)]
+        assert outward == sorted(outward), (face, outward)
+        # all of it outside the wall's face
+        if sign < 0:
+            assert all(p["hi"][0] <= 5 * lib2.STUD for p in (jumper, rim, glass)), face
+        else:
+            assert all(p["lo"][0] >= 6 * lib2.STUD for p in (jumper, rim, glass)), face
+
+
+def test_capstan_runs_its_rope_through_the_fairlead_clip_and_carries_two_bars() -> None:
+    m = lib2.Model("capstan")
+    fs.capstan(m, (4, 6), (6, 5), 9)
+    clip = next(p for p in m.parts if p["note"] == "capstan fairlead")
+    rope = next(p for p in m.parts if p["note"] == "capstan rope")
+    # the rope runs along z through the clip's bore (the clip's arm reaches -x, its bore 20 LDU off the plate)
+    assert rope["hi"][2] - rope["lo"][2] >= 60 and rope["lo"][2] < clip["lo"][2]
+    assert clip["lo"][0] - 20 <= rope["lo"][0] <= clip["lo"][0], (rope["lo"], clip["lo"])
+    assert rope["lo"][1] >= clip["lo"][1] and rope["lo"][1] <= clip["hi"][1] + 4
+    bars = [p for p in m.parts if p["note"] == "capstan bar"]
+    assert len(bars) == 2 and {p["part"] for p in bars} == {"87994"}
+    drum = next(p for p in m.parts if p["note"] == "capstan drum")
+    assert drum["colour"] == fs.SAND and drum["part"] == "3941"

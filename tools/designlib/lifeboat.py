@@ -1270,23 +1270,26 @@ def capstan(m: Model, at: tuple, lead: tuple, y: int) -> int:
     return m.count() - n0
 
 
-def oculus(m: Model, gx: int, top: int, z: int) -> int:
-    """The -x gable's centrepiece over the boat doors' arch (the lead's look at v15: "the classic face of these
-    buildings"): a round window in a granite surround, built into the gable before its courses (gable.fill_gable
-    lays them round it). On the arch's top a tan plate, then a 1 x 2 with two side studs (z, z + 1); on the studs a granite jumper turned out, its centre stud on the gable's middle line; on
-    that a 4 x 4 dish, granite, its hollow out, and in it a 2 x 2 dish in trans black: the glass. Returns parts."""
+def oculus(m: Model, gx: int, top: int, z: int, face: str = '-x', wall=WALL, trim=DRESS,
+           glass=lib2.TRANS_LIGHT_BLUE) -> int:
+    """A gable's centrepiece, a small round window in a stone surround (the lead's look at v15: "the classic face of
+    these buildings"), built into a gable wall at column gx before its courses (gable.fill_gable lays them round
+    it), its middle on the line z + 1. On the wall's top (plates, `top`) a plate in the wall's colour, then a 1 x 2
+    with two side studs turned out (z, z + 1); on the studs a jumper in the trim turned out, its centre stud on the
+    middle line; on that a 2 x 2 dish in the trim, its hollow out, and a round tile of glass in it. face: '-x' or
+    '+x', the way the gable faces. (A 4 x 4 dish round a trans black one read as a loudspeaker and crowded the arch
+    and the boards: critic r2; a course higher it hid under the boards as a knob: critic r3.) Returns parts."""
     n0 = m.count()
-    # its studs a course lower than first built (half hidden under the boards it read as a knob: critic r3)
-    m.add('3023', WALL, gx, top, z, 1, note='oculus stack')
-    m.add('11211', WALL, gx, top + 1, z, 3, note='oculus stack')
+    sign = -1 if face == '-x' else 1
+    m.add('3023', wall, gx, top, z, 1, note='oculus stack')
+    m.add('11211', wall, gx, top + 1, z, 3 if sign < 0 else 1, note='oculus stack')
     stud = (top + 1) * PLATE + 14                   # the side studs' centre height (LDU)
-    face = gx * STUD                                # the gable's outer face (LDU)
-    m.add_face('3794b', DRESS, '-x', (face - 8, stud - 10, z * STUD), 1, note='oculus')
+    out = gx * STUD if sign < 0 else (gx + 1) * STUD   # the gable's outer face (LDU)
     mid = (z + 1) * STUD
-    # a 2 x 2 granite dish, hollow out, and a trans light blue round tile in it for the glass (a 4 x 4 dish round a
-    # trans black one read as a loudspeaker or a hub and crowded the arch and the boards: critic r2)
-    m.add_face('4740', DRESS, '-x', (face - 8 - 8, stud - 20, mid - 20), 0, note='oculus surround')
-    m.add_face('98138', lib2.TRANS_LIGHT_BLUE, '-x', (face - 8 - 8 - 8, stud - 10, mid - 10), 0, note='oculus glass')
+    lo = lambda depth, thick: out - depth - thick if sign < 0 else out + depth   # a layer's low x, `depth` out
+    m.add_face('3794b', trim, face, (lo(0, 8), stud - 10, z * STUD), 1, note='oculus')
+    m.add_face('4740', trim, face, (lo(8, 8), stud - 20, mid - 20), 0, note='oculus surround')
+    m.add_face('98138', glass, face, (lo(16, 8), stud - 10, mid - 10), 0, note='oculus glass')
     return m.count() - n0
 
 
