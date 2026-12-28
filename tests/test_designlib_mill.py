@@ -139,10 +139,10 @@ def test_the_rock_is_strata_with_turned_facets_and_leaves_no_seam() -> None:
     seats = _named(m, "boulder seat")
     assert info["boulders"] == [1, 1] and len(rocks) == 2 and len(seats) == 2
     for r, s in zip(rocks, seats):
-        assert r["part"] == "42291" and s["part"] == "87580"
+        assert r["part"] == mill.BOULDER and s["part"] == "87580"
         stud = (s["origin"][0], s["hi"][1], s["origin"][2])
         assert abs(r["origin"][0] - stud[0]) < 0.01 and abs(r["origin"][2] - stud[2]) < 0.01
-        assert abs(r["origin"][1] - (stud[1] + 8)) < 0.01
+        assert abs(r["origin"][1] - (stud[1] + 72)) < 0.01
     # no bare studs on the rock: every column capped by a lip, a tile, moss or the boulder's seat
     assert info["rock"]["caps"] + 4 == len(H), (info["rock"]["caps"], len(H))
     assert signalbox.seams(m) == []

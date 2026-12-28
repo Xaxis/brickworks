@@ -357,9 +357,12 @@ def trestle(m: Model, xc: int, zc: int, yg: int, yb: int, rng: random.Random) ->
 # -- rock ------------------------------------------------------------------------------------------------------------------
 
 def outcrop(m: Model, x: int, y: int, z: int, H: dict, rng: random.Random, face=(0, 1),
-            strata=STRATA) -> dict:
+            strata=STRATA, keep=frozenset(), paint=None, moss=True) -> dict:
     """Rock on the surface at y over cells x+i, z+k with H[(i, k)] layers (a brick each): see the module
-    docstring. face: the way the steep side looks (dx, dz). Returns {'top': {cell: plates}}."""
+    docstring. face: the way the steep side looks (dx, dz). With strata all greens it lays a turfed rise: banks of
+    33- and 45-degree slopes, each terrace's top in turf tiles (keep: world cells left studded, paint: world cell ->
+    a path's colour, moss: a lip of moss along the face). Returns {'top': {cell: plates}, 'H': heights}."""
+    paint = paint or {}
     H = {(x + i, z + k): h for (i, k), h in H.items() if h > 0}
     fx, fz = face
     dirs = {(0, -1): 2, (0, 1): 0, (-1, 0): 3, (1, 0): 1}
@@ -468,16 +471,19 @@ def outcrop(m: Model, x: int, y: int, z: int, H: dict, rng: random.Random, face=
             if H[c] == L + 1:
                 shows[c] = yy + 3
         studded = new_studs
-    # the tops: moss and bare stone along the scarp's lip, turf behind it
-    lip = {c: h for c, h in shows.items() if near.get(c, 0) <= 1}
+    # the tops: moss and bare stone along the scarp's lip, turf behind it; keep (world cells) left studded for what
+    # will stand there, paint (world cell -> colour) a path's tiles
+    shows_all = dict(shows)
+    shows = {c: h for c, h in shows.items() if c not in keep}
+    lip = {c: h for c, h in shows.items() if near.get(c, 0) <= 1 and c not in paint and moss}
     lib2._moss(m, lip, rng, ((lib2.OLIVE_GREEN, 3), (lib2.DARK_GREEN, 2)))
     by_h = {}
     for c, h in shows.items():
         if c not in lip:
-            by_h.setdefault(h, set()).add(c)
-    for h, cells in by_h.items():
-        lib2.fill(m, cells, h, lib2.GREEN, rng, 'tile', note='rock turf')
-    return {'top': shows, 'H': H}
+            by_h.setdefault((h, paint.get(c, lib2.GREEN)), set()).add(c)
+    for (h, col), cells in sorted(by_h.items()):
+        lib2.fill(m, cells, h, col, rng, 'tile', note='rock turf' if col == lib2.GREEN else 'path')
+    return {'top': shows_all, 'H': H}
 
 
 # the strata, a plate each, bottom up: dark beds, a pale bed, a band of dark tan, never one colour for long
@@ -548,24 +554,27 @@ def strata(m: Model, x: int, y: int, z: int, H: dict, rng: random.Random, face=(
 
 
 def boulder(m: Model, cell: tuple, y: int, rng: random.Random, colour=lib2.DBG, note: str = 'boulder') -> int:
-    """A boulder as sets build one: the 4 x 4 rock (42291, a lump 40 LDU tall) on a jumper's single stud, so it may
-    stand at any turn. cell: the jumper's low corner (a 2 x 2 at cell, its stud at cell + 1), y: the surface under
-    the jumper (plates). Laid only where its exact shape keeps off everything (gable.clear); returns 1, or 0 when it
-    does not fit and nothing is laid. (Its mate 42284 is no stacking top: the audit read it seated only 8 LDU over
-    the bottom's origin, its skirt down past the jumper, rockstack.py; 30294c01's 64 left it held by nothing.)"""
+    """A boulder as sets build one: the 4 x 4 x 3 rock (30294c01) on a jumper's single stud, so it may stand at any
+    turn. cell: the jumper's low corner (a 2 x 2 at cell, its stud at cell + 1), y: the surface under the jumper
+    (plates). Laid only where its exact shape keeps off everything (gable.clear); returns 1, or 0 when it does not fit
+    and nothing is laid. (The newer halves, 42291 and 42284, cannot pass Tested: alone the bottom is an open bowl, and
+    nested they run 1.3 to 3.7 LDU into each other at every height that holds the top: rockstack.py, m14.)"""
     import gable
     P = ((cell[0] + 1) * STUD, (y + 1) * PLATE, (cell[1] + 1) * STUD)
-    ob = (P[0], P[1] + 8, P[2])
+    ob = (P[0], P[1] + 72, P[2])
     for _ in range(8):
         Mb = lib2.yaw(rng.uniform(0, 360))
-        if gable.clear(m, '42291', Mb, ob):
+        if gable.clear(m, BOULDER, Mb, ob):
             break
     else:
         return 0
     m.add('87580', colour if lib2.made_in('87580', colour) else lib2.DBG, cell[0], y, cell[1],
           note=note + ' seat')
-    m.add_at('42291', colour, ob, Mb, note=note, check=False)
+    m.add_at(BOULDER, colour, ob, Mb, note=note, check=False)
     return 1
+
+
+BOULDER = '30294c01'
 
 
 def _rfill(m: Model, cells: set, y: float, colour, rng: random.Random, note: str = '') -> int:
@@ -712,7 +721,9 @@ def module(seed: int = 7, spin: float = 45.0, roof: bool = True, measure: bool =
     pier_cells = {(xc + dx + a, zc - 1 + b) for dx in (-4, 2) for a in (0, 1) for b in (0, 1)} | \
                  {(xc - 1 + a, zc + dz + b) for dz in (-4, 2) for a in (0, 1) for b in (0, 1)}
     lawn = base - rock_cells
-    flank = (rock_at[0] + 8, rock_at[1] + 2)              # a boulder half sunk in the turf beside the scarp
+    # a boulder in the turf beside the scarp, a stud's column clear of the trestle's quarterbar (beside it the two
+    # left a line nothing crosses for 6 plates: signalbox.seams)
+    flank = (rock_at[0] + 10, rock_at[1] + 4)
     flank_cells = {(flank[0] + a, flank[1] + b) for a in (0, 1) for b in (0, 1)}
     lifeboat.turf(m, lawn, 2, rng, keep=pier_cells | flank_cells)
     info = {}
