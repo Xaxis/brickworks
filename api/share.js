@@ -303,7 +303,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { AuthError, bearer, isTestAccount, verify } from "./_auth.js";
 import { cronNoted, isCron, sweepHeld } from "./_cron.js";
-import { WIDTHS as CUTOUT_WIDTHS, cutoutWebp, thumbWebp } from "./_cutout.js";
+import { WIDTHS as CUTOUT_WIDTHS, cutoutWebp, linkCardPng, thumbWebp } from "./_cutout.js";
 import { STALE_IF_ERROR, db, dbConfigured, drawReads, orUnknown, reach, reachStorage, storedFiles, withReads } from "./_db.js";
 import { raise } from "./_notify.js";
 import { betaSaid, sayBeta, scopeOf } from "./_settings.js";
@@ -315,6 +315,7 @@ import {
   cleanDescription, cleanKind, cleanLicence, cleanTags, count, escapeHtml, isTechnic, kindLabel,
   LDRAW_FROM, listQuery, looksLikePerson, modelHash, modelledByOf, motionsIn, movesHtml, partFacts,
   inLanguage, SITE_LANGS, asText, fitTitle, sayHtml, siteChrome, siteWords, studioAttrs, summary, testsAsked, visitorKey, wordsScript,
+  LINK_PICTURE, linkPicture, linkPictureSized,
 } from "./_directory.js";
 import { namesTrouble } from "./_names.js";
 import { withoutPrivateLines } from "./_private_lines.js";
@@ -366,7 +367,9 @@ import { heightOf, promptNow, promptOnPublish, runPrompts } from "./_prompts.js"
 import { claimFounder, villageHouses, villageList, villageMine, villagePage, villagePicture, villagePlace, villageScene, villageTry } from "./_village.js";
 import { responsesMailOf } from "./_notifications.js";
 import { indexOf as searchIndex } from "./_search.js";
-import { challengeLine, enteredIn, monthOffer, withWins } from "./_challenges.js";
+import { challengeLine, challengePages, enteredIn, monthOffer, withWins } from "./_challenges.js";
+import { SITE as INDEXNOW_SITE, mayTell, tellSearch, toldLine } from "./_indexnow.js";
+import { talkPages } from "./_talk.js";
 // What a model is based on (docs/SOCIAL.md section 7, item 5).
 import { bases, basesOf, basesPut, setBased, setFind } from "./_bases.js";
 import { altRowsOf, altSaid, altWorthSaying, keepAlts } from "./_alts.js";
@@ -968,6 +971,12 @@ function describe(row) {
   return by ? say("{parts}, by {name}", { parts, name: by }) : parts;
 }
 
+/// What a model's page offers anybody, the end of its description.
+const pageOffers = () => say("Turn it in 3D, make your own version of it, or build it step by step: no account needed.");
+/// A maker's own description shorter than this says less than the page
+/// holds: describe and pageOffers follow it (seoaudit notes one under 50).
+const SHORT_ABOUT = 100;
+
 /// What a link preview reads: the title, a sentence, the picture; [url]
 /// the page's own address, and [alternates] its copies in each language.
 /// With a [clip] (clipShown), the model turning as well: og:video for
@@ -980,9 +989,10 @@ function pageHead(origin, row, id, title, { about = "", canonical = "", url = li
   clip = null } = {}) {
   const link = links(origin, id);
   const description = about || (row
-    ? `${describe(row)}. ${say("Turn it in 3D, make your own version of it, or build it step by step: no account needed.")}`
+    ? `${describe(row)}. ${pageOffers()}`
     : say("A model built in Brickworks, the CAD app for LEGO® bricks in your browser."));
-  const image = row && row.has_image ? link.image : `${origin}/share.png`;
+  // Its link card's picture at the size this head says (linkPicture).
+  const image = row && row.has_image ? linkPicture(link.image) : `${origin}/share.png`;
   const video = clip ? `<meta property="og:video" content="${escapeHtml(clip.url)}">
 <meta property="og:video:secure_url" content="${escapeHtml(clip.url)}">
 <meta property="og:video:type" content="${escapeHtml(clip.type)}">
@@ -1007,7 +1017,7 @@ ${canonical ? `<link rel="canonical" href="${escapeHtml(canonical)}">\n` : ""}${
 <meta property="og:description" content="${escapeHtml(description)}">
 <meta property="og:url" content="${escapeHtml(url)}">
 <meta property="og:image" content="${escapeHtml(image)}">
-${/\/m\/[A-Za-z0-9]{10}\.png$|\/share\.png$/.test(image) ? '<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">\n' : ""}${video}<meta name="twitter:card" content="summary_large_image">
+${linkPictureSized(image) ? '<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">\n' : ""}${video}<meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${escapeHtml(title)}">
 <meta name="twitter:description" content="${escapeHtml(description)}">
 <meta name="twitter:image" content="${escapeHtml(image)}">
@@ -1152,6 +1162,23 @@ function structuredWork(origin, id, model) {
 /// the gallery, each public collection (sitemap_pages, which leaves out
 /// whatever was barred). Kept by the CDN for an hour.
 async function sitemap(response, origin) {
+  const rows = await sitePages(origin);
+  response.setHeader("Content-Type", "application/xml; charset=utf-8");
+  response.setHeader("Cache-Control", "public, max-age=0, s-maxage=3600, stale-while-revalidate=600");
+  return response.status(200).end(`<?xml version="1.0" encoding="UTF-8"?>
+<urlset ${URLSET}>
+${rows.map((row) => row.xml).join("\n")}
+</urlset>
+`);
+}
+
+/// What /sitemap.xml lists, each page {loc, when, xml}: its address, when it
+/// last changed (a time, a day, or "" when it keeps none) and its row. One
+/// list for the sitemap and for IndexNow's daily look (api/_indexnow.js),
+/// so search is never told of a page the sitemap leaves out. [pages] is
+/// sitemap_pages' answer when the caller has read it; the daily look needs
+/// no [library] (an LDraw set keeps no day) and no [pictures].
+async function sitePages(origin, { pages: given = null, library = true, pictures = true } = {}) {
   let site = "";
   for (const where of ["./_sitemap.xml", "../web/sitemap.xml"]) {
     const url = new URL(where, import.meta.url);
@@ -1160,16 +1187,16 @@ async function sitemap(response, origin) {
       break;
     }
   }
-  const [pages, sets, village] = await Promise.all([db("rpc/sitemap_pages", { method: "POST", body: {} }).then((said) => said || {}),
-    librarySets().catch(() => []), villageHouses(false).catch(() => null)]);
+  const [pages, sets, village] = await Promise.all([given || db("rpc/sitemap_pages", { method: "POST", body: {} }).then((said) => said || {}),
+    library ? librarySets().catch(() => []) : [], villageHouses(false).catch(() => null)]);
   // Which have a picture, for each model's image entry (a read a 200 ids,
   // at once, so the address stays short as the gallery grows; a model with
   // none, or whose read failed, names none).
-  const ids = (pages.models || []).map((m) => m.id).filter((id) => ID.test(String(id)));
+  const ids = pictures ? (pages.models || []).map((m) => m.id).filter((id) => ID.test(String(id))) : [];
   const chunks = Array.from({ length: Math.ceil(ids.length / 200) }, (_, k) => ids.slice(k * 200, k * 200 + 200));
   const pictured = new Set((await Promise.all(chunks.map((some) => db(`shared_models?id=in.(${some.join(",")})&select=id,has_image`)
     .catch(() => [])))).flat().filter((row) => row && row.has_image === true).map((row) => row.id));
-  const entry = sitemapEntry;
+  const entry = (loc, when, often, rank, images = []) => ({ loc, when: when || "", xml: sitemapEntry(loc, when, often, rank, images) });
   // The site's own pages, each dated by what it shows where that is known
   // (seoperfect): the home and the gallery by the newest listed model, the
   // village by its newest house. The rest as written.
@@ -1183,7 +1210,8 @@ async function sitemap(response, origin) {
   const ours = [...site.matchAll(/<url>[\s\S]*?<\/url>/g)].map((m) => m[0])
     .filter((row) => !/^\/((de|fr|es)\/)?(talk|challenge)$/.test(pathIn(row))).map((row) => {
       const day = row.includes("<lastmod>") ? "" : dated(pathIn(row));
-      return `  ${day ? row.replace("</loc>", `</loc><lastmod>${day}</lastmod>`) : row}`;
+      const xml = `  ${day ? row.replace("</loc>", `</loc><lastmod>${day}</lastmod>`) : row}`;
+      return { loc: new URL(/<loc>([^<]+)<\/loc>/.exec(row)?.[1] || "/", origin).href, when: /<lastmod>([^<]+)<\/lastmod>/.exec(xml)?.[1] || "", xml };
     });
   // The village, in each language, once it has a house.
   const villageRows = housed ? ["", ...SITE_LANGS.map((code) => `/${code}`)].map((at) => entry(`${origin}${at}/village`, housed, "daily", at ? "0.3" : "0.6")) : [];
@@ -1196,13 +1224,28 @@ async function sitemap(response, origin) {
     // The LDraw library's sets (api/_library.js), each a page of its own.
     ...sets.map((one) => entry(`${origin}/library/${one.id}`, "", "monthly", "0.4")),
   ];
-  response.setHeader("Content-Type", "application/xml; charset=utf-8");
-  response.setHeader("Cache-Control", "public, max-age=0, s-maxage=3600, stale-while-revalidate=600");
-  return response.status(200).end(`<?xml version="1.0" encoding="UTF-8"?>
-<urlset ${URLSET}>
-${rows.join("\n")}
-</urlset>
-`);
+  return rows;
+}
+
+/// What /sitemaps/models-de.xml lists: the copy in [lang] of each model of
+/// sitemap_pages' answer [pages], each {loc, when, xml}, as sitePages.
+function modelPages(pages, origin, lang) {
+  return (pages.models || []).map((m) => ({ loc: `${origin}/${lang}/m/${m.id}`, when: m.updated_at || "",
+    xml: sitemapEntry(`${origin}/${lang}/m/${m.id}`, m.updated_at, "weekly", "0.5") }));
+}
+
+/// Every page the sitemaps list, as they list it and at the site's own
+/// address (Vercel's cron asks at the deployment's), for IndexNow's daily
+/// look (api/_indexnow.js): /sitemap.xml's but the LDraw sets (which keep no
+/// day), the models' copies, Talk's (read back to [since]) and the
+/// challenges'. The sets' and minifigures' keep no day either, and the docs
+/// change only with a release. One read of sitemap_pages for both of its.
+/// Exported for the ping's proof against a stand-in (searchreach).
+export async function searchPages(since) {
+  const pages = await db("rpc/sitemap_pages", { method: "POST", body: {} }).then((said) => said || {});
+  const [site, talk, challenges] = await Promise.all([sitePages(INDEXNOW_SITE, { pages, library: false, pictures: false }),
+    talkPages(INDEXNOW_SITE, { since }), challengePages(INDEXNOW_SITE)]);
+  return [...site, ...SITE_LANGS.flatMap((lang) => modelPages(pages, INDEXNOW_SITE, lang)), ...talk, ...challenges];
 }
 
 /// A urlset's namespaces: the sitemap's and Google's for pictures.
@@ -1222,7 +1265,7 @@ function sitemapEntry(loc, when, often, rank, images = []) {
 async function sitemapOfModels(response, origin, lang) {
   if (!SITE_LANGS.includes(lang)) return response.status(404).setHeader("Cache-Control", "no-store").end("");
   const pages = await db("rpc/sitemap_pages", { method: "POST", body: {} }).then((said) => said || {});
-  const rows = (pages.models || []).map((m) => sitemapEntry(`${origin}/${lang}/m/${m.id}`, m.updated_at, "weekly", "0.5"));
+  const rows = modelPages(pages, origin, lang).map((row) => row.xml);
   response.setHeader("Content-Type", "application/xml; charset=utf-8");
   response.setHeader("Cache-Control", "public, max-age=0, s-maxage=3600, stale-while-revalidate=600");
   return response.status(200).end(`<?xml version="1.0" encoding="UTF-8"?>
@@ -1655,7 +1698,12 @@ function sharePage(origin, id, model, versions = [], shown = null, mark = null, 
     ? `/m/${id}.webp?v=${(Date.parse(model.updated_at || "") || 0).toString(36)}` : picture;
   const { head, header, footer } = siteChrome(lang);
   const kind = say(kindLabel(model.kind));
-  const about = model.description ? summary(model.description) : "";
+  // Its maker's words; a few of them say less than the page holds, so what
+  // a model with none says follows them: its parts, its maker, what the
+  // page offers (searchreach: "Musik express" was all /m/S2rNeEU8c4 said).
+  const theirs = model.description ? summary(model.description) : "";
+  const about = theirs && theirs.length < SHORT_ABOUT
+    ? summary(`${theirs}${/[.!?…]$/.test(theirs) ? "" : "."} ${describe(model)}. ${pageOffers()}`) : theirs;
   // The one it came from, while it is listed; one shared only by link is
   // not named. And which version of it the copy was made of, when its app
   // said: that version's page, which is the newest's while it is newest.
@@ -3135,9 +3183,19 @@ async function read(request, response) {
     }
     // The cut-out its page shows, where its app made one, and the picture
     // itself for a model published before there were any.
+    // Its link card picture (?w=1200, api/_directory.js linkPicture): the
+    // size every head that names it says, whatever size its app sent.
+    const card = op === "image" && request.query?.w !== undefined;
+    if (card && String(request.query.w) !== String(LINK_PICTURE.width)) {
+      return response.status(400).setHeader("Cache-Control", "no-store").json({ error: `w is ${LINK_PICTURE.width}` });
+    }
     const cut = has && op === "cutout" ? await getFile(name.replace(/[.]png$/, ".cutout.png")) : null;
-    const picture = cut || (has ? await getFile(name) : null);
-    if (!picture) return response.status(404).setHeader("Cache-Control", "no-store").end("");
+    const kept = cut || (has ? await getFile(name) : null);
+    if (!kept) return response.status(404).setHeader("Cache-Control", "no-store").end("");
+    const picture = !card ? kept : await linkCardPng(kept, LINK_PICTURE.width, LINK_PICTURE.height).catch((trouble) => {
+      console.error(`share: ${id}'s link card picture: ${String(trouble?.message || trouble).slice(0, 200)}`);
+      return kept;
+    });
     // A link preview on any site may show it.
     response.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
     // Filed with its page (PAGE_TAGS): taken down, it leaves the CDN with it.
@@ -5604,8 +5662,16 @@ const holderOf = (request) => (/^vercel-cron\b/.test(String(request.headers?.["u
 async function feature(request, response) {
   response.setHeader("Cache-Control", "no-store");
   if (!isCron(request)) return response.status(401).json({ error: "the front's choice is the cron's" });
+  // Then search engines told of the day's new and changed pages (IndexNow,
+  // api/_indexnow.js), live's own run only: its status and count in the
+  // answer, the run's record and the log, and never a failure of the rest.
+  const tell = async () => {
+    const told = await tellSearch({ gate: mayTell({ request }), collect: searchPages });
+    console.log(toldLine(told));
+    return told;
+  };
   return response.status(200).json(await runFeatures({ db, sets: () => librarySets(), holder: holderOf(request),
-    held: await heldFromFeaturing(db) }));
+    held: await heldFromFeaturing(db), tell }));
 }
 
 /// /api/share/prompts, the cron's every hour (and ?tests=1 a flow's, with

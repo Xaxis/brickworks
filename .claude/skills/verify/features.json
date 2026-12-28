@@ -5043,6 +5043,7 @@
         "tests/test_site_lang.py",
         "tests/test_site_presses.py",
         "tests/test_site_shots.py",
+        "tests/test_site_verification.py",
         "src/dev/simplesave_probe.gd",
         "tests/test_announce.py",
         "tests/test_battery_order.py",
@@ -6996,6 +6997,7 @@
         "tests/test_release_train.py",
         "tests/test_seo.py",
         "tests/test_site_lang.py",
+        "tests/test_site_verification.py",
         "tests/test_social.py",
         "tests/test_weekly.py"
       ]
@@ -9547,6 +9549,7 @@
         "tests/test_docs_site.py",
         "tests/test_home_shelf.py",
         "tests/test_inbox.py",
+        "tests/test_indexnow.py",
         "tests/test_insights.py",
         "tests/test_page_stale.py",
         "tests/test_seo.py",
@@ -11374,6 +11377,7 @@
         "tests/test_gallery_shelf.py",
         "tests/test_home_shelf.py",
         "tests/test_inbox.py",
+        "tests/test_indexnow.py",
         "tests/test_insights.py",
         "tests/test_seo.py",
         "tests/test_seo_render.py",
@@ -11762,6 +11766,7 @@
         "tests/test_gallery_tabs.py",
         "tests/test_gatefix.py",
         "tests/test_library_site.py",
+        "tests/test_link_picture.py",
         "tests/test_made_with.py",
         "tests/test_motions.py",
         "tests/test_play.py",
@@ -13472,6 +13477,7 @@
         "tests/test_collections_tab.py",
         "tests/test_feedback.py",
         "tests/test_flows_for.py",
+        "tests/test_indexnow.py",
         "tests/test_insights.py",
         "tests/test_lean.py",
         "tests/test_library_site.py",
@@ -13631,6 +13637,7 @@
         "tests/test_gallery_tabs.py",
         "tests/test_gatefix.py",
         "tests/test_library_site.py",
+        "tests/test_link_picture.py",
         "tests/test_made_with.py",
         "tests/test_motions.py",
         "tests/test_play.py",
@@ -13713,7 +13720,8 @@
         "tests/test_home_counts.py",
         "tests/test_home_shelf.py",
         "tests/test_live_export.py",
-        "tests/test_site_shots.py"
+        "tests/test_site_shots.py",
+        "tests/test_site_verification.py"
       ]
     },
     {
@@ -14009,6 +14017,7 @@
         "tests/test_gallery_tabs.py",
         "tests/test_gatefix.py",
         "tests/test_library_site.py",
+        "tests/test_link_picture.py",
         "tests/test_made_with.py",
         "tests/test_motions.py",
         "tests/test_play.py",
@@ -15917,6 +15926,7 @@
         "tests/test_docs_site.py",
         "tests/test_home_shelf.py",
         "tests/test_inbox.py",
+        "tests/test_indexnow.py",
         "tests/test_insights.py",
         "tests/test_page_stale.py",
         "tests/test_seo.py",
@@ -16331,6 +16341,7 @@
         "src/dev/prompt_probe.gd",
         "src/dev/share_view_probe.gd",
         "tests/test_beta_strip_room.py",
+        "tests/test_indexnow.py",
         "tests/test_model_page.py",
         "tests/test_seo.py",
         "tests/test_share_unknowns.py",
@@ -16395,6 +16406,7 @@
         "tests/test_gallery_shelf.py",
         "tests/test_home_shelf.py",
         "tests/test_inbox.py",
+        "tests/test_indexnow.py",
         "tests/test_insights.py",
         "tests/test_seo.py",
         "tests/test_seo_render.py",
@@ -16451,6 +16463,7 @@
         "tests/test_gallery_crons.py",
         "tests/test_gallery_shelf.py",
         "tests/test_gatefix.py",
+        "tests/test_launch.py",
         "tests/test_library_site.py",
         "tests/test_model_page.py",
         "tests/test_nightly_order.py",
@@ -16486,6 +16499,7 @@
         "tests/test_collections_tab.py",
         "tests/test_feedback.py",
         "tests/test_flows_for.py",
+        "tests/test_indexnow.py",
         "tests/test_insights.py",
         "tests/test_lean.py",
         "tests/test_loop.py",
@@ -16732,6 +16746,7 @@
         "tests/test_gallery_builds.py",
         "tests/test_gatefix.py",
         "tests/test_library_site.py",
+        "tests/test_link_picture.py",
         "tests/test_sets.py"
       ]
     },
@@ -17014,6 +17029,7 @@
         "tests/test_docs_site.py",
         "tests/test_home_shelf.py",
         "tests/test_inbox.py",
+        "tests/test_indexnow.py",
         "tests/test_insights.py",
         "tests/test_page_stale.py",
         "tests/test_seo.py",
@@ -17110,6 +17126,7 @@
         "tests/test_gallery_shelf.py",
         "tests/test_home_shelf.py",
         "tests/test_inbox.py",
+        "tests/test_indexnow.py",
         "tests/test_insights.py",
         "tests/test_seo.py",
         "tests/test_seo_render.py",
@@ -17222,6 +17239,7 @@
         "tests/test_gallery_shelf.py",
         "tests/test_home_shelf.py",
         "tests/test_inbox.py",
+        "tests/test_indexnow.py",
         "tests/test_insights.py",
         "tests/test_seo.py",
         "tests/test_seo_render.py",
@@ -17454,6 +17472,7 @@
         "tests/test_billing.py",
         "tests/test_billing_pay.py",
         "tests/test_console2.py",
+        "tests/test_indexnow.py",
         "tests/test_insights.py",
         "tests/test_invite_page.py",
         "tests/test_keep_builds.py",
@@ -17745,7 +17764,8 @@
         "tests/test_lists_import.py",
         "src/dev/field_drag_probe.gd",
         "src/dev/picker_folder_probe.gd",
-        "tests/test_console3.py"
+        "tests/test_console3.py",
+        "tests/test_launch.py"
       ]
     },
     {

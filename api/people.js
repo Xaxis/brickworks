@@ -303,7 +303,7 @@ import { originOf } from "./_oauth.js";
 import {
   PAGE_KEPT, PAGE_SHORT, PAGE_TAGS, SITE_LANGS, STYLES, TESTS_CACHE, keptFor, madeMarked, tagged, unDrawn, Unacceptable, asText,
   cardOf, escapeHtml, inLanguage, sayHtml, siteChrome,
-  fitTitle, siteWords, studioAttrs, summary, testsAsked, visitorKey, wordsScript,
+  fitTitle, siteWords, studioAttrs, summary, testsAsked, visitorKey, wordsScript, linkPicture, linkPictureSized,
 } from "./_directory.js";
 import { handleTrouble, namesTrouble } from "./_names.js";
 import { mayBeNamed, publicTrouble, sendDigest, shownPublicly } from "./_trust.js";
@@ -1514,6 +1514,8 @@ function listData(origin, { url, here, list, about, image, updated, follows, car
 function head(origin, { title, about, url, image, robots = "", mine = false, share = false, paged = "", lang = "en", words = null,
   alternates = "", photos = false, data = "", type = "website" }) {
   const scriptWords = words ? wordsScript(lang) : "";
+  // A model's picture as its link card picture, the size said below (linkPicture).
+  const card = linkPicture(image || `${origin}/share.png`);
   return `<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${escapeHtml(title)}</title>
@@ -1522,11 +1524,11 @@ ${robots ? `<meta name="robots" content="${robots}">\n` : ""}${url ? `<link rel=
 <meta property="og:site_name" content="Brickworks">
 <meta property="og:title" content="${escapeHtml(title)}">
 <meta property="og:description" content="${escapeHtml(about)}">
-${url ? `<meta property="og:url" content="${escapeHtml(url)}">\n` : ""}<meta property="og:image" content="${escapeHtml(image || `${origin}/share.png`)}">
-${!image || /\/m\/[A-Za-z0-9]{10}\.png$/.test(image) ? '<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">\n' : ""}<meta name="twitter:card" content="summary_large_image">
+${url ? `<meta property="og:url" content="${escapeHtml(url)}">\n` : ""}<meta property="og:image" content="${escapeHtml(card)}">
+${linkPictureSized(card) ? '<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">\n' : ""}<meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${escapeHtml(title)}">
 <meta name="twitter:description" content="${escapeHtml(about)}">
-<meta name="twitter:image" content="${escapeHtml(image || `${origin}/share.png`)}">
+<meta name="twitter:image" content="${escapeHtml(card)}">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
 ${paged}${scriptWords}${siteChrome(lang).head}

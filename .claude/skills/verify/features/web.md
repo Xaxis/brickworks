@@ -4954,12 +4954,24 @@ plan with Claude as the client.
   yours); checks.nightly, the night's summary: each kind's counts and the names that ran and
   failed, apart from the not-runs, for the Operations item nightly_reds, the lead's while any is
   red or the night reached under half); without --dry writes them by launch_fact_put.
+  A night still under way is never the night's result (searchreach): checks.nightly is the last
+  night that ended, with `under_way` {tag, since, line} beside it, and the board says "The next is
+  under way since 03:00Z" (a fact written before, holding a running night's counts, reads as under
+  way too; one under way past 12 hours is the lead's).
   desktop.sh's nightly, nightly.sh's run and `release.py publish` run it at their end.
   `tests/test_launch.py` (the doc's summary at most 5 lines, every post with the disclaimer word
-  for word, a draft of its own parsed, 12-23's night: 17 reds named and none of its 538 not-runs).
+  for word, a draft of its own parsed, 12-23's night: 17 reds named and none of its 538 not-runs;
+  both shapes of summary, under way and ended, and the real ones in bench/results/release-out).
 - `launch status` (`tools/launch_status.py`): the board in the terminal for the lead, the owner's
   new notes first (`--since=2h`, else since its last run), then what waits on the owner and the
-  lead's; `--all`, `--json`. About 1.5 s.
+  lead's; `--all`, `--json`; `--facts-now` the box's facts as this tree's launch_facts.py reads
+  them now, over those last written (nothing written). About 1.5 s.
+- Search engines: verify brickworks.diy with Google and Bing (`search_verify`, area Web app, the
+  owner's; searchreach): read by GOOGLE_SITE_VERIFICATION's and BING_SITE_VERIFICATION's names in
+  Vercel's production variables, as the sign-in items are. Waiting on the owner to add the
+  property and the value; once Google's is there, waiting on them to press Verify after the next
+  release and submit https://brickworks.diy/sitemap.xml in both; done on "I've done my part".
+  `tests/test_launch.py`; `python3 -B tools/launch_status.py --all` shows it under Web app.
 - `launch browser flow` (`tools/web/launch_flow.mjs`, `tools/web/launch_stand_in.mjs`; local only):
   `relay_server.mjs 17870 --hold=launch --owner=delivered+bw-launch-owner@resend.dev` with .env
   sourced and PG_MODULE/PG_BIN set, then `heavy node tools/web/launch_flow.mjs
@@ -11401,6 +11413,65 @@ page's CLS at most 0.1). `seo_audit.mjs` fails on each: a challenge's h1,
 brief, entries, template or Event missing before scripts, a challenge's
 og:image the site's, a title over 60 that ends in the site's name, a Talk
 description no longer than its title (and notes one under 120).
+
+### Search engines told of new pages, and the site proved the owner's
+
+searchreach (2026-12-28, `bench/results/searchreach-2026-12-28/CODE_DONE.md`):
+
+- **IndexNow, once a day** (`api/_indexnow.js`): the front's cron
+  (`/api/share/feature`, 00:07 UTC, `api/share.js feature` through
+  `runFeatures`' `tell`) then POSTs `{host, key, keyLocation, urlList}` to
+  https://api.indexnow.org/indexnow: every page the sitemaps list whose day
+  is in the last 25 hours (`searchPages`: `sitePages`, `modelPages`,
+  `api/_talk.js talkPages`, `api/_challenges.js challengePages`, the same
+  functions the sitemaps are drawn by), at most 10,000, newest first.
+  `indexNowBody` (pure) lets through only brickworks.diy's https pages of the
+  kinds the sitemaps list (never /m/X/v/N, an embed, a query but a
+  challenge's ?id=N). Only live's own run sends (`mayTell`): VERCEL_ENV
+  production and Vercel's cron by its agent (it calls live at its own
+  vercel.app address) or a request at brickworks.diy; a preview's checks and
+  Run now never do (every deployment here is VERCEL_ENV production). Its
+  status and count are in the cron's answer and record (`said.indexnow`) and
+  the log line `indexnow: 200, 37 pages`; a failed send never fails the rest.
+  The key file is `web/e59c387a89546b2a7b18368de2405245.txt`, the key alone.
+  `supabase/searchreach.sql` dates a profile in the sitemap by its newest
+  listed model too.
+- **Verification tags** (`tools/site.py with_verification`): the home's head
+  carries `<meta name="google-site-verification">` and
+  `<meta name="msvalidate.01">` exactly when GOOGLE_SITE_VERIFICATION and
+  BING_SITE_VERIFICATION are set where the site is built, and neither
+  otherwise; `tools/deploy.sh` reads them from Vercel's production variables
+  by name (`tools/release/site_verification.py`; never for a unit's preview;
+  a Sensitive one cannot be read back and is said).
+
+```sh
+python3 -B tools/minitest.py tests/test_indexnow.py tests/test_site_verification.py tests/test_launch.py
+GOOGLE_SITE_VERIFICATION=x... BING_SITE_VERIFICATION=y... python3 tools/site.py /tmp/site   # then the home's head
+node --env-file=.env tools/web/relay_server.mjs 14300 --static=/tmp/site &
+GOOGLE_SITE_VERIFICATION=x... BING_SITE_VERIFICATION=y... node tools/web/seo_audit.mjs --url=http://127.0.0.1:14300 --sets=40 --verification
+```
+
+- **A link card picture of the size its head says** (round 2): a model's
+  page, its steps page, a profile and a list name the model's picture as
+  `/m/X.png?w=1200` (`api/_directory.js linkPicture`; `linkPictureSized`
+  decides the og:image:width/height), which `op=image` answers at 1200 x 630
+  whatever its app sent (`api/_cutout.js linkCardPng`: the PNG as it is when
+  its header says that size, else drawn to it, fit on white; the app sends
+  800 x 420 over the 600 KB cap, `share_panel.gd _png_under`). The bare
+  `/m/X.png` is as sent, and no head says its size. A maker's description
+  under 100 characters is followed by the model's parts, maker and what its
+  page offers. `tests/test_link_picture.py`; share_probe checks the address
+  answers 1200 x 630.
+
+`seo_audit.mjs` fails on each: no key or payload in the read checkout
+(`--root`), the key file not 200 with the key alone as text or shut by
+robots.txt; the payload built from the sitemaps it read naming an address no
+sitemap lists, a page it read as noindex, another host, more than 10,000, or
+leaving out a row of the last 25 hours; an empty or doubled verification
+tag; with `--verification`, a value set that is not in the head exactly, or
+a tag with none set. It prints `indexnow: N of M sitemap rows would be sent
+today`. After a release, the first real ping is production's cron at 00:07
+UTC: read its record in /admin › Site or the function's log line.
 
 ### Your account as your profile (/profile, /settings)
 

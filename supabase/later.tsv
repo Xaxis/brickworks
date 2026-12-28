@@ -149,3 +149,5 @@ announce.sql	notification_rows	featured_notices.sql	public.featured_notices n
 talk.sql	notification_rows	featured_notices.sql	public.featured_notices n
 responses_reach.sql	notification_rows	featured_notices.sql	public.featured_notices n
 notification_prefs.sql	notification_kind	featured_notices.sql	'featured' then 'achievement'
+test_models.sql	sitemap_pages	searchreach.sql	greatest(p.updated_at, newest.at)
+moderation.sql	sitemap_pages	searchreach.sql	greatest(p.updated_at, newest.at)

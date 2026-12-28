@@ -61,6 +61,10 @@ export const VARIABLES = [
   { name: "GOOGLE_CLIENT_SECRET", what: "Sign in with Google: the OAuth client's secret", where: "vercel" },
   { name: "GITHUB_CLIENT_ID", what: "Sign in with GitHub: the OAuth app's client id (Switches, Sign in with Google and GitHub)", where: "vercel" },
   { name: "GITHUB_CLIENT_SECRET", what: "Sign in with GitHub: the OAuth app's client secret", where: "vercel" },
+  { name: "GOOGLE_SITE_VERIFICATION", what: "Search Console's HTML tag value, put in the home page's head by the next release "
+    + "(Launch, Search engines); Sensitive off: it is public", where: "vercel" },
+  { name: "BING_SITE_VERIFICATION", what: "Bing Webmaster Tools' meta tag value, the same way; not needed when Bing imports "
+    + "from Search Console", where: "vercel" },
   { name: "REDDIT_CLIENT_ID", what: "The social desk: the Reddit app's id, to connect by Reddit's API (Social)", where: "vercel" },
   { name: "REDDIT_CLIENT_SECRET", what: "The social desk: the Reddit app's secret (Social)", where: "vercel" },
   { name: "CLAUDE_KEY_SECRET", what: "Claude in the console: seals the owner's Anthropic key (Claude, Settings)", where: "vercel" },

@@ -734,6 +734,24 @@ export { studioAttrs } from "./_card.js";
 /// [text] as a page's description (meta description, og:description): on
 /// one line, and where it is longer than [most], cut after a whole word
 /// with "…", never mid-word as a search result would show it ("The collec").
+/// A model's link card picture (og:image, twitter:image) from its picture's
+/// address [image]: the picture at the size a head says, 1200 x 630,
+/// whatever size its app sent (/m/X.png?w=1200, api/share.js op=image;
+/// searchreach). An app sends 800 x 420 when its 1200 x 630 PNG is over what
+/// a publish takes (src/ui/share_panel.gd _png_under), and /m/S2rNeEU8c4's
+/// page and its maker's said 1200 x 630 of an 800 x 420. Any other address
+/// is as it was.
+export function linkPicture(image) {
+  return /\/m\/[A-Za-z0-9]{10}\.png$/.test(String(image || "")) ? `${image}?w=${LINK_PICTURE.width}` : image;
+}
+/// The link card picture's size, and whether a head may say [image] is
+/// that size: a model's link card picture or the site's share.png, never a
+/// model's own /m/X.png, whose size is what its app sent.
+export const LINK_PICTURE = { width: 1200, height: 630 };
+export function linkPictureSized(image) {
+  return /\/m\/[A-Za-z0-9]{10}\.png\?w=1200$|\/share\.png$/.test(String(image || ""));
+}
+
 export function summary(text, most = 160) {
   const line = String(text ?? "").replace(/\s+/g, " ").trim();
   if (line.length <= most) return line;

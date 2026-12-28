@@ -23,7 +23,7 @@
 
 import { inflateSync } from "node:zlib";
 import { authoredSteps, carriedSteps, partsTable, sceneOf, sceneTable } from "./_parts.js";
-import { asText, escapeHtml, sayHtml, studioAttrs, wordsScript } from "./_directory.js";
+import { asText, escapeHtml, linkPicture, linkPictureSized, sayHtml, studioAttrs, wordsScript } from "./_directory.js";
 import { counted, number, say } from "./_card.js";
 
 /// What is kept of each file's steps, by the file: a model's page asks for
@@ -127,8 +127,8 @@ export function stepsPage(given) {
     .map((hash) => `<link rel="preload" as="fetch" crossorigin="anonymous" href="${escapeHtml(`${made.scene.root}${hash}.lbm`)}">`).join("\n");
   // And x-default, the English (seoaudit: every other page's copies name one).
   const alternates = ["en", "de", "fr", "es", "x-default"].map((code) => `<link rel="alternate" hreflang="${code}" href="${escapeHtml(`${origin}${["en", "x-default"].includes(code) ? "" : `/${code}`}${own}`)}">`).join("\n");
-  // Its card's picture: the set's cover, the model's share picture (1200 x 630).
-  const picture = `${origin}${kind === "set" ? `/library/${id}.cover.webp` : `/m/${id}.png`}`;
+  // Its card's picture: the set's cover, the model's link card picture (1200 x 630, linkPicture).
+  const picture = kind === "set" ? `${origin}/library/${id}.cover.webp` : linkPicture(`${origin}/m/${id}.png`);
   const stepWords = sayHtml("Step {n} of {steps}", { n: `<span data-step-n>${number(shown)}</span>`, steps: `<span data-step-of>${number(made.steps)}</span>` });
   return `<!doctype html>
 <html lang="${lang}">
@@ -145,7 +145,7 @@ ${alternates}
 <meta property="og:description" content="${escapeHtml(about)}">
 <meta property="og:url" content="${escapeHtml(`${origin}${at}${own}`)}">
 <meta property="og:image" content="${escapeHtml(picture)}">
-${kind === "set" ? "" : '<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">\n'}<meta name="twitter:card" content="summary_large_image">
+${linkPictureSized(picture) ? '<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">\n' : ""}<meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${escapeHtml(title)}">
 <meta name="twitter:description" content="${escapeHtml(about)}">
 <meta name="twitter:image" content="${escapeHtml(picture)}">

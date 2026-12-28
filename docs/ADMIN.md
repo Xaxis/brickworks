@@ -204,6 +204,7 @@ environments only), and flags one Vercel has that nothing reads.
 | `REDDIT_CLIENT_ID`, `REDDIT_CLIENT_SECRET` | The social desk's Reddit app (a web app): none can be made since Reddit closed new API apps on 2026-10-31, so posts go by hand (docs/SOCIAL_DESK.md) |
 | `CLAUDE_KEY_SECRET` | Seals the owner's Anthropic key at rest (AES-256-GCM; 32 characters or more, `openssl rand -base64 48`). Production only, marked Sensitive, never in the box's .env; the key is opened only on brickworks.diy. Without it no key is kept and Claude › Settings says so; changed, the kept key no longer opens and is pasted again (docs/ADMIN_CLAUDE.md) |
 | `VIEW_SECRET`, `PARTS_URL`, `PUBLIC_ORIGIN` | Shared views, the parts' host, the site's address |
+| `GOOGLE_SITE_VERIFICATION`, `BING_SITE_VERIFICATION` | Search Console's and Bing Webmaster Tools' HTML-tag values (the `content` alone, or the whole tag). Production, Sensitive off: they are public, and the release's deploy reads them back from Vercel (tools/release/site_verification.py) to put `<meta name="google-site-verification">` and `<meta name="msvalidate.01">` in the home page's head; without them the head carries neither. Launch › Search engines says what to do |
 | `VERCEL_ENV`, `VERCEL_URL`, `VERCEL_AUTOMATION_BYPASS_SECRET` | Vercel's own |
 
 ### The crons (tools/deploy.sh, kept in cron_runs)
@@ -216,7 +217,7 @@ through `cron_noted`), and the canary's are its own `canary_runs`.
 |---|---|---|
 | `/api/share/sweep` | 04:17 daily | Files no published model owns, and photos' files whose photo is gone |
 | `/api/otp/canary` | 04:47 daily | A sign-in code sent and read back |
-| `/api/share/feature` | 00:07 daily | The gallery's front: this week's pick, today's featured model and set |
+| `/api/share/feature` | 00:07 daily | The gallery's front: this week's pick, today's featured model and set; then search engines told of the day's new and changed pages (IndexNow, api/_indexnow.js: every page the sitemaps list whose day is in the last 25 hours, at most 10,000, built by the sitemaps' own functions). Only live's own run tells (Vercel's cron, or Run now at brickworks.diy): a preview's is VERCEL_ENV production too and never does. Its status and count are in the answer, the run's record (`said.indexnow`) and the function's log (`indexnow: 200, 37 pages`); a failed send never fails the rest. The key is `web/<key>.txt` at the root |
 | `/api/share/omr` | 05:37 Mondays | What LDraw's Official Model Repository has that the library has not |
 | `/api/plans/beta-daily` | 05:07 daily | The beta's daily round, and feedback's sweep with it |
 | `/api/plans/owner-notify` | every 5 minutes | The owner's notifications: errors, Supabase's size and health (hourly) and the desk's tables looked at; then what waits mailed by the owner's rules (docs/OWNER_NOTIFY.md). Noted when it mailed, failed, ran by hand, or first after midnight; when the database refuses, one alarm a day without it |

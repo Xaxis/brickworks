@@ -26,7 +26,8 @@ const DAY = 864e5;
 /// (UTC), what it does, where its runs are kept, and how long it may go
 /// between runs before the console says it is late.
 export const CRONS = [
-  { path: "/api/share/feature", when: "00:07 daily", what: "The gallery's front: this week's pick, today's featured model and set",
+  { path: "/api/share/feature", when: "00:07 daily", what: "The gallery's front: this week's pick, today's featured model and set; "
+    + "then search engines told of the day's new and changed pages (IndexNow: its status and count in the run)",
     job: "gallery_feature", every: DAY },
   { path: "/api/share/sweep", when: "04:17 daily", what: "Files no published model owns, and photos' files whose photo is gone",
     job: "share_sweep", every: DAY },

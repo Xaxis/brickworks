@@ -318,7 +318,13 @@ async function main() {
   check(r.status === 200 && r.headers.get("content-type")?.startsWith("text/html"), `the link's page: 200 HTML (${r.status})`);
   check(r.text.includes('<meta property="og:title" content="Probe Tower by Probe Builder — a Brickworks model">'),
     "its og:title names the model and its builder");
-  check(r.text.includes(`<meta property="og:image" content="${base}/m/${id}.png">`), "its og:image is the model's picture");
+  check(r.text.includes(`<meta property="og:image" content="${base}/m/${id}.png?w=1200">`)
+    && r.text.includes('<meta property="og:image:width" content="1200">'), "its og:image is the model's link card picture, 1200 wide as said");
+  // That address answers at the size the head says, whatever size the app sent (searchreach).
+  const linkCard = await call(`/m/${id}.png?w=1200`);
+  check(linkCard.status === 200 && linkCard.headers.get("content-type") === "image/png" && linkCard.bytes?.length >= 24
+    && linkCard.bytes.readUInt32BE(16) === 1200 && linkCard.bytes.readUInt32BE(20) === 630,
+    `...which answers 1200 x 630 (${linkCard.status}, ${linkCard.bytes?.length >= 24 ? `${linkCard.bytes.readUInt32BE(16)} x ${linkCard.bytes.readUInt32BE(20)}` : "no PNG"})`);
   check(r.text.includes('<li class="pill">9 parts</li>') && r.text.includes("<b>Probe Builder</b>"),
     "it says the part count and who made it");
   // loop2 (rel-m460): the page's one yellow act is Make your own version (a
@@ -803,7 +809,7 @@ async function theDirectory(tokenA) {
   r = await call(`/m/${madeId}`);
   // As a WebP at the screen's size (pagecache, api/_cutout.js): 600 and 1200 wide, of this upload (at=).
   const sized = new RegExp(`<img src="/m/${madeId}[.]cutout[.]webp[?]w=1200&amp;at=[0-9a-z]+" srcset="/m/${madeId}[.]cutout[.]webp[?]w=600&amp;at=[0-9a-z]+ 600w, `);
-  check(sized.test(r.text) && r.text.includes(`<meta property="og:image" content="${base}/m/${madeId}.png">`),
+  check(sized.test(r.text) && r.text.includes(`<meta property="og:image" content="${base}/m/${madeId}.png?w=1200">`),
     "its page shows the cut-out, at the screen's size; a link's preview keeps the picture");
   const at = /cutout[.]webp[?]w=1200&amp;at=([0-9a-z]+)/.exec(r.text)?.[1] || "";
   const webp = await call(`/m/${madeId}.cutout.webp?w=1200&at=${at}`);
