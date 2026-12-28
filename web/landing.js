@@ -234,6 +234,21 @@ function postKey(post) {
 }
 const shownKeys = () => new Set([...stream.querySelectorAll(":scope > .post:not(.skeleton)")].map(postKey));
 
+/// Whether [items] (the feed as composed now) lead with other builds than the stream's posts do: the builds
+/// ahead of its first post of another kind (For you's first two, home-feed.js FOR_YOU), each by its key; the
+/// live builds web/live-now.js puts at its head are no post of the feed's.
+function ledOtherwise(items) {
+  const lead = (keys) => {
+    const builds = [];
+    for (const key of keys) {
+      if (!key.startsWith("build:")) break;
+      builds.push(key);
+    }
+    return builds.join(" ");
+  };
+  return lead(items.map(keyOf)) !== lead([...stream.querySelectorAll(":scope > .post:not(.skeleton, .live)")].map(postKey));
+}
+
 /// Each post put in from an item, by the item it was made from: a post given
 /// back to what waits (even) goes back as its item.
 const itemOf = new WeakMap();
@@ -429,6 +444,8 @@ async function draw({ first = false, kept = false } = {}) {
   let items;
   // What went wrong, in words, when Following's answer did not come.
   let failed = "";
+  // Whether the gallery's newest list came: only one that did may say the served posts' lead is gone.
+  let listed = false;
   if (tab === "following") {
     const got = await following(mine);
     if (!got) return;
@@ -437,6 +454,7 @@ async function draw({ first = false, kept = false } = {}) {
   } else {
     const got = await answers(feeds(tab, 1));
     if (mine !== run) return;
+    listed = Array.isArray(got.newest?.models);
     drawPerson(got.newest);
     items = compose(got, { tab, tests: Boolean(TESTS) });
     // How much of each they own (canbuild), as the lists asked as them say
@@ -454,7 +472,38 @@ async function draw({ first = false, kept = false } = {}) {
   if (mine !== run) return;
   // Kept too after a sign-in: what they were doing in a post (a comment
   // typed, a like) stays where it is, the post told what is so for them.
-  const keep = (first && served) || kept;
+  // The served posts are the deploy's (tools/web/home_shelf.mjs): kept only
+  // while the builds leading them still lead, or while the person is in
+  // one (its 3D turning, a control of it focused). A model shared since led
+  // a stranger's feed only from the next deploy (rel-m540: Benny's of 02:00Z
+  // under the six of the preview's deploy at 00:22Z).
+  const holding = () => first && served && (Boolean(turning) || stream.contains(document.activeElement));
+  let keep = kept || (first && served && !(listed && ledOtherwise(items))) || holding();
+  // A first page whose pictures are in before it goes in: drawn whole, these
+  // very posts. New ones made from the same items had theirs still to come,
+  // and these asked for none: made in postsOf's template, whose pictures
+  // never load, and moved into the page, which asks for nothing until each
+  // address is set again. The first post was pictureless as the feed said
+  // it was in (its .png asked only once it was in the stream).
+  let head = [];
+  if (!keep) {
+    waiting = items;
+    head = postsOf(waiting.slice(0, Math.min(FIRST, waiting.length)), { eager: first ? 1 : 0 }).map((post) => document.adoptNode(post));
+    if (first) {
+      await Promise.all(head.slice(0, 3).map((post) => {
+        const img = post.querySelector(".post-pic img");
+        const src = img?.getAttribute("src");
+        if (src) {
+          img.loading = "eager";
+          img.setAttribute("src", src);
+        }
+        return drawn(img).catch(() => false);
+      }));
+    }
+    if (mine !== run) return;
+    // Begun in a served post while those came: it stays, as above.
+    keep = holding();
+  }
   if (keep) {
     // Told what is so now, each served post that is still in the stream.
     const byKey = new Map(items.map((item) => [keyOf(item), item]));
@@ -469,12 +518,10 @@ async function draw({ first = false, kept = false } = {}) {
     sayWhen(stream);
     liven([...stream.querySelectorAll(":scope > .post")]);
   } else {
-    waiting = items;
-    // A first page whose pictures are in before it goes in: drawn whole.
-    const head = postsOf(waiting.slice(0, Math.min(FIRST, waiting.length)), { eager: first ? 1 : 0 });
-    if (first) await Promise.all(head.slice(0, 3).map((post) => drawn(post.querySelector(".post-pic img")).catch(() => false)));
-    if (mine !== run) return;
-    stream.replaceChildren(...livePosts());
+    waiting = items.slice(head.length);
+    stream.replaceChildren(...livePosts(), ...head);
+    sayWhen(stream);
+    liven(head);
     html.dataset.feedLive = items.length ? "changed" : "none";
   }
   // Up to a whole page, the live builds leading the stream counted: the

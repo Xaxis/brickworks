@@ -276,7 +276,8 @@ console.log(JSON.stringify({{ led: filled(page, "", [], new Map(), week), test: 
     said = json.loads(done.stdout.strip().splitlines()[-1])
     row = re.search(r'<div class="home-now" id="home-now"><!--week-->(.*?)<!--/week-->', said["led"], re.S)
     assert row and 'id="home-week"' in row.group(1), "the row is on the first screen, in the band"
-    assert '<a class="cta small" href="/app?copy=Templ8x8ab" id="home-week-start" data-press="week_start">Start</a>' in row.group(1)
+    # Secondary (cta ghost): the first screen's one yellow is the home's own Open the studio (rel-m540).
+    assert '<a class="cta ghost small" href="/app?copy=Templ8x8ab" id="home-week-start" data-press="week_start">Start</a>' in row.group(1)
     assert 'src="/m/Exampl8x8a.webp?v=abc"' in row.group(1) and ">Example</span>" in row.group(1)
     assert ">Tiny workshop</a>" in row.group(1) and "until 13 December" in row.group(1)
     assert ">0" not in row.group(1) and "No entries" not in row.group(1) and ">See it</a>" in row.group(1)

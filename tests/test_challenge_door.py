@@ -55,7 +55,8 @@ def test_the_open_weeks_template_is_the_way_in():
     assert '<ul class="post-entries start" data-n="1" data-door="week" aria-label="A start">' in week
     assert '<img src="/m/MgJTRoRjUZ.png"' in week and '<span class="pill new entries-mark">A start</span>' in week
     # Start into the studio as every studio link of the site is (crawlcut): the copy in data-app.
-    assert 'class="cta small entries-start" href="/app" rel="nofollow" data-app="/app?copy=MgJTRoRjUZ" id="challenge-start" data-press="challenge_start"' in week
+    # Secondary (cta ghost): the home's screen has one yellow, its own Start building or Share a build (rel-m540).
+    assert 'class="cta ghost small entries-start" href="/app" rel="nofollow" data-app="/app?copy=MgJTRoRjUZ" id="challenge-start" data-press="challenge_start"' in week
     assert "<span>Start with Rooftop at midnight</span>" in week
     assert 'id="challenge-go" data-press="challenge_enter">Enter the challenge</a>' in week, "Enter stays, secondary"
     assert "entries show here" not in week and "post-entries none" not in week

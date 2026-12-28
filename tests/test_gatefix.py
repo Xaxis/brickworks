@@ -436,6 +436,31 @@ def test_the_deploy_bakes_no_listed_only_house_build_first(gate: Path) -> None:
     assert out["withOwn"] == "OwnBill001", out
 
 
+def test_the_deploy_bakes_by_its_own_gate_not_the_deployment_before(gate: Path) -> None:
+    """The deployment before marks its cards with its own gate's tiers. A release
+    whose GATE.txt has moved bakes by its own (rel-m540's preview baked live's
+    "listed" on a build its own gate made featured, so its served lead was not
+    the one its own server gave)."""
+    out = node("""
+      const { decide } = await import("./tools/web/home_shelf.mjs");
+      const m = (id, handle, at, gate) => ({ id, name: id, by: { handle, name: handle }, thumb: `https://x/m/${id}.webp`,
+        image: `https://x/m/${id}.png`, listed_at: at, ...(gate ? { gate } : {}) });
+      const first = (newest) => decide({ newest: { models: newest }, top: { models: newest } })
+        .find((item) => item.kind === "build")?.model.id ?? null;
+      // Featured here, listed by the deployment before: it leads.
+      const promoted = first([m("FeatHouse1", "brickworks", "2026-11-30T12:00:00Z", "listed"),
+        m("ListBill01", "brickmanbill", "2026-11-29T12:00:00Z")]);
+      // Listed here, featured by the deployment before: it does not.
+      const demoted = first([m("ListBill01", "brickmanbill", "2026-11-30T12:00:00Z", "featured"),
+        m("Annsbuild1", "ann", "2026-11-29T12:00:00Z")]);
+      // The owner's own (an OWN line), listed before: no tier here, it leads.
+      const own = first([m("OwnBill001", "brickmanbill", "2026-11-30T12:00:00Z", "listed"),
+        m("Annsbuild1", "ann", "2026-11-29T12:00:00Z")]);
+      console.log(JSON.stringify({ promoted, demoted, own }));
+    """, env_for(gate))
+    assert out == {"promoted": "FeatHouse1", "demoted": "Annsbuild1", "own": "OwnBill001"}, out
+
+
 def test_the_deploy_bakes_no_listed_only_house_build_as_the_pick(gate: Path) -> None:
     """The deployment before a gated one still names one of the house's LISTED
     builds as the week's pick in its shelves; the bake marks it and does not
