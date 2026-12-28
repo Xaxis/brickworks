@@ -66,7 +66,8 @@ func _run() -> void:
 	var alone: Dictionary = await _saved_and_tested(text)
 	Instructions.reopens = true
 	print("  steps: %s" % _why(alone, "steps"))
-	_ok(not _passes(alone, "steps") and _why(alone, "steps").contains("Plate 1 x 2 is hidden"),
+	# A part's size as its name says it since PartWords (9cead6c29): "1×2".
+	_ok(not _passes(alone, "steps") and _why(alone, "steps").contains("Plate 1×2 is hidden"),
 		"without it the saved steps hide a 1 x 2 plate of the roof: %s" % _why(alone, "steps").left(160))
 
 	print("\nthe same, with it")
@@ -89,7 +90,7 @@ func _run() -> void:
 	Instructions.reopens = true
 	var lodge_mended: Dictionary = await _saved_and_tested(lodge)
 	print("  without: %s\n  with: %s" % [_why(lodge_alone, "steps"), _why(lodge_mended, "steps")])
-	_ok(not _passes(lodge_alone, "steps") and _why(lodge_alone, "steps").contains("Plate 2 x 6 is hidden")
+	_ok(not _passes(lodge_alone, "steps") and _why(lodge_alone, "steps").contains("Plate 2×6 is hidden")
 			and _passes(lodge_mended, "steps") and _passes(lodge_mended, "stands"),
 		"hidden under the roof without it, in sight with it, standing at every step")
 

@@ -230,8 +230,10 @@ func _played() -> void:
 	_check("its size and parts by kind, read from its file: %s" % said.get_slice("Size: ", 1).get_slice("\n", 0),
 		said.contains("Size: ") and said.contains("studs") and said.contains("bricks tall")
 		and said.contains("Its parts by kind: Brick 3"))
+	# Counted as the booklet counts and sized as a part's name says it since
+	# PartWords (9cead6c29): "2 × 3001 Brick 2×4".
 	_check("the most used part named: %s" % said.get_slice("The most used: ", 1).left(60),
-		said.contains("2 x 3001 Brick 2 x 4"))
+		said.contains("2 × 3001 Brick 2×4"))
 
 	print("── Top builds, what moves, Parts I own, the front ──")
 	var offered: Array = (GalleryTool.definition()["input_schema"]["properties"]["sort"] as Dictionary)["enum"]

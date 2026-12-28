@@ -95,7 +95,8 @@ func _run() -> void:
 	# brick and nothing else lacks — the 1 x 2 plate is in 80% of them.
 	_ok(gatehouse.contains("one or two, in") and gatehouse.contains("2343"),
 		"told the accents real castle sets use one or two of, a goblet among them")
-	_ok(gatehouse.contains("3023b Plate 1 x 2 — in"),
+	# Its size as the part's name says it since PartWords (9cead6c29): "1×2".
+	_ok(gatehouse.contains("3023b Plate 1×2 — in"),
 		"told the ordinary parts most real sets of its kind use and it lacks")
 	_ok(not gatehouse.contains("used only once or twice"),
 		"a model too small for a real set's measure is not given one")

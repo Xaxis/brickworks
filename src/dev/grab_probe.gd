@@ -7923,13 +7923,15 @@ func _session() -> void:
 		return
 	var boom: int = int(as_built.parts_of(as_built.beyond(int(on_hinge["child"])))[0])
 	var top: int = int(as_built.parts_of(as_built.beyond(int(on_rest["child"])))[0])
+	# A part's size as every part's name says it since PartWords (9cead6c29):
+	# "Cone 1×1", never "Cone 1 x 1" (PartWords.english).
 	var into: String = str(await tools.run("move_part", {"part": "#%d" % boom, "degrees": -10}))
 	_check("lowered into its rest, the boom stops at once where it meets a cone: %s"
-		% into.get_slice("\n", 1), into.contains("did not move") and into.contains("meets the Cone 1 x 1")
+		% into.get_slice("\n", 1), into.contains("did not move") and into.contains("meets the Cone 1×1")
 		and _builder.history_depth() == 0)
 	var across: String = str(await tools.run("move_part", {"part": "#%d" % top, "degrees": 90}))
 	_check("turned with the crane's top, it stops at once on its rest, not held at both ends: %s"
-		% across.get_slice("\n", 1), across.contains("did not move") and across.contains("meets the Cone 1 x 1")
+		% across.get_slice("\n", 1), across.contains("did not move") and across.contains("meets the Cone 1×1")
 		and not across.contains("held at both ends") and _builder.history_depth() == 0)
 	var lifted: String = str(await tools.run("move_part", {"part": "#%d" % boom, "degrees": 30}))
 	_check("lifted off its rest by its hinge, it goes all 30°, one step: %s" % lifted.get_slice("\n", 1),
