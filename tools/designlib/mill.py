@@ -42,6 +42,8 @@ from lib2 import Model, STUD, PLATE  # noqa: E402
 # -- colours ---------------------------------------------------------------------------------------------------------
 WEATHER = lib2.WHITE              # the buck's weatherboarding
 TRIM = lib2.REDDISH_BROWN         # bargeboards, finials, window frames
+POST = WEATHER                    # the corner posts, painted with the boards (in brown, laid long and short a
+#                                   course each, they read as a zipper up every corner: v10's Hero)
 FRAME = lib2.REDDISH_BROWN        # the sails' stocks, whips, bars and hemlaths
 CLOTH = lib2.TAN                  # the sail cloth spread on two sails
 IRON = lib2.DBG                   # the poll end, the windshaft's collars
@@ -235,8 +237,19 @@ def turn_sweep(m: Model, top: int, moving: set, degrees: float, step: float = 2.
     turntable top), its exact box against every part that stays. Returns [(degrees, moving part's note, part, note)]
     at the first angle anything meets, or []."""
     c = m.parts[top]['origin']
-    stay = [(i, lib2._obb_of(p['part'], p['M'], p['origin'])) for i, p in enumerate(m.parts) if i not in moving]
     turning = [m.parts[i] for i in moving if i != top]
+    # only what stays within the turning parts' reach: above their lowest point and inside their widest circle
+    low = min(p['lo'][1] for p in turning) - 2
+    reach = max(math.hypot(max(abs(p['lo'][0] - c[0]), abs(p['hi'][0] - c[0])),
+                           max(abs(p['lo'][2] - c[2]), abs(p['hi'][2] - c[2]))) for p in turning) + 2
+
+    def near(p):
+        dx = max(p['lo'][0] - c[0], 0, c[0] - p['hi'][0])
+        dz = max(p['lo'][2] - c[2], 0, c[2] - p['hi'][2])
+        return p['hi'][1] > low and math.hypot(dx, dz) < reach
+
+    stay = [(i, lib2._obb_of(p['part'], p['M'], p['origin'])) for i, p in enumerate(m.parts)
+            if i not in moving and near(p)]
     n = int(abs(degrees) // step)
     for k in range(1, n + 1):
         R = lib2.yaw(math.copysign(k * step, degrees))
@@ -385,7 +398,7 @@ def buck(m: Model, x0: int, z0: int, L: int, D: int, yf: int, courses: int, rng:
             return ('3700', lib2.BLACK, 2)
         return None
 
-    ye = clapboard(m, x0, z0, L, D, yf, courses, WEATHER, TRIM, rng, holes=holes, special=special,
+    ye = clapboard(m, x0, z0, L, D, yf, courses, WEATHER, POST, rng, holes=holes, special=special,
                    bare_top=bare_top)
     info['eave'] = ye
     # the second bearing: a Technic beam across the buck, its ends in the side walls
@@ -420,9 +433,11 @@ def _frame(ex: tuple, ez: tuple) -> tuple:
 
 def quarterbar(m: Model, low: tuple, high: tuple, out: tuple, colour=TIMBER, foot: bool = False) -> int:
     """A quarterbar from a crosstree's hole to the post's: a 7-long Technic beam lying on the faces they share (out:
-    the faces' outward normal), its first hole pinned at `low` and its sixth at `high` (the holes' centres on the
-    face, LDU; 100 apart: a 3-4-5 triangle, 60 across and 80 up), its last hole over the post's pin (its foot past
-    the crosstree read as a stud's column of its own beside the stair: a seam); a friction pin in each, half in the brick, half in the beam. Returns the parts laid."""
+    the faces' outward normal), pinned at `low` and `high` (the holes' centres on the face, LDU; 100 apart: a 3-4-5
+    triangle, 60 across and 80 up) by holes 1 and 6 with `foot` (its first hole a foot past the crosstree, as a
+    real quarterbar's), else by holes 0 and 5 (the x bars: a foot past the crosstree stood beside the stair as a
+    stud's column of its own, a seam); a friction pin in each, half in the brick, half in the beam; the open holes
+    on its face plugged with half pins as bolt heads, but the one under the cap plate. Returns 3."""
     d = tuple((high[i] - low[i]) / 100.0 for i in range(3))
     assert abs(sum(v * v for v in d) - 1) < 1e-6, d
     # a beam's holes run along its own y (20 thick that way), its length along z, hole i at z -60 + 20 i
@@ -820,38 +835,47 @@ def rock_seed(heights: dict, seed: int, tries: int = 40, builder=None, **kw) -> 
 
 BW, BD = 34, 32                           # the base
 BX0, BZ0, BL, BDK = 12, 12, 8, 8          # the buck
-# the rise: a plateau two bricks up under the trestle and the ladder's foot, a turf bank of two courses round its
-# back and sides with no noise in its outline (a noisy outline laid slopes every way: dots of green, v7), and toward
-# the Hero its cut face, rock in beds with the turf over its top
-PLATEAU_ROWS = {10: (13, 21), 11: (11, 25)} | {z: (10, 30) for z in range(12, 21)} | {21: (26, 30)}
-CUT = (10, 25, 21, 22)                    # the cut face's band: x0..x1, z0..z1 (cells), looking +z, to the Hero
-CUT_LEDGE = {(x, 23): h for x, h in ((13, 3), (14, 4), (15, 3), (16, 2))}    # a fallen block's shelf at its foot
-CUT_BEDS = ((1, lib2.DARK_TAN), (3, lib2.DBG), (1, lib2.LBG))                 # under the turf's plate, bottom up
+# the rise: a plateau three bricks up under the trestle and the ladder's foot, a turf bank of a stud a course round
+# its back and sides with no noise in its outline (a noisy outline laid slopes every way: dots of green, v7), and
+# toward the Hero its cut face, rock in beds with the turf over its top (two bricks up it read as a garden's
+# terrace, the face a kerb behind the rail: v10's Hero)
+RISE = 3                                  # the plateau's height in bricks
+PLATEAU_ROWS = {10: (12, 22), 11: (11, 25)} | {z: (10, 30) for z in range(12, 21)} | {21: (25, 30)}
+# (the outline steers where the courses' joints fall: with row 10 from 13 to 21 every course of the core broke on
+# x 26 and the plateau parted there 7 plates up; signalbox.seams over a few outlines found this one whole)
+CUT = (10, 24, 21, 22)                    # the cut face's band: x0..x1, z0..z1 (cells), looking +z, to the Hero
+# (its end on an odd line, which the plateau's courses cross: ended on x 26, every course of the plateau had a joint
+# on that line and the two met along it 7 plates up with nothing across)
+CUT_LEDGE = {(x, 23): h for x, h in ((13, 4), (14, 5), (15, 4), (16, 3))}    # a fallen block's shelf at its foot
+CUT_BEDS = ((1, lib2.DARK_TAN), (3, lib2.DBG), (1, lib2.LBG), (3, lib2.DBG))  # under the turf's plate, bottom up
 KNOLL = {(x, z): h for (x, z, h) in      # rock on the plateau under the stair's foot, a step down toward the path
          [(x, z, 5) for x in (27, 28, 29) for z in range(13, 18)] + [(x, 18, 3) for x in (27, 28, 29)]}
 # (its top 5 plates, then a course of tiles: the stair's foot, a plate under the landing's top, rests on them)
-STEPS = {(28, 21): 2, (29, 21): 2, (28, 22): 1, (29, 22): 1}    # stone steps up the bank to the plateau (bricks)
+STEPS = {(28, 21): 3, (29, 21): 3, (28, 22): 2, (29, 22): 2, (28, 23): 1, (29, 23): 1}   # stone steps up the bank
 # the path to the steps, two studs wide so it reads as a path, not a dotted line (v7)
-PATH = {(x + a, z + b) for (x, z) in ((28, 23), (29, 25), (30, 27), (31, 29), (32, 31)) for a in (0, 1)
+PATH = {(x + a, z + b) for (x, z) in ((28, 24), (29, 26), (30, 28), (31, 30)) for a in (0, 1)
         for b in (0, 1) if x + a < BW and z + b < BD}
 # low stones half sunk at the cut face's foot, as pieces fallen from it (scattered over the lawn they read as dots)
 STONES = [(10, 23, "wedge"), (18, 24, "slope"), (23, 23, "wedge")]
 
 
 def rise_plan() -> tuple:
-    """The rise's cells: (plateau, bank, cut band). The bank is every cell within two studs of the plateau (rounded
-    at the corners) that is not in front of the cut face; the stone steps sit in the plateau and the bank."""
+    """The rise's cells: (plateau, bank, cut band). The bank (cell -> bricks) is every cell within RISE - 1 studs of
+    the plateau (rounded at the corners) that is not in front of the cut face, a brick lower a stud out; the stone
+    steps sit in the plateau and the bank."""
     plateau = {(x, z) for z, (x0, x1) in PLATEAU_ROWS.items() for x in range(x0, x1 + 1)}
     x0, x1, z0, z1 = CUT
     band = {(x, z) for x in range(x0, x1 + 1) for z in range(z0, z1 + 1)} | set(CUT_LEDGE)
-    bank = set()
+    bank = {}
     for i in range(BW):
         for k in range(BD):
             c = (i, k)
             if c in plateau or c in band or c in PATH or (k >= z0 and x0 <= i <= x1 + 1):
                 continue
-            if any(math.hypot(i - p[0], k - p[1]) <= 2.3 for p in plateau):
-                bank.add(c)
+            d = min(math.hypot(i - p[0], k - p[1]) for p in plateau)
+            ring = 1 if d <= 1.5 else 2 if d <= 2.3 else 0
+            if ring and RISE - ring > 0:
+                bank[c] = RISE - ring
     return plateau, bank, band
 
 
@@ -874,41 +898,25 @@ def stones(m: Model, spots, y: int, rng: random.Random) -> set:
     return used
 
 
-MILLSTONE_AT = (24, 26)                    # a worn runner stone laid in the grass by the path, its 4 x 4 cells' corner
-TUFTS = ((9, 24), (17, 24), (22, 27), (26, 24), (12, 26))     # tall grass at the cut face's foot, each on a plate
-GRASS = ((8, 22), (21, 26), (28, 28))
-
-
 def yard(m: Model, y: int, rng: random.Random) -> set:
-    """What lies about a working mill: by the sacks on the plateau (y: its top) a barrel, a crate and a bucket; a
-    worn millstone in the grass by the path; tall grass at the cut face's foot (each tuft on a plate, so its leaves
-    clear the turf's tiles). Returns the ground cells they hold (the turf leaves them studded). (A sitting cat on the
-    crate was held by nothing in the audit: its underside is no anti-stud the app knows.)"""
+    """What lies about a working mill: by the sacks on the plateau (y: its top) a barrel, a crate and a bucket; on
+    the lawn two low bushes, broad leaves a brick up on a stem so they spread over the turf's tiles. Returns the
+    ground cells they hold (the turf leaves them studded). (A sitting cat on the crate was held by nothing in the
+    audit: its underside is no anti-stud the app knows. Tufts, curled grass stems and a millstone laid in the
+    grass read as dots on the lawn: v10's Hero.)"""
     m.add('2489', TIMBER, 20, y, 18, note='yard barrel')
     lib2.crate(m, 22, y, 12, colour=TIMBER)            # behind the stair, clear of it as the buck turns
     m.add('6141', lib2.DBG, 19, y, 20, note='yard bucket seat')             # its rim flares over the next cells
     m.add('12884', lib2.LBG, 19, y + 1, 20, note='yard bucket')
     held = set()
-    x, z = MILLSTONE_AT
-    m.add('87081', lib2.DBG, x, 2, z, note='old millstone')
-    held |= {(x + a, z + b) for a in range(4) for b in range(4)}
-    for (tx, tz) in TUFTS:
-        m.add('3024', lib2.GREEN, tx, 2, tz, note='tuft seat')
-        m.on_stud('32607', rng.choice((lib2.GREEN, lib2.OLIVE_GREEN)), tx, 3, tz, rng.choice((0, 90, 180, 270)),
-                  note='tuft')
-        held.add((tx, tz))
-    for (gx, gz) in GRASS:
-        m.add('15279', lib2.OLIVE_GREEN, gx, 2, gz, note='tall grass')
-        held.add((gx, gz))
-    # two low bushes at the rise's back foot: leaves on a stem a brick up, so they spread over the turf's tiles
     for (bx, bz) in BUSHES:
         m.add('3062b', lib2.REDDISH_BROWN, bx, 2, bz, note='bush stem')
-        m.on_stud('2423', lib2.DARK_GREEN, bx, 5, bz, rng.choice((0, 90, 180, 270)), note='bush')
+        m.on_stud('2417', lib2.DARK_GREEN, bx, 5, bz, rng.choice((0, 90, 180, 270)), note='bush')
         held.add((bx, bz))
     return held
 
 
-BUSHES = ((3, 6), (30, 4))
+BUSHES = ((3, 27), (31, 4))
 FENCE = (11, 21, 3)               # a rail along the cut face's top: its first cell (x, z) and its 1 x 4 sections
 
 
@@ -920,9 +928,14 @@ def stair(m: Model, x: int, z: int, top: int) -> list:
     stair hung past where they let go). Its foot rests on tiles on the knoll, so it turns with the buck (gripped
     there too, the stair tied the buck to the ground and the turntable could not turn). Returns the parts laid."""
     return [m.add('30134', TIMBER, x, top - 19, z, 1, note='mill stair'),
-            m.add('3023', TIMBER, x, top - 2, z + 1, 1, note='mill stair head'),
+            m.add('3023b', TIMBER, x, top - 2, z + 1, 1, note='mill stair head', check=False),   # on the tab (the stair's
+            # box reaches the top step's height over it; the audit's shapes find no overlap)
             m.add('3020', TIMBER, x, top - 1, z, 1, note='mill stair head'),
-            m.add('3020', TIMBER, x - 1, top, z, 1, note='mill doorstep')]
+            # the doorstep from the door to the stair head, across the line beside the boards (with nothing over it
+            # check_design read a seam 6 plates up there), its planks' grain and nails printed
+            m.add('3031', TIMBER, x - 2, top, z, note='mill doorstep')] + \
+        [m.add(('2431p03', '2431p01')[i % 2], TIMBER, x - 2 + i, top + 1, z, 1, note='mill doorstep')
+         for i in range(4)]
 
 
 def tailpole(m: Model, x: int, y: int, z: int, length: int, deg: float, rng: random.Random) -> dict:
@@ -980,22 +993,28 @@ def build(seed: int = 11, spin: float = 35.0, measure: bool = True, roof_seed: i
             {(xc - 1 + a, zc + dz + b) for dz in (-4, 2) for a in (0, 1) for b in (0, 1)}
     pads = {(c[0] + a, c[1] + b) for c in piers for a in (-1, 0, 1) for b in (-1, 0, 1)} - piers
     assert pads <= plateau, pads - plateau
-    H = {c: 2 for c in plateau} | {c: 1 for c in bank} | STEPS
+    top = 2 + 3 * RISE                                  # the plateau's top, plates
     miller_at = (33, 19)
+    # he stands a brick up on a stone at the bank's foot: the tailpole's end is as much higher as the rise is
+    stand = {miller_at: 1, (miller_at[0], miller_at[1] + 1): 1}
+    H = {c: RISE for c in plateau} | bank | STEPS | stand
     sack_at = (22, 18)
     sacks = {(sack_at[0] + a, sack_at[1] + b) for a in range(4) for b in range(2)}
     props = {(20, 18), (21, 18), (20, 19), (21, 19), (22, 12), (23, 12), (22, 13), (23, 13), (19, 20)}
-    keep = set(piers) | knoll | sacks | props
-    paint = {c: lib2.DBG for c in pads} | {c: lib2.TAN for c in STEPS} | {(x, z): lib2.TAN for x in (28, 29) for z in (19, 20)}
+    keep = set(piers) | knoll | sacks | props | set(stand)
+    paint = {c: lib2.DBG for c in pads} | {c: lib2.TAN for c in STEPS} | \
+        {(x, z): lib2.TAN for x in (28, 29) for z in (19, 20)}
     info = {'rise': outcrop(m, 0, 2, 0, H, rng, face=(0, 1), strata=(lib2.GREEN,), keep=keep, paint=paint,
-                            moss=False, plain=set(STEPS), beside={c: 2 for c in band - set(CUT_LEDGE)})}
+                            moss=False, plain=set(STEPS) | set(stand),
+                            beside={c: RISE for c in band - set(CUT_LEDGE)})}
     # the cut face: rock in beds, the turf's plate over its top and lipped down its edge (the turf rolling over)
     x0, x1, z0, z1 = CUT
-    hs = {(x - x0, z - z0): (6 if z < z1 or (x * 7) % 5 else 5) for (x, z) in band if (x, z) not in CUT_LEDGE}
+    hs = {(x - x0, z - z0): (3 * RISE if z < z1 or (x * 7) % 5 else 3 * RISE - 1) for (x, z) in band
+          if (x, z) not in CUT_LEDGE}
     hs |= {(x - x0, z - z0): h for (x, z), h in CUT_LEDGE.items()}
     fx, fz, fn = FENCE
     rail = {(fx - x0 + i, fz - z0) for i in range(4 * fn)}
-    kw = dict(turf_back=-1, beds=CUT_BEDS, beside={c: 6 for c in plateau} | {c: 3 for c in bank},
+    kw = dict(turf_back=-1, beds=CUT_BEDS, beside={c: 3 * RISE for c in plateau} | {c: 3 * h for c, h in bank.items()},
               keep=rail)
     info['cut'] = strata(m, x0, 2, z0, hs, random.Random(rock_seed(hs, seed, **kw)), **kw)
     lib2.fence(m, fx, 2 + hs[(fx - x0, fz - z0)], fz, fn, colour=TIMBER)
@@ -1007,17 +1026,17 @@ def build(seed: int = 11, spin: float = 35.0, measure: bool = True, roof_seed: i
     # its edge stood 8 LDU proud of the tiles and stopped the turn at 2 degrees)
     foot = {(x - kx, z - kz) for (x, z), h in KNOLL.items() if h == max(KNOLL.values())}
     kw2 = dict(turf_back=99, keep=foot, face=(0, 1), beds=CUT_BEDS[1:])
-    info['knoll'] = strata(m, kx, 8, kz, hk, random.Random(rock_seed(hk, seed + 1, **kw2)), **kw2)
+    info['knoll'] = strata(m, kx, top, kz, hk, random.Random(rock_seed(hk, seed + 1, **kw2)), **kw2)
     # the stair's foot rests on tiles there, not gripped: it turns with the buck
-    big_tiles(m, {(kx + i, kz + k) for (i, k) in foot}, 8 + KNOLL[(27, 14)], lib2.DBG, note='knoll top')
+    big_tiles(m, {(kx + i, kz + k) for (i, k) in foot}, top + KNOLL[(27, 14)], lib2.DBG, note='knoll top')
     # the path on the ground up to the steps
     big_tiles(m, PATH, 2, lib2.TAN, note='path')
     # the ground beyond the rise: turf, stones half sunk in it at the cut face's foot
     ground = base - set(H) - band - PATH
     sunk = stones(m, STONES, 2, rng)
-    reserved = {miller_at, (miller_at[0], miller_at[1] + 1)} | yard(m, 8, rng)
+    reserved = {miller_at, (miller_at[0], miller_at[1] + 1)} | yard(m, top, rng)
     big_tiles(m, ground - sunk - reserved, 2, lib2.GREEN, note='turf')
-    yg = 2 + 6
+    yg = top
     info['trestle'] = tr = trestle(m, xc, zc, yg, yg + 9 + 12 + 4, rng)
     yf = tr['top'] + 2
     landing = {(BX0 + BL + a, zc - 2 + b) for a in (0, 1) for b in range(7)}
@@ -1036,8 +1055,8 @@ def build(seed: int = 11, spin: float = 35.0, measure: bool = True, roof_seed: i
     return m, info
 
 
-TAIL_LEN, TAIL_DEG = 15, 48.0       # its end at the miller's hands, short of them (the turn leaves him); at 50 it
-#                                     met the plateau's edge in the turn
+TAIL_LEN, TAIL_DEG = 15, 48.0       # its end over the miller's hands, short of them (the turn leaves him; ended between
+#                                     them, it took his hand with it); steeper it met the plateau's edge in the turn
 
 
 # -- writing, with the motion -------------------------------------------------------------------------------------------
