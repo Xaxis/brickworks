@@ -11436,6 +11436,18 @@ node --env-file=.env tools/web/relay_server.mjs 14300 --static=/tmp/site &
 GOOGLE_SITE_VERIFICATION=x... BING_SITE_VERIFICATION=y... node tools/web/seo_audit.mjs --url=http://127.0.0.1:14300 --sets=40 --verification
 ```
 
+- **A link card picture of the size its head says** (round 2): a model's
+  page, its steps page, a profile and a list name the model's picture as
+  `/m/X.png?w=1200` (`api/_directory.js linkPicture`; `linkPictureSized`
+  decides the og:image:width/height), which `op=image` answers at 1200 x 630
+  whatever its app sent (`api/_cutout.js linkCardPng`: the PNG as it is when
+  its header says that size, else drawn to it, fit on white; the app sends
+  800 x 420 over the 600 KB cap, `share_panel.gd _png_under`). The bare
+  `/m/X.png` is as sent, and no head says its size. A maker's description
+  under 100 characters is followed by the model's parts, maker and what its
+  page offers. `tests/test_link_picture.py`; share_probe checks the address
+  answers 1200 x 630.
+
 `seo_audit.mjs` fails on each: no key or payload in the read checkout
 (`--root`), the key file not 200 with the key alone as text or shut by
 robots.txt; the payload built from the sitemaps it read naming an address no

@@ -11,6 +11,8 @@
 // only here; the PNG is read by api/_photo.js, every chunk checked.
 
 import { decodePicture } from "./_photo.js";
+import { pngOf } from "./_png.js";
+import { pictureOfPng } from "./_challenge_card.js";
 // The card's copies' widths, which the cards' srcset names (web/card.js).
 import { THUMB_WIDTHS } from "./_card.js";
 
@@ -109,6 +111,71 @@ export async function cutoutWebp(png, w) {
 export async function thumbWebp(webp, w) {
   if (!THUMB_WIDTHS.includes(w)) throw new Error(`a width of ${THUMB_WIDTHS.join(" or ")}`);
   return encodeWebp(shrink(await decodePicture(webp, "image/webp", MOST_THUMB), w));
+}
+
+/// The width and height a PNG's own header (IHDR) says, or null for bytes
+/// that are not a PNG's. Pure: no pixel read.
+export function pngSize(png) {
+  const bytes = Buffer.isBuffer(png) ? png : Buffer.from(png || []);
+  if (bytes.length < 24 || bytes.readUInt32BE(0) !== 0x89504e47 || bytes.toString("latin1", 12, 16) !== "IHDR") return null;
+  return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) };
+}
+
+/// A model's picture [png] as its link card picture, [w] x [h] (1200 x 630,
+/// api/_directory.js LINK_PICTURE), the size its pages say (searchreach):
+/// the bytes as they are when its header says that size, as nearly every
+/// one is; else drawn to it, scaled to fit (an app's 800 x 420, sent when
+/// its 1200 x 630 was over what a publish takes, has the same shape and
+/// fills it), centred on white, as an opaque PNG. Only a picture of
+/// another size is decoded, once an address, which the CDN keeps. Throws
+/// on a picture it cannot read; the caller then gives the picture itself.
+export async function linkCardPng(png, w, h) {
+  const size = pngSize(png);
+  if (size && size.width === w && size.height === h) return png;
+  // Read as the challenge's card reads a model's picture, any size an app
+  // or a check may send; never one whose header claims more pixels than a
+  // picture under MOST_PNG holds, which would only be a bomb.
+  if (!size || size.width * size.height > MOST_CARD_PIXELS || png.length > MOST_PNG) throw new Error("not a picture to draw");
+  const picture = pictureOfPng(png);
+  if (!picture) throw new Error("a PNG it cannot read");
+  return pngOf(fitted(picture, w, h));
+}
+/// The most pixels a picture drawn to a link card may have: 2400 x 1260.
+const MOST_CARD_PIXELS = 2400 * 1260;
+
+/// [image] ({width, height, data: RGBA}) scaled to fit [w] x [h], its
+/// shape kept, centred on white: each pixel read between its four nearest
+/// (bilinear), each over white by its opacity. Opaque RGBA. Pure.
+export function fitted(image, w, h) {
+  const scale = Math.min(w / image.width, h / image.height);
+  const dw = Math.max(1, Math.round(image.width * scale));
+  const dh = Math.max(1, Math.round(image.height * scale));
+  const left = Math.floor((w - dw) / 2);
+  const top = Math.floor((h - dh) / 2);
+  const out = new Uint8ClampedArray(w * h * 4).fill(255);
+  const src = image.data;
+  const over = (at, k) => src[at + k] * (src[at + 3] / 255) + 255 * (1 - src[at + 3] / 255);
+  for (let y = 0; y < dh; y += 1) {
+    const sy = Math.min(image.height - 1, Math.max(0, ((y + 0.5) * image.height) / dh - 0.5));
+    const y0 = Math.floor(sy);
+    const y1 = Math.min(image.height - 1, y0 + 1);
+    const fy = sy - y0;
+    for (let x = 0; x < dw; x += 1) {
+      const sx = Math.min(image.width - 1, Math.max(0, ((x + 0.5) * image.width) / dw - 0.5));
+      const x0 = Math.floor(sx);
+      const x1 = Math.min(image.width - 1, x0 + 1);
+      const fx = sx - x0;
+      const to = ((top + y) * w + left + x) * 4;
+      const a = (y0 * image.width + x0) * 4;
+      const b = (y0 * image.width + x1) * 4;
+      const c = (y1 * image.width + x0) * 4;
+      const d = (y1 * image.width + x1) * 4;
+      for (let k = 0; k < 3; k += 1) {
+        out[to + k] = (over(a, k) * (1 - fx) + over(b, k) * fx) * (1 - fy) + (over(c, k) * (1 - fx) + over(d, k) * fx) * fy;
+      }
+    }
+  }
+  return { width: w, height: h, data: out };
 }
 
 /// [made] ({width, height, data: RGBA}) as a lossy WebP at QUALITY, its
