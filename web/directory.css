@@ -1390,10 +1390,10 @@ button.follow[aria-pressed="true"] { color: var(--ink-soft); }
 .profile .paging a:not(.cta) { color: var(--ink-soft); }
 /* A designer's own numbers on their page, under the work (api/people.js). */
 .profile #designs-mine { margin: var(--s-7) 0 0; }
-/* Whom they follow, then More like them: each a section's title at a
-   card's size and one quiet line under it. */
+/* Whom they follow, then More like them: each a section's title (--t-h2,
+   the scale's) and one quiet line under it, over a rule. */
 .profile :is(.follows, .alike) { margin-top: var(--s-7); padding-top: var(--s-5); border-top: 1px solid var(--line); }
-.profile :is(.follows, .alike) h2 { margin: 0 0 var(--s-1); font-size: var(--t-h3); }
+.profile :is(.follows, .alike) h2 { margin: 0 0 var(--s-1); }
 .profile :is(.follows, .alike) .note { margin: 0 0 var(--s-3); }
 .profile .follows .pill .avatar { margin-left: -6px; }
 /* More like them (api/_alike.js, web/follow.js): up to six people to follow,

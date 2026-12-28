@@ -1123,8 +1123,8 @@ row read as counts missing (the lead, 2026-11-23); the label still says no
     rows from 600 px, across a phone's two), the person's own name left off
     their cards there; `.pinned` (a `.models.scroller`) first when they
     pinned some.
-  - Then `section.follows` and More like (`.alike`), each a `--t-h3` title
-    and one quiet line over a rule.
+  - Then `section.follows` and More like (`.alike`), each its `h2` and
+    one quiet line over a rule.
   - Two cards of its own: `.list-card` (a collection, its cover) and
     `.build-grid` (photos of builds in columns, any shape).
 - **A collection's cover**: `.mosaic` (`web/card.js` `mosaicHtml`), up
