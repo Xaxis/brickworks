@@ -4652,7 +4652,10 @@ brickworksEngine.ready.then(function (chosen) {
 				if (!state.holding || !shown) return;
 				if (!state.settled) {
 					state.settled = true;
-					if (Number(shown.currentTime) < HOLD_SAY_MS) {
+					// By the page's clock, not the animation's: this runs inside the
+					// task that held the page, where an animation's time is still
+					// the time that task began.
+					if (performance.now() - state.holdAt < HOLD_SAY_MS) {
 						shown.cancel();
 						state.holdShown = null;
 						state.holding = false;
