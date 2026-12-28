@@ -1274,6 +1274,9 @@ button.follow[aria-pressed="true"] { color: var(--ink-soft); }
 	display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: var(--s-3) var(--s-5);
 	margin: 0 0 var(--s-6);
 }
+/* A region now (section, for its name), so the older .person section's
+   30 px above it would sit between the bar and the person. */
+.person > .profile-head { margin-top: 0; }
 .profile-head > .avatar { margin: 0; }
 /* Under a banner the avatar sits over its foot, ringed in the page's colour. */
 .bannered .profile-head { padding-left: var(--s-5); }
