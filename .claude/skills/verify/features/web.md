@@ -6528,7 +6528,8 @@ plan with Claude as the client.
   a shorter hold takes it back (`eta.settle`); kept, each later step says it
   again where the start has run past it ("about 2 minutes");
   `window.brickworksEta.hold` is what it says. Reduced motion, Settings › Reduce motion (kept for this page
-  as localStorage `brickworks.motion` = "reduce" by ShellPrefs), data
+  as localStorage `brickworks.motion` = "reduce" by ShellPrefs, set or taken
+  back at each start from what is kept, never by a shared model's visitor), data
   saving, no codec, a refused play() or a load error: the still, no video
   asked for; the count goes on. `bootWall.still` (the page faded) pauses it
   and lets the decoder go (src removed); `bootWall.hold` (a failed start, the

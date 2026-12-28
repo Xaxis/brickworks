@@ -447,10 +447,13 @@ static func put(name: String, to: Variant) -> void:
 	if _values.get(name) == to:
 		return
 	_values[name] = to
-	if name == "reduce_motion":
-		_tell_page_motion()
 	if not keeps():
 		return
+	# Told to the page only where it is kept: a shared model's visitor
+	# (frozen) chooses for this view alone, and a key left by it would
+	# outlive the choice on the page while Settings said otherwise.
+	if name == "reduce_motion":
+		_tell_page_motion()
 	var file := ConfigFile.new()
 	file.set_value("meta", "version", VERSION)
 	for key: String in _values:
@@ -473,8 +476,10 @@ static func _load() -> void:
 	_loaded = true
 	_values = DEFAULTS.duplicate()
 	_read()
-	# A choice made before the page read it, told to the page for the next start.
-	if bool(_values.get("reduce_motion", false)):
+	# What is kept, told to the page for its next start, on or off: a choice
+	# made before the page read it, and never a key that outlived the choice
+	# it stood for (a setting whose file was not written, an older build's).
+	if keeps():
 		_tell_page_motion()
 	# The language chosen, applied before anything is drawn in it.
 	Language.start()
