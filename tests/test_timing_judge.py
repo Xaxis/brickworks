@@ -259,3 +259,126 @@ def test_its_command_line_exits_by_the_verdict(tmp_path):
     assert done.returncode == 1 and done.stdout.startswith("holds: "), done.stdout + done.stderr
     done = subprocess.run(judge + ["--run", "X", "0", str(logs["P1"])], capture_output=True, text=True)
     assert done.returncode == 2, done.stdout
+
+
+# load_check's gate, as rel-m540's runs printed it (bench/results/release-out, 2026-12-27): the battery on
+# its preview at load 105, then its run alone there at load 43 and brickworks.diy's beside it at load 23.
+# A few lines before the gate stand for the rest of what a run prints, which says no ok or FAIL.
+LOAD_BEFORE = [
+    "heavy: solo at load 43.3 after 180 s, its wait over, beside 3 other brickworks jobs (1 long, held over 180 s)",
+    "load_check: https://brickworks-lqfb147u8-xaxis-projects.vercel.app/app, broadband (20 Mbps, 40 ms), 3 cold",
+    "  cold 1: interactive 26.0 s (bin drawn 25.8 s), first frame 25.8 s, shown 27.2 s, started 25.8 s, net 7.3 s, "
+    "main thread 13.0 s on a CPU (20.9 s in long tasks; 21.5 s all threads), 17.58 MB before interactive",
+    "    first pick of 3039: in hand with its ghost 234 ms after the click, 0 part files fetched for it alone",
+    "       4.88 MB  br   200   0.7-5.7   s  /e/769123cc3181d0a7/index.wasm  [public, max-age=31536000, immutable]",
+    "  broadband cold  interactive  22.6  bin drawn  22.5  first frame  22.5  pick 10625 ms (longest)  shown  24.1",
+]
+REL_M540 = {
+    "pv": ["ok   17.58 MB before interactive, ceiling 20.00 MB",
+           "ok   interactive at 23.3 s, ceiling 28.0 s",
+           "FAIL broadband cold 1: 3039 in hand 7859 ms after its click, ceiling 6000 ms",
+           "ok   broadband cold 2: 3039 in hand 2343 ms after its click, ceiling 6000 ms",
+           "ok   broadband cold 3: 3039 in hand 2420 ms after its click, ceiling 6000 ms",
+           "load_check: FAIL"],
+    "alone": ["ok   17.58 MB before interactive, ceiling 20.00 MB",
+              "ok   interactive at 22.6 s, ceiling 28.0 s",
+              "ok   broadband cold 1: 3039 in hand 234 ms after its click, ceiling 6000 ms",
+              "ok   broadband cold 2: 3039 in hand 1722 ms after its click, ceiling 6000 ms",
+              "FAIL broadband cold 3: 3039 in hand 10625 ms after its click, ceiling 6000 ms",
+              "load_check: FAIL"],
+    "stale": ["ok   17.49 MB before interactive, ceiling 20.00 MB",
+              "ok   interactive at 20.0 s, ceiling 28.0 s",
+              "FAIL broadband cold 1: 3039 in hand 8596 ms after its click, ceiling 6000 ms",
+              "FAIL broadband cold 2: 3039 in hand 9306 ms after its click, ceiling 6000 ms",
+              "ok   broadband cold 3: 3039 in hand 1089 ms after its click, ceiling 6000 ms",
+              "load_check: FAIL"],
+}
+PICK = "broadband cold #: # in hand # ms after its click (bar 6000)"
+
+
+def _load(mb: float, interactive: float, picks: list) -> tuple[int, str]:
+    """A run's exit and log, its gate as tools/web/load_check.mjs prints it (ceilings 20 MB, 28 s, 6000 ms);
+    a pick of None was never in hand."""
+    def said(ok: bool) -> str:
+        return "ok  " if ok else "FAIL"
+    gate = ["%s %.2f MB before interactive, ceiling 20.00 MB" % (said(mb <= 20), mb),
+            "%s interactive at %.1f s, ceiling 28.0 s" % (said(interactive <= 28), interactive)]
+    gate += ["%s broadband cold %d: 3039 in hand %s after its click, ceiling 6000 ms"
+             % (said(ms is not None and ms <= 6000), n, "never" if ms is None else "%d ms" % ms)
+             for n, ms in enumerate(picks, 1)]
+    failed = any(line.startswith("FAIL") for line in gate)
+    return int(failed), "\n".join(LOAD_BEFORE + gate + ["load_check: %s" % ("FAIL" if failed else "ok")])
+
+
+def _ran(side: str, run: tuple[int, str]) -> tuple[str, int, list]:
+    return (side, run[0], tj.read_log(run[1], run[0]))
+
+
+def test_load_checks_gate_lines_are_measures_in_their_units_and_its_colds_one_measure():
+    lines = tj.read_log("\n".join(LOAD_BEFORE + REL_M540["stale"]), 1)
+    assert [(line.key, line.value, line.bar, line.unit, line.failed) for line in lines] == [
+        ("# MB before interactive (bar 20)", 17.49, 20, "MB", False),
+        ("interactive at # s (bar 28)", 20.0, 28, "s", False),
+        (PICK, 8596, 6000, "ms", True), (PICK, 9306, 6000, "ms", True), (PICK, 1089, 6000, "ms", False)]
+    # The helper prints what load_check printed.
+    assert _load(17.49, 20.0, [8596, 9306, 1089]) == (1, "\n".join(LOAD_BEFORE + REL_M540["stale"]))
+    # A pick never in hand is the same measure's failure, counted: no figure, and not its ceiling's.
+    (never,) = [line for line in tj.read_log(_load(17.5, 20.0, [900, None, 800])[1], 1) if line.value is None]
+    assert (never.key, never.failed, never.bar) == ("broadband cold #: # in hand never after its click (bar 6000)",
+                                                    True, 6000), never
+
+
+def test_rel_m540s_load_pair_both_slow_at_a_busy_hour_ships_past():
+    battery = tj.read_log("\n".join(LOAD_BEFORE + REL_M540["pv"]), 1)
+    pair = [("P", 1, tj.read_log("\n".join(LOAD_BEFORE + REL_M540["alone"]), 1)),
+            ("L", 1, tj.read_log("\n".join(LOAD_BEFORE + REL_M540["stale"]), 1))]
+    ships, lines = tj.judge(battery, pair)
+    assert ships, lines
+    # Live failed two of its colds and the preview one: each run failed the measure once.
+    assert lines == ["ships past: the preview no worse than brickworks.diy beyond the noise "
+                     "(1 run on the preview, 1 on brickworks.diy)",
+                     PICK + ": here 234 1722 10625 (mean 4193.7), there 8596 9306 1089 (mean 6330.3) "
+                     "(in the battery 7859 2343 2420); noise 10391; failed 1 of 1, 1 of 1: no worse"], lines
+    # A cold at a time, each its own measure, the preview's third alone held it.
+    apart = [(side, code, [tj.read_line(raw.replace("cold 3", "cold three"), raw.startswith("FAIL"))
+                           for raw in REL_M540[name][:-1]]) for (side, code, _), name in zip(pair, ("alone", "stale"))]
+    held, lines = tj.judge([], apart)
+    assert not held and "broadband cold three" in lines[0], lines
+
+
+def test_a_load_preview_twice_as_slow_as_live_at_the_same_moments_holds():
+    # P L L P: live as rel-m540's and rel-m539's runs on brickworks.diy were (loads 23 and 48), the preview
+    # each time beside it twice as slow, its bytes the same.
+    l2, l3 = _load(17.49, 20.0, [8596, 9306, 1089]), _load(17.47, 18.5, [1004, 2966, 843])
+    p1, p4 = _load(17.49, 40.0, [17192, 18612, 2178]), _load(17.47, 37.0, [2008, 5932, 1686])
+    held, lines = tj.judge(tj.read_log(p1[1], 1), [_ran("P", p1), _ran("L", l2), _ran("L", l3), _ran("P", p4)])
+    assert not held, lines
+    assert lines[0] == ("holds: the preview is worse than brickworks.diy beyond the noise (2 runs on the preview, "
+                        "2 on brickworks.diy): interactive at # s (bar 28)"), lines
+    assert lines[1] == ("interactive at # s (bar 28): here 40 37 (mean 38.5), there 20 18.5 (mean 19.2) "
+                        "(in the battery 40); noise 3; failed 2 of 2, 0 of 2: worse"), lines
+    # Its picks alone, twice live's at a busy hour, are within the picks' own swing (live's 843 to 9306 ms).
+    assert lines[2] == (PICK + ": here 17192 18612 2178 2008 5932 1686 (mean 7934.7), there 8596 9306 1089 1004 2966 "
+                        "843 (mean 3967.3) (in the battery 17192 18612 2178); noise 16926; failed 1 of 2, 1 of 2: no worse")
+    # On a steady box twice live's pick holds by itself.
+    calm = [_load(17.5, 12.0, [3500, 3600, 3700]), _load(17.5, 12.0, [3400, 3500, 3800])]
+    slow = [_load(17.5, 12.0, [7000, 7200, 7400]), _load(17.5, 12.0, [6800, 7000, 7600])]
+    held, lines = tj.judge([], [_ran("P", slow[0]), _ran("L", calm[0]), _ran("L", calm[1]), _ran("P", slow[1])])
+    assert not held and lines[0].endswith("): " + PICK) and lines[1].endswith("noise 800; failed 2 of 2, 0 of 2: worse"), lines
+    # And a pick the preview never had in hand, where live always did.
+    held, lines = tj.judge([], [_ran("P", _load(17.5, 12.0, [2000, None, 2200])), _ran("L", calm[0]),
+                                _ran("L", calm[1]), _ran("P", calm[1])])
+    assert not held and lines[0].endswith("broadband cold #: # in hand never after its click (bar 6000)"), lines
+
+
+def test_the_starts_bytes_over_their_ceiling_hold_with_no_floor_under_their_noise():
+    over, under = _load(20.31, 20.0, [1000, 1100, 1200]), _load(19.95, 20.0, [1000, 1100, 1200])
+    # 0.36 MB past live, within 2% of the bar (0.4): the release's own bytes, never the load's.
+    held, lines = tj.judge([], [_ran("P", over), _ran("L", under), _ran("L", under), _ran("P", over)])
+    assert not held and lines[1] == ("# MB before interactive (bar 20): here 20.3 20.3 (mean 20.3), there 19.9 19.9 "
+                                     "(mean 19.9); noise 0; failed 2 of 2, 0 of 2: worse"), lines
+    # Over alike on both sides (live already was), or within what live's own runs swing: no worse.
+    swung = [_load(20.29, 20.0, [1000, 1100, 1200]), _load(20.33, 20.0, [1000, 1100, 1200])]
+    for there in ((over, over), swung):
+        ships, lines = tj.judge([], [_ran("P", over), _ran("L", there[0]), _ran("L", there[1]), _ran("P", over)])
+        assert ships and lines[1].endswith(": no worse"), lines

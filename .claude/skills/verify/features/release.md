@@ -401,11 +401,15 @@ that offers each system its own build. The cycle and its cadence are
   not); what still fails then runs on brickworks.diy as it is, after the
   battery and as a unit's check would (`ship.sh`, `SHIP_STALE`), and the
   train's mark on the live database goes once its battery is done
-  (`SHIP_LIVE_MARK`). A timing check still failing runs instead by turns
+  (`SHIP_LIVE_MARK`). A timing check (`TIMING` in ship.sh: frames, play,
+  progress, placing, grab and, since 2026-12-28, load) still failing runs
+  instead by turns
   on the preview and brickworks.diy, P L L P (`live_ab.sh`), judged by the
   numbers it prints (`timing_judge.py`): it holds only where the preview's
   mean is past live's by more than the wider spread of either side's runs
-  (and 2% of the bar), and is shipped past otherwise; a line a failed run
+  (and 2% of the bar; a size in MB has no floor), and is shipped past
+  otherwise; load's bytes, interactive and first pick are read from its
+  ceilings, each cold load a sample of one measure; a line a failed run
   never got to (it stopped early) is not run there and counted failed on
   its side, the verdict naming the run (`tests/test_timing_judge.py`'s
   planted early stop, rel-m343's grab); a reship of the same
@@ -1380,9 +1384,13 @@ python3 tools/minitest.py tests/test_release_train.py
 python3 tools/minitest.py tests/test_timing_judge.py tests/test_deploy_reads.py
 ```
 
-The second line: `7 passed`. The judge reads each timing check's real lines
+The second line: `17 passed over 2 files`. The judge reads each timing check's real lines
 (play's drag frame and opens playing, frames' orbit and Next #N, grab's
-frames, progress's rows by their own work) with their bars and steady keys;
+frames, progress's rows by their own work, load's gate in MB, s and ms with
+its ceilings, its three colds one measure) with their bars and steady keys;
+rel-m540's load pair (both slow at a busy hour) ships past, a load preview
+twice live's at the same moments holds on interactive, the start's bytes
+over their ceiling hold with no 2% floor;
 rel-m287's P L L P ships past (`noise 594 ... no worse`), a preview clearly
 worse holds, one over the bar alike ships, a measure live never printed or
 a step failed only on the preview holds, no finished run on one side

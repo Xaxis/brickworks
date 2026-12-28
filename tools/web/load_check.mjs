@@ -828,6 +828,9 @@ for (const profile of profiles) {
 }
 if (out) writeFileSync(`${out}/load.json`, JSON.stringify({ url: args.url, summary, results }, null, 1));
 
+// A release judges these lines by turns with brickworks.diy (tools/release/timing_judge.py):
+// each "<figure> <unit> ..., ceiling <bar> <unit>" a measure, each cold's pick a sample of one.
+// Keep that form when rewording them, or the judge has nothing to compare.
 const gate = summary["broadband cold"];
 if (maxBytes || maxInteractive) {
   if (!gate) { console.log("FAIL no broadband cold run to judge"); failed = true; } else {
