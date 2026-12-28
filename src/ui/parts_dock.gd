@@ -102,6 +102,14 @@ const LIKE := "Like this"
 var like_parts: Callable
 ## A part clicked in Like this: the selection swapped for it (PartsBin's).
 var like_swap: Callable
+## The part Like this is about now (PartsBin's: it follows the selection).
+var like_of: Callable
+## What Like this or Fits was last listed for ([method _about]).
+var _listed_about: String = ""
+## Each change of the selection counted, and the count and part in hand Fits'
+## parts were last read at ([method _moved]).
+var _selection_moves: int = 0
+var _fits_read: String = ""
 ## The person's own palettes (APP_UX6 palettes), beside Favourites: named
 ## sets of parts in their colours and whole sub-assemblies, kept for every
 ## model (PartShelf). Under the studio's frame the old bin that had them is
@@ -1276,7 +1284,13 @@ func _process(_delta: float) -> void:
 		_waiting_index = false
 		_relist()
 	# Like this is read a few frames at a time by the bin: listed once it is.
-	if _place == LIKE and _items.is_empty() and Engine.get_process_frames() % 10 == 0:
+	# Like this and Fits are listed again when the part they are about moves
+	# with the selection, as the bin's followed it (PartsBin.show_counts):
+	# listed only when chosen, a list left on a 2 x 4 brick swapped the 1 x 2
+	# plate clicked since for a part like the brick, and Fits kept asking for
+	# a part to be selected with one selected.
+	if (_place == LIKE or _place == FITS) and Engine.get_process_frames() % 10 == 0 \
+			and (_place == LIKE and _items.is_empty() or _moved()):
 		_relist()
 	if _task >= 0 and WorkerThreadPool.is_task_completed(_task):
 		_settle_task()
@@ -1484,8 +1498,10 @@ func _relist() -> void:
 		FAVOURITES:
 			found = _shelf(PartShelf.favourites(), needles)
 		FITS:
+			_listed_about = _about()
 			found = _fitting(needles)
 		LIKE:
+			_listed_about = _about()
 			if like_parts.is_valid():
 				found = _shelf_of(like_parts.call(needles), needles)
 		_:
@@ -1583,24 +1599,63 @@ func _shelf(ids: PackedStringArray, needles: PackedStringArray) -> Array[PartLib
 
 ## What fits the selection, or the part in hand with nothing selected.
 func _fitting(needles: PackedStringArray) -> Array[PartLibrary.PartInfo]:
-	var subject := PackedStringArray()
-	if builder != null:
-		var seen: Dictionary = {}
-		for brick_id: int in builder.selection:
-			var brick: BrickWorld.Brick = builder.world.get_brick(brick_id)
-			if brick != null and not seen.has(brick.part_id):
-				seen[brick.part_id] = true
-				subject.append(brick.part_id)
-				if subject.size() >= 8:
-					break
-		if subject.is_empty() and not builder.held_part.is_empty():
-			subject.append(builder.held_part)
+	var subject: PackedStringArray = _fits_subject()
 	if subject.is_empty():
 		return []
 	var key: String = ",".join(subject)
 	if _fits_cache.is_empty() or str(_fits_cache[0]) != key:
 		_fits_cache = [key, PartFits.for_parts(library, subject)]
 	return _shelf_of(_fits_cache[1], needles)
+
+
+## The parts Fits is about: the selection's (eight at most), else the part in
+## hand.
+func _fits_subject() -> PackedStringArray:
+	var subject := PackedStringArray()
+	if builder == null:
+		return subject
+	var seen: Dictionary = {}
+	for brick_id: int in builder.selection:
+		var brick: BrickWorld.Brick = builder.world.get_brick(brick_id)
+		if brick != null and not seen.has(brick.part_id):
+			seen[brick.part_id] = true
+			subject.append(brick.part_id)
+			if subject.size() >= 8:
+				break
+	if subject.is_empty() and not builder.held_part.is_empty():
+		subject.append(builder.held_part)
+	return subject
+
+
+## Whether what Like this or Fits is about moved since it was listed. Fits'
+## parts are read again only once the selection or the part in hand has
+## changed: read every tenth frame, 3,000 selected bricks of one part cost
+## 3.4 ms each time.
+func _moved() -> bool:
+	if _place == FITS:
+		if builder != null and not builder.selection_changed.is_connected(_count_selection_move):
+			builder.selection_changed.connect(_count_selection_move)
+		var read: String = str(_selection_moves) + ":" + (builder.held_part if builder != null else "")
+		if read == _fits_read:
+			return false
+		_fits_read = read
+	return _about() != _listed_about
+
+
+func _count_selection_move(_count: int) -> void:
+	_selection_moves += 1
+
+
+## What the place shown is about: the part Like this lists the like of
+## (PartsBin's, kept on the part asked about after a swap from its list), or
+## the parts Fits lists what fits; "" for the other places.
+func _about() -> String:
+	match _place:
+		LIKE:
+			return str(like_of.call()) if like_of.is_valid() else ""
+		FITS:
+			return ",".join(_fits_subject())
+	return ""
 
 
 func _shelf_of(infos: Array, needles: PackedStringArray) -> Array[PartLibrary.PartInfo]:
@@ -2518,6 +2573,29 @@ func _say_status() -> void:
 	# language as the line draws it, the count grouped as the language groups
 	# it (Language.Words): said in the language first, the count put in after
 	# stayed "10,466" in French and German (reds22).
+	if _place == LIKE and not _about().is_empty():
+		# Said as the bin's line said it (PartsBin.show_counts): what the
+		# parts are like and what a click on one does. Replace… shows them
+		# here, and the line counted them and the catalogue's rest (340
+		# parts, 28,208 more), as if they were All.
+		var like: PartLibrary.PartInfo = library.parts.get(_about())
+		var named: String = PartsBin.tile_name(like) if like != null else _about()
+		var words: String = _query.strip_edges()
+		if count == 0 and words.is_empty():
+			line = "Reading the parts' sizes and kinds…"
+		elif count == 0:
+			line = "No part like %s has “%s”" % [named, words]
+		elif words.is_empty():
+			line = ("Parts like %s: its size and kind first; a tap swaps the selection" if by_finger
+				else "Parts like %s: its size and kind first; a click swaps the selection") % named
+		else:
+			line = ("Parts like %s, with “%s”: its size and kind first; a tap swaps the selection"
+				if by_finger
+				else "Parts like %s, with “%s”: its size and kind first; a click swaps the selection") \
+				% [named, words]
+		_say(line, "Five of its size and kind, then the rest of its size by use, nearby kinds "
+			+ "among them, then its kind in other sizes; its prints folded under it")
+		return
 	match _place:
 		TECHNIQUES:
 			if count == 0:

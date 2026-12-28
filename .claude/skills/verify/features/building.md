@@ -4449,7 +4449,13 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
   and named by move_part; 42080-1's arm lowered 6° with its tubes from the cab
   (its T-pieces, held by nothing, hold nothing by a tube's length)
   (saved and reopened, LDCad's path between the new ends), 42043-1's cylinder,
-  42050-1's ribbed hoses. What laying them costs a frame is judged by each
+  42050-1's ribbed hoses. Each pose is kept as a drag keeps it (the probe's
+  `_keep`: `GrabDrag._own_copies`, `Grab.commit`, one step): kept by
+  `Grab.commit` alone, 42043-1's rod turned in one copy of the cylinder
+  19466c01 was an edit to every copy, `Assemblies.after_edit` took it back at
+  the frame's end, and its hose stood where it was (4.682 LDU from its
+  fitting, red from 12-10 to 12-28). A copy made its own is renamed, so the
+  kept hose is read under its new path (8285-1's bonnet). What laying them costs a frame is judged by each
   hose laid again where it stands, the fastest of seven layings
   (`FlexFollow.lay_cost`), each of its own time (`ProbeTime`): a hose's mean
   at most 2 ms, and the budget plus the costliest laying within 3.5, the

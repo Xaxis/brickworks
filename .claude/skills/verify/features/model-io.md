@@ -2061,8 +2061,10 @@ Whether what you built is still there tomorrow, and still means the same thing.
 - `save as a studio model` (`src/ui/exports.gd` `studio_io`, `StudioIo.pack`):
   File, Export → BrickLink Studio model (.io) writes `<name>.io`, named as Save as
   names it, case and spaces kept ("Kingfisher Lock, my version.io", never
-  "kingfisher_lock,_my_version.io": uxaudit14 #10, cadfixb_probe, io_flow's "Bay
-  2025.io"; cadfixb_probe also opens the orrery's .io again at 1024 in a tab of its
+  "kingfisher_lock,_my_version.io": uxaudit14 #10, cadfixb_probe; io_flow's
+  export named as its tab names it, "bay_2025.io" for bay_2025.io since a
+  file goes by its file's name (c360f340f), and the Studio file opened as
+  "Bay Window, my version.io" exported as that .io and that .mpd; cadfixb_probe also opens the orrery's .io again at 1024 in a tab of its
   own and fails on any error the engine logs, and `io_again_flow.mjs` (local) does
   it in a browser, where uxaudit14 saw one "String formatting error"), as is File, Export → LDraw model (`ModelBar.export_now`) (downloaded in
   a browser, where the person chooses on the desktop: `SaveTo`): `model.ldr` (the model's LDraw with
