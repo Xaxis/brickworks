@@ -582,8 +582,10 @@ def stand(m: Model, rng: random.Random, x0: int = 20, z0: int = 6, w: int = 6, d
     return out
 
 
+# (only between the rails, two studs wide, at the axles and under the cab: posts under the rails at the bed's middle
+# and its tail stood in the back view as legs down to the road)
 SUPPORTS = [(3, -1, [40]), (3, 0, [40]), (7, -1, [40, 48]), (7, 0, [40, 48]), (12, -1, [40, 48]),
-            (12, 0, [40, 48]), (17, -2, []), (17, 1, []), (23, -1, [40]), (23, 0, [40]), (26, -2, []), (26, 1, [])]
+            (12, 0, [40, 48]), (23, -1, [40]), (23, 0, [40])]
 # the road's tiles, long ones first: tarmac laid in long strips along the road
 ROAD_TILES = [(2, 6, '69729'), (2, 4, '87079'), (2, 3, '26603'), (2, 2, '3068b'), (1, 4, '2431'), (1, 3, '63864'),
               (1, 2, '3069b'), (1, 1, '3070b')]
