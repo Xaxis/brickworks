@@ -390,7 +390,12 @@ plan with Claude as the client.
   the deployment's cache headers (the page no-cache, the build immutable),
   without which every file is no-store and `--warm` timed a second first
   visit. Exit 1 over `--max-bytes` or
-  `--max-interactive`. Not a flow's incognito context: its cache keeps no
+  `--max-interactive`, or a `--pick` over `--max-pick`. In a release it is a
+  timing check (ship.sh `TIMING`, 2026-12-28): failing on the preview, it
+  runs by turns with brickworks.diy (`live_ab.sh`) and `timing_judge.py`
+  reads its ceiling lines (bytes, interactive, each cold's pick, the colds
+  one measure); keep those lines' "X, ceiling Y unit" form, or the judge
+  reads nothing. Not a flow's incognito context: its cache keeps no
   file over a few MB, so a warm load there fetched the pack again; and the
   visit counter is blocked, not routed, since a route turns the cache off.
   Each engine frame runs as a promise reaction (`instrument`), so a file the
