@@ -1,0 +1,490 @@
+"""mill: a post mill on a rise (showcase15, January's "It moves"): sails that really turn on a Technic windshaft,
+rock that reads as nature, and a gable dressed as the last two builds learned to.
+
+A post mill is a timber body (the buck) that sits on one great upright post, so the whole mill can be turned into
+the wind; the sails turn on a windshaft that comes out through the front of the buck (the breast), and inside a
+brake wheel on the windshaft drives the stones below. The judges' standing complaints, answered here:
+
+- **The moving part done properly** (`sail_cross`, `windshaft`): the sails are one rigid cross built flat, studs
+  out, round a 2 x 2 round brick gripped on a Technic axle (the poll end), then stood up in front of the breast.
+  The axle runs through a Technic brick in the breast wall (a round hole: it turns) and a Technic beam across the
+  buck behind (the second bearing). Between them the brake wheel, a 24-tooth crown gear, meshes with an 8-tooth
+  wallower on an upright stone spindle (the offset official sets mesh them at, read from 8032-1's files), and the
+  spindle stands on a turntable under the runner stone: sails, brake wheel, wallower and stone turn together, and
+  the model carries a motion ("Turn the sails") that the app plays through those joints. Each sail is a real
+  frame: the whip (a 2-wide plate run along the stock), sail bars across it every second stud and a hemlath along
+  the far edge, open between them (a lattice you can see through); two sails carry their cloth spread as tan
+  tiles on the bars, two are bare.
+- **Rock that reads as nature** (`outcrop`): a cuesta, not a heap. The strata dip one way: each layer is one
+  stone (a stratum's colour, two greys and a band of dark tan), its gentle back falling in long 33-degree slopes,
+  its face steep (45-degree slopes, 75-degree slopes) with the next stratum's lip standing proud of it over an
+  inverted slope (an undercut ledge); a face of wedge plates stood studs out on brackets (a SNOT face whose cut
+  corner makes a slanting joint); a few loose blocks at the foot turned off the grid on a single stud; moss in
+  olive and dark green on the tops and grass up to the foot.
+- **The gable** (lifeboat.roof): mitred hinged halves, the gable filled studs up to them, bargeboards and the clip
+  finial at each apex, measured closed by ridgegap.
+"""
+from __future__ import annotations
+
+import math
+import random
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+
+import lib2  # noqa: E402
+import lifeboat  # noqa: E402
+import ridgegap  # noqa: E402
+from lib2 import Model, STUD, PLATE  # noqa: E402
+
+# -- colours ---------------------------------------------------------------------------------------------------------
+WEATHER = lib2.WHITE              # the buck's weatherboarding
+TRIM = lib2.REDDISH_BROWN         # bargeboards, finials, window frames
+FRAME = lib2.REDDISH_BROWN        # the sails' stocks, whips, bars and hemlaths
+CLOTH = lib2.TAN                  # the sail cloth spread on two sails
+IRON = lib2.DBG                   # the poll end, the windshaft's collars
+TIMBER = lib2.REDDISH_BROWN       # the trestle
+PIER = lib2.DBG                   # the brick piers under the crosstrees
+STRATA = (lib2.DBG, lib2.LBG, lib2.DARK_TAN, lib2.LBG, lib2.DBG, lib2.LBG)    # the outcrop's layers, bottom up
+
+WEATHERBOARD = {1: '3005', 2: '2877'}         # grille bricks: their ribs read as boards
+
+
+# -- turning a part list ----------------------------------------------------------------------------------------------
+
+FRONT = ((0, -1, 0), (1, 0, 0), (0, 0, 1))     # a flat-built part's up (local y) to world -x; local x to world up
+
+
+def _spin(deg: float) -> tuple:
+    """A turn about local y (the windshaft, in the flat frame)."""
+    return lib2.yaw(deg)
+
+
+def stand_up(m: Model, local: Model, at: tuple, spin: float, note: str | None = None) -> list[int]:
+    """Lay local's parts (built flat, studs up about local y through the origin) into m with local up along world
+    -x, turned spin degrees about the windshaft first; at: where local's origin lands (world LDU). The parts sit
+    in each other as built (no box check: their boxes turned off the grid overlap)."""
+    R = lib2.mul(FRONT, _spin(spin))
+    out = []
+    for p in local.parts:
+        o = lib2.apply(R, p['origin'])
+        out.append(m.add_at(p['part'], p['colour'], (at[0] + o[0], at[1] + o[1], at[2] + o[2]),
+                            lib2.mul(R, p['M']), note=note or p['note'], check=False))
+    return out
+
+
+# -- the sails ---------------------------------------------------------------------------------------------------------
+
+SAIL_IN, SAIL_OUT = 5, 15          # a sail's lattice from 5 to 15 studs out
+GAP = 2                            # the lattice's opening between whip and hemlath, studs
+
+
+def _arm(base: float, clothed: bool, frame=FRAME, cloth=CLOTH) -> Model:
+    """One sail built along +x on the stock's layer `base` (plates): the whip (a 1 x 10 plate on the stock's inner
+    row, 5..15, lapping the stock's end three studs), the hemlath (1 x 10, GAP studs past the whip), the sail bars
+    across both every second stud and at the tip; clothed: the bars plates and the cloth tan tiles on them over the
+    opening, else the bars tiles (smooth, open between). Bare studs of whip and hemlath tiled. (A 2-wide whip made
+    the sails read as heavy brown planks beside the buck: qview m1.)"""
+    a = Model('sail')
+    a.add('4477', frame, SAIL_IN, base + 1, 0, note='whip')                       # 1 x 10, z 0..1
+    a.add('4477', frame, SAIL_IN, base + 1, 1 + GAP, note='hemlath')              # 1 x 10, z 3..4
+    a.add('63864', frame, SAIL_IN, base + 1, -1, note='stock tile')               # the stock's outer row under it
+    bars = list(range(SAIL_IN, SAIL_OUT - 1, 2)) + [SAIL_OUT - 1]
+    for r in bars:
+        a.add('3710' if clothed else '2431', frame, r, base + 2, 0, 1, note='sail bar')
+    # the gaps between bars on whip and hemlath: tiles
+    for z in (0, 1 + GAP):
+        for r in range(SAIL_IN, SAIL_OUT):
+            if r not in bars:
+                a.add('3070b', frame, r, base + 2, z, note='sail tile')
+    if clothed:
+        # the cloth over the opening, on the bars' studs (z 1..1+GAP)
+        at = SAIL_IN
+        for n in (4, 4, 2):
+            if at + n > SAIL_OUT:
+                break
+            a.add('87079' if n == 4 else '3068b', cloth, at, base + 3, 1, note='sail cloth')
+            at += n
+    return a
+
+
+def sail_cross(clothed=(0, 2), frame=FRAME, cloth=CLOTH, hub=IRON) -> tuple:
+    """The four sails as one flat cross about local y (the windshaft): the poll end (a 2 x 2 round brick on the
+    axle, local y 0..24), the stocks (2 x 16 plates crossed, the x stock at plates 3, the z stock at 4), a sail on
+    each arm, and a round cap. Arms 0 and 2 lie along x on the x stock, 1 and 3 along z on the z stock; each
+    sail's lattice lies the same way round. Returns (model, info): info['hub'] the poll end's index."""
+    s = Model('sails')
+    hub_i = s.add('3941', hub, -1, 0, -1, note='poll end')
+    s.add('4282', frame, -8, 3, -1, 0, note='stock')
+    s.add('4282', frame, -1, 4, -8, 1, note='stock')
+    for k in range(4):
+        base = 3 if k % 2 == 0 else 4
+        arm = _arm(base, k in clothed, frame, cloth)
+        R = lib2.rot_y(k)
+        for p in arm.parts:
+            s.add_at(p['part'], p['colour'], lib2.apply(R, p['origin']), lib2.mul(R, p['M']), note=p['note'])
+    # the stocks' bare studs between the poll end and the sails, and the cap over the crossing
+    s.add('87079', frame, 1, 4, -1, note='stock tile')
+    s.add('87079', frame, -5, 4, -1, note='stock tile')
+    s.add('87079', frame, -1, 5, 1, 1, note='stock tile')
+    s.add('87079', frame, -1, 5, -5, 1, note='stock tile')
+    s.add('14769', hub, -1, 5, -1, note='poll end cap')
+    return s, {'hub': hub_i}
+
+
+# -- the windshaft and what it drives ------------------------------------------------------------------------------
+
+CROWN_M = ((0, 0, -1), (-1, 0, 0), (0, 1, 0))     # the crown's axis along the windshaft, its teeth inward (+x)
+_C, _S = math.cos(math.radians(22.5)), math.sin(math.radians(22.5))
+# the 8-tooth gear upright under it at 8032-1's offset, turned half a tooth so its teeth fall between the crown's
+# (as the file has it, the audit found them 2.9 LDU into each other; 11.25 to 33.75 degrees all clear)
+WALLOWER_M = lib2.mul(((-1, 0, 0), (0, 0, -1), (0, -1, 0)), ((_C, -_S, 0), (_S, _C, 0), (0, 0, 1)))
+UPRIGHT = ((0, -1, 0), (1, 0, 0), (0, 0, 1))      # an axle (along its own x) stood upright
+
+
+def windshaft(m: Model, xf: float, yc: float, zc: float, yf: float, spin: float = 0.0,
+              clothed=(0, 2)) -> dict:
+    """The windshaft through the breast at world x xf (the breast's outer face, LDU), its line at height yc and
+    z zc (LDU); the buck's floor top at yf (LDU). Lays: the axle (10 long, from the poll end's face through both
+    bearings), a bush on it outside the breast, a bush and the brake wheel (24-tooth crown, its teeth inward)
+    inside, the wallower (8 tooth) under the crown's teeth on an upright spindle (6 long) standing on a 2 x 2
+    turntable (base and top, two parts: the app's joint) over a hurst post of a 2 x 2 brick and plate, the runner
+    stone (a 2 x 2 round plate gripping the spindle under a 4 x 4 round plate), and the sails (sail_cross, turned
+    spin degrees) on the axle's outer end. The two bearings (the breast's Technic brick, the beam across the buck)
+    are the walls' (buck). Returns the parts' indices by name.
+
+    The poll end's foot stands 58 LDU off the breast: the sails' plate layers (8 LDU each, built sideways) then
+    never end on a stud line (check_design's seam rule reads a line between two layers as a seam nothing
+    bridges: the module's first reading, 68 plates at x=8), and a stud's column stays empty between the sails and
+    the finial's cone (a sail beside it left 9 plates bare at x=9)."""
+    out = {}
+    xb = xf - 58                                   # the poll end's foot (toward the breast)
+    out['axle'] = m.add_at('3737', lib2.BLACK, (xb + 76, yc, zc), lib2.FACE['up'], note='windshaft', check=False)
+    out['collar'] = m.add_at('3713', lib2.LBG, (xf - 10, yc, zc), lib2.rot_y(1), note='windshaft collar', check=False)
+    out['bush'] = m.add_at('3713', lib2.LBG, (xf + 30, yc, zc), lib2.rot_y(1), note='windshaft bush', check=False)
+    xc = xf + 48
+    out['crown'] = m.add_at('3650c', lib2.LBG, (xc, yc, zc), CROWN_M, note='brake wheel', check=False)
+    xs = xc + 12                                   # the wallower's middle: on a stud line, under the crown's teeth
+    out['wallower'] = m.add_at('3647', lib2.LBG, (xs, yc - 30, zc), WALLOWER_M, note='wallower', check=False)
+    # the stones: hurst post, turntable, runner stone; the spindle from the runner stone's foot up into the wallower
+    gx, gz = round(xs / STUD) - 1, round(zc / STUD) - 1
+    fy = yf / PLATE
+    m.add('3003', lib2.DARK_BROWN, gx, fy, gz, note='hurst post')
+    m.add('3022', lib2.DARK_BROWN, gx, fy + 3, gz, note='hurst post')
+    out['turntable'] = m.add('3680', lib2.BLACK, gx, fy + 4, gz, note='stone turntable')
+    base = m.parts[out['turntable']]['origin']
+    out['turntable_top'] = m.add_at('3679', lib2.LBG, base, lib2.FACE['up'], note='stone turntable', check=False)
+    out['stone_grip'] = m.add('4032a', lib2.DBG, gx, fy + 5, gz, note='runner stone grip')
+    out['stone'] = m.add('60474', lib2.DBG, gx - 1, fy + 6, gz - 1, note='runner stone')
+    bottom = yf + 5 * PLATE
+    out['spindle'] = m.add_at('3706', lib2.BLACK, (xs, bottom + 60, zc), UPRIGHT, note='stone spindle', check=False)
+    sails, info = sail_cross(clothed=clothed)
+    idx = stand_up(m, sails, (xb, yc, zc), spin)
+    out['hub'] = idx[info['hub']]
+    out['sails'] = idx
+    return out
+
+
+# -- the buck ----------------------------------------------------------------------------------------------------------
+
+def buck(m: Model, x0: int, z0: int, L: int, D: int, yf: int, courses: int, rng: random.Random, spin: float = 0.0,
+         roof: bool = True, measure: bool = True) -> dict:
+    """The buck: a floor of two woven plates (top at yf plates), weatherboarded walls `courses` high round
+    x0..x0+L-1, z0..z0+D-1, the breast at x0 facing -x with the windshaft's Technic brick in its top course on the
+    middle line, a Technic beam across the buck in the top course at x0 + 4 (the second bearing, its ends in the
+    side walls), a side window open on the brake wheel (+z wall), the door in the back (+x) gable wall, the roof
+    (lifeboat.roof: mitred halves, gables filled, boards and finials), and the windshaft with its sails and stones.
+    Returns info."""
+    from lifeboat import Hole, ring
+    info = {}
+    floor = {(x0 + i, z0 + k) for i in range(L) for k in range(D)}
+    lib2.woven(m, floor, yf - 2, WEATHER, rng, note='buck floor')
+    zc = z0 + D // 2                           # the middle line's cell to its +z side (D even)
+    top = courses - 1
+    yt = yf + 3 * top                          # the top course's foot
+    holes = [Hole('front', x0 + 2, x0 + 3, yt - 3, yt + 3, 'window'),
+             Hole('right', zc - 2, zc + 1, yf, yf + 18, 'door'),
+             Hole('front', x0 + 4, x0 + 4, yt, yt + 3, 'blocked'),
+             Hole('back', x0 + 4, x0 + 4, yt, yt + 3, 'blocked')]
+
+    def special(w, cell, course):
+        if w == 'left' and course == top and cell == zc - 1:
+            return ('3700', lib2.BLACK, 2)
+        return None
+
+    ye = ring(m, x0, z0, L, D, yf, courses, WEATHER, rng, holes=holes, table=WEATHERBOARD, special=special,
+              note='weatherboard')
+    info['eave'] = ye
+    # the second bearing: a Technic beam across the buck, its ends in the side walls
+    m.add('3702', lib2.WHITE, x0 + 4, yt, z0, 1, note='windshaft beam')
+    # the side window on the brake wheel: an open frame
+    m.add('60592', TRIM, x0 + 2, yt - 3, z0 + D - 1, 0, note='window')
+    # the door in the back wall, up the ladder
+    lib2.place_group(m, [(p, TRIM if p == '60596' else lib2.DARK_GREEN, pos, mat) for p, _, pos, mat in
+                         lib2.DOOR_1x4x6], x0 + L - 1, yf, zc - 2, 1, note='door')
+    xf = x0 * STUD
+    yc = ye * PLATE - 10
+    info['shaft'] = windshaft(m, xf, yc, zc * STUD, yf * PLATE, spin)
+    if roof:
+        # the lifeboat station's slates: dark bluish grey in random widths with a scattered old dark grey (the plain
+        # 'tile' dress drew a light grey roof in the module's first render)
+        info['roof'] = lifeboat.roof(m, x0, ye, z0, L, D, style=lifeboat.QUIET_SLATE, seed=rng.randrange(1000),
+                                     board=TRIM, gable_colour=WEATHER, lower='scallop', measure=measure)
+    return info
+
+
+# -- the trestle ---------------------------------------------------------------------------------------------------------
+
+def trestle(m: Model, xc: int, zc: int, yg: int, yb: int, rng: random.Random) -> dict:
+    """The trestle under the buck's middle (xc, zc: the post's line, a stud corner): brick piers on the ground (top
+    yg plates), two crosstrees (2 x 8 bricks, along x then along z over it), the post of 2 x 2 round bricks up to a
+    4 x 4 plate and the 4 x 4 turntable the buck turns on, its top at yb plates. Returns info."""
+    info = {}
+    for dx in (-4, 2):
+        m.add('3003', PIER, xc + dx, yg, zc - 1, note='pier')
+    for dz in (-4, 2):
+        m.add('3003', PIER, xc - 1, yg, zc + dz, note='pier')
+        m.add('3003', PIER, xc - 1, yg + 3, zc + dz, note='pier')
+    m.add('3007', TIMBER, xc - 4, yg + 3, zc - 1, 0, note='crosstree')
+    m.add('3007', TIMBER, xc - 1, yg + 6, zc - 4, 1, note='crosstree')
+    y = yg + 9
+    while y + 3 <= yb - 4:
+        m.add('3941', TIMBER, xc - 1, y, zc - 1, note='post')
+        y += 3
+    m.add('3031', TIMBER, xc - 2, y, zc - 2, note='post cap')
+    info['turntable'] = m.add('3403', lib2.BLACK, xc - 2, y + 1, zc - 2, note='post turntable')
+    info['turntable_top'] = m.add_at('3404', lib2.BLACK, m.parts[info['turntable']]['origin'], lib2.FACE['up'],
+                                     note='post turntable', check=False)
+    info['top'] = y + 4
+    return info
+
+
+# -- rock ------------------------------------------------------------------------------------------------------------------
+
+def outcrop(m: Model, x: int, y: int, z: int, H: dict, rng: random.Random, face=(0, 1),
+            strata=STRATA) -> dict:
+    """Rock on the surface at y over cells x+i, z+k with H[(i, k)] layers (a brick each): see the module
+    docstring. face: the way the steep side looks (dx, dz). Returns {'top': {cell: plates}}."""
+    H = {(x + i, z + k): h for (i, k), h in H.items() if h > 0}
+    fx, fz = face
+    dirs = {(0, -1): 2, (0, 1): 0, (-1, 0): 3, (1, 0): 1}
+    foot = set(H)
+
+    def to_face(c):             # cells from c to the footprint's edge, going the way the face looks
+        n, q = 0, c
+        while (q[0] + fx, q[1] + fz) in foot:
+            q, n = (q[0] + fx, q[1] + fz), n + 1
+        return n
+
+    near = {c: to_face(c) for c in foot}
+    grass = lib2.mix((lib2.GREEN, 6), (lib2.DARK_GREEN, 2), (lib2.OLIVE_GREEN, 1))
+    studded = set(H)
+    shows = {}
+    for L in range(max(H.values(), default=0)):
+        R = {c for c, h in H.items() if h > L}
+        yy = y + 3 * L
+        col = strata[L % len(strata)]
+        alt = lib2.LBG if col == lib2.DBG else lib2.DBG
+
+        def pick(part, cell=None, fall=None):
+            # a cuesta: the scarp (falling the face's way, or within a stud or two of it) is rock in its stratum's
+            # colour; the dip slope behind is grass
+            if cell is not None and fall is not None and fall != face and \
+                    near.get(cell, 0) > (2 if fall != (-fx, -fz) else 1):
+                c = grass(rng)
+                return c if lib2.made_in(part, c) else lib2.GREEN
+            c = col if rng.random() < 0.85 else alt
+            return c if lib2.made_in(part, c) else lib2.DBG
+        inner = {c for c in R if all((c[0] + a, c[1] + b) in R for a, b in dirs)}
+        edge = R - inner
+        taken, new_studs = set(), set()
+        free_above = lambda c: H.get(c, 0) <= L + 1
+        cells = sorted(edge)
+        rng.shuffle(cells)
+        # steep face first (the side the strata break toward), then the gentle back
+        cells.sort(key=lambda c: 0 if (c[0] + fx, c[1] + fz) not in R else 1)
+        for (ex, ez) in cells:
+            if (ex, ez) in taken:
+                continue
+            opts = []
+            for (ddx, ddz), rot in dirs.items():
+                hi = (ex - ddx, ez - ddz)
+                if (ex + ddx, ez + ddz) not in R and hi in inner and hi not in taken and hi in studded:
+                    opts.append(((ddx, ddz), rot, hi))
+            if not opts:
+                continue
+            # prefer the slope that falls the strata's way on the face, away from it on the back
+            opts.sort(key=lambda o: (0 if o[0] == face else 1, rng.random()))
+            (ddx, ddz), rot, hi = opts[0]
+            steep = (ddx, ddz) == face
+            side = (1, 0) if ddx == 0 else (0, 1)
+            pair, pair_hi = (ex + side[0], ez + side[1]), (hi[0] + side[0], hi[1] + side[1])
+            wide = (pair in edge and pair not in taken and pair_hi in inner and pair_hi not in taken
+                    and pair_hi in studded and (pair[0] + ddx, pair[1] + ddz) not in R)
+            hi2 = (hi[0] - ddx, hi[1] - ddz)
+            hi2b = (pair_hi[0] - ddx, pair_hi[1] - ddz)
+            long_ok = (not steep and free_above(hi) and hi2 in inner and hi2 not in taken and hi2 in studded
+                       and (not wide or (free_above(pair_hi) and hi2b in inner and hi2b not in taken
+                                         and hi2b in studded)))
+            # the back: long 33-degree slopes, 4 wide where two pairs fit (3297), 2 wide (3298), else 1 (4286)
+            if long_ok:
+                part = '3298' if wide else '4286'
+            elif wide:
+                part = '3039'
+            else:
+                part = '3040b'
+            used = [(ex, ez), hi] + ([pair, pair_hi] if wide else [])
+            stud_cells = [pair_hi, hi] if wide else [hi]
+            if part in ('4286', '3298'):
+                used += [hi2] + ([hi2b] if wide else [])
+                stud_cells = [hi2] + ([hi2b] if wide else [])
+            m.add(part, pick(part, (ex, ez), (ddx, ddz)), min(c[0] for c in used), yy, min(c[1] for c in used), rot,
+                  note=f'rock {L}')
+            taken |= set(used)
+            new_studs |= set(stud_cells)
+        for (ex, ez) in sorted(edge - taken):
+            placed = False
+            for (ddx, ddz, rot) in ((-1, -1, 2), (1, -1, 1), (1, 1, 0), (-1, 1, 3)):
+                hi = (ex - ddx, ez - ddz)
+                quad = {(ex, ez), hi, (ex - ddx, ez), (ex, ez - ddz)}
+                if ((ex + ddx, ez) not in R and (ex, ez + ddz) not in R and hi in studded
+                        and all(q in R and q not in taken for q in quad)
+                        and all(free_above(q) for q in quad if q != hi)):
+                    m.add('3045', pick('3045', (ex, ez), (ddx, 0) if (ddx, 0) != face else (0, ddz)),
+                          min(q[0] for q in quad), yy, min(q[1] for q in quad), rot, note=f'rock {L} corner')
+                    taken |= quad
+                    new_studs.add(hi)
+                    placed = True
+                    break
+            if placed or (ex, ez) not in studded:
+                continue
+            for (ddx, ddz), rot in dirs.items():
+                if (ex + ddx, ez + ddz) not in R:
+                    c = pick('54200', (ex, ez), (ddx, ddz))
+                    m.add('3024', c if lib2.made_in('3024', c) else lib2.DBG, ex, yy, ez, note=f'rock {L} seat')
+                    m.add('54200', c, ex, yy + 1, ez, rot, note=f'rock {L} cheese')
+                    taken.add((ex, ez))
+                    break
+        rest = {c for c in R - taken if c in studded}
+        # the core: each layer laid the other way round from the last, so no joint runs up through two
+        lib2.fill(m, rest, yy, lambda r: col, rng, 'brick', note=f'rock {L} core', along='x' if L % 2 else 'z')
+        new_studs |= rest
+        for c in new_studs:
+            if H[c] == L + 1:
+                shows[c] = yy + 3
+        studded = new_studs
+    # the tops: moss and bare stone along the scarp's lip, turf behind it
+    lip = {c: h for c, h in shows.items() if near.get(c, 0) <= 1}
+    lib2._moss(m, lip, rng, ((lib2.OLIVE_GREEN, 3), (lib2.DARK_GREEN, 2)))
+    by_h = {}
+    for c, h in shows.items():
+        if c not in lip:
+            by_h.setdefault(h, set()).add(c)
+    for h, cells in by_h.items():
+        lib2.fill(m, cells, h, lib2.GREEN, rng, 'tile', note='rock turf')
+    return {'top': shows, 'H': H}
+
+
+# -- the close-up ----------------------------------------------------------------------------------------------------
+
+MODULE_ROCK = [   # the 8 x 8 patch's layers (k: z from the back, i: x); its steep face looks +z, toward the Hero
+    [0, 1, 1, 1, 1, 1, 0, 0],
+    [1, 1, 2, 2, 2, 1, 1, 0],
+    [1, 2, 2, 3, 3, 2, 1, 1],
+    [1, 2, 3, 3, 3, 3, 2, 1],
+    [1, 2, 3, 4, 4, 3, 2, 1],
+    [0, 2, 3, 4, 4, 3, 2, 0],
+    [0, 1, 1, 2, 2, 1, 1, 0],
+    [0, 0, 1, 1, 0, 1, 0, 0],
+]
+
+
+def rock_seed(heights: dict, seed: int, tries: int = 40) -> int:
+    """The first hand (seed) whose outcrop leaves no line check_design's seam rule finds (signalbox.seams): a rock's
+    courses whose joints fall in one place come apart along it."""
+    import signalbox
+    for k in range(tries):
+        s = Model('rock trial')
+        outcrop(s, 0, 0, 0, heights, random.Random(seed * 101 + k))
+        if not signalbox.seams(s):
+            return seed * 101 + k
+    return seed * 101
+
+
+def module(seed: int = 7, spin: float = 45.0, roof: bool = True, measure: bool = True) -> tuple:
+    """The technique close-up at the mill's own scale: the buck on its trestle with the sails on the windshaft,
+    turned `spin` degrees, the gables with boards and finials, and an 8 x 8 patch of rock in front. Returns
+    (model, info)."""
+    m = Model(f'post mill close-up, sails at {spin:g} degrees')
+    rng = random.Random(seed)
+    W, Dz = 26, 24
+    base = {(i, k) for i in range(W) for k in range(Dz)}
+    lib2.woven(m, base, 0, lib2.DARK_TAN, rng, note='base')
+    x0, z0, L, D = 12, 6, 8, 8
+    xc, zc = x0 + L // 2, z0 + D // 2
+    rock_at = (2, 14)
+    rock_cells = {(rock_at[0] + i, rock_at[1] + k) for k in range(8) for i in range(8) if MODULE_ROCK[k][i] > 0}
+    pier_cells = {(xc + dx + a, zc - 1 + b) for dx in (-4, 2) for a in (0, 1) for b in (0, 1)} | \
+                 {(xc - 1 + a, zc + dz + b) for dz in (-4, 2) for a in (0, 1) for b in (0, 1)}
+    lawn = base - rock_cells
+    lifeboat.turf(m, lawn, 2, rng, keep=pier_cells)
+    info = {}
+    heights = {(i, k): MODULE_ROCK[k][i] for k in range(8) for i in range(8)}
+    info['rock'] = outcrop(m, rock_at[0], 2, rock_at[1], heights, random.Random(rock_seed(heights, seed)))
+    yg = 5
+    info['trestle'] = tr = trestle(m, xc, zc, yg, yg + 9 + 12 + 4, rng)
+    yf = tr['top'] + 2
+    info['buck'] = buck(m, x0, z0, L, D, yf, 8, rng, spin=spin, roof=roof, measure=measure)
+    return m, info
+
+
+# -- writing, with the motion -------------------------------------------------------------------------------------------
+
+def motion_lines(m: Model, hub: int, seconds: float = 8.0, turns: float = 1.0) -> list[str]:
+    """The model's own motion (docs/MOTIONS.md): "Turn the sails", the windshaft driven from its poll end, so
+    the brake wheel turns the wallower and the stone with it."""
+    p = m.parts[hub]
+    ox, oy, oz = p['origin']
+    pos = ' '.join(lib2._num(v) for v in (ox, -oy, -oz))
+    name = 'Turn the sails'
+    return [f'0 !BRICKWORKS MOTION "{name}" AFTER "" SECONDS {lib2._num(seconds)}',
+            f'0 !BRICKWORKS MOTION_DRIVER "{name}" TURNS {lib2._num(turns)} SECONDS {lib2._num(seconds)} AT 0 '
+            f'JOINT PART {p["part"]} {p["colour"]} {pos}']
+
+
+def write(m: Model, path, title: str, hub: int | None = None) -> Path:
+    path = Path(path)
+    head = [f'0 {title}', f'0 Name: {path.name}', '0 Author: BrickManBill', '0 !LDRAW_ORG Unofficial_Model']
+    if hub is not None:
+        head += motion_lines(m, hub)
+    path.write_text('\n'.join(head + [''] + m.ldr_lines()) + '\n', encoding='utf-8')
+    return path
+
+
+def main(argv: list[str]) -> int:
+    out = Path(argv[1]) if len(argv) > 1 else Path('.')
+    what = argv[2] if len(argv) > 2 else 'module'
+    out.mkdir(parents=True, exist_ok=True)
+    if what == 'module':
+        for spin in (45.0, 0.0):
+            m, info = module(spin=spin, measure=spin == 45.0)
+            f = write(m, out / f'mill_module_{int(spin)}.ldr', f'Post mill close-up {spin:g}',
+                      hub=info['buck']['shaft']['hub'])
+            print(f, m.count(), 'parts')
+            probs = [p for p in m.problems]
+            print('problems', len(probs))
+            for p in probs[:30]:
+                print('  ', p)
+            import signalbox
+            print('seams', signalbox.seams(m))
+            g = info['buck'].get('roof', {}).get('gaps')
+            if g:
+                print('gaps closed', g.get('closed'), {k: g[k] for k in ('gable_lo', 'gable_hi', 'ridge',
+                                                                           'apex_step', 'square')})
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv))
