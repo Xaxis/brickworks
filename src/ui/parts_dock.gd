@@ -106,6 +106,10 @@ var like_swap: Callable
 var like_of: Callable
 ## What Like this or Fits was last listed for ([method _about]).
 var _listed_about: String = ""
+## Each change of the selection counted, and the count and part in hand Fits'
+## parts were last read at ([method _moved]).
+var _selection_moves: int = 0
+var _fits_read: String = ""
 ## The person's own palettes (APP_UX6 palettes), beside Favourites: named
 ## sets of parts in their colours and whole sub-assemblies, kept for every
 ## model (PartShelf). Under the studio's frame the old bin that had them is
@@ -1286,7 +1290,7 @@ func _process(_delta: float) -> void:
 	# plate clicked since for a part like the brick, and Fits kept asking for
 	# a part to be selected with one selected.
 	if (_place == LIKE or _place == FITS) and Engine.get_process_frames() % 10 == 0 \
-			and (_place == LIKE and _items.is_empty() or _about() != _listed_about):
+			and (_place == LIKE and _items.is_empty() or _moved()):
 		_relist()
 	if _task >= 0 and WorkerThreadPool.is_task_completed(_task):
 		_settle_task()
@@ -1621,6 +1625,25 @@ func _fits_subject() -> PackedStringArray:
 	if subject.is_empty() and not builder.held_part.is_empty():
 		subject.append(builder.held_part)
 	return subject
+
+
+## Whether what Like this or Fits is about moved since it was listed. Fits'
+## parts are read again only once the selection or the part in hand has
+## changed: read every tenth frame, 3,000 selected bricks of one part cost
+## 3.4 ms each time.
+func _moved() -> bool:
+	if _place == FITS:
+		if builder != null and not builder.selection_changed.is_connected(_count_selection_move):
+			builder.selection_changed.connect(_count_selection_move)
+		var read: String = str(_selection_moves) + ":" + (builder.held_part if builder != null else "")
+		if read == _fits_read:
+			return false
+		_fits_read = read
+	return _about() != _listed_about
+
+
+func _count_selection_move(_count: int) -> void:
+	_selection_moves += 1
 
 
 ## What the place shown is about: the part Like this lists the like of
