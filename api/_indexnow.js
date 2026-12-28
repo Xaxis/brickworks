@@ -12,7 +12,7 @@
 // nothing in it, a hidden thread, a check's challenge. indexNowBody, pure,
 // holds the rest: only this site's https pages of the kinds the sitemaps
 // list, never a noindex address (an older version, an embed, ?tests=1),
-// never one marked noindex, at most 10,000, newest first.
+// at most 10,000, newest first.
 //
 // Only the live site tells: VERCEL_ENV production, and the request live's
 // own. Every deployment of this project is a production one (deploy.sh
@@ -80,19 +80,19 @@ export function changedIn(when, since, now) {
   return Number.isFinite(at) && at > since && at <= now + SKEW_MS;
 }
 
-/// The POST IndexNow is sent for [rows] ({loc, when, noindex?}, as the
-/// sitemaps' builders give them) at [now]: {body, counts}, body null when
-/// nothing is new. body is {host, key, keyLocation, urlList}: each page
-/// once, newest first, at most [most]. counts says what was left out and
-/// why (host, kind, noindex, old) and how many past the most. Pure.
+/// The POST IndexNow is sent for [rows] ({loc, when}, as the sitemaps'
+/// builders give them) at [now]: {body, counts}, body null when nothing is
+/// new. body is {host, key, keyLocation, urlList}: each page once, newest
+/// first, at most [most]. counts says what was left out and why (host,
+/// kind, old) and how many past the most. Pure.
 export function indexNowBody({ rows, now = Date.now(), windowMs = WINDOW_MS, most = MOST }) {
   const at = typeof now === "number" ? now : Date.parse(now);
   const since = at - windowMs;
-  const counts = { listed: 0, host: 0, kind: 0, noindex: 0, old: 0, fresh: 0, clipped: 0 };
+  const counts = { listed: 0, host: 0, kind: 0, old: 0, fresh: 0, clipped: 0 };
   const newest = new Map();
   for (const row of Array.isArray(rows) ? rows : []) {
     counts.listed += 1;
-    const why = row?.noindex === true ? "noindex" : notAPage(row?.loc);
+    const why = notAPage(row?.loc);
     if (why) {
       counts[why] += 1;
       continue;

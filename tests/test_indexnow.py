@@ -76,8 +76,7 @@ const rows = [
   { loc: 'https://brickworks.diy/search?q=castle', when: at(1) },
   { loc: 'https://brickworks.diy/app', when: at(1) },
   { loc: 'https://brickworks.diy/challenge?id=109&tests=1', when: at(1) },
-  // or marked so by its builder:
-  { loc: 'https://brickworks.diy/m/ProbeMode1', when: at(1), noindex: true },
+  { loc: 'https://brickworks.diy/m/FreshModl1/steps', when: at(1) },
 ];
 const made = indexNowBody({ rows, now });
 const none = indexNowBody({ rows: rows.slice(10, 12), now });
@@ -97,7 +96,7 @@ console.log(JSON.stringify({ made, none, MOST }));
         "https://brickworks.diy/challenge?id=101",
     ]
     counts = said["made"]["counts"]
-    assert counts == {"listed": 27, "host": 5, "kind": 8, "noindex": 1, "old": 2, "fresh": 10, "clipped": 0}
+    assert counts == {"listed": 27, "host": 5, "kind": 9, "old": 2, "fresh": 10, "clipped": 0}
     assert said["none"]["body"] is None and said["MOST"] == 10000
 
 
