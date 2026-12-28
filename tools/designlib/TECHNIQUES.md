@@ -1035,9 +1035,14 @@ whose near dropside lowers on tilting hinges, its driver lifting a churn across 
   wrist turned until the hand's grip axis lies level, the churn placed so its handle's bar centre (26047, (0,2,-20)
   in its own frame) is the grip's centre (3820, (0,-0.82,-9.89)). A 26047 turned two or three quarter turns is
   placed by its box's low corner, which its handle moves: offset the cell (rot 2: z-1; rot 3: x-1).
-- **Grass that makes no seam** (`ground`): tall stems (15279) count as columns to check_design's seam rule over the
-  whole projection; two side by side with nothing across them read as a seam. Grass only on every other row and
-  column.
+- **The seam rule reads the whole projection** (`ground`, `chassis_rear`): anything standing beside the model holds
+  columns in check_design's reading. Two grass stems (15279) side by side made a seam; so did the churn stand's post
+  moved beside the line where the cab's back and the bed meet, which nothing crossed from the rails to the deck (a
+  plate under the cab now does). The verge has no stems: low leaves in two greens and cow parsley in clusters (the
+  lead read curled stalks on the mill's rise, and lone tufts, as dropped pieces; line 243 above found them fronds).
+- **The scene's things where the Hero sees past them** (`lorry`): the Hero looks from the front, so a thing nearer
+  the camera falls to the right of where it stands; the stand beside the bed's middle hid the rear wheel. It stands
+  by the bed's front.
 
 ```sh
 python3 tools/designlib/lorry.py $OUT full     # lorry.ldr with both motions, stills, sweep/ stills; seams, turn_sweep

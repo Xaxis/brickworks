@@ -481,19 +481,23 @@ def bed(m: Model, rng: random.Random) -> dict:
     d = DECK / P
     # the far side (z cell -4): through the corners on its 1st and 3rd courses
     # (the red line a course under the cream rail, as on the dropside, which carries its own)
-    far = [(d, BODY, 'plate', a, b - a + 1), (d + 1, BODY, 'plate', a + 1, b - a - 1),
+    far = [(d, BODY, 'plate', a, b - a + 1), (d + 1, BODY, 'plate', a + 2, b - a - 3),
            (d + 2, BODY, 'plate', a, b - a + 1), (d + 3, LINE, 'plate', a + 1, b - a - 1),
            (d + 4, CREAM, 'tile', a + 1, b - a - 2)]
     _boards(m, -4, a, 0, far, rng, note='far side')
-    # the cream capping turns the far back corner in one piece, a corner tile over the side's and tail's ends
+    # the cream capping turns the far back corner in one piece, a corner tile over the side's and tail's ends; on
+    # the second course corner plates lock the far side to the head and tail boards
     out['corner'] = m.add('14719', CREAM, b - 1, d + 4, -4, rot=2, note='far side capping corner')
+    # (the front one's box takes in the cell its L leaves open, where a churn stands: the audit's meshes judge it)
+    out['corner_plates'] = [m.add('2420', BODY, a, d + 1, -4, rot=3, note='far corner plate', check=False),
+                            m.add('2420', BODY, b - 1, d + 1, -4, rot=2, note='far corner plate')]
     # the head and tail boards (x cells a and b): across, short of the far corner where the side runs through
     for x, top in ((a, 9), (b, 5)):
         for k in range(top):
             through = k in (0, 2)
             z0 = -3 if through else -4
-            if x == b and k == top - 1:
-                z0 = -2                         # the capping corner has the first two cells
+            if (x == b and k == top - 1) or k == 1:
+                z0 = -2                         # the capping corner or the corner plate has the first two cells
             # the headboard's top course a cream plate: a black lattice rack stands on it, over the churns' lids
             head_top = x == a and k == top - 1
             colour = CREAM if k == top - 1 else (LINE if k == 3 else BODY)
@@ -581,14 +585,16 @@ SUPPORTS = [(3, -1, [40]), (3, 0, [40]), (7, -1, [40, 48]), (7, 0, [40, 48]), (1
 # the road's tiles, long ones first: tarmac laid in long strips along the road
 ROAD_TILES = [(2, 6, '69729'), (2, 4, '87079'), (2, 3, '26603'), (2, 2, '3068b'), (1, 4, '2431'), (1, 3, '63864'),
               (1, 2, '3069b'), (1, 1, '3070b')]
-# the verge's growth, in clumps (x, z cell, kind): long grass about the stand's feet and the base's ends, a few
-# leaves and white flowers at the back where nothing is walked. Grass stands on rows 6, 8 and 10 only and, past the
-# lorry's ends, on the base's end columns only: two stems side by side in the model's projection, with nothing
-# across them for their height, read to check_design as a seam (its rule is the model's whole projection)
-VERGE_GROWTH = [(20, 8, 'grass'), (29, 6, 'tuft'), (23, 10, 'leaves'), (25, 10, 'flower'),
-                (-2, 8, 'grass'), (-1, 7, 'leaves'), (-1, 10, 'flower'),
-                (29, 10, 'tuft'), (27, 11, 'leaves'), (28, 9, 'flower'),
-                (7, 11, 'flower'), (8, 10, 'leaves'), (14, 10, 'grass'), (13, 11, 'flower'), (17, 11, 'leaves')]
+# the verge's growth, in clumps (x, z cell, kind): low leaves in two greens at the stand's feet, and along the back
+# edge cow parsley in clusters (white flowers beside leaves), as an English lane's verge has it in early summer.
+# No curled grass stalks (15279): on the mill's rise the lead read them, and lone tufts, as dots and dropped pieces
+# (and two stems side by side in the model's projection, with nothing across them for their height, read to
+# check_design as a seam: its rule is the model's whole projection).
+VERGE_GROWTH = [(12, 7, 'leaves'), (20, 8, 'dark leaves'),
+                (-2, 7, 'leaves'), (-1, 10, 'flower'), (-2, 11, 'flower'), (-1, 11, 'dark leaves'),
+                (6, 10, 'dark leaves'), (6, 11, 'flower'), (7, 11, 'flower'), (8, 10, 'leaves'),
+                (23, 10, 'dark leaves'), (24, 11, 'flower'), (25, 11, 'flower'), (25, 10, 'leaves'),
+                (29, 7, 'dark leaves'), (28, 11, 'flower'), (29, 10, 'flower')]
 
 
 def ground(m: Model, rng: random.Random, x0: int = -2, x1: int = 30, z0: int = -6, z1: int = 12,
@@ -617,10 +623,10 @@ def ground(m: Model, rng: random.Random, x0: int = -2, x1: int = 30, z0: int = -
             growth[(x, z)] = what
     lib2.fill(m, verge - keep - set(growth), G / P + 1, VERGE, rng, kind='tile', note='verge grass')
     for (x, z), what in sorted(growth.items()):
-        part, colour = {'grass': ('15279', lib2.DARK_GREEN), 'tuft': ('15279', lib2.BRIGHT_GREEN),
-                        'leaves': ('32607', lib2.BRIGHT_GREEN), 'flower': ('24866', lib2.WHITE)}[what]
+        part, colour = {'dark leaves': ('32607', lib2.GREEN), 'leaves': ('32607', lib2.BRIGHT_GREEN),
+                        'flower': ('24866', lib2.WHITE)}[what]
         y = G / P + 1
-        if what == 'leaves':
+        if part == '32607':
             # raised a plate on a round plate: the leaves reach over the tiles round them
             m.add('6141', VERGE, x, y, z, note='verge leaves')
             y += 1
