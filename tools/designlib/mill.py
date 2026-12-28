@@ -237,19 +237,73 @@ def buck(m: Model, x0: int, z0: int, L: int, D: int, yf: int, courses: int, rng:
 
 # -- the trestle ---------------------------------------------------------------------------------------------------------
 
+def _frame(ex: tuple, ez: tuple) -> tuple:
+    """The turn whose local x is ex and local z is ez (unit, square to each other)."""
+    ey = (ez[1] * ex[2] - ez[2] * ex[1], ez[2] * ex[0] - ez[0] * ex[2], ez[0] * ex[1] - ez[1] * ex[0])
+    return tuple(tuple((ex, ey, ez)[j][i] for j in range(3)) for i in range(3))
+
+
+def quarterbar(m: Model, low: tuple, high: tuple, out: tuple, colour=TIMBER) -> int:
+    """A quarterbar from a crosstree's hole to the post's: a 7-long Technic beam lying on the faces they share (out:
+    the faces' outward normal), its second hole pinned at `low` and its last at `high` (the holes' centres on the
+    face, LDU; 100 apart: a 3-4-5 triangle, 60 across and 80 up), its first hole past the crosstree like a real
+    quarterbar's foot; a friction pin in each, half in the brick, half in the beam. Returns the parts laid."""
+    d = tuple((high[i] - low[i]) / 100.0 for i in range(3))
+    assert abs(sum(v * v for v in d) - 1) < 1e-6, d
+    # a beam's holes run along its own y (20 thick that way), its length along z, hole i at z -60 + 20 i
+    centre = tuple(low[i] + 40 * d[i] + 10 * out[i] for i in range(3))
+    ex = (out[1] * d[2] - out[2] * d[1], out[2] * d[0] - out[0] * d[2], out[0] * d[1] - out[1] * d[0])
+    M = tuple(tuple((ex, out, d)[j][i] for j in range(3)) for i in range(3))
+    m.add_at('32524', colour, centre, M, note='quarterbar', check=False)
+    up = (0, 1, 0)
+    pin = _frame(out, (up[1] * out[2] - up[2] * out[1], up[2] * out[0] - up[0] * out[2],
+                       up[0] * out[1] - up[1] * out[0]))
+    for p in (low, high):
+        m.add_at('2780', lib2.BLACK, p, pin, note='quarterbar pin', check=False)
+    return 3
+
+
 def trestle(m: Model, xc: int, zc: int, yg: int, yb: int, rng: random.Random) -> dict:
     """The trestle under the buck's middle (xc, zc: the post's line, a stud corner): brick piers on the ground (top
-    yg plates), two crosstrees (2 x 8 bricks, along x then along z over it), the post of 2 x 2 round bricks up to a
-    4 x 4 plate and the 4 x 4 turntable the buck turns on, its top at yb plates. Returns info."""
+    yg plates), two crosstrees (two rows of 1-wide bricks, along x then along z over it), the post up to a 4 x 4
+    plate and the 4 x 4 turntable the buck turns on (base and top, the app's joint), its top at yb plates (rounded
+    down to the post's courses), and four quarterbars, each a Technic beam pinned from a crosstree's Technic brick
+    to the post's: the post's first course a plate, so its holes stand 80 LDU over the crosstrees' (a 3-4-5
+    triangle: 3 studs out, 4 up, the beam's holes 5 apart). Returns info."""
     info = {}
     for dx in (-4, 2):
         m.add('3003', PIER, xc + dx, yg, zc - 1, note='pier')
     for dz in (-4, 2):
         m.add('3003', PIER, xc - 1, yg, zc + dz, note='pier')
         m.add('3003', PIER, xc - 1, yg + 3, zc + dz, note='pier')
-    m.add('3007', TIMBER, xc - 4, yg + 3, zc - 1, 0, note='crosstree')
-    m.add('3007', TIMBER, xc - 1, yg + 6, zc - 4, 1, note='crosstree')
+    # crosstree A along x (rows zc-1 and zc), a Technic brick in each row 3 studs off the post's line, other ends
+    ya, yb_ = yg + 3, yg + 6
+    m.add('3009', TIMBER, xc - 4, ya, zc, 0, note='crosstree')
+    m.add('3700', TIMBER, xc + 2, ya, zc, 0, note='crosstree')
+    m.add('3700', TIMBER, xc - 4, ya, zc - 1, 0, note='crosstree')
+    m.add('3009', TIMBER, xc - 2, ya, zc - 1, 0, note='crosstree')
+    # crosstree B along z (columns xc-1 and xc) over it
+    m.add('3700', TIMBER, xc, yb_, zc - 4, 1, note='crosstree')
+    m.add('3009', TIMBER, xc, yb_, zc - 2, 1, note='crosstree')
+    m.add('3009', TIMBER, xc - 1, yb_, zc - 4, 1, note='crosstree')
+    m.add('3700', TIMBER, xc - 1, yb_, zc + 2, 1, note='crosstree')
+    # the post: a plate, a brick, the x bars' Technic course, the z bars' Technic course, then bricks
     y = yg + 9
+    m.add('3022', TIMBER, xc - 1, y, zc - 1, note='post')
+    m.add('3003', TIMBER, xc - 1, y + 1, zc - 1, note='post')
+    m.add('3700', TIMBER, xc - 1, y + 4, zc - 1, 0, note='post')
+    m.add('3700', TIMBER, xc - 1, y + 4, zc, 0, note='post')
+    m.add('3700', TIMBER, xc - 1, y + 7, zc - 1, 1, note='post')
+    m.add('3700', TIMBER, xc, y + 7, zc - 1, 1, note='post')
+    ha, hb = ya * PLATE + 3 * PLATE - 10, yb_ * PLATE + 3 * PLATE - 10        # the crosstrees' holes (LDU)
+    X, Z = xc * STUD, zc * STUD
+    # a pinwheel: each bar passes outside a different corner of the post (an x bar and a z bar past one corner
+    # crossed each other there: the audit, m7)
+    for sx, sz in ((1, 1), (-1, -1)):        # the x bars on the post's +z and -z faces
+        quarterbar(m, (X + 60 * sx, ha, Z + 20 * sz), (X, ha + 80, Z + 20 * sz), (0, 0, sz))
+    for sx, sz in ((1, -1), (-1, 1)):        # the z bars on its +x and -x faces
+        quarterbar(m, (X + 20 * sx, hb, Z + 60 * sz), (X + 20 * sx, hb + 80, Z), (sx, 0, 0))
+    y += 10
     while y + 3 <= yb - 4:
         m.add('3941', TIMBER, xc - 1, y, zc - 1, note='post')
         y += 3

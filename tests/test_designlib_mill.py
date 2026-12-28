@@ -147,3 +147,28 @@ def test_the_roof_is_closed_and_both_positions_hold_the_same_parts() -> None:
     assert g["closed"] and g["apex_step"] <= 2, g
     m0, _ = _module(0.0)
     assert m0.histogram() == m.histogram()
+
+
+def test_each_quarterbar_is_pinned_at_a_crosstree_and_the_post_on_a_3_4_5() -> None:
+    m, _ = _module()
+    bars = _named(m, "quarterbar")
+    pins = [p["origin"] for p in _named(m, "quarterbar pin")]
+    holes = []                                  # every Technic brick's hole centres (world), on its own axis
+    for p in m.parts:
+        if p["part"] == "3700":
+            lo, hi = lib2.box_of(p["part"], p["M"], p["origin"])
+            holes.append(((lo[0] + hi[0]) / 2, hi[1] - 10, (lo[2] + hi[2]) / 2))
+    assert len(bars) == 4 and len(pins) == 8
+    for b in bars:
+        out = lib2.apply(b["M"], (0, 1, 0))                  # the holes' axis
+        ends = []
+        for z in (-40, 60):                                  # holes 1 and 6
+            c = lib2.apply(b["M"], (0, 0, z))
+            face = tuple(b["origin"][i] + c[i] - 10 * out[i] for i in range(3))
+            assert any(max(abs(face[i] - q[i]) for i in range(3)) < 0.01 for q in pins), face
+            # the pin's other half in a Technic brick's hole, a half stud in from the face
+            inner = tuple(face[i] - 10 * out[i] for i in range(3))
+            assert any(max(abs(inner[i] - q[i]) for i in range(3)) < 0.01 for q in holes), inner
+            ends.append(face)
+        dx = max(abs(ends[1][0] - ends[0][0]), abs(ends[1][2] - ends[0][2]))
+        assert (round(dx), round(ends[1][1] - ends[0][1])) == (60, 80), ends
