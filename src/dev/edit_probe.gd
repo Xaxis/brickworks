@@ -306,10 +306,15 @@ func _pieces(assistant: Assistant) -> void:
 		beside.placements.append(Assistant.Placement.from_dict(
 			{"part": "3020", "color": 1, "x": 4, "y": n, "z": 0}))
 	verdict = assistant._check(beside, true)
+	# Counted as the booklet counts, "11 × 3020", since every part's words went
+	# through PartWords (9cead6c29): "11 x 3020" reads as a size. This line
+	# read "x" from then on and failed with only the summary to show, which
+	# looked like the piece missed; the why says what was read.
 	_said("a piece against the model that nothing joins is said where it is: %s"
 		% verdict["summary"], int(verdict["pieces"]) == 2
-		and str(verdict["feedback"]).contains("11 parts (11 x 3020) with corners from x 4")
-		and str(verdict["feedback"]).contains("reaches across"), verdict["summary"])
+		and str(verdict["feedback"]).contains("11 parts (11 × 3020) with corners from x 4")
+		and str(verdict["feedback"]).contains("reaches across"),
+		"%d pieces: %s" % [int(verdict["pieces"]), str(verdict["pieces_said"]).replace("\n", " ")])
 	# A plate across the joint, in the layer over where the two meet, makes it one.
 	beside.placements[11] = Assistant.Placement.from_dict(
 		{"part": "3020", "color": 4, "x": 2, "y": 11, "z": 0})

@@ -504,8 +504,11 @@ geometry in front of them.
   29,668 parts (appux371 B5, 2026-10-30). A double-click on one of its
   tiles puts it on the selection where there is room (`PartFits.put_on`,
   see parts bin above).
-- `like this` (`src/parts/part_like.gd`, the bin's **Like this** chip after
-  Fits): the parts like the selected part (the one most selected), or the
+- `like this` (`src/parts/part_like.gd`; under the studio's frame and in a
+  phone's Parts sheet shown in the parts browser by **Replace…**, the
+  browser's place "Like this" listed and swapped by the bin's own
+  (`PartsDock.like_parts`, `like_swap`, `like_of`), the bin's **Like this**
+  chip after Fits only where the bin shows): the parts like the selected part (the one most selected), or the
   one in hand when it was chosen. `PartLike` reads every offerable part's
   footprint (the size in its name, smaller side first, else Rebrickable's,
   else the catalogue's studs), height and kind (category and the first
@@ -536,21 +539,38 @@ geometry in front of them.
   part sheet, Alt+R) with nothing in hand opens it for the selection, the
   bin brought out (`Shell._replace`, `PhoneShell.open_parts`), nothing
   swapped until a part is chosen; with a part in hand (the Place tool) it
-  swaps for that part at once. Over MCP,
+  swaps for that part at once. Under the frame Replace… puts the left
+  panel on its Parts page (`Main._show_parts_page`; so do the parts'
+  search and the palettes), and the browser's line says what the parts
+  are like as the bin's did ("Parts like Brick 2×4: its size and kind
+  first; a click swaps the selection"; `PartsDock._say_status`). The
+  browser lists Like this and Fits again when the part they are about
+  moves with the selection (`PartsDock._moved`, every 10 frames; Fits'
+  parts read again only after `selection_changed` or another part in
+  hand: 3,000 selected bricks cost 3.4 ms a read): listed
+  only when chosen, a click swapped a newly selected plate for a part
+  like the brick before it. A sub-model's part clicked is the
+  sub-assembly, whose menu has no Replace…: Alt+R. Over MCP,
   `search_parts like=<part>` gives the same list in groups, and the
-  selection's answer says so. `likethis_probe`: the chip after Fits, its
-  siblings' size; ten parts (3001, 3023b, 3068b, 3039, 6141, 32523,
-  973pc8, 3069bpc1, 55981, 60592) each with its first five its footprint
-  and kind, and 3001's first 12 printed with Plate 2 x 4 among them; one of three red 2 x 4 bricks swapped for a 2 x 4 plate in 3
-  actions, in place, kept in its step and sub-model, one undo; all three
-  in one action and one undo; Replace… on a 2 x 2 brick's right-click
-  menu, the bin put away and the last part held a 2 x 4 tile: the bin out
-  on Like this for it, nothing swapped, then one click on Plate 2 x 2
-  swaps it (3 actions, one undo). `likethis_phone_probe` (390 x 844) and
-  `likethis_tablet_probe` (1024 x 768) do it with taps, the chip a
-  fingertip, the sheet still open after the swap (likethis, B5), and
-  Replace… on the part's sheet brings the parts sheet out on Like this,
-  nothing swapped, a tap swapping (fullwalk).
+  selection's answer says so. `likethis_probe` (by Replace…, the browser
+  read, never the hidden bin): ten parts (3001, 3023b, 3068b, 3039, 6141,
+  32523, 973pc8, 3069bpc1, 55981, 60592) each with its first five its
+  footprint and kind (or every tile of them where the list has fewer than
+  five: 55981's three rims, their tyred versions folded inside), 3001's
+  first 12 printed with Plate 2 x 4 among them and the line naming Brick
+  2×4; a 1 x 2 plate clicked while it shows lists the plate's, and Fits
+  then follows a click on the brick; one of three red 2 x 4 bricks
+  swapped for a 2 x 4 plate in 3 actions (click, Alt+R, click), in
+  place, kept in its step and sub-model, one undo; all three in one
+  action and one undo; Replace… on a 2 x 2 brick's right-click menu with
+  the Model page shown and the last part held a 2 x 4 tile: the Parts
+  page back on Like this for it, nothing swapped, then one click on Plate
+  2 x 2 swaps it (3 actions, one undo), and "/" from the Model page
+  brings the parts back, their search typed into. `likethis_phone_probe` (390 x
+  844) and `likethis_tablet_probe` (1024 x 768) do it with taps: Replace…
+  on the part's sheet a fingertip, the parts sheet out on Like this,
+  nothing swapped, a tap swapping, the sheet still open after, and a 2 x
+  2 brick selected then lists its (likethis, B5, fullwalk).
   `likewords_probe` (1280 x 720, PROBE_SIZE=1400x900 too): "1x4 brick" typed
   and a wall of four put down by clicks, then a 2 x 4 brick on it clicked and
   Like this chosen: the box empty, Plate 2 x 4 in the first 12, the 12 as on
@@ -1095,8 +1115,8 @@ tools/probe.sh search_rank_probe -- quality   # + 26 words builders type (snot, 
 tools/probe.sh bin_names_probe                # every tile in sight named in words and fitted, no two alike, its part drawn while it waits; shots/bin_names/
 PROBE_SIZE=1400x900 tools/probe.sh bin_names_probe
 tools/probe.sh fits_probe                     # Fits: twelve pairs each in the first five; the part in hand; typed words narrow it
-tools/probe.sh likethis_probe                 # Like this: ten parts each with its footprint and kind in the first five; 3001's Plate 2 x 4 in its first 12; a swap in 3 actions, one undo; shots/likethis/
-tools/probe.sh likethis_phone_probe           # the same with taps on a phone, the chip a fingertip
+tools/probe.sh likethis_probe                 # Like this by Replace…: ten parts each with its footprint and kind in the first five; 3001's Plate 2 x 4 in its first 12; it and Fits follow the selection; a swap in 3 actions, one undo; the Parts page back from Model; shots/likethis/
+tools/probe.sh likethis_phone_probe           # the same with taps on a phone, Replace… on the part's sheet a fingertip
 tools/probe.sh likethis_tablet_probe          # and on a tablet
 tools/probe.sh likewords_probe                # Like this and Fits after a search start from no words, its list as on an empty one; "curved" narrows it, said; All gets its words back; shots/likewords/ (PROBE_SIZE=1400x900 too)
 tools/probe.sh words6_probe                   # "plate 1 x 1" and "1x1 plate" list 3024 first and 6141 next in the bin and search_parts; the walk's 30 words keep their first part in both; 87087, 4733, 30414 tooltips say the studs on top and on the sides, and search_parts says each part's size as its tile does; "cut away" on F1's sheet keeps the box, sphere and cylinder; shots/words6/ (PROBE_SIZE=1280x720 too)

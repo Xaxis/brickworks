@@ -21,8 +21,12 @@
 // Last, tests/fixtures/studio/whole_2025.io, whose parts the library has not
 // got all come from the file (a BrickLink-only print, a Part Designer decal
 // and two parts newer than the library, one carried by BrickLink's number):
-// six of six, none said left out, the prints drawn (4_whole.png). The
-// export is named as Save as names the model: "Bay 2025.io".
+// six of six, none said left out, the prints drawn (4_whole.png). Each
+// export is named as Save as names the model, the name its tab says
+// (ModelBar.model_name through SubmodelFile.named): "bay_2025.io" for
+// bay_2025.io, which goes by its file's name (c360f340f); and the Studio file
+// copied as "Bay Window, my version.io" exports its .io and its LDraw under
+// that name as written, never "bay_window,_my_version.io" (uxaudit14 #10).
 // Every result is read off window.brickworksState; pictures in --out. It
 // fails if a step does not happen or a script error reaches the console.
 import { exportFromFile, launch, openFromFile } from "./browser.mjs";
@@ -69,6 +73,8 @@ page.on("console", (m) => {
 
 const controls = async () => (await page.evaluate(() => window.brickworksControls || {})) || {};
 const state = async () => (await page.evaluate(() => window.brickworksState || {})) || {};
+// The shown tab's name as its strip draws it (Main.tabs_state).
+const tabOf = (s) => (((s || {}).tabs || {}).titles || [])[((s || {}).tabs || {}).shown] || "";
 async function shot(name) {
   try {
     await page.screenshot({ path: `${out}/${name}`, timeout: 180000 });
@@ -120,11 +126,15 @@ await shot("1_bay.png");
 // ...and out again, as a Studio file.
 const download = await exportFromFile(page, "BrickLink Studio model", { shots: out });
 ok(Boolean(download), `File > Export > BrickLink Studio model downloads ${download ? download.suggestedFilename() : "nothing"}`);
-// Named as Save as names it: the model its tab calls "Bay 2025" is
-// "Bay 2025.io" in Studio's Open, which the old rule wrote "bay_2025.io"
-// (uxaudit14 #10: "kingfisher_lock,_my_version.io").
-ok(Boolean(download) && download.suggestedFilename() === "Bay 2025.io",
-  `...named as Save as names the model: "${download ? download.suggestedFilename() : "nothing"}"`);
+// Named as Save as names it: the name its tab says, which Save as offers
+// (both ModelBar.model_name). A file opened goes by its file's name since
+// c360f340f (12-25, APP_UX15 F1), so bay_2025.io is "bay_2025" in its tab, in
+// Save as and in its export; this line asked for "Bay 2025.io", the title the
+// app made of the file's name before then, and failed on every build after.
+// Case, spaces and a comma kept are asked at the end, of a name that has them.
+const bayName = tabOf(await state());
+ok(Boolean(download) && bayName !== "" && download.suggestedFilename() === `${bayName}.io`,
+  `...named as Save as names the model, its tab's "${bayName}": "${download ? download.suggestedFilename() : "nothing"}"`);
 const exported = `${out}/exported.io`;
 let members = {};
 if (download) {
@@ -175,6 +185,24 @@ ok(Boolean(wholeSaid) && (await state()).bricks === 6 && /^opened 6 parts/i.test
   `whole_2025.io opens whole, its parts the library has not got from the file: ${(await state()).bricks} parts, "${wholeSaid ? wholeSaid.said : (await state()).said}"`);
 await page.waitForTimeout(6000);
 await shot("4_whole.png");
+
+// A model whose name has capitals, spaces and a comma keeps them in each of
+// its own files, as Save as offers it: "Kingfisher Lock, my version" was
+// exported as "kingfisher_lock,_my_version.io" (uxaudit14 #10). The Studio
+// file copied under such a name and opened goes by it (c360f340f).
+const NAMED = "Bay Window, my version";
+const namedFile = `${out}/${NAMED}.io`;
+copyFileSync(bay, namedFile);
+await openFromFile(page, namedFile, { shots: out });
+const namedOpen = await until((s) => /^opened \d+ parts/i.test(s.said || "") && tabOf(s) === NAMED, 240);
+ok(Boolean(namedOpen), `"${NAMED}.io" opened through the picker, its tab "${tabOf(await state())}"`);
+const namedIo = namedOpen ? await exportFromFile(page, "BrickLink Studio model", { shots: out }) : null;
+ok(Boolean(namedIo) && namedIo.suggestedFilename() === `${NAMED}.io`,
+  `...its Studio export named as written: "${namedIo ? namedIo.suggestedFilename() : "nothing"}"`);
+const namedLdraw = namedOpen ? await exportFromFile(page, "LDraw model", { shots: out }) : null;
+ok(Boolean(namedLdraw) && [`${NAMED}.ldr`, `${NAMED}.mpd`].includes(namedLdraw.suggestedFilename()),
+  `...and its LDraw export too: "${namedLdraw ? namedLdraw.suggestedFilename() : "nothing"}"`);
+await shot("5_named.png");
 
 await browser.close();
 

@@ -15594,6 +15594,16 @@ func _bring_out_bin() -> void:
 	_bin_dock.set_open(true)
 
 
+## Under the studio's frame, its left panel on the Parts page, where the
+## Model or Steps page may stand instead: Replace…, the parts' search and the
+## palettes act in the parts browser there. Replace… with the Model page
+## showing listed Like this out of sight, and a click where its tiles would
+## be swapped nothing (likethis_probe).
+func _show_parts_page() -> void:
+	if _frame != null and _frame.left != null:
+		_frame.left.call("choose", "Parts")
+
+
 # -- panelfold: every side panel folds to its edge, one pattern (12-07) ----------
 #
 # The owner, 12-07: every side panel folds away to its side, as the pro CAD
@@ -17446,6 +17456,8 @@ func parts_dock() -> Control:
 	_parts_dock.like_swap = func(part_id: String) -> void:
 		if _bin != null:
 			_bin.call("_on_part", part_id)
+	_parts_dock.like_of = func() -> String:
+		return str(_bin.get("_like_of")) if _bin != null else ""
 	return _parts_dock
 
 
@@ -19776,6 +19788,7 @@ func search_parts() -> void:
 		# The column opened first, if it was folded away: the search box is in it.
 		# A phone's parts are its Parts sheet, its drawer the model tree's.
 		if _phone == null:
+			_show_parts_page()
 			_bin_dock.set_open(true)
 		parts_finder().call(&"focus_search")
 
@@ -19790,6 +19803,7 @@ func palettes(act: String) -> void:
 	if _bin == null:
 		return
 	if _phone == null:
+		_show_parts_page()
 		_bin_dock.set_open(true)
 	var finder: Control = parts_finder()
 	if finder != null and finder.has_method(&"palettes_act"):
