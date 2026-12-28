@@ -643,7 +643,7 @@ row read as counts missing (the lead, 2026-11-23); the label still says no
   `--accent-edge`, a count in `.n`; a Scroller by its own class, which
   on a phone scrolls inside itself. For the gallery's Top · New ·
   Following · Builds · Collections · Sets, each switched in place (a page
-  to browse, below), and a profile's Models · Builds · Collections
+  to browse, below), and a profile's Models · Builds · Lists
   (docs/SOCIAL.md U3, U5).
 - **Scroller** (scroll367, 2026-10-30, the owner: "the inline horizontal
   scroll elements… follow our style pattern for how that should best
@@ -723,7 +723,7 @@ row read as counts missing (the lead, 2026-11-23); the label still says no
   (`web/kit.js` `avatarHtml`: a round tile in one of eight colours, the
   same for a handle on every page, and the first letter of their name;
   never a figure's likeness, docs/TRADEMARKS.md). Sizes `.small` 24
-  (a byline), 40, `.big` 64 (your account), `.huge` 112 (a profile; 80 under 600 px). It is
+  (a byline), 40, `.big` 64 (your account), `.huge` 112 (a profile; 64 under 700 px). It is
   decoration beside the name, so `aria-hidden`. A person's own picture
   (`.avatar.pictured`, supabase/avatars.sql) fills the same circle over its
   tile, and only this site's address for one is drawn. Somebody not known
@@ -843,8 +843,10 @@ row read as counts missing (the lead, 2026-11-23); the label still says no
   "the comments section should be the second subtab ... drastically
   improve the ui/ux patterns ... across the entire site so everything looks
   far more organized and intuitive"): a model's, a set's, an LDraw
-  model's, a profile, a collection, a challenge and a Talk thread are one
-  pattern, the way Printables and MakerWorld lay theirs out.
+  model's, a collection, a challenge and a Talk thread are one
+  pattern, the way Printables and MakerWorld lay theirs out. A person's
+  page is not an object's page: the person heads it across the page and
+  their work fills its width (profilepolish, below).
   - Layout: `.obj-layout`, a grid of the page's main part and its aside.
   - The aside: `.obj-aside`, a `--panel` card at 360 px (380 px from
     1200 px), sticky under the header at 900 px and up, and the page's
@@ -1096,12 +1098,34 @@ row read as counts missing (the lead, 2026-11-23); the label still says no
   Filters is one too, its summary a `summary.pill` with the filter icon
   and how many are on, its panel the fields of a search.
 - **A person's page** (`/u/<handle>`, `web/directory.css`, docs/SOCIAL.md
-  U5): the head (`.profile-head`: a `.huge` avatar, the name, the handle,
-  Follow, Share and More; on your own page Edit profile where Follow
-  would be), `.numbers` (one row of counts, each `<b>` and
-  its word, hidden at none), `.pinned` (a `.models.scroller`), the `.tabs`, and
-  two cards of its own: `.list-card` (a collection, its cover) and
-  `.build-grid` (photos of builds in columns, any shape).
+  U5; profilepolish 2026-12-28, the owner: "more elegant and more
+  organized"): the person across the top and their work under them at the
+  page's width, as a builder's page is on every site that has one.
+  - The banner (`.banner`, a model's cut-out on `--picture-ground`) when
+    they chose one, the avatar over its foot.
+  - The head (`header.profile-head`): a `.huge` avatar; `.who` with the
+    name at `--t-title`, one quiet `--t-small` line of handle, role and
+    since, the bio (64ch), their links, `.numbers` as one quiet line of
+    counts in `--ink-soft` (each `<b>` and its word, hidden at none, a dot
+    after each but the last shown so a wrapped line starts with a count;
+    the models a link to the Models tab, the following to `#follows`) and
+    `.pills.awards` (28 px pills that wrap; under 700 px one line from the
+    first paint, the rest behind "+N", `web/card.js` `fitAwards`); `.acts`
+    at its end, its width held from the first paint: Follow, the page's one
+    yellow (Edit profile on your own), Share and More. Under 700 px the
+    avatar (64 px) beside the name and handle, the rest under them on the
+    4/8 px steps, then `.acts`.
+  - The work: `.tabs.obj-tabs` (Models · Builds · Lists · Collection ·
+    Likes, each a page), then the tab. Models is the gallery's `.models`
+    grid, its first card on page 1 drawn large when nothing is pinned
+    (`.models.led > .model.lead`, `cardHtml`'s `lead`: two columns and two
+    rows from 600 px, across a phone's two), the person's own name left off
+    their cards there; `.pinned` (a `.models.scroller`) first when they
+    pinned some.
+  - Then `section.follows` and More like (`.alike`), each a `--t-h3` title
+    and one quiet line over a rule.
+  - Two cards of its own: `.list-card` (a collection, its cover) and
+    `.build-grid` (photos of builds in columns, any shape).
 - **A collection's cover**: `.mosaic` (`web/card.js` `mosaicHtml`), up
   to four of its models' pictures kept wide (one whole, two one over the
   other, three a wide one over two), 4:3 whatever its pictures' own shape,
@@ -1179,9 +1203,10 @@ row read as counts missing (the lead, 2026-11-23); the label still says no
   number, This month's challenge; when it did not load, Try again: each in
   the hero's own actions, never a dead end.
 - **Your profile** (`/profile`, `web/profile.html`, docs/SOCIAL.md U6):
-  your page as a person's page draws it (the same `.profile-head`,
-  `.numbers`, `.pinned` and `.tabs`), with Edit profile, Settings, Share
-  and More in its head; the tabs Models · Builds as everybody sees them,
+  your page as a person's page draws it (the same `.profile-head` across
+  the top, its `.who` holding the bio, links, `.numbers` and awards, then
+  `.pinned` and `.tabs`), with Edit profile, Settings, Share and More in
+  its `.acts`; the tabs Models · Builds as everybody sees them,
   then Saved · Sets · Insights, which only you see, each a `?tab=` of its
   own. Insights (`web/designs.js`, insights2) sets each number against the
   30 days before: the `.earned` tiles, the change as words in `--green`

@@ -303,7 +303,7 @@ import { originOf } from "./_oauth.js";
 import {
   PAGE_KEPT, PAGE_SHORT, PAGE_TAGS, SITE_LANGS, STYLES, TESTS_CACHE, keptFor, madeMarked, tagged, unDrawn, Unacceptable, asText,
   cardOf, escapeHtml, inLanguage, sayHtml, siteChrome,
-  fitTitle, siteWords, studioAttrs, summary, testsAsked, visitorKey, wordsScript, linkPicture, linkPictureSized,
+  fitTitle, siteWords, summary, testsAsked, visitorKey, wordsScript, linkPicture, linkPictureSized,
 } from "./_directory.js";
 import { handleTrouble, namesTrouble } from "./_names.js";
 import { mayBeNamed, publicTrouble, sendDigest, shownPublicly } from "./_trust.js";
@@ -1603,9 +1603,14 @@ const zero = (n) => (Number(n) ? "" : " hidden");
 /// finished of their models and remixes first, as the gallery's Top builds
 /// weighs them. Each is the sum of what the cards say. Followers is
 /// [data-followers], which web/follow.js counts again once somebody follows.
-function numbersHtml(earned, about, follows) {
-  const stat = (kind, n, one, many, extra = "") => `<li data-stat="${kind}"${extra}${zero(n)}>`
-    + `<b>${escapeHtml(number(Number(n) || 0))}</b> <span>${escapeHtml(Number(n) === 1 ? one : many)}</span></li>`;
+/// [to]: where a count leads, by its kind, already escaped (the models to
+/// the Models tab, whom they follow to their list): a quiet link, the
+/// others words.
+function numbersHtml(earned, about, follows, to = {}) {
+  const stat = (kind, n, one, many, extra = "") => {
+    const said = `<b>${escapeHtml(number(Number(n) || 0))}</b> <span>${escapeHtml(Number(n) === 1 ? one : many)}</span>`;
+    return `<li data-stat="${kind}"${extra}${zero(n)}>${to[kind] ? `<a href="${to[kind]}">${said}</a>` : said}</li>`;
+  };
   const ready = follows && follows.ready;
   return `<ul class="numbers" aria-label="${asText(say("Their numbers"))}">`
     + stat("builds", earned?.builds, say("build finished"), say("builds finished"))
@@ -1679,7 +1684,7 @@ function stripHtml(photos, { by = false } = {}) {
 /// A profile's tabs, each a page of its own (?tab=): its work, its builds,
 /// its lists, the sets they own and the models they liked, those two when
 /// they chose to show them, each with its count once there is one.
-const TABS = ["models", "lists", "builds", "sets", "likes"];
+const TABS = ["models", "builds", "lists", "sets", "likes"];
 /// A tab's name, in the page's language.
 function tabSaid(id) {
   return { models: say("Models"), builds: say("Builds"), lists: say("Lists"), sets: say("Collection"), likes: say("Likes") }[id];
@@ -1926,17 +1931,26 @@ function profileHtml(origin, { person, tests, asked, tab, tabs, counts, shown, a
   // gives the picture itself for a model published before cut-outs. It
   // leads the page's work, as a model's picture leads its page (pagekit).
   const banner = showcase.banner ? `<div class="banner"><img src="/m/${showcase.banner}.cutout.png" alt="" width="1200" height="630" decoding="async"></div>` : "";
-  // Who they are, in the page's aside (pagekit, site.css .obj-aside): their
-  // avatar, name and handle, Follow (or Edit profile, for them), Share and
-  // More; their words, links, numbers and what they earned.
-  const head = `<aside class="obj-aside person-card profile-head" aria-label="${asText(say("About {name}", { name: person.name }))}">
-  <div class="person-id">
-    ${avatarHtml({ handle: person.handle, name: person.name, picture: person.picture }, { size: "huge" })}
-    <div class="who">
-      <h1 class="obj-title">${name}</h1>
-      <p class="handle">@${escapeHtml(person.handle)} · <span data-role>${earned ? asText(say("Designer")) : asText(say("Builder"))}</span>${Number.isFinite(since)
-        ? ` · ${asText(say("building here since {when}", { when: sinceSaid(since) }))}` : ""}</p>
-    </div>
+  // Who they are, across the page's top (profilepolish, the owner 12-28:
+  // "more elegant and more organized"): their avatar; their name, one quiet
+  // line of handle, role and since, their words, links and numbers (the
+  // models and whom they follow links to them) and what they earned; and
+  // Follow, the page's one yellow (Edit profile, for them), Share and More
+  // at its end. Their work under it, the page's width.
+  const awards = awardsHtml(achievementsOf({ about, earned, built, wins, levels, founder }));
+  const head = `<header class="profile-head" aria-label="${asText(say("About {name}", { name: person.name }))}">
+  ${avatarHtml({ handle: person.handle, name: person.name, picture: person.picture }, { size: "huge" })}
+  <div class="who">
+    <h1>${name}</h1>
+    <p class="handle">@${escapeHtml(person.handle)} · <span data-role>${earned ? asText(say("Designer")) : asText(say("Builder"))}</span>${Number.isFinite(since)
+      ? ` · ${asText(say("building here since {when}", { when: sinceSaid(since) }))}` : ""}</p>
+    ${person.bio ? `<p class="bio">${escapeHtml(person.bio)}</p>` : ""}
+    ${links ? `<ul class="links" aria-label="${asText(say("Elsewhere"))}">${links}</ul>` : ""}
+    ${numbersHtml(earned, about, follows, { models: `${at}/u/${escapeHtml(person.handle)}${escapeHtml(query({ tab: "models" }))}#work`,
+      following: following?.length ? "#follows" : "" })}
+    ${awards}
+    ${picked ? pickNoteHtml(picked.note, { className: "pick-note profile-note", lead: `${iconHtml("award")}${sayHtml("This week’s pick: {model}", {
+      model: `<a href="${at}/m/${escapeHtml(picked.model)}">${escapeHtml(String(picked.name || say("a model of theirs")))}</a>` })}` }) : ""}
   </div>
   <div class="acts">
     ${follows && follows.ready ? `<p class="follow-line"><button type="button" class="cta follow"
@@ -1946,12 +1960,7 @@ function profileHtml(origin, { person, tests, asked, tab, tabs, counts, shown, a
       attrs: `data-share="${escapeHtml(url)}" aria-haspopup="dialog" aria-controls="share-sheet" hidden` })}
     ${more}
   </div>
-  ${person.bio ? `<p class="bio">${escapeHtml(person.bio)}</p>` : ""}
-  ${links ? `<ul class="links" aria-label="${asText(say("Elsewhere"))}">${links}</ul>` : ""}
-  <div class="standing">${numbersHtml(earned, about, follows)}${awardsHtml(achievementsOf({ about, earned, built, wins, levels, founder }), { row: true })}</div>
-  ${picked ? pickNoteHtml(picked.note, { className: "pick-note profile-note", lead: `${iconHtml("award")}${sayHtml("This week’s pick: {model}", {
-    model: `<a href="${at}/m/${escapeHtml(picked.model)}">${escapeHtml(String(picked.name || say("a model of theirs")))}</a>` })}` }) : ""}
-  </aside>`;
+  </header>`;
 
   // Pinned: up to three of their models, in the order they chose.
   const pinned = showcase.pins.length ? `<section class="pinned" aria-labelledby="pinned-h"><h2 id="pinned-h">${asText(say("Pinned"))}</h2>
@@ -1966,17 +1975,14 @@ function profileHtml(origin, { person, tests, asked, tab, tabs, counts, shown, a
       total: agreed(counts.models, shown.page, cards.length, shown.more), href: pageHref("models"), source: "page",
       skeleton: skeletonHtml() });
     paged = pagerLinks({ at: shown.page, more: shown.more, href: pageHref("models") });
-    const first = shown.page === 1 ? cards[0] : null;
-    // The model to start with: the first by Top builds, once somebody built it.
-    const start = earned && first && first.builds > 0 ? first : null;
-    panel = cards.length ? `${start ? `<p class="start-with">${sayHtml(start.tested
-      ? "Start with their most built: {model}, {builds} finished, Tested." : "Start with their most built: {model}, {builds} finished.",
-    { model: `<a href="${at}/m/${escapeHtml(start.id)}">${escapeHtml(start.name)}</a>`, builds: escapeHtml(countedSaid(start.builds, "build")) })}
-      <a class="cta ghost small" ${studioAttrs(`/app?view=${start.id}&build`)}>${asText(say("Build it"))}</a></p>` : ""}
-    ${earned && counts.models > 1 && earned.builds + earned.remixes > 0 ? `<p class="note">${asText(say("Most built first: a build finished counts most, then a remix and the Tested mark."))}</p>` : ""}
-    ${pager.earlier}
-    <div class="models" id="models" data-models data-page="${shown.page}">${cards.map((card, i) => cardHtml(card, { earned: Boolean(earned),
-      eager: i < (showcase.pins.length ? 4 : FIRST_SCREEN), sizes: GRID_SIZES })).join("")}</div>
+    // Their best large: on the first page with nothing pinned, the first by
+    // Top builds leads the grid at twice a card's width and height
+    // (directory.css .model.lead), the gallery's card all the same.
+    const lead = shown.page === 1 && !showcase.pins.length && cards.length > 2;
+    panel = cards.length ? `${pager.earlier}
+    <div class="models${lead ? " led" : ""}" id="models" data-models data-page="${shown.page}">${cards.map((card, i) => cardHtml(card, {
+      earned: Boolean(earned), eager: i < (showcase.pins.length ? 4 : FIRST_SCREEN), lead: lead && i === 0,
+      sizes: lead && i === 0 ? "" : GRID_SIZES })).join("")}</div>
     ${pager.after}`
       : shown.page > 1 ? pastEnd(shown.page, pageHref("models"))
       : `<p class="obj-empty">${sayHtml("Nothing in the gallery yet. The models {name} shares in the gallery with their name show here.", { name })}</p>`;
@@ -2018,11 +2024,9 @@ function profileHtml(origin, { person, tests, asked, tab, tabs, counts, shown, a
     `<a href="${at}/u/${escapeHtml(person.handle)}${escapeHtml(query({ tab: id }))}" data-tab="${id}"${id === tab ? ' aria-current="page"' : ""}>`
     + `${asText(tabSaid(id))}${counts[id] ? ` <span class="n">${escapeHtml(number(counts[id]))}</span>` : ""}</a>`).join("")}</nav>`;
 
-  const main = `<div class="wrap wide person profile obj-page${earned ? " designer" : ""}${showcase.banner ? " bannered" : ""}" data-handle="${escapeHtml(person.handle)}">
-  <div class="obj-layout">
-  ${head}
-  <div class="obj-main">
+  const main = `<div class="wrap wide person profile${earned ? " designer" : ""}${showcase.banner ? " bannered" : ""}" data-handle="${escapeHtml(person.handle)}">
   ${banner}
+  ${head}
   <div class="live-now" data-live-now data-live-handle="${escapeHtml(person.handle)}" hidden></div>
   <div class="work" id="work">
   ${tabsHtml}
@@ -2031,7 +2035,7 @@ function profileHtml(origin, { person, tests, asked, tab, tabs, counts, shown, a
   <!-- Under the work, not over it: drawn for its designer alone once their
        sign-in is read, it moved the whole page down as it came (site273). -->
   <section class="designs" id="designs-mine" aria-label="${asText(say("Your models, as only you see them"))}" hidden></section>
-  ${following?.length ? `<section class="follows" aria-labelledby="follows-h"><h2 id="follows-h">${asText(say("Follows"))}</h2>
+  ${following?.length ? `<section class="follows" id="follows" aria-labelledby="follows-h"><h2 id="follows-h">${asText(say("Follows"))}</h2>
     <p class="note">${sayHtml("{name} chose to show whom they follow.", { name })}</p>
     <ul class="pills">${following.map((one) => `<li><a class="pill" href="${at}/u/${escapeHtml(one.handle)}">`
       + `${avatarHtml({ handle: one.handle, name: one.name, picture: one.picture }, { size: "small" })}${escapeHtml(one.name)}</a></li>`).join("")}</ul></section>` : ""}
@@ -2042,8 +2046,6 @@ function profileHtml(origin, { person, tests, asked, tab, tabs, counts, shown, a
     <p class="note">${sayHtml("Designers whose models share the most with {name}’s: themes, tags and parts.", { name })}</p>
     <ul class="people-list" id="alike-people"></ul>
   </section>` : ""}
-  </div>
-  </div>
 </div>
 ${shareSheetHtml({ url, name: person.name, text: say("{name} on Brickworks", { name: person.name }),
     about: say("Its link opens their page: their models, their builds and their lists."),

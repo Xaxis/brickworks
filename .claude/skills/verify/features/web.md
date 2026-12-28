@@ -1323,19 +1323,27 @@ plan with Claude as the client.
   too, no special case): a banner (`.banner`, one of their models' pictures,
   chosen: its cut-out, `/m/X.cutout.png`, on `--picture-ground` as a card's
   picture is, the PNG itself for a model published before cut-outs; also
-  `/profile`'s `#banner-shown`) if any; the head (`header.profile-head`: `.avatar.huge` made from
-  the handle by `web/card.js` `avatarHtml` through `api/_card.js`, `h1`,
-  `@handle · [data-role] Designer|Builder · since`, Follow, Share
-  `button[data-share]` (the `share sheet`, on the page's link, its banner
-  the picture Pinterest pins), More `details.more-menu` with Report it); the bio;
+  `/profile`'s `#banner-shown`) if any; the head across the page
+  (profilepolish 2026-12-28; `header.profile-head`, no longer an object
+  page's aside: `.avatar.huge` made from
+  the handle by `web/card.js` `avatarHtml` through `api/_card.js`, then `.who`:
+  `h1`, `@handle · [data-role] Designer|Builder · since`, the bio,
   links (`ul.links`, https, `rel="ugc nofollow noopener"`, said as their
-  domain); one row of numbers (`ul.numbers li[data-stat]`: builds,
+  domain), one quiet line of numbers (`ul.numbers li[data-stat]`: builds,
   remixes, models, likes, followers `[data-followers]`, following, each
-  `hidden` at none); wins as pills; Pinned (`.pinned .models.scroller`, up to
-  three, their order); then `nav.tabs` Models · Builds · Collections, each
+  `hidden` at none, models a link to `?tab=models#work`, following to
+  `#follows`), wins and levels as pills (one line under 700 px, "+N" for the
+  rest); `.acts` at its end, its width held from the first paint: Follow,
+  Share `button[data-share]` (the `share sheet`, on the page's link, its
+  banner the picture Pinterest pins), More `details.more-menu` with Report
+  it); Pinned (`.pinned .models.scroller`, up to
+  three, their order); then `nav.tabs` Models · Builds · Lists, each
   a page of its own (`?tab=`; the default the first with something in it),
   a count `.n` once there is one, `.tab-panel[data-panel]`: Models 24 a page
-  (`#models[data-models]`, paged by the site's one pager, `ui:a list's
+  (`#models[data-models]`, the gallery's grid at the page's width, its first
+  card on page 1 `.lead` over two columns and two rows when nothing is
+  pinned and there are three or more, the person's own byline left off;
+  paged by the site's one pager, `ui:a list's
   pages`: `?page=N` drawn by the server with its numbered links, Show more
   reading the next page's own HTML), Builds
   (`.builds-made`, `.builds-of`, photos in `.build-grid` columns),
@@ -3463,8 +3471,9 @@ plan with Claude as the client.
   `stripHtml`, `cardHtml(card, {earned})`): `/u/<handle>` with a model in
   the gallery says Designer (`[data-role]`) and its numbers are what the
   models earned (builds finished and remixes first, `[data-followers]`,
-  which `web/follow.js` counts again); on the Models tab Start with their
-  most built (`.start-with`, Build it to `/app?view=<id>`) and the cards by
+  which `web/follow.js` counts again); on the Models tab the first card,
+  the most built, leads (`.model.lead`, two columns and two rows on page 1
+  with three or more and none pinned; Build it to `/app?view=<id>&build`), the cards by
   Top builds; Built by others (`.builds-of`) on the Builds tab; the cards
   (`a.model[data-builds]
   [data-remixes][data-comments]`, "3 built · 1 remix · 1 comment", Tested,
@@ -4431,8 +4440,9 @@ plan with Claude as the client.
   once" / "Builder · first build", "Level 2 of 6: 4 models listed in the
   gallery" as its title. Before the file (the rpc 404s, `levels` null): the
   marks of before, `ten`, `tested`, `listed`, `built`. `ul.pills.awards`
-  after `.numbers` in one `.standing` row on `/u/<handle>` and `/profile`
-  (`#awards-shown`); GET `?op=profile` says `achievements: [{id, name,
+  after `.numbers` in the head's `.who` on `/u/<handle>` and `/profile`
+  (`#awards-shown`; one line under 700 px, the rest behind "+N", `web/card.js`
+  `fitAwards`); GET `?op=profile` says `achievements: [{id, name,
   said, model?, level?}]` and `levels: [{track, n, level, of, reached,
   next}]` (null before the file). None for a profile under 13 or taken out
   (404); `/profile` of an account under 13 asks for no public page.

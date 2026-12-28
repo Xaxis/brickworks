@@ -18,7 +18,7 @@ import { age, askAgeIfAsked, askToSignIn, call, signOut, signedIn } from "/accou
 import { bindWay, takeWay, wayFailed } from "/sign-in.js";
 import { followsSent, showFeedCount } from "/follow.js";
 import { ask, avatarHtml, awardsHtml, iconHtml, toast } from "/kit.js";
-import { GRID_SIZES, appAt, counted, langAt, minifigOf, number, say, setPhoto, sharpPhotos, told } from "/card.js";
+import { GRID_SIZES, appAt, counted, fitAwards, langAt, minifigOf, number, say, setPhoto, sharpPhotos, told } from "/card.js";
 import { openShare, sheetFor } from "/share-sheet.js";
 import { collectionView } from "/collection-view.js";
 // How much of each of their models the person looking owns (canbuild).
@@ -162,6 +162,8 @@ function drawHead() {
   awards.innerHTML = awardsHtml(Array.isArray(body.achievements) ? body.achievements : []);
   $("awards-shown").replaceChildren(document.importNode(awards.content, true));
   $("awards-shown").hidden = !$("awards-shown").childElementCount;
+  // One line on a phone, the rest behind "+N", as /u/ holds them (web/person.js).
+  fitAwards($("awards-shown").querySelector(".awards"));
   const banner = $("banner-shown");
   const pictured = body.banner && ID.test(String(body.banner)) ? String(body.banner) : "";
   banner.replaceChildren();
@@ -890,6 +892,13 @@ function draw() {
   }
   drawFirstAct();
 }
+
+// Your awards fitted again as the window turns, as /u/ fits them (web/person.js).
+let refit = 0;
+addEventListener("resize", () => {
+  cancelAnimationFrame(refit);
+  refit = requestAnimationFrame(() => fitAwards($("awards-shown").querySelector(".awards")));
+});
 
 // Sent here by the app's sign-in screen to sign in with orangecheck
 // (src/ui/sign_in_form.gd), as /profile?then=/app…: the app's page keeps

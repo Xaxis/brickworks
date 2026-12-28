@@ -1145,11 +1145,6 @@ button.follow[aria-pressed="true"] { color: var(--ink-soft); }
 .achievements-list .reach { height: 6px; border-radius: var(--r-pill); background: var(--line); overflow: hidden; }
 .achievements-list .reach span { display: block; height: 100%; border-radius: inherit; background: var(--accent-edge); }
 .achievements-list .to-next { color: var(--ink); }
-.person.designer .counts { font-size: var(--t-small); }
-.start-with { margin: -8px 0 24px; color: var(--ink-soft); line-height: 2.1; }
-.start-with a:not(.cta) { color: var(--ink); font-weight: 600; }
-.start-with .cta { margin-left: 8px; vertical-align: middle; }
-.person.designer .models { margin-top: 12px; }
 .build-strip figcaption > a + a { font-weight: 600; }
 
 .designs {
@@ -1247,133 +1242,165 @@ button.follow[aria-pressed="true"] { color: var(--ink-soft); }
 }
 
 /* A person's page, /u/<handle> (api/people.js profilePage, docs/SOCIAL.md
-   U5): one of their models' pictures across the top if they chose one,
-   then their avatar, name and handle with Follow, Share and More; their
-   words, links and one row of numbers; the models they pinned; then the
-   tabs, Models · Builds · Collections, each a page of its own. */
+   U5), and your own, /profile (web/profile.html), drawn alike
+   (profilepolish, 2026-12-28; the owner: "more elegant and more organized"):
+   the person across the top and their work under them, the page's width, as
+   a builder's page is on every site that has one.
+   - .banner: one of their models, cut out on the theme's ground, when they
+     chose one; the avatar sits over its foot.
+   - .profile-head: the avatar; .who: the name at an object's title size,
+     one quiet line of handle, role and since, their words, their links,
+     their numbers as one quiet line (.numbers) and what they earned
+     (.awards, one line on a phone, "+N" for the rest); .acts at its end:
+     Follow, the page's one yellow (Edit profile and Settings on your own),
+     Share and More. On a phone the
+     avatar beside the name and handle, the rest under them, then .acts.
+   - .work: the tabs, then the tab's panel. The Models tab's grid is the
+     gallery's (.models), its first card on the first page drawn large when
+     nothing is pinned (.models.led > .lead: two columns and two rows).
+   - Then whom they follow and More like them. */
 .person.profile { padding-top: var(--s-6); }
 /* Its model's cut-out on the theme's own ground (site.css --picture-ground),
    as a card's picture is: a picture carrying its own light ground was a
-   light box across a page in the dark theme. */
+   light box across a page in the dark theme. A low band, not a wall. */
 .profile .banner {
-	aspect-ratio: 3 / 1; margin: 0 0 var(--s-3); border-radius: var(--radius); overflow: hidden;
+	aspect-ratio: 3 / 1; margin: 0 0 var(--s-4); border-radius: var(--radius); overflow: hidden;
 	border: 1px solid var(--line); background: var(--picture-ground);
 }
+.profile .banner[hidden] { display: none; }
 .profile .banner img { width: 100%; height: 100%; object-fit: cover; object-position: center 45%; }
-/* As wide as the gallery from 1200 px (.wrap.wide): a lower band, not a wall. */
 @media (width >= 1200px) { .profile .banner { aspect-ratio: 4 / 1; } }
 .profile-head {
-	display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--s-3) var(--s-5);
-	margin: 0 0 var(--s-4);
+	display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: var(--s-3) var(--s-5);
+	margin: 0 0 var(--s-6);
 }
+.profile-head > .avatar { margin: 0; }
 /* Under a banner the avatar sits over its foot, ringed in the page's colour. */
-.bannered .profile-head { align-items: end; padding-left: var(--s-5); }
-.bannered .profile-head .avatar { margin-top: -64px; box-shadow: 0 0 0 4px var(--bg); }
-.profile-head h1 { margin: 0 0 2px; overflow-wrap: anywhere; }
-.profile-head .handle { margin: 0; color: var(--ink-soft); overflow-wrap: anywhere; }
-.profile-head .acts { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--s-2); }
-.profile-head .follow-line { margin: 0; min-height: 0; justify-content: flex-end; }
+.bannered .profile-head { padding-left: var(--s-5); }
+.bannered .profile-head > .avatar { margin-top: calc(-1 * var(--s-8)); box-shadow: 0 0 0 4px var(--bg); }
+.profile-head .who { min-width: 0; }
+.profile-head h1 {
+	margin: var(--s-2) 0 var(--s-1); font-size: var(--t-title); line-height: 1.18; letter-spacing: -0.02em; overflow-wrap: anywhere;
+}
+.profile-head .handle { margin: 0; color: var(--ink-soft); font-size: var(--t-small); overflow-wrap: anywhere; }
+.profile-head .bio { max-width: 64ch; margin: var(--s-3) 0 0; white-space: pre-line; overflow-wrap: anywhere; }
+.profile-head .bio[hidden], .profile-head .links[hidden] { display: none; }
+.profile-head .links { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-4); margin: var(--s-2) 0 0; padding: 0; list-style: none; }
+.profile-head .links a { color: var(--ink-soft); font-size: var(--t-small); overflow-wrap: anywhere; }
+.profile-head .links a:hover { color: var(--ink); }
+/* Their numbers, one quiet line as an object's facts are (site.css
+   .obj-facts): a dot between two shown, each hidden at none. The models
+   and whom they follow are links to them. */
+.profile-head .numbers {
+	display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 0; margin: var(--s-3) 0 0; padding: 0; list-style: none;
+	color: var(--ink-soft); font-size: var(--t-small);
+}
+.profile-head .numbers:not(:has(> li:not([hidden]))) { display: none; }
+/* Each count one unit with the dot after it, so a wrapped line always
+   starts with a count, never a dot (the last shown has none). */
+.profile-head .numbers li { white-space: nowrap; }
+.profile-head .numbers li:not([hidden]):has(~ li:not([hidden]))::after {
+	content: "\00B7"; display: inline-block; width: 16px; text-align: center; color: var(--ink-faint);
+}
+.profile-head .numbers b { color: var(--ink); font-size: inherit; font-weight: 640; font-variant-numeric: tabular-nums; }
+.profile-head .numbers a { color: inherit; text-decoration: none; padding-block: 6px; }
+.profile-head .numbers a:hover span { color: var(--ink); text-decoration: underline; }
+/* What they earned, pills that wrap; each the same height (a challenge won
+   is a link, the rest words), 28 px. On a phone one line from the first
+   paint, the rest behind "+N" (web/card.js fitAwards), so nothing under
+   them moves as it is fitted. */
+.profile-head .awards { margin: var(--s-3) 0 0; }
+.profile-head .awards :is(.pill, a.pill, button.pill) {
+	min-height: 28px; max-width: 100%; padding: 3px 10px; font-size: var(--t-tiny); line-height: 20px;
+	overflow: hidden; text-overflow: ellipsis;
+}
+.profile-head .awards li { display: flex; min-width: 0; max-width: 100%; }
+.profile-head .awards .more-awards .pill { color: var(--ink); font-weight: 600; }
+.profile-head .pick-note { margin: var(--s-3) 0 0; }
+/* Follow, Share and More at the head's end, level with the name; what
+   Follow said under them. More keeps its place at the end as Follow and
+   Share come (each hidden until web/follow.js and web/person.js are here),
+   so nothing moves as they do. */
+.profile-head .acts { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--s-2); margin: var(--s-2) 0 0; }
+.profile-head .follow-line { display: contents; }
+.profile-head .follow-line .said { flex-basis: 100%; margin: 0; text-align: end; }
 .profile-head .follow-line .said:empty { display: none; }
-.profile .bio { margin: 0 0 var(--s-3); }
-.profile .links { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-4); margin: 0 0 var(--s-3); padding: 0; list-style: none; }
-.profile .links a { color: var(--ink-soft); font-size: var(--t-small); overflow-wrap: anywhere; }
-.profile .links a:hover { color: var(--ink); }
-/* One row of numbers, one kind of number: each said once there is one. */
-.numbers { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-5); margin: 0 0 var(--s-4); padding: 0; list-style: none; }
-.numbers b { color: var(--ink); font-size: var(--t-h3); font-weight: 700; font-variant-numeric: tabular-nums; }
-.numbers span { color: var(--ink-soft); font-size: var(--t-small); }
-/* Their numbers and what they earned (docs/SOCIAL.md U13), one row that
-   wraps: the achievements beside the numbers when there is room, under
-   them when not, so a page is no taller for them on a laptop. */
-.profile .standing { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-5); margin: 0 0 var(--s-4); }
-.profile .standing .numbers, .profile .standing .awards { margin: 0; }
-/* Pinned: the first of the Models tab, the tabs under the banner on the
-   first screen of a 16:10 laptop (pagekit; over them it put the tabs at
-   721 px of 800, under the beta's bar). */
+/* Its words wrap under the buttons and never widen the column. */
+.profile-head .follow-line .said { contain: inline-size; }
+.profile-head .cta.follow { min-width: 132px; }
+/* The column held from the first paint at Follow's, Share's and More's
+   width: as they came, a wider column narrowed the words beside it, and a
+   German page's awards took a second line, moving the whole page down. */
+@media (width >= 700px) { .profile-head .acts { min-width: calc(132px + 2 * var(--control-h) + 2 * var(--s-2)); } }
+.profile-head .cta.follow[aria-pressed="true"] { background: var(--panel); color: var(--ink); border-color: var(--accent-edge); box-shadow: var(--highlight), var(--shadow-1); }
+@media (width < 700px) {
+	.person.profile { padding-top: var(--s-3); }
+	.profile .banner { aspect-ratio: 2 / 1; }
+	.profile-head { grid-template-columns: auto minmax(0, 1fr); gap: 0 var(--s-3); margin-bottom: var(--s-3); }
+	.profile-head > .avatar.huge { grid-row: span 2; width: 64px; height: 64px; font-size: var(--t-h2); }
+	.bannered .profile-head { padding-left: var(--s-3); }
+	.bannered .profile-head > .avatar { margin-top: calc(-1 * var(--s-6)); }
+	/* The avatar beside the name and handle; the rest under them, across,
+	   each a step of the small rhythm, not a section's. */
+	.profile-head .who { display: contents; }
+	.profile-head h1 { align-self: end; margin: 0 0 2px; }
+	.profile-head .handle { align-self: start; line-height: 1.45; }
+	.profile-head .who > :not(h1, .handle), .profile-head .acts { grid-column: 1 / -1; }
+	.profile-head .bio { margin-top: var(--s-2); line-height: 1.5; }
+	.profile-head :is(.links, .numbers, .awards, .pick-note) { margin-top: var(--s-2); }
+	.profile-head :is(.numbers, .links) { line-height: 1.4; }
+	.profile-head .awards:not([data-fitted="all"]) { max-height: 28px; overflow: clip; overflow-clip-margin: 4px; }
+	.profile-head .acts { margin-top: var(--s-3); }
+	.profile-head .acts .cta.follow, .profile-head .acts > .cta:first-child { flex: 1 1 auto; }
+	.profile-head .follow-line .said { text-align: start; }
+}
+/* The work, the page's width: the tabs, then the tab. */
+.profile .work .obj-tabs, .profile .work > .tabs { margin: 0 0 var(--s-5); }
+@media (width < 700px) { .profile .work .obj-tabs, .profile .work > .tabs { margin-bottom: var(--s-3); } }
 .profile .tab-panel > .pinned { margin: 0 0 var(--s-6); }
+.profile .tab-panel > section:first-child { margin-top: 0; }
 /* Up to three pinned (api/people.js MOST_PINS): on a laptop a third of the
-   row each, larger than the cards under them, rather than three of a
-   scroller's 300 px and the rest of the row empty (sitepolish). */
+   row each, larger than the cards under them (sitepolish). */
 @media (width >= 900px) { .profile .pinned .models.scroller { grid-auto-columns: calc((100% - 2 * var(--s-5)) / 3); } }
-.profile .pinned h2, .profile .follows h2, .profile .tab-panel h2 { margin: 0 0 var(--s-3); }
-.profile .work { margin-top: var(--s-6); }
+.profile .pinned h2, .profile .tab-panel h2 { margin: 0 0 var(--s-3); }
+/* Their best, large: the grid's first card, two columns and two rows, its
+   picture taking the room its words leave; across a phone's two. */
+.models.led { grid-auto-flow: row dense; }
+.models.led > .model.lead { grid-column: span 2; }
+.models.led > .model.lead .open b { font-size: var(--t-h3); }
+@media (width >= 600px) {
+	.models.led > .model.lead { grid-row: span 2; }
+	.models.led > .model.lead > .frame { flex: 1 1 auto; min-height: 0; }
+}
+/* On a person's own Models tab every card is theirs: their name on each
+   said nothing (the card's other lines stay). */
+.profile .tab-panel[data-panel="models"] .model .by > a.who { display: none; }
 /* Your models (toolsB, 2026-12-18): under the head and over the tabs, the
    account's models as one row of the gallery's cards, as Pinned is. The
    account keeps no picture of one, so each card is a tile: the build mark
-   in a square at its start, its name and parts beside it. A 4:3 frame
-   holding only the mark was 210 px of nothing and put the tabs under a
-   laptop's first screen. */
-.profile.yours { margin-top: var(--s-6); }
+   in a square at its start, its name and parts beside it. */
+.profile.yours { margin: 0 0 var(--s-6); }
 .profile.yours h2 { margin: 0 0 var(--s-1); }
 .profile.yours .lead { margin: 0 0 var(--s-3); color: var(--ink-soft); }
 .profile.yours .model { flex-direction: row; }
 .profile.yours .model .frame { flex: none; width: 64px; aspect-ratio: auto; }
 .profile.yours .model .words { justify-content: center; }
 .profile.yours .frame.none .icon { width: 28px; height: 28px; }
-.profile .tab-panel > section:first-child { margin-top: 0; }
 .profile .paging { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3) var(--s-5); margin: var(--s-5) 0 0; }
 .profile .paging a:not(.cta) { color: var(--ink-soft); }
-.profile .follows { margin-top: var(--s-7); }
 /* A designer's own numbers on their page, under the work (api/people.js). */
 .profile #designs-mine { margin: var(--s-7) 0 0; }
+/* Whom they follow, then More like them: each a section's title at a
+   card's size and one quiet line under it. */
+.profile :is(.follows, .alike) { margin-top: var(--s-7); padding-top: var(--s-5); border-top: 1px solid var(--line); }
+.profile :is(.follows, .alike) h2 { margin: 0 0 var(--s-1); font-size: var(--t-h3); }
+.profile :is(.follows, .alike) .note { margin: 0 0 var(--s-3); }
 .profile .follows .pill .avatar { margin-left: -6px; }
 /* More like them (api/_alike.js, web/follow.js): up to six people to follow,
    a row each (site.css .person-row), side by side where two or three fit,
    each under a rule so the columns read alike. */
-.profile .alike { margin-top: var(--s-7); }
-.profile .alike h2 { margin: 0 0 var(--s-1); }
-.profile .alike .note { margin: 0 0 var(--s-3); }
 .profile .alike .people-list { grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); column-gap: var(--s-6); }
 .profile .alike .person-row { border-top: 1px solid var(--line); }
-@media (width < 600px) {
-	.profile .banner { aspect-ratio: 2 / 1; }
-	.profile-head { grid-template-columns: auto minmax(0, 1fr); }
-	.profile-head .avatar.huge { width: 80px; height: 80px; font-size: var(--t-h2); }
-	.bannered .profile-head { padding-left: var(--s-3); }
-	.bannered .profile-head .avatar { margin-top: -48px; }
-	.profile-head .acts { grid-column: 1 / -1; justify-content: flex-start; }
-}
-
-/* A person's page as an object's page (pagekit, site.css .obj-layout): who
-   they are in the aside, their avatar over their name, Follow the one
-   action, then Share and More, their words, links and numbers; the page's
-   work beside it, their banner leading it as a model's picture leads its
-   page, then what they pinned and the tabs. Under 900 px the aside is the
-   page's head, before the work. */
-.profile.obj-page { padding-top: var(--s-5); }
-.person-card.profile-head { display: block; margin: 0; padding: var(--s-5); align-items: initial; }
-.person-card .person-id { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: var(--s-3); }
-.person-card .person-id .avatar { margin: 0; box-shadow: none; }
-.person-card .person-id .who { min-width: 0; }
-.person-card .person-id h1 { margin: 0 0 var(--s-1); }
-.person-card .person-id .handle { margin: 0; }
-.person-card .acts { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: var(--s-2); margin: var(--s-4) 0 0; }
-.person-card .acts .follow-line { display: contents; }
-.person-card .acts .follow-line .said:empty { display: none; }
-.person-card .acts .follow-line .said { flex-basis: 100%; }
-.person-card .acts > .more-menu { margin-left: auto; }
-.person-card .cta.follow { flex: 1 1 auto; }
-.person-card .cta.follow[aria-pressed="true"] { background: var(--panel); color: var(--ink); border-color: var(--accent-edge); box-shadow: var(--highlight), var(--shadow-1); }
-.person-card .bio { margin: var(--s-4) 0 0; }
-.person-card .links { margin: var(--s-3) 0 0; }
-.person-card .standing { margin: var(--s-4) 0 0; padding-top: var(--s-4); border-top: 1px solid var(--line); display: grid; gap: var(--s-3); }
-.person-card .numbers { gap: var(--s-1) var(--s-4); }
-.person-card .numbers b { font-size: var(--t-body); }
-.profile .obj-main > .banner { margin: 0 0 var(--s-5); }
-.profile .obj-main > .work:first-child, .profile .obj-main > .banner + .work { margin-top: 0; }
-.profile .obj-tabs { margin-top: 0; }
-@media (width >= 900px) { .profile .obj-main .models:not(.scroller) { grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); } }
-@media (width < 900px) {
-	.person-card.profile-head { padding: 0; }
-	.person-card .person-id { grid-template-columns: auto minmax(0, 1fr); align-items: center; justify-items: stretch; }
-	.person-card .person-id .avatar.huge { width: 72px; height: 72px; font-size: var(--t-h2); }
-	.person-card .standing { border-top: 0; padding-top: 0; }
-}
-/* Its badges one row that scrolls on its own on a phone, not a third of
-   its first screen: the kit's row (.pills.scroller.inset, web/card.js
-   awardsHtml), which the keyboard reaches while it overflows; beside the
-   page, where the aside has the room, they wrap. */
-@media (width >= 900px) { .person-card .pills.awards { flex-wrap: wrap; } }
 
 /* A collection's page as an object's page: its cover, name, whose, words,
    numbers and actions in the aside, what is in it beside them. */
