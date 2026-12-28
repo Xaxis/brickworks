@@ -1982,6 +1982,7 @@ func _replace() -> void:
 	if phone != null:
 		phone.call("open_parts")
 	else:
+		app.call("_show_parts_page")
 		app.call("_bring_out_bin")
 	# Under the studio's frame, and in a phone's Parts sheet, the parts browser
 	# stands where the bin was, the bin out of sight: Like this is shown there.
