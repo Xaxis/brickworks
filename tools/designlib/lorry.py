@@ -278,6 +278,8 @@ BED_X = (15, 27)                  # the bed's cells along x, inclusive: x 300..5
 #                                   and cab together (x 40..280)
 NEAR_HINGES = (17, 21, 24)        # the near dropside's hinges' first cells along x (each 2 long)
 ROOF = 232                        # the cab roof's foot: on the windscreen's head
+VALANCE_ROT = (1, 3)              # 24201 before and behind the rear wheel: each thin end toward the tyre
+HOOK_ROT = {False: 2, True: 0}    # 60897's clip out of the floor's far and near edges
 
 
 def chassis_rear(m: Model) -> dict:
@@ -295,6 +297,10 @@ def chassis_rear(m: Model) -> dict:
         m.add('6541', WING, 22, CB / P, zc, note='rail')          # x 440..460, a hole as the rest
         m.add('6541', WING, 25, CB / P, zc, note='rail')          # x 500..520
         m.add('3700', WING, 26, CB / P, zc, note='rail')          # x 520..560: across the bed's joints at 540
+    # the cab's mounting between the rails, across the line where the cab's floor and the rails' bricks meet (280):
+    # the cab's back and the bed's front, a stud apart, crossed nothing there from the rails to the deck, and the
+    # stand's post beside them made that a seam in the projection check_design reads
+    m.add('3023b', WING, 13, 64 / P, -1, note='cab mounting')
     return {'axle': axle(m, XR, 'rear')}
 
 
@@ -454,11 +460,21 @@ def bed(m: Model, rng: random.Random) -> dict:
     out['plate_bracket'] = m.add_at('99781', WING, (550, FLOOR, 0), lib2.rot_y(1), note='number plate bracket',
                                     check=False)
     out['number_plate'] = m.add_face('3069b', WING, '+x', (564, 84, -20), note='number plate', check=False)
-    # under the floor's overhang: cross-bearers' ends (inverted slopes, their slope out) clear of the rear wheels,
-    # and on the near side a toolbox between the cab and the rear wheel, its handle under the dropside
-    for xs in (a, a + 6, a + 11):
-        m.add('3665a', WING, xs, 80 / P, 2, rot=0, note='bearer')
-        m.add('3665a', WING, xs, 80 / P, -4, rot=2, note='bearer')
+    # under the floor's overhang: a cross-bearer's end (inverted slopes, their slope out) behind the cab; over each
+    # rear wheel a valance before and behind it, an inverted curve hung from the floor's edge (88..104), its thin
+    # end to the tyre (2 clear of it at the top), as a platform lorry's rear wings were; rope hooks along the
+    # floor's edge between them; and on the near side a toolbox between the cab and the rear wheel, its handle
+    # under the dropside
+    m.add('3665a', WING, a, 80 / P, 2, rot=0, note='bearer')
+    m.add('3665a', WING, a, 80 / P, -4, rot=2, note='bearer')
+    out['valances'] = []
+    for zc in (-4, 3):
+        out['valances'] += [m.add('24201', WING, 20, 88 / P, zc, rot=VALANCE_ROT[0], note='rear valance'),
+                            m.add('24201', WING, 26, 88 / P, zc, rot=VALANCE_ROT[1], note='rear valance')]
+    out['hooks'] = []
+    # (placed by the box's low corner: on the far side the clip is that corner, half a stud past the edge)
+    for xs, zc in ((17, -4.5), (19, -4.5), (16, 3)):
+        out['hooks'].append(m.add('60897', WING, xs, 96 / P, zc, rot=HOOK_ROT[zc > 0], note='rope hook'))
     out['toolbox'] = [m.add('48336', WING, a + 2, 96 / P, 3, rot=0, note='toolbox lid'),
                       m.add('3024', WING, a + 4, 96 / P, 3, note='toolbox lid'),
                       m.add('3622', WING, a + 2, 72 / P, 3, note='toolbox')]
@@ -467,13 +483,17 @@ def bed(m: Model, rng: random.Random) -> dict:
     # (the red line a course under the cream rail, as on the dropside, which carries its own)
     far = [(d, BODY, 'plate', a, b - a + 1), (d + 1, BODY, 'plate', a + 1, b - a - 1),
            (d + 2, BODY, 'plate', a, b - a + 1), (d + 3, LINE, 'plate', a + 1, b - a - 1),
-           (d + 4, CREAM, 'tile', a + 1, b - a - 1)]
+           (d + 4, CREAM, 'tile', a + 1, b - a - 2)]
     _boards(m, -4, a, 0, far, rng, note='far side')
+    # the cream capping turns the far back corner in one piece, a corner tile over the side's and tail's ends
+    out['corner'] = m.add('14719', CREAM, b - 1, d + 4, -4, rot=2, note='far side capping corner')
     # the head and tail boards (x cells a and b): across, short of the far corner where the side runs through
     for x, top in ((a, 9), (b, 5)):
         for k in range(top):
             through = k in (0, 2)
             z0 = -3 if through else -4
+            if x == b and k == top - 1:
+                z0 = -2                         # the capping corner has the first two cells
             # the headboard's top course a cream plate: a black lattice rack stands on it, over the churns' lids
             head_top = x == a and k == top - 1
             colour = CREAM if k == top - 1 else (LINE if k == 3 else BODY)
@@ -565,10 +585,10 @@ ROAD_TILES = [(2, 6, '69729'), (2, 4, '87079'), (2, 3, '26603'), (2, 2, '3068b')
 # leaves and white flowers at the back where nothing is walked. Grass stands on rows 6, 8 and 10 only and, past the
 # lorry's ends, on the base's end columns only: two stems side by side in the model's projection, with nothing
 # across them for their height, read to check_design as a seam (its rule is the model's whole projection)
-VERGE_GROWTH = [(19, 8, 'grass'), (26, 6, 'tuft'), (22, 9, 'leaves'), (25, 10, 'flower'),
+VERGE_GROWTH = [(20, 8, 'grass'), (29, 6, 'tuft'), (23, 10, 'leaves'), (25, 10, 'flower'),
                 (-2, 8, 'grass'), (-1, 7, 'leaves'), (-1, 10, 'flower'),
                 (29, 10, 'tuft'), (27, 11, 'leaves'), (28, 9, 'flower'),
-                (7, 11, 'flower'), (8, 10, 'leaves'), (13, 10, 'grass'), (14, 11, 'flower'), (16, 11, 'leaves')]
+                (7, 11, 'flower'), (8, 10, 'leaves'), (14, 10, 'grass'), (13, 11, 'flower'), (17, 11, 'leaves')]
 
 
 def ground(m: Model, rng: random.Random, x0: int = -2, x1: int = 30, z0: int = -6, z1: int = 12,
@@ -616,7 +636,10 @@ def lorry(seed: int = 5) -> tuple:
     info['rear'] = chassis_rear(m)
     info['cab'] = cab(m)
     info['bed'] = bed(m, rng)
-    sx, sz, sw, sd = 20, 6, 6, 3
+    # the stand beside the bed's front (x 280..400): further back it stood between the Hero and the rear wheel (the
+    # Hero looks from the front, so the nearer stand falls to the right of where it stands), and the week is
+    # "Wheels"
+    sx, sz, sw, sd = 14, 6, 6, 3
     corners = [(sx, sz), (sx + sw - 1, sz), (sx, sz + sd - 1), (sx + sw - 1, sz + sd - 1)]
     ground(m, rng, stand_posts=corners)
     info['stand'] = stand(m, rng, sx, sz, sw, sd, y_ground=G / PLATE + 1)
