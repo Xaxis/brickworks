@@ -1905,8 +1905,21 @@ func _can_drop(at: Vector2, data: Variant) -> bool:
 	if into.begins_with("#"):
 		return false
 	var path: String = str((data as Dictionary)["assembly"])
-	return not Assemblies.within(into, path) and Assemblies.parent_of(path) != into \
-		and not Assemblies.into_itself(path, into)
+	if Assemblies.within(into, path) or Assemblies.parent_of(path) == into:
+		return false
+	# Not inside another copy of itself (Assemblies.into_itself): no drop,
+	# and why said once as the row is reached, since no drop comes to say it.
+	if assemblies.into_itself(path, into):
+		if _refused_onto != into + "\n" + path:
+			_refused_onto = into + "\n" + path
+			shell.bar.say("Not moved: %s would go inside another copy of itself" % assemblies.said(path))
+		return false
+	_refused_onto = ""
+	return true
+
+
+## The row a drag was last refused over and what it carried, said once.
+var _refused_onto: String = ""
 
 
 func _drop(at: Vector2, data: Variant) -> void:

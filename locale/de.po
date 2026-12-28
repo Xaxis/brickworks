@@ -18755,6 +18755,14 @@ msgstr "Nicht verschoben: %s käme mit dem Abschnitt heraus, in den es kommt, un
 msgid "Not moved: %s would go inside another copy of itself"
 msgstr "Nicht verschoben: %s käme in eine andere Kopie von sich selbst"
 
+# A copy moved (Builder.regroup) or put down (a paste, a duplicate) where its
+# sub-model would hold itself (Assemblies.held_twice): the sub-model.
+msgid "Not moved: a copy of %s would be inside a copy of itself"
+msgstr "Nicht verschoben: eine Kopie von %s käme in eine Kopie von sich selbst"
+
+msgid "Not put down: a copy of %s would be inside a copy of itself"
+msgstr "Nicht abgelegt: eine Kopie von %s käme in eine Kopie von sich selbst"
+
 msgid "More like this"
 msgstr "Ähnliche Teile"
 

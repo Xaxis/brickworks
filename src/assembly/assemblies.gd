@@ -1672,32 +1672,50 @@ func make_unique(path: String) -> String:
 	return fresh
 
 
-## Whether [param into] is inside another copy of the definition the copy at
-## [param path] is: put there, the definition would hold itself, which no
-## LDraw file can say. Moved so, the copies following the move took the copy
-## it went into out with it, and two parts nobody moved were gone from the
-## model, the one it stood on among them (c16r2's fuzz, round 106: d0#2
-## moved into d1#1/d3#1/d0#1/d3#4, d0#1 being d0#2's twin in another copy of
-## d3; reopened, the model stood 16 LDU lower, #463).
-static func into_itself(path: String, into: String) -> bool:
-	var kind: String = definition(leaf(path))
-	var at: String = ""
+## The definition [param path] passes through twice ("d3" of
+## "d1#1/d3#1/d0#1/d3#4"), "" for none: a definition that holds itself, which
+## no LDraw file can say. Every way a copy's path is made (a move, a paste, a
+## duplicate, a model put in) is refused with one of these (Builder.regroup,
+## Builder._put_carried_now).
+static func held_twice(path: String) -> String:
+	var seen: Dictionary = {}
+	for segment: String in segments(path):
+		var def: String = definition(segment)
+		if seen.has(def):
+			return def
+		seen[def] = true
+	return ""
+
+
+## Whether putting the copy at [param path] inside [param into] would make a
+## definition hold itself: one of [param into]'s, or of a copy it is in, is
+## the copy's own or one of a copy inside it. c16r2's fuzz, round 106:
+## - d0#1, which holds a d3, moved into d1#1/d3#1: d3 then holds d0 holds d3,
+##   and d3's copies disagreed after (writereview #1);
+## - then d0#2 moved into d1#1/d3#1/d0#1/d3#4, d0#1 being d0#2's twin: the
+##   copies following the move took the copy it went into out with it, four
+##   parts nobody moved left their places, and the file reopened standing 16
+##   LDU lower (#463).
+func into_itself(path: String, into: String) -> bool:
+	var round: Dictionary = {}
 	for segment: String in segments(into):
-		at = join(at, segment)
-		if at != path and definition(segment) == kind:
+		round[definition(segment)] = true
+	if round.has(definition(leaf(path))):
+		return true
+	for inner: String in paths():
+		if inner.begins_with(path + "/") and round.has(definition(leaf(inner))):
 			return true
 	return false
 
 
 ## Put the assembly at ``path`` inside ``into`` (or at the top, ""). What
 ## dragging a row in the model tree onto another does. Not inside another
-## copy of itself ([method into_itself]): [member Builder.regroup_refused]
-## says so.
+## copy of itself ([method into_itself]): Builder.regroup refuses it and
+## [member Builder.regroup_refused] says why.
 func move_into(path: String, into: String) -> String:
+	# Each move's own answer: one refused earlier says nothing of this one.
+	builder.regroup_refused = ""
 	if path.is_empty() or within(into, path) or parent_of(path) == into:
-		return path
-	if into_itself(path, into):
-		builder.regroup_refused = "Not moved: %s would go inside another copy of itself" % said(path)
 		return path
 	var fresh: String = join(into, leaf(path))
 	var changes: Dictionary = {}

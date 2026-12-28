@@ -3767,6 +3767,15 @@ func regroup(changes: Dictionary, words: String, carry: Callable = Callable(),
 
 func _regroup_now(changes: Dictionary, words: String, carry: Callable, numbers: Dictionary) -> int:
 	regroup_refused = ""
+	# Never a definition inside itself, which no LDraw file can say
+	# (Assemblies.held_twice): a copy moved into one it holds, or into its
+	# twin, and the copies following it took parts nobody moved out of the
+	# model (writereview #1, c16r2 round 106).
+	for brick_id: int in changes:
+		var twice: String = Assemblies.held_twice(str(changes[brick_id]))
+		if not twice.is_empty():
+			regroup_refused = "Not moved: a copy of %s would be inside a copy of itself" % twice
+			return 0
 	# How far each part stands from where it goes in the model, before: a
 	# part the change puts in a section out, or takes out of one, keeps its
 	# place in the model ([method _homes_kept]).
@@ -5018,6 +5027,24 @@ func _put_carried_now() -> int:
 	# one its author gave none to in its sub-model's first, as a file read
 	# again has it.
 	var stepped_in: bool = bringing and _brought_stepped()
+	# Never a definition inside itself (Assemblies.held_twice): a copy of d3
+	# pasted while editing inside another copy of d3, or a duplicate of a copy
+	# into a copy of it (c16r2's fuzz: "duplicated d2#2 into 'd2#3'"). Asked
+	# of each path once, before anything is put down; nothing is.
+	if bringing or copy_group.is_valid():
+		var trial: Dictionary = {}
+		var asked: Dictionary = {}
+		for item: Dictionary in carrying.items:
+			var from: String = Assemblies.path_from(str(item.get("group", "")), str(item.get("unit", "")))
+			if asked.has(from):
+				continue
+			asked[from] = true
+			var to: String = Assemblies.join(place_group, from) if bringing \
+				else str(copy_group.call(from, trial))
+			var twice: String = Assemblies.held_twice(to)
+			if not twice.is_empty():
+				copies_refused.emit("Not put down: a copy of %s would be inside a copy of itself" % twice)
+				return 0
 	# Each part's cover put in once all are down, in one pass (perfbulk):
 	# nothing the parts are named or stepped by reads the lattice.
 	var covers: Array = []

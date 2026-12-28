@@ -800,15 +800,23 @@ Whether what you built is still there tomorrow, and still means the same thing.
   generated section's lines). A copy round it made unique or renamed is no
   edit of the path: each part is paired by its origin with the copy the
   file read it in, whatever its path now (8063-1's trailer made unique: the
-  chains placed by the file's lines in `trailer_2.ldr`). A path only painted
-  is placed by its lines still and written from its parts, its pieces of 16
-  in 16 (colour16's "handed"); one bent, cut or added to is written from its
-  parts as before.
+  chains placed by the file's lines in `trailer_2.ldr`), and so is a move of
+  the copy whole, or of anything round it: one move shared by all its parts
+  (each against the copy's first part), the copy placed by its line at that
+  move (`SourceFile._move_of`, round to a stud). Its own sub-model renamed,
+  its section is LDCad's under the new name (`paths_into`'s `named`,
+  `_renamed_head`). A path only painted, or a piece put in another step, is
+  placed by its lines still and written from its parts, its pieces of 16 in
+  16 (colour16's "handed"); one bent, cut or added to is written from its
+  parts as before. A skin's part file is left out only where its path's
+  section went in (`paths_into` says which): a copy built in its parent's
+  steps has no section, and its skin's reference went out to nothing
+  (writereview #4).
   Up to wholewrite (#456) every whole write re-framed each path round its
   first copy at the model's origin, its pieces in their reference's colour
   and the reference in 16, LDCad's lines gone: 8063-1's chain links 16 -> 72,
   10179-1's hoses one `-flex.dat` line each. `wholewrite_probe` (flex:
-  8063-1, 10179-1, 10283-1; flexedit: a link painted; flexunique: the trailer made unique). A generated copy of only
+  8063-1, 10179-1, 10283-1; flexedit: a link painted; flexunique: the trailer made unique; flexmoved, flexstep, flexrename, flexinparent; every write's references resolving and its line ends the file's). A generated copy of only
   parts (a pneumatic hose of 166 segments, a chain) has no skin: its parts
   were drawn already, and `Flex.items_in` reads it as one hose. Every build
   ships LDraw's primitives (`PartForge.SHIPPED`, copied by tools/export.sh),
@@ -2930,7 +2938,7 @@ tools/probe.sh wholetext2_probe   # a save written whole keeps each untouched li
 tools/probe.sh pubbind_probe   # Publish, Enter, Ask in Talk, Take down, Clear and a design run stay the model's they were pressed on: another opened during the steps, the name's ask or the server's answer gets nothing, the panel then shows it, and the status names the pressed model in en/de/fr/es (-- --cases=steps,server,author,normal,follows,ask,ask_fail,ask_moved,enter_server,enter_enter,unpublish,clear,assistant)
 godot --headless --path . --script src/dev/fidelity_probe.gd -- vendor/omr/files/3315-1.mpd vendor/omr/files/42082-1.mpd   # someone else's file comes back as it went in, edits as such
 godot --headless --path . --script src/dev/flex_skin_probe.gd -- vendor/omr/files/42082-1.mpd vendor/omr/files/8202-1.mpd vendor/omr/files/42058-1.mpd vendor/omr/files/42053-1.mpd   # LDCad's flexible parts drawn, one piece each, the file still itself
-tools/probe.sh wholewrite_probe   # written whole, 8063-1's, 10179-1's and 10283-1's LDCad paths as LDCad wrote them (sections, placing lines, no -flex.dat), a painted link's chain placed by its lines, the trailer made unique and its chains still the file's lines; a copy never moved into another copy of itself (c16r2 round 106, 16 LDU lower); WHOLEWRITE_CASES=flex,flexedit,flexunique,cycle, WHOLEWRITE_OUT=DIR (~6 min)
+tools/probe.sh wholewrite_probe   # written whole, 8063-1's, 10179-1's and 10283-1's LDCad paths as LDCad wrote them (sections, placing lines, no -flex.dat), a painted link's chain placed by its lines, the trailer made unique and its chains still the file's lines; a copy never moved into another copy of itself (c16r2 round 106, 16 LDU lower); moved, stepped and renamed paths, a band built in its parent's steps keeping its skin's file, every reference resolving and the line ends the file's; a paste or duplicate into a copy of itself put nothing down; WHOLEWRITE_CASES=flex,flexedit,flexunique,flexmoved,flexstep,flexrename,flexinparent,cycle,twin,cyclepaste, WHOLEWRITE_OUT=DIR (~6 min)
 # ...and in a browser, on a local export (tools/export.sh web), served with tools/web/serve.py
 node --env-file=.env tools/web/flex_skin_flow.mjs --url=http://127.0.0.1:8871/ --out=shots/flex_skin vendor/omr/files/42082-1.mpd
 godot --headless --path . --script src/dev/carried_fetch_probe.gd -- vendor/omr/files/21321-1.mpd   # carried parts built from LDraw files fetched over HTTP, the library withheld

@@ -6821,6 +6821,7 @@ func _text_into(made: Array, title: String, with_steps: bool, worked: Dictionary
 	# In the file's coordinates, not where the model was stood for the view.
 	var back := Transform3D(Basis.IDENTITY, -_lift_now())
 	var placements: Array = []
+	var steps_now: Dictionary = {}
 	for item: Variant in model.bricks():
 		var brick: BrickWorld.Brick = item
 		if model.get_brick(brick.id) != brick or scenery.has(brick.id):
@@ -6834,6 +6835,11 @@ func _text_into(made: Array, title: String, with_steps: bool, worked: Dictionary
 		# beside again (LdrModel.kept_lines).
 		placement.origin = brick.origin
 		placements.append(placement)
+		# And its step in the model, against the step its line was read in
+		# (SourceFile.paths_as_read): a path's piece put in another step is
+		# an edit of the path.
+		if not brick.origin.is_empty():
+			steps_now[brick.origin] = brick.step
 	# In build order where there is one, and bottom to top otherwise, so
 	# the file reads the way it would be built. Sorting by height alone
 	# put a pin above the beam it goes into, because a pin sits at the
@@ -6851,10 +6857,14 @@ func _text_into(made: Array, title: String, with_steps: bool, worked: Dictionary
 	# Someone else's file written whole: each LDCad path it holds as the file
 	# read it is written as LDCad wrote it, its section and each line placing
 	# a copy of it the file's (SourceFile.paths_as_read, paths_into).
-	var paths_kept: Dictionary = _live_source().paths_as_read(placements, world.section_files) \
+	var paths_kept: Dictionary = _live_source().paths_as_read(placements, world.section_files, steps_now) \
 		if _live_source() != null and not _writing_whole and keep_file_lines else {}
 	var path_units: Dictionary = paths_kept.get("units", {})
 	var path_frames: Dictionary = paths_kept.get("frames", {})
+	## A kept path's skin -> the sections of the paths it is in: its part's
+	## file is left out only where every one of those went in as the file
+	## has it (below, after paths_into).
+	var skins_in: Dictionary = {}
 	# A made part goes out inside the file, or the file means nothing
 	# anywhere the part was not made: and so does one the file carries that
 	# could not be built, which the model holds unshown (below), as the file
@@ -6868,8 +6878,12 @@ func _text_into(made: Array, title: String, with_steps: bool, worked: Dictionary
 		var placement: LdrModel.Placement = item
 		if path_units.has(placement.unit) and library != null and library.parts.has(placement.part_id) \
 				and (library.parts[placement.part_id] as PartLibrary.PartInfo).category == CustomParts.SKIN_CATEGORY:
+			(skins_in.get_or_add(placement.part_id, {}) as Dictionary)[path_units[placement.unit]] = true
 			continue
 		used[placement.part_id] = true
+	for part_id: String in skins_in.keys():
+		if used.has(part_id):
+			skins_in.erase(part_id)
 	for item: Variant in _held_placements():
 		used[(item as LdrModel.Placement).part_id] = true
 	var embedded: Dictionary = _part_files(used.keys())
@@ -7041,7 +7055,34 @@ func _text_into(made: Array, title: String, with_steps: bool, worked: Dictionary
 		else LdrModel.write_ldr(placements, title, "Brickworks", figures, embedded, known, steps,
 			world.section_files, world.kept_lines, keep)
 	if not path_units.is_empty():
-		text = _live_source().paths_into(text, paths_kept["keys"])
+		# Each section under the name it is written under: a path whose own
+		# sub-model was renamed, under its new one.
+		var renamed_as: Dictionary = {}
+		var keys: Dictionary = paths_kept["keys"]
+		for key: String in keys:
+			var def: String = keys[key]
+			if LdrModel._key(str(world.section_files.get(def, ""))) != key:
+				renamed_as[key] = LdrModel.new_file_name(def)
+		var put: Array = _live_source().paths_into(text, keys, renamed_as)
+		text = put[0]
+		# A skin whose path's section did not go in (a copy built in its
+		# parent's steps, after IN lines, has none; one written under a name
+		# not found) is still placed by its reference: its part's file goes
+		# with it, or the hose's body is gone in every program (writereview #4).
+		var wanted: Array = []
+		for part_id: String in skins_in:
+			for key: String in skins_in[part_id]:
+				if not (put[1] as Dictionary).has(key):
+					wanted.append(part_id)
+					break
+		if not wanted.is_empty():
+			var more: Dictionary = _part_files(wanted)
+			for name: Variant in more.keys():
+				if text.begins_with("0 FILE %s\n" % name) or text.contains("\n0 FILE %s\n" % name):
+					more.erase(name)
+			if not text.ends_with("\n"):
+				text += "\n"
+			text += LdrModel.carried_text(more)
 	# Not the app's own steps read back from its file (BrickWorld.steps_own):
 	# kept, and still no one's, the file says no more than it did.
 	if authored and not model.steps_own:
