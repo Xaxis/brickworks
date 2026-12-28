@@ -717,7 +717,7 @@ def boathouse(m: Model, x0: int, z0: int, L: int, D: int, y: float, rng: random.
         door_h = [h for h in holes if h.kind == 'door'][0]
         if w == 'front' and c == 4 and cell == door_h.b + 1:
             return ('4070', WALL, 1)
-        if w == 'right' and c == 5 and cell == z0 + D // 2 - 1:    # under the gable's light (beside the front
+        if w == 'right' and c == 6 and cell == z0 + D // 2 - 1:    # under the gable's light (beside the front
             return ('87087', WALL, 1)                               # window it crowded the window and door)
         for h in holes:
             if h.wall != w or h.kind not in ('window', 'door', 'light'):
@@ -795,13 +795,16 @@ QUIET_SLATE = 'tile_quiet'
 
 
 _SLATE_JOINTS: dict = {}
+_SLATE_N: dict = {}
+SAND_BLUE = 379                                       # a blue-grey a step off the slates' dark grey
 
 
 def _slate_dress(m, x0, L, y, r, side, rng, k):
     """One course of flat slates in random widths, as a Welsh slate roof is laid: 1 x 2 and 1 x 3 tiles, no joint
     over one in the course below (1 x 2s alone put 124 of one part on the roof, past what check_design calls usual),
-    in two greys, dark fourteen to light one (one grey read from the Hero as one flat plane: the lead's look
-    at v15; more light, or black, read as pale patches and holes, camouflage: critic r1).
+    dark grey with every sixth slate on each half sand blue, a grey a step off it, spread evenly (one grey read from
+    the Hero as one flat plane: the lead's look at v15; light grey or black read as pale patches, holes and
+    camouflage, and at random one half came out lighter than the other: critics r1, r2).
     Flat, not the signal box's 30-degree slopes: their teeth stand a plate over a verge laid flush with the slates,
     and the boards are fitted to that verge."""
     key = (x0, side)
@@ -810,7 +813,8 @@ def _slate_dress(m, x0, L, y, r, side, rng, k):
     while at < L:
         fits = [s for s in (3, 2, 1) if s <= L - at and (at + s == L or at + s not in prev)]
         s = (rng.choice([f for f in fits if f > 1] or fits) if fits else 1)
-        c = rng.choices((lib2.DBG, lib2.LBG), (14, 1))[0]
+        _SLATE_N[key] = (_SLATE_N.get(key, 0) if k or at else 0) + 1
+        c = SAND_BLUE if _SLATE_N[key] % 6 == 3 else lib2.DBG
         m.add({3: '63864', 2: '3069b', 1: '3070b'}[s], c, x0 + at, y, r, 0, note=f'slate {k}')
         at += s
         joints.add(at)
@@ -900,9 +904,13 @@ def coast(m: Model, zn: dict, rng: random.Random, keep=frozenset()) -> dict:
     # (a depth line, as the surf is the waterline: one tone each side of it)
     sea = by.get('sea', set())
     spray = foam(m, by.get('surf', set()), sea, rng)
-    # foam round the buoy where the water breaks on it
+    # foam round the buoy where the water breaks on it, and either side of the slipway's foot where it runs into
+    # the sea (critic r2)
     buoy = by.get('buoy', set())
-    for c in sorted({(x + dx, z + dz) for (x, z) in buoy for dx in (-1, 0, 1) for dz in (-1, 0, 1)} & sea - spray):
+    foot = {(x, z) for (x, z) in by.get('slip', set()) if x <= 3}
+    breaks = {(x + dx, z + dz) for (x, z) in buoy for dx in (-1, 0, 1) for dz in (-1, 0, 1)} \
+        | {(x, z + dz) for (x, z) in foot for dz in (-1, 1)}
+    for c in sorted(breaks & sea - spray):
         if rng.random() < 0.5:
             m.add(rng.choice(('25269', '98138', '24246')), lib2.WHITE, c[0], 2, c[1], rng.randrange(4),
                   note='surf spray')
@@ -994,7 +1002,7 @@ def turf(m: Model, cells: set, y: int, rng: random.Random, keep=frozenset()) -> 
     rough = set()
     for (x, z) in sorted(cells):
         sq = {(x, z), (x + 1, z), (x, z + 1), (x + 1, z + 1)}
-        if rng.random() < 0.025 and sq <= cells - studs and not any(
+        if rng.random() < 0.0 and sq <= cells - studs and not any(
                 (a + dx, b + dz) in rough for (a, b) in sq for dx in (-1, 0, 1) for dz in (-1, 0, 1)):
             rough |= sq
     lib2.fill(m, studs | rough, y + 2, lib2.GREEN, rng, kind='plate', note='turf studs')
@@ -1171,14 +1179,22 @@ def boat_model() -> Model:
     # floorboards between the sides, two thwarts across the gunwales, navy tiles along the rest of them
     for z in (4, 6, 8):
         b.add('3068b', TIMBER, 1, 1, z, note='lifeboat floor')
-    for z in (5, 8):
-        b.add('3710', TIMBER, 0, 4, z, 0, note='lifeboat thwart')
-    # the ends pointed in plan, a pair of 4 x 2 wedges each, their studs the foredeck and afterdeck (sloped wedges
-    # under a 2 x 4 deck tile read as a square flat-topped box for a bow: critic r1)
+    # the ends pointed in plan, a pair of 4 x 2 wedges each (sloped wedges under a 2 x 4 deck tile read as a square
+    # flat-topped box for a bow: critic r1); a red strake all round, unbroken: a 1 x 6 plate down each side and a
+    # pair of 2 x 4 wings on each end (red tiles on the gunwale between the thwarts read as red seats: critic r2);
+    # the thwarts across on the strake, white gunwale tiles between them
     for x in (0, 3):
-        b.add('3070b', lib2.RED, x, 4, 4, note='lifeboat gunwale')
-        b.add('3069b', lib2.RED, x, 4, 6, 1, note='lifeboat gunwale')
-        b.add('3070b', lib2.RED, x, 4, 9, note='lifeboat gunwale')
+        b.add('3666', lib2.RED, x, 4, 4, 1, note='lifeboat strake')
+    b.add('41770a', lib2.RED, 0, 4, 0, 2, note='lifeboat strake')
+    b.add('41769a', lib2.RED, 2, 4, 0, 2, note='lifeboat strake')
+    b.add('41769a', lib2.RED, 0, 4, 10, 0, note='lifeboat strake')
+    b.add('41770a', lib2.RED, 2, 4, 10, 0, note='lifeboat strake')
+    for z in (5, 8):
+        b.add('3710', TIMBER, 0, 5, z, 0, note='lifeboat thwart')
+    for x in (0, 3):
+        b.add('3070b', lib2.WHITE, x, 5, 4, note='lifeboat gunwale')
+        b.add('3069b', lib2.WHITE, x, 5, 6, 1, note='lifeboat gunwale')
+        b.add('3070b', lib2.WHITE, x, 5, 9, note='lifeboat gunwale')
     # no oars: shipped outside the gunwales in clips, their blades covered the bow and crossed the arch (critic r1)
     return b
 
@@ -1198,14 +1214,14 @@ def lifeboat(m: Model, xb: int, zc: int, y: float, rng: random.Random) -> dict:
     beds = (xb + 6, xb + 9)                       # each axle's low x cell, under the boat's flat bottom
     for bx in beds:
         for q in (0, 1):
-            m.add('3022', lib2.DBG, bx, y + q, zc - 1, note='carriage bed')
+            m.add('3022', lib2.RED, bx, y + q, zc - 1, note='carriage bed')      # red: the chassis seen (critic r2)
         p = m.add('4600', lib2.DBG if lib2.made_in('4600', lib2.DBG) else lib2.BLACK, bx, y + 2, zc - 1, 1,
                   note='carriage axle')
         for side, rim in ((32, (0, 0, -1, 0, 1, 0, 1, 0, 0)), (-32, (0, 0, 1, 0, 1, 0, -1, 0, 0))):
             put(m, p, '4624', lib2.RED, (side, 5, 0), rim, note='carriage wheel')
             put(m, p, '3641', lib2.BLACK, (side, 5, 0), (0, 0, 1, 0, 1, 0, -1, 0, 0), note='carriage tyre')
         for q in (3, 4):
-            m.add('3022', lib2.DBG, bx, y + q, zc - 1, note='carriage bed')
+            m.add('3022', lib2.RED, bx, y + q, zc - 1, note='carriage bed')
     # the boat turned so its bow (its own +z) points -x: rot 3; placed by its low corner
     # placed by its hull's low corner (place_model's box would take the oars' blades, which hang a little lower)
     b = boat_model()
@@ -1257,18 +1273,22 @@ def oculus(m: Model, gx: int, top: int, z: int) -> int:
     face = gx * STUD                                # the gable's outer face (LDU)
     m.add_face('3794b', DRESS, '-x', (face - 8, stud - 10, z * STUD), 1, note='oculus')
     mid = (z + 1) * STUD
-    m.add_face('3960', DRESS, '-x', (face - 8 - 16, stud - 40, mid - 40), 0, note='oculus surround')
-    m.add_face('4740', lib2.TRANS_BLACK if hasattr(lib2, 'TRANS_BLACK') else 40, '-x',
-               (face - 8 - 16 - 8, stud - 20, mid - 20), 0, note='oculus glass')
+    # a 2 x 2 granite dish, hollow out, and a trans light blue round tile in it for the glass (a 4 x 4 dish round a
+    # trans black one read as a loudspeaker or a hub and crowded the arch and the boards: critic r2)
+    m.add_face('4740', DRESS, '-x', (face - 8 - 8, stud - 20, mid - 20), 0, note='oculus surround')
+    m.add_face('98138', lib2.TRANS_LIGHT_BLUE, '-x', (face - 8 - 8 - 8, stud - 10, mid - 10), 0, note='oculus glass')
     return m.count() - n0
 
 
 def flagstaff(m: Model, x: int, z: int, y: float) -> int:
-    """A white flagstaff on the lawn: two round bricks as its foot, a 4L bar as its pole (its foot in the upper
-    brick's hollow stud) and a red flag clipped to it by both clips (11055: its clips at its own top and 32 under)."""
-    for k in range(2):
+    """A white flagstaff on the lawn near the eaves' height: a mast of three round bricks, a 4L bar as its topmast
+    (its foot in the top brick's hollow stud) and a red flag clipped to it by both clips (11055: its clips at its own
+    top and 32 under). The flag flies across the +x gable's face line at the life ring's height: with nothing else
+    across that line the ring left it bare (check_design's seam rule; seven bricks high, the flag flew over it)."""
+    n = 3
+    for k in range(n):
         m.add('3062b', lib2.WHITE, x, y + 3 * k, z, note='flagstaff')
-    top = (y + 6) * PLATE + 76                    # the bar's top: its foot 4 LDU into the brick's hollow stud
+    top = (y + 3 * n) * PLATE + 76                # the bar's top: its foot 4 LDU into the brick's hollow stud
     cx, cz = x * STUD + 10, z * STUD + 10
     m.add_at('30374', lib2.WHITE, (cx, top, cz), lib2.FACE['up'], note='flagstaff pole', check=False)
     # the flag flies toward the house (along x): flying toward the front, its sheet stood beside the life ring's
