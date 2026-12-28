@@ -39,7 +39,9 @@
 //   nothing cut short: no words wider than the box that hides what
 //     overflows it (a card's mark on a phone, "Tipp der Woc") where the
 //     English page at that width shows its own whole (English is opened
-//     first for that, asked for or not);
+//     first for that, asked for or not); the home's feed led by its
+//     longest head whatever the hour (pinFeed: a model of the LDraw
+//     library, a 20-character name, the longest time ago);
 //   its way into the app: every link to /app carries ?lang=<code> (none in
 //     English), so the app opens in it (src/ui/language.gd);
 //   the footer's Language showing it.
@@ -848,8 +850,45 @@ async function sitemaps(browser) {
 // by page and width: a copy may cut those and nothing else.
 const cutInEnglish = new Map();
 
+/// The home's feed led by its longest head, whatever the hour (wordsfit,
+/// 12-28): a model of the LDraw library shared as it is, by a builder with
+/// a 20-character name, listed the longest time ago the page writes ("vor 59
+/// Minuten", "il y a 59 minutes"). Its post says "shared a model from the
+/// LDraw library", which ran past a phone's card in German and French, and
+/// failed only in the hours the house's LDraw posts were in the feed. Put
+/// first in the newest list's first page, as the page's own fetch reads it
+/// (here or a deployment's), its picture the list's first model's.
+function pinFeed() {
+  const ask = window.fetch.bind(window);
+  window.fetch = async (asked, ...rest) => {
+    const answer = await ask(asked, ...rest);
+    const url = new URL(asked instanceof Request ? asked.url : String(asked), location.href);
+    if (url.pathname !== "/api/share" || url.searchParams.get("op") !== "list" || url.searchParams.get("sort") !== "newest"
+      || (url.searchParams.get("page") || "1") !== "1" || !answer.ok) return answer;
+    const body = await answer.clone().json().catch(() => null);
+    const first = body?.models?.find((one) => one.thumb || one.image);
+    if (!first) return answer;
+    // Its picture the first's (web/card.js pictureOf takes a page's own),
+    // and nothing else of it: none of the house's gate, owner or counts.
+    const { thumb = null, image = null, url: address } = first;
+    const picture = `/m/${first.id}.${thumb ? "webp" : "png"}`;
+    const ago = new Intl.RelativeTimeFormat(document.documentElement.lang || "en", { numeric: "auto" });
+    const times = [[59, "minute", 60e3], [23, "hour", 3600e3], [6, "day", 86400e3]];
+    const [n, , ms] = times.reduce((most, one) => (ago.format(-one[0], one[1]).length > ago.format(-most[0], most[1]).length ? one : most));
+    const pinned = { id: "PinLDraw01", name: "King’s Castle", author: null, parts: 674, kind: null, steps: 1, own_steps: false, tags: [],
+      licence: "cc-by-2.0", technic: false, tested: false, wip: false, made_with: null, made_with_shown: false, moves: [], motions: [],
+      views: 0, likes: 0, comments: 0, remixes: 0, builds: 0, liked: false, thumb, image, url: address, picture,
+      listed_at: new Date(Date.now() - n * ms - 20e3).toISOString(),
+      by: { handle: "pinned-ldraw-sharer", name: "Annelise Vandermolen" },
+      modelled_by: { name: "Stefan Frenz", page: "https://library.ldraw.org/omr/sets/9" } };
+    return new Response(JSON.stringify({ ...body, models: [pinned, ...body.models] }),
+      { status: answer.status, headers: { "content-type": "application/json" } });
+  };
+}
+
 async function onePage(browser, code, one, width) {
   const context = await newContext(browser, code, width);
+  if (one.name === "home") await context.addInitScript(pinFeed);
   const tab = await context.newPage();
   const where = `${code} ${one.name} ${width}`;
   try {
@@ -868,6 +907,16 @@ async function onePage(browser, code, one, width) {
     if (one.heading) {
       const heading = (await tab.locator(one.heading).first().innerText()).replace(/\s+/g, " ").trim();
       check(heading === words(one.says), `${where}: its heading says "${heading}"`);
+    }
+    if (one.name === "home") {
+      // The longest head the feed draws (pinFeed) is there to be read.
+      const pin = await tab.waitForFunction(() => {
+        const post = document.querySelector('#stream > .post.build[data-id="PinLDraw01"]');
+        return post ? { line: post.querySelector(".post-line")?.textContent.trim() || "", when: post.querySelector(".post-name time")?.textContent.trim() || "",
+          who: post.querySelector(".post-name .who")?.textContent.trim() || "" } : null;
+      }, null, { timeout: 30000 }).then((handle) => handle.jsonValue(), () => null);
+      check(pin?.line === script(code, "shared a model from the LDraw library"),
+        `${where}: the feed's longest head drawn: "${pin?.who}", "${pin?.when}", "${pin?.line}"`);
     }
     if (one.set) await setSaid(tab, code, one, where);
     if (one.ready) {
