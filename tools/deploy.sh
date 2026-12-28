@@ -837,6 +837,8 @@ $docs_moved
     { "src": "/challenge[.]png", "dest": "/api/people?op=challenge&picture=1" },
     { "src": "/($langs)/challenge/?", "has": [ { "type": "query", "key": "id", "value": "[1-9][0-9]{0,15}" } ],
       "dest": "/api/people?op=challenge_page&lang=\$1" },
+    { "src": "/challenge/([1-9][0-9]{0,15})[.]png", "dest": "/api/people?op=challenge_card&id=\$1" },
+    { "src": "/($langs)/challenge/([1-9][0-9]{0,15})[.]png", "dest": "/api/people?op=challenge_card&id=\$2&lang=\$1" },
     { "src": "/library/?", "has": [ { "type": "query", "key": "theme", "value": ".+" } ],
       "dest": "/api/share?op=library_hub" },
     { "src": "/($langs)/library/?", "has": [ { "type": "query", "key": "theme", "value": ".+" } ],

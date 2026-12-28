@@ -83,7 +83,8 @@ console.log(JSON.stringify({ one, two, narrow, de, none: [none.status, none.body
     one, two = said["one"]["body"], said["two"]["body"]
     assert said["one"]["status"] == 200 and said["one"]["cache"].startswith("public, max-age=3600, s-maxage=86400")
     # Its own head: the theme in its title and description, its own canonical and copies.
-    assert "<title>Star Wars sets · Every LEGO® set and its parts, in Brickworks</title>" in one
+    # Said to fit a results page (seorender, fitTitle): ", in Brickworks" would make it 61.
+    assert "<title>Star Wars sets · Every LEGO® set and its parts</title>" in one
     assert 'content="Every LEGO® Star Wars set there is, 32 sets, each with its whole parts list' in one
     assert '<link rel="canonical" href="https://brickworks.test/library?theme=Star%20Wars">' in one
     for code in ("de", "fr", "es"):
@@ -115,7 +116,7 @@ console.log(JSON.stringify({ one, two, narrow, de, none: [none.status, none.body
     assert 'id="set-years-h"' not in said["narrow"]["body"]
     # In German: the copy's words, its links in the copy.
     de = said["de"]["body"]
-    assert "<title>Star Wars-Sets · Jedes LEGO® Set und seine Teile, in Brickworks</title>" in de
+    assert "<title>Star Wars-Sets · Jedes LEGO® Set und seine Teile</title>" in de
     assert 'href="/de/library/set/10179-1"' in de and 'href="/de/library?theme=Technic"' in de
     # Not there: a 404 that says noindex; and every top theme's page in its sitemap, named by the index.
     assert said["none"] == [404, True] and said["past"] == 404

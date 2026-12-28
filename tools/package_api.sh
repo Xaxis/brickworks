@@ -177,6 +177,10 @@ for handler in api/*.js; do
     mkdir -p "$fn/_minifig" && cp web/minifig/256/*.webp "$fn/_minifig/"
   fi
   if [ "$route" = people ]; then
+    # A challenge's card where its link is shared (api/_challenge_card.js)
+    # draws its words in Liberation Sans (assets/fonts, SIL OFL).
+    cp assets/fonts/LiberationSans-Bold.ttf "$fn/_font_bold.ttf"
+    cp assets/fonts/LiberationSans-Regular.ttf "$fn/_font_regular.ttf"
     cp web/challenge.html "$fn/_challenge.html"
     for copy in web/*/challenge.html; do
       cp "$copy" "$fn/_challenge_$(basename "$(dirname "$copy")").html"

@@ -314,7 +314,7 @@ import {
   Unacceptable, WINDOWS, canBuild, cardOf,
   cleanDescription, cleanKind, cleanLicence, cleanTags, count, escapeHtml, isTechnic, kindLabel,
   LDRAW_FROM, listQuery, looksLikePerson, modelHash, modelledByOf, motionsIn, movesHtml, partFacts,
-  inLanguage, SITE_LANGS, asText, sayHtml, siteChrome, siteWords, studioAttrs, summary, testsAsked, visitorKey, wordsScript,
+  inLanguage, SITE_LANGS, asText, fitTitle, sayHtml, siteChrome, siteWords, studioAttrs, summary, testsAsked, visitorKey, wordsScript,
 } from "./_directory.js";
 import { namesTrouble } from "./_names.js";
 import { withoutPrivateLines } from "./_private_lines.js";
@@ -1613,10 +1613,15 @@ function sharePage(origin, id, model, versions = [], shown = null, mark = null, 
   // Its builder in its title (seoaudit): what makes the page its own in a
   // result, where two people's "Castle" read the same.
   const builder = set ? null : creditName(model);
-  const title = set ? say("{name}, LEGO® set {set} — from the LDraw library", { name: model.name, set: set.set })
-    : old ? say("{name}, version {n} — a Brickworks model", { name: model.name, n: version.n })
-    : builder ? say("{name} by {builder} — a Brickworks model", { name: model.name, builder })
-    : say("{name} — a Brickworks model", { name: model.name });
+  // Each said shorter by the site's words where it would be cut (fitTitle),
+  // never by its name, its builder or its version.
+  const named = { name: model.name, set: set?.set, n: version.n, builder };
+  const title = fitTitle(set ? [say("{name}, LEGO® set {set} — from the LDraw library", named), say("{name}, LEGO® set {set} in LDraw", named),
+    say("{name} in LDraw", named)]
+    : old ? [say("{name}, version {n} — a Brickworks model", named), say("{name}, version {n}", named)]
+      : builder ? [say("{name} by {builder} — a Brickworks model", named), say("{name} by {builder} — Brickworks", named),
+        say("{name} by {builder}", named)]
+        : [say("{name} — a Brickworks model", named), say("{name} — Brickworks", named)]);
   // A set is looked at in the app itself, opened as the app's Library opens
   // one; there is no copy to make of it, so Open in Brickworks is the same.
   const viewer = set ? `/app?new=1&library=${id}` : `/app?view=${id}${old ? `&v=${version.n}` : ""}`;

@@ -320,7 +320,8 @@ function drawHead(c) {
   $("eyebrow").textContent = open ? say("This month’s challenge") : c.state === "upcoming" ? say("The next challenge")
     : asked ? say("A past challenge") : say("The last challenge");
   const named = challengeInto($("title"), c, "title");
-  document.title = say("{title} · a Brickworks challenge", { title: named });
+  // A page the server drew has its title already, said to fit (api/_challenges.js challengeHead).
+  if (!root.hasAttribute("data-drawn")) document.title = say("{title} · a Brickworks challenge", { title: named });
   challengeInto($("brief"), c, "brief");
   drawBeside(c, "week");
   drawJudge(c);
@@ -1346,7 +1347,7 @@ function drawPrompt(p) {
   status.textContent = open ? say("Open") : coming ? say("Opens soon") : say("Ended");
   $("eyebrow").textContent = open ? say("This week’s quick build") : coming ? say("The next quick build") : say("A past quick build");
   const named = challengeInto($("title"), p, "title");
-  document.title = say("{title} · a Brickworks quick build", { title: named });
+  if (!root.hasAttribute("data-drawn")) document.title = say("{title} · a Brickworks quick build", { title: named });
   challengeInto($("brief"), p, "brief");
   drawBeside(p, "month");
   // The way in: the template, a copy of it in the studio.
@@ -1395,6 +1396,11 @@ function drawPrompt(p) {
   $("prompt-cards").replaceChildren(...entries.map((entry, i) => turning(modelCard(entry, { eager: i < 4 }), entry)));
   $("prompt-empty").hidden = entries.length > 0 || !open || !p.start;
   if (p.start) $("prompt-empty-start").href = p.start;
+  // Its template, the house's model every entry starts from, a card to its
+  // page (seorender: the server draws it too, api/_challenge_page.js).
+  const template = p.template && ID.test(String(p.template.id || "")) ? p.template : null;
+  $("prompt-template").hidden = !template;
+  $("prompt-template-card").replaceChildren(...(template ? [modelCard(template)] : []));
   $("prompt-how").hidden = !open && !coming;
   root.dataset.challenge = `prompt-${p.state}`;
   root.dataset.clock = open ? "counting" : "ended";
@@ -1402,7 +1408,7 @@ function drawPrompt(p) {
 
 function draw() {
   if (state.prompt) return drawPrompt(state.prompt);
-  for (const id of ["stack", "prompt-entries", "prompt-how"]) $(id).hidden = true;
+  for (const id of ["stack", "prompt-entries", "prompt-template", "prompt-how"]) $(id).hidden = true;
   const c = state.challenge;
   // Two at a time while it may be; asked for when it may not (the vote
   // ended, one entry left), the cards, and the address says so.
@@ -1460,7 +1466,7 @@ async function load() {
       answer = { status: reply.status, body: await reply.json().catch(() => ({})) };
     }
     if (answer.status === 404 && asked) {
-      for (const id of ["winners", "entries", "how", "next", "past", "week", "stack", "prompt-entries", "prompt-how"]) $(id).hidden = true;
+      for (const id of ["winners", "entries", "how", "next", "past", "week", "stack", "prompt-entries", "prompt-template", "prompt-how"]) $(id).hidden = true;
       drawEmpty("gone");
       root.dataset.challenge = "gone";
       return;
@@ -1470,7 +1476,7 @@ async function load() {
     draw();
   } catch {
     if (state?.challenge || state?.prompt) return tell(say("The challenge did not load just now. Try again in a minute."));
-    for (const id of ["winners", "entries", "how", "next", "past", "week", "stack", "prompt-entries", "prompt-how"]) $(id).hidden = true;
+    for (const id of ["winners", "entries", "how", "next", "past", "week", "stack", "prompt-entries", "prompt-template", "prompt-how"]) $(id).hidden = true;
     drawEmpty("broken");
     root.dataset.challenge = "broken";
   }

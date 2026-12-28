@@ -17,7 +17,8 @@
 //    than 0.1 as it loads (the layout shifts no press made, summed as
 //    Chrome's CLS sums them, read 3 s after it is drawn).
 // 3. /challenge's head names /challenge.png as its picture, and
-//    /challenge.png answers with the picture of the challenge shown now: a
+//    /challenge.png answers with the card of the challenge shown now
+//    (seorender: its title beside its picture, /challenge/N.png); before: a
 //    model's (its cover, a winner or an entry) whenever it has one with a
 //    picture, the site's own only when it has none.
 // --admin: also the panel of the checks' own test challenge shown now
@@ -195,13 +196,14 @@ try {
   const pictured = await fetch(`${site}/challenge.png`, { headers, redirect: "manual" });
   const to = pictured.headers.get("location") || "";
   const shown = hub?.challenge || null;
-  const entries = (shown?.groups || []).flatMap((g) => g.entries || []);
-  const hasPicture = entries.some((one) => one.image);
   const fetched = to ? await fetch(to.startsWith("http") ? to : `${site}${to}`, { headers }) : null;
   check(`/challenge's head: og:image ${tag("og:image")}, twitter:image ${tag("twitter:image")}; /challenge.png ${pictured.status} to `
     + `${to.replace(site, "")} (${fetched?.status} ${fetched?.headers.get("content-type")})`,
     /\/challenge\.png$/.test(tag("og:image")) && tag("twitter:image") === tag("og:image") && pictured.status === 302
-    && /\/(?:m\/[A-Za-z0-9]{10}\.png|share\.png)$/.test(to) && (!hasPicture || /\/m\/[A-Za-z0-9]{10}\.png$/.test(to))
+    // The card of the challenge shown (seorender, api/_challenge_card.js:
+    // its title beside its model's picture where it has one), the site's
+    // own only with none shown.
+    && (shown ? new RegExp(`/challenge/${shown.id}\\.png\\?v=[0-9a-f]{10}`).test(to) : /\/share\.png$/.test(to))
     && fetched?.status === 200 && /^image\//.test(fetched.headers.get("content-type") || ""));
 
   // --- The owner's panel -----------------------------------------------------

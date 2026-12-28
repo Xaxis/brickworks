@@ -396,6 +396,11 @@ declare -A CMD=(
   # (/challenge.png); the test challenge's How it runs panel (challengehonours,
   # supabase/challenge_rounds.sql). Read only, signed out but the panel.
   [challengehome]="tools/web/challengehome_check.mjs --url=$P --out=$S/${TAG}_challengehome --admin"
+  # A month's and a week's page drawn before any script (seorender): with
+  # scripts off its title the h1, its brief, days, rules, entries and a
+  # week's template as links, its Event; with them, the server's head the
+  # script's box for box and nothing moving. Read only, signed out.
+  [challengedrawn]="tools/web/challenge_drawn_check.mjs --url=$P --out=$S/${TAG}_challengedrawn"
   # The week's pick said truly (never "new this week" for an older model, the
   # home's first post never "this week's pick · <its day>"), and View in 3D
   # drawn on a set's page and the pick's page, in a browser that carries the
