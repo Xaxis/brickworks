@@ -25,8 +25,11 @@ FIXTURE = ROOT / "tests" / "fixtures" / "omr_credit"
 GODOT = shutil.which("godot")
 NODE = shutil.which("node")
 
-needs_tools = pytest.mark.skipif(not GODOT or not NODE or not VENDOR.is_dir(),
-                                 reason="godot, node or vendor/omr/files missing")
+# The app's LibraryCredit is a class_name, which a headless --script finds only in an imported project's class
+# list: a web-lane release tree ships on the last export and is never imported (rel-m542's gate, 12-28).
+IMPORTED = (ROOT / ".godot" / "global_script_class_cache.cfg").is_file()
+needs_tools = pytest.mark.skipif(not GODOT or not NODE or not VENDOR.is_dir() or not IMPORTED,
+                                 reason="godot, node, vendor/omr/files or an imported project (.godot) missing")
 
 SITE = """
 import { readFileSync } from "node:fs";
