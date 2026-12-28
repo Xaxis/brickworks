@@ -1004,3 +1004,42 @@ them moving.
 python3 tools/designlib/mill.py $OUT build      # both sail positions: parts, shapes, seams [], sweep [], turn []
 python3 tools/minitest.py tests/test_designlib_mill.py
 ```
+
+## A 1930s dairy lorry at a churn stand (`lorry.py`; showcase16, 2026-12-28)
+
+BrickManBill's first vehicle, for the house week "Wheels": a long-nosed lorry whose wheels roll on Technic axles and
+whose near dropside lowers on tilting hinges, its driver lifting a churn across from a timber stand on the verge.
+
+- **Wheels that roll** (`axle`): four Technic bricks 1 x 2 across the chassis, an axle through all their holes and
+  through the whole of each steel wheel's hub (55982 in a tall 30391 tyre) to a red half bush past it, the hub's cap.
+  An axle that stops mid-hub is no grip to the app: the wheel is a piece of its own and the motion moves nothing.
+  Axle 9 is made only in light grey and yellow; inside the hubs its colour does not show.
+- **A period front** (`front`): a tall radiator whose face is all grille (2877 stacked) inside a thin pearl shell,
+  a small round badge and the filler cap over it; a narrow bonnet of curved slopes in one profile to the scuttle;
+  separate wings a stud outboard (6005 arches) with a sidelamp on each crown and a curved-top brick sweeping each
+  down onto the running board; a lamp bar on stays, a thin bumper on the dumb irons' side studs, a starting handle
+  (a bar in a horizontal clip plate) out under it.
+- **The split windscreen** (`_split_screen`): a 4863 plane frame (black only) with two 4862 panes 20 LDU either
+  side of its middle, as 10159 seats them: upright and period. A wraparound 4594 ran into the steering wheel.
+- **Mirrors on arms**: a round plate with a bar (32828) as a windscreen post's foot, its bar out past the cab's
+  side, a tile with a clip (15712) on the bar's end facing back: the clip's bar sits 6 over the tile's top.
+- **A curve's hollow row** (`cab`): 15068 holds by its thin row; its thick row is hollow a plate deeper and open at
+  the sides, so on plain studs a stud shows in a slot each side. A plate inside the hollow closes it (the audit
+  seats it there).
+- **A dropside that lowers clear** (`bed`, `turn_sweep`): 3937/3938 put the pin 10 under the board and 10 inside its
+  face, so the board's foot swings down through the 10 nearest the pin. The rave between the hinges stops a plate
+  under the board (the red line moved into the board); the stand's figure stands half a stud back on jumpers so the
+  churn he holds clears the board's top. `turn_sweep` lays the board every 2 degrees against everything that
+  stays; the audit of stills every 15 degrees (and the wheels every 30) checks the exact meshes.
+- **A figure lifting by a handle** (`lifting_driver`): the arm swung about its shoulder (-45 = forearm level), the
+  wrist turned until the hand's grip axis lies level, the churn placed so its handle's bar centre (26047, (0,2,-20)
+  in its own frame) is the grip's centre (3820, (0,-0.82,-9.89)). A 26047 turned two or three quarter turns is
+  placed by its box's low corner, which its handle moves: offset the cell (rot 2: z-1; rot 3: x-1).
+- **Grass that makes no seam** (`ground`): tall stems (15279) count as columns to check_design's seam rule over the
+  whole projection; two side by side with nothing across them read as a seam. Grass only on every other row and
+  column.
+
+```sh
+python3 tools/designlib/lorry.py $OUT full     # lorry.ldr with both motions, stills, sweep/ stills; seams, turn_sweep
+python3 tools/minitest.py tests/test_designlib_lorry.py
+```

@@ -4,18 +4,27 @@ Technic axles, a front that holds the eye, curves that read as a vehicle.
 The lorry runs along x with its front toward -x (the Hero sees the front and the near side, +z). Heights are LDU
 above the base's bottom; the base is two woven plates (0 to 16) and the road a course of tiles on it (16 to 24).
 
-- **Wheels that turn** (`axle`): each axle is a Technic axle 8 through four Technic bricks laid side by side across
+- **Wheels that turn** (`axle`): each axle is a Technic axle 9 through four Technic bricks laid side by side across
   the chassis (their round holes: it turns), a red steel wheel (18 mm, fake bolts and shallow spokes, spoked face
   out) gripped on each end inside a tall tyre (30.4 mm), the two sharing their middle as the official files seat
-  them. The bricks' holes stand 14 LDU over their bottoms, so with them six plates over the base the tyres (radius
-  38) touch the road exactly. The lorry stands on hidden posts from the base to the chassis, never on its wheels.
-- **The front** (`front`), stepped as the period built it: a pearl bumper bar on the dumb irons; a lamp bar on two
-  stays with pearl headlamps (a headlight brick, a round plate, a clear round tile) between the wings and the
-  radiator; the tall upright radiator (grille bricks, vertical slats) framed by columns of pearl round plates, a
-  header with a red round badge and a filler cap on top; the narrow bonnet behind it (4 wide) with rounded front
-  corners, a red coachline, a row of upright grille tiles for louvres, and a flat top between sloped shoulders.
+  them, a red half bush past each hub for its cap. The bricks' holes stand 14 LDU over their bottoms, so with them
+  six plates over the base the tyres (radius 38) touch the road exactly. The lorry stands on hidden posts from the
+  base to the chassis, never on its wheels.
+- **The front** (`front`), stepped as the period built it: a pearl bumper bar on the dumb irons, a starting handle
+  under it; a lamp bar on two stays with pearl headlamps (a headlight brick, a round plate, a clear round tile)
+  between the wings and the radiator; the tall upright radiator, its face all grille inside a thin pearl shell, a
+  small red badge in its top band and the filler cap over it; the narrow bonnet behind it (4 wide), one profile of
+  curved slopes back to the scuttle, a red coachline, a row of upright grille tiles for louvres.
 - **Curves** (`front`): each front wing an arch of two curved-top bricks (6005) a stud outboard of the bonnet,
-  daylight between them; its front leg down to the cross member, its rear leg onto the running board.
+  daylight between them, a sidelamp on its crown; its front leg down to the cross member, its rear leg onto the
+  running board, where a curved-top brick sweeps its tail down.
+- **The cab** (`cab`): a split upright windscreen, open door windows with mirrors on arms beside the screen, the
+  coachline carried round, a cream roof of curved slopes overhanging the screen a stud.
+- **The bed** (`bed`): a dropside bed longer than bonnet and cab together over the rear axle's third, its near side
+  a board on three tilting hinges that lowers ("Lower the dropside"), a black rack on the headboard, churns of round
+  parts (a round brick, a round plate with a handle, a cone for the shoulder, a round tile lid).
+- **The ground** (`ground`, `stand`): a road of long tiles, an olive verge with a few clumps, a timber churn stand
+  level with the deck, the driver lifting a churn across by its handle (`lifting_driver`).
 """
 from __future__ import annotations
 
@@ -74,8 +83,8 @@ def axle(m: Model, x: float, note: str) -> dict:
     out = {'bricks': []}
     for zc in (-2, -1, 0, 1):
         out['bricks'].append(m.add('3700', WING, x / STUD - 1, CB / PLATE, zc, note=f'{note} axle brick'))
-    # an axle 8 (z -80..80): through the whole of each wheel's hub (43..80). An axle 6 stopped at the hubs' middles
-    # and the app saw no grip there: the wheel was a piece of its own and "Roll the wheels" moved nothing
+    # the axle through the whole of each wheel's hub (40..80). An axle 6 stopped at the hubs' middles and the app
+    # saw no grip there: the wheel was a piece of its own and "Roll the wheels" moved nothing
     # (an axle 9, light grey, the one colour besides yellow it is made in, unseen in the hubs: 10 past each hub for
     # a half bush, red, the hub's cap that keeps the wheel on)
     out['axle'] = _at(m, '60485', lib2.LBG, (x, YA, 0), 1, note=f'{note} axle')
@@ -268,7 +277,7 @@ HINGE_Z = 70                      # the pin's z: the near side's row middle (z 6
 BED_X = (15, 27)                  # the bed's cells along x, inclusive: x 300..560, 13 studs, longer than the bonnet
 #                                   and cab together (x 40..280)
 NEAR_HINGES = (17, 21, 24)        # the near dropside's hinges' first cells along x (each 2 long)
-SCREEN_ROT = 1                    # the windscreen (4594, 4 wide, 2 deep) across the cab, its glass forward
+ROOF = 232                        # the cab roof's foot: on the windscreen's head
 
 
 def chassis_rear(m: Model) -> dict:
@@ -368,28 +377,24 @@ def cab(m: Model) -> dict:
     for zc in (-3, 1):
         for y in (184, 208):
             m.add('3004', BODY, 13, y / P, zc, rot=1, note='cab back')
-    # 232..256: the header, front and back across, the doors' tops between
-    m.add('3009', BODY, 10, 232 / P, -3, rot=1, note='cab header')
-    m.add('3009', BODY, 13, 232 / P, -3, rot=1, note='cab header')
-    for zc in (-3, 2):
-        m.add('3004', BODY, 11, 232 / P, zc, note='cab header')
-    # the roof, cream: a plate over the cab (256..264), plates reaching a stud forward over the screen (264..272),
-    # curved slopes falling to the front and to the back over a flat middle (272..288)
-    m.add('3032', CREAM, 10, 256 / P, -3, rot=1, note='roof')
-    m.add('3795', CREAM, 9, 264 / P, -3, rot=1, note='roof')                   # x 180..220
-    m.add('3795', CREAM, 11, 264 / P, -3, rot=1, note='roof')                  # x 220..260
-    m.add('3666', CREAM, 13, 264 / P, -3, rot=1, note='roof')                  # x 260..280
+    # the roof, cream, straight on the screen's and windows' heads (a brick of header over them stood the cab 104
+    # over the bonnet, the period's about 60): a plate over the cab (232..240), plates reaching a stud forward over
+    # the screen (240..248), curved slopes falling to the front and to the back over a flat middle (248..264)
+    r = ROOF
+    m.add('3032', CREAM, 10, r / P, -3, rot=1, note='roof')
+    m.add('3795', CREAM, 9, (r + 8) / P, -3, rot=1, note='roof')               # x 180..220
+    m.add('3795', CREAM, 11, (r + 8) / P, -3, rot=1, note='roof')              # x 220..260
+    m.add('3666', CREAM, 13, (r + 8) / P, -3, rot=1, note='roof')              # x 260..280
     out['roof'] = []
     for zc in (-3, -1, 1):
-        out['roof'].append(m.add('15068', CREAM, 9, 272 / P, zc, rot=3, note='roof front'))
-        out['roof'].append(m.add('15068', CREAM, 12, 272 / P, zc, rot=1, note='roof back'))
+        out['roof'].append(m.add('15068', CREAM, 9, (r + 16) / P, zc, rot=3, note='roof front'))
+        out['roof'].append(m.add('15068', CREAM, 12, (r + 16) / P, zc, rot=1, note='roof back'))
     # a curve holds by its thin row; its thick row is hollow a plate deeper, open at the sides (the roof's sides
-    # showed a stud in a slot under each): plates fill those hollows (272..280), and between the curves the crown,
-    # flush with their tops (272..288)
-    # (inside the curves' boxes: the audit seats them in the hollows)
-    m.add('3795', CREAM, 10, 272 / P, -3, rot=1, note='roof', check=False)     # x 200..240
-    m.add('3666', CREAM, 12, 272 / P, -3, rot=1, note='roof', check=False)     # x 240..260
-    m.add('6636', CREAM, 11, 280 / P, -3, rot=1, note='roof')
+    # showed a stud in a slot under each): plates fill those hollows, and between the curves the crown, flush
+    # with their tops (inside the curves' boxes: the audit seats them in the hollows)
+    m.add('3795', CREAM, 10, (r + 16) / P, -3, rot=1, note='roof', check=False)  # x 200..240
+    m.add('3666', CREAM, 12, (r + 16) / P, -3, rot=1, note='roof', check=False)  # x 240..260
+    m.add('6636', CREAM, 11, (r + 24) / P, -3, rot=1, note='roof')
     # inside: a bench against the back, the steering column on the right (-z: the lorry faces -x), its wheel
     m.add('3010', WING, 12, TIE / P, -2, rot=1, note='bench')
     m.add('3710', WING, 12, 104 / P, -2, rot=1, note='bench')
