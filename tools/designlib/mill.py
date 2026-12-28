@@ -88,10 +88,10 @@ def _arm(base: float, clothed: bool, frame=FRAME, cloth=CLOTH) -> Model:
     stud wide from the poll end (r -2) to the tip, and the hemlath GAP studs past it from SAIL_IN; on the layer over
     them the sail bars, 1 x 3 tiles across whip and hemlath (BARS), a tile on every other stud of both, the openings
     a stud square, a lattice you see through. Clothed: the cloth reefed, rolled along the whip and tied at each bar,
-    as tan round tiles on the whip between the bars. (Four studs wide with 1 x 4 bars the sails read as ladders, and
-    a cloth panel of tan plates under the frame showed its plates' undersides from behind and striped the stock in
-    three colours: the lead's look at v12.) Every piece of whip and hemlath carries a bar, so their joints are held
-    through them."""
+    as tan tiles on the whip between the bars (round tiles read as buttons). (Four studs wide with 1 x 4 bars the
+    sails read as ladders, and a cloth panel of tan plates under the frame showed its plates' undersides from
+    behind and striped the stock in three colours: the lead's look at v12.) Every piece of whip and hemlath carries
+    a bar, so their joints are held through them."""
     a = Model('sail')
     lib2.run(a, lib2.PLATE1, frame, -2, base, 0, SAIL_OUT + 2, 'x', note='whip')
     lib2.run(a, lib2.PLATE1, frame, SAIL_IN, base, 1 + GAP, SAIL_OUT - SAIL_IN, 'x', note='hemlath')
@@ -100,7 +100,7 @@ def _arm(base: float, clothed: bool, frame=FRAME, cloth=CLOTH) -> Model:
         a.add('63864', frame, r, base + 1, 0, 1, note='sail bar')
     for r in range(SAIL_IN, SAIL_OUT):
         if r not in BARS:
-            a.add('98138' if clothed else '3070b', cloth if clothed else frame, r, base + 1, 0,
+            a.add('3070b', cloth if clothed else frame, r, base + 1, 0,
                   note='sail cloth' if clothed else 'sail tile')
             a.add('3070b', frame, r, base + 1, 1 + GAP, note='sail tile')
     return a

@@ -97,11 +97,11 @@ def test_the_sails_layers_never_end_on_a_stud_line() -> None:
 def test_four_open_lattice_sails_two_with_their_cloth_reefed() -> None:
     s, _ = mill.sail_cross()
     assert len(_named(s, "whip")) >= 4 and len(_named(s, "hemlath")) >= 4
-    # every sail a lattice of 1 x 3 bars at BARS; two carry their cloth rolled along the whip, tan round tiles
+    # every sail a lattice of 1 x 3 bars at BARS; two carry their cloth rolled along the whip, tan tiles
     bars = _named(s, "sail bar")
     assert len(bars) == 4 * len(mill.BARS) and {p["part"] for p in bars} == {"63864"}
     cloth = _named(s, "sail cloth")
-    assert cloth and {p["colour"] for p in cloth} == {mill.CLOTH} and {p["part"] for p in cloth} == {"98138"}
+    assert cloth and {p["colour"] for p in cloth} == {mill.CLOTH} and {p["part"] for p in cloth} == {"3070b"}
     # nothing a cloth panel: every sail part a plate or a tile deep but the poll end's
     for p in s.parts:
         if not p["note"].startswith(("poll", "stock")):
