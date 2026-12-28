@@ -796,15 +796,16 @@ QUIET_SLATE = 'tile_quiet'
 
 _SLATE_JOINTS: dict = {}
 _SLATE_N: dict = {}
-SAND_BLUE = 379                                       # a blue-grey a step off the slates' dark grey
+OLD_DARK_GREY = 8                                     # a grey a step off the slates' dark bluish grey
 
 
 def _slate_dress(m, x0, L, y, r, side, rng, k):
     """One course of flat slates in random widths, as a Welsh slate roof is laid: 1 x 2 and 1 x 3 tiles, no joint
     over one in the course below (1 x 2s alone put 124 of one part on the roof, past what check_design calls usual),
-    dark grey with every sixth slate on each half sand blue, a grey a step off it, spread evenly (one grey read from
-    the Hero as one flat plane: the lead's look at v15; light grey or black read as pale patches, holes and
-    camouflage, and at random one half came out lighter than the other: critics r1, r2).
+    dark bluish grey with about one in six of the 1 x 2s and 1 x 1s in old dark grey, a grey a step off it,
+    scattered by each slate's place (one grey read from the Hero as one flat plane: the lead's look at v15; light
+    grey or black read as pale patches, holes and camouflage, one half lighter than the other at random, and sand
+    blue read as blue in a stripe: critics r1, r2, v18).
     Flat, not the signal box's 30-degree slopes: their teeth stand a plate over a verge laid flush with the slates,
     and the boards are fitted to that verge."""
     key = (x0, side)
@@ -814,7 +815,10 @@ def _slate_dress(m, x0, L, y, r, side, rng, k):
         fits = [s for s in (3, 2, 1) if s <= L - at and (at + s == L or at + s not in prev)]
         s = (rng.choice([f for f in fits if f > 1] or fits) if fits else 1)
         _SLATE_N[key] = (_SLATE_N.get(key, 0) if k or at else 0) + 1
-        c = SAND_BLUE if _SLATE_N[key] % 6 == 3 else lib2.DBG
+        # scattered, not counted (a count fell into a diagonal stripe with the courses' lengths): every slate's own
+        # hash, about one in six, and only where the step-off grey is made (old dark grey: no 1 x 3)
+        h = (k * 7919 + (x0 + at) * 104729 + (0 if side == 'front' else 1299709)) % 6
+        c = OLD_DARK_GREY if h == 0 and s < 3 else lib2.DBG
         m.add({3: '63864', 2: '3069b', 1: '3070b'}[s], c, x0 + at, y, r, 0, note=f'slate {k}')
         at += s
         joints.add(at)
@@ -910,8 +914,13 @@ def coast(m: Model, zn: dict, rng: random.Random, keep=frozenset()) -> dict:
     foot = {(x, z) for (x, z) in by.get('slip', set()) if x <= 3}
     breaks = {(x + dx, z + dz) for (x, z) in buoy for dx in (-1, 0, 1) for dz in (-1, 0, 1)} \
         | {(x, z + dz) for (x, z) in foot for dz in (-1, 1)}
-    for c in sorted(breaks & sea - spray):
-        if rng.random() < 0.5:
+    ring = 0
+    for c in sorted(breaks & sea - spray, key=lambda c: rng.random()):
+        near_buoy = any(abs(c[0] - b[0]) <= 1 and abs(c[1] - b[1]) <= 1 for b in buoy)
+        if near_buoy and ring >= 3:             # a ring of petals round the buoy read as scattered paper: critic r3
+            continue
+        if rng.random() < 0.3:
+            ring += near_buoy
             m.add(rng.choice(('25269', '98138', '24246')), lib2.WHITE, c[0], 2, c[1], rng.randrange(4),
                   note='surf spray')
             spray.add(c)
@@ -1180,15 +1189,16 @@ def boat_model() -> Model:
     for z in (4, 6, 8):
         b.add('3068b', TIMBER, 1, 1, z, note='lifeboat floor')
     # the ends pointed in plan, a pair of 4 x 2 wedges each (sloped wedges under a 2 x 4 deck tile read as a square
-    # flat-topped box for a bow: critic r1); a red strake all round, unbroken: a 1 x 6 plate down each side and a
-    # pair of 2 x 4 wings on each end (red tiles on the gunwale between the thwarts read as red seats: critic r2);
+    # flat-topped box for a bow: critic r1); a red strake unbroken down each side, a 1 x 6 plate (red tiles on the
+    # gunwale between the thwarts read as red seats: critic r2), a pair of white 2 x 4 wings on each end;
     # the thwarts across on the strake, white gunwale tiles between them
     for x in (0, 3):
         b.add('3666', lib2.RED, x, 4, 4, 1, note='lifeboat strake')
-    b.add('41770a', lib2.RED, 0, 4, 0, 2, note='lifeboat strake')
-    b.add('41769a', lib2.RED, 2, 4, 0, 2, note='lifeboat strake')
-    b.add('41769a', lib2.RED, 0, 4, 10, 0, note='lifeboat strake')
-    b.add('41770a', lib2.RED, 2, 4, 10, 0, note='lifeboat strake')
+    # the ends' wings white: red, they made the bow a red deck (v18)
+    b.add('41770a', lib2.WHITE, 0, 4, 0, 2, note='lifeboat deck')
+    b.add('41769a', lib2.WHITE, 2, 4, 0, 2, note='lifeboat deck')
+    b.add('41769a', lib2.WHITE, 0, 4, 10, 0, note='lifeboat deck')
+    b.add('41770a', lib2.WHITE, 2, 4, 10, 0, note='lifeboat deck')
     for z in (5, 8):
         b.add('3710', TIMBER, 0, 5, z, 0, note='lifeboat thwart')
     for x in (0, 3):
@@ -1262,14 +1272,13 @@ def capstan(m: Model, at: tuple, lead: tuple, y: int) -> int:
 def oculus(m: Model, gx: int, top: int, z: int) -> int:
     """The -x gable's centrepiece over the boat doors' arch (the lead's look at v15: "the classic face of these
     buildings"): a round window in a granite surround, built into the gable before its courses (gable.fill_gable
-    lays them round it). On the arch's top a stack in the gable's tan, a plate and a brick, then a 1 x 2 with two
-    side studs (z, z + 1); on the studs a granite jumper turned out, its centre stud on the gable's middle line; on
+    lays them round it). On the arch's top a tan plate, then a 1 x 2 with two side studs (z, z + 1); on the studs a granite jumper turned out, its centre stud on the gable's middle line; on
     that a 4 x 4 dish, granite, its hollow out, and in it a 2 x 2 dish in trans black: the glass. Returns parts."""
     n0 = m.count()
+    # its studs a course lower than first built (half hidden under the boards it read as a knob: critic r3)
     m.add('3023', WALL, gx, top, z, 1, note='oculus stack')
-    m.add('3004', WALL, gx, top + 1, z, 1, note='oculus stack')
-    m.add('11211', WALL, gx, top + 4, z, 3, note='oculus stack')
-    stud = (top + 4) * PLATE + 14                   # the side studs' centre height (LDU)
+    m.add('11211', WALL, gx, top + 1, z, 3, note='oculus stack')
+    stud = (top + 1) * PLATE + 14                   # the side studs' centre height (LDU)
     face = gx * STUD                                # the gable's outer face (LDU)
     m.add_face('3794b', DRESS, '-x', (face - 8, stud - 10, z * STUD), 1, note='oculus')
     mid = (z + 1) * STUD
