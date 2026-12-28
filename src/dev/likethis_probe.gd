@@ -40,7 +40,8 @@
 ##   shown where the parts were: the parts shown again on Like this for it and
 ##   nothing swapped by the menu, then a single click on the 2 x 2 plate's
 ##   tile swaps it, one step to undo. It swapped at once for the last part
-##   held (fullwalk).
+##   held (fullwalk). And "/" (Search the parts) from the Model page brings
+##   the parts back with their search box typed into;
 ## Laid out for a finger (the phone and tablet scripts, or --phone): Replace…
 ## on the part's sheet is a fingertip (Phone.TARGET points) and brings the
 ## parts sheet out on Like this, nothing swapped, and a tap on a tile swaps
@@ -431,6 +432,18 @@ func _replace_menu() -> void:
 	await _frames(6)
 	_check("Ctrl+Z puts the 2 x 2 brick back (%d bricks, %d plates)" % [_count(BRICK2), _count(PLATE2)],
 		_count(BRICK2) == 1 and _count(PLATE2) == 0)
+	# The parts' search the same: "/" (Search the parts) with the Model page
+	# shown opened the column on the Model page, the box it typed into out of
+	# sight.
+	if model_tab != null:
+		await _click(model_tab.get_global_rect().get_center())
+		await _frames(10)
+	await _key(KEY_SLASH)
+	await _frames(6)
+	var focus: Control = root.gui_get_focus_owner()
+	_check("\"/\" from the Model page: the parts in sight, their search typed into (%s, %s)" % [
+		"in sight" if _dock.is_visible_in_tree() else "out of sight", focus.name if focus != null else "nothing"],
+		_dock.is_visible_in_tree() and focus != null and _dock.is_ancestor_of(focus) and focus.is_visible_in_tree())
 
 
 ## Laid out for a finger: Replace… on the part's sheet (a hold opens it), the

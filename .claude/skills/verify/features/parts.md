@@ -545,7 +545,9 @@ geometry in front of them.
   are like as the bin's did ("Parts like Brick 2×4: its size and kind
   first; a click swaps the selection"; `PartsDock._say_status`). The
   browser lists Like this and Fits again when the part they are about
-  moves with the selection (`PartsDock._about`, every 10 frames): listed
+  moves with the selection (`PartsDock._moved`, every 10 frames; Fits'
+  parts read again only after `selection_changed` or another part in
+  hand: 3,000 selected bricks cost 3.4 ms a read): listed
   only when chosen, a click swapped a newly selected plate for a part
   like the brick before it. A sub-model's part clicked is the
   sub-assembly, whose menu has no Replace…: Alt+R. Over MCP,
@@ -563,7 +565,8 @@ geometry in front of them.
   action and one undo; Replace… on a 2 x 2 brick's right-click menu with
   the Model page shown and the last part held a 2 x 4 tile: the Parts
   page back on Like this for it, nothing swapped, then one click on Plate
-  2 x 2 swaps it (3 actions, one undo). `likethis_phone_probe` (390 x
+  2 x 2 swaps it (3 actions, one undo), and "/" from the Model page
+  brings the parts back, their search typed into. `likethis_phone_probe` (390 x
   844) and `likethis_tablet_probe` (1024 x 768) do it with taps: Replace…
   on the part's sheet a fingertip, the parts sheet out on Like this,
   nothing swapped, a tap swapping, the sheet still open after, and a 2 x
