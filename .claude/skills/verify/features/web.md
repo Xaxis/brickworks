@@ -3116,6 +3116,58 @@ plan with Claude as the client.
   word, another key, no name refused; no row refused after; no client
   reach) and `tools/sql_compare.mjs supabase/modelled_by.sql modelled_by`
   (17 of 17 the same). The lead applies them.
+  **A file of the Library's opened from disk** (filecredit, 2026-12-27,
+  APP_UX15 F7): From a file…, a drop (`ModelBar.opened_from_file`) and a
+  file given on the desktop (`Main._open_given`) go through
+  `Main._credit_from_disk`: a Library credit the file says of itself is let
+  go of, then `LibraryCredit.find` (`src/net/library_credit.gd`) holds the
+  file to the Library by the server's own rules (candidates: the index entry
+  its file is named for, then the set its name inside begins with, among
+  the first 8 of their page's; each one's file read as a Library open reads
+  it, kept on the desktop; byte for byte the same, or the same name inside
+  and half the parts each way, counted as `checkModel` counts needs, a slice
+  of lines a frame), and a match gets the Library open's credit
+  (`ModelLibrary.credit_of`, which carries the Library's name too:
+  `"name":"10283-1 NASA Space Shuttle Discovery"`). Only a file named as the
+  repository names its files (its name inside or its own name begins with a
+  set number) reads the index. Nothing marks the model changed: an unedited
+  Save writes the person's file byte for byte, an edited one their edit
+  alone (no line of the app's in their file: the credit is the Library's at
+  each open). Nor is it in the app's own copies (`ModelStore.credit_given`,
+  `credit_written`: the tab's autosave, KeepByName's copy, which `keepable`
+  now keeps credited when it goes by its file's name); only a Library open's
+  Save carries the CREDIT line, and what Share publishes. So it is given
+  again at each open: of the app's copy of a brought file (FROM_FILE,
+  `ModelStore.brought_opened`) and of a tab or work brought back from its
+  autosave (`ModelStore._restored`, and `_load_journal` bound). Written
+  into the app's copies, 10179-1.mpd kept, opened again and exported came
+  back with the app's CREDIT line (`filename_probe` back and renamedback,
+  which also check the repository tabs credited again at a restart). A
+  credit line typed into the person's own file stays as they typed it in
+  their Save, crediting nobody.
+  Share holds the model as it is to the credit's Library model again
+  (`ModelStore.credit_needs`, `SharePanel._check_hold` at open, and the text
+  itself at Publish, which waits for `LibraryCredit.under_way`): changed
+  past holding, it is the person's own form and says so before anything is
+  sent; the form follows `ModelStore.credit_changed`. The server refuses a
+  publish said to be a Library model (`library_page`) or under CC BY 2.0
+  that it cannot hold there (`libraryClaimUnheld`, 422). A CREDIT line the
+  file says of itself is left in every copy (`credit_left`), crediting
+  nobody. Cost: `LibraryCredit.find` reads the index first: its `inside`,
+  `sha16` (its SHA-256's first 16 hex) and `needs` (tools/library_build.py, tools/library_needs.mjs) skip
+  every fetch they can; on the web a file over the 2 MB publish cap fetches
+  only the model its name is for; reads and counts run on a worker; the
+  desktop keeps the index a day. Only names shaped as the repository's ask
+  the index at all (`file_named`, `set_said`).
+  The server stays the judge. Held by `filecredit_probe` (disk, desk, changed,
+  nomatch, forged, library, kept, hold, follow, bytes, published, cost),
+  `tests/test_library_credit.py` (the app's needs, names and holds against
+  the site's own functions on 30+ real files; the server's refusal) and `tests/test_modelled_by.py`
+  (the app's rules the server's; 346-2 from disk as Share publishes it,
+  `tests/fixtures/omr_credit/346-2.from_disk.ldr`, credited as the Library
+  open is; renamed, thinned, or as LDraw has it with no line: nobody; a
+  typed line: nobody). 10283-1 itself (2.9 MB) is over the 2 MB a shared
+  model may be, so its publish is refused whoever made it.
 - `first steps browser flow` (`tools/web/first_steps_flow.mjs`, preview
   check `[first_steps]`): below.
 - `the app's Account count` (`src/ui/account_panel.gd`): `ask_feed`, and

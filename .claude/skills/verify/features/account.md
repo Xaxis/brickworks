@@ -758,7 +758,17 @@ account that switched it on.
   `ModelStore.credit` through `with_share`, before its steps are tested),
   so its card and page say who modelled it and its licence words credit
   them ([web](web.md) `who modelled a shared model`). Only that line: the
-  link's own `SHARE` line is never in what is published.
+  link's own `SHARE` line is never in what is published. The same for a file
+  of the Library's opened from disk (filecredit). Share's form for somebody
+  else's (`SharePanel._theirs`, `_follow_theirs`): offered under the
+  Library's name, `share_modelled_by` under it saying "LDraw model by <by>,
+  <licence>: someone else's model. Shared or listed, its page credits them,
+  and you as who shared it." in Simple and Full, the licence theirs and
+  fixed (CCAL 2.0 sent as `cc-by-2.0`, `THEIR_LICENCES`; its words credit
+  them, never "crediting you"), "Show who shared it" for the sharer's box,
+  and Enter's words and tooltip (`SharePanel.listing_words`) listing it as
+  theirs. `page_state()` says `modelled_by`, `licence_shown` and
+  `licence_said`.
 - `Open in Brickworks` (`main._maybe_copy`, `/app?copy=<id>`): the viewer's
   button. The app as everyone gets it, sign-in screen and all; once somebody
   is signed in and what was on the baseplate is back, the shared model is

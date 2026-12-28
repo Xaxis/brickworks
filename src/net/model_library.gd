@@ -75,7 +75,11 @@ func models() -> Array:
 		await _read
 		return _models
 	_reading = true
-	var got: Dictionary = await _kept_or_fetched(ROOT + "index.json", MOST_INDEX, true)
+	# The desktop reads the index it kept while it is under a day old: every
+	# start that brought back a tab of a repository file fetched half a
+	# megabyte again to credit it (creditreview).
+	var got: Dictionary = await _kept_or_fetched(ROOT + "index.json", MOST_INDEX,
+		not _kept_lately(ROOT + "index.json"))
 	var read: Variant = await json_off_frame(got["bytes"]) if int(got["code"]) == 200 else null
 	if not read is Dictionary or not (read as Dictionary).get("models") is Array:
 		trouble = _unreached(got, "its index")
@@ -85,6 +89,17 @@ func models() -> Array:
 	_reading = false
 	_read.emit()
 	return _models
+
+
+## How long the desktop reads a kept index before it asks the store again.
+const INDEX_KEPT_FOR := 86400
+
+
+## Whether the desktop kept [param path] under [constant INDEX_KEPT_FOR] ago.
+static func _kept_lately(path: String) -> bool:
+	var kept: String = KEPT + path.trim_prefix(ROOT)
+	return not OS.has_feature("web") and FileAccess.file_exists(kept) \
+		and Time.get_unix_time_from_system() - FileAccess.get_modified_time(kept) < INDEX_KEPT_FOR
 
 
 ## [param bytes] read as JSON on a worker, the frames going on meanwhile:
@@ -193,7 +208,15 @@ static func _entry(raw: Variant) -> Dictionary:
 		"author": str(given.get("author", "")).left(200) if given.get("author") is String else "",
 		"licence": str(given.get("licence", "")).left(60) if given.get("licence") is String else "",
 		"page": page if page.begins_with("https://") else "",
-		"alternate_of": str(given["alternate_of"]) if given.get("alternate_of") is String else ""}
+		"alternate_of": str(given["alternate_of"]) if given.get("alternate_of") is String else "",
+		# What a file from disk is held to it by before any fetch (LibraryCredit,
+		# tools/library_build.py): its name inside, the first 16 hex of its
+		# bytes' SHA-256 and how many parts it needs; absent from an index made
+		# before them.
+		"inside": str(given.get("inside", "")).left(200) if given.get("inside") is String else "",
+		"sha16": str(given.get("sha16", "")) if given.get("sha16") is String
+			and str(given["sha16"]).length() == 16 else "",
+		"needs": int(given.get("needs", 0)) if given.get("needs") is float or given.get("needs") is int else 0}
 
 
 static func _inside(path: String) -> bool:
@@ -364,10 +387,12 @@ static func _begins_a_word(said: String, word: String) -> bool:
 
 
 ## Who made [param entry] and on what terms, as the model carries it once
-## opened (ModelStore.credit): {by, licence, page, from}.
+## opened from the Library or matched to it from a file (Main._credit_from_disk):
+## {by, licence, page, from, name}, the name the Library's ("10283-1 NASA
+## Space Shuttle Discovery"), which Share offers it under.
 static func credit_of(entry: Dictionary) -> Dictionary:
 	return {"by": str(entry.get("author", "")), "licence": str(entry.get("licence", "")),
-		"page": str(entry.get("page", "")), "from": FROM}
+		"page": str(entry.get("page", "")), "from": FROM, "name": title_of(entry)}
 
 
 ## "106-1 UNICEF Van": the set it is and what the LEGO Group called it.
@@ -381,6 +406,18 @@ static func title_of(entry: Dictionary) -> String:
 ## [param job], when given, counts the download in it.
 func model_text(entry: Dictionary, job: Working.Job = null) -> Dictionary:
 	return _text_of(entry, await _kept_or_fetched(str(entry["file"]), MOST_MODEL, false, job))
+
+
+## [param entry]'s file as its bytes, kept on the desktop, read by no one
+## here (LibraryCredit reads it on a worker); empty when it did not come.
+func model_bytes(entry: Dictionary) -> PackedByteArray:
+	var got: Dictionary = await _kept_or_fetched(str(entry["file"]), MOST_MODEL, false)
+	if int(got["code"]) == 200:
+		return got["bytes"]
+	var file: String = str(entry["file"])
+	if not OS.has_feature("web") and FileAccess.file_exists(VENDOR + file.get_file()):
+		return FileAccess.get_file_as_bytes(VENDOR + file.get_file())
+	return PackedByteArray()
 
 
 ## The file an index names for [param id]: an id is omr-<the file's stem>,
