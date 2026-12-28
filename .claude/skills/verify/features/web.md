@@ -1324,7 +1324,7 @@ plan with Claude as the client.
   chosen: its cut-out, `/m/X.cutout.png`, on `--picture-ground` as a card's
   picture is, the PNG itself for a model published before cut-outs; also
   `/profile`'s `#banner-shown`) if any; the head across the page
-  (profilepolish 2026-12-28; `header.profile-head`, no longer an object
+  (profilepolish 2026-12-28; `section.profile-head`, no longer an object
   page's aside: `.avatar.huge` made from
   the handle by `web/card.js` `avatarHtml` through `api/_card.js`, then `.who`:
   `h1`, `@handle · [data-role] Designer|Builder · since`, the bio,

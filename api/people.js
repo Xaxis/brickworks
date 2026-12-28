@@ -1936,9 +1936,10 @@ function profileHtml(origin, { person, tests, asked, tab, tabs, counts, shown, a
   // line of handle, role and since, their words, links and numbers (the
   // models and whom they follow links to them) and what they earned; and
   // Follow, the page's one yellow (Edit profile, for them), Share and More
-  // at its end. Their work under it, the page's width.
+  // at its end. Their work under it, the page's width. A region named for
+  // them, as the aside was (a header in main is generic, and names nothing).
   const awards = awardsHtml(achievementsOf({ about, earned, built, wins, levels, founder }));
-  const head = `<header class="profile-head" aria-label="${asText(say("About {name}", { name: person.name }))}">
+  const head = `<section class="profile-head" aria-label="${asText(say("About {name}", { name: person.name }))}">
   ${avatarHtml({ handle: person.handle, name: person.name, picture: person.picture }, { size: "huge" })}
   <div class="who">
     <h1>${name}</h1>
@@ -1960,7 +1961,7 @@ function profileHtml(origin, { person, tests, asked, tab, tabs, counts, shown, a
       attrs: `data-share="${escapeHtml(url)}" aria-haspopup="dialog" aria-controls="share-sheet" hidden` })}
     ${more}
   </div>
-  </header>`;
+  </section>`;
 
   // Pinned: up to three of their models, in the order they chose.
   const pinned = showcase.pins.length ? `<section class="pinned" aria-labelledby="pinned-h"><h2 id="pinned-h">${asText(say("Pinned"))}</h2>

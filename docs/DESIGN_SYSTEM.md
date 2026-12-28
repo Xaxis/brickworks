@@ -1103,7 +1103,8 @@ row read as counts missing (the lead, 2026-11-23); the label still says no
   page's width, as a builder's page is on every site that has one.
   - The banner (`.banner`, a model's cut-out on `--picture-ground`) when
     they chose one, the avatar over its foot.
-  - The head (`header.profile-head`): a `.huge` avatar; `.who` with the
+  - The head (`section.profile-head`, a region named About <name>): a
+    `.huge` avatar; `.who` with the
     name at `--t-title`, one quiet `--t-small` line of handle, role and
     since, the bio (64ch), their links, `.numbers` as one quiet line of
     counts in `--ink-soft` (each `<b>` and its word, hidden at none, a dot
