@@ -781,14 +781,13 @@ func _community(ask: Dictionary) -> Dictionary:
 			facts.append(ModelKinds.label(str(model["kind"])))
 		if int(model.get("builds", 0)) > 0:
 			facts.append("built %s" % GalleryTool._times(int(model["builds"])))
-		var thumb: String = str(model["thumb"]) if model.get("thumb") is String else ""
 		cards.append({"id": model["id"], "name": str(model.get("name", "?")), "kind": "community",
 			"facts": " · ".join(facts), "theme": "",
 			"credit": _credit_line(str(model["author"]) if model.get("author") is String else "",
 				GalleryTool._licence_name(model.get("licence"))),
 			"licence": str(model["licence"]) if model.get("licence") is String else "",
-			"picture": thumb if thumb.begins_with("http") else "%s/m/%s.webp" % [Deployment.api_base(),
-				model["id"]]})
+			# The one its card says it has, never a guessed /m/<id>.webp (StudioStart.card_picture).
+			"picture": StudioStart.card_picture(model)})
 	var more: bool = bool((json.data as Dictionary).get("more", false))
 	return {"models": cards, "more": more, "total": cards.size(), "answered": true,
 		"said": ("Models shared in the gallery" if not cards.is_empty()
