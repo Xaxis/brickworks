@@ -1389,7 +1389,7 @@ async function loader(browser) {
 // profile, and the names it says: as they wrote them. A set of the LDraw
 // library: its name as LEGO® publishes it, and who modelled it. The embed:
 // the model's name.
-const THEIRS_PROFILE = ".who h1, .bio, .links, .start-with a, .follows .pills a, .won, [data-award='won'], .people-list .name";
+const THEIRS_PROFILE = ".who h1, .bio, .links, .follows .person-row, .won, [data-award='won'], .people-list .name";
 const THEIRS_SET = "h1, .modelled-by b, .shared-by .names, .tags";
 const THEIRS_EMBED = ".embed-bar b";
 
@@ -1878,7 +1878,7 @@ const THEIRS_CHALLENGE = "#title, #crumb, #brief, #next-title, #next-brief, #vot
 const THEIRS_LIST = ".list-head h1, .list-head .handle a, .list-head .bio";
 const THEIRS_COLLECTIONS = ".collection-card a.open b, .collection-card a.who";
 const THEIRS_OWN = "#title, #handle-line, #bio-shown, #links-shown, .list-card .name, .list-card .who, .people-list .name, "
-  + ".people-list .handle, #pins .words, #lists .name, #following a, .follows .pills a, #email-shown, .email, [data-email], "
+  + ".people-list .handle, #pins .words, #lists .name, #following a, .follows .person-row, #email-shown, .email, [data-email], "
   + "#owned-counts .name, .lot .name, figure.build q";
 
 /// This month's challenge in [code], from /challenge: its words, its days
