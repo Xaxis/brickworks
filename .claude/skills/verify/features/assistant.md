@@ -4033,8 +4033,9 @@ the poll end); the whole buck turns on a two-part turntable on the post ("Turn i
 turntable top), its stair hung from the landing by its head plates and resting on tiles on the knoll, so nothing ties
 the buck to the ground, the tailpole on a tilting hinge with the miller at its end. `sweep` lays the sails through a
 full turn and `turn_sweep` the buck through its quarter turn against everything that stays (play_motion stops a turn
-where they meet). The rise (`rise_plan`, `outcrop`, `strata`): a plateau in turf banks, its cut face in rock beds
-under the turf's lip; `beside=` tells each builder the other's ground so no bank falls toward the cut face.
+where they meet). The trestle is carpentry: stone piers, crosstrees crossing under a tie, a dark post with a
+collar and four hinged timbers (`tilt_beam`). The rise (`rise_plan`, `outcrop`, `strata`): a plateau in turf banks,
+its cut face and left flank in rock beds under the turf's lip; `beside=` tells each builder the other's ground.
 
 ```sh
 python3 tools/minitest.py tests/test_designlib_mill.py

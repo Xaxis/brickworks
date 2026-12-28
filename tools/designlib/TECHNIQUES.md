@@ -964,33 +964,41 @@ them moving.
   crown gear meshes an 8-tooth wallower at the offset 8032-1's file has them, the wallower turned half a tooth (in the
   file's own pose their teeth ran 2.9 LDU into each other); the wallower's spindle stands on a two-part 2 x 2
   turntable under the runner stone (a one-part turntable is one rigid part to the app: the gears locked). The sails
-  are light: a one-stud whip, bars and a hemlath a plate thick, open lattices on two arms, cloth spread over the
-  bars on the other two (a tan panel framed by whip and hemlath; tan tiles between brown bars read as a ladder's
-  rungs). Built sideways, the cross's plate layers must not end on a stud line (check_design read a 68-plate seam):
-  the poll end stands 58 LDU off the breast.
+  are light: three studs wide, a one-stud whip and hemlath, 1 x 3 tile bars every fourth stud (bays 1 x 3), all
+  four open lattices in dark brown against the reddish brown timber; two carry their cloth reefed along the whip as
+  tan tiles between the bars (a cloth panel of plates under the frame showed its plates' undersides from behind;
+  round tan tiles read as buttons; a tile a stud as piano keys). Built sideways, the cross's plate layers must not
+  end on a stud line (check_design read a 68-plate seam): the poll end stands 58 LDU off the breast.
 - **The buck on its post** (`trestle`, `stair`, `tailpole`): a two-part 4 x 4 turntable on the post; "Turn into the
   wind" is a track on its top. Everything joined to the ground must not also join the buck, or the turntable has
   nothing free to turn: the stair hangs from the landing (a plate on its tab, a 2 x 4 over tab and top step, a 4 x 4
-  doorstep plank to the floor) and its foot rests on tiles on the knoll. The tailpole is a plate-and-tile beam on a
-  tilting hinge (3937/3938), tipped about the hinge's pin, the miller at its end a stud short of it.
+  doorstep with printed planks to the floor) and its foot rests on tiles on the knoll; a tread tile on each step and
+  a 1-wide stringer down each side on a hinge at the doorstep (`tilt_beam`, row=). The tailpole is a plate-and-tile
+  beam on a tilting hinge (3937/3938), tipped about the hinge's pin, the miller at its end on a turf flat.
 - **Proving a turn before rendering** (`sweep`, `turn_sweep`): the sails laid every 5 degrees through a full turn,
   and everything that turns with the buck every 2-3 degrees through its quarter turn, each part's exact box against
   everything that stays: play_motion stops a turn where they meet. They found the first rock in the sails' disc,
   the stair tying the buck down, the miller's hands round the tailpole's end, a cheese lip on the knoll proud of the
   stair's foot, and a crate behind it (the other way round).
 - **The rise** (`rise_plan`, `outcrop`, `strata`): a plateau three bricks up in turf banks a stud a course, their long
-  slopes curved 3 x 1s where nothing stands on the top cell; toward the Hero its cut face, rock in beds of a brick
-  and a plate in turn (dark bluish grey, a plate of dark tan, one of light grey) under the turf's plate, lipped down
-  its edge; low stones (a wing plate on its slope, a slope and a wedge) half sunk at its foot. Two builders meet at the
-  face, so each is told the other's ground (`beside=`): without it the plateau's bank fell toward the face and the
-  face's lips faced the plateau. Lessons from the close-up and the first builds: ball boulders (30294c01) read as
-  jars, capped or not; slopes turned off the grid on single studs as boxes; a noisy terrace outline as green dots;
-  tufts, curled grass stems and a millstone in the grass as dots too.
+  slopes curved 3 x 1s where nothing stands on the top cell; toward the Hero and down its left flank its cut face,
+  rock in beds (a brick of dark bluish grey, a plate of light grey in broken runs, a brick, a plate of dark tan soil)
+  under the turf's plate, its lip broken now and then (`lip_gaps`, `broken`), its corner cut. Two builders meet at
+  the face, so each is told the other's ground (`beside=`). Nothing else on the ground. Lessons: ball boulders
+  (30294c01) read as jars; slopes turned off the grid on single studs as boxes; a noisy terrace outline, tufts,
+  curled grass stems, a millstone in the grass, low stones and props as dots and dropped pieces (the lead); a face
+  stepped back along its length as buttresses, one light bed as a ruled stripe (the critics). The plateau's outline
+  steers where its courses' joints fall: signalbox.seams over a few outlines finds a whole one.
 - **The weatherboarded buck** (`clapboard`): tiles on side-stud bricks with their joints off the bricks', corner
   posts of 1 x 2 bricks across the line between the boards' cell and the wall, laid long and short a course each,
   in the boards' own white (in brown they read as a zipper up every corner).
-- **The trestle** (`quarterbar`): Technic beams pinned on a 3-4-5 from a crosstree's Technic brick to the post's,
-  laid as a pinwheel, the open holes plugged with half pins as bolt heads; the z bars keep a foot past the crosstree.
+- **The trestle** (`trestle`, `tilt_beam`): carpentry with nothing Technic (pinned Technic beams with half-pin bolts
+  read as machinery and a chain): embossed-stone piers on dark pads, two crosstrees ten long crossing at one level
+  under a 4 x 4 tie, the post dark brown with a 4 x 4 collar, four 1-wide timbers on hinges at the collar's edges
+  falling 47 degrees to rest 1.6 LDU over the crosstrees' tiled ends. Hinged at the crosstrees and rising, a
+  timber's own foot swings into its hinge's base; 2 wide, four close into a tent; further off their ends, the audit
+  pairs two as an unrested roof. Build the buck before the trestle: lifeboat.roof's measure takes falling timbers
+  under it for a roof's halves.
 
 ```sh
 python3 tools/designlib/mill.py $OUT build      # both sail positions: parts, shapes, seams [], sweep [], turn []
