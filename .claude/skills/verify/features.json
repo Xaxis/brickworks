@@ -8348,6 +8348,7 @@
         "src/dev/tool_fold_probe.gd",
         "src/dev/ux12_walk_probe.gd",
         "src/dev/uxfixm_names_probe.gd",
+        "src/dev/wholewrite_probe.gd",
         "tests/test_gallery_crons.py",
         "tests/test_one_part_name.py"
       ]
@@ -11015,6 +11016,7 @@
         "src/dev/whatsthis_probe.gd",
         "src/dev/wholekeep_probe.gd",
         "src/dev/wholetext2_probe.gd",
+        "src/dev/wholewrite_probe.gd",
         "src/dev/wide150_probe.gd",
         "src/dev/wingplace_probe.gd",
         "src/dev/wip_probe.gd",
@@ -12474,7 +12476,8 @@
         "src/dev/dress_probe.gd",
         "src/dev/hinged_panels_probe.gd",
         "src/dev/shapes_probe.gd",
-        "src/dev/springs_probe.gd"
+        "src/dev/springs_probe.gd",
+        "src/dev/wholewrite_probe.gd"
       ]
     },
     {

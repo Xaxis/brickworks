@@ -32,7 +32,11 @@
 ##            TITLE of the app's for a model named by its file.
 ##   renamedback 8063-1's kept copy renamed "Tractor", Saved, opened again,
 ##            named back "8063-1": exported byte for byte.
-##   desk     a copy of "Red racer.ldr" opened on the desktop, bound to its
+##   wagonkept car's kept copy saved as wagon.ldr (its own FROM_FILE line naming
+##            car), kept, opened again from that kept copy: exported byte for
+##            byte with wagon.ldr, that line and all, and again after a second
+##            keep (#457).
+##   desk    a copy of "Red racer.ldr" opened on the desktop, bound to its
 ##            path: its export byte for byte, before and after a restart.
 ##   reload   the same tabs brought back by a second run on the same session
 ##            (Main.restore_tabs): each called as before, and each file's export
@@ -62,7 +66,7 @@ var _exported: Dictionary = {}
 
 func _initialize() -> void:
 	_cases = PackedStringArray(["shuttle", "seven", "rename", "clash", "reopen", "zipped", "untitled",
-		"subexport", "renamedback", "desk", "reload"])
+		"subexport", "renamedback", "wagonkept", "desk", "reload"])
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--filename-files="):
 			_files = arg.trim_prefix("--filename-files=")
@@ -348,6 +352,61 @@ func _case_renamedback() -> void:
 		% [why if not why.is_empty() else "renamed", kept.get_file(), back if not back.is_empty() else "renamed",
 		_store().title, made[0]], why.is_empty() and back.is_empty() and _store().title == "8063-1"
 		and _same(made[1], _file_named("8063-1.mpd"), "8063-1 named back"))
+
+
+## A file of the person's with a FROM_FILE line of its own (car's kept copy as
+## All my models zips it, saved as wagon.ldr), kept by its own name, then
+## opened again from that kept copy: exported byte for byte with wagon.ldr, its
+## own FROM_FILE line and all, and so again after a second keep. The kept copy
+## carried the app's line in place of the file's, and the export from it took
+## the app's out and left none: 3370 bytes, was 3467 (filenamereview R1, #457).
+func _case_wagonkept() -> void:
+	var car: String = ModelStore.saved_path("car")
+	var opened: Array = []
+	if not FileAccess.file_exists(car):
+		await _open_as_web(_file_named("car.ldr"))
+		await _keep_now()
+		opened.append(_docs.active())
+		car = _store().own_file()
+	var wagon: String = _out.path_join("src").path_join("wagon.ldr")
+	_copy(car, wagon)
+	print("        wagon.ldr (car's kept copy) says %s" % _from_file_said(wagon))
+	await _open_as_web(wagon)
+	await _keep_now()
+	opened.append(_docs.active())
+	var kept: String = _store().own_file()
+	var says: String = _from_file_said(kept)
+	_check("wagon.ldr kept as %s: the copy's FROM_FILE carries the file's own line (%s)" % [kept.get_file(),
+		says], says.contains("\"had\""))
+	_bar.call("new_tab")
+	await _settled()
+	await _bar.open_with_progress(kept)
+	await _settled()
+	opened.append(_docs.active())
+	var made: Array = await _export_into(_out.path_join("wagonkept"))
+	_check("...opened again from its kept copy: exported as %s byte for byte with wagon.ldr" % made[0],
+		_same(made[1], wagon, "wagon from its kept copy"))
+	await _keep_now()
+	_check("...kept again from there: the copy still carries it (%s)" % _from_file_said(_store().own_file()),
+		_from_file_said(_store().own_file()) == says)
+	var again: Array = await _export_into(_out.path_join("wagonkept2"))
+	_check("...and exported again byte for byte", _same(again[1], wagon, "wagon kept twice"))
+	# Its tabs gone: the second run brings back the first run's own.
+	opened.reverse()
+	for view: Variant in opened:
+		if view is DocView and _docs.views.has(view):
+			_bar.tabs.pick(0)
+			await _settled()
+			_docs.remove(view)
+			await _settled()
+
+
+## The FROM_FILE line of the file at [param path], "" for none.
+static func _from_file_said(path: String) -> String:
+	for line: String in FileAccess.get_file_as_string(path).split("\n"):
+		if line.strip_edges().begins_with(ModelStore.FROM_FILE_META.strip_edges()):
+			return line.strip_edges()
+	return ""
 
 
 ## A file of the person's on the desktop, bound to its path, whose TITLE says
