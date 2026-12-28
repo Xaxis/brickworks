@@ -146,6 +146,15 @@ def test_the_rock_is_strata_with_turned_facets_and_leaves_no_seam() -> None:
     assert signalbox.seams(m) == []
 
 
+def test_the_sails_turn_a_full_turn_clear_and_the_sweep_finds_what_stops_them() -> None:
+    m, info = _module()
+    assert mill.sweep(m, info["buck"]["shaft"]) == []
+    # the module's first rock stood in the sails' disc and play_motion stopped the turn at 88 degrees
+    m2, info2 = mill.module(measure=False, rock_at=(2, 14))
+    hits = mill.sweep(m2, info2["buck"]["shaft"])
+    assert hits and all(n.startswith("stratum") for _, _, n in hits), hits[:4]
+
+
 def test_the_roof_is_closed_and_both_positions_hold_the_same_parts() -> None:
     m, info = _module()
     g = info["buck"]["roof"]["gaps"]

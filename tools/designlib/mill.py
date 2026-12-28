@@ -94,11 +94,15 @@ def _arm(base: float, clothed: bool, frame=FRAME, cloth=CLOTH) -> Model:
     bars = list(range(SAIL_IN, SAIL_OUT - 1, 2)) + [SAIL_OUT - 1]
     for r in bars:
         a.add('3710' if clothed else '2431', frame, r, base + 2, 0, 1, note='sail bar')
-    # the gaps between bars on whip and hemlath: tiles
+    # the gaps between bars on whip and hemlath: tiles on a bare sail; on a clothed one plates, and over the bars'
+    # ends and those plates a run of tiles each side, flush with the cloth (the bars' end studs showed in rows
+    # down both edges of the clothed sails, m11's Hero)
     for z in (0, 1 + GAP):
         for r in range(SAIL_IN, SAIL_OUT):
             if r not in bars:
-                a.add('3070b', frame, r, base + 2, z, note='sail tile')
+                a.add('3024' if clothed else '3070b', frame, r, base + 2, z, note='sail tile')
+        if clothed:
+            lib2.run(a, lib2.TILE1, frame, SAIL_IN, base + 3, z, SAIL_OUT - SAIL_IN, 'x', note='sail edge')
     if clothed:
         # the cloth over the opening, on the bars' studs (z 1..1+GAP)
         at = SAIL_IN
@@ -185,6 +189,41 @@ def windshaft(m: Model, xf: float, yc: float, zc: float, yf: float, spin: float 
     out['hub'] = idx[info['hub']]
     out['sails'] = idx
     return out
+
+
+def sweep(m: Model, shaft: dict, step: float = 5.0, clothed=(0, 2)) -> list:
+    """Where the sails meet the model in a full turn: the cross laid at every `step` degrees from where it stands,
+    each of its parts' exact boxes against every other part's near the disc (play_motion stops a turn there: the
+    module's first rock stood in the sweep and the sails stopped at 88 degrees). Returns [(degrees, part, note)]."""
+    hub = m.parts[shaft['hub']]
+    at = hub['origin']
+    own = set(shaft['sails']) | {shaft['axle'], shaft['collar']}
+    sails, _ = sail_cross(clothed=clothed)
+    R0 = hub['M']
+    # the cross as laid: its own turn about the windshaft read from the poll end's matrix (FRONT * yaw(spin))
+    Fi = tuple(tuple(FRONT[j][i] for j in range(3)) for i in range(3))
+    Y = lib2.mul(Fi, R0)
+    spin0 = math.degrees(math.atan2(Y[0][2], Y[0][0]))
+    xs = [m.parts[i]['lo'][0] for i in shaft['sails']] + [m.parts[i]['hi'][0] for i in shaft['sails']]
+    x0, x1 = min(xs) - 2, max(xs) + 2
+    reach = 330
+    others = [(i, lib2._obb_of(p['part'], p['M'], p['origin'])) for i, p in enumerate(m.parts)
+              if i not in own and p['hi'][0] > x0 and p['lo'][0] < x1
+              and abs((p['lo'][1] + p['hi'][1]) / 2 - at[1]) < reach + 40
+              and abs((p['lo'][2] + p['hi'][2]) / 2 - at[2]) < reach + 40]
+    hits = []
+    a = 0.0
+    while a < 360.0:
+        R = lib2.mul(FRONT, lib2.yaw(spin0 + a))
+        for p in sails.parts:
+            o = lib2.apply(R, p['origin'])
+            ob = lib2._obb_of(p['part'], lib2.mul(R, p['M']), (at[0] + o[0], at[1] + o[1], at[2] + o[2]))
+            for i, oo in others:
+                if lib2._obb_hit(ob, oo, tol=1.0):
+                    hits.append((a, m.parts[i]['part'], m.parts[i]['note']))
+                    break
+        a += step
+    return hits
 
 
 # -- the buck ----------------------------------------------------------------------------------------------------------
@@ -442,8 +481,9 @@ def outcrop(m: Model, x: int, y: int, z: int, H: dict, rng: random.Random, face=
 
 
 # the strata, a plate each, bottom up: dark beds, a pale bed, a band of dark tan, never one colour for long
-BANDS = (lib2.DBG, lib2.DBG, lib2.LBG, lib2.DBG, lib2.DARK_TAN, lib2.LBG, lib2.LBG, lib2.DBG, lib2.DBG, lib2.LBG,
-         lib2.DARK_TAN, lib2.DBG, lib2.LBG, lib2.LBG, lib2.DBG, lib2.DBG)
+# (light grey read as white blocks in the module's first render, m11: dark beds, light grey a thin bed now and then)
+BANDS = (lib2.DBG, lib2.DBG, lib2.DBG, lib2.LBG, lib2.DBG, lib2.DARK_TAN, lib2.DBG, lib2.DBG, lib2.DBG, lib2.LBG,
+         lib2.DBG, lib2.DARK_TAN, lib2.DARK_TAN, lib2.DBG, lib2.DBG, lib2.LBG)
 DIRS = ((0, 1), (0, -1), (1, 0), (-1, 0))
 
 
@@ -537,8 +577,8 @@ def _rfill(m: Model, cells: set, y: float, colour, rng: random.Random, note: str
 
 # part, its centre tube's offset toward its fall, its origin over its foot, colour (a 2 x 2 curved slope, 15068,
 # has no tube at its middle: on one stud it ran 4 LDU into the seat and was held by nothing, m10)
-FACET_PARTS = (('3039', 10, 24, lib2.DBG), ('3039', 10, 24, lib2.LBG), ('3039', 10, 24, lib2.DBG),
-               ('3039', 10, 24, lib2.DARK_TAN))
+FACET_PARTS = (('3039', 10, 24, lib2.DBG), ('3039', 10, 24, lib2.DBG), ('3039', 10, 24, lib2.DARK_TAN),
+               ('3039', 10, 24, lib2.DBG), ('3039', 10, 24, lib2.LBG))
 
 
 def _facets(m: Model, H: dict, y: int, near: dict, rng: random.Random, face: tuple, turf_back: int) -> set:
@@ -632,7 +672,8 @@ def rock_seed(heights: dict, seed: int, tries: int = 40, builder=None, **kw) -> 
     return seed * 101
 
 
-def module(seed: int = 7, spin: float = 45.0, roof: bool = True, measure: bool = True) -> tuple:
+def module(seed: int = 7, spin: float = 45.0, roof: bool = True, measure: bool = True,
+           rock_at: tuple = (10, 15)) -> tuple:
     """The technique close-up at the mill's own scale: the buck on its trestle with the sails on the windshaft,
     turned `spin` degrees, the gables with boards and finials, and an 8 x 8 patch of rock in front. Returns
     (model, info)."""
@@ -643,7 +684,7 @@ def module(seed: int = 7, spin: float = 45.0, roof: bool = True, measure: bool =
     lib2.woven(m, base, 0, lib2.DARK_TAN, rng, note='base')
     x0, z0, L, D = 12, 6, 8, 8
     xc, zc = x0 + L // 2, z0 + D // 2
-    rock_at = (2, 14)
+    # rock_at: the patch clear of the sails' sweep (at x 2..9 a sail's tip met its crest at 88 degrees)
     rock_cells = {(rock_at[0] + i, rock_at[1] + k) for k in range(8) for i in range(8) if MODULE_ROCK[k][i] > 0}
     pier_cells = {(xc + dx + a, zc - 1 + b) for dx in (-4, 2) for a in (0, 1) for b in (0, 1)} | \
                  {(xc - 1 + a, zc + dz + b) for dz in (-4, 2) for a in (0, 1) for b in (0, 1)}
@@ -715,6 +756,7 @@ def main(argv: list[str]) -> int:
                 print('  ', p)
             import signalbox
             print('seams', signalbox.seams(m))
+            print('sweep', sweep(m, info['buck']['shaft'])[:6])
             g = info['buck'].get('roof', {}).get('gaps')
             if g:
                 print('gaps closed', g.get('closed'), {k: g[k] for k in ('gable_lo', 'gable_hi', 'ridge',
