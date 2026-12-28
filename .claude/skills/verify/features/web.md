@@ -4048,7 +4048,17 @@ plan with Claude as the client.
   (`.post-name`, the name giving way to an ellipsis, the day whole), what
   they did under it (`.post-line`): at the line's end the day was cut at
   390 in German and French (reds22; `site_lang_flow` "nothing cut short",
-  `weekpick_check` reads both).
+  `weekpick_check` reads both). The line has 272 px at 390 and 242 at 360
+  whatever the name or the day; each language's words fit it (wordsfit,
+  12-28: "hat ein Modell aus der LDraw-Bibliothek geteilt" took 286, now
+  "hat ein LDraw-Modell geteilt"; French and Spanish "un modèle LDraw",
+  "un modelo de LDraw"; the studio's "im Browser, nichts zu installieren").
+  `site_lang_flow` pins the home's feed to lead with that longest head
+  (`pinFeed`: an LDraw model as it is, a 20-character name, the longest
+  time ago), so it reads it at any hour ("the feed's longest head drawn").
+  homefeed_check step 3 wants the made pills the post's own model owes, read
+  from the feed's reply (`tools/web/feed_made.mjs`, `tests/test_feed_made.py`):
+  none for one built by hand of one step with nothing that moves.
   A build's card at rest (feedcards, APP_UX13) is its head, picture, name,
   one quiet line of how it was made and its size, and four controls: like,
   comments, Open in the studio and More (`details.more-menu.post-more`:

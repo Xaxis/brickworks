@@ -3293,7 +3293,7 @@ self.brickworksWords = Object.assign(self.brickworksWords || {}, { "es": {
 "sets": "sets",
 "share it": "compártela",
 "shared a build": "compartió un modelo",
-"shared a model from the LDraw library": "compartió un modelo de la biblioteca LDraw",
+"shared a model from the LDraw library": "compartió un modelo de LDraw",
 "shared a new version": "compartió una nueva versión",
 "shared {day}": "compartido el {day}",
 "shared {day}, and Tested": "compartido el {day} y «Probado»",
