@@ -397,7 +397,8 @@ fi
 unset GOOGLE_SITE_VERIFICATION BING_SITE_VERIFICATION
 if [ "$unit" = 0 ]; then
   while IFS= read -r line; do
-    case "$line" in GOOGLE_SITE_VERIFICATION=*|BING_SITE_VERIFICATION=*) export "$line" ;; esac
+    # "${line?}": the line is NAME=value, exported as it is read (shellcheck SC2163 took it for a name).
+    case "$line" in GOOGLE_SITE_VERIFICATION=*|BING_SITE_VERIFICATION=*) export "${line?}" ;; esac
   done < <(timeout 120 python3 tools/release/site_verification.py 2> >(sed 's/^/deploy: /' >&2) </dev/null)
 fi
 python3 tools/site.py .vercel/output/static | sed 's/^/deploy: /' || {
