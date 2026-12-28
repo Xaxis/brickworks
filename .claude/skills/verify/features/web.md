@@ -6524,7 +6524,9 @@ plan with Claude as the client.
   before), worked out from the files' time and `phone_start_s`, said only
   where that comes to 40 s or more, with " Later starts are quicker." only
   where the files took 8 s or more (a later start has them); it fades in 5 s
-  into the hold on the compositor's clock, and the page's first moment after
+  into the hold on the compositor's clock (taken out of the count's rest,
+  with no transition: a transition begun a frame before keeps a fade-in off
+  the compositor), and the page's first moment after
   a shorter hold takes it back (`eta.settle`); kept, each later step says it
   again where the start has run past it ("about 2 minutes");
   `window.brickworksEta.hold` is what it says. Reduced motion, Settings › Reduce motion (kept for this page
@@ -6589,7 +6591,12 @@ plan with Claude as the client.
   before the studio was up, or no turn after it; a long task over `--still`
   ms before up that began with the mark neither playing, nor laying a step
   in a loop (`bootWall.laying()`), nor breathing (phonehold: pre261 failed
-  every engine start). The engine's console
+  every engine start); the hold's line said on a laptop or a later start, or,
+  with `--film`, not in sight in the film half way between its fade-in and
+  the end of the hold it was written for, read in the box the page's record
+  gives it (phonehold2: phonehold's page wrote it but the count's rest,
+  begun a frame before, kept its fade-in off the compositor, so it came in
+  25 s late). The engine's console
   errors are said. pre261's page failed every visit (laptop warm: one 26.5 s
   task from the compile to the studio shown, the count at 141 with "Sorting
   the bin…").

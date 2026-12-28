@@ -4641,6 +4641,12 @@ brickworksEngine.ready.then(function (chosen) {
 				ticking = 0;
 				line.textContent = state.hold;
 				line.hidden = false;
+				// Out of the count's rest, with no transition: the rest's fade
+				// begun a frame before (the files in, above) kept this fade-in off
+				// the compositor, so the line came in only once the engine's
+				// start had let the page go, 25 s late on a phone (phonehold2).
+				line.style.transition = "none";
+				line.classList.remove("resting");
 				state.holdShown = line.animate([{ opacity: 0 }, { opacity: 0, offset: HOLD_SAY_MS / (HOLD_SAY_MS + 600) },
 					{ opacity: 1 }], { duration: HOLD_SAY_MS + 600, fill: "both" });
 			},
@@ -4657,6 +4663,7 @@ brickworksEngine.ready.then(function (chosen) {
 					// the time that task began.
 					if (performance.now() - state.holdAt < HOLD_SAY_MS) {
 						shown.cancel();
+						line.style.transition = "";
 						state.holdShown = null;
 						state.holding = false;
 						state.hold = "";
