@@ -29,7 +29,8 @@
 //      each the sum of the cards (and 1 Tested, 2 comments, as the cards
 //      say); the castle first; its card "3 built · 1 remix · 1 comment" and
 //      Tested, no views anywhere; Bob's photo under Built by others, on the
-//      Builds tab; Start with their most built; no numbers of Ada's own,
+//      Builds tab; the castle, the most built, the first card with the
+//      card's own way in, drawn large (.lead); no numbers of Ada's own,
 //      and the page as served has none either.
 //   3. Bob, signed in, at 1280 and 390 px: the same page, none of Ada's
 //      numbers; asked for them by her handle the API says only that they are
@@ -211,9 +212,14 @@ const pageDrawn = (page) => page.evaluate(() => {
     strip: [...document.querySelectorAll(".builds-of figure.build")].map((f) => ({ id: f.id,
       text: f.textContent.replace(/\s+/g, " ").trim(), by: f.querySelector("figcaption a[href^='/u/']")?.getAttribute("href") || "",
       loaded: Boolean(f.querySelector("img")?.complete && f.querySelector("img")?.naturalWidth > 0) })),
-    start: document.querySelector(".start-with")?.textContent.replace(/\s+/g, " ").trim() || "",
+    // The model to start with is the grid's first card, by Top builds, its
+    // way in the card's own (profilepolish: the sentence over the grid,
+    // whose Build it showed even without steps, went).
+    start: document.querySelector(".tab-panel .models .model")?.dataset.id || "",
     // Build it's address is in data-app until a person points at it (crawlcut, web/theme.js).
-    build: document.querySelector(".start-with a.cta")?.dataset.app || document.querySelector(".start-with a.cta")?.getAttribute("href") || "",
+    build: document.querySelector(".tab-panel .models .model .go a.cta")?.dataset.app
+      || document.querySelector(".tab-panel .models .model .go a.cta")?.getAttribute("href") || "",
+    buildWords: document.querySelector(".tab-panel .models .model .go a.cta")?.textContent.trim() || "",
     mineShown: Boolean(mine && !mine.hidden), mineText: mine?.textContent || "",
     designs: document.documentElement.dataset.designs || "",
     views: /\bviews?\b/.test([...document.querySelectorAll(".models .model small")].map((s) => s.textContent).join(" ")),
@@ -333,8 +339,12 @@ try {
         drawn.cards[0]?.id === ids.castle && drawn.cards[0].said === "3 built · 1 remix · 1 comment" && drawn.cards[0].tested
           && drawn.cards[1]?.id === ids.barn && drawn.cards[1].said === "1 built · 1 comment" && !drawn.cards[1].tested);
       check("no card says its views", !drawn.views);
-      check(`"${drawn.start}" → ${drawn.build}`, /Start with their most built: Designers Castle .*, 3 builds finished, Tested\. Build it/.test(drawn.start)
-        && drawn.build === `/app?view=${ids.castle}&build`);
+      check(`the first card, the one to start with: ${drawn.start}, "${drawn.buildWords}" → ${drawn.build}`,
+        // The card's way in, as on every card (web/card.js goLink): this
+        // flow's file carries no step head the share API can read (no
+        // model fingerprint), so its steps are unknown and the way in is
+        // Open in the studio, a copy of their own.
+        drawn.start === ids.castle && drawn.buildWords === "Open in the studio" && drawn.build === `/app?copy=${ids.castle}`);
       // Photos of builds are the Builds tab's.
       await page.click('.profile .tabs a[data-tab="builds"]');
       await page.waitForLoadState("load");

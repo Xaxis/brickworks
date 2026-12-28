@@ -400,12 +400,63 @@ export function awardsHtml(awards, { id = "", row = false } = {}) {
   const shown = (awards || []).filter((one) => one && one.name);
   if (!shown.length) return "";
   return `<ul class="pills awards${row ? " scroller inset" : ""}"${id ? ` id="${escapeHtml(id)}"` : ""} aria-label="${escapeHtml(say("Achievements"))}">${shown.map((one) => {
-    const inside = `${iconHtml("award")}${escapeHtml(one.name)}`;
+    // Its name in a span of its own, which a narrow row cuts with an
+    // ellipsis, so the pill keeps its finger's box round it (site.css).
+    const inside = `${iconHtml("award")}<span>${escapeHtml(one.name)}</span>`;
     const said = one.said ? ` title="${escapeHtml(one.said)}"` : "";
     const level = Number(one.level) > 0 ? ` data-level="${Number(one.level)}"` : "";
     return `<li data-award="${escapeHtml(one.id)}"${level}${one.model ? ` data-won="${escapeHtml(one.model)}"` : ""}>${one.model
       ? `<a class="pill new" href="${langAt()}/m/${escapeHtml(one.model)}"${said}>${inside}</a>` : `<span class="pill"${said}>${inside}</span>`}</li>`;
   }).join("")}</ul>`;
+}
+
+/// A person's awards held to the room their head gives them on a phone
+/// (directory.css .profile-head .awards, its height clamped there from the
+/// first paint, so nothing under it moves): those past it
+/// hidden, and "+N" in the last place that fits, which shows them all. A
+/// window wide enough for every one shows every one. Asked again on resize.
+export function fitAwards(list) {
+  if (!list || list.dataset.fitted === "all") return;
+  list.querySelector(":scope > .more-awards")?.remove();
+  const items = [...list.children];
+  for (const li of items) li.hidden = false;
+  const foot = list.getBoundingClientRect().top + list.clientHeight + 1;
+  const past = (li) => li.getBoundingClientRect().bottom > foot;
+  const hidden = items.filter(past);
+  if (!hidden.length) return;
+  for (const li of hidden) li.hidden = true;
+  const more = document.createElement("li");
+  more.className = "more-awards";
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "pill";
+  more.append(button);
+  list.append(more);
+  const told = () => {
+    button.textContent = `+${number(hidden.length)}`;
+    button.setAttribute("aria-label", say("{n} more", { n: number(hidden.length) }));
+  };
+  told();
+  // "+N" itself past the box's foot: it takes the place of the last shown.
+  const shown = items.filter((li) => !li.hidden);
+  while (past(more) && shown.length) {
+    const last = shown.pop();
+    last.hidden = true;
+    hidden.unshift(last);
+    told();
+  }
+  button.addEventListener("click", () => {
+    list.dataset.fitted = "all";
+    for (const li of items) li.hidden = false;
+    more.remove();
+    // The focus where the shown ones begin, never lost with the button.
+    const link = hidden[0]?.querySelector("a");
+    if (link) link.focus();
+    else {
+      list.tabIndex = -1;
+      list.focus();
+    }
+  });
 }
 
 /// The tracks of achievements (supabase/achievements.sql, docs/SOCIAL.md
@@ -969,8 +1020,10 @@ const catalogueSet = (model) => (isSet(model) && typeof model.library.set === "s
 /// [picked]: the gallery's front's pick across the grid (pickParts): Week's
 /// pick its first mark, why it is picked and what it is under its maker,
 /// and the ways into the studio at its foot.
+/// [lead]: a grid's first card drawn large, its best (a person's page,
+/// site.css .models.led): the same card, marked .lead.
 export function cardHtml(model, { earned = false, like = false, eager = false, keep = false, pick = false, inWords = false,
-  sizes = "", picked = null } = {}) {
+  sizes = "", picked = null, lead = false } = {}) {
   if (model.figure && typeof model.figure === "object") return figCardHtml(model, { eager });
   const id = String(model.id);
   const name = escapeHtml(model.name);
@@ -1121,7 +1174,7 @@ export function cardHtml(model, { earned = false, like = false, eager = false, k
   const owned = catalogueSet(model);
   const kept = !owned && keep && !set && MODEL_ID.test(id) ? keepHtml(`model:${id}`, model.name) : "";
   if (owned) lines.push(haveHtml(`set:${owned}`, model.name, { had: Number(model.owned_qty) || 0, wanted: model.wanted === true }));
-  return `<article class="model${picked ? " pick-card" : ""}" ${data.join(" ")}>`
+  return `<article class="model${picked ? " pick-card" : ""}${lead ? " lead" : ""}" ${data.join(" ")}>`
     + `<div class="frame${picture ? "" : " none"}">${picture
       ? `<img ${thumbAttrs(picture, { sizes })} alt="${name}" width="1200" height="630" ${eager
         ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"'} decoding="async">`

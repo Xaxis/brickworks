@@ -5,7 +5,20 @@
 // own sheet, else the page's link copied and said so in the toast. Their
 // lists are paged by web/pager.js, as every list is.
 import { say, toast } from "/kit.js";
+import { fitAwards } from "/card.js";
 import { wireShare } from "/share-sheet.js";
+
+// What a person earned, one line in their head on a phone, the
+// rest behind "+N" (card.js fitAwards); fitted again as the window turns.
+const awards = document.querySelector(".profile-head .awards");
+if (awards) {
+  fitAwards(awards);
+  let frame = 0;
+  addEventListener("resize", () => {
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(() => fitAwards(awards));
+  });
+}
 
 const sheet = document.getElementById("share-sheet");
 for (const button of document.querySelectorAll("button[data-share]")) {

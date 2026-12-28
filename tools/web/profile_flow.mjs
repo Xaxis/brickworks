@@ -22,7 +22,7 @@
 //     nothing behind the model (/m/<id>.cutout.png, the picture itself for
 //     a model published before) on the theme's own ground, as a card's
 //     picture is: no light box in the dark;
-//   the tabs, Models · Lists · Builds, one shown, each with its count
+//   the tabs, Models · Builds · Lists, one shown, each with its count
 //     once there is one, and what goes there said when it has nothing;
 //   every model reached: a person with 60 has three pages, Show more
 //     brings each (web/pager.js), and with no script each is a page of its
@@ -159,7 +159,8 @@ const drawn = (page) => page.evaluate(() => {
     empty: document.querySelector(".tab-panel .obj-empty, .tab-panel .state")?.textContent.replace(/\s+/g, " ").trim() || "",
     more: document.querySelector("nav.pager:not([hidden]) .pager-more:not([hidden])")?.getAttribute("href") || "",
     follows: [...document.querySelectorAll(".follows a")].map((a) => a.getAttribute("href")),
-    awards: [...document.querySelectorAll(".profile .awards li")].map((li) => ({ id: li.dataset.award,
+    // Every award, those behind a phone's "+N" too (web/card.js fitAwards); not the "+N".
+    awards: [...document.querySelectorAll(".profile .awards li[data-award]")].map((li) => ({ id: li.dataset.award,
       text: li.textContent.replace(/\s+/g, " ").trim(), href: li.querySelector("a")?.getAttribute("href") || "",
       said: li.querySelector(".pill")?.title || "", icon: Boolean(li.querySelector("svg.icon use[href$='#award']")),
       level: Number(li.dataset.level) || 0 })),
@@ -194,7 +195,7 @@ function headHolds(said, label, { name, handle, phone, pictured = false, likes =
     zeros.length === 0);
   check(`${label}: tabs ${said.tabs.map((one) => `${one.tab}${one.n ? ` ${one.n}` : ""}${one.current ? "*" : ""}`).join(" · ")}`,
     // Likes too where they chose to show them (Robin, here: supabase/avatars.sql).
-    said.tabs.map((one) => one.tab).join(",") === `models,lists,builds${likes ? ",likes" : ""}`
+    said.tabs.map((one) => one.tab).join(",") === `models,builds,lists${likes ? ",likes" : ""}`
     && said.tabs.filter((one) => one.current).length === 1
       && said.tabs.every((one) => one.n !== "0"));
   check(`${label}: every link https and ugc nofollow`, said.links.every((one) => /^https:\/\//.test(one.href)
@@ -425,7 +426,7 @@ async function local() {
     listen(page, `your page ${width}`);
     await page.goto(`${site}/profile`, { waitUntil: "load", timeout: 60000 });
     await until(page, () => document.documentElement.dataset.profile === "ready");
-    const mine = await page.evaluate(() => [...document.querySelectorAll("#awards-shown .awards li")]
+    const mine = await page.evaluate(() => [...document.querySelectorAll("#awards-shown .awards li[data-award]")]
       .map((li) => `${li.dataset.award}:${li.textContent.trim()}`));
     check(`your page ${width} ${theme}: ${mine.join(" · ") || "(none)"}, as /u/sam-builds shows everybody (${shownToAll.join(", ")})`,
       mine.length > 0 && mine.map((one) => one.split(":")[0]).join(",") === shownToAll.join(","));
