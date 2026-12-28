@@ -875,20 +875,22 @@ LAWN_TOP = 5                                          # the lawn's top, plates: 
 
 def coast(m: Model, zn: dict, rng: random.Random, keep=frozenset()) -> dict:
     """Ground read as nature, in levels (the lead's look at the module): the base two layers of big plates (one
-    piece); the sea its water straight on the base, long trans light blue tiles laid with the swell, a clear one now
-    and then, and one white line of round tiles only at the waterline; the beach one sand, flush with the sea, big
-    smooth tiles with a few larger grey stones (2 x 2 round tiles, curved slopes); the lawn a brick higher, big
-    bricks studded on top in two greens (large patches, not a check), its edge to the beach rolled down to the sand
-    in green curved slopes (a curve, not a stair, not a stripe); the path a plate under the lawn's top, granite flags
-    2 x 4 and 2 x 2 with one dark border. Returns counts."""
+    piece); the sea its water straight on the base, long trans light blue tiles laid with the swell, trans dark blue
+    from six studs out, and one white line of round tiles only at the waterline; the beach one sand, flush with the
+    sea, big smooth tiles with a few larger grey stones (2 x 2 round tiles, curved slopes) and marram at the lawn's
+    foot; the lawn one green turf (`turf`), its edge to the beach rolled down to the sand in green curved slopes (a
+    curve, not a stair, not a stripe); the path a plate under the lawn's top, granite flags 2 x 4 and 2 x 2 with one
+    dark border. Returns counts."""
     import gallery
     counts = {}
-    gallery.big_slab(m, 0, 0, BASE_W, BASE_D, 0, DARK_BLUE, rng, note='base')   # the sea's bed: the water lies straight on it
+    # the sea's bed: the water lies straight on it
+    gallery.big_slab(m, 0, 0, BASE_W, BASE_D, 0, DARK_BLUE, rng, note='base')
     by = {}
     for c, k in zn.items():
         by.setdefault(k, set()).add(c)
     rock = by.get('rock', set())
-    water = lib2.mix((lib2.TRANS_LIGHT_BLUE, 6), (lib2.TRANS_CLEAR, 1))
+    # one trans light blue near the shore (a clear tile now and then showed the dark base through it as a hole)
+    water = lambda r: lib2.TRANS_LIGHT_BLUE
     # deeper water out from the shore in trans dark blue, its edge six studs out all along the curve of the shore
     # (a depth line, as the surf is the waterline: one tone each side of it)
     sea = by.get('sea', set())
