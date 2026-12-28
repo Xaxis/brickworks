@@ -6507,7 +6507,10 @@ plan with Claude as the client.
   pre261's rested on one frame through the engine's whole start (16-55 s on a
   phone, CPU/4). So while it rests on a step's held frame (or once it is
   where it plays towards, at the rate set), the next step's parts are laid
-  over it in a loop (`bootWall.next`, `#mark-next`, phonehold 2026-12-28): a
+  over it in a loop, and where a hold catches it part way through a step
+  (a loaded decoder short of the held frame when the rest's 220 ms ran out:
+  phonehold2's film at load 70, still through a 51 s start), that step's
+  own parts (`bootWall.next`, `#mark-next`, phonehold 2026-12-28): a
   picture of the pixels that step brings (`tools/site/boot_next.py` writes
   `web/img/boot/next-{light,dark}-K.webp` from the committed videos, K 1-13,
   ~12 KB each) comes down 7% of its height and fades, every 2.8 s, a
@@ -6599,7 +6602,8 @@ plan with Claude as the client.
   25 s late). The engine's console
   errors are said. pre261's page failed every visit (laptop warm: one 26.5 s
   task from the compile to the studio shown, the count at 141 with "Sorting
-  the bin…").
+  the bin…"). `--judge=DIR/LABEL.json [--out=DIR2]` judges a run's saved
+  visits again with no browser, its films where they were kept.
 - `loading page browser flow` (`tools/web/bootlook_flow.mjs`, local, under
   heavy): `--dir=<build> [--base=<build>] --out=DIR [--port=11651]`, each
   served by serve.py `--compressed --cached`. Pictures at 1280x800 and
