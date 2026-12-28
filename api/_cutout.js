@@ -138,7 +138,7 @@ export async function linkCardPng(png, w, h) {
   if (!size || size.width * size.height > MOST_CARD_PIXELS || png.length > MOST_PNG) throw new Error("not a picture to draw");
   const picture = pictureOfPng(png);
   if (!picture) throw new Error("a PNG it cannot read");
-  return pngOf(fitted(picture, w, h));
+  return pngOf(fitted(picture, w, h), 6);
 }
 /// The most pixels a picture drawn to a link card may have: 2400 x 1260.
 const MOST_CARD_PIXELS = 2400 * 1260;
