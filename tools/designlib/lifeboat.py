@@ -800,8 +800,8 @@ _SLATE_JOINTS: dict = {}
 def _slate_dress(m, x0, L, y, r, side, rng, k):
     """One course of flat slates in random widths, as a Welsh slate roof is laid: 1 x 2 and 1 x 3 tiles, no joint
     over one in the course below (1 x 2s alone put 124 of one part on the roof, past what check_design calls usual),
-    in three greys, dark six, black two, light one (one grey read from the Hero as one flat plane: the lead's look
-    at v15; light three in five read as pale patches).
+    in two greys, dark fourteen to light one (one grey read from the Hero as one flat plane: the lead's look
+    at v15; more light, or black, read as pale patches and holes, camouflage: critic r1).
     Flat, not the signal box's 30-degree slopes: their teeth stand a plate over a verge laid flush with the slates,
     and the boards are fitted to that verge."""
     key = (x0, side)
@@ -810,7 +810,7 @@ def _slate_dress(m, x0, L, y, r, side, rng, k):
     while at < L:
         fits = [s for s in (3, 2, 1) if s <= L - at and (at + s == L or at + s not in prev)]
         s = (rng.choice([f for f in fits if f > 1] or fits) if fits else 1)
-        c = rng.choices((lib2.DBG, lib2.BLACK, lib2.LBG), (6, 2, 1))[0]
+        c = rng.choices((lib2.DBG, lib2.LBG), (14, 1))[0]
         m.add({3: '63864', 2: '3069b', 1: '3070b'}[s], c, x0 + at, y, r, 0, note=f'slate {k}')
         at += s
         joints.add(at)
@@ -900,8 +900,15 @@ def coast(m: Model, zn: dict, rng: random.Random, keep=frozenset()) -> dict:
     # (a depth line, as the surf is the waterline: one tone each side of it)
     sea = by.get('sea', set())
     spray = foam(m, by.get('surf', set()), sea, rng)
+    # foam round the buoy where the water breaks on it
+    buoy = by.get('buoy', set())
+    for c in sorted({(x + dx, z + dz) for (x, z) in buoy for dx in (-1, 0, 1) for dz in (-1, 0, 1)} & sea - spray):
+        if rng.random() < 0.5:
+            m.add(rng.choice(('25269', '98138', '24246')), lib2.WHITE, c[0], 2, c[1], rng.randrange(4),
+                  note='surf spray')
+            spray.add(c)
     sea = sea - spray
-    deep = {(x, z) for (x, z) in sea if x < shore(z) - 6}
+    deep = set()        # trans dark blue over the dark blue base read as black, its edge a hard step (critic r1)
     counts['water'] = _long_tiles(m, sea - deep, 2, water, rng, along='z', note='sea')
     counts['deep'] = _long_tiles(m, deep, 2, lambda r: DEEP, rng, along='z', note='sea')
     counts['surf'] = len(by.get('surf', ())) + len(spray)
@@ -922,8 +929,10 @@ def coast(m: Model, zn: dict, rng: random.Random, keep=frozenset()) -> dict:
     rolled = {}
     for (x, z) in sorted(grass):
         for (dx, dz, rot) in ((-1, 0, 3), (1, 0, 1), (0, -1, 2), (0, 1, 0)):
+            # never along the base's own edge: there the slope's open end faced out as a hole (critic r1)
+            on_edge = (z in (0, BASE_D - 1)) if dx else (x in (0, BASE_W - 1))
             if (x + dx, z + dz) in low and (x - dx, z - dz) in grass and (x, z) not in rolled \
-                    and (x - dx, z - dz) not in rolled:
+                    and (x - dx, z - dz) not in rolled and not on_edge:
                 rolled[(x, z)] = rolled[(x - dx, z - dz)] = (dx, dz, rot)
                 break
     done = set()
@@ -961,7 +970,7 @@ def foam(m: Model, surf: set, sea: set, rng: random.Random) -> set:
     for (x, z) in sorted(surf, key=lambda c: (c[1], c[0])):
         if (x, z) in done:
             continue
-        if (x, z + 1) in surf and (x, z + 1) not in done and rng.random() < 0.5:
+        if (x, z + 1) in surf and (x, z + 1) not in done and rng.random() < 0.7:
             m.add(rng.choice(('1126', '1748')), lib2.WHITE, x, 2, z, rng.choice((1, 3)), note='surf')
             done |= {(x, z), (x, z + 1)}
         else:
@@ -994,24 +1003,34 @@ def turf(m: Model, cells: set, y: int, rng: random.Random, keep=frozenset()) -> 
 
 
 def marram(m: Model, beach: set, edge: set, y: int, rng: random.Random, stones=frozenset()) -> set:
-    """Marram grass on the sand at the foot of the lawn's rolled edge, as on a dune: a dark green stem on a sand
-    plate, alone or two a stud apart along the edge, a group every few studs. A stem's leaves reach 19 LDU along z
-    and 8 along x, so its z neighbours are sand (never a stone a plate proud); never two side by side (2.3 LDU into
-    each other) or on the diagonal (two stems 8 plates tall either side of a line nothing else bridges there).
-    Returns the cells."""
-    foot = sorted(c for c in beach - set(stones) if (c[0] + 1, c[1]) in edge
-                  and all((c[0], c[1] + d) in beach - set(stones) for d in (-1, 1)))
-    tufts = set()
+    """Dune grass on the sand along the foot of the lawn's rolled edge: low tufts (a round plate with three leaves)
+    in olive, sand green and green, in clumps of two or three, each a plate or two up on sand plates, so the heights
+    vary. (Single tall dark stems read as periscopes or cobra heads: critic
+    r1.) A tuft's leaves reach 18 LDU toward +x and +z, so no two stand within a stud of each other either way.
+    Returns the cells it took from the sand."""
+    sand = beach - set(stones)
+    # the leaves spread over the next cells toward +x and +z at the tuft's height: those cells plain sand, a plate
+    # under the tuft (on the sand's level its leaves ran into the tiles and the edge's slopes beside it)
+    foot = [c for c in sorted(sand) if (c[0] + 2, c[1]) in edge
+            and all((c[0] + i, c[1] + k) in sand for i in (0, 1) for k in (0, 1))]
+    took, tufts = set(), []
     for (x, z) in foot:
-        if (x, z) in tufts or rng.random() > 0.35 or any(abs(z - t[1]) < 4 and abs(x - t[0]) < 2 for t in tufts):
+        if rng.random() > 0.6:
             continue
-        tufts.add((x, z))
-        if (x, z + 2) in foot and rng.random() < 0.6:
-            tufts.add((x, z + 2))
-    for (x, z) in sorted(tufts):
-        m.add('3024', SAND, x, y, z, note='dune')
-        m.add('15279', lib2.DARK_GREEN, x, y + 1, z, note='marram grass')
-    return tufts
+        clump = [(x, z), (x, z + 2), (x - 2, z + 1)][:rng.choice((2, 3))]
+        clump = [c for c in clump if c in foot
+                 and all(max(abs(c[0] - t[0]), abs(c[1] - t[1])) >= 2 for t in tufts)]
+        for c in clump:
+            tufts.append(c)
+    for (x, z) in tufts:
+        colour = rng.choice((lib2.OLIVE_GREEN, lib2.OLIVE_GREEN, lib2.SAND_GREEN, lib2.GREEN))
+        # a plate up or two: the heights vary
+        lift = rng.choice((1, 1, 2))
+        for q in range(lift):
+            m.add('3024', SAND, x, y + q, z, note='dune')
+        m.on_stud('32607', colour, x, y + lift, z, deg=0, note='dune grass')
+        took.add((x, z))
+    return took
 
 
 def apron(m: Model, zn: dict, x0: int, z0: int, D: int, rng: random.Random, figures=()) -> dict:
@@ -1143,32 +1162,24 @@ def boat_model() -> Model:
     # round), white sides a brick high between them, a navy bottom
     b.add('3032', NAVY, 0, 0, 2, 1, note='lifeboat bottom')              # 4 x 6, z 2..7
     b.add('3031', NAVY, 0, 0, 8, 0, note='lifeboat bottom')              # 4 x 4, z 8..11 (no navy 4 x 10)
-    b.add('43721', lib2.WHITE, 0, 1, 0, 2, note='lifeboat stern')
-    b.add('43720', lib2.WHITE, 2, 1, 0, 2, note='lifeboat stern')
+    b.add('41768', lib2.WHITE, 0, 1, 0, 2, note='lifeboat stern')
+    b.add('41767', lib2.WHITE, 2, 1, 0, 2, note='lifeboat stern')
     for x in (0, 3):
         b.add('3009', lib2.WHITE, x, 1, 4, 1, note='lifeboat side')     # z 4..9
-    b.add('43720', lib2.WHITE, 0, 1, 10, 0, note='lifeboat bow')
-    b.add('43721', lib2.WHITE, 2, 1, 10, 0, note='lifeboat bow')
+    b.add('41767', lib2.WHITE, 0, 1, 10, 0, note='lifeboat bow')
+    b.add('41768', lib2.WHITE, 2, 1, 10, 0, note='lifeboat bow')
     # floorboards between the sides, two thwarts across the gunwales, navy tiles along the rest of them
     for z in (4, 6, 8):
         b.add('3068b', TIMBER, 1, 1, z, note='lifeboat floor')
     for z in (5, 8):
         b.add('3710', TIMBER, 0, 4, z, 0, note='lifeboat thwart')
-    # the decked ends: a 2 x 4 tile over each pair of wedges' studs (their two middle columns; the outer columns are
-    # the sloped faces, studless: the audit's probe)
-    for z in (0, 10):
-        b.add('87079', TIMBER, 1, 4, z, 1, note='lifeboat deck')
+    # the ends pointed in plan, a pair of 4 x 2 wedges each, their studs the foredeck and afterdeck (sloped wedges
+    # under a 2 x 4 deck tile read as a square flat-topped box for a bow: critic r1)
     for x in (0, 3):
-        b.add('3070b', NAVY, x, 4, 4, note='lifeboat gunwale')
-        b.add('3069b', NAVY, x, 4, 6, 1, note='lifeboat gunwale')
-        b.add('3070b', NAVY, x, 4, 9, note='lifeboat gunwale')
-    # the oars shipped along the gunwales: a clip on each end of the forward thwart, turned out, an oar's loom in it
-    # (its shaft a bar: as detail.BAR_IN_CLIP lays a 4L bar in this clip), the blade toward the bow, the handle just
-    # past the clip (reaching aft, it stood beside the boathouse wall's line: check_design's seam rule)
-    from detail import put
-    for x, rot in ((0, 3), (3, 1)):
-        c = b.add('61252', lib2.DBG, x, 5, 8, rot, note='lifeboat oarlock')
-        put(b, c, '2542', TIMBER, (10, 2, -20), (0, -1, 0, 1, 0, 0, 0, 0, 1), note='lifeboat oar')
+        b.add('3070b', lib2.RED, x, 4, 4, note='lifeboat gunwale')
+        b.add('3069b', lib2.RED, x, 4, 6, 1, note='lifeboat gunwale')
+        b.add('3070b', lib2.RED, x, 4, 9, note='lifeboat gunwale')
+    # no oars: shipped outside the gunwales in clips, their blades covered the bow and crossed the arch (critic r1)
     return b
 
 
@@ -1219,7 +1230,11 @@ def capstan(m: Model, at: tuple, lead: tuple, y: int) -> int:
     m.add('4032a', lib2.DBG, x, y, z, note='capstan')
     m.add('3941', SAND, x, y + 1, z, note='capstan drum')
     m.add('4032a', lib2.DBG, x, y + 4, z, note='capstan')
-    m.add('14769', lib2.DBG, x, y + 5, z, note='capstan')
+    # its bars: two timber bars out from the head in clips, a pinwheel pair (with none it read as a barrel: critic
+    # r1); not toward the boat, whose hull is a stud off at this height
+    for (cx, cz, rot) in ((x, z + 1, 0), (x + 1, z, 2)):
+        c = m.add('61252', lib2.DBG, cx, y + 5, cz, rot, note='capstan bar clip')
+        put(m, c, '87994', TIMBER, (0, 2, -20), (0, -1, 0, 1, 0, 0, 0, 0, 1), note='capstan bar')
     # the fairlead: a clip on a short dark post (a round brick), its rope 3 studs on toward the bow axle at x - 0.5
     # (turned 3, the clip's arm reaches -x: the rope runs beside the tyres, not through them)
     m.add('3062b', lib2.DBG, lead[0], y, lead[1], note='capstan fairlead post')
@@ -1279,15 +1294,19 @@ def flower_bed(m: Model, cells: list, y: float, rng: random.Random) -> int:
 
 
 def crew(m: Model, spots: list) -> int:
-    """Crew in yellow oilskins and navy knit caps, the coxswain in a captain's cap: (x, z, y, rot) each, standing on
-    two studs."""
+    """Crew in yellow oilskin jackets, navy trousers, orange life jackets and navy knit caps, the coxswain in a
+    captain's cap: (x, z, y, rot) each, standing on two studs. (All yellow, jacket, legs and skin read as one yellow
+    shape, undressed figures in hats: critic r1.)"""
     n = 0
     for k, (x, z, y, rot) in enumerate(spots):
-        ids = lib2.minifig(m, x, y, z, rot, torso=lib2.YELLOW, legs=lib2.YELLOW, hair=lib2.BLACK, note='crew')
+        ids = lib2.minifig(m, x, y, z, rot, torso=lib2.YELLOW, legs=NAVY, hair=lib2.BLACK, note='crew')
         hat = m.parts[ids[-1]]
         hat['part'], hat['colour'] = ('12895' if k == 0 else '41334'), NAVY
         m.parts[ids[-2]]['part'] = '3626bp0c' if k == 0 else '3626bp01'      # a face: the coxswain's moustache
-        n += len(ids)
+        # the life jacket at the torso's neck, as a set seats a neck accessory: the torso's own place and turn
+        torso = m.parts[ids[3]]
+        m.add_at('38781', 25, torso['origin'], torso['M'], note='crew life jacket', check=False)   # orange
+        n += len(ids) + 1
     return n
 
 
@@ -1326,17 +1345,20 @@ def build(seed: int = 5, measure: bool = True, parts=('house', 'roof', 'ground',
     y = 2
     info = {}
     zn = coast_zones(x0, z0, L, D)
-    xb = 9                                        # the boat's bow cell
+    xb = 11                                       # the boat's bow cell
     beds = (xb + 6, xb + 9)
     bed_cells = {(x, z) for b in beds for x in (b, b + 1) for z in (gz + 2, gz + 3)}
     # the coxswain at the capstan on the apron's front end, facing it (-x), a hand at its back end facing the boat
     crew_spots = [(17, z0 + D - 1, APRON_TOP, 3), (16, z0 - 1, APRON_TOP, 0)]
     figure_cells = {((x + i, z) if rot % 2 == 0 else (x, z + i)) for (x, z, _, rot) in crew_spots for i in (0, 1)}
     # the capstan at the slipway's head, beside the boat's bow axle, and the fairlead its rope runs through
-    cap_at, lead_at = (14, z0 + D - 2), (15, z0 + D - 3)
+    cap_at, lead_at = (14, z0 + D - 2), (16, z0 + D - 3)
     figure_cells |= {(cap_at[0] + i, cap_at[1] + k) for i in (0, 1) for k in (0, 1)} | {lead_at}
     # rocks at the waterline: one behind the slipway's foot, one out in the water before it (the Hero's foreground)
-    rocks = [(4, 3, ((1, 1, 0, 0), (1, 2, 2, 1), (1, 2, 1, 1), (0, 1, 1, 0))),
+    # the outcrop behind the slipway runs from under the beach out into the sea, three layers at its heart (two
+    # small heaps of slopes read as rubble on the water: critic r1); a small outlier in the water before it
+    rocks = [(3, 1, ((0, 1, 1, 1, 0, 0), (1, 2, 2, 2, 1, 0), (1, 2, 3, 3, 2, 1), (1, 2, 3, 2, 2, 1),
+                     (0, 1, 2, 2, 1, 0), (0, 0, 1, 1, 0, 0))),
              (1, 17, ((0, 1, 1, 0), (1, 2, 1, 1), (1, 1, 1, 0)))]
     rock_cells = {}
     for (rx, rz, rows) in rocks:
@@ -1356,7 +1378,8 @@ def build(seed: int = 5, measure: bool = True, parts=('house', 'roof', 'ground',
         info["ground"] = coast(m, zn, rng, keep=keep)
         for n, ((rx, rz), hts) in enumerate(rock_cells.items()):
             hts = {c: h for c, h in hts.items() if zn.get((rx + c[0], rz + c[1])) == 'rock'}
-            lib2.rockwork(m, rx, 2, rz, 4, 4, layers=2, seed=seed + n, heights=hts,
+            w_, d_ = max(c[0] for c in hts) + 1, max(c[1] for c in hts) + 1
+            lib2.rockwork(m, rx, 2, rz, w_, d_, layers=max(hts.values()), seed=seed + n, heights=hts,
                           moss=((lib2.DARK_GREEN, 2), (lib2.OLIVE_GREEN, 1)))
     else:
         import gallery

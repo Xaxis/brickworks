@@ -4006,11 +4006,13 @@ check_design in the app names no "Nothing bridges" line, and the Hero shows each
 
 The lifeboat station (showcase14, 12-27): `tools/designlib/lifeboat.py` lays a coastal lifeboat station: a sandstone
 boathouse whose walls are one bonded ring (`ring`: granite quoins, a string course on side-stud bricks, each wall's
-joints off the facing wall's opening lines), boat doors under a granite arch, a round-topped window and a square
-door at the front, square lights at the back and up in the +x gable; gable.py's closed roof in one-tone slates with
-one scalloped white board a verge (`boards`, `lib2.hinged_roof(verge_plates=0)`) and a finial clipped on the front
-board's top cell at each apex (`finial`); ground in levels (`coast`, `turf`, `marram`: sea, one surf line, sand,
-turfed lawn rolled down to it, flags); the slipway on hinges, the brick-built pulling boat on its carriage, crew.
+joints off the facing wall's opening lines), boat doors under a granite arch folded back as navy planks with an
+`oculus` over it, a round-topped window and a square door at the front, square lights at the back and up in the +x
+gable; gable.py's closed roof in random-width slates of three greys under a terracotta ridge cap, with one scalloped
+white board a verge (`boards`, `lib2.hinged_roof(verge_plates=0)`) and a finial clipped on the front board's top
+cell at each apex (`finial`); ground in levels (`coast`, `foam`, `turf`, `marram`: deep and shallow sea, one broken
+foam line, sand, turfed lawn rolled down to it, flags); the slipway on hinges, the brick-built pulling boat on its
+carriage, the `capstan` and its rope, crew.
 `signalbox.seams` reads check_design's line rule as the app does (curved parts and side studs cross nothing).
 
 ```sh

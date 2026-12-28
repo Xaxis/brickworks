@@ -184,9 +184,9 @@ def test_the_lawn_is_turf_studded_only_where_something_stands_or_in_rough_patche
                 for p in studs)
     assert tiles and cells <= turf["rough"] + 13, (cells, turf)   # the flagstaff, the lamp's foot, the bed, the bench
     assert all(p["colour"] == lib2.GREEN for p in studs + tiles + [p for p in m.parts if p["note"] == "lawn"])
-    # marram stands on the sand at the lawn's foot, never two side by side or on the diagonal
+    # dune grass tufts on the sand at the lawn's foot, never two within a stud of each other (their leaves spread)
     stems = sorted((round(_box(p)[0][0] / lib2.STUD), round(_box(p)[0][2] / lib2.STUD))
-                   for p in m.parts if p["note"] == "marram grass")
+                   for p in m.parts if p["note"] == "dune grass")
     assert stems
     for a in stems:
         for b in stems:
