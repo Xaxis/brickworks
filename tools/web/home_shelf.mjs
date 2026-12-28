@@ -81,10 +81,18 @@ async function ask(path) {
 /// checkout's server marks its cards: a deploy asks the deployment before it,
 /// or reads web/_home.json, neither of which marks them, and what it decides
 /// is baked into the page until the next deploy (gatefix, 2026-11-30).
+/// The tier the deployment before gave a card is its gate's, not this one's:
+/// rel-m540's preview baked live's "listed" on the signal box (CoZ3JWJPvR)
+/// that its own GATE.txt line makes featured, so its served lead was not the
+/// lead its own server gave. This checkout's gate decides every card.
 export function gated(given) {
   const mark = (m) => {
-    const gate = m && typeof m === "object" && !m.gate ? gateOfModel(m) : null;
-    return gate ? { ...m, gate } : m;
+    if (!m || typeof m !== "object") return m;
+    const gate = gateOfModel(m);
+    if (gate) return gate === m.gate ? m : { ...m, gate };
+    if (!("gate" in m)) return m;
+    const { gate: _theirs, ...ungated } = m;
+    return ungated;
   };
   const list = (answer) => (Array.isArray(answer?.models) ? { ...answer, models: answer.models.map(mark) } : answer);
   const pick = given.shelves?.pick;
