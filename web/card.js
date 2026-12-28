@@ -437,7 +437,7 @@ export function fitAwards(list) {
     button.setAttribute("aria-label", say("{n} more", { n: number(hidden.length) }));
   };
   told();
-  // "+N" itself past the second line: it takes the place of the last shown.
+  // "+N" itself past the box's foot: it takes the place of the last shown.
   const shown = items.filter((li) => !li.hidden);
   while (past(more) && shown.length) {
     const last = shown.pop();
