@@ -571,6 +571,9 @@ def boulder(m: Model, cell: tuple, y: int, rng: random.Random, colour=lib2.DBG, 
     m.add('87580', colour if lib2.made_in('87580', colour) else lib2.DBG, cell[0], y, cell[1],
           note=note + ' seat')
     m.add_at(BOULDER, colour, ob, Mb, note=note, check=False)
+    # its four top studs under a round tile of moss, turned with it (bare, the studs read as a toy's, m15)
+    m.add_at('14769', rng.choice((lib2.OLIVE_GREEN, lib2.SAND_GREEN, lib2.DARK_GREEN)), (ob[0], ob[1] + 8, ob[2]), Mb,
+             note=note + ' moss', check=False)
     return 1
 
 
