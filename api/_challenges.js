@@ -638,6 +638,20 @@ let dueMissing = false;
 /// newest of theirs. Reads only (challenge_past, never pastOf, which
 /// settles). A read that fails leaves its rows out, never the file.
 export async function challengeSitemap(response, origin) {
+  const rows = await challengePages(origin);
+  response.setHeader("Content-Type", "application/xml; charset=utf-8");
+  response.setHeader("Cache-Control", "public, max-age=0, s-maxage=3600, stale-while-revalidate=600");
+  return response.status(200).end(`<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${rows.map((one) => one.xml).join("\n")}
+</urlset>
+`);
+}
+
+/// What /sitemaps/challenges.xml lists, each page {loc, when, xml}: one list
+/// for the sitemap and IndexNow's daily look (api/_indexnow.js), so search
+/// is never told of a check's challenge or a week not yet open.
+export async function challengePages(origin) {
   const read = (name, body) => db(`rpc/${name}`, { method: "POST", body }).catch(() => null);
   const [now, past, weeks] = await Promise.all([read("challenge_page", { tests: false }), read("challenge_past", { tests: false }),
     read("prompt_list", { tests: false })]);
@@ -655,16 +669,10 @@ export async function challengeSitemap(response, origin) {
     if (row && Number(row.id) > 0 && row.test !== true && !shown.has(n(row.id))) shown.set(n(row.id), changed(row));
   }
   const newest = [...shown.values()].reduce((most, one) => (one > most ? one : most), "");
-  const rows = [["/challenge", newest, "daily", "0.7"], ...[...shown].map(([id, day]) => [`/challenge?id=${id}`, day, "weekly", "0.5"])]
-    .flatMap(([path, day, often, rank]) => ["", ...SITE_LANGS.map((code) => `/${code}`)].map((at) => `  <url><loc>${escapeHtml(`${origin}${at}${path}`)}</loc>`
-      + `${day ? `<lastmod>${day}</lastmod>` : ""}<changefreq>${often}</changefreq><priority>${at ? "0.3" : rank}</priority></url>`));
-  response.setHeader("Content-Type", "application/xml; charset=utf-8");
-  response.setHeader("Cache-Control", "public, max-age=0, s-maxage=3600, stale-while-revalidate=600");
-  return response.status(200).end(`<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${rows.join("\n")}
-</urlset>
-`);
+  return [["/challenge", newest, "daily", "0.7"], ...[...shown].map(([id, day]) => [`/challenge?id=${id}`, day, "weekly", "0.5"])]
+    .flatMap(([path, day, often, rank]) => ["", ...SITE_LANGS.map((code) => `/${code}`)].map((at) => ({ loc: `${origin}${at}${path}`,
+      when: day || "", xml: `  <url><loc>${escapeHtml(`${origin}${at}${path}`)}</loc>`
+      + `${day ? `<lastmod>${day}</lastmod>` : ""}<changefreq>${often}</changefreq><priority>${at ? "0.3" : rank}</priority></url>` })));
 }
 
 export async function challengeLine(tests = false) {

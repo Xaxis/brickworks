@@ -1895,6 +1895,22 @@ export async function talkRss(request, response, { origin }) {
 /// (seoaudit), so a thread was found only through the lists' links. Kept
 /// by the CDN an hour, as /sitemap.xml is.
 export async function talkSitemap(response, origin) {
+  const rows = await talkPages(origin);
+  response.setHeader("Content-Type", "application/xml; charset=utf-8");
+  response.setHeader("Cache-Control", "public, max-age=0, s-maxage=3600, stale-while-revalidate=600");
+  return response.status(200).end(`<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${rows.map((one) => one.xml).join("\n")}
+</urlset>
+`);
+}
+
+/// What /sitemaps/talk.xml lists, each page {loc, when, xml}: one list for
+/// the sitemap and IndexNow's daily look (api/_indexnow.js), so search is
+/// never told of a thread the sitemap leaves out. With [since] (a time, in
+/// ms) the look stops reading once a page's threads all went quiet before
+/// it: a day's changes are the newest few.
+export async function talkPages(origin, { since = null } = {}) {
   const threads = [];
   let before = null;
   for (let page = 0; page < 40; page++) {
@@ -1906,25 +1922,19 @@ export async function talkSitemap(response, origin) {
     // (the pinned thread leads only the first page, whatever its age).
     const oldest = all.filter((one) => !one.pinned).map((one) => one.last_at).filter(Boolean)
       .reduce((least, one) => (!least || compareTimes(one, least) < 0 ? one : least), "");
-    if (!listed.more || !oldest) break;
+    if (!listed.more || !oldest || (since !== null && Date.parse(oldest) < since)) break;
     before = oldest;
   }
-  const row = (path, when, often, rank) => ["", ...SITE_LANGS.map((code) => `/${code}`)].map((at) => `  <url><loc>${escapeHtml(`${origin}${at}${path}`)}</loc>`
-    + `${when ? `<lastmod>${String(when).slice(0, 10)}</lastmod>` : ""}<changefreq>${often}</changefreq><priority>${at ? "0.3" : rank}</priority></url>`);
+  const row = (path, when, often, rank) => ["", ...SITE_LANGS.map((code) => `/${code}`)].map((at) => ({ loc: `${origin}${at}${path}`,
+    when: when || "", xml: `  <url><loc>${escapeHtml(`${origin}${at}${path}`)}</loc>`
+    + `${when ? `<lastmod>${String(when).slice(0, 10)}</lastmod>` : ""}<changefreq>${often}</changefreq><priority>${at ? "0.3" : rank}</priority></url>` }));
   const newestOf = (list) => list.map((one) => one.last_at || one.at).filter(Boolean)
     .reduce((most, one) => (!most || compareTimes(one, most) > 0 ? one : most), "");
   const newest = newestOf(threads);
   // A board's day is its newest thread's (seoperfect: boards had none).
-  const rows = [...row("/talk", newest, "hourly", "0.7"),
+  return [...row("/talk", newest, "hourly", "0.7"),
     ...BOARDS.flatMap((board) => row(`/talk/b/${board}`, newestOf(threads.filter((one) => one.board === board)), "daily", "0.5")),
     ...threads.flatMap((one) => row(threadPath(one), one.last_at || one.at, "weekly", "0.5"))];
-  response.setHeader("Content-Type", "application/xml; charset=utf-8");
-  response.setHeader("Cache-Control", "public, max-age=0, s-maxage=3600, stale-while-revalidate=600");
-  return response.status(200).end(`<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${rows.join("\n")}
-</urlset>
-`);
 }
 
 /// GET ?op=talk_model&id=X: model X's Show and tell thread, or null.

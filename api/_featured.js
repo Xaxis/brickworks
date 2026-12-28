@@ -222,7 +222,7 @@ async function pickShown(rpc, kept) {
 /// (api/_showcase.js heldFromFeaturing; gatefix, 2026-11-30), whatever their
 /// signals. Throws, having written the run down as failed, on anything the
 /// database refuses.
-export async function runFeatures({ db, sets, now = new Date(), holder = "cron", held = new Set() }) {
+export async function runFeatures({ db, sets, now = new Date(), holder = "cron", held = new Set(), tell = null }) {
   const rpc = (name, body) => db(`rpc/${name}`, { method: "POST", body });
   const begun = await rpc("cron_begin", { job: JOB, holder, seconds: LEASE_SECONDS });
   const day = dayOf(now);
@@ -259,6 +259,11 @@ export async function runFeatures({ db, sets, now = new Date(), holder = "cron",
       featured: await tellMaker(db, "featured", said.featured.item, day),
       pick: await tellMaker(db, "pick", await pickShown(rpc, said.pick.item), week),
     };
+    // Then [tell] (api/share.js feature: search engines told of the day's
+    // pages, api/_indexnow.js), whose answer is kept in the run's record. It
+    // never throws; were it to, that is said here and the run still ends as
+    // the front's choice made it.
+    if (tell) said.indexnow = await tell().catch((trouble) => ({ sent: false, error: String(trouble?.message || trouble).slice(0, 160) }));
     await rpc("cron_end", { run, holder, outcome, said });
     return { outcome, run, ...said };
   } catch (trouble) {
