@@ -129,6 +129,18 @@ def test_the_lorry_wears_only_its_livery() -> None:
     assert face == []
 
 
+def test_nothing_reads_as_steering() -> None:
+    """On round 1 x 1 posts alone the app read the whole lorry as turning on a stud with its wheels, and on a
+    column of 1 x 1 bricks the steering wheel's stand: the Share panel said "Moves: steering" of a lorry with none.
+    The middle posts and the column are two studs wide (src/dev/moves_probe.gd dump: no words)."""
+    m, _ = _build()
+    posts = [p for p in m.parts if p["note"] == "post" and p["lo"][2] < 0 < p["hi"][2]]
+    assert len(posts) >= 4 and all(p["hi"][2] - p["lo"][2] == 40 for p in posts), \
+        [(p["part"], p["lo"], p["hi"]) for p in posts]
+    column = [p for p in m.parts if p["note"] == "steering column"]
+    assert column and all(p["hi"][2] - p["lo"][2] == 40 for p in column)
+
+
 def test_no_seam_and_the_part_count_inside_the_cap() -> None:
     m, _ = _build()
     assert signalbox.seams(m) == []

@@ -1040,6 +1040,11 @@ whose near dropside lowers on tilting hinges, its driver lifting a churn across 
   moved beside the line where the cab's back and the bed meet, which nothing crossed from the rails to the deck (a
   plate under the cab now does). The verge has no stems: low leaves in two greens and cow parsley in clusters (the
   lead read curled stalks on the mill's rise, and lone tufts, as dropped pieces; line 243 above found them fronds).
+- **No false "Moves"** (`ground`, `cab`): the Share panel names what moves from the app's joints. A 1 x 1 part on
+  one stud turns there: the lorry on round 1 x 1 posts read as one body turning on a stud and carrying its wheels,
+  and the card said "Moves: steering" (a steering wheel's stand on a column of 1 x 1 bricks would too). Posts side
+  by side became one post two studs wide, the column 1 x 2 bricks. `godot --headless --path . --script
+  src/dev/moves_probe.gd -- dump FILE` tells each body it reads and the words; the dump said none after.
 - **The scene's things where the Hero sees past them** (`lorry`): the Hero looks from the front, so a thing nearer
   the camera falls to the right of where it stands; the stand beside the bed's middle hid the rear wheel. It stands
   by the bed's front.

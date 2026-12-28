@@ -404,9 +404,11 @@ def cab(m: Model) -> dict:
     # inside: a bench against the back, the steering column on the right (-z: the lorry faces -x), its wheel
     m.add('3010', WING, 12, TIE / P, -2, rot=1, note='bench')
     m.add('3710', WING, 12, 104 / P, -2, rot=1, note='bench')
+    # (two studs wide all the way up: on 1 x 1 bricks the column turned on its studs carrying a wheel, and the
+    # Share panel said the lorry had steering; it has none)
     for y in (TIE, 104, 128):
-        m.add('3005', WING, 11, y / P, -2, note='steering column')
-    m.add('3024', WING, 11, 152 / P, -2, note='steering column')
+        m.add('3004', WING, 11, y / P, -2, rot=1, note='steering column')
+    m.add('3023b', WING, 11, 152 / P, -2, rot=1, note='steering column')
     out['wheel'] = m.add('3829c01', WING, 11, 160 / P, -2, rot=1, note='steering wheel', check=False)
     return out
 
@@ -607,7 +609,16 @@ def ground(m: Model, rng: random.Random, x0: int = -2, x1: int = 30, z0: int = -
     lib2.woven(m, cells, 0, lib2.DBG, rng, note='base')
     road = {(x, z) for (x, z) in cells if z < verge_z}
     posts = {(x, z) for (x, z, _) in SUPPORTS}
+    # the posts side by side (z -1 and 0) are one post two studs wide: on round 1 x 1 posts alone the app read the
+    # whole lorry as turning on a stud with its wheels, and the Share panel said it had steering
+    paired = {x for (x, z, _) in SUPPORTS if z == -1 and (x, 0) in {(a, b) for (a, b, _) in SUPPORTS}}
     for (x, z, plates) in SUPPORTS:
+        if x in paired:
+            if z == -1:
+                m.add('3004', WING, x, G / P, -1, rot=1, note='post')
+                for y in plates:
+                    m.add('3023b', WING, x, y / P, -1, rot=1, note='post')
+            continue
         m.add('3062b', WING, x, G / P, z, note='post')
         for y in plates:
             m.add('3024', WING, x, y / P, z, note='post')
