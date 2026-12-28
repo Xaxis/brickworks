@@ -488,13 +488,15 @@ DIRS = ((0, 1), (0, -1), (1, 0), (-1, 0))
 
 
 def strata(m: Model, x: int, y: int, z: int, H: dict, rng: random.Random, face=(0, 1), bands=BANDS,
-           turf_back: int = 2) -> dict:
+           turf_back: int = 2, facets: bool = True, keep=frozenset()) -> dict:
     """Rock as beds of plates (the strata), on the surface at y over cells x+i, z+k, each column H[(i, k)] plates
-    tall: every plate layer filled with the biggest plates that fit in its bed's colour (BANDS, bottom up), each
-    layer laid the other way round from the last; a cuesta, so the columns more than `turf_back` studs behind the
-    scarp (the side `face` looks to) carry their top bed as turf. Every column is capped: where it stands over a
-    lower neighbour a cheese slope falls to it (each bed's weathered lip), else a tile, a moss plate or a tuft.
-    Returns {'H': heights by cell, 'caps': n}."""
+    tall: every plate layer filled with the biggest plates that fit in its bed's colour (BANDS, bottom up), in a
+    random order of cells; a cuesta, so the columns more than `turf_back` studs behind the scarp (the side `face`
+    looks to) carry their top bed as turf. Every column is capped (keep: local cells left studded, a boulder's
+    seat): where it stands over a lower neighbour a cheese slope falls to it (each bed's weathered lip), else a
+    tile, a moss plate or a tuft; facets: turned slopes on the scarp's ledges. Returns {'H': heights by cell,
+    'caps': n, 'facets': n}."""
+    keep = {(x + i, z + k) for (i, k) in keep}
     H = {(x + i, z + k): h for (i, k), h in H.items() if h > 0}
     fx, fz = face
     foot = set(H)
@@ -518,11 +520,11 @@ def strata(m: Model, x: int, y: int, z: int, H: dict, rng: random.Random, face=(
             groups.setdefault(colour(c, layer), set()).add(c)
         for col, cs in sorted(groups.items()):
             _rfill(m, cs, y + layer, col, rng, note=f'stratum {layer}')
-    faceted = _facets(m, H, y, near, rng, face, turf_back)
+    faceted = _facets(m, H, y, near, rng, face, turf_back) if facets else set()
     caps = 0
     moss = lib2.mix((lib2.OLIVE_GREEN, 3), (lib2.DARK_GREEN, 2))
     for c in sorted(H):
-        if c in faceted:
+        if c in faceted or c in keep:
             continue
         h = H[c]
         lower = sorted((H.get((c[0] + d[0], c[1] + d[1]), 0), d) for d in DIRS)
@@ -543,6 +545,27 @@ def strata(m: Model, x: int, y: int, z: int, H: dict, rng: random.Random, face=(
                 m.on_stud('32607', moss(rng), c[0], y + h, c[1], rng.choice((0, 90, 180)), note='stratum tuft')
         caps += 1
     return {'H': H, 'caps': caps, 'facets': len(faceted) // 4}
+
+
+def boulder(m: Model, cell: tuple, y: int, rng: random.Random, colour=lib2.DBG, note: str = 'boulder') -> int:
+    """A boulder as sets build one: the 4 x 4 rock (42291, a lump 40 LDU tall) on a jumper's single stud, so it may
+    stand at any turn. cell: the jumper's low corner (a 2 x 2 at cell, its stud at cell + 1), y: the surface under
+    the jumper (plates). Laid only where its exact shape keeps off everything (gable.clear); returns 1, or 0 when it
+    does not fit and nothing is laid. (Its mate 42284 is no stacking top: the audit read it seated only 8 LDU over
+    the bottom's origin, its skirt down past the jumper, rockstack.py; 30294c01's 64 left it held by nothing.)"""
+    import gable
+    P = ((cell[0] + 1) * STUD, (y + 1) * PLATE, (cell[1] + 1) * STUD)
+    ob = (P[0], P[1] + 8, P[2])
+    for _ in range(8):
+        Mb = lib2.yaw(rng.uniform(0, 360))
+        if gable.clear(m, '42291', Mb, ob):
+            break
+    else:
+        return 0
+    m.add('87580', colour if lib2.made_in('87580', colour) else lib2.DBG, cell[0], y, cell[1],
+          note=note + ' seat')
+    m.add_at('42291', colour, ob, Mb, note=note, check=False)
+    return 1
 
 
 def _rfill(m: Model, cells: set, y: float, colour, rng: random.Random, note: str = '') -> int:
@@ -689,11 +712,21 @@ def module(seed: int = 7, spin: float = 45.0, roof: bool = True, measure: bool =
     pier_cells = {(xc + dx + a, zc - 1 + b) for dx in (-4, 2) for a in (0, 1) for b in (0, 1)} | \
                  {(xc - 1 + a, zc + dz + b) for dz in (-4, 2) for a in (0, 1) for b in (0, 1)}
     lawn = base - rock_cells
-    lifeboat.turf(m, lawn, 2, rng, keep=pier_cells)
+    flank = (rock_at[0] + 8, rock_at[1] + 2)              # a boulder half sunk in the turf beside the scarp
+    flank_cells = {(flank[0] + a, flank[1] + b) for a in (0, 1) for b in (0, 1)}
+    lifeboat.turf(m, lawn, 2, rng, keep=pier_cells | flank_cells)
     info = {}
     heights = {(i, k): MODULE_ROCK[k][i] for k in range(8) for i in range(8)}
-    hand = random.Random(rock_seed(heights, seed, turf_back=3))
-    info['rock'] = strata(m, rock_at[0], 2, rock_at[1], heights, hand, turf_back=3)
+    crest = (3, 4)                                         # the highest ledge: a boulder crowns it
+    seat = {(crest[0] + a, crest[1] + b) for a in (0, 1) for b in (0, 1)}
+    kw = dict(turf_back=3, facets=False, keep=seat)
+    hand = random.Random(rock_seed(heights, seed, **kw))
+    info['rock'] = strata(m, rock_at[0], 2, rock_at[1], heights, hand, **kw)
+    # boulders as sets build them (the 4 x 4 rock's halves, each turned its own way): the 2 x 2 slopes turned on
+    # single studs read as scattered boxes in the module's renders (m11, m13)
+    info['boulders'] = [
+        boulder(m, (rock_at[0] + crest[0], rock_at[1] + crest[1]), 2 + heights[crest], rng, lib2.DBG),
+        boulder(m, flank, 5, rng, lib2.DARK_TAN)]
     yg = 5
     info['trestle'] = tr = trestle(m, xc, zc, yg, yg + 9 + 12 + 4, rng)
     yf = tr['top'] + 2

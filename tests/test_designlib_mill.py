@@ -133,16 +133,18 @@ def test_the_rock_is_strata_with_turned_facets_and_leaves_no_seam() -> None:
         assert beds and len(beds - {lib2.GREEN}) == 1 and beds - {lib2.GREEN} <= stone, (layer, beds)
     colours = [mill.BANDS[n] for n in range(len(mill.BANDS))]
     assert any(colours[n] != colours[n + 1] for n in range(len(colours) - 1)) and lib2.DARK_TAN in colours
-    # the scarp's facets: 2 x 2 slopes turned off the grid toward the face, each on a seat, each capped by a tile
-    facets = _named(m, "stratum facet")
-    assert len(facets) >= 3, len(facets)
-    for p in facets:
-        fall = lib2.apply(p["M"], (0, 0, 1))
-        assert fall[2] > 0.7 and abs(fall[0]) > 0.2, fall          # toward +z, 15-35 degrees off it
-    assert len(_named(m, "stratum facet top")) == len(facets)
-    # no bare studs on the rock: every column capped by a lip, a tile, moss or a facet
-    caps = info["rock"]["caps"] + 4 * info["rock"]["facets"]
-    assert caps == len(H), (caps, len(H))
+    # boulders as sets build them: the 4 x 4 rock on a jumper's single stud, turned off the grid, one crowning the
+    # crest's seat (its four cells left uncapped for the jumper) and one sunk in the turf beside the scarp
+    rocks = _named(m, "boulder")
+    seats = _named(m, "boulder seat")
+    assert info["boulders"] == [1, 1] and len(rocks) == 2 and len(seats) == 2
+    for r, s in zip(rocks, seats):
+        assert r["part"] == "42291" and s["part"] == "87580"
+        stud = (s["origin"][0], s["hi"][1], s["origin"][2])
+        assert abs(r["origin"][0] - stud[0]) < 0.01 and abs(r["origin"][2] - stud[2]) < 0.01
+        assert abs(r["origin"][1] - (stud[1] + 8)) < 0.01
+    # no bare studs on the rock: every column capped by a lip, a tile, moss or the boulder's seat
+    assert info["rock"]["caps"] + 4 == len(H), (info["rock"]["caps"], len(H))
     assert signalbox.seams(m) == []
 
 
@@ -152,7 +154,7 @@ def test_the_sails_turn_a_full_turn_clear_and_the_sweep_finds_what_stops_them() 
     # the module's first rock stood in the sails' disc and play_motion stopped the turn at 88 degrees
     m2, info2 = mill.module(measure=False, rock_at=(2, 14))
     hits = mill.sweep(m2, info2["buck"]["shaft"])
-    assert hits and all(n.startswith("stratum") for _, _, n in hits), hits[:4]
+    assert hits and all(n.startswith(("stratum", "boulder")) for _, _, n in hits), hits[:4]
 
 
 def test_the_roof_is_closed_and_both_positions_hold_the_same_parts() -> None:
