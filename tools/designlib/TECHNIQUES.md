@@ -900,26 +900,36 @@ bonded ring):
   over the arch an oculus (`oculus`): a stack in the gable's tan, a 1 x 2 with two side studs, a granite jumper
   turned out on them so its centre stud is on the gable's middle line, a granite 4 x 4 dish on it, hollow out, and a
   trans black 2 x 2 dish in that, set before the gable's courses so they go round it.
-- **The roof**: flat slates in random widths (1 x 2, 1 x 3, no joint over one below) in three greys weighted dark
-  (dark six, black two, light one: one grey read as one flat plane, three in five light as pale patches) under a
-  terracotta ridge cap (the closed roof's cap row and the plates under it); flat, not 30-degree slopes, whose teeth
-  would stand a plate over the boards' flush verge.
+- **The roof**: flat slates in random widths (1 x 2, 1 x 3, no joint over one below), dark bluish grey with about
+  one in six of the 1 x 2s and 1 x 1s old dark grey, scattered by a hash of each slate's place (one grey read as one
+  flat plane; light grey or black as patches and holes; a count fell into a diagonal stripe; sand blue read as
+  blue), under a terracotta ridge (the closed roof's cap row and the plates under it, and the back half's top row);
+  flat, not 30-degree slopes, whose teeth would stand a plate over the boards' flush verge.
 - **Ground read as nature** (`coast`, `turf`, `marram`): the sea's trans tiles straight on a dark blue base, laid with
   the swell, trans light blue near the shore and trans dark blue from six studs out (a depth line following the
   shore's curve; that colour comes no longer than 1 x 4, so `_long_tiles` takes the longest tile made in each tile's
   colour); one broken line of foam along the waterline (`foam`, `shore`: 1 x 2 rounded-end and half-round tiles where
   two surf cells line up, corner rounds, rounded ends and 1 x 1 rounds between, all touching, each turned its own
-  way, a white piece on the water a stud out now and then; a row of 1 x 1 rounds read as dots with gaps); the beach
+  way, a white piece on the water a stud out now and then, three at most round the buoy, and either side of the
+  slipway's foot; a row of 1 x 1 rounds read as dots with gaps); the shallows one trans light blue (trans dark blue
+  over the dark base read as black); a rock outcrop three layers high from the beach into the sea; the beach
   one sand tone with a few larger
   grey stones; the lawn one green, two layers of big plates under smooth turf, studded only under what stands on it
-  and in a few rough 2 x 2 patches, its edge to the beach rolled down in curved slopes; marram grass on the sand at the
-  foot of that edge, never two stems side by side or on the diagonal; the path granite flags with one dark border.
+  (no rough patches: stray studs read as a missing tile), its edge to the beach rolled down in curved slopes, never
+  along the base's own edge (the slope's open end faced out as a hole); dune tufts (32607 in olive and sand green, a
+  plate or two up, never within a stud of each other) on the sand at the foot of that edge (tall dark stems read as
+  periscopes); the path granite flags with one dark border.
 - **The launch**: the slipway on tilting hinges (3937/3938) at the apron's edge, dark timber with granite rails, on
   round piles where it leaves the ground; a double-ended pulling boat built from bricks (a hull element's anti-studs sit
   inside its keel, so nothing holds it), its ends decked with a 2 x 4 tile over the wedges' studs (their outer columns
-  are studless slopes), oars shipped in clips, on a carriage of inboard wheels; crew in oilskins; the capstan that
+  are studless slopes), on a carriage of inboard wheels on red beds; after the critics its ends are 4 x 2 wedges
+  pointed in plan (41767/41768, their studs the decks: sloped wedges under a deck tile read as a box, wings on top
+  as slots), a red 1 x 6 strake down each side under the thwarts and white gunwale tiles (red tiles between the
+  thwarts read as seats), no oars (they hid the bow); crew in yellow oilskin jackets, navy trousers and orange life
+  jackets (38781 at the torso's own place: all yellow read as undressed figures); the capstan that
   hauls it back up (`capstan`) at the slipway's head, a tan drum between dark round plates, its rope a tan bar in a
-  clip on a short post (the fairlead) running toward the bow axle beside the tyres, the coxswain at it.
+  clip on a short post (the fairlead) running toward the bow axle beside the tyres, two timber bars in clips on its
+  head (not toward the hull, a stud off at that height), the coxswain at it.
 
 ```sh
 python3 tools/designlib/lifeboat.py $OUT build   # the station: parts, shapes, problems [], seams [], gaps closed
