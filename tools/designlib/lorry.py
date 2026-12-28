@@ -668,10 +668,10 @@ def ground(m: Model, rng: random.Random, x0: int = -2, x1: int = 30, z0: int = -
             # raised a plate on a round plate: the leaves reach over the tiles round them
             m.add('6141', VERGE, x, y, z, note='verge leaves')
             y += 1
-        elif part == '15279':
-            # a stem stands on a plate filling its cell to the verge's top (in the cell's hole it stood in a dark
-            # square); the two greens curl opposite ways along z, a tuft and not a pair of hooks
-            m.add('3024', VERGE, x, y, z, note='verge under a stem')
+        else:
+            # a stem or a flower stands on a plate filling its cell to the verge's top (in the cell's hole it stood
+            # in a dark square); the stems' two greens curl opposite ways along z, a tuft and not a pair of hooks
+            m.add('3024', VERGE, x, y, z, note='verge under ' + what)
             y += 1
         m.add(part, colour, x, y, z, rot=rot, note=f'verge {what}')
     return {'verge_top': G / P + 1}

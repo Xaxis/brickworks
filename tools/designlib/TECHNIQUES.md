@@ -1062,7 +1062,8 @@ whose near dropside lowers on tilting hinges, its driver lifting a churn across 
   columns in check_design's reading. Two grass stems (15279) side by side made a seam; so did the churn stand's post
   moved beside the line where the cab's back and the bed meet, which nothing crossed from the rails to the deck (a
   plate under the cab now does). The verge's growth is gathered round the stand and one other place, varied (grass
-  stems in two greens, a few white flowers, one low leaf), each stem side by side along the road with its
+  stems in two greens curling opposite ways, a few white flowers, one low leaf), each on a plate filling its cell
+  to the verge's top (in the tiles' hole it stood in a dark square), each stem side by side along the road with its
   neighbour: two stems one behind the other ran their curls into each other. The same clump stamped at even
   spacing read as a pattern, and tiles of two heights as a stepped edge: the verge is one height, its edge one line.
 - **No false "Moves"** (`ground`, `cab`): the Share panel names what moves from the app's joints. A 1 x 1 part on
