@@ -240,7 +240,13 @@ probes_failed && exit 1
 # brickworks.diy instead, below). One that wrote no line gets its first.
 # Both answers are kept: TAG_pv.out keeps the first, and TAG_alone_NAME.out
 # the second.
-TIMING=" frames play progress placing grab "
+# load is one: its bytes, when the bin is usable and each cold load's first
+# pick in hand (timing_judge.py reads its ceilings). The pick links GL
+# programs under SwiftShader, 0.1-2 s below load 40 and 6-35 s at 60-150:
+# run alone and then on brickworks.diy at another hour, rel-m539 and rel-m540
+# held on it while live failed it alike, and waited hours for a calm box
+# (pickfast's 15 same-moment pairs: 1931 against 1929 ms, 2026-12-27).
+TIMING=" frames play progress placing grab load "
 # Each runs on brickworks.diy as it is (SHIP_STALE, below) beside its run
 # alone here, not after them all: rel-m410's tablet and site ran alone one
 # after the other, 12 minutes, and only then there, 11 more (trainfast,

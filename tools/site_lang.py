@@ -247,7 +247,11 @@ SAID_ALL = {"web/account.js": (), "web/sign-in.js": (), "web/first-steps.js": ()
                              "versionsSection", "noVersionPage", "gonePage", "links", "embedCard", "setPage"),
             "api/_versions.js": ("stepsSaid", "saidOf", "changedOf", "lotSaid"), "api/_steps.js": (),
             "api/_lists.js": ("listCardHtml",), "api/_directory.js": ("movesHtml",),
-            "api/_library.js": ("setModel",), "api/_challenges.js": ("wonSaid", "challengeHead"),
+            "api/_library.js": ("setModel",), "api/_challenges.js": ("wonSaid", "challengeHead", "cardSaid"),
+            # A month's or week's page drawn before any script (seorender).
+            # Its structured data's types (Event, Person) are schema.org's names.
+            "api/_challenge_page.js": ("countdownHtml", "reachHtml", "monthHead", "roundsHtml", "numbersHtml", "entryHtml",
+                                       "monthBody", "weekHead", "weekBody", "drawnChallenge"),
             "api/people.js": ("head", "page", "missingPage", "numbersHtml", "achievementsOf", "stripHtml", "tabSaid", "pastEnd",
                               "profilePage", "profileHtml", "listPage", "listHtml", "ownedPanel", "sizeSaid"),
             "web/card.js": ("iconButtonHtml", "shareTargets", "shareSheetHtml", "cardHtml", "buildCardHtml", "mosaicHtml",
@@ -283,7 +287,7 @@ SAID_ALL = {"web/account.js": (), "web/sign-in.js": (), "web/first-steps.js": ()
             "api/_follows.js": ("feedSaid",), "api/_notifications.js": ("dateWords", "dayWords", "noticeSaid", "noticeGroups"),
             # Talk, the builders' forum (talk, 2026-11-22): its pages, drawn
             # whole on the server, and what they do in the browser.
-            "api/_talk.js": ("cleanPost", "cleanTitle", "bodyHtml", "boardSaid", "whenSaid", "threadRowHtml", "embedsHtml",
+            "api/_talk.js": ("cleanPost", "cleanTitle", "bodyHtml", "boardSaid", "boardAbout", "threadTitle", "threadAbout", "whenSaid", "threadRowHtml", "embedsHtml",
                              "postHtml", "postsHtml", "talkingHtml", "threadSchema", "rssOf", "listPageHtml",
                              "threadPageHtml", "newPageHtml", "talkPage", "mayWrite", "missingHtml", "talkShell",
                              # Its second round (talk2, 2026-11-27): the list as a

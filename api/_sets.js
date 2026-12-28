@@ -40,7 +40,7 @@
 // (hreflang) and is its own canonical.
 
 import { existsSync, readFileSync } from "node:fs";
-import { LDRAW_FROM, SIZES, SITE_LANGS, STYLES, asText, count, escapeHtml, sayHtml, studioAttrs, wordsScript } from "./_directory.js";
+import { LDRAW_FROM, SIZES, SITE_LANGS, STYLES, asText, count, escapeHtml, fitTitle, sayHtml, studioAttrs, wordsScript } from "./_directory.js";
 import { avatarHtml, counted, iconHtml, number, say, themeSaid } from "./_card.js";
 import { SET_SORTS } from "./_library.js";
 import { pagerHtml, pagerLinks } from "./_pager.js";
@@ -576,7 +576,9 @@ export function setPage({ origin, entry, chrome, held = null, inside = [], next 
   const description = `${say("LEGO® set {title}", { title: markedName(titleOf(entry)) })}${said ? ` (${said})` : ""}: `
     + `${entry.figs ? say("{parts} and {figs}", { parts, figs: counted(entry.figs, "minifigure") }) : parts}. `
     + say("See every part, check what you own, and build with them in Brickworks.");
-  const title = say("{name}, LEGO® set {set}: every part — Brickworks", { name: markedName(entry.name), set: entry.set });
+  const named = { name: markedName(entry.name), set: entry.set };
+  const title = fitTitle([say("{name}, LEGO® set {set}: every part — Brickworks", named), say("{name}, LEGO® set {set}: every part", named),
+    say("{name}, LEGO® set {set}", named)]);
   const url = `${origin}${at}${pageOf(entry)}`;
   const image = small ? `${origin}${small}` : `${origin}/share.png`;
   // The page in each language, each naming the others; English for any other.
@@ -863,7 +865,9 @@ export function hubHtml(shell, { origin, theme, sets, found, cards, lang = "en",
   const said = markedName(path.map(themeSaid).join(" > ")).replace(/^LEGO®\s+/, "");
   const n = found.page;
   const page = (one) => (one > 1 ? `${say("Page {n}", { n: number(one) })} · ` : "");
-  const title = `${page(n)}${say("{theme} sets · Every LEGO® set and its parts, in Brickworks", { theme: said })}`;
+  const title = fitTitle([say("{theme} sets · Every LEGO® set and its parts, in Brickworks", { theme: said }),
+    say("{theme} sets · Every LEGO® set and its parts", { theme: said }), say("{theme}: every LEGO® set", { theme: said })]
+    .map((one) => `${page(n)}${one}`));
   const description = `${page(n)}${say("Every LEGO® {theme} set there is, {sets}, each with its whole parts list drawn by Brickworks.",
     { theme: said, sets: counted(found.total, "set") })}`;
   // Each address of the head (its canonical, its copies, its card's) the

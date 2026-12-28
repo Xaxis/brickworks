@@ -153,6 +153,7 @@ function read(page) {
     },
     blocks,
     h1: (body.match(/<h1\b/gi) || []).length,
+    h1Text: unescape((/<h1\b[^>]*>([\s\S]*?)<\/h1>/i.exec(body)?.[1] || "").replace(/<[^>]+>/g, "")).replace(/\s+/g, " ").trim(),
     images: tagsOf(body, "img"),
     anchors: tagsOf(body, "a").map((one) => one.href).filter(Boolean),
     text: body.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim(),
@@ -225,6 +226,14 @@ function richProblems(node, where = "") {
       need(node.offers?.price !== undefined || node.aggregateRating || node.review, "no offers.price, aggregateRating or review");
     }
     if (type === "Dataset") need(node.name && String(node.description || "").length >= 50, "no name, or a description under 50 characters");
+    // An event (a challenge, seorender): Google's Event needs its name, its
+    // start and its place; one held online, the place a VirtualLocation with
+    // its address.
+    if (type === "Event") {
+      need(node.name, "no name");
+      need(/^\d{4}-\d{2}-\d{2}/.test(String(node.startDate || "")), "no startDate");
+      need(node.location && (!typesOf(node.location).includes("VirtualLocation") || isUrl(node.location.url)), "no location, or a VirtualLocation with no url");
+    }
     if (type === "Product") need(node.offers || node.review || node.aggregateRating, "a Product with no offers, review or aggregateRating");
   }
   for (const [key, value] of Object.entries(node || {})) {
@@ -264,7 +273,13 @@ const BLOCKING = new Set(["does not answer 200", "no canonical, or more than one
   "a sitemap with pictures that names no image namespace", "a sitemap names an address robots.txt shuts",
   "a costly address robots.txt lets crawlers read", "an indexable page robots.txt shuts",
   "a kind of public page with no indexable page", "a kind of public page no sitemap names",
-  "a kind of public page with no copy in a language", "the home's first posts are not in its HTML"]);
+  "a kind of public page with no copy in a language", "the home's first posts are not in its HTML",
+  // seorender (2026-12-27): a month's and a week's page drawn before any
+  // script, a card of its own, titles that fit, Talk said in more than its title.
+  "a challenge's h1 before scripts is not its own title", "a challenge's brief is not in its HTML before scripts",
+  "a challenge's entries are not links in its HTML before scripts", "a week's template is not a link in its HTML before scripts",
+  "a challenge's structured data is not its Event", "a title over 60 characters that spends them on the site's name",
+  "a Talk page's description that says no more than its title"]);
 
 const vocab = await vocabulary();
 const robotsText = (await get("/robots.txt")).html;
@@ -382,9 +397,14 @@ for (const where of mapped) {
   const id = /^\/(?:(?:de|fr|es)\/)?challenge\?id=(\d+)$/.exec(where)?.[1];
   if (id) challengeIds.add(Number(id));
 }
+// Each one's answer, as its page's script is given it: what its page must
+// say before any script (seorender).
+const challengeAnswers = new Map();
 for (const id of challengeIds) {
   // A week's page answers its API as a prompt (api/_challenges.js challenge).
-  if (!weeks.has(id) && (await apiJson(`/api/people?op=challenge&id=${id}`))?.prompt) weeks.add(id);
+  const answer = await apiJson(`/api/people?op=challenge&id=${id}`);
+  if (answer) challengeAnswers.set(id, answer);
+  if (answer?.prompt) weeks.add(id);
 }
 for (const at of ["", ...LANGS.map((lang) => `/${lang}`)]) {
   for (const where of ["/challenge", "/village", "/feed", "/download", ...[...challengeIds].map((id) => `/challenge?id=${id}`)]) {
@@ -442,7 +462,8 @@ const OWN_PICTURE = new Set(["set", "minifigure", "library set", "profile", "lis
 // And those that cannot be without one: an LDraw set's and the village's
 // picture is always drawn (a catalogue set or figure with no picture says
 // so, and leads with none).
-const ALWAYS_PICTURED = new Set(["library set", "village"]);
+// A month's and a week's page too, its own card (seorender).
+const ALWAYS_PICTURED = new Set(["library set", "village", "challenge", "week"]);
 const pictured = [];
 const dataOf = (page) => page.blocks.map((b) => { try { return JSON.parse(b); } catch { return null; } }).flatMap(nodesOf);
 /// What makes [page] a page of nothing of its own, or "".
@@ -514,6 +535,45 @@ for (const page of pages.values()) {
   if (!page.description) note("no meta description", where);
   else if (page.description.length < 50) note("description under 50 characters", where, page.description);
   if (page.title.length > 70) note("title over 70 characters (cut in results)", where, String(page.title.length));
+  // A results page shows about 60 characters: an indexable page's title
+  // longer than that spends none of them on the site's name, its last part
+  // after " — " or " · " (seorender: 754 titles cut, a set's or theme's own
+  // name ahead of 30 characters of the site's).
+  if (indexable(page) && page.title.length > 60 && /\s[—·]\s[^—·]*Brickworks[^—·]*$/.test(page.title)) {
+    note("a title over 60 characters that spends them on the site's name", where, `${page.title.length}: ${page.title}`);
+  }
+  // Talk's boards and threads said in more than their titles (seorender:
+  // 13 said one line, the title again or the board's 44 characters).
+  if (indexable(page) && ["talk", "thread"].includes(kindOf(where)) && page.description) {
+    const bare = page.title.replace(/\s[—·]\s[^—·]*$/, "");
+    if (page.description.length < bare.length + 30) note("a Talk page's description that says no more than its title", where, page.description);
+    else if (page.description.length < 120) note("a Talk page's description under 120 characters", where, page.description);
+  }
+  // A month's and a week's page say the challenge before any script
+  // (seorender): its title as the h1, its brief, its entries and a week's
+  // template as links, its Event in its structured data.
+  const challengeId = ["challenge", "week"].includes(kindOf(where)) ? Number(/[?&]id=(\d+)/.exec(where)?.[1]) : 0;
+  const answered = challengeAnswers.get(challengeId);
+  const item = answered?.prompt || answered?.challenge;
+  if (item && indexable(page)) {
+    const lang = langOf(where);
+    const own = (field) => String((lang !== "en" && item.words?.[lang]?.[field]) || item[field] || "").replace(/\s+/g, " ").trim();
+    if (page.h1Text !== own("title")) note("a challenge's h1 before scripts is not its own title", where, page.h1Text || "none");
+    if (own("brief") && !unescape(page.text).includes(own("brief").slice(0, 60))) note("a challenge's brief is not in its HTML before scripts", where);
+    const entries = (answered.prompt ? item.entries || [] : (item.groups || []).filter((one) => one.way === "hand").flatMap((one) => one.entries || []))
+      .filter((one) => /^[A-Za-z0-9]{10}$/.test(String(one?.id || ""))).slice(0, 24);
+    const linked = new Set(page.anchors.map((href) => pathOf(href).replace(/^\/(de|fr|es)(?=\/)/, "")));
+    const missingEntries = entries.filter((one) => !linked.has(`/m/${one.id}`));
+    if (missingEntries.length) note("a challenge's entries are not links in its HTML before scripts", where, missingEntries.slice(0, 3).map((one) => one.id).join(" "));
+    if (answered.prompt && item.template?.id && !linked.has(`/m/${item.template.id}`)) {
+      note("a week's template is not a link in its HTML before scripts", where, item.template.id);
+    }
+    const event = dataOf(page).find((node) => typesOf(node).includes("Event"));
+    if (!event || event.startDate !== String(item.starts_on).slice(0, 10) || event.endDate !== String(item.ends_on).slice(0, 10)
+      || !typesOf(event.location).includes("VirtualLocation") || event.location.url !== page.canonical[0]) {
+      note("a challenge's structured data is not its Event", where, event ? `${event.startDate} to ${event.endDate} at ${event.location?.url}` : "none");
+    }
+  }
   if (page.canonical.length !== 1) note("no canonical, or more than one", where);
   else if (pathOf(page.canonical[0]) !== where && !mapped.has(where)) {
     // A copy that names the page it copies (the newest version's /v/N, a

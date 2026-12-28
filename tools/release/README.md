@@ -181,12 +181,19 @@ brickworks.diy (295 ms against 158), on a booklet delay the release did not
 touch, and the lead could ship past it only by reshipping with `site` alone,
 which recorded nothing (2026-11-02).
 
-A timing check (frames, play, progress, placing, grab) that fails on the
+A timing check (frames, play, progress, placing, grab, load) that fails on the
 preview is not run once on brickworks.diy but by turns on both, P L L P
 (`live_ab.sh`: `AB_ROUNDS` pairs, 2; each run the check as the battery runs
 it, from the release's tree, under heavy, solo), and judged by the numbers
 it prints (`timing_judge.py`). A measure is a line the check says ok or FAIL
-on with a figure in ms, its bar what the line holds it to. Every line the
+on with a figure in ms, its bar what the line holds it to; a line held to a
+ceiling, in the ceiling's unit (load's bytes in MB, interactive in s, each
+cold load's pick in ms), and a line naming one of several cold loads a
+sample of one measure, failed once a run (rel-m540's pair, both slow at a
+busy hour, would have held a cold at a time on its third alone). A size
+has no 2% floor: no load swings it. load joined on 2026-12-28: its first
+pick links GL programs under SwiftShader and is load-bound, and rel-m539
+and rel-m540 waited hours for a calm box on it while live failed it alike. Every line the
 preview failed, in its battery or by turns, is judged: it holds the release
 only where the preview's mean is past live's by more than the noise, the
 wider of the two sides' spreads (max - min of their runs) and at least 2% of

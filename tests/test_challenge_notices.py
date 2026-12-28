@@ -180,16 +180,22 @@ def test_a_challenges_link_shows_that_challenge() -> None:
     assert [ended[key] for key in ("title", "og:title", "twitter:title")] == [title] * 3
     assert [ended[key] for key in ("description", "og:description", "twitter:description")] == [about] * 3
     assert ended["canonical"] == ended["og:url"] == "https://x/challenge?id=7"
-    # The first winner with a picture: the hand's has none, the assistant's has.
-    assert ended["og:image"] == ended["twitter:image"] == "https://x/m/PriyaSpc01.png"
+    # Its own card (seorender, api/_challenge_card.js), at an address that
+    # says what it shows: the first winner with a picture (the hand's has
+    # none, the assistant's has), so not the card of one with none.
+    card = re.compile(r"https://x/challenge/7\.png\?v=[0-9a-f]{10}")
+    assert ended["og:image"] == ended["twitter:image"] and card.fullmatch(ended["og:image"])
     assert "robots" not in ended
     # A test challenge, asked as a test: its own address, never found.
     assert opened["og:url"] == "https://x/challenge?id=7&amp;tests=1" and opened["robots"] == "noindex"
     # Open, its own picture (challengehonours): its newest entry with one,
     # the site's only when no entry has a picture; its cover before either.
-    assert opened["og:description"].endswith("Open 1 to 31 October 2026.") and opened["og:image"] == "https://x/m/PriyaSpc01.png"
-    assert out["bare"]["og:image"] == out["bare"]["twitter:image"] == "https://x/share.png"
-    assert out["covered"]["og:image"] == "https://x/m/SamModel01.png"
+    assert opened["og:description"].endswith("Open 1 to 31 October 2026.") and re.fullmatch(r"https://x/challenge/7\.png\?v=[0-9a-f]{10}&amp;tests=1", opened["og:image"])
+    # With no picture of its own, still its card, a card of its title alone;
+    # with its cover, a card of the cover: three cards, three addresses.
+    assert out["bare"]["og:image"] == out["bare"]["twitter:image"] and card.fullmatch(out["bare"]["og:image"])
+    assert card.fullmatch(out["covered"]["og:image"])
+    assert len({ended["og:image"], out["bare"]["og:image"], out["covered"]["og:image"]}) == 3
     assert out["same"] is True and out["body"] is True
 
 

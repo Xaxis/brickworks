@@ -18750,6 +18750,19 @@ msgstr "Non déplacé : %1$s sortirait avec la section où il va, là où se tro
 msgid "Not moved: %s would go out with the section it goes into, and has no room there: put that section back first, then move it in"
 msgstr "Non déplacé : %s sortirait avec la section où il va, et n'y a pas de place : remettez d'abord cette section en place, puis déplacez-le dedans"
 
+# A copy moved in the model tree into another copy of the same sub-model
+# (Assemblies.into_itself): the copy moved.
+msgid "Not moved: %s would go inside another copy of itself"
+msgstr "Non déplacé : %s irait dans une autre copie de lui-même"
+
+# A copy moved (Builder.regroup) or put down (a paste, a duplicate) where its
+# sub-model would hold itself (Assemblies.held_twice): the sub-model.
+msgid "Not moved: a copy of %s would be inside a copy of itself"
+msgstr "Non déplacé : une copie de %s serait dans une copie d'elle-même"
+
+msgid "Not put down: a copy of %s would be inside a copy of itself"
+msgstr "Non posé : une copie de %s serait dans une copie d'elle-même"
+
 msgid "More like this"
 msgstr "Pièces semblables"
 

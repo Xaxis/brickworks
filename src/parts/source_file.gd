@@ -108,6 +108,21 @@ var file_says: String = ""
 ## taken out of every file given back. A file of the person's that has one
 ## (an All my models zip opened) keeps it as written.
 var kept_copy: bool = false
+## The FROM_FILE line the file itself has, as it has it (a file taken out of
+## an All my models zip), "" for none; and, opened from the app's own copy,
+## the person's own line that copy carries ("had"): written back where the
+## app's line goes ([method own_from_file]).
+var from_file_line: String = ""
+var file_had: String = ""
+
+
+## The FROM_FILE line that is the person's own, not the app's: the file's
+## own line, or the one the app's own copy carries for its file. Kept, wagon.ldr
+## (car's copy out of a zip, its own line naming car) had that line put over
+## by the app's, and its export from the copy took the app's out and left
+## none: 3370 bytes, was 3467 (filenamereview R1, #457).
+func own_from_file() -> String:
+	return file_had if kept_copy else from_file_line
 
 
 ## [param placements] are what the model opened as: every part put down or
@@ -601,6 +616,320 @@ func unplaced_into(text: String, origins: Array) -> String:
 			var as_had: String = "\n".join(block).strip_edges()
 			out += as_had + ("\n" if as_had.to_upper().ends_with("0 NOFILE") else "\n0 NOFILE\n")
 		keys = more
+	return out
+
+
+## The LDCad paths a model written whole writes as LDCad wrote them: each
+## flexible section ([member flexible]) whose every copy the model still
+## places it holds as the file read it, every part of it (its pieces and the
+## skin the open made of what LDCad generated, CustomParts.put_skins) on its
+## line, in the copy it was read in, its part, colour, step and place in that
+## copy the line's, none added and none taken off. Written from its parts,
+## such a section was framed anew round its first copy, its pieces written in
+## the colour its reference gave them and the reference in 16, and LDCad's
+## own lines left out: 8063-1's chain links 16 -> 72 and their reference
+## 72 -> 16, 10179-1's hoses one "-flex.dat" line each (colour16, #456).
+##
+## What is no edit of a path:
+## - its copy moved or turned whole, or anything round it (the trailer, the
+##   model): one move for all its parts, the copy placed by its line at that
+##   move (writereview #3);
+## - a copy round it made unique or renamed: each part is paired by its
+##   origin with the copy the file read it in, whatever its path now;
+## - its own sub-model renamed: its section written under the new name, the
+##   rest of it LDCad's (writereview #7).
+## A path someone edited (a piece painted, moved within the copy, put in
+## another step, taken off or put on, a copy pasted) is written from its
+## parts, as before; but one only painted is placed by its copies' lines
+## still, so its pieces the file gave 16 are written in 16 again
+## (LdrModel.write_tree's "handed").
+##
+## [param placements] are the model's parts as a whole write takes them
+## (LdrModel.Placement in the file's coordinates, each by its copy's path and
+## its origin); [param files] each definition's section as BrickWorld
+## .section_files has it; [param steps] each part's step in the model now,
+## by its origin. {"keys": section key -> the definition its copies are now,
+## for the sections written as the file has them; "units": the paths now of
+## their copies -> the section key; "lines": the path now of each copy placed
+## by its line -> that line; "frames": path now -> where it stands now in the
+## file's coordinates}.
+func paths_as_read(placements: Array, files: Dictionary, steps: Dictionary = {}) -> Dictionary:
+	var out: Dictionary = {"keys": {}, "lines": {}, "frames": {}, "units": {}}
+	if flexible.is_empty():
+		return out
+	var reads: Dictionary = _reads_under()
+	# The flexible section a copy now is a copy of, by its definition: the
+	# file's own name for it, or the section its parts were read in where it
+	# was renamed. Each copy path asked once (a path is many parts').
+	var def_key: Dictionary = {}    ## a definition now -> the section key its copies were read from
+	for item: Variant in placements:
+		var placement: LdrModel.Placement = item
+		var read: Read = by_origin.get(placement.origin)
+		if read == null:
+			continue
+		var at: String = placement.unit
+		var was: String = read.unit
+		while not at.is_empty() and not was.is_empty():
+			var key: String = str(unit_sections.get(was, ""))
+			var def: String = Assemblies.definition(Assemblies.leaf(at))
+			if flexible.has(key) and not def_key.has(def):
+				def_key[def] = key
+			at = Assemblies.parent_of(at)
+			was = Assemblies.parent_of(was)
+	# A section whose copies are two definitions now (one made unique) is
+	# the file's own definition's still, the one its file name is; the other
+	# is written from its parts, a sub-model of its own. Spoilt for both, the
+	# untouched copy went out from its parts too (writereview round 3 B). With
+	# none of the file's name (renamed), the one definition its copies are.
+	var defs_of: Dictionary = {}    ## section key -> {a definition now read from it: true}
+	for def: String in def_key:
+		(defs_of.get_or_add(def_key[def], {}) as Dictionary)[def] = true
+	var owner: Dictionary = {}      ## section key -> the definition kept as it, "" for none
+	for key: String in defs_of:
+		var defs: Dictionary = defs_of[key]
+		var own: String = str(defs.keys()[0]) if defs.size() == 1 else ""
+		for def: String in defs:
+			if LdrModel._key(str(files.get(def, ""))) == key:
+				own = def
+		owner[key] = own
+	var key_at: Dictionary = {}     ## a copy's path now -> its flexible section's key, "" for none
+	# Each copy's parts: how many are where the file read them, by one move
+	# of the copy, and how many of those in the colour read too.
+	var placed: Dictionary = {}     ## a copy's path now -> how many of its parts are where read
+	var held: Dictionary = {}       ## ... and in the colour read
+	var move: Dictionary = {}       ## a copy's path now -> the one move of all its parts
+	var read_as: Dictionary = {}    ## a copy's path now -> its path as read
+	var now_as: Dictionary = {}     ## a copy's path as read -> its path now
+	var moved: Dictionary = {}      ## section key -> true: a part of a copy of it is not where read
+	var spoilt: Dictionary = {}     ## section key -> true: ... or not in the colour read
+	for item: Variant in placements:
+		var placement: LdrModel.Placement = item
+		var read: Read = by_origin.get(placement.origin)
+		var there: bool = read != null and not read.mirrored and read.part_id == placement.part_id
+		# In its colour and its step: a piece painted, or put in another step,
+		# is an edit of the path, which is then written from its parts, the
+		# copy still placed by its line (writereview #5).
+		var as_read: bool = there and read.colour == placement.color_code \
+			and int(steps.get(placement.origin, read.step)) == read.step
+		# Counted for every path round it too: a spring's mesh is a path
+		# inside the spring's (10283-1's shuttle shocks). A path holding a
+		# copy of anything else is written from its parts: its section as
+		# the file has it would place that copy by the file's line, wherever
+		# the write frames the copy's own section.
+		var at: String = placement.unit
+		var was: String = read.unit if read != null else ""
+		var plain: bool = false
+		while not at.is_empty():
+			if not key_at.has(at):
+				var def: String = Assemblies.definition(Assemblies.leaf(at))
+				var named: String = LdrModel._key(str(files.get(def, "")))
+				var found: String = str(def_key.get(def, named if flexible.has(named) else ""))
+				# A copy of the other definition is no copy of the path.
+				if def_key.has(def) and str(owner.get(found, def)) != def:
+					found = ""
+				key_at[at] = found
+			var key: String = key_at[at]
+			if not key.is_empty() and sections.has(key):
+				var same: bool = there and not plain and str(unit_sections.get(was, "")) == key \
+					and str(read_as.get(at, was)) == was \
+					and str(now_as.get(was, at)) == at
+				if same:
+					# One move for every part of the copy, inside copies of it
+					# too: a part moved within the copy is an edit. Each part
+					# against the copy's first, where it stands now and where
+					# its line put it: a move worked out of each part alone is
+					# a hair off it for a part far from the origin, its line's
+					# turn rounded (8063-1's chain links).
+					if not move.has(at):
+						move[at] = [placement.transform, read.at]
+					var first: Array = move[at]
+					same = _same((first[0] as Transform3D).affine_inverse() * placement.transform,
+						(first[1] as Transform3D).affine_inverse() * read.at)
+				if same:
+					read_as[at] = was
+					now_as[was] = at
+					placed[at] = int(placed.get(at, 0)) + 1
+					if as_read:
+						held[at] = int(held.get(at, 0)) + 1
+					else:
+						spoilt[key] = true
+				else:
+					moved[key] = true
+			else:
+				plain = true
+			at = Assemblies.parent_of(at)
+			was = Assemblies.parent_of(was)
+	for origin: String in unshown_origins:
+		var unit: String = (unshown_origins[origin] as LdrModel.Placement).unit
+		while not unit.is_empty():
+			if flexible.has(str(unit_sections.get(unit, ""))):
+				moved[str(unit_sections[unit])] = true
+			unit = Assemblies.parent_of(unit)
+	# A copy taken off whole is gone, and its section still the file's; one
+	# with a part more or less is not as read.
+	for at: String in placed:
+		var was: String = read_as[at]
+		var key: String = unit_sections[was]
+		if int(placed[at]) != int(reads.get(was, 0)) or not unit_lines.has(was) or not unit_frames.has(was):
+			moved[key] = true
+		if int(held.get(at, 0)) != int(reads.get(was, 0)):
+			spoilt[key] = true
+	for at: String in placed:
+		var was: String = read_as[at]
+		var key: String = unit_sections[was]
+		if moved.has(key):
+			continue
+		(out["lines"] as Dictionary)[at] = int(unit_lines[was])
+		var by: Transform3D = _move_of(move[at][0], move[at][1])
+		(out["frames"] as Dictionary)[at] = unit_frames[was] if _same(by, Transform3D.IDENTITY) \
+			else by * (unit_frames[was] as Transform3D)
+		if not spoilt.has(key):
+			(out["keys"] as Dictionary)[key] = Assemblies.definition(Assemblies.leaf(at))
+			(out["units"] as Dictionary)[at] = key
+	return out
+
+
+## The move that takes a part from where its line put it, [param was], to
+## where it stands, [param now]: a turn and a shift, each its nearest round
+## value where it is a hair from one (a stud's move of 20 LDU, a quarter
+## turn), so a copy moved whole is placed where it was put, not a float's
+## hair off it, its line written with round numbers.
+static func _move_of(now: Transform3D, was: Transform3D) -> Transform3D:
+	var turn: Basis = (now.basis * was.basis.inverse()).orthonormalized()
+	for k: int in 3:
+		var column: Vector3 = turn[k]
+		for j: int in 3:
+			var near: float = roundf(column[j] * 1000.0) / 1000.0
+			if absf(column[j] - near) < 0.00005:
+				column[j] = near
+		turn[k] = column
+	var shift: Vector3 = now.origin - turn * was.origin
+	for j: int in 3:
+		var near: float = roundf(shift[j] * 1000.0) / 1000.0
+		if absf(shift[j] - near) < 0.002:
+			shift[j] = near
+	return Transform3D(turn, shift)
+
+
+## How many parts the file read in each copy, the copies inside it too, by
+## the copy's path as read: worked out once, the file's reads are fixed.
+func _reads_under() -> Dictionary:
+	if _reads_cache.is_empty() and not by_origin.is_empty():
+		var reads: Dictionary = {}
+		for origin: String in by_origin:
+			var unit: String = (by_origin[origin] as Read).unit
+			while not unit.is_empty():
+				reads[unit] = int(reads.get(unit, 0)) + 1
+				unit = Assemblies.parent_of(unit)
+		_reads_cache = reads
+	return _reads_cache
+
+
+var _reads_cache: Dictionary = {}
+
+
+## [param text], a model written whole, with each section of [param keys]
+## ([method paths_as_read]'s: key -> the definition its copies are now) as the
+## file has it, byte for byte, in place of the one written from its parts: its
+## FILE line to the last line before the file's next section, blank lines at
+## its end aside. Each is found by the very name the write gave its
+## definition ([param names]: definition -> file name, LdrModel.write_tree's
+## "names_out") and the title the write heads it with (the definition's), so
+## no other sub-model's section is ever taken for it: renamed "Part A" in a
+## file with a part_a.ldr of its own, the chain's lines went in place of
+## part_a.ldr's, that sub-model's parts gone and its copies drawing a chain
+## (writereview round 3 A). One written under another name than the file's
+## (renamed) has its FILE, title and Name lines the written ones, the rest
+## LDCad's. One not written as a section at all (a copy built in its
+## parent's steps, after IN lines) is left as written. Each section's head is
+## searched for once, its end where write_tree ends every section ("0
+## NOFILE"): split into lines and joined again, 10283-1's 3 MB took 150 ms of
+## each whole write, and a search to the text's end for each path 89 ms.
+## [the text, the keys whose section it put in -> true].
+func paths_into(text: String, keys: Dictionary, names: Dictionary) -> Array:
+	var done: Dictionary = {}
+	if keys.is_empty():
+		return [text, done]
+	var wanted: Dictionary = {}     ## the key of the name a section is written under -> its key
+	for key: String in keys:
+		if names.has(keys[key]):
+			wanted[LdrModel._key(str(names[keys[key]]))] = key
+	var out := PackedStringArray()
+	var copied: int = 0             ## the text is in out up to here
+	var look: int = 0
+	while not wanted.is_empty():
+		var start: int = text.find("0 FILE ", look)
+		if start < 0:
+			break
+		var line_end: int = text.find("\n", start)
+		if line_end < 0:
+			line_end = text.length()
+		look = line_end
+		if start > 0 and text[start - 1] != "\n":
+			continue
+		var file_line: String = text.substr(start, line_end - start)
+		var key: String = str(wanted.get(LdrModel._key(LdrModel.file_name_of(file_line)), ""))
+		if key.is_empty() or done.has(key) or not sections.has(key):
+			continue
+		# The write heads a definition's section with its name: one headed
+		# otherwise is another sub-model's.
+		var title_end: int = text.find("\n", line_end + 1)
+		var title: String = text.substr(line_end + 1, (title_end if title_end >= 0 else text.length()) - line_end - 1)
+		if title.strip_edges() != "0 " + str(keys[key]):
+			continue
+		# Its end: its NOFILE line, which the write puts after every section.
+		var cut: int = text.find("\n0 NOFILE", line_end)
+		var next: int = text.find("\n0 FILE ", line_end)
+		if cut < 0 or next >= 0 and next < cut:
+			continue
+		cut += 1
+		var past: int = text.find("\n", cut)
+		var ended: bool = past >= 0
+		cut = past + 1 if ended else text.length()
+		done[key] = true
+		wanted.erase(LdrModel._key(LdrModel.file_name_of(file_line)))
+		var span: Array = sections[key]
+		var first: int = int(span[0])
+		var last: int = int(span[1])
+		while last > first + 1 and original[last - 1].strip_edges().is_empty():
+			last -= 1
+		var block: PackedStringArray = original.slice(first, last)
+		if LdrModel.file_name_of(file_line) != LdrModel.file_name_of(original[first].trim_suffix("\r")):
+			block = _renamed_head(block, text.substr(start, cut - start))
+		var joined: String = "\n".join(block).replace("\r\n", "\n").trim_suffix("\r")
+		out.append(text.substr(copied, start - copied))
+		out.append(joined + "\n0 NOFILE" + ("\n" if ended else ""))
+		copied = cut
+		look = cut
+	out.append(text.substr(copied))
+	return ["".join(out), done]
+
+
+## [param block], a section of the file, headed as [param written], the
+## section a whole write wrote in its place, heads it: its FILE line, its
+## title line and its Name line those, every other line the file's.
+static func _renamed_head(block: PackedStringArray, written: String) -> PackedStringArray:
+	var lines: PackedStringArray = written.split("\n")
+	var out: PackedStringArray = block.duplicate()
+	if out.is_empty() or lines.is_empty():
+		return out
+	out[0] = lines[0]
+	var title: String = lines[1] if lines.size() > 1 and lines[1].begins_with("0 ") \
+		and not lines[1].to_lower().begins_with("0 name:") else ""
+	var titled: bool = false
+	for n: int in range(1, out.size()):
+		var said: String = out[n].strip_edges()
+		if said.to_lower().begins_with("0 name:"):
+			for line: String in lines:
+				if line.to_lower().begins_with("0 name:"):
+					out[n] = line
+					break
+		elif not titled and not title.is_empty() and said.begins_with("0 ") and not said.begins_with("0 !") \
+				and not said.begins_with("0 //") and n == 1:
+			out[n] = title
+			titled = true
+		if LdrModel._fields(said).size() >= 15:
+			break
 	return out
 
 

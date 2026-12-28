@@ -150,6 +150,7 @@ declare -A CMD=(
   [light_render]="tools/web/light_render_flow.mjs --url=$P/app"
   [keys]="tools/web/keys_flow.mjs --url=$P/app"
   [progress]="tools/web/progress_check.mjs --url=$P/app"
+  [load]="tools/web/load_check.mjs --url=$P/app"
   [site]="tools/web/site_check.mjs --url=$P"
   [model_view]="tools/web/model_view_check.mjs --url=$P/app"
   [console]="tools/web/console_flow.mjs --url=$P"
@@ -1708,6 +1709,19 @@ def test_a_timing_check_failing_on_the_preview_runs_by_turns_with_brickworks_diy
                                             "keys progress"), y.logs()
         assert "SHIP: progress not run by turns with brickworks.diy: the release holds on keys" in y.text("t-m5_lead.out")
         assert y.text("t-m5_stale_args").split()[2:] == ["keys"] and not (y.ro / "t-m5_ab_progress_P1_args").exists()
+
+        # load is one (2026-12-28): rel-m539 and rel-m540 ran it alone, then on brickworks.diy at
+        # another hour, and held while live failed it alike. By turns now, never alone.
+        staged = y.train("stage", "t-m6", "unitB", "--checks", "load", STUB_FAILS="load",
+                         STUB_AB_HERE="95 70", STUB_AB_THERE="110 80")
+        assert staged.returncode == 0, staged.stdout + staged.stderr
+        y.until(lambda: y.spec("t-m6", "result"))
+        assert y.spec("t-m6", "result") == "live", y.logs()
+        preview = y.text("t-m6_pv_args").split()[0]
+        assert [y.text("t-m6_ab_load_%s_args" % r).split()[0] for r in ("P1", "L2", "L3", "P4")] \
+            == [preview, "https://brickworks.diy", "https://brickworks.diy", preview], y.logs()
+        assert not (y.ro / "t-m6_alone_load_args").exists() and not (y.ro / "t-m6_stale_args").exists(), y.logs()
+        assert y.text("t-m6_accepted").startswith("load: by turns with brickworks.diy, ships past: "), y.logs()
     finally:
         y.stop()
 

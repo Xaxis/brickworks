@@ -1672,9 +1672,49 @@ func make_unique(path: String) -> String:
 	return fresh
 
 
+## The definition [param path] passes through twice ("d3" of
+## "d1#1/d3#1/d0#1/d3#4"), "" for none: a definition that holds itself, which
+## no LDraw file can say. Every way a copy's path is made (a move, a paste, a
+## duplicate, a model put in) is refused with one of these (Builder.regroup,
+## Builder._put_carried_now).
+static func held_twice(path: String) -> String:
+	var seen: Dictionary = {}
+	for segment: String in segments(path):
+		var def: String = definition(segment)
+		if seen.has(def):
+			return def
+		seen[def] = true
+	return ""
+
+
+## Whether putting the copy at [param path] inside [param into] would make a
+## definition hold itself: one of [param into]'s, or of a copy it is in, is
+## the copy's own or one of a copy inside it. c16r2's fuzz, round 106:
+## - d0#1, which holds a d3, moved into d1#1/d3#1: d3 then holds d0 holds d3,
+##   and d3's copies disagreed after (writereview #1);
+## - then d0#2 moved into d1#1/d3#1/d0#1/d3#4, d0#1 being d0#2's twin: the
+##   copies following the move took the copy it went into out with it, four
+##   parts nobody moved left their places, and the file reopened standing 16
+##   LDU lower (#463).
+func into_itself(path: String, into: String) -> bool:
+	var round: Dictionary = {}
+	for segment: String in segments(into):
+		round[definition(segment)] = true
+	if round.has(definition(leaf(path))):
+		return true
+	for inner: String in paths():
+		if inner.begins_with(path + "/") and round.has(definition(leaf(inner))):
+			return true
+	return false
+
+
 ## Put the assembly at ``path`` inside ``into`` (or at the top, ""). What
-## dragging a row in the model tree onto another does.
+## dragging a row in the model tree onto another does. Not inside another
+## copy of itself ([method into_itself]): Builder.regroup refuses it and
+## [member Builder.regroup_refused] says why.
 func move_into(path: String, into: String) -> String:
+	# Each move's own answer: one refused earlier says nothing of this one.
+	builder.regroup_refused = ""
 	if path.is_empty() or within(into, path) or parent_of(path) == into:
 		return path
 	var fresh: String = join(into, leaf(path))
@@ -4830,15 +4870,26 @@ func _votes(locals: Dictionary) -> Dictionary:
 ## part, a frame is a hair off it wherever the part is turned other than
 ## square: the robot's right arm, "1 16 0 0 0 1 0 0 0 1 0 0 0 1" in the file,
 ## was written "1 0 0.00000001 0 1.0000001 ...", then otherwise again at each
-## save after a reopen (keepfix: stepkeep's robot, on wholekeep).
+## save after a reopen (keepfix: stepkeep's robot, on wholekeep). A frame
+## counts the votes of every frame a hair from it ([method _frames_near]),
+## not only those its key rounds alike: a copy placed by a matrix the file
+## rounded to three places has its parts' frames a hair apart either side of
+## a key's rounding, and 10179-1's subModel-153 had 9, 8 and 1 of its 18 for
+## three keys of one frame, none more than half, and was written at the
+## model's origin, every line of it and the hose in it anew (wholewrite).
 static func _read_said(votes: Dictionary) -> Dictionary:
 	var out: Dictionary = {}
 	var boxes: Dictionary = votes["box"]
 	for path: String in boxes:
 		var best: Array = [0, null]
-		for key: String in boxes[path]:
-			if int(boxes[path][key][0]) > int(best[0]):
-				best = boxes[path][key]
+		var box: Dictionary = boxes[path]
+		for key: String in box:
+			var said: int = 0
+			for other: String in box:
+				if other == key or _frames_near(box[key][1] as Transform3D, box[other][1] as Transform3D):
+					said += int(box[other][0])
+			if said > int(best[0]):
+				best = [said, box[key][1]]
 		out[path] = best[1] if int(best[0]) * 2 > int(votes["said"][path]) else null
 	var placed: Dictionary = votes.get("placed", {})
 	var locals: Dictionary = votes.get("locals", {})

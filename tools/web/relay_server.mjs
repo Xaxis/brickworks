@@ -399,6 +399,8 @@ const MAPPED = [
   [/^\/sitemaps\/talk[.]xml$/, "people", "talk_sitemap"],
   // /challenge and each month's and week's page (seoperfect).
   [/^\/sitemaps\/challenges[.]xml$/, "people", "challenge_sitemap"],
+  // Each month's and week's card where its link is shared (seorender).
+  [/^\/(?:(de|fr|es)\/)?challenge\/([1-9][0-9]{0,15})[.]png$/, "people", "challenge_card"],
   // Each theme's own page (seo2).
   [/^\/sitemaps\/themes[.]xml$/, "share", "sitemap_themes"],
   // A model's or a set's steps on a page of their own (api/_steps_page.js):
@@ -695,6 +697,7 @@ http.createServer(async (incoming, outgoing) => {
     if (mapped[2] === "set_lang") Object.assign(query, { op: "set", lang: captured[1], id: captured[2], v: undefined });
     if (mapped[2] === "list_page_lang") Object.assign(query, { op: "list_page", lang: captured[1], id: captured[2] });
     if (mapped[2] === "village_house_picture") Object.assign(query, { op: "village_picture", house: captured[1], id: undefined });
+    if (mapped[2] === "challenge_card") Object.assign(query, { id: captured[2] }, captured[1] ? { lang: captured[1] } : {});
     if (mapped[2] === "village_page_lang") Object.assign(query, { op: "village_page", lang: captured[1], id: undefined });
     if (mapped[2] === "talk_route") {
       const path = url.pathname.replace(/^\/(de|fr|es)\//, "/");

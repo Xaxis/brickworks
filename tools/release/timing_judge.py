@@ -13,15 +13,25 @@ was picked for failing.
 A measure is a line the check says ok or FAIL on with a figure in ms: the
 app's own work where the line names it ("own 53 ms", "own work 15.4 ms"),
 else its first figure in ms that is not a bar ("under 36 ms"). Its bar is
-what the line holds it to ("under 3000", "of 200", "budget 300"). A FAIL
-line with no figure (a step that did not happen, a run that ended with no
-FAIL line) is counted instead.
+what the line holds it to ("under 3000", "of 200", "budget 300"). A line
+held to a ceiling (load_check's: "interactive at 34.9 s, ceiling 28.0 s",
+"17.58 MB before interactive, ceiling 20.00 MB", "3039 in hand 7859 ms
+after its click, ceiling 6000 ms") is a measure in the ceiling's unit, its
+figure the first in that unit, the ceiling its bar. A line that names one
+of several loads the check makes alike ("broadband cold 2:") is a sample
+of one measure, not a measure of its own: each cold load is a fresh
+visitor, and judged a cold at a time rel-m540's pair held on its third
+alone (10625 ms here against 1089 there) where live's other two took
+8596 and 9306 (2026-12-28). A FAIL line with no figure (a step that did
+not happen, a run that ended with no FAIL line) is counted instead.
 
 Judged: every line the preview failed, in the battery or here. Each holds
 the release only when the preview is worse than brickworks.diy by more than
 the noise: its mean past live's by more than the wider of the two sides'
 spreads (their runs' max - min), and by at least 2% of the bar (of live's
-mean, with no bar), so that two sides failing alike by a hair are alike; a
+mean, with no bar), so that two sides failing alike by a hair are alike
+(a size in MB has no such floor: no load swings it, and with one each
+release could take the start's bytes 2% further past their ceiling); a
 counted line, failed in more of the preview's runs than live's, where a
 failed run that never got to the line (it stopped before it: printed
 nothing from there on but the lines every run ends on) failed it, as the
@@ -54,6 +64,13 @@ OWN = re.compile(r"\bown(?: work)?\s+(%s) ms\b" % NUM)
 BAR_FIGURE = re.compile(r"\bunder\s+(%s)(?: ms)?" % NUM)
 FIGURE = re.compile(r"(%s)\s*ms\b" % NUM)
 BARS = (re.compile(r"\bunder (%s)\b" % NUM), re.compile(r"\d ms of (%s)\b" % NUM), re.compile(r"\bbudget (%s)\b" % NUM))
+# A figure held to a ceiling in its own unit (load_check's gate lines).
+CEILING = re.compile(r",? ceiling (%s) (ms|s|MB)\b" % NUM)
+# One of several loads a check makes alike, in a key ("broadband cold #:"):
+# a sample of the measure its words name.
+SAMPLE = re.compile(r"\b(?:cold|warm) #(?=[: ])")
+# Sizes, which no load swings: judged with no floor under their noise.
+SIZES = {"MB"}
 # In a key, every figure, a dash and "never" alike, "ms" with them: a step's
 # number after "#" (Next #3) stays, as it says which line it is.
 VARIES = re.compile(r"(?<![#\d.])~?(?:%s|—|never)(?: ms\b)?" % NUM)
@@ -77,14 +94,33 @@ class Line:
     # line no step printed (the run's own end, read_log).
     stem: str = ""
     nth: int = 0
+    unit: str = "ms"
 
 
 def _key(text: str) -> str:
     return re.sub(r"\s+", " ", VARIES.sub("#", text)).strip()
 
 
+def _held(body: str, ceiling: re.Match, failed: bool) -> Line:
+    """A line held to a ceiling: its first figure in the ceiling's unit
+    before it ("never" where it has none), its words around that figure
+    the key."""
+    unit, bar = ceiling.group(2), float(ceiling.group(1))
+    words = body[:ceiling.start()]
+    at = re.search(r"(%s) %s\b|\bnever\b" % (NUM, unit), words)
+    if at is None:
+        return Line("%s (bar %g)" % (_key(words), bar), failed, None, bar, unit=unit)
+    said = "# %s" % unit if at.group(1) else "never"
+    key = " ".join(part for part in (_key(words[:at.start()]), said, _key(words[at.end():])) if part)
+    value = float(at.group(1)) if at.group(1) else None
+    return Line("%s (bar %g)" % (key, bar), failed, value, bar, unit=unit)
+
+
 def read_line(body: str, failed: bool) -> Line:
     body = TAIL.sub("", body)
+    ceiling = CEILING.search(body)
+    if ceiling:
+        return _held(body, ceiling, failed)
     bar = next((float(m.group(1)) for m in (b.search(body) for b in BARS) if m), None)
     own = OWN.search(body)
     if own:
@@ -110,9 +146,9 @@ def read_log(text: str, code: int) -> list[Line]:
         line.stem = STEM.split(line.key, 1)[0].strip()
         stems[line.stem] = line.nth = stems.get(line.stem, 0) + 1
         # The same words twice in a run (a measure each size makes alike):
-        # each its own, in order.
+        # each its own, in order. Not a sample: each load's is the one measure.
         seen[line.key] = seen.get(line.key, 0) + 1
-        if seen[line.key] > 1:
+        if seen[line.key] > 1 and not SAMPLE.search(line.key):
             line.key += " #%d" % seen[line.key]
         lines.append(line)
     if code != 0 and not any(line.failed for line in lines):
@@ -167,6 +203,7 @@ def judge(battery: list[Line], runs: list[tuple]) -> tuple[bool, list[str]]:
     name: live_ab's L2); unnamed, it is its side and its place, 1 on."""
     sides = {"P": Side(), "L": Side()}
     bars: dict[str, float] = {}
+    units: dict[str, str] = {}
     order: list[str] = []
     # Where each line judged stands: the first that failed it, in the battery or a run.
     marks: dict[str, tuple[str, int]] = {}
@@ -185,14 +222,19 @@ def judge(battery: list[Line], runs: list[tuple]) -> tuple[bool, list[str]]:
         if passed:
             s.passed += 1
         judged.append((side, run[3] if len(run) > 3 else "%s%d" % (side, n + 1), passed, lines))
+        # A run fails a measure once, however many of its samples failed it.
+        failed_here: set[str] = set()
         for line in lines:
             s.said.add(line.key)
+            units[line.key] = line.unit
             if line.value is not None:
                 s.values.setdefault(line.key, []).append(line.value)
             if line.bar is not None:
                 bars[line.key] = line.bar
             if line.failed:
-                s.fails[line.key] = s.fails.get(line.key, 0) + 1
+                if line.key not in failed_here:
+                    s.fails[line.key] = s.fails.get(line.key, 0) + 1
+                failed_here.add(line.key)
                 if side == "P" and line.key not in order:
                     order.append(line.key)
                     marks[line.key] = (line.stem, line.nth)
@@ -249,11 +291,14 @@ def judge(battery: list[Line], runs: list[tuple]) -> tuple[bool, list[str]]:
                 + ["%s: %s" % (key, counts(key)) for key in order]
         return False, ["holds: no measure was timed on both sides, so there is nothing to compare (%d runs on "
                        "the preview, %d on brickworks.diy)" % (p.runs, l.runs)]
-    first = {line.key: line.value for line in battery if line.value is not None}
+    first: dict[str, list[float]] = {}
+    for line in battery:
+        if line.value is not None:
+            first.setdefault(line.key, []).append(line.value)
     out, worse = [], []
     for key in order:
         pv, lv = p.values.get(key, []), l.values.get(key, [])
-        shown = " (in the battery %s)" % _fig(first[key]) if key in first else ""
+        shown = " (in the battery %s)" % " ".join(map(_fig, first[key])) if key in first else ""
         if pv and key not in l.said:
             worse.append(key)
             out.append("%s: here %s, %s never printed it%s; %s: worse" % (
@@ -261,7 +306,8 @@ def judge(battery: list[Line], runs: list[tuple]) -> tuple[bool, list[str]]:
         elif pv and lv:
             mp, ml = sum(pv) / len(pv), sum(lv) / len(lv)
             bar = bars.get(key)
-            noise = max(max(pv) - min(pv), max(lv) - min(lv), 0.02 * (bar if bar is not None else ml))
+            floor = 0 if units.get(key) in SIZES else 0.02 * (bar if bar is not None else ml)
+            noise = max(max(pv) - min(pv), max(lv) - min(lv), floor)
             bad = mp > ml + noise
             if bad:
                 worse.append(key)

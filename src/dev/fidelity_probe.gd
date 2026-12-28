@@ -732,8 +732,14 @@ func _copies_apart() -> void:
 	_expect(not saved.contains("0 Author: Brickworks"), "not claimed as Brickworks's")
 	_expect(saved.contains("\n1 14 40 0 -60 1 0 0 0 1 0 0 0 1 nopart9x.dat\n"),
 		"the part it could not show carried, where it was, in its colour")
-	_expect(saved.contains("0 FILE fidelity - band-flex.dat") and saved.contains(
-		"0 !LDCAD PATH_SKIN"), "the band carried as a part, its path with it")
+	# The band nobody edited as LDCad wrote it, placed by its line: up to
+	# wholewrite (#456) it went out as a part of the app's ("band-flex.dat"),
+	# its path in that part's file, placed at the model's origin.
+	var band: String = FILE.substr(FILE.find("0 FILE fidelity - band.ldr"))
+	_expect(saved.contains(band) and saved.contains(
+		"\n1 71 0 -96 200 1 0 0 0 1 0 0 0 1 fidelity - band.ldr\n")
+		and not saved.contains("0 FILE fidelity - band-flex.dat"),
+		"the band nobody edited as LDCad wrote it, placed by the file's line")
 	var again: Dictionary = _open(saved)
 	_expect(_model() == model, "opened again, the model as edited, the band in it")
 	_expect(again.get("unshown", {}) == {"nopart9x": 1},
