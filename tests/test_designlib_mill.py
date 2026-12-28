@@ -101,7 +101,8 @@ def test_four_open_lattice_sails_two_with_their_cloth_reefed() -> None:
     bars = _named(s, "sail bar")
     assert len(bars) == 4 * len(mill.BARS) and {p["part"] for p in bars} == {"63864"}
     cloth = _named(s, "sail cloth")
-    assert cloth and {p["colour"] for p in cloth} == {mill.CLOTH} and {p["part"] for p in cloth} == {"3070b"}
+    assert cloth and {p["colour"] for p in cloth} == {mill.CLOTH} and {p["part"] for p in cloth} <= set(lib2.TILE1.values())
+    assert {p["colour"] for p in s.parts if p["note"].startswith(("whip", "hemlath", "sail"))} - {mill.CLOTH} == {mill.FRAME}
     # nothing a cloth panel: every sail part a plate or a tile deep but the poll end's
     for p in s.parts:
         if not p["note"].startswith(("poll", "stock")):
@@ -112,7 +113,7 @@ def test_four_open_lattice_sails_two_with_their_cloth_reefed() -> None:
         for x in range(int(lo[0] // 20), int((hi[0] - 0.5) // 20) + 1):
             for z in range(int(lo[2] // 20), int((hi[2] - 0.5) // 20) + 1):
                 occupied.add((x, z))
-    # arm 1 runs along -z with its lattice toward +x, three studs wide: open between its bars at r 7 (z -8)
+    # arm 1 runs along -z with its lattice toward +x, three studs wide: open between its bars at r 5..7 (z -8)
     assert (1, -8) not in occupied
     assert (0, -8) in occupied and (2, -8) in occupied and (3, -8) not in occupied   # whip, hemlath, no more
 
@@ -193,7 +194,8 @@ def test_the_rise_has_its_cut_face_toward_the_hero_and_no_boulders() -> None:
                 or p["note"].startswith("yard")]
     # the flank under the sails is the same face: no turf bank west of the plateau beside it
     f0, f1, g0, g1 = mill.FLANK
-    assert all((x, z) in band for x in range(f0, f1 + 1) for z in range(g0, g1 + 1))
+    assert all((x, z) in band for x in range(f0, f1 + 1) for z in range(g0, g1 + 1) if (x, z) not in mill.CUT_BACK)
+    assert mill.CUT_BACK and not mill.CUT_BACK & band             # the face stepped back here and there
     assert not [c for c in bank if c[0] < f0 and g0 <= c[1] <= g1]
     # no boulders and nothing turned off the grid on the ground (they read as jars and boxes: the lead's look)
     assert not [p for p in m.parts if p["part"] in ("30294c01", "42291", "42284", "87580")]
