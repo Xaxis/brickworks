@@ -951,3 +951,48 @@ bonded ring):
 python3 tools/designlib/lifeboat.py $OUT build   # the station: parts, shapes, problems [], seams [], gaps closed
 python3 tools/minitest.py tests/test_designlib_lifeboat.py
 ```
+
+## A post mill whose sails and body both move (`mill.py`; showcase15, 2026-12-28)
+
+January's challenge is "It moves", and a post mill moves twice: its sails turn, and the whole body (the buck) turns
+on its post to face the wind. Both are joints the app plays from the file (docs/MOTIONS.md), so the model page shows
+them moving.
+
+- **The sails on a geared windshaft** (`sail_cross`, `windshaft`): the cross is built flat, studs out, round a 2 x 2
+  round brick gripped on a Technic axle (the poll end), then stood up in front of the breast. The axle turns in a
+  Technic brick in the breast wall and a Technic beam across the buck (both round holes); between them a 24-tooth
+  crown gear meshes an 8-tooth wallower at the offset 8032-1's file has them, the wallower turned half a tooth (in the
+  file's own pose their teeth ran 2.9 LDU into each other); the wallower's spindle stands on a two-part 2 x 2
+  turntable under the runner stone (a one-part turntable is one rigid part to the app: the gears locked). The sails
+  are light: a one-stud whip, bars and a hemlath a plate thick, open lattices on two arms, cloth spread over the
+  bars on the other two (a tan panel framed by whip and hemlath; tan tiles between brown bars read as a ladder's
+  rungs). Built sideways, the cross's plate layers must not end on a stud line (check_design read a 68-plate seam):
+  the poll end stands 58 LDU off the breast.
+- **The buck on its post** (`trestle`, `stair`, `tailpole`): a two-part 4 x 4 turntable on the post; "Turn into the
+  wind" is a track on its top. Everything joined to the ground must not also join the buck, or the turntable has
+  nothing free to turn: the stair hangs from the landing (a plate on its tab, a 2 x 4 over tab and top step, a 4 x 4
+  doorstep plank to the floor) and its foot rests on tiles on the knoll. The tailpole is a plate-and-tile beam on a
+  tilting hinge (3937/3938), tipped about the hinge's pin, the miller at its end a stud short of it.
+- **Proving a turn before rendering** (`sweep`, `turn_sweep`): the sails laid every 5 degrees through a full turn,
+  and everything that turns with the buck every 2-3 degrees through its quarter turn, each part's exact box against
+  everything that stays: play_motion stops a turn where they meet. They found the first rock in the sails' disc,
+  the stair tying the buck down, the miller's hands round the tailpole's end, a cheese lip on the knoll proud of the
+  stair's foot, and a crate behind it (the other way round).
+- **The rise** (`rise_plan`, `outcrop`, `strata`): a plateau three bricks up in turf banks a stud a course, their long
+  slopes curved 3 x 1s where nothing stands on the top cell; toward the Hero its cut face, rock in beds of a brick
+  and a plate in turn (dark bluish grey, a plate of dark tan, one of light grey) under the turf's plate, lipped down
+  its edge; low stones (a wing plate on its slope, a slope and a wedge) half sunk at its foot. Two builders meet at the
+  face, so each is told the other's ground (`beside=`): without it the plateau's bank fell toward the face and the
+  face's lips faced the plateau. Lessons from the close-up and the first builds: ball boulders (30294c01) read as
+  jars, capped or not; slopes turned off the grid on single studs as boxes; a noisy terrace outline as green dots;
+  tufts, curled grass stems and a millstone in the grass as dots too.
+- **The weatherboarded buck** (`clapboard`): tiles on side-stud bricks with their joints off the bricks', corner
+  posts of 1 x 2 bricks across the line between the boards' cell and the wall, laid long and short a course each,
+  in the boards' own white (in brown they read as a zipper up every corner).
+- **The trestle** (`quarterbar`): Technic beams pinned on a 3-4-5 from a crosstree's Technic brick to the post's,
+  laid as a pinwheel, the open holes plugged with half pins as bolt heads; the z bars keep a foot past the crosstree.
+
+```sh
+python3 tools/designlib/mill.py $OUT build      # both sail positions: parts, shapes, seams [], sweep [], turn []
+python3 tools/minitest.py tests/test_designlib_mill.py
+```

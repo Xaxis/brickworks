@@ -4026,6 +4026,26 @@ Proves it when: the tests pass, both print no problems and `"closed": true`, the
 station's file, check_design in the app names no "Nothing bridges" line, and the Share panel body's Tested reads 4 of 4
 (bench/results/showcase14-2026-12-27/build/).
 
+The post mill (showcase15, 12-28): `tools/designlib/mill.py` lays a post mill on a rise with two motions in its file.
+The sails (`sail_cross`: light lattices, two clothed) are one rigid cross gripped on a Technic windshaft that turns in
+two bearings and drives a crown gear into a wallower on the stone spindle (`windshaft`; "Turn the sails", a driver on
+the poll end); the whole buck turns on a two-part turntable on the post ("Turn into the wind", a track on the
+turntable top), its stair hung from the landing by its head plates and resting on tiles on the knoll, so nothing ties
+the buck to the ground, the tailpole on a tilting hinge with the miller at its end. `sweep` lays the sails through a
+full turn and `turn_sweep` the buck through its quarter turn against everything that stays (play_motion stops a turn
+where they meet). The rise (`rise_plan`, `outcrop`, `strata`): a plateau in turf banks, its cut face in rock beds
+under the turf's lip; `beside=` tells each builder the other's ground so no bank falls toward the cut face.
+
+```sh
+python3 tools/minitest.py tests/test_designlib_mill.py
+python3 tools/designlib/mill.py $OUT build        # both sail positions: parts, shapes, seams [], sweep [], turn []
+```
+
+Proves it when: the tests pass, the build prints `seams []`, `sweep []`, `turn []` and `gaps closed True`, the audit
+prints `AUDIT PASS` for both files, the app's play_motion says "clear all the way" for both motions (and backwards),
+check_design names no "Nothing bridges" line, and the Share panel body's Tested reads 4 of 4
+(bench/results/showcase15-2026-12-28/).
+
 ## Gotchas
 
 - **Four tests here once asserted against the thing under test** and passed with
