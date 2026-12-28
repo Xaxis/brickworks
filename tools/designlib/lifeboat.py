@@ -826,9 +826,11 @@ def _slate_dress(m, x0, L, y, r, side, rng, k):
 
 
 # the ridge capped in terracotta, as a Victorian slate roof's ridge tiles are: the front half's top row and the two
-# plates it stands on (lib2.hinged_roof's closed cap)
+# plates it stands on (lib2.hinged_roof's closed cap), and the back half's top row (the cap on the front alone read
+# as a strip on one slope: critic r4)
 lib2.ROOF_STYLES[QUIET_SLATE] = dict(lib2.ROOF_STYLES['tile'], colours=((lib2.DBG, 1),),
-                                     cap_colour=lib2.REDDISH_BROWN, dress=_slate_dress)
+                                     cap_colour=lib2.REDDISH_BROWN, ridge_colour=lib2.REDDISH_BROWN,
+                                     dress=_slate_dress)
 APRON_TOP = 9                                         # the apron and the boathouse floor, plates
 BUOY = (5, 20)                                        # the can buoy's low cell, in the cove before the Hero
 DEEP = 33                                             # trans dark blue: the deeper water
@@ -1190,15 +1192,12 @@ def boat_model() -> Model:
         b.add('3068b', TIMBER, 1, 1, z, note='lifeboat floor')
     # the ends pointed in plan, a pair of 4 x 2 wedges each (sloped wedges under a 2 x 4 deck tile read as a square
     # flat-topped box for a bow: critic r1); a red strake unbroken down each side, a 1 x 6 plate (red tiles on the
-    # gunwale between the thwarts read as red seats: critic r2), a pair of white 2 x 4 wings on each end;
+    # gunwale between the thwarts read as red seats: critic r2);
     # the thwarts across on the strake, white gunwale tiles between them
     for x in (0, 3):
         b.add('3666', lib2.RED, x, 4, 4, 1, note='lifeboat strake')
-    # the ends' wings white: red, they made the bow a red deck (v18)
-    b.add('41770a', lib2.WHITE, 0, 4, 0, 2, note='lifeboat deck')
-    b.add('41769a', lib2.WHITE, 2, 4, 0, 2, note='lifeboat deck')
-    b.add('41769a', lib2.WHITE, 0, 4, 10, 0, note='lifeboat deck')
-    b.add('41770a', lib2.WHITE, 2, 4, 10, 0, note='lifeboat deck')
+    # no wings on the ends: red, they made the bow a red deck (v18); white, their stud notches read as slots in
+    # the bow's side (critic r4); the wedges' own studs are the decks
     for z in (5, 8):
         b.add('3710', TIMBER, 0, 5, z, 0, note='lifeboat thwart')
     for x in (0, 3):
