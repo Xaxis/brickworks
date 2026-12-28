@@ -92,21 +92,25 @@ def _arm(base: float, clothed: bool, frame=FRAME, cloth=CLOTH) -> Model:
     a = Model('sail')
     lib2.run(a, lib2.PLATE1, frame, -2, base, 0, SAIL_OUT + 2, 'x', note='whip')
     lib2.run(a, lib2.PLATE1, frame, SAIL_IN, base, 1 + GAP, SAIL_OUT - SAIL_IN, 'x', note='hemlath')
-    for r in BARS:
-        a.add('2431', frame, r, base + 1, 0, 1, note='sail bar')
-    for r in range(SAIL_IN, SAIL_OUT):
-        if r not in BARS:
-            for z in (0, 1 + GAP):
-                a.add('3070b', frame, r, base + 1, z, note='sail tile')
     a.add('3069b', frame, 2, base + 1, 0, note='whip tile')             # the whip's bare studs inside the lattice
-    if clothed:
-        # the cloth spread behind the frame: plates under whip, opening and hemlath (they hold it), its studs in the
-        # opening under tiles, so the lattice stands over a smooth panel of canvas (cloth between the bars in their
-        # own tiles read as a ladder with tan rungs, b3)
-        lib2.fill(a, {(r, z) for r in range(SAIL_IN, SAIL_OUT) for z in range(GAP + 2)}, base - 1, cloth,
-                  random.Random(5), 'plate', note='sail cloth', along='x')
-        for z in range(1, 1 + GAP):
-            lib2.run(a, lib2.TILE1, cloth, SAIL_IN, base, z, SAIL_OUT - SAIL_IN, 'x', note='sail cloth')
+    if not clothed:
+        for r in BARS:
+            a.add('2431', frame, r, base + 1, 0, 1, note='sail bar')
+        for r in range(SAIL_IN, SAIL_OUT):
+            if r not in BARS:
+                for z in (0, 1 + GAP):
+                    a.add('3070b', frame, r, base + 1, z, note='sail tile')
+        return a
+    # clothed: the cloth spread over the frame between whip and hemlath, the bars under it: plates under whip,
+    # opening and hemlath (they tie the two), the opening's studs under tan tiles a plate under the frame's edge
+    # tiles, so the canvas reads as one panel framed by the whip and the hemlath (cloth tiles between brown bars read
+    # as a ladder with tan rungs, b3 and v5)
+    lib2.fill(a, {(r, z) for r in range(SAIL_IN, SAIL_OUT) for z in range(GAP + 2)}, base - 1, cloth,
+              random.Random(5), 'plate', note='sail cloth', along='x')
+    for z in range(1, 1 + GAP):
+        lib2.run(a, lib2.TILE1, cloth, SAIL_IN, base, z, SAIL_OUT - SAIL_IN, 'x', note='sail cloth')
+    for z in (0, 1 + GAP):
+        lib2.run(a, lib2.TILE1, frame, SAIL_IN, base + 1, z, SAIL_OUT - SAIL_IN, 'x', note='sail edge')
     return a
 
 
@@ -474,11 +478,13 @@ def trestle(m: Model, xc: int, zc: int, yg: int, yb: int, rng: random.Random) ->
 # -- rock ------------------------------------------------------------------------------------------------------------------
 
 def outcrop(m: Model, x: int, y: int, z: int, H: dict, rng: random.Random, face=(0, 1),
-            strata=STRATA, keep=frozenset(), paint=None, moss=True, plain=frozenset(), plain_colour=lib2.DBG) -> dict:
+            strata=STRATA, keep=frozenset(), paint=None, moss=True, plain=frozenset(), plain_colour=lib2.DBG,
+            beside=None) -> dict:
     """Rock on the surface at y over cells x+i, z+k with H[(i, k)] layers (a brick each): see the module
     docstring. face: the way the steep side looks (dx, dz). With strata all greens it lays a turfed rise: banks of
     33- and 45-degree slopes, each terrace's top in turf tiles (keep: world cells left studded, paint: world cell ->
-    a path's colour, moss: a lip of moss along the face). Returns {'top': {cell: plates}, 'H': heights}."""
+    a path's colour, moss: a lip of moss along the face; beside: world cell -> layers of rock built by another hand
+    beside it, which its edges treat as its own, so no bank falls toward it). Returns {'top': {cell: plates}, 'H': heights}."""
     paint = paint or {}
     H = {(x + i, z + k): h for (i, k), h in H.items() if h > 0}
     fx, fz = face
@@ -498,6 +504,7 @@ def outcrop(m: Model, x: int, y: int, z: int, H: dict, rng: random.Random, face=
     shows = {}
     for L in range(max(H.values(), default=0)):
         R = {c for c, h in H.items() if h > L}
+        Rn = R | {c for c, h in (beside or {}).items() if h > L}       # what its edges treat as rock
         yy = y + 3 * L
         col = strata[L % len(strata)]
         alt = {lib2.DBG: lib2.LBG, lib2.LBG: lib2.DBG}.get(col, col)     # turf banks keep one green
@@ -511,21 +518,21 @@ def outcrop(m: Model, x: int, y: int, z: int, H: dict, rng: random.Random, face=
                 return c if lib2.made_in(part, c) else lib2.GREEN
             c = col if rng.random() < 0.85 else alt
             return c if lib2.made_in(part, c) else lib2.DBG
-        inner = {c for c in R if all((c[0] + a, c[1] + b) in R for a, b in dirs)}
+        inner = {c for c in R if all((c[0] + a, c[1] + b) in Rn for a, b in dirs)}
         edge = R - inner
         taken, new_studs = set(), set()
         free_above = lambda c: H.get(c, 0) <= L + 1
         cells = sorted(edge - plain)
         rng.shuffle(cells)
         # steep face first (the side the strata break toward), then the gentle back
-        cells.sort(key=lambda c: 0 if (c[0] + fx, c[1] + fz) not in R else 1)
+        cells.sort(key=lambda c: 0 if (c[0] + fx, c[1] + fz) not in Rn else 1)
         for (ex, ez) in cells:
             if (ex, ez) in taken:
                 continue
             opts = []
             for (ddx, ddz), rot in dirs.items():
                 hi = (ex - ddx, ez - ddz)
-                if (ex + ddx, ez + ddz) not in R and hi in inner and hi not in taken and hi in studded:
+                if (ex + ddx, ez + ddz) not in Rn and hi in inner and hi not in taken and hi in studded:
                     opts.append(((ddx, ddz), rot, hi))
             if not opts:
                 continue
@@ -536,7 +543,7 @@ def outcrop(m: Model, x: int, y: int, z: int, H: dict, rng: random.Random, face=
             side = (1, 0) if ddx == 0 else (0, 1)
             pair, pair_hi = (ex + side[0], ez + side[1]), (hi[0] + side[0], hi[1] + side[1])
             wide = (pair in edge and pair not in taken and pair_hi in inner and pair_hi not in taken
-                    and pair_hi in studded and (pair[0] + ddx, pair[1] + ddz) not in R)
+                    and pair_hi in studded and (pair[0] + ddx, pair[1] + ddz) not in Rn)
             hi2 = (hi[0] - ddx, hi[1] - ddz)
             hi2b = (pair_hi[0] - ddx, pair_hi[1] - ddz)
             long_ok = (not steep and free_above(hi) and hi2 in inner and hi2 not in taken and hi2 in studded
@@ -563,7 +570,7 @@ def outcrop(m: Model, x: int, y: int, z: int, H: dict, rng: random.Random, face=
             for (ddx, ddz, rot) in ((-1, -1, 2), (1, -1, 1), (1, 1, 0), (-1, 1, 3)):
                 hi = (ex - ddx, ez - ddz)
                 quad = {(ex, ez), hi, (ex - ddx, ez), (ex, ez - ddz)}
-                if ((ex + ddx, ez) not in R and (ex, ez + ddz) not in R and hi in studded
+                if ((ex + ddx, ez) not in Rn and (ex, ez + ddz) not in Rn and hi in studded
                         and all(q in R and q not in taken for q in quad)
                         and all(free_above(q) for q in quad if q != hi)):
                     m.add('3045', pick('3045', (ex, ez), (ddx, 0) if (ddx, 0) != face else (0, ddz)),
@@ -575,7 +582,7 @@ def outcrop(m: Model, x: int, y: int, z: int, H: dict, rng: random.Random, face=
             if placed or (ex, ez) not in studded:
                 continue
             for (ddx, ddz), rot in dirs.items():
-                if (ex + ddx, ez + ddz) not in R:
+                if (ex + ddx, ez + ddz) not in Rn:
                     c = pick('54200', (ex, ez), (ddx, ddz))
                     m.add('3024', c if lib2.made_in('3024', c) else lib2.DBG, ex, yy, ez, note=f'rock {L} seat')
                     m.add('54200', c, ex, yy + 1, ez, rot, note=f'rock {L} cheese')
@@ -619,7 +626,7 @@ BEDS = ((3, lib2.DBG), (1, lib2.DARK_TAN), (3, lib2.DBG), (1, lib2.LBG), (3, lib
 
 
 def strata(m: Model, x: int, y: int, z: int, H: dict, rng: random.Random, face=(0, 1), bands=BANDS,
-           turf_back: int = 2, facets: bool = True, keep=frozenset(), beds=None) -> dict:
+           turf_back: int = 2, facets: bool = True, keep=frozenset(), beds=None, beside=None) -> dict:
     """Rock as beds of plates (the strata), on the surface at y over cells x+i, z+k, each column H[(i, k)] plates
     tall: every plate layer filled with the biggest plates that fit in its bed's colour (BANDS, bottom up), in a
     random order of cells; a cuesta, so the columns more than `turf_back` studs behind the scarp (the side `face`
@@ -628,6 +635,7 @@ def strata(m: Model, x: int, y: int, z: int, H: dict, rng: random.Random, face=(
     tile, a moss plate or a tuft; facets: turned slopes on the scarp's ledges. Returns {'H': heights by cell,
     'caps': n, 'facets': n}."""
     keep = {(x + i, z + k) for (i, k) in keep}
+    beside = beside or {}                        # world cell -> plates of ground built beside it by another hand
     H = {(x + i, z + k): h for (i, k), h in H.items() if h > 0}
     fx, fz = face
     foot = set(H)
@@ -688,7 +696,7 @@ def strata(m: Model, x: int, y: int, z: int, H: dict, rng: random.Random, face=(
         if c in faceted or c in keep:
             continue
         h = H[c]
-        lower = sorted((H.get((c[0] + d[0], c[1] + d[1]), 0), d) for d in DIRS)
+        lower = sorted((H.get((c[0] + d[0], c[1] + d[1]), beside.get((c[0] + d[0], c[1] + d[1]), 0)), d) for d in DIRS)
         grassy = turf(c, h - 1)
         if lower[0][0] < h:
             col = lib2.GREEN if grassy else (moss(rng) if rng.random() < 0.2 else bed_colour(h - 1))
@@ -939,23 +947,38 @@ def module(seed: int = 7, spin: float = 45.0, roof: bool = True, measure: bool =
 
 BW, BD = 34, 32                           # the base
 BX0, BZ0, BL, BDK = 12, 12, 8, 8          # the buck
-SCARP = (9, 21, 21, 25)                   # the rise's cut face: x0..x1, z0..z1 (cells), looking +z, to the Hero
-SCARP_ROWS = {21: 8, 22: 7, 23: 6, 24: 4, 25: 2}    # its beds' height by row (plates over the base)
-KNOLL = {(x, z): h for (x, z, h) in      # the rock under the stair's foot and the steps down its side to the path
-         [(x, z, 12) for x in (27, 28, 29) for z in range(13, 18)] +
-         [(x, 18, 9) for x in (27, 28, 29)] + [(x, 19, 6) for x in (27, 28, 29)] +
-         [(x, 20, 3) for x in (27, 28, 29)]}
-PATH = [(28, 21), (28, 22), (29, 23), (29, 24), (30, 25), (30, 26), (31, 27), (31, 28), (32, 29), (32, 30), (32, 31)]
-STONES = [(4, 27, 'wedge'), (10, 28, 'slope'), (17, 28, 'wedge'), (23, 27, 'slope'), (25, 6, 'wedge'),
-          (5, 7, 'slope')]
+# the rise: a plateau two bricks up under the trestle and the ladder's foot, a turf bank of two courses round its
+# back and sides with no noise in its outline (a noisy outline laid slopes every way: dots of green, v7), and toward
+# the Hero its cut face, rock in beds with the turf over its top
+PLATEAU_ROWS = {10: (13, 21), 11: (11, 25)} | {z: (10, 30) for z in range(12, 21)} | {21: (26, 30)}
+CUT = (10, 25, 21, 22)                    # the cut face's band: x0..x1, z0..z1 (cells), looking +z, to the Hero
+CUT_LEDGE = {(x, 23): h for x, h in ((13, 3), (14, 4), (15, 3), (16, 2))}    # a fallen block's shelf at its foot
+CUT_BEDS = ((1, lib2.DARK_TAN), (3, lib2.DBG), (1, lib2.LBG))                 # under the turf's plate, bottom up
+KNOLL = {(x, z): h for (x, z, h) in      # rock on the plateau under the stair's foot, a step down toward the path
+         [(x, z, 6) for x in (27, 28, 29) for z in range(13, 18)] + [(x, 18, 3) for x in (27, 28, 29)]}
+STEPS = {(28, 21): 2, (29, 21): 2, (28, 22): 1, (29, 22): 1}    # stone steps up the bank to the plateau (bricks)
+# the path to the steps, two studs wide so it reads as a path, not a dotted line (v7)
+PATH = {(x + a, z + b) for (x, z) in ((28, 23), (29, 25), (30, 27), (31, 29), (32, 31)) for a in (0, 1)
+        for b in (0, 1) if x + a < BW and z + b < BD}
+# low stones half sunk at the cut face's foot, as pieces fallen from it (scattered over the lawn they read as dots)
+STONES = [(10, 23, "wedge"), (18, 24, "slope"), (23, 23, "wedge")]
 
 
-def rise_layers(c: tuple, rng: random.Random) -> int:
-    """The rise's height at a cell, in brick layers: a plateau under the trestle, two terraces, longer toward the
-    back (+x) where the ladder lands; a little noise so its outline is never a circle."""
-    dx, dz = c[0] + 0.5 - (BX0 + BL / 2), c[1] + 0.5 - (BZ0 + BDK / 2)
-    r = math.hypot(dx / (1.35 if dx > 0 else 1.0), dz) + rng.uniform(-0.6, 0.6)
-    return 2 if r < 6.4 else 1 if r < 10.2 else 0
+def rise_plan() -> tuple:
+    """The rise's cells: (plateau, bank, cut band). The bank is every cell within two studs of the plateau (rounded
+    at the corners) that is not in front of the cut face; the stone steps sit in the plateau and the bank."""
+    plateau = {(x, z) for z, (x0, x1) in PLATEAU_ROWS.items() for x in range(x0, x1 + 1)}
+    x0, x1, z0, z1 = CUT
+    band = {(x, z) for x in range(x0, x1 + 1) for z in range(z0, z1 + 1)} | set(CUT_LEDGE)
+    bank = set()
+    for i in range(BW):
+        for k in range(BD):
+            c = (i, k)
+            if c in plateau or c in band or c in PATH or (k >= z0 and x0 <= i <= x1 + 1):
+                continue
+            if any(math.hypot(i - p[0], k - p[1]) <= 2.3 for p in plateau):
+                bank.add(c)
+    return plateau, bank, band
 
 
 def stones(m: Model, spots, y: int, rng: random.Random) -> set:
@@ -975,6 +998,35 @@ def stones(m: Model, spots, y: int, rng: random.Random) -> set:
             used |= {(a, b) for a in range(int(lo[0] // STUD), int((hi[0] - 0.5) // STUD) + 1)
                      for b in range(int(lo[2] // STUD), int((hi[2] - 0.5) // STUD) + 1)}
     return used
+
+
+MILLSTONE_AT = (24, 26)                    # a worn runner stone laid in the grass by the path, its 4 x 4 cells' corner
+TUFTS = ((9, 24), (17, 24), (22, 27), (26, 24), (12, 26))     # tall grass at the cut face's foot, each on a plate
+GRASS = ((8, 22), (21, 26), (28, 28))
+
+
+def yard(m: Model, y: int, rng: random.Random) -> set:
+    """What lies about a working mill: by the sacks on the plateau (y: its top) a barrel, a crate and a bucket; a
+    worn millstone in the grass by the path; tall grass at the cut face's foot (each tuft on a plate, so its leaves
+    clear the turf's tiles). Returns the ground cells they hold (the turf leaves them studded). (A sitting cat on the
+    crate was held by nothing in the audit: its underside is no anti-stud the app knows.)"""
+    m.add('2489', TIMBER, 20, y, 18, note='yard barrel')
+    lib2.crate(m, 26, y, 19, colour=TIMBER)
+    m.add('6141', lib2.DBG, 19, y, 20, note='yard bucket seat')             # its rim flares over the next cells
+    m.add('12884', lib2.LBG, 19, y + 1, 20, note='yard bucket')
+    held = set()
+    x, z = MILLSTONE_AT
+    m.add('87081', lib2.DBG, x, 2, z, note='old millstone')
+    held |= {(x + a, z + b) for a in range(4) for b in range(4)}
+    for (tx, tz) in TUFTS:
+        m.add('3024', lib2.GREEN, tx, 2, tz, note='tuft seat')
+        m.on_stud('32607', rng.choice((lib2.GREEN, lib2.OLIVE_GREEN)), tx, 3, tz, rng.choice((0, 90, 180, 270)),
+                  note='tuft')
+        held.add((tx, tz))
+    for (gx, gz) in GRASS:
+        m.add('15279', lib2.OLIVE_GREEN, gx, 2, gz, note='tall grass')
+        held.add((gx, gz))
+    return held
 
 
 def stair(m: Model, x: int, y: int, z: int, top: int) -> int:
@@ -1011,7 +1063,7 @@ def tailpole(m: Model, x: int, y: int, z: int, length: int, deg: float, rng: ran
     return {'end': (tip[0] + pin[0], tip[1] + pin[1], (z + 1) * STUD)}
 
 
-def build(seed: int = 11, spin: float = 30.0, measure: bool = True, roof_seed: int = 151) -> tuple:
+def build(seed: int = 11, spin: float = 35.0, measure: bool = True, roof_seed: int = 151) -> tuple:
     """The post mill on its rise (module docstring; the lead's go and four notes, FINDINGS.txt): a base of big
     plates; a turfed rise of three terraces under the trestle, longer toward the back; its cut face toward the Hero
     in strata, turf rolling over the top; a rock knoll behind with steps down its side, where the stair lands; a
@@ -1022,54 +1074,45 @@ def build(seed: int = 11, spin: float = 30.0, measure: bool = True, roof_seed: i
     rng = random.Random(seed)
     base = {(i, k) for i in range(BW) for k in range(BD)}
     lib2.fill(m, base, 0, lib2.DARK_TAN, rng, 'plate', note='base', along='z')
-    lib2.fill(m, base, 1, lib2.DARK_TAN, rng, 'plate', note='base', along='x')
+    # the second layer's joints a strip over from the first's (on the same lines its edge strip stood alone: v6)
+    strip = {c for c in base if c[0] < 2}
+    lib2.fill(m, strip, 1, lib2.DARK_TAN, rng, 'plate', note='base')
+    lib2.fill(m, base - strip, 1, lib2.DARK_TAN, rng, 'plate', note='base', along='x')
     xc, zc = BX0 + BL // 2, BZ0 + BDK // 2
-    sx0, sx1, sz0, sz1 = SCARP
-    scarp = {(x, z) for x in range(sx0, sx1 + 1) for z in range(sz0, sz1 + 1)}
+    plateau, bank, band = rise_plan()
     knoll = set(KNOLL)
-    path = set(PATH)
     piers = {(xc + dx + a, zc - 1 + b) for dx in (-4, 2) for a in (0, 1) for b in (0, 1)} | \
             {(xc - 1 + a, zc + dz + b) for dz in (-4, 2) for a in (0, 1) for b in (0, 1)}
     pads = {(c[0] + a, c[1] + b) for c in piers for a in (-1, 0, 1) for b in (-1, 0, 1)} - piers
-    H = {}
-    for c in base:
-        if c in scarp or c in knoll or c in path:
-            continue
-        h = rise_layers(c, rng)
-        if h:
-            H[c] = h
-    # the plateau under every pier and its pad
-    for c in piers | pads:
-        H[c] = 2
+    assert pads <= plateau, pads - plateau
+    H = {c: 2 for c in plateau} | {c: 1 for c in bank} | STEPS
     miller_at = (33, 19)
-    sack_at = (30, 16)
-    keep = set(piers) | {miller_at, (miller_at[0], miller_at[1] + 1)} | \
-        {(sack_at[0] + a, sack_at[1] + b) for a in range(4) for b in range(2)}
-    paint = {c: lib2.DBG for c in pads}
+    sack_at = (22, 18)
+    sacks = {(sack_at[0] + a, sack_at[1] + b) for a in range(4) for b in range(2)}
+    props = {(20, 18), (21, 18), (20, 19), (21, 19), (26, 19), (27, 19), (26, 20), (27, 20), (19, 20)}
+    keep = set(piers) | knoll | sacks | props
+    paint = {c: lib2.DBG for c in pads} | {c: lib2.TAN for c in STEPS} | {(x, z): lib2.TAN for x in (28, 29) for z in (19, 20)}
     info = {'rise': outcrop(m, 0, 2, 0, H, rng, face=(0, 1), strata=(lib2.GREEN,), keep=keep, paint=paint,
-                            moss=False)}
-    # the cut face: strata, its back rows turfed
-    hs = {}
-    for (x, z) in scarp:
-        taper = min(1.0, 0.55 + 0.15 * min(x - sx0, sx1 - x))
-        hs[(x - sx0, z - sz0)] = max(1, round(SCARP_ROWS[z] * taper + rng.uniform(-0.8, 0.8)))
-    kw = dict(turf_back=2, facets=False, beds=BEDS)
-    info['scarp'] = strata(m, sx0, 2, sz0, hs, random.Random(rock_seed(hs, seed, **kw)), **kw)
-    # the knoll under the stair's foot: strata, no turf, its top studded where the stair stands
+                            moss=False, plain=set(STEPS), beside={c: 2 for c in band - set(CUT_LEDGE)})}
+    # the cut face: rock in beds, the turf's plate over its top and lipped down its edge (the turf rolling over)
+    x0, x1, z0, z1 = CUT
+    hs = {(x - x0, z - z0): (6 if z < z1 or (x * 7) % 5 else 5) for (x, z) in band if (x, z) not in CUT_LEDGE}
+    hs |= {(x - x0, z - z0): h for (x, z), h in CUT_LEDGE.items()}
+    kw = dict(turf_back=-1, facets=False, beds=CUT_BEDS, beside={c: 6 for c in plateau} | {c: 3 for c in bank})
+    info['cut'] = strata(m, x0, 2, z0, hs, random.Random(rock_seed(hs, seed, **kw)), **kw)
+    # the knoll on the plateau under the stair's foot: rock, no turf, its top studded where the stair stands
     kx = min(c[0] for c in knoll)
     kz = min(c[1] for c in knoll)
     hk = {(x - kx, z - kz): h for (x, z), h in KNOLL.items()}
     foot = {(x - kx, z - kz) for x in (27, 28) for z in range(14, 18)}
-    kw2 = dict(turf_back=99, facets=False, keep=foot, face=(0, 1), beds=BEDS)
-    info['knoll'] = strata(m, kx, 2, kz, hk, random.Random(rock_seed(hk, seed + 1, **kw2)), **kw2)
-    # the path: flags on the base's two plates (a plate, then tiles), the ground's own level
-    big_tiles(m, path, 2, lib2.TAN, note='path')
-    # the ground beyond the rise: turf, stones half sunk in it
-    ground = base - set(H) - scarp - knoll - path
-    sunk = stones(m, [s for s in STONES if all((s[0] + a, s[1] + b) in ground for a in range(4) for b in range(2))],
-                  2, rng)
-    reserved = {miller_at, (miller_at[0], miller_at[1] + 1)} | \
-        {(sack_at[0] + a, sack_at[1] + b) for a in range(4) for b in range(2)}
+    kw2 = dict(turf_back=99, facets=False, keep=foot, face=(0, 1), beds=CUT_BEDS[1:])
+    info['knoll'] = strata(m, kx, 8, kz, hk, random.Random(rock_seed(hk, seed + 1, **kw2)), **kw2)
+    # the path on the ground up to the steps
+    big_tiles(m, PATH, 2, lib2.TAN, note='path')
+    # the ground beyond the rise: turf, stones half sunk in it at the cut face's foot
+    ground = base - set(H) - band - PATH
+    sunk = stones(m, STONES, 2, rng)
+    reserved = {miller_at, (miller_at[0], miller_at[1] + 1)} | yard(m, 8, rng)
     big_tiles(m, ground - sunk - reserved, 2, lib2.GREEN, note='turf')
     yg = 2 + 6
     info['trestle'] = tr = trestle(m, xc, zc, yg, yg + 9 + 12 + 4, rng)
@@ -1136,8 +1179,8 @@ def main(argv: list[str]) -> int:
         import signalbox
         import vocab
         tag = argv[3] if len(argv) > 3 else 'v1'
-        for spin in (30.0, 0.0):
-            m, info = build(spin=spin, measure=spin == 30.0)
+        for spin in (35.0, 0.0):        # 35, not 30: at 30 a whip's tip stood level with the roof's verge, a line held both sides that nothing crossed
+            m, info = build(spin=spin, measure=spin == 35.0)
             f = write(m, out / f'mill_{tag}_{int(spin)}.ldr', 'Post mill on a rise', hub=info['buck']['shaft']['hub'])
             ids = [p['part'] for p in m.parts if not vocab.skipped(p['part'])]
             print(f, m.count(), 'parts', len(set(ids)), 'shapes')
