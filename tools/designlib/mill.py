@@ -441,27 +441,192 @@ def outcrop(m: Model, x: int, y: int, z: int, H: dict, rng: random.Random, face=
     return {'top': shows, 'H': H}
 
 
+# the strata, a plate each, bottom up: dark beds, a pale bed, a band of dark tan, never one colour for long
+BANDS = (lib2.DBG, lib2.DBG, lib2.LBG, lib2.DBG, lib2.DARK_TAN, lib2.LBG, lib2.LBG, lib2.DBG, lib2.DBG, lib2.LBG,
+         lib2.DARK_TAN, lib2.DBG, lib2.LBG, lib2.LBG, lib2.DBG, lib2.DBG)
+DIRS = ((0, 1), (0, -1), (1, 0), (-1, 0))
+
+
+def strata(m: Model, x: int, y: int, z: int, H: dict, rng: random.Random, face=(0, 1), bands=BANDS,
+           turf_back: int = 2) -> dict:
+    """Rock as beds of plates (the strata), on the surface at y over cells x+i, z+k, each column H[(i, k)] plates
+    tall: every plate layer filled with the biggest plates that fit in its bed's colour (BANDS, bottom up), each
+    layer laid the other way round from the last; a cuesta, so the columns more than `turf_back` studs behind the
+    scarp (the side `face` looks to) carry their top bed as turf. Every column is capped: where it stands over a
+    lower neighbour a cheese slope falls to it (each bed's weathered lip), else a tile, a moss plate or a tuft.
+    Returns {'H': heights by cell, 'caps': n}."""
+    H = {(x + i, z + k): h for (i, k), h in H.items() if h > 0}
+    fx, fz = face
+    foot = set(H)
+
+    def to_face(c):
+        n, q = 0, c
+        while (q[0] + fx, q[1] + fz) in foot:
+            q, n = (q[0] + fx, q[1] + fz), n + 1
+        return n
+
+    near = {c: to_face(c) for c in foot}
+    turf = lambda c, layer: near[c] > turf_back and layer >= H[c] - 1
+
+    def colour(c, layer):
+        return lib2.GREEN if turf(c, layer) else bands[layer % len(bands)]
+
+    for layer in range(max(H.values(), default=0)):
+        cells = {c for c in H if H[c] > layer}
+        groups = {}
+        for c in cells:
+            groups.setdefault(colour(c, layer), set()).add(c)
+        for col, cs in sorted(groups.items()):
+            _rfill(m, cs, y + layer, col, rng, note=f'stratum {layer}')
+    faceted = _facets(m, H, y, near, rng, face, turf_back)
+    caps = 0
+    moss = lib2.mix((lib2.OLIVE_GREEN, 3), (lib2.DARK_GREEN, 2))
+    for c in sorted(H):
+        if c in faceted:
+            continue
+        h = H[c]
+        lower = sorted((H.get((c[0] + d[0], c[1] + d[1]), 0), d) for d in DIRS)
+        grassy = turf(c, h - 1)
+        if lower[0][0] < h:
+            col = lib2.GREEN if grassy else (moss(rng) if rng.random() < 0.2 else bands[h % len(bands)])
+            m.add('54200', col, c[0], y + h, c[1], lib2.OUT_ROT[lower[0][1]], note='stratum lip')
+        elif grassy:
+            m.add('3070b', lib2.GREEN, c[0], y + h, c[1], note='stratum turf')
+        else:
+            r = rng.random()
+            if r < 0.55:
+                m.add('3070b', bands[h % len(bands)], c[0], y + h, c[1], note='stratum top')
+            elif r < 0.85:
+                mc = moss(rng)
+                m.add('6141' if lib2.made_in('6141', mc) else '3024', mc, c[0], y + h, c[1], note='stratum moss')
+            else:
+                m.on_stud('32607', moss(rng), c[0], y + h, c[1], rng.choice((0, 90, 180)), note='stratum tuft')
+        caps += 1
+    return {'H': H, 'caps': caps, 'facets': len(faceted) // 4}
+
+
+def _rfill(m: Model, cells: set, y: float, colour, rng: random.Random, note: str = '') -> int:
+    """Cells covered with plates as lib2.fill lays them (each table part either way round) but in a random order of
+    cells and, now and then, a smaller plate first: beds filled largest-first put their joints on the same lines
+    layer after layer (a seam check_design reads through six of them, m9). Returns the plates laid."""
+    left = set(cells)
+    n = 0
+    order = sorted(left)
+    rng.shuffle(order)
+    shapes = []
+    for (a, b, part) in lib2.PLATES_ALL:
+        if lib2.made_in(part, colour):
+            shapes += [(b, a, 0, part), (a, b, 1, part)] if a != b else [(a, b, 0, part)]
+    for (x, z) in order:
+        if (x, z) not in left:
+            continue
+        opts = sorted(shapes, key=lambda s: -(s[0] * s[1]) * rng.uniform(0.6, 1.0))
+        for (w, d, rot, part) in opts:
+            for (ox, oz) in ((0, 0), (1 - w, 0), (0, 1 - d), (1 - w, 1 - d)):
+                cc = [(x + ox + i, z + oz + k) for i in range(w) for k in range(d)]
+                if all(q in left for q in cc):
+                    m.add(part, colour, x + ox, y, z + oz, rot, note=note)
+                    left -= set(cc)
+                    n += 1
+                    break
+            else:
+                continue
+            break
+    return n
+
+
+# part, its centre tube's offset toward its fall, its origin over its foot, colour (a 2 x 2 curved slope, 15068,
+# has no tube at its middle: on one stud it ran 4 LDU into the seat and was held by nothing, m10)
+FACET_PARTS = (('3039', 10, 24, lib2.DBG), ('3039', 10, 24, lib2.LBG), ('3039', 10, 24, lib2.DBG),
+               ('3039', 10, 24, lib2.DARK_TAN))
+
+
+def _facets(m: Model, H: dict, y: int, near: dict, rng: random.Random, face: tuple, turf_back: int) -> set:
+    """The scarp's facets: on each ledge of the scarp a 2 x 2 wide enough to take it, a jumper and on its single
+    stud a 2 x 2 slope or curved slope turned off the grid (its fall toward the face, 15 to 40 degrees either
+    way), so the beds' square outline breaks into angled faces; each turned only where its exact box keeps off
+    everything round it. Returns the cells they cap."""
+    used = set()
+    base_deg = {(0, 1): 0, (1, 0): 90, (0, -1): 180, (-1, 0): 270}
+    cells = sorted(H, key=lambda c: (near[c], rng.random()))
+    for (i, k) in cells:
+        block = [(i, k), (i + 1, k), (i, k + 1), (i + 1, k + 1)]
+        if any(c not in H or c in used or near[c] > turf_back for c in block):
+            continue
+        h = H[(i, k)]
+        if any(H[c] != h for c in block):
+            continue
+        # a ledge: the block stands over lower ground on the face's side
+        front = [(c[0] + face[0], c[1] + face[1]) for c in block]
+        if not any(H.get(q, 0) < h for q in front if q not in block):
+            continue
+        part, tube, lift, colour = FACET_PARTS[len(used) // 4 % len(FACET_PARTS)]
+        top = (y + h + 1) * PLATE                              # the seat's top
+        # seats: a jumper's stud at the block's middle, else a 1 x 1 plate on one of the two cells toward the face
+        # (the facet then hangs half a stud over the ledge and clears a taller bed behind or beside it), the
+        # block's other cells tiled under its overhang
+        fronts = sorted(block, key=lambda c: -(c[0] * face[0] + c[1] * face[1]))[:2]
+        seats = [('87580', ((i + 1) * STUD, (k + 1) * STUD), None)] + \
+                [('3024', (c[0] * STUD + 10, c[1] * STUD + 10), c) for c in rng.sample(fronts, 2)]
+        r = 60
+        P0 = ((i + 1) * STUD, (k + 1) * STUD)
+        near_parts = [lib2._obb_of(p['part'], p['M'], p['origin']) for p in m.parts
+                      if p['hi'][1] > top - 2 and p['lo'][1] < top + 30
+                      and p['lo'][0] < P0[0] + r and p['hi'][0] > P0[0] - r
+                      and p['lo'][2] < P0[1] + r and p['hi'][2] > P0[1] - r]
+        placed = False
+        for seat, (sx, sz), cell in seats:
+            for turn in rng.sample((-35, -25, -15, 15, 25, 35), 6):
+                M = lib2.yaw(base_deg[face] + turn)
+                off = lib2.apply(M, (0, 0, tube))
+                origin = (sx - off[0], top + lift, sz - off[2])
+                # the slope and the tile on its top studs, each clear (a bed's box leaves out its studs: a facet
+                # under another's foot ran its studs and its tile into it, m11)
+                if lib2._hits_any(lib2._obb_of(part, M, origin), near_parts, tol=1.0) or lib2._hits_any(
+                        lib2._obb_of('3069b', M, (origin[0], origin[1] + 8, origin[2])), near_parts, tol=0.5):
+                    continue
+                if cell is None:
+                    m.add(seat, colour, i, y + h, k, note='stratum facet seat')
+                else:
+                    m.add(seat, colour, cell[0], y + h, cell[1], note='stratum facet seat')
+                    for c in block:
+                        if c != cell:
+                            m.add('3070b', colour, c[0], y + h, c[1], note='stratum facet seat')
+                m.add_at(part, colour, origin, M, note='stratum facet', check=False)
+                # its two top studs under a tile turned with it (a stone's top, not a brick's), now and then moss
+                cap = lib2.mix((colour, 3), (lib2.OLIVE_GREEN, 1))(rng)
+                m.add_at('3069b', cap, (origin[0], origin[1] + 8, origin[2]), M, note='stratum facet top',
+                         check=False)
+                used |= set(block)
+                placed = True
+                break
+            if placed:
+                break
+    return used
+
+
 # -- the close-up ----------------------------------------------------------------------------------------------------
 
-MODULE_ROCK = [   # the 8 x 8 patch's layers (k: z from the back, i: x); its steep face looks +z, toward the Hero
-    [0, 1, 1, 1, 1, 1, 0, 0],
-    [1, 1, 2, 2, 2, 1, 1, 0],
-    [1, 2, 2, 3, 3, 2, 1, 1],
-    [1, 2, 3, 3, 3, 3, 2, 1],
-    [1, 2, 3, 4, 4, 3, 2, 1],
-    [0, 2, 3, 4, 4, 3, 2, 0],
-    [0, 1, 1, 2, 2, 1, 1, 0],
-    [0, 0, 1, 1, 0, 1, 0, 0],
+MODULE_ROCK = [   # the 8 x 8 patch in plates (k: z from the back, i: x): a cuesta whose scarp looks +z, to the Hero
+    [0, 2, 2, 3, 3, 2, 0, 0],
+    [2, 3, 4, 4, 5, 3, 2, 0],
+    [2, 4, 6, 6, 7, 7, 4, 2],
+    [3, 5, 6, 6, 7, 7, 5, 2],
+    [3, 9, 9, 13, 13, 10, 10, 3],      # the crest: ledges two studs square, each a facet's seat
+    [0, 9, 9, 13, 13, 10, 10, 0],
+    [0, 5, 5, 8, 8, 4, 4, 0],
+    [0, 5, 5, 8, 8, 4, 4, 0],
 ]
 
 
-def rock_seed(heights: dict, seed: int, tries: int = 40) -> int:
-    """The first hand (seed) whose outcrop leaves no line check_design's seam rule finds (signalbox.seams): a rock's
-    courses whose joints fall in one place come apart along it."""
+def rock_seed(heights: dict, seed: int, tries: int = 40, builder=None, **kw) -> int:
+    """The first hand (seed) whose rock leaves no line check_design's seam rule finds (signalbox.seams): a rock's
+    courses whose joints fall in one place come apart along it. kw: the builder's own (as the real call has them)."""
     import signalbox
+    builder = builder or strata
     for k in range(tries):
         s = Model('rock trial')
-        outcrop(s, 0, 0, 0, heights, random.Random(seed * 101 + k))
+        builder(s, 0, 0, 0, heights, random.Random(seed * 101 + k), **kw)
         if not signalbox.seams(s):
             return seed * 101 + k
     return seed * 101
@@ -486,7 +651,8 @@ def module(seed: int = 7, spin: float = 45.0, roof: bool = True, measure: bool =
     lifeboat.turf(m, lawn, 2, rng, keep=pier_cells)
     info = {}
     heights = {(i, k): MODULE_ROCK[k][i] for k in range(8) for i in range(8)}
-    info['rock'] = outcrop(m, rock_at[0], 2, rock_at[1], heights, random.Random(rock_seed(heights, seed)))
+    hand = random.Random(rock_seed(heights, seed, turf_back=3))
+    info['rock'] = strata(m, rock_at[0], 2, rock_at[1], heights, hand, turf_back=3)
     yg = 5
     info['trestle'] = tr = trestle(m, xc, zc, yg, yg + 9 + 12 + 4, rng)
     yf = tr['top'] + 2
@@ -499,20 +665,36 @@ def module(seed: int = 7, spin: float = 45.0, roof: bool = True, measure: bool =
 def motion_lines(m: Model, hub: int, seconds: float = 8.0, turns: float = 1.0) -> list[str]:
     """The model's own motion (docs/MOTIONS.md): "Turn the sails", the windshaft driven from its poll end, so
     the brake wheel turns the wallower and the stone with it."""
-    p = m.parts[hub]
-    ox, oy, oz = p['origin']
-    pos = ' '.join(lib2._num(v) for v in (ox, -oy, -oz))
     name = 'Turn the sails'
     return [f'0 !BRICKWORKS MOTION "{name}" AFTER "" SECONDS {lib2._num(seconds)}',
             f'0 !BRICKWORKS MOTION_DRIVER "{name}" TURNS {lib2._num(turns)} SECONDS {lib2._num(seconds)} AT 0 '
-            f'JOINT PART {p["part"]} {p["colour"]} {pos}']
+            f'JOINT {_ref(m, hub)}']
 
 
-def write(m: Model, path, title: str, hub: int | None = None) -> Path:
+def _ref(m: Model, i: int) -> str:
+    """A motion's joint ref: the part, its colour and its place in LDraw's frame."""
+    p = m.parts[i]
+    ox, oy, oz = p['origin']
+    return f'PART {p["part"]} {p["colour"]} ' + ' '.join(lib2._num(v) for v in (ox, -oy, -oz))
+
+
+def wind_lines(m: Model, top: int, degrees: float = 90.0, seconds: float = 4.0) -> list[str]:
+    """The second motion: "Turn into the wind", the whole buck a quarter turn on its post's turntable (the miller
+    does it with the tail pole), eased at both ends; played again backwards it turns back."""
+    name = 'Turn into the wind'
+    return [f'0 !BRICKWORKS MOTION "{name}" AFTER "" SECONDS {lib2._num(seconds)}',
+            f'0 !BRICKWORKS MOTION_TRACK "{name}" 1 TURN AT 0 JOINT {_ref(m, top)}',
+            f'0 !BRICKWORKS MOTION_KEY "{name}" 1 0 0 EASE',
+            f'0 !BRICKWORKS MOTION_KEY "{name}" 1 {lib2._num(seconds)} {lib2._num(degrees)} EASE']
+
+
+def write(m: Model, path, title: str, hub: int | None = None, top: int | None = None) -> Path:
     path = Path(path)
     head = [f'0 {title}', f'0 Name: {path.name}', '0 Author: BrickManBill', '0 !LDRAW_ORG Unofficial_Model']
     if hub is not None:
         head += motion_lines(m, hub)
+    if top is not None:
+        head += wind_lines(m, top)
     path.write_text('\n'.join(head + [''] + m.ldr_lines()) + '\n', encoding='utf-8')
     return path
 
@@ -525,7 +707,7 @@ def main(argv: list[str]) -> int:
         for spin in (45.0, 0.0):
             m, info = module(spin=spin, measure=spin == 45.0)
             f = write(m, out / f'mill_module_{int(spin)}.ldr', f'Post mill close-up {spin:g}',
-                      hub=info['buck']['shaft']['hub'])
+                      hub=info['buck']['shaft']['hub'], top=info['trestle']['turntable_top'])
             print(f, m.count(), 'parts')
             probs = [p for p in m.problems]
             print('problems', len(probs))

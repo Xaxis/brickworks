@@ -123,21 +123,26 @@ def test_the_motion_is_in_the_file_and_names_the_poll_end() -> None:
     assert pos == (p["origin"][0], -p["origin"][1], -p["origin"][2]), pos   # LDraw's frame
 
 
-def test_the_rock_is_a_cuesta_and_leaves_no_seam() -> None:
+def test_the_rock_is_strata_with_turned_facets_and_leaves_no_seam() -> None:
     m, info = _module()
-    rock = [p for p in m.parts if p["note"].startswith("rock ") and "core" not in p["note"]]
-    slopes = [p for p in rock if p["part"] in ("3040b", "3039", "4286", "3298")]
     stone = {lib2.DBG, lib2.LBG, lib2.DARK_TAN}
-    turf = {lib2.GREEN, lib2.DARK_GREEN, lib2.OLIVE_GREEN}
-    # the scarp's slopes fall toward the face (+z) and are stone; the long 33-degree slopes behind are grass
-    face = [p for p in slopes if lib2.apply(p["M"], (0, 0, 1))[2] > 0.5]
-    assert face and all(p["colour"] in stone for p in face), [(p["part"], p["colour"]) for p in face]
-    back = [p for p in slopes if lib2.apply(p["M"], (0, 0, 1))[2] < -0.5]      # falling away from the face
-    assert back and sum(p["colour"] in turf for p in back) >= len(back) * 0.7, [p["colour"] for p in back]
-    # strata: each layer's core one stone colour
-    for L in range(4):
-        core = {p["colour"] for p in m.parts if p["note"] == f"rock {L} core"}
-        assert len(core) <= 1, (L, core)
+    H = info["rock"]["H"]
+    # each bed one colour where it is rock, its turf only on top behind the scarp, never a bed of mixed stone
+    for layer in range(max(H.values())):
+        beds = {p["colour"] for p in m.parts if p["note"] == f"stratum {layer}"}
+        assert beds and len(beds - {lib2.GREEN}) == 1 and beds - {lib2.GREEN} <= stone, (layer, beds)
+    colours = [mill.BANDS[n] for n in range(len(mill.BANDS))]
+    assert any(colours[n] != colours[n + 1] for n in range(len(colours) - 1)) and lib2.DARK_TAN in colours
+    # the scarp's facets: 2 x 2 slopes turned off the grid toward the face, each on a seat, each capped by a tile
+    facets = _named(m, "stratum facet")
+    assert len(facets) >= 3, len(facets)
+    for p in facets:
+        fall = lib2.apply(p["M"], (0, 0, 1))
+        assert fall[2] > 0.7 and abs(fall[0]) > 0.2, fall          # toward +z, 15-35 degrees off it
+    assert len(_named(m, "stratum facet top")) == len(facets)
+    # no bare studs on the rock: every column capped by a lip, a tile, moss or a facet
+    caps = info["rock"]["caps"] + 4 * info["rock"]["facets"]
+    assert caps == len(H), (caps, len(H))
     assert signalbox.seams(m) == []
 
 
