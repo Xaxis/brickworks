@@ -34,6 +34,14 @@
 ##              lower (#463).
 ##   cyclepaste a copy of d3 duplicated while editing inside another copy of d3:
 ##              refused, nothing put down (#2).
+##   renameclash 8063-1 with a sub-model of its own in part_a.ldr, the chain
+##              renamed "Part A": the chain's section goes under the name the
+##              write gave it, part_a.ldr is that sub-model's still (round 3 A).
+##   uniquecopy one of 8063-1's two technicFlexAxle-1 copies made unique: the
+##              other is still LDCad's section and line (round 3 B).
+##   heldpaste  a d0 whose d3 holds only a part the app cannot show, duplicated
+##              inside a copy of d3: refused, its held part's path asked too
+##              (round 3 C).
 ##
 ## WHOLEWRITE_CASES=flex,cycle for some; WHOLEWRITE_FILES=a.mpd,b.mpd for other
 ## files in flex; WHOLEWRITE_OUT=DIR keeps each text written, for tripdiff.py.
@@ -43,7 +51,7 @@
 extends SceneTree
 
 const CASES: Array = ["flex", "flexedit", "flexunique", "flexmoved", "flexstep", "flexrename",
-	"flexinparent", "cycle", "twin", "cyclepaste"]
+	"renameclash", "uniquecopy", "flexinparent", "cycle", "twin", "cyclepaste", "heldpaste"]
 const OMR := "res://vendor/omr/files/"
 const FLEX_FILES: Array = ["8063-1.mpd", "10179-1.mpd", "10283-1.mpd"]
 const CHAINS: Array = ["8063 - minifigchain-1.ldr", "8063 - minifigchain-2.ldr"]
@@ -185,6 +193,9 @@ func _run() -> void:
 			"cycle": await _case_cycle()
 			"twin": await _case_twin()
 			"cyclepaste": await _case_cyclepaste()
+			"renameclash": await _case_renameclash()
+			"uniquecopy": await _case_uniquecopy()
+			"heldpaste": await _case_heldpaste()
 	print("")
 	print("wholewrite probe: %s" % ("all checks passed" if _failures == 0
 		else "%d checks failed" % _failures))
@@ -479,11 +490,121 @@ func _case_cyclepaste() -> void:
 	_check("a copy of d3 duplicated at the model's top goes down (#%d)" % put, put > 0 and _cycles().is_empty())
 
 
-## The copies' paths that pass through a sub-model twice.
+# -- round 3 -------------------------------------------------------------------
+
+
+## 8063-1 given a sub-model of its own whose file is part_a.ldr ("Other"),
+## placed in its model; the chain's sub-model then renamed "Part A", a name
+## the rename allows ("part a" is not "part_a"), whose file name the write
+## gives part_a.ldr's owner first. Up to round 3 the chain's lines went in
+## place of part_a.ldr's, under its heading: that sub-model's parts gone, its
+## copies drawing a chain, and the chain's own section placing a skin with no
+## file (writereview round 3 A).
+func _case_renameclash() -> void:
+	print("\nrenameclash: 8063-1 with part_a.ldr of its own, the chain renamed \"Part A\"")
+	var file: String = FileAccess.get_file_as_string(OMR + "8063-1.mpd")
+	# Placed in the model's own section: before its second FILE line.
+	var cut: int = file.find("\n0 FILE ", 1) + 1
+	var text: String = file.substr(0, cut) + "1 1 0 -200 0 1 0 0 0 1 0 0 0 1 part_a.ldr\r\n" + file.substr(cut) \
+		+ "\r\n0 FILE part_a.ldr\r\n0 Other\r\n0 Name: part_a.ldr\r\n0 Author: Somebody Else [someone]\r\n" \
+		+ "1 4 0 0 0 1 0 0 0 1 0 0 0 1 3001.dat\r\n1 14 0 -24 0 1 0 0 0 1 0 0 0 1 3003.dat\r\n0 NOFILE\r\n"
+	await _open(text, "8063-1")
+	var other: PackedStringArray = _sections(_whole("whole_8063-1_part_a.mpd", text), true).get("part_a.ldr",
+		PackedStringArray())
+	_check("...part_a.ldr written whole before the rename: %d lines, its 3001 and 3003" % other.size(),
+		Array(other).any(func(line: String) -> bool: return line.contains("3001.dat"))
+		and Array(other).any(func(line: String) -> bool: return line.contains("3003.dat")))
+	var chain: String = _path_named("trailer#1/minifigchain-1#1")
+	var named: String = _shell.assemblies.rename(chain, "Part A")
+	await _frames(20)
+	var before: Array = _every_part()
+	_note("renamed %s: %s" % [chain, named])
+	var written: String = _whole("whole_8063-1_part_a_renamed.mpd", text)
+	var now: Dictionary = _sections(written, true)
+	_check("...part_a.ldr the other sub-model's still, byte for byte as before the rename",
+		now.get("part_a.ldr", PackedStringArray()) == other)
+	# The chain's section: the one its trailer's line names now.
+	var line: Array = Array(_sections(written).get("8063 - trailer.ldr", PackedStringArray())).filter(
+		func(one: String) -> bool: return one.begins_with("1 72 132 -63 -420 "))
+	var name: String = LdrModel._key(LdrModel.reference_of(str(line[0]))) if not line.is_empty() else ""
+	var body: Array = Array(_sections(text, true).get("8063 - minifigchain-1.ldr", PackedStringArray())).filter(
+		func(one: String) -> bool: return not one.to_lower().begins_with("0 name:")).slice(1)
+	var got: Array = Array(now.get(name, PackedStringArray())).filter(
+		func(one: String) -> bool: return not one.to_lower().begins_with("0 name:")).slice(1)
+	_check("...the chain placed by its line as %s, its section LDCad's under that name (%d of %d lines)"
+		% [name, got.size(), body.size()], name != "part_a.ldr" and not name.is_empty() and got == body)
+	await _reopened(written, before)
+
+
+## Two copies of 8063-1's technicFlexAxle-1, the second made unique: the
+## first is still the file's path, its section and line LDCad's; the one
+## made its own is written from its parts. Up to round 3 the two
+## definitions read from one section spoilt it for both (round 3 B).
+func _case_uniquecopy() -> void:
+	print("\nuniquecopy: one of 8063-1's two technicFlexAxle-1 copies made unique, written whole")
+	var text: String = FileAccess.get_file_as_string(OMR + "8063-1.mpd")
+	await _open(text, "8063-1")
+	var second: String = _path_named("tractor#1/technicflexaxle-1#2")
+	if not _check("the second copy found (%s)" % second, not second.is_empty()):
+		return
+	var made: String = _shell.verbs.make_unique(second)
+	await _frames(20)
+	var before: Array = _every_part()
+	_note("made %s unique: %s" % [second, made])
+	var written: String = _whole("whole_8063-1_axle_unique.mpd", text)
+	var had: Dictionary = _sections(text, true)
+	var now: Dictionary = _sections(written, true)
+	_check("...technicFlexAxle-1's section as the file has it, byte for byte",
+		now.get("8063 - technicflexaxle-1.ldr") == had["8063 - technicflexaxle-1.ldr"])
+	var lines: Array = Array(_sections(written).get("8063 - tractor.ldr", PackedStringArray())).filter(
+		func(one: String) -> bool: return one == "1 4 100 -70 -460 0 0 1 0 1 0 -1 0 0 8063 - technicFlexAxle-1.ldr")
+	_check("...the first copy placed by the file's line (%d)" % lines.size(), lines.size() == 1)
+	await _reopened(written, before)
+
+
+## Paths given to what a paste carries and the model does not show
+## (Carry.held, Builder._put_carried_now's held_put): asked too. A d0 whose
+## d3 holds only a part the app cannot show, duplicated while editing in a
+## copy of d3 (round 3 C).
+func _case_heldpaste() -> void:
+	print("\nheldpaste: a d0 whose d3 is only a part not shown, duplicated inside a copy of d3")
+	var text: String = (HEAD % ["main.ldr", "main", "main.ldr"]) + """1 16 0 0 0 1 0 0 0 1 0 0 0 1 d1.ldr
+1 1 400 0 0 1 0 0 0 1 0 0 0 1 d0.ldr
+0 STEP
+0
+
+""" + (HEAD % ["d1.ldr", "d1", "d1.ldr"]) + """1 4 0 0 0 1 0 0 0 1 0 0 0 1 3001.dat
+1 16 0 -24 0 1 0 0 0 1 0 0 0 1 d3.ldr
+0 STEP
+0
+
+""" + (HEAD % ["d0.ldr", "d0", "d0.ldr"]) + """1 14 0 0 0 1 0 0 0 1 0 0 0 1 3003.dat
+1 16 0 -24 0 1 0 0 0 1 0 0 0 1 d3.ldr
+0 STEP
+0
+
+""" + (HEAD % ["d3.ldr", "d3", "d3.ldr"]) + """1 2 0 0 0 1 0 0 0 1 0 0 0 1 nopart9x.dat
+0 STEP
+0
+"""
+	await _open(text, "heldpaste")
+	_note("held %s" % str(_world.held_paths.values()))
+	var opened: Array = _every_part()
+	_refused_said = ""
+	var put: int = await _duplicate("d0#1", "d1#1/d3#1")
+	_note("put #%d; said \"%s\"; held now %s" % [put, _refused_said, str(_world.held_paths.values())])
+	_check("...refused, said: \"%s\"" % _refused_said, put == 0 and _refused_said.contains("inside a copy of itself"))
+	_check("...nothing put down (%d parts, %d before)" % [_every_part().size(), opened.size()],
+		_diff(opened, _every_part()).is_empty())
+	_check("...no path, a held part's included, holds its own sub-model (%s)" % str(_cycles()), _cycles().is_empty())
+
+
+## The copies' paths that pass through a sub-model twice, those of the parts
+## the model holds and does not show too (BrickWorld.held_paths).
 func _cycles() -> Array:
-	return Array(_shell.assemblies.paths()).filter(func(path: String) -> bool:
+	return (Array(_shell.assemblies.paths()) + _world.held_paths.values()).filter(func(path: Variant) -> bool:
 		var seen: Dictionary = {}
-		for segment: String in Assemblies.segments(path):
+		for segment: String in Assemblies.segments(str(path)):
 			if seen.has(Assemblies.definition(segment)):
 				return true
 			seen[Assemblies.definition(segment)] = true

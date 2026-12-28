@@ -7045,8 +7045,9 @@ func _text_into(made: Array, title: String, with_steps: bool, worked: Dictionary
 		if _live_source() != null and not _writing_whole and keep_file_lines else Callable()
 	# A kept path's copy placed by its line, which its pieces cannot say: its
 	# section's lines are none of the kept lines' (LdrModel.parse drops them).
+	var names_out: Dictionary = {}
 	var carried: Dictionary = world.kept_lines if path_frames.is_empty() \
-		else world.kept_lines.merged({"lined": paths_kept["lines"]})
+		else world.kept_lines.merged({"lined": paths_kept["lines"], "names_out": names_out})
 	var text: String = LdrModel.write_tree(placements, title, "Brickworks", instances, embedded,
 		unit_steps, known, steps, tree.lines_written(world, instances, back, units_written),
 		world.section_files, tree.lines_within(world, instances, back, units_written),
@@ -7055,15 +7056,10 @@ func _text_into(made: Array, title: String, with_steps: bool, worked: Dictionary
 		else LdrModel.write_ldr(placements, title, "Brickworks", figures, embedded, known, steps,
 			world.section_files, world.kept_lines, keep)
 	if not path_units.is_empty():
-		# Each section under the name it is written under: a path whose own
-		# sub-model was renamed, under its new one.
-		var renamed_as: Dictionary = {}
-		var keys: Dictionary = paths_kept["keys"]
-		for key: String in keys:
-			var def: String = keys[key]
-			if LdrModel._key(str(world.section_files.get(def, ""))) != key:
-				renamed_as[key] = LdrModel.new_file_name(def)
-		var put: Array = _live_source().paths_into(text, keys, renamed_as)
+		# Each section by the very name this write gave its definition
+		# (names_out): a name worked out again beside it was another
+		# sub-model's where two came to one (writereview round 3 A).
+		var put: Array = _live_source().paths_into(text, paths_kept["keys"], names_out)
 		text = put[0]
 		# A skin whose path's section did not go in (a copy built in its
 		# parent's steps, after IN lines, has none; one written under a name

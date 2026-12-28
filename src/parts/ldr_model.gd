@@ -1777,6 +1777,11 @@ static func write_tree(
 	var placed_within: Dictionary = tree["within"]
 	var main_file: String = _main_file(title, parts, files)
 	var file_of: Dictionary = _file_names(defs, main_file, parts, files)
+	# The name each definition's section is written under, for a caller that
+	# puts a section in by it (SourceFile.paths_into): this write's own,
+	# never one worked out again beside it.
+	if carried.get("names_out") is Dictionary:
+		(carried["names_out"] as Dictionary).merge(file_of, true)
 	# The lines the file carried that the model does not read, each beside its
 	# line again ([method kept_for]): a part's by its origin, a copy's by the
 	# line placing it, a section's head and end in the section the file had.

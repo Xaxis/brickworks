@@ -676,13 +676,22 @@ func paths_as_read(placements: Array, files: Dictionary, steps: Dictionary = {})
 				def_key[def] = key
 			at = Assemblies.parent_of(at)
 			was = Assemblies.parent_of(was)
-	var key_def: Dictionary = {}    ## a section key -> the one definition now its copies are
-	var split: Dictionary = {}      ## section key -> true: its copies are two definitions now
+	# A section whose copies are two definitions now (one made unique) is
+	# the file's own definition's still, the one its file name is; the other
+	# is written from its parts, a sub-model of its own. Spoilt for both, the
+	# untouched copy went out from its parts too (writereview round 3 B). With
+	# none of the file's name (renamed), the one definition its copies are.
+	var defs_of: Dictionary = {}    ## section key -> {a definition now read from it: true}
 	for def: String in def_key:
-		var key: String = def_key[def]
-		if key_def.has(key) and str(key_def[key]) != def:
-			split[key] = true
-		key_def[key] = def
+		(defs_of.get_or_add(def_key[def], {}) as Dictionary)[def] = true
+	var owner: Dictionary = {}      ## section key -> the definition kept as it, "" for none
+	for key: String in defs_of:
+		var defs: Dictionary = defs_of[key]
+		var own: String = str(defs.keys()[0]) if defs.size() == 1 else ""
+		for def: String in defs:
+			if LdrModel._key(str(files.get(def, ""))) == key:
+				own = def
+		owner[key] = own
 	var key_at: Dictionary = {}     ## a copy's path now -> its flexible section's key, "" for none
 	# Each copy's parts: how many are where the file read them, by one move
 	# of the copy, and how many of those in the colour read too.
@@ -714,11 +723,15 @@ func paths_as_read(placements: Array, files: Dictionary, steps: Dictionary = {})
 			if not key_at.has(at):
 				var def: String = Assemblies.definition(Assemblies.leaf(at))
 				var named: String = LdrModel._key(str(files.get(def, "")))
-				key_at[at] = str(def_key.get(def, named if flexible.has(named) else ""))
+				var found: String = str(def_key.get(def, named if flexible.has(named) else ""))
+				# A copy of the other definition is no copy of the path.
+				if def_key.has(def) and str(owner.get(found, def)) != def:
+					found = ""
+				key_at[at] = found
 			var key: String = key_at[at]
 			if not key.is_empty() and sections.has(key):
 				var same: bool = there and not plain and str(unit_sections.get(was, "")) == key \
-					and not split.has(key) and str(read_as.get(at, was)) == was \
+					and str(read_as.get(at, was)) == was \
 					and str(now_as.get(was, at)) == at
 				if same:
 					# One move for every part of the copy, inside copies of it
@@ -816,30 +829,35 @@ var _reads_cache: Dictionary = {}
 
 
 ## [param text], a model written whole, with each section of [param keys]
-## ([method paths_as_read]'s) as the file has it, byte for byte, in place of
-## the one written from its parts: its FILE line to the last line before
-## the file's next section, blank lines at its end aside. One whose own
-## sub-model was renamed is found under its new name ([param named]: key ->
-## the name its section is written under) and written with its new FILE,
-## title and Name lines, the rest LDCad's. One not written as a section at
-## all (a copy built in its parent's steps, after IN lines) is left as
-## written. Found by the lines LdrModel.write_tree heads and ends each
-## section with ("0 FILE ", "0 NOFILE"), each searched for: split into lines
-## and joined again, 10283-1's 3 MB took 150 ms of each whole write.
+## ([method paths_as_read]'s: key -> the definition its copies are now) as the
+## file has it, byte for byte, in place of the one written from its parts: its
+## FILE line to the last line before the file's next section, blank lines at
+## its end aside. Each is found by the very name the write gave its
+## definition ([param names]: definition -> file name, LdrModel.write_tree's
+## "names_out") and the title the write heads it with (the definition's), so
+## no other sub-model's section is ever taken for it: renamed "Part A" in a
+## file with a part_a.ldr of its own, the chain's lines went in place of
+## part_a.ldr's, that sub-model's parts gone and its copies drawing a chain
+## (writereview round 3 A). One written under another name than the file's
+## (renamed) has its FILE, title and Name lines the written ones, the rest
+## LDCad's. One not written as a section at all (a copy built in its
+## parent's steps, after IN lines) is left as written. Each section's head is
+## searched for once, its end where write_tree ends every section ("0
+## NOFILE"): split into lines and joined again, 10283-1's 3 MB took 150 ms of
+## each whole write, and a search to the text's end for each path 89 ms.
 ## [the text, the keys whose section it put in -> true].
-func paths_into(text: String, keys: Dictionary, named: Dictionary = {}) -> Array:
+func paths_into(text: String, keys: Dictionary, names: Dictionary) -> Array:
 	var done: Dictionary = {}
 	if keys.is_empty():
 		return [text, done]
 	var wanted: Dictionary = {}     ## the key of the name a section is written under -> its key
 	for key: String in keys:
-		wanted[LdrModel._key(str(named.get(key, _file_name(key))))] = key
-		if not named.has(key):
-			wanted[key] = key
+		if names.has(keys[key]):
+			wanted[LdrModel._key(str(names[keys[key]]))] = key
 	var out := PackedStringArray()
 	var copied: int = 0             ## the text is in out up to here
 	var look: int = 0
-	while true:
+	while not wanted.is_empty():
 		var start: int = text.find("0 FILE ", look)
 		if start < 0:
 			break
@@ -853,29 +871,34 @@ func paths_into(text: String, keys: Dictionary, named: Dictionary = {}) -> Array
 		var key: String = str(wanted.get(LdrModel._key(LdrModel.file_name_of(file_line)), ""))
 		if key.is_empty() or done.has(key) or not sections.has(key):
 			continue
+		# The write heads a definition's section with its name: one headed
+		# otherwise is another sub-model's.
+		var title_end: int = text.find("\n", line_end + 1)
+		var title: String = text.substr(line_end + 1, (title_end if title_end >= 0 else text.length()) - line_end - 1)
+		if title.strip_edges() != "0 " + str(keys[key]):
+			continue
+		# Its end: its NOFILE line, which the write puts after every section.
+		var cut: int = text.find("\n0 NOFILE", line_end)
+		var next: int = text.find("\n0 FILE ", line_end)
+		if cut < 0 or next >= 0 and next < cut:
+			continue
+		cut += 1
+		var past: int = text.find("\n", cut)
+		var ended: bool = past >= 0
+		cut = past + 1 if ended else text.length()
 		done[key] = true
-		# Its end: the NOFILE line after it, else the next section's head.
-		var ends: Array = []
-		for after: String in ["\n0 NOFILE", "\n0 FILE ", "\n0 !DATA "]:
-			var at: int = text.find(after, line_end)
-			if at >= 0:
-				ends.append(at)
-		var cut: int = text.length() if ends.is_empty() else int(ends.min()) + 1
-		var nofile: bool = cut < text.length() and text.substr(cut, 8) == "0 NOFILE"
-		if nofile:
-			var past: int = text.find("\n", cut)
-			cut = text.length() if past < 0 else past + 1
+		wanted.erase(LdrModel._key(LdrModel.file_name_of(file_line)))
 		var span: Array = sections[key]
 		var first: int = int(span[0])
 		var last: int = int(span[1])
 		while last > first + 1 and original[last - 1].strip_edges().is_empty():
 			last -= 1
 		var block: PackedStringArray = original.slice(first, last)
-		if named.has(key):
+		if LdrModel.file_name_of(file_line) != LdrModel.file_name_of(original[first].trim_suffix("\r")):
 			block = _renamed_head(block, text.substr(start, cut - start))
 		var joined: String = "\n".join(block).replace("\r\n", "\n").trim_suffix("\r")
 		out.append(text.substr(copied, start - copied))
-		out.append(joined + "\n0 NOFILE" + ("\n" if not nofile or text[cut - 1] == "\n" else ""))
+		out.append(joined + "\n0 NOFILE" + ("\n" if ended else ""))
 		copied = cut
 		look = cut
 	out.append(text.substr(copied))

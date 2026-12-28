@@ -5034,8 +5034,15 @@ func _put_carried_now() -> int:
 	if bringing or copy_group.is_valid():
 		var trial: Dictionary = {}
 		var asked: Dictionary = {}
+		# And the paths of what it carries that the model does not show
+		# (Carry.held), given below by the same rule (held_put): a d3 of
+		# nothing shown went into a copy of d3 unasked (writereview round 3 C).
+		var froms: Array = []
 		for item: Dictionary in carrying.items:
-			var from: String = Assemblies.path_from(str(item.get("group", "")), str(item.get("unit", "")))
+			froms.append(Assemblies.path_from(str(item.get("group", "")), str(item.get("unit", ""))))
+		for one: Dictionary in carrying.held:
+			froms.append(str(one.get("path", "")))
+		for from: String in froms:
 			if asked.has(from):
 				continue
 			asked[from] = true

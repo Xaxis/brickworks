@@ -3525,10 +3525,11 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
   in makes a sub-model hold itself (`Assemblies.held_twice`): Builder.regroup
   refuses such a move ("Not moved: a copy of d3 would be inside a copy of
   itself"), and a paste or duplicate into a copy of itself puts nothing down
-  ("Not put down: ..."). Moved so, the copies following it took parts nobody
+  ("Not put down: ..."), the paths of what it carries unshown asked too
+  (`Carry.held`; heldpaste). Moved so, the copies following it took parts nobody
   moved out of the model and the file reopened 16 LDU lower (c16r2's fuzz
-  round 106, #463, writereview #1, #2; `wholewrite_probe`'s cycle, twin and
-  cyclepaste); a suggestion dragged onto another merges them. The drag
+  round 106, #463, writereview #1, #2; `wholewrite_probe`'s cycle, twin,
+  cyclepaste and heldpaste); a suggestion dragged onto another merges them. The drag
   begins from the row the press was on (`Outliner._carry_input`): the mouse
   past the window's drag threshold, a finger held still `FlingScroll.HOLD_MS`
   and then moved (moved at once, it scrolls the tree), heard by the window
