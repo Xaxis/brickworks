@@ -198,7 +198,9 @@ def roof_of(parts: list, pieces: list | None = None, gables: tuple | None = None
     walls' outer faces (x, given or found as the walls' top course's ends)."""
     halves = {1: [], -1: []}
     for i, (part, _c, _o, M) in enumerate(parts):
-        if tipped(M) == 'x':
+        # a figure's arm hangs 10 degrees off upright: turned a quarter, it reads as tipped about x (showcase14's
+        # coxswain facing the sea moved the measured apex 3.6 LDU); no figure's part is a roof's half
+        if tipped(M) == 'x' and not lib2.catalogue().get(part, {}).get('category', '').startswith('Minifig'):
             halves[1 if _up(M)[2] > 0 else -1].append(i)
     if not halves[1] or not halves[-1]:
         raise ValueError('no two halves tipped about one line')
