@@ -29,6 +29,8 @@
 //   node tools/web/loadcount_flow.mjs --url=http://127.0.0.1:17420 [--app=/app]
 //       [--windows=laptop,phone] [--cases=cold,warm] [--engines=threads,nothreads]
 //       [--film] [--still=1500] [--label=after] [--out=DIR]
+//   node tools/web/loadcount_flow.mjs --judge=DIR/LABEL.json [--out=DIR2]
+//       judges a run's saved visits again, its films where they were kept, with no browser
 //
 // --url is the origin of `tools/web/serve.py STATIC PORT --compressed --cached
 // --site web --app /b/<sha>/index.html` on a folder tools/web/place_build.py
@@ -45,7 +47,7 @@
 import { chromium } from "playwright";
 import { SOFTWARE } from "./browser.mjs";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import http from "node:http";
 import { loadavg, tmpdir } from "node:os";
 import { join } from "node:path";
@@ -54,7 +56,7 @@ const args = Object.fromEntries(process.argv.slice(2).map((a) => {
   const m = /^--([^=]+)(?:=(.*))?$/.exec(a);
   return m ? [m[1], m[2] === undefined ? true : m[2]] : [a, true];
 }));
-if (!args.url || /brickworks\.diy/.test(String(args.url))) {
+if (!args.judge && (!args.url || /brickworks\.diy/.test(String(args.url)))) {
   console.error("loadcount_flow: --url=http://127.0.0.1:PORT (a local serve.py --site; never the live site)");
   process.exit(2);
 }
@@ -380,7 +382,8 @@ function holdLine(run, said) {
   if (run.kind === "warm") said.push(`the hold's line was said on a start after the first: "${hold.said}"`);
   const task = run.long.find((l) => l[0] >= hold.at - 50 && l[0] - hold.at < 2000);
   if (!run.film || !existsSync(run.film) || !task || task[1] - hold.at < HOLD_SAY_MS + 4000) return { said: hold.said };
-  const box = run.eta.filter((e) => e[1] === hold.said && e[0] <= task[0] + 1 && e[4] > 0).pop();
+  // Its box as the page wrote it, at the hold (later steps may say it again, longer: hold.said is the last).
+  const box = run.eta.filter((e) => e[0] >= hold.at - 50 && e[0] <= task[0] + 1 && e[1] && e[4] > 0).pop();
   if (!box) {
     said.push(`the hold's line was never written where the page's record could see it: "${hold.said}"`);
     return { said: hold.said };
@@ -436,10 +439,10 @@ function sheets(run, up, dir) {
   return [sheet];
 }
 
-const results = [];
+const results = args.judge ? JSON.parse(readFileSync(String(args.judge), "utf8")) : [];
 let failed = 0;
 const proxies = {};
-for (const engine of engines) {
+for (const engine of args.judge ? [] : engines) {
   let origin = ORIGIN;
   if (engine === "nothreads") {
     proxies.nothreads = proxies.nothreads || await isolationOff(ORIGIN);

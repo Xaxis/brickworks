@@ -1836,11 +1836,15 @@ const bootWall = (function () {
 			iterations: Infinity, fill: "backwards" });
 	}
 	// Resting on [frame]: the step after it laid, where it rests on a held
-	// frame (a step's parts all home) and there is a step after it to lay.
+	// frame (a step's parts all home) and there is a step after it to lay;
+	// caught part way through a step, that step's own parts, which the start
+	// has reached. A loaded phone's decoder can leave the video there when
+	// the rest's REST_MOST runs out, and then nothing moved through a 51 s
+	// engine start (phonehold2's film at load 70).
 	function nextAfter(frame) {
 		const k = stepOf(frame);
-		if (k < STEPS && frame >= MARK.ends[k]) next(k + 1, 0);
-		else nextStop();
+		if (k >= STEPS) nextStop();
+		else next(frame >= MARK.ends[k] ? k + 1 : k, 0);
 	}
 	function nextStop() {
 		if (nextLoop) nextLoop.cancel();
@@ -2004,7 +2008,9 @@ const bootWall = (function () {
 			nextStop();
 			breathe(false);
 		} else {
-			// The picture of the step it would lay next, ready for a hold.
+			// The pictures of the step it is laying and the one it would lay
+			// next, ready for a hold.
+			if (video.readyState >= 1) fetchNext(stepOf(frameNow()));
 			fetchNext(allowed);
 		}
 		steer();
