@@ -1288,6 +1288,8 @@ button.follow[aria-pressed="true"] { color: var(--ink-soft); }
 .profile-head .handle { margin: 0; color: var(--ink-soft); font-size: var(--t-small); overflow-wrap: anywhere; }
 .profile-head .bio { max-width: 64ch; margin: var(--s-3) 0 0; white-space: pre-line; overflow-wrap: anywhere; }
 .profile-head .bio[hidden], .profile-head .links[hidden] { display: none; }
+/* No word left alone on a last line ("creating." under a whole line). */
+.profile-head :is(.handle, .bio, .pick-note) { text-wrap: pretty; }
 .profile-head .links { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-4); margin: var(--s-2) 0 0; padding: 0; list-style: none; }
 .profile-head .links a { color: var(--ink-soft); font-size: var(--t-small); overflow-wrap: anywhere; }
 .profile-head .links a:hover { color: var(--ink); }
@@ -1362,7 +1364,13 @@ button.follow[aria-pressed="true"] { color: var(--ink-soft); }
 }
 /* The work, the page's width: the tabs, then the tab. */
 .profile .work .obj-tabs, .profile .work > .tabs { margin: 0 0 var(--s-5); }
-@media (width < 700px) { .profile .work .obj-tabs, .profile .work > .tabs { margin-bottom: var(--s-3); } }
+/* On a phone the four tabs and their counts fit across, German's too
+   (Modelle, Nachbauten, Listen, Likes): closer together rather than a row
+   that scrolls with its last tab under the edge's fade. */
+@media (width < 700px) {
+	.profile .work .obj-tabs, .profile .work > .tabs { margin-bottom: var(--s-3); gap: 0; }
+	.profile .work > .tabs a { padding-inline: var(--s-2); gap: var(--s-1); }
+}
 .profile .tab-panel > .pinned { margin: 0 0 var(--s-6); }
 .profile .tab-panel > section:first-child { margin-top: 0; }
 /* Up to three pinned (api/people.js MOST_PINS): on a laptop a third of the
@@ -1377,6 +1385,13 @@ button.follow[aria-pressed="true"] { color: var(--ink-soft); }
 @media (width >= 600px) {
 	.models.led > .model.lead { grid-row: span 2; }
 	.models.led > .model.lead > .frame { flex: 1 1 auto; min-height: 0; }
+}
+/* Never a lone card at half a phone's row beside nothing: the last card,
+   alone in its row (after the lead, or in a grid with none), takes the row
+   as the lead does. */
+@media (width < 600px) {
+	.profile .tab-panel .models.led > .model:last-child:nth-child(even),
+	.profile .tab-panel .models:not(.led, .scroller) > .model:last-child:nth-child(odd) { grid-column: 1 / -1; }
 }
 /* On a person's own Models tab every card is theirs: their name on each
    said nothing (the card's other lines stay). */
@@ -1401,12 +1416,25 @@ button.follow[aria-pressed="true"] { color: var(--ink-soft); }
 .profile :is(.follows, .alike) { margin-top: var(--s-7); padding-top: var(--s-5); border-top: 1px solid var(--line); }
 .profile :is(.follows, .alike) h2 { margin: 0 0 var(--s-1); }
 .profile :is(.follows, .alike) .note { margin: 0 0 var(--s-3); }
-.profile .follows .pill .avatar { margin-left: -6px; }
-/* More like them (api/_alike.js, web/follow.js): up to six people to follow,
-   a row each (site.css .person-row), side by side where two or three fit,
-   each under a rule so the columns read alike. */
-.profile .alike .people-list { grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); column-gap: var(--s-6); }
-.profile .alike .person-row { border-top: 1px solid var(--line); }
+/* Each person a row (site.css .person-row) under a rule: their avatar, their
+   name and one line, cut short with an ellipsis, never wrapped: whom they
+   follow their handle (the whole row their page's link: no Follow, as each
+   would ask the API once more for every visit), More like what their
+   models share, with Follow (api/_alike.js, web/follow.js). On the work's
+   grid (site.css .models): whom they follow in its columns, 2, 3, then 4;
+   More like one to a row, then from 900 px two, each over two columns. */
+.profile :is(.follows, .alike) .people-list { column-gap: var(--s-4); grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.profile .alike .people-list { grid-template-columns: minmax(0, 1fr); }
+@media (width >= 600px) { .profile .follows .people-list { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (width >= 900px) {
+	.profile :is(.follows, .alike) .people-list { column-gap: var(--s-5); }
+	.profile .follows .people-list { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+	.profile .alike .people-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.profile :is(.follows, .alike) .person-row { border-top: 1px solid var(--line); }
+.profile :is(.follows, .alike) .person-row .names small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.profile .follows a.person-row { color: var(--ink); text-decoration: none; }
+.profile .follows a.person-row:hover b { text-decoration: underline; text-decoration-thickness: 1px; }
 
 /* A collection's page as an object's page: its cover, name, whose, words,
    numbers and actions in the aside, what is in it beside them. */

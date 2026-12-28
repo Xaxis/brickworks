@@ -1120,11 +1120,18 @@ row read as counts missing (the lead, 2026-11-23); the label still says no
     Likes, each a page), then the tab. Models is the gallery's `.models`
     grid, its first card on page 1 drawn large when nothing is pinned
     (`.models.led > .model.lead`, `cardHtml`'s `lead`: two columns and two
-    rows from 600 px, across a phone's two), the person's own name left off
-    their cards there; `.pinned` (a `.models.scroller`) first when they
-    pinned some.
+    rows from 600 px, across a phone's two; however few, so a lone card
+    never sits at half a phone's row, and under 600 px the last card alone
+    in its row takes the row), the person's own name left off their cards
+    there; `.pinned` (a `.models.scroller`) first when they pinned some.
+    Under 700 px the tabs sit closer (8 px each side, no gap), so four and
+    their counts fit across 390 px in German.
   - Then `section.follows` and More like (`.alike`), each its `h2` and
-    one quiet line over a rule.
+    one quiet line over a rule, then `.person-row`s under rules on the
+    work's grid: whom they follow in its 2, 3, then 4 columns (the whole
+    row a link: avatar, name, handle), More like two to a row from 900 px
+    (each over two columns), with Follow; each row's line one line, cut
+    with an ellipsis. The head's bio and lines wrap `text-wrap: pretty`.
   - Two cards of its own: `.list-card` (a collection, its cover) and
     `.build-grid` (photos of builds in columns, any shape).
 - **A collection's cover**: `.mosaic` (`web/card.js` `mosaicHtml`), up

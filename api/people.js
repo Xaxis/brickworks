@@ -1972,10 +1972,12 @@ function profileHtml(origin, { person, tests, asked, tab, tabs, counts, shown, a
       total: agreed(counts.models, shown.page, cards.length, shown.more), href: pageHref("models"), source: "page",
       skeleton: skeletonHtml() });
     paged = pagerLinks({ at: shown.page, more: shown.more, href: pageHref("models") });
-    // Their best large: on the first page with nothing pinned, the first by
-    // Top builds leads the grid at twice a card's width and height
-    // (directory.css .model.lead), the gallery's card all the same.
-    const lead = shown.page === 1 && !showcase.pins.length && cards.length > 2;
+    // Their best large: on the first page with nothing pinned (else what they
+    // pinned leads, over the grid), the first by Top builds leads the grid at
+    // twice a card's width and height, the whole row on a phone, built or
+    // not and however few (directory.css .model.lead): a lone card at half
+    // the width beside nothing read as unfinished (the lead's look, 12-28).
+    const lead = shown.page === 1 && !showcase.pins.length && cards.length > 0;
     panel = cards.length ? `${pager.earlier}
     <div class="models${lead ? " led" : ""}" id="models" data-models data-page="${shown.page}">${cards.map((card, i) => cardHtml(card, {
       earned: Boolean(earned), eager: i < (showcase.pins.length ? 4 : FIRST_SCREEN), lead: lead && i === 0,
@@ -2034,8 +2036,9 @@ function profileHtml(origin, { person, tests, asked, tab, tabs, counts, shown, a
   <section class="designs" id="designs-mine" aria-label="${asText(say("Your models, as only you see them"))}" hidden></section>
   ${following?.length ? `<section class="follows" id="follows" aria-labelledby="follows-h"><h2 id="follows-h">${asText(say("Follows"))}</h2>
     <p class="note">${sayHtml("{name} chose to show whom they follow.", { name })}</p>
-    <ul class="pills">${following.map((one) => `<li><a class="pill" href="${at}/u/${escapeHtml(one.handle)}">`
-      + `${avatarHtml({ handle: one.handle, name: one.name, picture: one.picture }, { size: "small" })}${escapeHtml(one.name)}</a></li>`).join("")}</ul></section>` : ""}
+    <ul class="people-list">${following.map((one) => `<li><a class="person-row" href="${at}/u/${escapeHtml(one.handle)}">`
+      + `${avatarHtml({ handle: one.handle, name: one.name, picture: one.picture })}<span class="names"><b>${escapeHtml(one.name)}</b>`
+      + `<small>@${escapeHtml(one.handle)}</small></span></a></li>`).join("")}</ul></section>` : ""}
   ${counts.models ? `<!-- More like them (api/_alike.js): drawn by web/follow.js for whoever
        asks, never them nor whom they follow, and shown only once somebody is close. -->
   <section class="alike" id="alike" data-alike="${escapeHtml(person.handle)}" aria-labelledby="alike-h" hidden>

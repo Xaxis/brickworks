@@ -30,7 +30,7 @@
 //      say); the castle first; its card "3 built · 1 remix · 1 comment" and
 //      Tested, no views anywhere; Bob's photo under Built by others, on the
 //      Builds tab; the castle, the most built, the first card with the
-//      card's own way in (a third model would draw it large); no numbers of Ada's own,
+//      card's own way in, drawn large (.lead); no numbers of Ada's own,
 //      and the page as served has none either.
 //   3. Bob, signed in, at 1280 and 390 px: the same page, none of Ada's
 //      numbers; asked for them by her handle the API says only that they are

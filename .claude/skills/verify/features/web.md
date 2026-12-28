@@ -1342,14 +1342,19 @@ plan with Claude as the client.
   a count `.n` once there is one, `.tab-panel[data-panel]`: Models 24 a page
   (`#models[data-models]`, the gallery's grid at the page's width, its first
   card on page 1 `.lead` over two columns and two rows when nothing is
-  pinned and there are three or more, the person's own byline left off;
+  pinned, however few (under 600 px the last card alone in its row takes
+  the row: never a lone half-width card), the person's own byline left off;
+  under 700 px the tabs closer, four and their counts across 390 px in de;
   paged by the site's one pager, `ui:a list's
   pages`: `?page=N` drawn by the server with its numbered links, Show more
   reading the next page's own HTML), Builds
   (`.builds-made`, `.builds-of`, photos in `.build-grid` columns),
   Collections (`a.list-card`, a `.mosaic` of up to four pictures); an empty
-  tab says what goes there (`.state`); whom they follow (`section.follows`)
-  only when they chose to show it, never their followers. Links, banner and
+  tab says what goes there (`.state`); whom they follow (`section.follows`,
+  `a.person-row` each, the models grid's columns, no Follow: one API ask
+  each)
+  only when they chose to show it, never their followers; More like
+  (`.alike .person-row`, two to a row from 900 px, its line one line). Links, banner and
   pins: `supabase/profile_shows.sql` (one row an account, cascades from
   auth.users, 13+ by trust.sql's profile trigger; applied to the live
   project 2026-10-22 for m145 with `tools/apply_sql.mjs`, dry-run first, and
@@ -3473,7 +3478,7 @@ plan with Claude as the client.
   models earned (builds finished and remixes first, `[data-followers]`,
   which `web/follow.js` counts again); on the Models tab the first card,
   the most built, leads (`.model.lead`, two columns and two rows on page 1
-  with three or more and none pinned; its way in the card's own, `goLink`:
+  with any and none pinned; its way in the card's own, `goLink`:
   Build it to `/app?view=<id>&build` where its steps are known, else Open
   in the studio to `/app?copy=<id>`, as designers_flow's file has), the cards by
   Top builds; Built by others (`.builds-of`) on the Builds tab; the cards
