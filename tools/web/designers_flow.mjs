@@ -29,8 +29,8 @@
 //      each the sum of the cards (and 1 Tested, 2 comments, as the cards
 //      say); the castle first; its card "3 built · 1 remix · 1 comment" and
 //      Tested, no views anywhere; Bob's photo under Built by others, on the
-//      Builds tab; the castle, the most built, the first card with Build it
-//      (a third model would draw it large); no numbers of Ada's own,
+//      Builds tab; the castle, the most built, the first card with the
+//      card's own way in (a third model would draw it large); no numbers of Ada's own,
 //      and the page as served has none either.
 //   3. Bob, signed in, at 1280 and 390 px: the same page, none of Ada's
 //      numbers; asked for them by her handle the API says only that they are
@@ -213,7 +213,8 @@ const pageDrawn = (page) => page.evaluate(() => {
       text: f.textContent.replace(/\s+/g, " ").trim(), by: f.querySelector("figcaption a[href^='/u/']")?.getAttribute("href") || "",
       loaded: Boolean(f.querySelector("img")?.complete && f.querySelector("img")?.naturalWidth > 0) })),
     // The model to start with is the grid's first card, by Top builds, its
-    // way in Build it (profilepolish: the sentence over the grid went).
+    // way in the card's own (profilepolish: the sentence over the grid,
+    // whose Build it showed even without steps, went).
     start: document.querySelector(".tab-panel .models .model")?.dataset.id || "",
     // Build it's address is in data-app until a person points at it (crawlcut, web/theme.js).
     build: document.querySelector(".tab-panel .models .model .go a.cta")?.dataset.app
@@ -339,7 +340,11 @@ try {
           && drawn.cards[1]?.id === ids.barn && drawn.cards[1].said === "1 built · 1 comment" && !drawn.cards[1].tested);
       check("no card says its views", !drawn.views);
       check(`the first card, the one to start with: ${drawn.start}, "${drawn.buildWords}" → ${drawn.build}`,
-        drawn.start === ids.castle && drawn.buildWords === "Build it" && drawn.build === `/app?view=${ids.castle}&build`);
+        // The card's way in, as on every card (web/card.js goLink): this
+        // flow's file carries no step head the share API can read (no
+        // model fingerprint), so its steps are unknown and the way in is
+        // Open in the studio, a copy of their own.
+        drawn.start === ids.castle && drawn.buildWords === "Open in the studio" && drawn.build === `/app?copy=${ids.castle}`);
       // Photos of builds are the Builds tab's.
       await page.click('.profile .tabs a[data-tab="builds"]');
       await page.waitForLoadState("load");

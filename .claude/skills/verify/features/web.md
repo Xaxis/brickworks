@@ -3473,7 +3473,9 @@ plan with Claude as the client.
   models earned (builds finished and remixes first, `[data-followers]`,
   which `web/follow.js` counts again); on the Models tab the first card,
   the most built, leads (`.model.lead`, two columns and two rows on page 1
-  with three or more and none pinned; Build it to `/app?view=<id>&build`), the cards by
+  with three or more and none pinned; its way in the card's own, `goLink`:
+  Build it to `/app?view=<id>&build` where its steps are known, else Open
+  in the studio to `/app?copy=<id>`, as designers_flow's file has), the cards by
   Top builds; Built by others (`.builds-of`) on the Builds tab; the cards
   (`a.model[data-builds]
   [data-remixes][data-comments]`, "3 built · 1 remix · 1 comment", Tested,
