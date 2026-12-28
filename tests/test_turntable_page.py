@@ -125,7 +125,7 @@ def test_the_head_names_a_clip_of_the_newest_version():
     assert (tags["twitter:player:width"], tags["twitter:player:height"]) == ("560", "420")
     assert tags["twitter:player:stream"] == video
     assert tags["twitter:player:stream:content_type"] == "video/webm"
-    assert tags["og:image"] == f"{ORIGIN}/m/{ID}.png"
+    assert tags["og:image"] == f"{ORIGIN}/m/{ID}.png?w=1200"
     # A copy in German: its player is the embed in German.
     assert metas(german["html"])["twitter:player"] == f"{ORIGIN}/de/m/{ID}/embed?autoplay=1"
     # An older version's page is not the clip's.

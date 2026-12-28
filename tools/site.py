@@ -34,6 +34,7 @@ import datetime
 import hashlib
 import html
 import json
+import os
 import re
 import shutil
 import sys
@@ -303,6 +304,46 @@ def module_graph() -> dict[str, list[str]]:
     return graph
 
 
+# Search Console's and Bing Webmaster Tools' proof that the site is the
+# owner's (searchreach, 2026-12-28): the home page's head carries each
+# engine's tag when its value is set, with exactly that value, and neither
+# when it is not (never an empty tag). tools/deploy.sh sets the two from
+# Vercel's production variables by those names
+# (tools/release/site_verification.py); the Launch board's "Search engines"
+# item reads them by name. A value is a token of letters, digits, - and _
+# (Google's 43, Bing's 32); the whole tag pasted is read for its content,
+# and anything else is said and left out, never put in the page.
+VERIFICATION = (("GOOGLE_SITE_VERIFICATION", "google-site-verification"), ("BING_SITE_VERIFICATION", "msvalidate.01"))
+TOKEN = re.compile(r"[A-Za-z0-9_-]{8,128}")
+
+
+def verification_token(raw: str | None) -> str | None:
+    """The token in [raw] (a value as set, or the whole tag pasted), or None when it holds none."""
+    text = (raw or "").strip()
+    pasted = re.search(r'content\s*=\s*["\']([^"\']*)["\']', text)
+    if pasted:
+        text = pasted.group(1).strip()
+    return text if TOKEN.fullmatch(text) else None
+
+
+def with_verification(page: str, env) -> str:
+    """The home page [page] with the engines' tags its environment [env] sets, and no other."""
+    page = re.sub(r'[ \t]*<meta name="(?:google-site-verification|msvalidate\.01)" content="[^"]*">\n?', "", page)
+    tags = []
+    for name, meta in VERIFICATION:
+        raw = env.get(name)
+        token = verification_token(raw)
+        if token:
+            tags.append(f'<meta name="{meta}" content="{token}">\n')
+        elif raw and raw.strip():
+            print(f"site: {name} is not a verification token (letters, digits, - and _); the home page carries no tag for it",
+                  file=sys.stderr)
+    if not tags:
+        return page
+    at = page.index("</head>")
+    return page[:at] + "".join(tags) + page[at:]
+
+
 def build(out: Path) -> int:
     out.mkdir(parents=True, exist_ok=True)
     (out / "changelog.json").write_text(whats_new(), encoding="utf-8")
@@ -336,6 +377,9 @@ def build(out: Path) -> int:
                 page = offered.html_for(page, now, rel.as_posix())
             # And the download page what it draws its first frame from (dlflash).
             page = offered.download_page(page)
+            # The home page, the search engines' proof it is the owner's site.
+            if rel.as_posix() == "index.html":
+                page = with_verification(page, os.environ)
             target.write_bytes(strip_comments.strip_page_styles(page).encode("utf-8"))
         elif strip_comments.strippable(rel.as_posix()):
             target.write_bytes(strip_comments.strip_file(rel.as_posix(), item.read_bytes().decode("utf-8")).encode("utf-8"))

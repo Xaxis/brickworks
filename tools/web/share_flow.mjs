@@ -734,7 +734,7 @@ try {
   const html = page.bytes.toString("utf8");
   check(`the link's page: ${page.status}, og:title and og:image`, page.status === 200
     && html.includes(`<meta property="og:title" content="${NAME} by ${AUTHOR} — a Brickworks model">`)
-    && html.includes(`<meta property="og:image" content="${link}.png">`));
+    && html.includes(`<meta property="og:image" content="${link}.png?w=1200">`));
   // The credit is the designer's row under its name, the count a pill.
   const credit = /<div class="shared-by">[\s\S]*?<\/div>/.exec(html)?.[0] || "";
   check(`...crediting ${AUTHOR} with the part count`, credit.includes(`<b>${AUTHOR}</b>`)

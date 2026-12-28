@@ -389,6 +389,17 @@ fi
 # tools/site.py does the copying (leaving out working files whose names
 # start with an underscore) and writes the changelog page from
 # CHANGELOG.md, so it cannot say anything the release notes do not.
+# The home page's head carries Search Console's and Bing's verification
+# tags exactly when Vercel's production variables hold
+# GOOGLE_SITE_VERIFICATION and BING_SITE_VERIFICATION (searchreach): read
+# from Vercel here, never from .env, and never for a unit's preview. A
+# read that fails is said and leaves the tags out.
+unset GOOGLE_SITE_VERIFICATION BING_SITE_VERIFICATION
+if [ "$unit" = 0 ]; then
+  while IFS= read -r line; do
+    case "$line" in GOOGLE_SITE_VERIFICATION=*|BING_SITE_VERIFICATION=*) export "$line" ;; esac
+  done < <(timeout 120 python3 tools/release/site_verification.py 2> >(sed 's/^/deploy: /' >&2) </dev/null)
+fi
 python3 tools/site.py .vercel/output/static | sed 's/^/deploy: /' || {
   echo "deploy FAILED: could not put the website together (tools/site.py)"; exit 1; }
 [ -f .vercel/output/static/index.html ] && [ -f .vercel/output/static/404.html ] || {

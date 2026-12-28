@@ -5,6 +5,11 @@
 //
 //   node tools/web/seo_audit.mjs --url=http://127.0.0.1:PORT [--sets=500] [--out=DIR]
 //   BW_BYPASS=$VERCEL_BYPASS node tools/web/seo_audit.mjs --url=<a preview>
+//   ... --root=DIR          the checkout whose site is read (default this one): its IndexNow
+//                           key and payload (api/_indexnow.js) are the ones held to the site
+//   ... --verification      the home's search-engine tags held to GOOGLE_SITE_VERIFICATION and
+//                           BING_SITE_VERIFICATION as this run's environment has them (the values
+//                           the site was built with): each set is in the head, exactly; none set, none
 //
 // Never against brickworks.diy: a local relay (relay_server.mjs over
 // tools/site.py's site) or a preview of a branch. Reads only, four at a time.
@@ -40,9 +45,9 @@
 // Never the live site without --live (live_guard.mjs).
 import "./live_guard.mjs";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { conformance, vocabulary } from "./schema_org.mjs";
 
 const args = Object.fromEntries(process.argv.slice(2).map((a) => {
@@ -279,7 +284,16 @@ const BLOCKING = new Set(["does not answer 200", "no canonical, or more than one
   "a challenge's h1 before scripts is not its own title", "a challenge's brief is not in its HTML before scripts",
   "a challenge's entries are not links in its HTML before scripts", "a week's template is not a link in its HTML before scripts",
   "a challenge's structured data is not its Event", "a title over 60 characters that spends them on the site's name",
-  "a Talk page's description that says no more than its title"]);
+  "a Talk page's description that says no more than its title",
+  // searchreach (2026-12-28): search engines told of each new page (IndexNow),
+  // and the site proved the owner's to Search Console and Bing.
+  "no IndexNow key or payload: search engines are never told of a new page",
+  "IndexNow's key file does not answer 200 with the key alone", "IndexNow's key file is shut by robots.txt",
+  "a verification meta tag is empty", "a verification meta tag more than once",
+  "a verification value set is not in the home's head", "a verification tag in the home's head with no value set",
+  "IndexNow would send an address no sitemap lists", "IndexNow would send a page that is not indexable",
+  "IndexNow would send another host's address", "IndexNow would send more than 10,000 addresses",
+  "a sitemap row of the last 25 hours IndexNow would not send"]);
 
 const vocab = await vocabulary();
 const robotsText = (await get("/robots.txt")).html;
@@ -898,12 +912,74 @@ for (const [where, text] of words) {
 }
 
 // ---------------------------------------------------------------------------
+// Search engines told and the site proved the owner's (searchreach, 2026-12-28).
+
+// IndexNow: the key and the payload the read checkout's cron sends (--root's
+// api/_indexnow.js). The key file answers 200 with the key alone, as text,
+// from an address robots.txt leaves open: IndexNow reads it back.
+const AUDITED = path.resolve(String(args.root || ROOT));
+const nowFile = path.join(AUDITED, "api/_indexnow.js");
+const indexNow = existsSync(nowFile) ? await import(pathToFileURL(nowFile).href).catch(() => null) : null;
+let told = null;
+if (!indexNow?.KEY || !indexNow?.indexNowBody) {
+  note("no IndexNow key or payload: search engines are never told of a new page", path.relative(process.cwd(), nowFile) || nowFile);
+} else {
+  const keyAt = `/${indexNow.KEY}.txt`;
+  const keyFile = await get(keyAt);
+  if (keyFile.status !== 200 || keyFile.html !== indexNow.KEY || !/^text\/plain\b/.test(keyFile.type)) {
+    note("IndexNow's key file does not answer 200 with the key alone", keyAt,
+      `${keyFile.status} ${keyFile.type || "no type"}, ${JSON.stringify(String(keyFile.html).slice(0, 40))}`);
+  }
+  if (!crawlable(keyAt)) note("IndexNow's key file is shut by robots.txt", keyAt);
+  // (pure) The cron's payload built from the sitemaps' own rows as read here,
+  // at brickworks.diy as the cron builds them: only addresses the sitemaps
+  // list, each indexable as read here, never another host, at most 10,000,
+  // and every row of the last 25 hours of a kind it sends.
+  const rows = [...sitemapRows.values()].flat().filter((one) => one.loc)
+    .map((one) => ({ loc: `${PROD}${pathOf(one.loc)}`, when: one.lastmod || "" }));
+  const at = Date.now();
+  const { body, counts } = indexNow.indexNowBody({ rows, now: at });
+  const sent = body?.urlList || [];
+  const said = new Set(sent);
+  for (const url of sent) {
+    const where = pathOf(url);
+    if (new URL(url).host !== new URL(PROD).host) note("IndexNow would send another host's address", url);
+    if (!mapped.has(where)) note("IndexNow would send an address no sitemap lists", where);
+    const page = pages.get(where);
+    if (page && page.status === 200 && !indexable(page)) note("IndexNow would send a page that is not indexable", where, page.robots);
+  }
+  if (sent.length > 10000) note("IndexNow would send more than 10,000 addresses", String(sent.length));
+  const due = rows.filter((row) => indexNow.changedIn(row.when, at - indexNow.WINDOW_MS, at) && !indexNow.notAPage(row.loc));
+  if (due.length <= 10000) {
+    for (const row of due) if (!said.has(new URL(row.loc).href)) note("a sitemap row of the last 25 hours IndexNow would not send", pathOf(row.loc), row.when);
+  }
+  told = { rows: rows.length, sent: sent.length, counts, examples: sent.slice(0, 12) };
+  console.log(`indexnow: ${sent.length} of ${rows.length} sitemap rows would be sent today (${Object.entries(counts).map(([k, v]) => `${k} ${v}`).join(", ")})`);
+}
+
+// The home's verification tags (tools/site.py with_verification): never an
+// empty one, never one twice; with --verification, each value this run's
+// environment sets is in the head exactly, and none that it does not.
+const homePage = await get("/");
+const homeMetas = tagsOf(String(homePage.html).split(/<\/head>/i)[0], "meta");
+for (const [name, meta] of [["GOOGLE_SITE_VERIFICATION", "google-site-verification"], ["BING_SITE_VERIFICATION", "msvalidate.01"]]) {
+  const tags = homeMetas.filter((one) => String(one.name || "").toLowerCase() === meta);
+  if (tags.some((one) => !String(one.content || "").trim())) note("a verification meta tag is empty", "/", meta);
+  if (tags.length > 1) note("a verification meta tag more than once", "/", `${meta} x${tags.length}`);
+  if (args.verification) {
+    const want = String(process.env[name] || "").trim();
+    if (want && !tags.some((one) => one.content === want)) note("a verification value set is not in the home's head", "/", meta);
+    if (!want && tags.length) note("a verification tag in the home's head with no value set", "/", meta);
+  }
+}
+
+// ---------------------------------------------------------------------------
 // The report.
 
 let failed = 0;
 const summary = { base: BASE, pages: pages.size, sets: sampleSets.length, models: sampleModels.length, duplicateTitles,
   duplicateDescriptions, setsWithinThree: setReach, modelsWithinThree: modelReach, kinds: coverage, picturesRead,
-  sitemapPictures: imaged, undated, findings: {} };
+  sitemapPictures: imaged, undated, indexnow: told, findings: {} };
 const ordered = [...findings.entries()].sort(([a], [b]) => Number(BLOCKING.has(b)) - Number(BLOCKING.has(a)));
 for (const [what, where] of ordered) {
   const blocking = BLOCKING.has(what);

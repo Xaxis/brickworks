@@ -150,21 +150,58 @@ def cost_guard(state: Path = STATE) -> dict | None:
     return out
 
 
+NIGHT = re.compile(r"^nightly-\d{8}\.summary$")
+HEAD = re.compile(r"^nightly (\S+): .*?, (\d+) minutes, (under way|ended)\b")
+
+
 def checks_nightly(repo: Path, out: Path | None = None) -> dict | None:
     """The night's run of every check and probe (tools/release/nightly.sh): its summary's first line,
     each kind's counts, and the names that ran and failed, apart from those the night's time left
     unrun; and when it was written. None when there is no summary; counts None for one of the kind
     before 12-26, whose probes' "failed:" held every probe never begun (livereds). Its folder is
-    `out`, else RELEASE_OUT, else the repo's bench/results/release-out."""
+    `out`, else RELEASE_OUT, else the repo's bench/results/release-out.
+
+    A night still running is not the night's result (searchreach: nightly-20261228's summary said
+    "under way" at 0 of 194 checks, and the board said "Checks 0 of 194 passed"): the result is the
+    last night that ended, and the one running is under_way {tag, since, line}, since when it began
+    (its summary's time less the minutes it says). With no night ended yet, the result's fields are
+    empty and under_way is said alone."""
     out = out or Path(os.environ.get("RELEASE_OUT") or repo / "bench/results/release-out")
     try:
-        summary = (out / "nightly.latest").resolve(strict=True)
+        latest = (out / "nightly.latest").resolve(strict=True)
+    except OSError:
+        return None
+    newest = night_summary(latest)
+    if newest is None or newest.pop("state") != "under way":
+        return newest
+    ended = None
+    for path in sorted((p for p in out.glob("nightly-*.summary") if NIGHT.match(p.name)), reverse=True):
+        if path.resolve() == latest or path.name > latest.name:
+            continue
+        one = night_summary(path)
+        if one is not None and one.pop("state") == "ended":
+            ended = one
+            break
+    found = ended or {"line": None, "ran_at": None, "checks": None, "probes": None, "failed_checks": [], "failed_probes": []}
+    head = HEAD.match(newest["line"] or "")
+    began = dt.datetime.strptime(newest["ran_at"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=dt.timezone.utc) \
+        - dt.timedelta(minutes=int(head.group(2)) if head else 0)
+    found["under_way"] = {"tag": head.group(1) if head else latest.stem, "since": began.strftime("%Y-%m-%dT%H:%M:%SZ"),
+                          "line": newest["line"]}
+    return found
+
+
+def night_summary(summary: Path) -> dict | None:
+    """One night's summary file read: checks_nightly's fields and its state ("under way", "ended", or None
+    for a first line that says neither)."""
+    try:
         text = summary.read_text(errors="replace")
         at = dt.datetime.fromtimestamp(summary.stat().st_mtime, dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     except OSError:
         return None
+    head = HEAD.match(text.split("\n", 1)[0])
     found: dict = {"line": text.split("\n", 1)[0][:300], "ran_at": at, "checks": None, "probes": None,
-                   "failed_checks": [], "failed_probes": []}
+                   "failed_checks": [], "failed_probes": [], "state": head.group(3) if head else None}
     for kind in ("checks", "probes"):
         counts = re.search(rf"^{kind}: (\d+) of (\d+) passed, (\d+) failed, (\d+) not run$", text, re.M)
         if counts:

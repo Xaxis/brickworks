@@ -13,6 +13,7 @@ NO_POSTGRES=1). The rest runs everywhere.
 
 from __future__ import annotations
 
+import datetime as dt
 import functools
 import importlib.util
 import json
@@ -223,6 +224,85 @@ def test_launch_facts_reads_the_nights_summary(tmp_path: Path) -> None:
     (tmp_path / "nightly.latest").symlink_to("nightly-20261222.summary")
     old = facts.checks_nightly(tmp_path, tmp_path)
     assert old["checks"] is None and old["probes"] is None and old["failed_probes"] == []
+
+
+# The two shapes of a night's summary as tools/release/nightly.sh wrote them (bench/results/release-out): one
+# that ended (nightly-20261223's words above), and nightly-20261228 under way, its first line and counts as written
+# at 07:32Z after 272 minutes.
+UNDER_WAY = ("nightly nightly-20261228: origin/pre261 at 7a0b11f12, 272 minutes, under way, preview https://brickworks-3e50qnril-xaxis-projects.vercel.app/app\n"
+             "checks: 0 of 194 passed, 0 failed, 194 not run\n"
+             "probes: 315 of 510 passed, 11 failed, 184 not run\n"
+             "failed: 11 probes: edit mirror detail drag_cost docs_pages keep_text model_kinds catalogue_columns flow_models hungsteps cloud_follow\n"
+             "not run: 194 checks: art io steps\n")
+ENDED = ("nightly nightly-20261227: origin/pre261 at ff674d522, 239 minutes, ended, preview https://x\n"
+         "checks: 170 of 194 passed, 2 failed, 22 not run\n"
+         "probes: 470 of 510 passed, 3 failed, 37 not run\n"
+         "failed: 2 checks, beside others and alone: builds lists; 3 probes: edit mirror detail\n"
+         "not run: 22 checks: art; 37 probes: snap\n")
+
+
+def test_a_night_under_way_is_never_the_nights_result(tmp_path: Path) -> None:
+    import os
+    facts = _module("launch_facts")
+    under = tmp_path / "nightly-20261228.summary"
+    under.write_text(UNDER_WAY)
+    written = dt.datetime(2026, 12, 28, 7, 32, 11, tzinfo=dt.timezone.utc).timestamp()
+    os.utime(under, (written, written))
+    (tmp_path / "nightly.latest").symlink_to(under.name)
+    # Under way, with no night ended before it: the result's fields empty, the run said alone.
+    first = facts.checks_nightly(tmp_path, tmp_path)
+    assert first["checks"] is None and first["line"] is None
+    assert first["under_way"] == {"tag": "nightly-20261228", "since": "2026-12-28T03:00:11Z", "line": UNDER_WAY.split("\n")[0]}
+    # With the night before ended: its counts and reds are the result.
+    done = tmp_path / "nightly-20261227.summary"
+    done.write_text(ENDED)
+    os.utime(done, (written - 86400, written - 86400))
+    got = facts.checks_nightly(tmp_path, tmp_path)
+    assert got["line"].startswith("nightly nightly-20261227:") and got["ran_at"] == "2026-12-27T07:32:11Z"
+    assert got["checks"] == {"passed": 170, "of": 194, "failed": 2, "not_run": 22}
+    assert got["failed_probes"] == ["edit", "mirror", "detail"] and got["under_way"]["since"] == "2026-12-28T03:00:11Z"
+    # Once it ends it is the result itself, with nothing under way.
+    under.write_text(UNDER_WAY.replace("under way", "ended"))
+    assert "under_way" not in facts.checks_nightly(tmp_path, tmp_path)
+    # The real summaries: whatever shape the newest has, a night under way never reads as its counts.
+    real = ROOT / "bench/results/release-out"
+    if (real / "nightly.latest").exists():
+        now = facts.checks_nightly(ROOT, real)
+        head = now.get("under_way", {}).get("line") or now["line"]
+        assert (", under way," in head) == ("under_way" in now)
+        assert now["line"] is None or ", under way," not in now["line"]
+
+
+def test_the_board_says_the_last_night_that_ended_and_the_one_under_way() -> None:
+    def item(value: dict, now: str = "2026-12-28T07:35:00Z") -> dict:
+        return _items({"now": now, "facts": {"checks.nightly": {"value": value, "at": "2026-12-28T07:32:11Z"}}})["nightly_reds"]
+    going = {"tag": "nightly-20261228", "since": "2026-12-28T03:00:11Z", "line": UNDER_WAY.split("\n")[0]}
+    ended = {"line": ENDED.split("\n")[0], "ran_at": "2026-12-27T07:32:11Z",
+             "checks": {"passed": 170, "of": 194, "failed": 2, "not_run": 22}, "probes": {"passed": 470, "of": 510, "failed": 3, "not_run": 37},
+             "failed_checks": ["builds", "lists"], "failed_probes": ["edit", "mirror", "detail"]}
+    red = item({**ended, "under_way": going})
+    assert red["state"] == "lead"
+    assert red["next"] == ("5 reds the last night that ended (2026-12-27 07:32Z): edit, mirror, detail, builds, lists. The lead fixes each. "
+                           "Checks 170 of 194 passed, probes 470 of 510. The next is under way since 03:00Z."), red["next"]
+    assert "Checks 0 of 194" not in red["next"]
+    clean = {**ended, "checks": {**ended["checks"], "failed": 0}, "probes": {**ended["probes"], "failed": 0}, "failed_checks": [], "failed_probes": []}
+    assert item({**clean, "under_way": going})["next"].endswith("The next is under way since 03:00Z.")
+    assert item({**clean, "under_way": going})["state"] == "done"
+    # The first night of all, still running.
+    alone = item({"line": None, "ran_at": None, "checks": None, "probes": None, "failed_checks": [], "failed_probes": [], "under_way": going})
+    assert alone["state"] == "lead" and alone["next"] == "A night is under way since 03:00Z, and none that ended is read yet."
+    # A fact written before launch_facts.py knew a night under way (the database's at 07:28Z on 12-28): its counts
+    # are the run's so far, never the night's.
+    before = item({"line": UNDER_WAY.split("\n")[0], "ran_at": "2026-12-28T07:32:11Z",
+                   "checks": {"passed": 0, "of": 194, "failed": 0, "not_run": 194}, "probes": {"passed": 315, "of": 510, "failed": 11, "not_run": 184},
+                   "failed_checks": [], "failed_probes": ["edit", "mirror"]})
+    assert before["state"] == "lead" and before["next"] == "A night is under way since 03:00Z, and none that ended is read yet.", before["next"]
+    # A night "under way" for over 12 hours has stopped: the lead looks.
+    stuck = item({**ended, "under_way": going}, now="2026-12-28T16:00:00Z")
+    assert stuck["state"] == "lead" and "has not ended in 12 hours" in stuck["next"]
+    # The last finished night of the kind before 12-26 says no counts, and the run under way beside it.
+    old = item({**ended, "checks": None, "probes": None, "under_way": going})
+    assert old["next"] == "The last night's summary says no counts: the lead reads it (nightly.sh status). The next is under way since 03:00Z."
 
 
 def test_the_launch_draft_and_the_reading_on_the_board() -> None:

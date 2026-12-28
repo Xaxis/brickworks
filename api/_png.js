@@ -6,8 +6,10 @@ import { deflateSync } from "node:zlib";
 
 /// [picture] ({width, height, data} as RGBA) as a PNG's bytes: what a
 /// published model's picture is (api/share.js keeps it as <id>.png). One
-/// drawn [clear] keeps its alpha (RGBA); any other is RGB.
-export function pngOf(picture) {
+/// drawn [clear] keeps its alpha (RGBA); any other is RGB. [level] is
+/// zlib's: 9, the smallest, for a picture drawn once and kept; a link card
+/// drawn on a request asks 6 (a tenth of the time, 3% larger).
+export function pngOf(picture, level = 9) {
   const { width, height, data } = picture;
   const k4 = picture.clear ? 4 : 3;
   // Each row as it differs from the one above (PNG's Up filter): the ground
@@ -36,7 +38,7 @@ export function pngOf(picture) {
   header[8] = 8; // bits a sample
   header[9] = picture.clear ? 6 : 2; // RGBA or RGB
   return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk("IHDR", header),
-    chunk("IDAT", deflateSync(rows, { level: 9 })), chunk("IEND", Buffer.alloc(0))]);
+    chunk("IDAT", deflateSync(rows, { level })), chunk("IEND", Buffer.alloc(0))]);
 }
 
 const CRC_TABLE = (() => {
