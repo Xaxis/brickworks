@@ -95,7 +95,11 @@ class FakeShared extends SharedModels:
 
 ## The pictures, from the fixtures' photos, as the gallery would send them.
 class FakePictures extends ModelLibrary:
+	## Every address asked, in order.
+	var asked := PackedStringArray()
+
 	func fetch(url: String, _most: int, _job: Working.Job = null, _headers := PackedStringArray()) -> Dictionary:
+		asked.append(url)
 		await (Engine.get_main_loop() as SceneTree).process_frame
 		var n: int = absi(url.hash()) % PHOTOS.size()
 		var bytes: PackedByteArray = FileAccess.get_file_as_bytes("res://tests/fixtures/photos/%s.jpg" % PHOTOS[n])
@@ -249,6 +253,12 @@ func _fake() -> FakeShared:
 			"parts": 40 + n * 37, "licence": "CC-BY-4.0"}
 		if maker == 1:
 			card["by"] = {"handle": "builder-one", "name": "Builder 1"}
+		# Its pictures as api/_directory.js cardOf names them: most with both;
+		# Moon Base shared from the site, its page's .png and no .webp
+		# (Benny's S2rNeEU8c4, rel-m540); Steam Train with neither.
+		var url: String = "https://brickworks.diy/m/%s" % card["id"]
+		card["thumb"] = null if n in [4, 5] else url + ".webp?v=abc"
+		card["image"] = null if n == 5 else url + ".png"
 		models.append(card)
 	fake.gallery_answer = {"models": models, "more": false}
 	fake.comment_answer = _comments([_a_pin(COMMENT, PIN_COLOUR)])
@@ -297,6 +307,22 @@ func _the_list(start: Control, signed_ms: int) -> void:
 	var twice: Array = makers.filter(func(m: String) -> bool: return makers.count(m) > 1)
 	_check(makers.size() == 6 and twice.is_empty(),
 		"(a) New in the gallery: with more makers than tiles, no maker has two (%s)" % [makers])
+	# Each tile asks for the picture its card says it has, never a guessed
+	# /m/<id>.webp: rel-m540's deploy check failed on that 404.
+	# What this fake was asked, and what the screen keeps by address (_covers):
+	# the first fill asked the real ModelLibrary, and a refill takes those kept.
+	var asked: PackedStringArray = (start.get("pictures") as FakePictures).asked
+	for address: Variant in (start.get("_covers") as Dictionary).keys():
+		if not asked.has(str(address)):
+			asked.append(str(address))
+	var moon: String = GALLERY % 4
+	var train: String = GALLERY % 5
+	var guessed: Array = Array(asked).filter(func(url: String) -> bool:
+		return url.contains("/m/%s.webp" % moon) or url.contains("/m/%s" % train))
+	_check(asked.has("https://brickworks.diy/m/%s.png" % moon) and asked.has("https://brickworks.diy/m/%s.webp?v=abc" % (GALLERY % 0))
+		and guessed.is_empty(),
+		"(a) New in the gallery asks each card's own picture: Moon Base's .png (no .webp), none for Steam Train (guessed: %s; the gallery's asked: %s)"
+		% [guessed, Array(asked).filter(func(url: String) -> bool: return url.contains("Pr0beGal"))])
 	# And with fewer makers than tiles it fills, each maker's newest first.
 	var few: Array = [{"id": "a1", "author": "A"}, {"id": "a2", "author": "A"}, {"id": "b1", "by": {"handle": "B"}},
 		{"id": "a3", "author": "a"}, {"id": "b2", "author": "x", "by": {"handle": "b"}}]
