@@ -12,7 +12,9 @@
 //      within 1.3 windows (the studio's loop over it, herostudio; 600 px
 //      before); no tabs.
 //   3. Each build's post: its picture, who made it with Follow, how it was
-//      made as pills to the docs, like, comments and share, and its way
+//      made as pills to the docs, those its model owes and no other
+//      (feed_made.mjs: none for one built by hand, of one step, with
+//      nothing that moves), like, comments and share, and its way
 //      into the studio (Build it where it has steps, else Open in the
 //      studio), Remix and Parts to the studio's own addresses; four
 //      controls at rest. The stream an equal grid (foryougrid): the builds
@@ -67,6 +69,7 @@
 import { launch } from "./browser.mjs";
 import { deleteAccounts, mintCode, mintSession, STORAGE_KEY } from "./session.mjs";
 import { placed } from "./gallery_order.mjs";
+import { madeVerdict } from "./feed_made.mjs";
 import { mkdirSync, readFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
 import path from "node:path";
@@ -180,6 +183,22 @@ async function open(where, { width = 1280, height = 800, session = null, theme =
     }
   });
   page.on("pageerror", (error) => errors.push(`${where}: ${error.message}`));
+  // Each model the feed's replies gave the page, by id (the lists, the
+  // shelves, latest, the challenge and Following): a post is judged by its
+  // own model's fields (feed_made.mjs).
+  const models = new Map();
+  page.on("response", async (response) => {
+    const url = new URL(response.url());
+    if (url.origin !== new URL(site).origin || !/^\/api\/(?:share|people)$/.test(url.pathname)) return;
+    const body = await response.json().catch(() => null);
+    const walk = (value, depth) => {
+      if (!value || typeof value !== "object" || depth > 6) return;
+      if (Array.isArray(value)) return value.forEach((one) => walk(one, depth + 1));
+      if (typeof value.id === "string" && /^[A-Za-z0-9]{10}$/.test(value.id) && "steps" in value) models.set(value.id, value);
+      for (const one of Object.values(value)) walk(one, depth + 1);
+    };
+    walk(body, 0);
+  });
   await page.addInitScript(() => {
     // Each post the page turned in 3D (web/landing.js html.dataset.feedTurn),
     // so a 3D asked for before its press names what turned it. The
@@ -212,7 +231,7 @@ async function open(where, { width = 1280, height = 800, session = null, theme =
   });
   await page.goto(site + where, { waitUntil: "load", timeout: 60000 });
   await page.waitForFunction(() => document.documentElement.dataset.feedLive, null, { timeout: 45000 }).catch(() => null);
-  return { context, page, asked };
+  return { context, page, asked, models };
 }
 
 async function until(page, test, what, seconds = 30, arg = null) {
@@ -250,6 +269,7 @@ const buildPost = (page, id = "") => page.evaluate((wanted) => {
     who: post.querySelector(".post-who .who")?.textContent.trim() || "",
     follow: Boolean(post.querySelector("button[data-follow]")),
     made: [...post.querySelectorAll(".post-made a[data-made]")].map((one) => one.getAttribute("href")),
+    kinds: [...post.querySelectorAll(".post-made a[data-made]")].map((one) => one.dataset.made),
     like: post.querySelector("[data-like]")?.getAttribute("aria-pressed") || "",
     likes: post.querySelector("[data-like] .n")?.textContent.trim() || "0",
     say: Boolean(post.querySelector(".post-acts [data-say]")),
@@ -333,7 +353,7 @@ try {
 
   for (const [label, width, height] of [["phone", 390, 844], ["laptop", 1280, 800]]) {
     // --- 2. The first screen ------------------------------------------------
-    const { context, page, asked } = await open("/", { width, height });
+    const { context, page, asked, models } = await open("/", { width, height });
     const first = await page.evaluate(() => {
       const band = document.getElementById("home");
       const start = band?.querySelector('a[href^="/app"]');
@@ -352,10 +372,17 @@ try {
     await shot(page, `first-${label}.png`);
 
     // --- 3. A build's post --------------------------------------------------
+    // Its made pills are what its model owes (feed_made.mjs): none for one
+    // built by hand, of one step, with nothing that moves (the feed's newest
+    // real build on rel-m541, 3bsgsHe5Du, wanted one and failed), the
+    // assistant's, its moves or its steps otherwise. Its model is the one a
+    // feed reply gave the page, its answer read a moment after it came.
     const one = await buildPost(page);
-    check(`3. ${label}: "${one?.who}"'s post: picture ${one?.picture}, Follow ${one?.follow}, made ${one?.made.join(" ")}, `
-      + `like/comments/share, verbs ${one?.verbs.join(" ")}`, Boolean(one) && one.picture && one.follow && one.made.length >= 1
-      && one.made.every((href) => /^\/docs\/[a-z-]+$/.test(href)) && one.say && one.share && verbsRight(one));
+    for (let waited = 0; one && !models.has(one.id) && waited < 10; waited += 1) await page.waitForTimeout(500);
+    const made = madeVerdict(one && models.get(one.id), one?.kinds);
+    check(`3. ${label}: "${one?.who}"'s post: picture ${one?.picture}, Follow ${one?.follow}, ${made.said}${one?.made.length
+      ? ` (${one.made.join(" ")})` : ""}, like/comments/share, verbs ${one?.verbs.join(" ")}`, Boolean(one) && one.picture && one.follow
+      && made.ok && one.made.every((href) => /^\/docs\/[a-z-]+$/.test(href)) && one.say && one.share && verbsRight(one));
     // A card at rest (feedcards, APP_UX13): four controls in its words
     // (like, comments, its way into the studio, More), Remix, Parts, Share
     // and Follow in More (homefix, 12-19: its Build it and Open in the
