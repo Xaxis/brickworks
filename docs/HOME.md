@@ -199,7 +199,11 @@ build needs, Build something today.
 - **Nothing moves.** `web/landing.js` asks each answer again once the page
   is idle, tells each post there its counts and newest comment in the room
   it holds, and puts the rest in under them; a post's parts hold their
-  room from the first frame; the loop fades in over its own poster.
+  room from the first frame; the loop fades in over its own poster. Once a
+  build shared since the deploy leads the feed, the first page is drawn again in the order of now, its
+  pictures in before it goes in, unless the visitor is already in one of
+  the served posts. The deploy bakes by its own showcase gate, not the
+  tier the site before it gave a card.
 - **Nothing slower.** The first picture loads at once (`fetchpriority=high`),
   the rest lazily; the loop only after the load; three.js only on a 3D
   turn; the studio only on Try it here; the search's script only once the

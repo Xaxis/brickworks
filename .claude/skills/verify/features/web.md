@@ -4030,7 +4030,14 @@ plan with Claude as the client.
   written into the page at the deploy (`data-stream="served"`), the rest
   asked once the page is idle and put in under them, Show more for the
   next page. A served post is told its counts in place (`freshen`), never
-  moved; `<html data-feed-live>` same / changed / none, `data-feed-tab`.
+  moved, while the builds leading the served page still lead the feed as
+  composed now (`ledOtherwise`); once a build shared since the deploy leads
+  (or the gate moved one), the first page is drawn again in the order of
+  now, unless the person is in a served post (its 3D turning, a control
+  focused) (homelead, rel-m540; `challengehome_check` "the first ... wanted
+  <the newest real build>"). The deploy bakes by its own `GATE.txt`
+  (`home_shelf.mjs` `gated`), never the tier the deployment before gave a
+  card (`tests/test_gatefix.py`); `<html data-feed-live>` same / changed / none, `data-feed-tab`.
   A post's head (`headHtml`): the name and the day beside it
   (`.post-name`, the name giving way to an ellipsis, the day whole), what
   they did under it (`.post-line`): at the line's end the day was cut at
