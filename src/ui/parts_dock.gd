@@ -1283,8 +1283,8 @@ func _process(_delta: float) -> void:
 	# Like this and Fits are listed again when the part they are about moves
 	# with the selection, as the bin's followed it (PartsBin.show_counts):
 	# listed only when chosen, a list left on a 2 x 4 brick swapped the 1 x 2
-	# plate clicked since for a part like the brick, and Fits kept saying
-	# "Select a part" with a part selected.
+	# plate clicked since for a part like the brick, and Fits kept asking for
+	# a part to be selected with one selected.
 	if (_place == LIKE or _place == FITS) and Engine.get_process_frames() % 10 == 0 \
 			and (_place == LIKE and _items.is_empty() or _about() != _listed_about):
 		_relist()
@@ -2553,8 +2553,8 @@ func _say_status() -> void:
 	if _place == LIKE and not _about().is_empty():
 		# Said as the bin's line said it (PartsBin.show_counts): what the
 		# parts are like and what a click on one does. Replace… shows them
-		# here, and the line read "340 parts · 28,208 more", the catalogue's
-		# rest, as if they were All.
+		# here, and the line counted them and the catalogue's rest (340
+		# parts, 28,208 more), as if they were All.
 		var like: PartLibrary.PartInfo = library.parts.get(_about())
 		var named: String = PartsBin.tile_name(like) if like != null else _about()
 		var words: String = _query.strip_edges()
