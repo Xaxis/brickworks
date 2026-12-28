@@ -92,6 +92,7 @@
         "src/dev/copyorder_probe.gd",
         "src/dev/desk_reopen_probe.gd",
         "src/dev/english_left_probe.gd",
+        "src/dev/filecredit_probe.gd",
         "src/dev/follower_probe.gd",
         "src/dev/gallery_probe.gd",
         "src/dev/gallery_tool_probe.gd",
@@ -5058,6 +5059,7 @@
         "tests/test_loop.py",
         "tests/test_partpins.py",
         "tests/test_release_train.py",
+        "tests/test_seo.py",
         "tests/test_storage_mirror.py",
         "tests/test_trademarks.py"
       ]
@@ -6346,6 +6348,7 @@
       "tests": [
         "tests/test_post_kit.py",
         "tests/test_seo.py",
+        "tests/test_seo_render.py",
         "tests/test_talk.py"
       ]
     },
@@ -11230,6 +11233,7 @@
         "src/dev/contrast_probe.gd",
         "src/dev/empty_open_probe.gd",
         "src/dev/field_drag_probe.gd",
+        "src/dev/filecredit_probe.gd",
         "src/dev/holdout_probe.gd",
         "src/dev/hudfront_probe.gd",
         "src/dev/imreview_probe.gd",
@@ -11265,6 +11269,7 @@
         "tests/test_alts.py",
         "tests/test_browse_pages.py",
         "tests/test_gallery_crons.py",
+        "tests/test_seo.py",
         "tests/test_sets.py",
         "tests/test_suggest.py"
       ]
@@ -11360,6 +11365,8 @@
         "tests/test_home_shelf.py",
         "tests/test_inbox.py",
         "tests/test_insights.py",
+        "tests/test_seo.py",
+        "tests/test_seo_render.py",
         "tests/test_share_unknowns.py",
         "tests/test_talk.py"
       ]
@@ -12657,6 +12664,7 @@
         "src/dev/boot_mark_probe.gd",
         "src/dev/clickfast_probe.gd",
         "src/dev/connector_method_probe.gd",
+        "src/dev/filecredit_probe.gd",
         "src/dev/filename_probe.gd",
         "src/dev/hero_capture_probe.gd",
         "src/dev/house_probe.gd",
@@ -13162,6 +13170,7 @@
         "tests/test_pagecache.py",
         "tests/test_partpins.py",
         "tests/test_release_train.py",
+        "tests/test_seo.py",
         "tests/test_storage_mirror.py",
         "tests/test_strip_comments.py"
       ]
@@ -13407,6 +13416,7 @@
         "tests/test_inbox.py",
         "src/dev/booklet_later_probe.gd",
         "src/dev/corners_probe.gd",
+        "src/dev/filecredit_probe.gd",
         "src/dev/grab_probe.gd",
         "src/dev/name_marks_probe.gd",
         "src/dev/perfselect_probe.gd",
@@ -13645,6 +13655,7 @@
         "tests/test_pagecache.py",
         "tests/test_partpins.py",
         "tests/test_release_train.py",
+        "tests/test_seo.py",
         "tests/test_storage_mirror.py",
         "tests/test_trademarks.py"
       ]
@@ -14069,6 +14080,7 @@
         "tests/test_inbox.py",
         "src/dev/booklet_later_probe.gd",
         "src/dev/corners_probe.gd",
+        "src/dev/filecredit_probe.gd",
         "src/dev/grab_probe.gd",
         "src/dev/name_marks_probe.gd",
         "src/dev/perfselect_probe.gd",
@@ -15935,6 +15947,7 @@
         "tests/test_inbox.py",
         "src/dev/booklet_later_probe.gd",
         "src/dev/corners_probe.gd",
+        "src/dev/filecredit_probe.gd",
         "src/dev/grab_probe.gd",
         "src/dev/name_marks_probe.gd",
         "src/dev/perfselect_probe.gd",
@@ -15960,6 +15973,7 @@
         "tests/test_inbox.py",
         "src/dev/booklet_later_probe.gd",
         "src/dev/corners_probe.gd",
+        "src/dev/filecredit_probe.gd",
         "src/dev/grab_probe.gd",
         "src/dev/name_marks_probe.gd",
         "src/dev/perfselect_probe.gd",
@@ -16008,6 +16022,7 @@
         "src/dev/boot_mark_probe.gd",
         "src/dev/clickfast_probe.gd",
         "src/dev/connector_method_probe.gd",
+        "src/dev/filecredit_probe.gd",
         "src/dev/filename_probe.gd",
         "src/dev/hero_capture_probe.gd",
         "src/dev/house_probe.gd",
@@ -16370,6 +16385,8 @@
         "tests/test_home_shelf.py",
         "tests/test_inbox.py",
         "tests/test_insights.py",
+        "tests/test_seo.py",
+        "tests/test_seo_render.py",
         "tests/test_share_unknowns.py",
         "tests/test_talk.py"
       ]
@@ -17083,6 +17100,8 @@
         "tests/test_home_shelf.py",
         "tests/test_inbox.py",
         "tests/test_insights.py",
+        "tests/test_seo.py",
+        "tests/test_seo_render.py",
         "tests/test_share_unknowns.py",
         "tests/test_talk.py"
       ]
@@ -17096,6 +17115,7 @@
       "tests": [
         "tests/test_flows_for.py",
         "src/dev/corners_probe.gd",
+        "src/dev/filecredit_probe.gd",
         "src/dev/follower_probe.gd",
         "src/dev/hero_capture_probe.gd",
         "src/dev/holdout_probe.gd",
@@ -17192,6 +17212,8 @@
         "tests/test_home_shelf.py",
         "tests/test_inbox.py",
         "tests/test_insights.py",
+        "tests/test_seo.py",
+        "tests/test_seo_render.py",
         "tests/test_share_unknowns.py",
         "tests/test_talk.py"
       ]

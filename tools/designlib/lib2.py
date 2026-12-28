@@ -699,7 +699,8 @@ def hinged_roof(m: Model, x: int, y: int, z: int, length: int, depth: int, style
     boards: a colour: a verge trim (each course's end studs flat tiles in that colour, so the roof's edge is a
     clean band, not the courses' teeth) and, with gable='snot', bargeboards on the gables (21325's).
     verge_plates: the plates under the verge trim's tile (1; 2 stands it as high as a slate course's peaks, so
-    their teeth do not show over it from a gable end: showcase13's side camera).
+    their teeth do not show over it from a gable end: showcase13's side camera; 0 a tile flush with flat courses,
+    for a bargeboard that stands over the roof's edge: showcase14).
     gable: 'stepped' (plates up the gable walls, half-timbered), 'snot' (snot_gable: smooth plaster tiles on the
     side studs of 1 x 1 x 1 2/3 columns, posts, and bargeboards turned to the pitch over its stepped top) or None.
 
@@ -860,11 +861,13 @@ def hinged_roof(m: Model, x: int, y: int, z: int, length: int, depth: int, style
                         note=f'{style} {"cap" if front else "top"}')
                 if boards is not None:
                     # the back's top row bears the front's underside: its verge studs no prouder than its cap;
-                    # the closed front's cap and its verge one height
+                    # the closed front's cap and its verge one height (a verge of no plates, a tile flush with the
+                    # courses, still rises to the cap here: under it the cap's end showed over the verge from the
+                    # side, showcase14)
                     for vx in (x0, x0 + L - 1):
                         _verge(local, boards, vx, yp + 5, r,
-                               (lift if (closed and front) else lift + (1 if front else 0)) + verge_plates - 1,
-                               style)
+                               (lift if (closed and front) else lift + (1 if front else 0)) + max(verge_plates, 1)
+                               - 1, style)
                 continue
             if boards is not None:
                 # a verge trim: the courses end a stud in from each verge, the end studs a plate and a tile in the

@@ -91,7 +91,9 @@ function get(address) {
             headers: { "user-agent": "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html) brickworks-seo-audit",
               ...(bypass ? { "x-vercel-protection-bypass": bypass } : {}) } });
           const type = answer.headers.get("content-type") || "";
-          const text = /html|xml|text\/plain/.test(type) ? await answer.text() : (await answer.arrayBuffer(), "");
+          // robots.txt and a sitemap read as text whatever type a server gives them.
+          const text = /html|xml|text\/plain/.test(type) || /\.(txt|xml)$/.test(key.split("?")[0]) ? await answer.text()
+            : (await answer.arrayBuffer(), "");
           return { path: key, status: answer.status, type, html: text, location: answer.headers.get("location") || "",
             robotsHeader: answer.headers.get("x-robots-tag") || "" };
         } catch (trouble) {
@@ -139,8 +141,19 @@ function read(page) {
     alternates: links.filter((one) => one.rel === "alternate" && one.hreflang).map((one) => ({ lang: one.hreflang, href: one.href })),
     ogTitle: meta("property", "og:title") || "",
     ogImage: meta("property", "og:image") || "",
+    og: {
+      title: meta("property", "og:title") || "",
+      description: meta("property", "og:description") || "",
+      url: meta("property", "og:url") || "",
+      image: meta("property", "og:image") || "",
+      width: meta("property", "og:image:width") || "",
+      height: meta("property", "og:image:height") || "",
+      card: meta("name", "twitter:card") || "",
+      twitterImage: meta("name", "twitter:image") || "",
+    },
     blocks,
     h1: (body.match(/<h1\b/gi) || []).length,
+    h1Text: unescape((/<h1\b[^>]*>([\s\S]*?)<\/h1>/i.exec(body)?.[1] || "").replace(/<[^>]+>/g, "")).replace(/\s+/g, " ").trim(),
     images: tagsOf(body, "img"),
     anchors: tagsOf(body, "a").map((one) => one.href).filter(Boolean),
     text: body.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim(),
@@ -158,8 +171,19 @@ const kindOf = (where) => {
   if (/^\/talk\/t\//.test(p)) return "thread";
   if (/^\/talk(\/b\/[a-z]+)?\/?$/.test(p)) return "talk";
   if (/^\/docs(\/|$)/.test(p)) return "docs";
+  // A week's quick build and a month's challenge share /challenge?id=N:
+  // which is which comes from the API (weeks, below).
+  if (/^\/challenge\?id=\d+$/.test(p)) return weeks.has(Number(/id=(\d+)/.exec(p)[1])) ? "week" : "challenge";
+  if (/^\/challenge\/?$/.test(p)) return "challenges";
+  if (/^\/village\/?$/.test(p)) return "village";
+  if (p === "/") return "home";
+  if (/^\/download\/?$/.test(p)) return "download";
+  if (/^\/library\/?$/.test(p)) return "library";
   return "page";
 };
+// The ids of the weeks' quick builds the audit has met (/challenge?id=N
+// whose API answer is a prompt).
+const weeks = new Set();
 const langOf = (where) => /^\/(de|fr|es)(?=\/|$)/.exec(where)?.[1] || "en";
 
 // ---------------------------------------------------------------------------
@@ -202,6 +226,14 @@ function richProblems(node, where = "") {
       need(node.offers?.price !== undefined || node.aggregateRating || node.review, "no offers.price, aggregateRating or review");
     }
     if (type === "Dataset") need(node.name && String(node.description || "").length >= 50, "no name, or a description under 50 characters");
+    // An event (a challenge, seorender): Google's Event needs its name, its
+    // start and its place; one held online, the place a VirtualLocation with
+    // its address.
+    if (type === "Event") {
+      need(node.name, "no name");
+      need(/^\d{4}-\d{2}-\d{2}/.test(String(node.startDate || "")), "no startDate");
+      need(node.location && (!typesOf(node.location).includes("VirtualLocation") || isUrl(node.location.url)), "no location, or a VirtualLocation with no url");
+    }
     if (type === "Product") need(node.offers || node.review || node.aggregateRating, "a Product with no offers, review or aggregateRating");
   }
   for (const [key, value] of Object.entries(node || {})) {
@@ -225,23 +257,61 @@ const BLOCKING = new Set(["does not answer 200", "no canonical, or more than one
   "not there, yet answers 200", "duplicate title", "hreflang does not return", "hreflang names no x-default",
   "hreflang does not name itself", "sitemap address does not answer 200", "sitemap address is not indexable",
   "sitemap address's canonical is another", "the LEGO® mark written wrong", "more than one <title>",
-  "a sitemap the index names does not answer 200"]);
+  "a sitemap the index names does not answer 200",
+  // seoperfect (2026-12-27): link cards, pictures, dates, robots, thin
+  // pages and the kinds of page added since 12-10.
+  "a page with nothing of its own is indexable", "a sitemap names a page with nothing of its own",
+  "no og:title", "no og:description", "no og:image", "no og:url", "no twitter:card", "og:url is not the canonical",
+  "og:image is the site's picture on a page that has its own", "og:image does not answer as a picture",
+  "og:image under 200 px a side", "og:image over 5 MB", "og:image:width or height says another size",
+  "og:image is an address robots.txt shuts", "a remix line its structured data does not say (isBasedOn)",
+  "a model credited to its modeller whose structured data names another", "a model's title without the modeller it is credited to",
+  "a sitemap row without the day its page changed (lastmod)", "a sitemap's lastmod is not a W3C date",
+  "a sitemap's lastmod is ahead of today", "a sitemap dates every row today (a stamp, not a date)",
+  "a model's sitemap row without its picture (image:image)", "a set's sitemap row without its picture (image:image)",
+  "a sitemap of models or sets that names no picture",
+  "a sitemap with pictures that names no image namespace", "a sitemap names an address robots.txt shuts",
+  "a costly address robots.txt lets crawlers read", "an indexable page robots.txt shuts",
+  "a kind of public page with no indexable page", "a kind of public page no sitemap names",
+  "a kind of public page with no copy in a language", "the home's first posts are not in its HTML",
+  // seorender (2026-12-27): a month's and a week's page drawn before any
+  // script, a card of its own, titles that fit, Talk said in more than its title.
+  "a challenge's h1 before scripts is not its own title", "a challenge's brief is not in its HTML before scripts",
+  "a challenge's entries are not links in its HTML before scripts", "a week's template is not a link in its HTML before scripts",
+  "a challenge's structured data is not its Event", "a title over 60 characters that spends them on the site's name",
+  "a Talk page's description that says no more than its title"]);
 
 const vocab = await vocabulary();
 const robotsText = (await get("/robots.txt")).html;
-const disallowed = robotsText.split(/\r?\n/).filter((line) => /^Disallow:/i.test(line)).map((line) => line.split(":")[1].trim()).filter(Boolean);
-const allowed = robotsText.split(/\r?\n/).filter((line) => /^Allow:/i.test(line)).map((line) => line.split(":")[1].trim()).filter(Boolean);
+// RFC 9309 as Google reads it: the group for every crawler, "*" any run of
+// characters and "$" the address's end, the longest rule that matches wins
+// and Allow wins a tie. (seoperfect: a prefix match read /*/parts.csv$ as
+// shutting nothing.)
+const rulesOf = (kind) => robotsText.split(/\r?\n/).filter((line) => new RegExp(`^${kind}:`, "i").test(line))
+  .map((line) => line.slice(line.indexOf(":") + 1).trim()).filter(Boolean)
+  .map((rule) => ({ rule, test: new RegExp(`^${rule.replace(/[.+?^{}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*")}`) }));
+const disallowed = rulesOf("Disallow");
+const allowed = rulesOf("Allow");
 const crawlable = (address) => {
   const where = pathOf(address);
-  const no = Math.max(-1, ...disallowed.filter((rule) => where.startsWith(rule)).map((rule) => rule.length));
-  const yes = Math.max(-1, ...allowed.filter((rule) => where.startsWith(rule)).map((rule) => rule.length));
-  return no < 0 || yes >= no;
+  const longest = (rules) => Math.max(-1, ...rules.filter((one) => one.test.test(where)).map((one) => one.rule.length));
+  const no = longest(disallowed);
+  return no < 0 || longest(allowed) >= no;
 };
 
 const locsOf = (xml) => [...String(xml).matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => unescape(m[1]));
+// Each <url> of a sitemap: its address, its lastmod, its pictures' addresses.
+const entriesOf = (xml) => [...String(xml).matchAll(/<url>([\s\S]*?)<\/url>/g)].map((m) => ({
+  loc: unescape(/<loc>([^<]+)<\/loc>/.exec(m[1])?.[1] || ""),
+  lastmod: /<lastmod>([^<]*)<\/lastmod>/.exec(m[1])?.[1] ?? null,
+  images: [...m[1].matchAll(/<image:loc>([^<]+)<\/image:loc>/g)].map((one) => unescape(one[1])),
+}));
 const sitemap = await get("/sitemap.xml");
 const index = await get("/sitemaps/index.xml");
 const mapped = new Set(locsOf(sitemap.html).map(pathOf));
+// Every sitemap's rows by file, for lastmod and image entries below.
+const sitemapRows = new Map([["/sitemap.xml", entriesOf(sitemap.html)]]);
+const sitemapText = new Map([["/sitemap.xml", sitemap.html]]);
 // Every sitemap the index names (the site's, the sets', the minifigures', the
 // models' copies, Talk's, the docs'), each address of each.
 const allSets = [];
@@ -254,6 +324,8 @@ for (const one of locsOf(index.html).map(pathOf).filter((x) => x !== "/sitemap.x
     continue;
   }
   sitemaps += 1;
+  sitemapRows.set(one, entriesOf(got.html));
+  sitemapText.set(one, got.html);
   const locs = locsOf(got.html).map(pathOf);
   if (/\/sitemaps\/sets-\d+\.xml$/.test(one)) allSets.push(...locs);
   if (/\/sitemaps\/figs-\d+\.xml$/.test(one)) allFigs.push(...locs);
@@ -304,6 +376,56 @@ const near = [...depth.entries()].filter(([, d]) => d <= 2).map(([where]) => whe
 for (const where of near) toRead.add(where);
 // Talk's first thread and every board, whether or not they were reached.
 for (const where of ["/talk", "/talk/b/show", "/talk/b/help", "/de/talk"]) toRead.add(where);
+// The kinds added since 12-10 (seoperfect): /challenge, each month's and
+// week's page (as the hub's API names them, and as the sitemaps do), the
+// village, the feed, each in every language.
+const apiJson = async (where) => {
+  // get() keeps only text bodies; the API answers JSON.
+  try {
+    const answer = await fetch(`${BASE}${where}`, { signal: AbortSignal.timeout(90_000),
+      headers: bypass ? { "x-vercel-protection-bypass": bypass } : {} });
+    return answer.ok ? await answer.json() : null;
+  } catch {
+    return null;
+  }
+};
+const hub = await apiJson("/api/people?op=challenge");
+const challengeIds = new Set([hub?.challenge?.id, hub?.next?.id, ...(hub?.past || []).map((one) => one?.id), hub?.prompt_now?.id]
+  .filter((id) => Number.isFinite(Number(id)) && Number(id) > 0).map(Number));
+if (hub?.prompt_now?.id) weeks.add(Number(hub.prompt_now.id));
+for (const where of mapped) {
+  const id = /^\/(?:(?:de|fr|es)\/)?challenge\?id=(\d+)$/.exec(where)?.[1];
+  if (id) challengeIds.add(Number(id));
+}
+// Each one's answer, as its page's script is given it: what its page must
+// say before any script (seorender).
+const challengeAnswers = new Map();
+for (const id of challengeIds) {
+  // A week's page answers its API as a prompt (api/_challenges.js challenge).
+  const answer = await apiJson(`/api/people?op=challenge&id=${id}`);
+  if (answer) challengeAnswers.set(id, answer);
+  if (answer?.prompt) weeks.add(id);
+}
+for (const at of ["", ...LANGS.map((lang) => `/${lang}`)]) {
+  for (const where of ["/challenge", "/village", "/feed", "/download", ...[...challengeIds].map((id) => `/challenge?id=${id}`)]) {
+    toRead.add(`${at}${where}`);
+  }
+}
+// Each kind's copies in every language, two pages of each kind the
+// sitemaps name only in English (a profile, a list, an LDraw set, a thread).
+for (const kind of ["profile", "list", "library set", "thread", "docs"]) {
+  for (const one of [...mapped].filter((where) => kindOf(where) === kind && langOf(where) === "en").slice(0, 2)) {
+    for (const lang of LANGS) toRead.add(`/${lang}${one}`);
+  }
+}
+console.log(`challenges: ${[...challengeIds].filter((id) => !weeks.has(id)).join(", ") || "none"}; weeks: ${[...weeks].join(", ") || "none"}`);
+// The checks' own models, which the gallery shows only with tests=1: a
+// page of nothing of the site's own, never one to index; and their makers'
+// pages, the checks' accounts.
+const galleryIds = async (extra) => ((await apiJson(`/api/share?op=list&sort=newest${extra}`))?.models || []).map((one) => one.id);
+const realIds = new Set(await galleryIds(""));
+const testModels = new Set((await galleryIds("&tests=1")).filter((id) => !realIds.has(id)).slice(0, 6).map((id) => `/m/${id}`));
+for (const where of testModels) toRead.add(where);
 console.log(`reading ${toRead.size} pages (${near.length} within two clicks of the home)`);
 
 const pages = new Map();
@@ -313,6 +435,20 @@ await Promise.all([...toRead].map(async (where) => {
   else if (mapped.has(where)) note("sitemap address does not answer 200", where, `${page.status}${page.location ? ` to ${page.location}` : ""}`);
   else if (![301, 302, 307, 308].includes(page.status) && depth.has(where)) note("a link from the site does not answer 200", where, String(page.status));
 }));
+// And the pages of the checks' accounts that made them, and the lists those
+// pages link to: where a profile or a list with nothing in it is met.
+const makers = [...testModels].flatMap((one) => (pages.get(one)?.anchors || [])).map((href) => pathOf(href))
+  .filter((one) => /^\/(u|c)\/[^/?#]+$/.test(one) && !pages.has(one));
+await Promise.all([...new Set(makers)].slice(0, 12).map(async (where) => {
+  const page = await get(where);
+  if (page.status === 200 && /html/.test(page.type)) pages.set(page.path, { ...page, ...read(page) });
+}));
+const lists = [...pages.values()].filter((page) => kindOf(page.path) === "profile" && makers.includes(page.path))
+  .flatMap((page) => page.anchors.map((href) => pathOf(href))).filter((one) => /^\/c\/[A-Za-z0-9]{10}$/.test(one) && !pages.has(one));
+await Promise.all([...new Set(lists)].slice(0, 12).map(async (where) => {
+  const page = await get(where);
+  if (page.status === 200 && /html/.test(page.type)) pages.set(page.path, { ...page, ...read(page) });
+}));
 
 const indexable = (page) => !/noindex/i.test(page.robots) && page.canonical.length === 1 && pathOf(page.canonical[0]) === page.path;
 
@@ -320,16 +456,124 @@ const indexable = (page) => !/noindex/i.test(page.robots) && page.canonical.leng
 const nodesOf = (data) => [].concat(data).flatMap((node) => (node?.["@graph"]
   ? [].concat(node["@graph"]).map((one) => ({ "@context": node["@context"], ...one })) : [node]));
 
+// The kinds of page that always have a picture of their own to show in a
+// link's card and a result (a model with none draws the site's, said apart).
+const OWN_PICTURE = new Set(["set", "minifigure", "library set", "profile", "list", "village", "challenge", "week", "model"]);
+// And those that cannot be without one: an LDraw set's and the village's
+// picture is always drawn (a catalogue set or figure with no picture says
+// so, and leads with none).
+// A month's and a week's page too, its own card (seorender).
+const ALWAYS_PICTURED = new Set(["library set", "village", "challenge", "week"]);
+const pictured = [];
+const dataOf = (page) => page.blocks.map((b) => { try { return JSON.parse(b); } catch { return null; } }).flatMap(nodesOf);
+/// What makes [page] a page of nothing of its own, or "".
+function emptyOf(page) {
+  const bare = page.path.replace(/^\/(de|fr|es)(?=\/)/, "");
+  if (testModels.has(bare)) return "a check's model";
+  const data = dataOf(page);
+  if (kindOf(page.path) === "profile") {
+    const person = data.find((node) => typesOf(node).includes("ProfilePage"))?.mainEntity;
+    const made = [].concat(person?.agentInteractionStatistic || []).find((one) => /WriteAction/.test(String(one?.interactionType)));
+    // No model, and no tab that counts anything (builds, lists, sets).
+    if (made && Number(made.userInteractionCount) === 0 && !/<span class="n">/.test(page.html)) return "a profile with no model, build, list or set";
+  }
+  if (kindOf(page.path) === "list") {
+    const list = data.find((node) => typesOf(node).includes("CollectionPage"));
+    if (list && ![].concat(list.hasPart || []).length) return "a list with nothing in it";
+  }
+  return "";
+}
+
 for (const page of pages.values()) {
   const where = page.path;
   page.types = [];
   if (page.titles.length !== 1) note(page.titles.length ? "more than one <title>" : "no <title>", where);
   if (mapped.has(where) && /noindex/i.test(page.robots)) note("sitemap address is not indexable", where, page.robots);
+  // A page with nothing of its own (a check's model, a profile with no
+  // model and no words, a list with nothing in it) is kept out of the index
+  // (seoperfect): thin pages cost a crawler's visit and the site's standing.
+  const empty = emptyOf(page);
+  if (empty && !/noindex/i.test(page.robots)) note("a page with nothing of its own is indexable", where, empty);
+  if (empty && mapped.has(where)) note("a sitemap names a page with nothing of its own", where, empty);
   // A page kept out of the index (an account's own page, a search) needs nothing more.
   if (/noindex/i.test(page.robots)) continue;
+  // How a link to it is drawn (Open Graph and X's card): every indexable
+  // page names its title, words, picture and address, its address the
+  // canonical, so a share and a search name one page (seoperfect).
+  for (const [field, label] of [["title", "og:title"], ["description", "og:description"], ["image", "og:image"], ["url", "og:url"],
+    ["card", "twitter:card"]]) {
+    if (!page.og[field]) note(`no ${label}`, `${kindOf(where)}: ${where}`);
+  }
+  if (page.og.url && page.canonical.length === 1 && page.og.url !== page.canonical[0]) {
+    note("og:url is not the canonical", where, `${page.og.url} for ${page.canonical[0]}`);
+  }
+  if (page.og.image) {
+    pictured.push({ where, kind: kindOf(where), image: page.og.image, width: page.og.width, height: page.og.height });
+    // Its own picture: the one it leads with (fetchpriority="high"), or the
+    // face a kind that always has one shows.
+    const lead = page.images.find((one) => one.fetchpriority === "high" && one.src && !/\/share\.png$/.test(one.src));
+    if (OWN_PICTURE.has(kindOf(where)) && /\/share\.png$/.test(page.og.image)) {
+      note(lead || ALWAYS_PICTURED.has(kindOf(where)) ? "og:image is the site's picture on a page that has its own"
+        : "og:image is the site's picture, not the page's own", `${kindOf(where)}: ${where}`, lead?.src || "");
+    }
+  }
+  // A model's lines: what it was remixed from is its isBasedOn, and the
+  // LDraw modeller it is credited to is its author (seoperfect).
+  if (kindOf(where) === "model") {
+    const work = page.blocks.map((b) => { try { return JSON.parse(b); } catch { return null; } }).flat()
+      .find((node) => typesOf(node).includes("CreativeWork"));
+    const remixed = /<p class="from">[^<]*<a href="([^"]*\/m\/[A-Za-z0-9]{10})"/.exec(page.html)?.[1];
+    if (remixed && ![].concat(work?.isBasedOn || []).some((one) => pathOf(one?.url || one) === pathOf(remixed).replace(/^\/(de|fr|es)/, ""))) {
+      note("a remix line its structured data does not say (isBasedOn)", where, remixed);
+    }
+    const modeller = /<p class="from modelled-by">[\s\S]*?<(?:b|a)\b[^>]*>([^<]+)<\/(?:b|a)>/.exec(page.html)?.[1];
+    if (modeller && unescape(modeller).trim() !== work?.author?.name) {
+      note("a model credited to its modeller whose structured data names another", where, `${unescape(modeller)} / ${work?.author?.name || "none"}`);
+    }
+    if (modeller && !page.title.includes(unescape(modeller).trim())) note("a model's title without the modeller it is credited to", where, page.title);
+  }
   if (!page.description) note("no meta description", where);
   else if (page.description.length < 50) note("description under 50 characters", where, page.description);
   if (page.title.length > 70) note("title over 70 characters (cut in results)", where, String(page.title.length));
+  // A results page shows about 60 characters: an indexable page's title
+  // longer than that spends none of them on the site's name, its last part
+  // after " — " or " · " (seorender: 754 titles cut, a set's or theme's own
+  // name ahead of 30 characters of the site's).
+  if (indexable(page) && page.title.length > 60 && /\s[—·]\s[^—·]*Brickworks[^—·]*$/.test(page.title)) {
+    note("a title over 60 characters that spends them on the site's name", where, `${page.title.length}: ${page.title}`);
+  }
+  // Talk's boards and threads said in more than their titles (seorender:
+  // 13 said one line, the title again or the board's 44 characters).
+  if (indexable(page) && ["talk", "thread"].includes(kindOf(where)) && page.description) {
+    const bare = page.title.replace(/\s[—·]\s[^—·]*$/, "");
+    if (page.description.length < bare.length + 30) note("a Talk page's description that says no more than its title", where, page.description);
+    else if (page.description.length < 120) note("a Talk page's description under 120 characters", where, page.description);
+  }
+  // A month's and a week's page say the challenge before any script
+  // (seorender): its title as the h1, its brief, its entries and a week's
+  // template as links, its Event in its structured data.
+  const challengeId = ["challenge", "week"].includes(kindOf(where)) ? Number(/[?&]id=(\d+)/.exec(where)?.[1]) : 0;
+  const answered = challengeAnswers.get(challengeId);
+  const item = answered?.prompt || answered?.challenge;
+  if (item && indexable(page)) {
+    const lang = langOf(where);
+    const own = (field) => String((lang !== "en" && item.words?.[lang]?.[field]) || item[field] || "").replace(/\s+/g, " ").trim();
+    if (page.h1Text !== own("title")) note("a challenge's h1 before scripts is not its own title", where, page.h1Text || "none");
+    if (own("brief") && !unescape(page.text).includes(own("brief").slice(0, 60))) note("a challenge's brief is not in its HTML before scripts", where);
+    const entries = (answered.prompt ? item.entries || [] : (item.groups || []).filter((one) => one.way === "hand").flatMap((one) => one.entries || []))
+      .filter((one) => /^[A-Za-z0-9]{10}$/.test(String(one?.id || ""))).slice(0, 24);
+    const linked = new Set(page.anchors.map((href) => pathOf(href).replace(/^\/(de|fr|es)(?=\/)/, "")));
+    const missingEntries = entries.filter((one) => !linked.has(`/m/${one.id}`));
+    if (missingEntries.length) note("a challenge's entries are not links in its HTML before scripts", where, missingEntries.slice(0, 3).map((one) => one.id).join(" "));
+    if (answered.prompt && item.template?.id && !linked.has(`/m/${item.template.id}`)) {
+      note("a week's template is not a link in its HTML before scripts", where, item.template.id);
+    }
+    const event = dataOf(page).find((node) => typesOf(node).includes("Event"));
+    if (!event || event.startDate !== String(item.starts_on).slice(0, 10) || event.endDate !== String(item.ends_on).slice(0, 10)
+      || !typesOf(event.location).includes("VirtualLocation") || event.location.url !== page.canonical[0]) {
+      note("a challenge's structured data is not its Event", where, event ? `${event.startDate} to ${event.endDate} at ${event.location?.url}` : "none");
+    }
+  }
   if (page.canonical.length !== 1) note("no canonical, or more than one", where);
   else if (pathOf(page.canonical[0]) !== where && !mapped.has(where)) {
     // A copy that names the page it copies (the newest version's /v/N, a
@@ -442,6 +686,176 @@ for (const where of GONE) {
   else if (!/noindex/i.test(read(page).robots) && /html/.test(page.type)) note("a 404 page without noindex", where);
 }
 
+// ---------------------------------------------------------------------------
+// Pictures a link's card and a result show (seoperfect): each og:image
+// answers as a picture, from an address robots.txt lets crawlers read, at
+// least 200 px a side (Facebook's least) and under 5 MB (X's most), and at
+// the size its og:image:width and height say. Every kind's, up to 40 each.
+
+/// [bytes]' width and height: PNG, JPEG, WebP (VP8, VP8L, VP8X) or GIF.
+function sizeOf(bytes) {
+  const b = Buffer.from(bytes);
+  if (b.length > 24 && b.readUInt32BE(0) === 0x89504e47) return [b.readUInt32BE(16), b.readUInt32BE(20)];
+  if (b.length > 10 && b.toString("ascii", 0, 3) === "GIF") return [b.readUInt16LE(6), b.readUInt16LE(8)];
+  if (b.length > 30 && b.toString("ascii", 0, 4) === "RIFF" && b.toString("ascii", 8, 12) === "WEBP") {
+    const chunk = b.toString("ascii", 12, 16);
+    if (chunk === "VP8 ") return [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff];
+    if (chunk === "VP8L") {
+      const bits = b.readUInt32LE(21);
+      return [(bits & 0x3fff) + 1, ((bits >> 14) & 0x3fff) + 1];
+    }
+    if (chunk === "VP8X") return [1 + b.readUIntLE(24, 3), 1 + b.readUIntLE(27, 3)];
+  }
+  if (b.length > 4 && b[0] === 0xff && b[1] === 0xd8) {
+    for (let at = 2; at + 9 < b.length;) {
+      if (b[at] !== 0xff) return null;
+      const marker = b[at + 1];
+      if (marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker)) return [b.readUInt16BE(at + 7), b.readUInt16BE(at + 5)];
+      at += 2 + b.readUInt16BE(at + 2);
+    }
+  }
+  return null;
+}
+const byKind = new Map();
+for (const one of pictured) {
+  const list = byKind.get(one.kind) || [];
+  if (list.length < 40 && !list.some((other) => other.image === one.image)) list.push(one);
+  byKind.set(one.kind, list);
+}
+const pictures = new Map();
+let picturesRead = 0;
+for (const one of [...byKind.values()].flat()) {
+  if (!crawlable(one.image)) note("og:image is an address robots.txt shuts", one.where, one.image);
+  if (!pictures.has(one.image)) {
+    pictures.set(one.image, slot(async () => {
+      try {
+        const answer = await fetch(new URL(pathOf(one.image), BASE), { signal: AbortSignal.timeout(90_000),
+          headers: { "user-agent": "Mozilla/5.0 (compatible; Googlebot-Image/1.0) brickworks-seo-audit", ...(bypass ? { "x-vercel-protection-bypass": bypass } : {}) } });
+        const bytes = new Uint8Array(await answer.arrayBuffer());
+        return { status: answer.status, type: answer.headers.get("content-type") || "", bytes: bytes.length, size: sizeOf(bytes) };
+      } catch (trouble) {
+        return { status: 0, type: "", bytes: 0, size: null, error: trouble.message };
+      }
+    }));
+  }
+  const got = await pictures.get(one.image);
+  picturesRead += 1;
+  if (got.status !== 200 || !/^image\//.test(got.type)) {
+    note("og:image does not answer as a picture", `${one.kind}: ${one.where}`, `${got.status} ${got.type} ${one.image}`);
+    continue;
+  }
+  const [width, height] = got.size || [0, 0];
+  if (!got.size) note("og:image of a size that cannot be read", one.where, one.image);
+  else if (width < 200 || height < 200) note("og:image under 200 px a side", `${one.kind}: ${one.where}`, `${width}x${height} ${one.image}`);
+  if (got.bytes > 5 * 1024 * 1024) note("og:image over 5 MB", `${one.kind}: ${one.where}`, `${got.bytes} bytes`);
+  if (got.size && ((one.width && Number(one.width) !== width) || (one.height && Number(one.height) !== height))) {
+    note("og:image:width or height says another size", `${one.kind}: ${one.where}`, `says ${one.width}x${one.height}, is ${width}x${height}`);
+  }
+  if (got.size && (!one.width || !one.height)) note("og:image without its width and height", `${one.kind}: ${one.where}`);
+}
+
+// ---------------------------------------------------------------------------
+// The sitemaps' dates and pictures (seoperfect). A lastmod is a real day the
+// page changed: a W3C date, never ahead of today; never one day for a whole
+// file of pages that change apart (a stamp, not a date); and on every page
+// whose rows keep when they changed (models, profiles, lists, Talk, the
+// docs, the challenges). Each model's and set's row names its picture
+// (<image:image>), so a picture search finds the page it is on.
+
+const today = new Date().toISOString().slice(0, 10);
+const DATED = new Set(["model", "profile", "list", "thread", "talk", "docs", "challenge", "week", "challenges", "village", "home"]);
+let undated = 0;
+for (const [file, rows] of sitemapRows) {
+  const days = new Set();
+  for (const row of rows) {
+    const where = pathOf(row.loc);
+    if (!crawlable(where)) note("a sitemap names an address robots.txt shuts", where, file);
+    if (row.lastmod === null) {
+      if (DATED.has(kindOf(where))) {
+        undated += 1;
+        note("a sitemap row without the day its page changed (lastmod)", `${kindOf(where)}: ${where}`, file);
+      }
+      continue;
+    }
+    days.add(row.lastmod);
+    if (!/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2}))?$/.test(row.lastmod)) note("a sitemap's lastmod is not a W3C date", where, row.lastmod);
+    else if (row.lastmod.slice(0, 10) > today) note("a sitemap's lastmod is ahead of today", where, row.lastmod);
+  }
+  if (rows.length >= 20 && days.size === 1 && days.has(today)) note("a sitemap dates every row today (a stamp, not a date)", file, `${rows.length} rows`);
+}
+// Pictures: each model's row in /sitemap.xml and each set's in the English
+// sets' sitemaps.
+const imaged = { model: [0, 0], set: [0, 0] };
+for (const [file, rows] of sitemapRows) {
+  if (file !== "/sitemap.xml" && !/\/sitemaps\/sets-\d+\.xml$/.test(file)) continue;
+  let named = 0;
+  for (const row of rows) {
+    const kind = kindOf(pathOf(row.loc));
+    if (!imaged[kind]) continue;
+    imaged[kind][1] += 1;
+    if (row.images.length) {
+      imaged[kind][0] += 1;
+      named += 1;
+      continue;
+    }
+    // A page read with a picture of its own (not the site's) whose row names none.
+    const shown = pages.get(pathOf(row.loc))?.og.image || "";
+    if (shown && !/\/share\.png$/.test(shown)) note(`a ${kind}'s sitemap row without its picture (image:image)`, pathOf(row.loc), file);
+  }
+  if (rows.length && !named && /\/sitemaps\/sets-\d+\.xml$|^\/sitemap\.xml$/.test(file)) note("a sitemap of models or sets that names no picture", file);
+  if (rows.some((row) => row.images.length) && !/xmlns:image="http:\/\/www\.google\.com\/schemas\/sitemap-image\/1\.1"/.test(sitemapText.get(file))) {
+    note("a sitemap with pictures that names no image namespace", file);
+  }
+}
+for (const [kind, [with_, of]] of Object.entries(imaged)) console.log(`sitemap pictures: ${with_} of ${of} ${kind} rows`);
+
+// ---------------------------------------------------------------------------
+// robots.txt (seoperfect): crawlers kept off what costs a function's run or
+// megabytes and is no page (the API, the studio and its engine and builds,
+// a model's or set's file, scene, room and parts files, site search's
+// results), and let onto every page (and parts.json, which a set's page
+// fills its list from as a search engine draws it).
+
+const someSet = sampleSets[0] || "/library/set/10305-1";
+const someLibrary = [...mapped].find((one) => kindOf(one) === "library set") || "/library/omr-10001-1";
+const COSTLY = ["/api/share?op=list", "/api/people?op=challenge", "/app", "/app?new=1&parts=3001", "/e/x/index.wasm", "/b/x/index.pck",
+  `${someModel}.mpd`, `${someModel}/parts.csv`, `${someModel}/parts.xml`, `${someModel}/scene.json`,
+  `${someModel}/room.json`, `${someModel}/changes.json`, `${someModel}/v/1.mpd`, `${someModel}/v/1/scene.json`, `${someLibrary}.mpd`,
+  `${someLibrary}/scene.json`, `${someSet}/parts.csv`,
+  "/search?q=castle", "/de/search?q=castle", "/gallery?q=castle", "/library?q=castle", "/de/library?q=castle", "/oauth/authorize", "/admin"];
+for (const where of COSTLY) if (crawlable(where)) note("a costly address robots.txt lets crawlers read", where);
+for (const page of pages.values()) {
+  if (indexable(page) && !crawlable(page.path)) note("an indexable page robots.txt shuts", page.path);
+}
+
+// ---------------------------------------------------------------------------
+// Every kind of public page the site has (the brief's list): met, indexable
+// and named by a sitemap, in every language it has.
+
+const KINDS = ["home", "model", "set", "minifigure", "library set", "profile", "list", "library", "talk", "thread", "challenges",
+  "challenge", "week", "village", "docs", "download"];
+const coverage = {};
+for (const kind of KINDS) {
+  const met = [...pages.values()].filter((page) => kindOf(page.path) === kind && indexable(page) && !emptyOf(page));
+  const inMaps = [...mapped].filter((one) => kindOf(one) === kind);
+  coverage[kind] = { indexable: met.length, inSitemaps: inMaps.length };
+  if (!met.length) note("a kind of public page with no indexable page", kind);
+  if (!inMaps.length && kind !== "set" && kind !== "minifigure") note("a kind of public page no sitemap names", kind);
+  for (const lang of LANGS) {
+    if (met.length && !met.some((page) => langOf(page.path) === lang)) note("a kind of public page with no copy in a language", `${kind}: ${lang}`);
+  }
+}
+console.log(`kinds: ${KINDS.map((kind) => `${kind} ${coverage[kind].indexable}/${coverage[kind].inSitemaps}`).join(", ")}`);
+
+// The home's first posts (the feed's cards, tools/web/home_shelf.mjs) are in
+// its HTML before any script, each a link to its own page.
+for (const at of ["/", ...LANGS.map((lang) => `/${lang}`)]) {
+  const home = pages.get(at) || pages.get(`${at}/`);
+  if (!home) continue;
+  const cards = (home.html.match(/<article\b[^>]*class="[^"]*\bpost\b/g) || []).length;
+  if (!cards) note("the home's first posts are not in its HTML", at);
+}
+
 // Clicks from the home to each set and model page.
 const sampleModels = [...mapped].filter((one) => kindOf(one) === "model" && langOf(one) === "en");
 const reach = (list) => {
@@ -488,7 +902,8 @@ for (const [where, text] of words) {
 
 let failed = 0;
 const summary = { base: BASE, pages: pages.size, sets: sampleSets.length, models: sampleModels.length, duplicateTitles,
-  duplicateDescriptions, setsWithinThree: setReach, modelsWithinThree: modelReach, findings: {} };
+  duplicateDescriptions, setsWithinThree: setReach, modelsWithinThree: modelReach, kinds: coverage, picturesRead,
+  sitemapPictures: imaged, undated, findings: {} };
 const ordered = [...findings.entries()].sort(([a], [b]) => Number(BLOCKING.has(b)) - Number(BLOCKING.has(a)));
 for (const [what, where] of ordered) {
   const blocking = BLOCKING.has(what);

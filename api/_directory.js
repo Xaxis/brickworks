@@ -742,6 +742,20 @@ export function summary(text, most = 160) {
   return `${kept}…`;
 }
 
+/// How much of a page's title a results page shows: about 60 characters.
+export const TITLE_MOST = 60;
+
+/// A page's title: the first of [titles] (said fullest first, each shorter
+/// than the one before by words every page of its kind shares, "—
+/// Brickworks", "in the LDraw library", never by its own name) that fits in
+/// [most] characters, else the shortest, its own words whole (seorender:
+/// 754 titles were cut in results, a theme's or a set's own name kept
+/// whole ahead of 30 characters of the site's).
+export function fitTitle(titles, most = TITLE_MOST) {
+  const said = titles.filter(Boolean).map((one) => String(one).replace(/\s+/g, " ").trim());
+  return said.find((one) => one.length <= most) || said[said.length - 1] || "";
+}
+
 // The LEGO Group's Fair Play policy asks for this on any page that names
 // its mark (docs/TRADEMARKS.md); tests/test_trademarks.py holds it here.
 export const NOTICE = "LEGO® is a trademark of the LEGO Group of companies which does not sponsor, authorize or endorse this site.";

@@ -103,7 +103,7 @@
 //                            remixed_from?, remixed_from_version?,
 //                            description?, tags?, kind?, licence?, note?,
 //                            tested?, made_with?, made_with_shown?, wip?,
-//                            thanks?}. thanks a remix's one line to the
+//                            thanks?, library_page?}. thanks a remix's one line to the
 //                            original's maker (hostdesk, api/_remix.js)
 //                            tested is what the app found of the model as it
 //                            published it (api/_tested.js); made_with who
@@ -314,7 +314,7 @@ import {
   Unacceptable, WINDOWS, canBuild, cardOf,
   cleanDescription, cleanKind, cleanLicence, cleanTags, count, escapeHtml, isTechnic, kindLabel,
   LDRAW_FROM, listQuery, looksLikePerson, modelHash, modelledByOf, motionsIn, movesHtml, partFacts,
-  inLanguage, SITE_LANGS, asText, sayHtml, siteChrome, siteWords, studioAttrs, summary, testsAsked, visitorKey, wordsScript,
+  inLanguage, SITE_LANGS, asText, fitTitle, sayHtml, siteChrome, siteWords, studioAttrs, summary, testsAsked, visitorKey, wordsScript,
 } from "./_directory.js";
 import { namesTrouble } from "./_names.js";
 import { withoutPrivateLines } from "./_private_lines.js";
@@ -350,7 +350,7 @@ import { freshPool, heldOf, keyed, missingOf, ownedKey, poolOf, readShard, shard
 // of one LDraw has no model of.
 import {
   CREDIT as SETS_CREDIT, PER_PAGE as CATALOG_PER_PAGE, SETS_SORTS, askSets, catalogCard, catalogSet, modelsBySet, ownedOf,
-  searchCatalog, setCatalog, setPage as catalogPage, setsBeside as catalogBeside, sitemapSets, themeTree, titleOf,
+  pictureOf as setPictureOf, searchCatalog, setCatalog, setPage as catalogPage, setsBeside as catalogBeside, sitemapSets, themeTree, titleOf,
   yearsOf, libraryLink, SITEMAP_SETS, hubHtml, hubOf, isTheme, plainHub, BUY_SAID, buyHtml,
 } from "./_sets.js";
 // Every minifigure, a card and a page each (collect1).
@@ -363,7 +363,7 @@ import { drawModel, flatLayJpeg, jpegOf, pngOf } from "./_flatlay.js";
 import { DRAWN as LOTS_DRAWN, indexOf as lotIndexOf, lotSheet, withGeometry } from "./_lot_pictures.js";
 import { parseLbm } from "./_lbm.js";
 import { heightOf, promptNow, promptOnPublish, runPrompts } from "./_prompts.js";
-import { claimFounder, villageList, villageMine, villagePage, villagePicture, villagePlace, villageScene, villageTry } from "./_village.js";
+import { claimFounder, villageHouses, villageList, villageMine, villagePage, villagePicture, villagePlace, villageScene, villageTry } from "./_village.js";
 import { responsesMailOf } from "./_notifications.js";
 import { indexOf as searchIndex } from "./_search.js";
 import { challengeLine, enteredIn, monthOffer, withWins } from "./_challenges.js";
@@ -1007,9 +1007,7 @@ ${canonical ? `<link rel="canonical" href="${escapeHtml(canonical)}">\n` : ""}${
 <meta property="og:description" content="${escapeHtml(description)}">
 <meta property="og:url" content="${escapeHtml(url)}">
 <meta property="og:image" content="${escapeHtml(image)}">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-${video}<meta name="twitter:card" content="summary_large_image">
+${/\/m\/[A-Za-z0-9]{10}\.png$|\/share\.png$/.test(image) ? '<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">\n' : ""}${video}<meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${escapeHtml(title)}">
 <meta name="twitter:description" content="${escapeHtml(description)}">
 <meta name="twitter:image" content="${escapeHtml(image)}">
@@ -1162,13 +1160,37 @@ async function sitemap(response, origin) {
       break;
     }
   }
-  const [pages, sets] = await Promise.all([db("rpc/sitemap_pages", { method: "POST", body: {} }).then((said) => said || {}),
-    librarySets().catch(() => [])]);
+  const [pages, sets, village] = await Promise.all([db("rpc/sitemap_pages", { method: "POST", body: {} }).then((said) => said || {}),
+    librarySets().catch(() => []), villageHouses(false).catch(() => null)]);
+  // Which have a picture, for each model's image entry (a read a 200 ids,
+  // at once, so the address stays short as the gallery grows; a model with
+  // none, or whose read failed, names none).
+  const ids = (pages.models || []).map((m) => m.id).filter((id) => ID.test(String(id)));
+  const chunks = Array.from({ length: Math.ceil(ids.length / 200) }, (_, k) => ids.slice(k * 200, k * 200 + 200));
+  const pictured = new Set((await Promise.all(chunks.map((some) => db(`shared_models?id=in.(${some.join(",")})&select=id,has_image`)
+    .catch(() => [])))).flat().filter((row) => row && row.has_image === true).map((row) => row.id));
   const entry = sitemapEntry;
-  const ours = [...site.matchAll(/<url>[\s\S]*?<\/url>/g)].map((m) => `  ${m[0]}`);
+  // The site's own pages, each dated by what it shows where that is known
+  // (seoperfect): the home and the gallery by the newest listed model, the
+  // village by its newest house. The rest as written.
+  const newest = (list) => list.reduce((most, one) => (String(one || "") > most ? String(one) : most), "").slice(0, 10);
+  const modelled = newest((pages.models || []).map((m) => m.updated_at));
+  const housed = newest((village?.houses || []).map((one) => one.at));
+  const dated = (path) => (/^\/((de|fr|es)\/?)?$|^\/((de|fr|es)\/)?gallery$/.test(path) ? modelled : "");
+  // Talk and /challenge are left to their own sitemaps, which date them
+  // (site_check still reads the file's list).
+  const pathIn = (row) => new URL(/<loc>([^<]+)<\/loc>/.exec(row)?.[1] || "/", origin).pathname;
+  const ours = [...site.matchAll(/<url>[\s\S]*?<\/url>/g)].map((m) => m[0])
+    .filter((row) => !/^\/((de|fr|es)\/)?(talk|challenge)$/.test(pathIn(row))).map((row) => {
+      const day = row.includes("<lastmod>") ? "" : dated(pathIn(row));
+      return `  ${day ? row.replace("</loc>", `</loc><lastmod>${day}</lastmod>`) : row}`;
+    });
+  // The village, in each language, once it has a house.
+  const villageRows = housed ? ["", ...SITE_LANGS.map((code) => `/${code}`)].map((at) => entry(`${origin}${at}/village`, housed, "daily", at ? "0.3" : "0.6")) : [];
   const rows = [
     ...ours,
-    ...(pages.models || []).map((m) => entry(`${origin}/m/${m.id}`, m.updated_at, "weekly", "0.6")),
+    ...villageRows,
+    ...(pages.models || []).map((m) => entry(`${origin}/m/${m.id}`, m.updated_at, "weekly", "0.6", pictured.has(m.id) ? [links(origin, m.id).image] : [])),
     ...(pages.people || []).map((p) => entry(`${origin}/u/${p.handle}`, p.updated_at, "weekly", "0.4")),
     ...(pages.collections || []).map((c) => entry(`${origin}/c/${c.id}`, c.updated_at, "weekly", "0.3")),
     // The LDraw library's sets (api/_library.js), each a page of its own.
@@ -1177,17 +1199,22 @@ async function sitemap(response, origin) {
   response.setHeader("Content-Type", "application/xml; charset=utf-8");
   response.setHeader("Cache-Control", "public, max-age=0, s-maxage=3600, stale-while-revalidate=600");
   return response.status(200).end(`<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset ${URLSET}>
 ${rows.join("\n")}
 </urlset>
 `);
 }
 
-/// A sitemap's row: a page, when it last changed, how often it does, and
-/// how it ranks among the site's.
-function sitemapEntry(loc, when, often, rank) {
+/// A urlset's namespaces: the sitemap's and Google's for pictures.
+const URLSET = 'xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"';
+
+/// A sitemap's row: a page, when it last changed, how often it does, how
+/// it ranks among the site's, and [images], the pictures on it a picture
+/// search should find it by (seoperfect).
+function sitemapEntry(loc, when, often, rank, images = []) {
   return `  <url><loc>${escapeHtml(loc)}</loc>${when ? `<lastmod>${String(when).slice(0, 10)}</lastmod>` : ""}`
-    + `<changefreq>${often}</changefreq><priority>${rank}</priority></url>`;
+    + `<changefreq>${often}</changefreq><priority>${rank}</priority>`
+    + `${images.map((one) => `<image:image><image:loc>${escapeHtml(one)}</image:loc></image:image>`).join("")}</url>`;
 }
 
 /// /sitemaps/models-de.xml: the copy in [lang] of each model /sitemap.xml
@@ -1586,10 +1613,15 @@ function sharePage(origin, id, model, versions = [], shown = null, mark = null, 
   // Its builder in its title (seoaudit): what makes the page its own in a
   // result, where two people's "Castle" read the same.
   const builder = set ? null : creditName(model);
-  const title = set ? say("{name}, LEGO® set {set} — from the LDraw library", { name: model.name, set: set.set })
-    : old ? say("{name}, version {n} — a Brickworks model", { name: model.name, n: version.n })
-    : builder ? say("{name} by {builder} — a Brickworks model", { name: model.name, builder })
-    : say("{name} — a Brickworks model", { name: model.name });
+  // Each said shorter by the site's words where it would be cut (fitTitle),
+  // never by its name, its builder or its version.
+  const named = { name: model.name, set: set?.set, n: version.n, builder };
+  const title = fitTitle(set ? [say("{name}, LEGO® set {set} — from the LDraw library", named), say("{name}, LEGO® set {set} in LDraw", named),
+    say("{name} in LDraw", named)]
+    : old ? [say("{name}, version {n} — a Brickworks model", named), say("{name}, version {n}", named)]
+      : builder ? [say("{name} by {builder} — a Brickworks model", named), say("{name} by {builder} — Brickworks", named),
+        say("{name} by {builder}", named)]
+        : [say("{name} — a Brickworks model", named), say("{name} — Brickworks", named)]);
   // A set is looked at in the app itself, opened as the app's Library opens
   // one; there is no copy to make of it, so Open in Brickworks is the same.
   const viewer = set ? `/app?new=1&library=${id}` : `/app?view=${id}${old ? `&v=${version.n}` : ""}`;
@@ -1704,9 +1736,12 @@ function sharePage(origin, id, model, versions = [], shown = null, mark = null, 
   const own = at ? `${origin}${at}${set ? `/library/${id}` : `/m/${id}`}` : links(origin, id).url;
   // The copy's words, for what the page's own scripts say (web/card.js say).
   const scriptWords = words ? wordsScript(lang) : "";
-  // An older version, and a model shared by link only (never listed: a link
-  // made with no account is always one, uxfixW): no search engine lists it.
-  const unindexed = old || model.listed !== true;
+  // An older version, a model shared by link only (never listed: a link
+  // made with no account is always one, uxfixW) and a check's model: no
+  // search engine lists it. An LDraw library set is no shared model and has
+  // no listed of its own: it is always a page to find (seoperfect: from
+  // 12-11 every one of the sitemap's 1,575 said noindex).
+  const unindexed = old || model.test === true || (!set && model.listed !== true);
   return `<!doctype html>
 <html lang="${lang}">
 <head>
@@ -2910,6 +2945,9 @@ async function modelPageAnswer(request, response, origin, id, asked) {
   // page keeps the half minute the checks were written for; asked with
   // kept=1, the way a real one is kept, for tools/web/pagecache_probe.mjs
   // to take one down on a preview.
+  // A check's model is never one to find (seoperfect: "Probe Credited" and
+  // the rest were indexable from the gallery's tests=1 view).
+  page.test = tests;
   const drawn = speak(() => sharePage(origin, id, page, versions, shown, publicMark(mark), ordered, next, counted,
     lists, parts, lang, words, clipShown(origin, id, clip, versions[0], lang === "en" ? "" : `/${lang}`)));
   // Drawn without its parts while storage failed: kept by no cache, so the
@@ -2918,7 +2956,7 @@ async function modelPageAnswer(request, response, origin, id, asked) {
   const asReal = !tests || request.query?.kept === "1";
   // Shared by link only: said in the answer too, for a crawler that reads
   // no page (its meta robots says the same).
-  if (page.listed !== true) response.setHeader("X-Robots-Tag", "noindex");
+  if (page.listed !== true || tests) response.setHeader("X-Robots-Tag", "noindex");
   if (!asReal) return html(response, 200, drawn);
   if (own?.listed !== true || own?.barred === true) return html(response, 200, drawn, { cache: TESTS_CACHE });
   tagged(response, [PAGE_TAGS.model(id), PAGE_TAGS.account(own.owner)]);
@@ -3829,7 +3867,7 @@ function sitemapIndex(response, origin) {
     .flatMap((lang) => Array.from({ length: figSitemaps(origin).length }, (_, k) => `${origin}/sitemaps/figs-${lang}${k + 1}.xml`));
   // Each theme's own page (seo2), /sitemaps/themes.xml.
   const rows = [`${origin}/sitemap.xml`, ...named, ...(catalogue ? [`${origin}/sitemaps/themes.xml`] : []), ...models, ...figs,
-    `${origin}/sitemaps/talk.xml`, `${origin}/sitemaps/docs.xml`]
+    `${origin}/sitemaps/talk.xml`, `${origin}/sitemaps/challenges.xml`, `${origin}/sitemaps/docs.xml`]
     .map((loc) => `  <sitemap><loc>${escapeHtml(loc)}</loc></sitemap>`);
   response.setHeader("Content-Type", "application/xml; charset=utf-8");
   response.setHeader("Cache-Control", "public, max-age=0, s-maxage=86400, stale-while-revalidate=3600");
@@ -3885,19 +3923,36 @@ ${files[k - 1].map((loc) => `  <url><loc>${escapeHtml(loc)}</loc><changefreq>mon
 
 /// /sitemaps/sets-K.xml: the K-th file of the sets' pages; with [lang]
 /// (/sitemaps/sets-de-K.xml), of their copies in it.
-function sitemapOfSets(response, origin, n, lang = "en") {
+async function sitemapOfSets(response, origin, n, lang = "en") {
   if (lang !== "en" && !SITE_LANGS.includes(lang)) return response.status(404).setHeader("Cache-Control", "no-store").end("");
   const catalogue = setCatalog();
   const files = catalogue ? sitemapSets(catalogue.sets, origin, lang) : [];
   const k = /^[1-9][0-9]{0,2}$/.test(n) ? Number(n) : 0;
   if (!k || k > files.length) return response.status(404).setHeader("Cache-Control", "no-store").end("");
+  // Each set's picture, the one its page and its card show (its og:image,
+  // so a crawler meets no address it would not read anyway), in the English
+  // files: one entry a picture (seoperfect). LDraw's shelf decides which a
+  // set modelled in 3D shows; unread, none is named rather than a wrong one.
+  const shelf = lang === "en" ? await librarySets().then((sets) => modelsBySet(sets)).catch(() => null) : null;
+  const picture = (loc) => {
+    const entry = shelf ? catalogSet(decodeURIComponent(loc.slice(loc.lastIndexOf("/") + 1))) : null;
+    const small = entry ? setPictureOf(entry, shelf.get(entry.set.toLowerCase())?.main || null, "card") : "";
+    return small ? [`${origin}${small}`] : [];
+  };
   response.setHeader("Content-Type", "application/xml; charset=utf-8");
   response.setHeader("Cache-Control", "public, max-age=0, s-maxage=86400, stale-while-revalidate=3600");
   return response.status(200).end(`<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${files[k - 1].map((loc) => `  <url><loc>${escapeHtml(loc)}</loc><changefreq>monthly</changefreq><priority>0.3</priority></url>`).join("\n")}
+<urlset ${URLSET}>
+${files[k - 1].map((loc) => sitemapRow(loc, "monthly", "0.3", picture(loc))).join("\n")}
 </urlset>
 `);
+}
+
+/// A row with no lastmod: a catalogue page's day of change is not kept
+/// (a set's or a figure's page changes with the catalogue, all at once),
+/// and a made-up one tells a crawler to read them all again.
+function sitemapRow(loc, often, rank, images = []) {
+  return sitemapEntry(loc, "", often, rank, images);
 }
 
 /// /gallery's models, a page at a time: the listed ones a query asks for
@@ -4520,6 +4575,23 @@ async function testedOwn(request, response) {
   return response.status(200).json({ id, version: n, tested: ownerMark(await markOf(db, id, n)) });
 }
 
+/// Why a publish that says it is somebody else's model from the app's Library
+/// is refused, or "" when it is not: sent as that page's model
+/// ([body].library_page) or under the licence only such a model goes under
+/// (CC BY 2.0), it goes up only when the site holds it to that page's model
+/// itself ([library], api/_omr_credit.js), before anything is kept. A model
+/// changed past holding, or a store that did not answer, went up as its
+/// sharer's own under CC BY 2.0, a licence they never chose (creditreview).
+export function libraryClaimUnheld(body, library) {
+  const page = typeof body?.library_page === "string" ? body.library_page : "";
+  if ((page && library?.page !== page) || (!library && body?.licence === "cc-by-2.0")) {
+    return "Brickworks could not hold this model to the LDraw library's model it is shared as (too much of it "
+      + "has changed, or the library did not answer), so it cannot go up under that model's licence: publish "
+      + "again, or share it as your own under a licence you choose";
+  }
+  return "";
+}
+
 /// What the owner says about the model, checked at this edge: undefined
 /// for anything not said, which a republish keeps as it was.
 function saidAbout(body) {
@@ -4548,7 +4620,7 @@ async function publish(request, response) {
 const LINKISH = /:\/\/|www\.|@|\b[a-z0-9-]+\.(com|net|org|io|co|me|ly|gg|tv|xyz|info|biz|app|dev|site|online|link|shop|store|club|live|top|ru|cn|uk|de|fr|es|us|ai)\b/i;
 // What a link made with no account takes of a POST's body.
 const UNLISTED_CARRIES = ["name", "model", "image", "cutout", "thumb", "tested", "moves", "description", "tags", "kind",
-  "licence", "remixed_from", "remixed_from_version"];
+  "licence", "remixed_from", "remixed_from_version", "library_page"];
 
 /// ?op=unlisted (POST, no account; uxfixW, api/_unlisted.js): the model in
 /// [body] shared by link only from this browser, {claim, name, model, image?,
@@ -4671,6 +4743,8 @@ export async function publishModel(claims, body, request, { test = isTestAccount
   // there and held to its file, never taken from what this file says of
   // itself (api/_omr_credit.js). Its licence is then the library model's.
   const library = await libraryCredit(model, needs, { needsOf: (text) => checkModel(text).needs });
+  const unheld = libraryClaimUnheld(body, library);
+  if (unheld) throw new Refusal(unheld, 422);
   const modelledBy = library
     ? { name: library.name, page: library.page, ...(library.changed ? { changed: true } : {}) } : null;
   const picture = checkImage(body.image);

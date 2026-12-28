@@ -53,6 +53,10 @@ const FILES := "res://vendor/omr/files/"
 const CAR := "res://models/car.ldr"
 const WANT := "user://filename_want.json"
 const NEW_NAME := "Red racer"
+## The tabs whose file is a model of LDraw's repository, by who modelled it
+## (the store's library index): credited again when they come back.
+const MODELLERS := {"10179-1": "Roland Dahl", "falcon": "Roland Dahl", "10283-1": "Orion Pobursky",
+	"8063-1": "Tomas Kralicek"}
 
 var _files: String = ""
 var _out: String = ""
@@ -487,3 +491,12 @@ func _case_back() -> void:
 		var made: Array = await _export_into(str(told["out"]).path_join("back"))
 		_check("...exported again as \"%s\", byte for byte" % made[0], str(made[0]).get_basename() == name
 			and _same(made[1], original, name + " back"))
+		# A file of LDraw's repository brought back is credited to its modeller
+		# again, its work carrying no line of it (filecredit).
+		var by: String = str(MODELLERS.get(name, ""))
+		if not by.is_empty():
+			var until: int = Time.get_ticks_msec() + 90000
+			while int(_main.get("crediting")) > 0 and Time.get_ticks_msec() < until:
+				await process_frame
+			_check("...credited to %s again (%s)" % [by, _store().credit.get("by", "nobody")],
+				str(_store().credit.get("by", "")) == by)

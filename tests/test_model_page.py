@@ -359,8 +359,11 @@ def test_a_model_s_page_in_each_language_of_the_site() -> None:
             assert f'<link rel="alternate" hreflang="{lang}" href="{origin}{where}/m/DesignAbc1">' in html
         # Its chrome in the language; what its builder wrote as they wrote it.
         # Its builder in its title (seoaudit), in the language's words.
-        name = (words["{name} by {builder} — a Brickworks model"].replace("{name}", "Riverside Watchtower")
-                .replace("{builder}", "Robin Castell"))
+        # Said to fit a results page's 60 characters (seorender, fitTitle): the
+        # first of its forms that does, the site's words the first dropped.
+        forms = [words[key].replace("{name}", "Riverside Watchtower").replace("{builder}", "Robin Castell")
+                 for key in ("{name} by {builder} — a Brickworks model", "{name} by {builder} — Brickworks", "{name} by {builder}")]
+        name = next((form for form in forms if len(form) <= 60), forms[-1])
         assert f"<title>{name}</title>" in html
         assert f'<a href="/{code}/gallery">{words["Gallery"]}</a>' in html
         # (The Remixes tab draws its tree, the page's own "This model" in it: remixdiff.)

@@ -54,15 +54,17 @@
 // models enter only a test challenge, and it votes only in one: the flows'
 // own, which only a page asked with tests=1 shows.
 
+import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { bearer, isTestAccount, verify } from "./_auth.js";
 import { COLOUR_NAMES } from "./_colours.js";
 import { db, orUnknown } from "./_db.js";
 import { withFaces } from "./_faces.js";
-import { PAGE_SHORT, PAGE_TAGS, SITE_LANGS, TESTS_CACHE, Unacceptable, cardOf, escapeHtml, forgetPages, inLanguage, siteWords,
+import { PAGE_SHORT, PAGE_TAGS, SITE_LANGS, TESTS_CACHE, Unacceptable, cardOf, escapeHtml, fitTitle, forgetPages, inLanguage, siteWords,
   modelledByOf, summary, testsAsked } from "./_directory.js";
 import { brokenSaid as brokenWords, madeOf, rulesSaid, say } from "./_card.js";
 import { besideOfMonth, challengeWords, promptAnswer, promptNow, worded } from "./_prompts.js";
+import { drawnChallenge } from "./_challenge_page.js";
 import { readShard, setHolds, shardOf } from "./_owned.js";
 import { byTime } from "./_time_order.js";
 import { claimFounder } from "./_village.js";
@@ -315,6 +317,81 @@ export async function challengeCards(ids, tests = false) {
   return found;
 }
 
+/// Challenge [page]'s picture where it is shared (challenge_page_at's or
+/// prompt_page_at's, with [rounds]): its own card (seorender,
+/// api/_challenge_card.js), its title on the site's look beside its
+/// model's picture where it has one, in the page's language. Pure.
+function imageOf(origin, page, rounds = null, lang = "en", tests = false) {
+  return cardAddress(origin, page, lang, rounds, tests);
+}
+
+/// The model challenge [page]'s card shows ({id, updated_at, has_image}), as
+/// its link showed it before the card: a week's stack, newest entry or
+/// template (promptPicture), a month's cover, winner, shortlisted or newest
+/// entry (pictureFor); or null. Pure.
+function cardModelOf(page, rounds = null) {
+  if (page.kind === "prompt") {
+    return [page.stack, ...(page.entries || []).map((one) => one && one.card), page.template]
+      .find((card) => card && card.has_image && ID.test(String(card.id || ""))) || null;
+  }
+  return coverOf(page, rounds);
+}
+
+/// What challenge [page]'s card says in [lang], in the page's words (call it
+/// within inLanguage): {kind, title, days, model}. Pure.
+function cardSaid(page, lang = "en", rounds = null) {
+  const own = lang !== "en" ? page.words?.[lang] : null;
+  return {
+    kind: page.kind === "prompt" ? say("Quick build of the week") : say("Building challenge"),
+    title: String(own?.title || page.title).replace(/\s+/g, " ").trim(),
+    days: new Intl.DateTimeFormat(lang === "en" ? "en-GB" : lang, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })
+      .formatRange(dateOf(page.starts_on), dateOf(page.ends_on)),
+    model: cardModelOf(page, rounds),
+  };
+}
+
+/// What the card's drawing is, so a change to it is a new address.
+const CARD_LOOK = "1";
+
+/// Challenge [page]'s card's address in [lang]: /challenge/N.png, or
+/// /de/challenge/N.png, with ?v= what it says and shows, so the CDN keeps
+/// each a year and a new title or picture is a new address. Pure.
+export function cardAddress(origin, page, lang = "en", rounds = null, tests = false) {
+  const said = cardSaid(page, lang, rounds);
+  const v = createHash("sha256").update(JSON.stringify([CARD_LOOK, lang, said.kind, said.title, said.days,
+    said.model?.id || "", said.model?.updated_at || ""])).digest("hex").slice(0, 10);
+  return `${origin}${lang === "en" ? "" : `/${lang}`}/challenge/${n(page.id)}.png?v=${v}${tests && page.test ? "&tests=1" : ""}`;
+}
+
+/// GET /challenge/N.png (?op=challenge_card&id=N&lang=): challenge N's card
+/// (cardAddress), drawn from its title, days and model's picture
+/// (api/_challenge_card.js drawCard), kept by the CDN a year; a test one only
+/// asked with tests=1. 404 for none; a model's picture that did not come is
+/// a card without it, kept five minutes.
+export async function challengeCard(request, response, { origin }) {
+  const tests = testsAsked(request.query || {});
+  const id = Number(request.query?.id);
+  if (!(Number.isInteger(id) && id >= 1)) throw new Unacceptable("name a challenge: ?id=<number>");
+  const lang = SITE_LANGS.includes(String(request.query?.lang || "")) ? String(request.query.lang) : "en";
+  const prompt = await db("rpc/prompt_page_at", { method: "POST", body: { challenge_id: id, tests } }).catch(() => null);
+  const page = prompt && prompt.id ? prompt : await db("rpc/challenge_page_at", { method: "POST", body: { challenge_id: id, tests } });
+  if (!page || !page.id || (page.test && !tests)) return response.status(404).json({ error: "There is no challenge at that number to show." });
+  const found = lang === "en" ? page : worded(page, await challengeWords([page.id]));
+  const rounds = page.kind === "prompt" ? null : await roundsAsked(page.id).catch(() => null);
+  const said = inLanguage(lang, lang === "en" ? null : siteWords(lang), () => cardSaid(found, lang, rounds));
+  const [{ drawCard, pictureOfPng }, { pngOf }] = await Promise.all([import("./_challenge_card.js"), import("./_png.js")]);
+  let picture = null;
+  if (said.model) {
+    const got = await fetch(`${origin}/m/${said.model.id}.png`, { signal: AbortSignal.timeout(8000) }).catch(() => null);
+    picture = got && got.ok ? pictureOfPng(Buffer.from(await got.arrayBuffer())) : null;
+  }
+  const bytes = pngOf(drawCard({ ...said, picture }));
+  response.setHeader("Content-Type", "image/png");
+  response.setHeader("Cache-Control", tests ? TESTS_CACHE : said.model && !picture ? "public, max-age=0, s-maxage=300"
+    : "public, max-age=86400, s-maxage=31536000, immutable");
+  return response.status(200).end(bytes);
+}
+
 /// [html], /challenge's page, with the head of challenge [page]
 /// (challenge_page_at's): its title, its brief and days, its own address
 /// and its copies', and its own picture (pictureFor, with [rounds]), for
@@ -328,8 +405,9 @@ export function challengeHead(html, origin, page, tests = false, lang = "en", ro
   // Its own words in the page's language where the console gave them
   // (supabase/challenge_words.sql), else as it was set.
   const own = lang !== "en" ? page.words?.[lang] : null;
-  const title = say(prompt ? "{title} · Brickworks quick build" : "{title} · Brickworks challenge",
-    { title: String(own?.title || page.title).replace(/\s+/g, " ").trim() });
+  const named = String(own?.title || page.title).replace(/\s+/g, " ").trim();
+  // The site's words after its title only where they fit (fitTitle).
+  const title = fitTitle([say(prompt ? "{title} · Brickworks quick build" : "{title} · Brickworks challenge", { title: named }), named]);
   const brief = String(own?.brief || page.brief || "").replace(/\s+/g, " ").trim();
   const days = lang === "en" ? daysSaid(page.starts_on, page.ends_on) : new Intl.DateTimeFormat(lang,
     { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).formatRange(dateOf(page.starts_on), dateOf(page.ends_on));
@@ -342,7 +420,7 @@ export function challengeHead(html, origin, page, tests = false, lang = "en", ro
   // The page in [code], English's for x-default.
   const copy = (code) => `${origin}${["en", "x-default"].includes(code) ? "" : `/${code}`}/challenge${asked}`;
   const url = copy(lang);
-  const image = (prompt ? promptPicture(origin, page) : pictureFor(origin, page, rounds)) || `${origin}/share.png`;
+  const image = imageOf(origin, page, rounds, lang, tests);
   const swaps = [
     [/<title>[^<]*<\/title>/, `<title>${escapeHtml(title)}</title>`],
     [/<meta name="description" content="[^"]*">/, `<meta name="description" content="${escapeHtml(about)}">`],
@@ -383,6 +461,10 @@ export async function challengePageHtml(origin, id, tests, lang = "en") {
     if (!missing(trouble)) failed = true;
     return UNREAD;
   };
+  // What its page's script asks for, as a visitor is answered, to draw the
+  // page before any script (api/_challenge_page.js); asked beside the head's
+  // reads. Not answered: the head alone, as before.
+  const answering = challengeAnswer(origin, tests, id).catch(() => null);
   const prompt = await db("rpc/prompt_page_at", { method: "POST", body: { challenge_id: id, tests } }).catch(unread);
   const page = prompt !== UNREAD && prompt && prompt.id ? prompt
     : await db("rpc/challenge_page_at", { method: "POST", body: { challenge_id: id, tests } }).catch(unread);
@@ -392,7 +474,10 @@ export async function challengePageHtml(origin, id, tests, lang = "en") {
   // (Not named missing: the 404 test above is, and a local of that name
   // would be read before it is set.)
   const absent = !found && prompt !== UNREAD && page !== UNREAD;
-  const made = inLanguage(code, code === "en" ? null : siteWords(code), () => challengeHead(html, origin, found, tests, code, rounds));
+  const answer = found ? await answering : null;
+  const drawn = answer?.status === 200 ? answer.body : null;
+  const made = inLanguage(code, code === "en" ? null : siteWords(code), () => drawnChallenge(
+    challengeHead(html, origin, found, tests, code, rounds), drawn, { origin, tests, image: found ? imageOf(origin, found, rounds, code, tests) : "" }));
   return { html: absent ? made.replace(/<meta name="description"/, () => '<meta name="robots" content="noindex">\n<meta name="description"') : made,
     missing: absent, failed };
 }
@@ -405,15 +490,16 @@ export function promptPicture(origin, page) {
   return pictured ? `${origin}/m/${pictured.id}.png` : null;
 }
 
-/// GET ?op=challenge&picture=1: the picture of the challenge /challenge
-/// shows now (pictureFor), as a redirect, else the site's own; the hub's
-/// og:image and twitter:image, so a link to /challenge shows the challenge
-/// open now, while the page itself stays a file the CDN serves.
+/// GET ?op=challenge&picture=1: the card of the challenge /challenge shows
+/// now (cardAddress: its title beside its picture, seorender), as a
+/// redirect, else the site's own picture; the hub's og:image and
+/// twitter:image, so a link to /challenge shows the challenge open now,
+/// while the page itself stays a file the CDN serves.
 async function pictureRedirect(response, origin, tests) {
   const { page } = await pageOf(tests, null).catch(() => ({ page: null }));
   const rounds = page && page.id ? await roundsAsked(page.id).catch(() => null) : null;
   response.setHeader("Cache-Control", tests ? TESTS_CACHE : "public, max-age=0, s-maxage=300, stale-while-revalidate=600");
-  response.setHeader("Location", pictureFor(origin, page, rounds) || `${origin}/share.png`);
+  response.setHeader("Location", page && page.id && page.title ? cardAddress(origin, page, "en", rounds, tests) : `${origin}/share.png`);
   return response.status(302).end();
 }
 
@@ -543,6 +629,44 @@ export function wonSaid(win) {
 /// and was never counted is counted (challenge_settle_due), so its winners
 /// are the pick the week after even when nobody opens its page.
 let dueMissing = false;
+/// /sitemaps/challenges.xml (seoperfect): /challenge, and each month's and
+/// week's page that is not a test (the month open now, the next, every
+/// one that ran, the weeks prompt_list keeps), in English and each language
+/// of the site. None was in any sitemap, and the hub links them only from
+/// its script. Each row's lastmod is the last day its page changed: an
+/// ended one's last day, an open or a coming one's today, the hub's the
+/// newest of theirs. Reads only (challenge_past, never pastOf, which
+/// settles). A read that fails leaves its rows out, never the file.
+export async function challengeSitemap(response, origin) {
+  const read = (name, body) => db(`rpc/${name}`, { method: "POST", body }).catch(() => null);
+  const [now, past, weeks] = await Promise.all([read("challenge_page", { tests: false }), read("challenge_past", { tests: false }),
+    read("prompt_list", { tests: false })]);
+  const next = await read("challenge_next", { tests: false, after: now && now.id ? now.id : null });
+  const today = new Date().toISOString().slice(0, 10);
+  const changed = (row) => {
+    const last = String(row.ended_on || row.ends_on || "").slice(0, 10);
+    return /^\d{4}-\d{2}-\d{2}$/.test(last) && last < today ? last : today;
+  };
+  const shown = new Map();
+  // A week planned ahead is not shown until it opens; the month named next
+  // is, on the hub.
+  const opened = (Array.isArray(weeks) ? weeks : []).filter((row) => row && String(row.starts_on || "").slice(0, 10) <= today);
+  for (const row of [now, next, ...(Array.isArray(past) ? past : []), ...opened]) {
+    if (row && Number(row.id) > 0 && row.test !== true && !shown.has(n(row.id))) shown.set(n(row.id), changed(row));
+  }
+  const newest = [...shown.values()].reduce((most, one) => (one > most ? one : most), "");
+  const rows = [["/challenge", newest, "daily", "0.7"], ...[...shown].map(([id, day]) => [`/challenge?id=${id}`, day, "weekly", "0.5"])]
+    .flatMap(([path, day, often, rank]) => ["", ...SITE_LANGS.map((code) => `/${code}`)].map((at) => `  <url><loc>${escapeHtml(`${origin}${at}${path}`)}</loc>`
+      + `${day ? `<lastmod>${day}</lastmod>` : ""}<changefreq>${often}</changefreq><priority>${at ? "0.3" : rank}</priority></url>`));
+  response.setHeader("Content-Type", "application/xml; charset=utf-8");
+  response.setHeader("Cache-Control", "public, max-age=0, s-maxage=3600, stale-while-revalidate=600");
+  return response.status(200).end(`<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${rows.join("\n")}
+</urlset>
+`);
+}
+
 export async function challengeLine(tests = false) {
   // Before supabase/challenge_rounds.sql (404) it is not asked again here.
   if (!dueMissing) {
@@ -568,13 +692,21 @@ export async function challenge(request, response, { origin }) {
   if (String(request.query?.picture || "") === "1") return pictureRedirect(response, origin, tests);
   const who = bearer(request) ? await caller(request) : null;
   response.setHeader("Cache-Control", who || tests ? TESTS_CACHE : PAGE_CACHE);
+  const { status, body } = await challengeAnswer(origin, tests, asked, who);
+  return response.status(status).json(body);
+}
+
+/// What ?op=challenge answers ([asked] null: the hub's; [who] the caller
+/// signed in, or null for a visitor): {status, body}. A month's or week's
+/// own page draws it into its HTML too (challengePageHtml), as a visitor's.
+export async function challengeAnswer(origin, tests, asked, who = null) {
   // A weekly quick build's own page (api/_prompts.js): its template, its
   // entries and its stack; no rules, no vote.
   if (asked) {
     const prompt = await orUnknown("prompts", promptAnswer(origin, asked, tests));
     if (prompt) {
-      return response.status(200).json(await withFaces({ ready: true, challenge: null,
-        prompt: worded(prompt, await challengeWords([prompt.id])) }));
+      return { status: 200, body: await withFaces({ ready: true, challenge: null,
+        prompt: worded(prompt, await challengeWords([prompt.id])) }) };
     }
   }
   // The hub names the week's quick build beside the month's challenge, in
@@ -582,8 +714,8 @@ export async function challenge(request, response, { origin }) {
   // (promptNow brings them).
   const week = asked ? null : await orUnknown("prompts", promptNow(origin, tests));
   const { ready, page } = await pageOf(tests, asked);
-  if (!ready) return response.status(200).json({ ready: false, challenge: null, ...(week ? { prompt_now: week } : {}) });
-  if (asked && !page) return response.status(404).json({ error: "There is no challenge at that number to show." });
+  if (!ready) return { status: 200, body: { ready: false, challenge: null, ...(week ? { prompt_now: week } : {}) } };
+  if (asked && !page) return { status: 404, body: { error: "There is no challenge at that number to show." } };
   // The hub says what ran before and what comes next; a challenge's own page
   // is that challenge alone. What is beside the challenge asked for (what
   // ran before, what each entry won, your own vote) is left unsaid when it
@@ -594,8 +726,8 @@ export async function challenge(request, response, { origin }) {
   const between = told ? { ...told, ...(told.next ? { next: worded(told.next, said) } : {}),
     ...(Array.isArray(told.past) ? { past: told.past.map((one) => worded(one, said)) } : {}) } : told;
   if (!page) {
-    return response.status(200).json(await withFaces({ ready: true, challenge: null, ...between,
-      ...(week ? { prompt_now: week } : {}), ...(who ? { you: { signed_in: true } } : {}) }));
+    return { status: 200, body: await withFaces({ ready: true, challenge: null, ...between,
+      ...(week ? { prompt_now: week } : {}), ...(who ? { you: { signed_in: true } } : {}) }) };
   }
   const [wins, rounds] = await Promise.all([
     orUnknown("challenges", winsOf((page.entries || []).map((one) => one.model), tests)).then((said) => said || new Map()),
@@ -621,8 +753,8 @@ export async function challenge(request, response, { origin }) {
         : !kind ? "A test account votes only in a test challenge."
           : mine?.under_13 ? VOTE_SAID.under_13[1] : mine?.may_vote !== true ? ASK_FIRST : null };
   }
-  return response.status(200).json(await withFaces({ ready: true, challenge: shown, ...between,
-    ...(week ? { prompt_now: week } : {}), ...(you ? { you } : {}) }));
+  return { status: 200, body: await withFaces({ ready: true, challenge: shown, ...between,
+    ...(week ? { prompt_now: week } : {}), ...(you ? { you } : {}) }) };
 }
 
 // ---------------------------------------------------------------------------

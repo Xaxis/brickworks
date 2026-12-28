@@ -40,7 +40,7 @@
 // (hreflang) and is its own canonical.
 
 import { existsSync, readFileSync } from "node:fs";
-import { LDRAW_FROM, SIZES, SITE_LANGS, STYLES, asText, count, escapeHtml, sayHtml, studioAttrs, wordsScript } from "./_directory.js";
+import { LDRAW_FROM, SIZES, SITE_LANGS, STYLES, asText, count, escapeHtml, fitTitle, sayHtml, studioAttrs, wordsScript } from "./_directory.js";
 import { avatarHtml, counted, iconHtml, number, say, themeSaid } from "./_card.js";
 import { SET_SORTS } from "./_library.js";
 import { pagerHtml, pagerLinks } from "./_pager.js";
@@ -309,6 +309,16 @@ export function pictureOf(entry, model, as = "card") {
   return entry.picks.length ? `${pageOf(entry)}.jpg` : "";
 }
 
+/// A set's card picture's og:image:width and height, where its size is
+/// fixed: the catalogue's photo card 640 x 480 (tools/set_pictures.py
+/// CARD), the parts collage 1200 x 630; an LDraw render's is not said
+/// (seoperfect: none was, and a link's card waited on the picture).
+export function pictureSize(small) {
+  const [width, height] = /^\/library\/set\/[^/]+\.webp$/.test(small || "") ? [640, 480]
+    : /^\/library\/set\/[^/]+\.jpg$/.test(small || "") ? [1200, 630] : [0, 0];
+  return width ? `<meta property="og:image:width" content="${width}">\n<meta property="og:image:height" content="${height}">\n` : "";
+}
+
 /// Whether a set is shown by its own picture: Rebrickable's, credited.
 export const photoOf = (entry, model) => !model && entry.photo;
 
@@ -566,7 +576,9 @@ export function setPage({ origin, entry, chrome, held = null, inside = [], next 
   const description = `${say("LEGO® set {title}", { title: markedName(titleOf(entry)) })}${said ? ` (${said})` : ""}: `
     + `${entry.figs ? say("{parts} and {figs}", { parts, figs: counted(entry.figs, "minifigure") }) : parts}. `
     + say("See every part, check what you own, and build with them in Brickworks.");
-  const title = say("{name}, LEGO® set {set}: every part — Brickworks", { name: markedName(entry.name), set: entry.set });
+  const named = { name: markedName(entry.name), set: entry.set };
+  const title = fitTitle([say("{name}, LEGO® set {set}: every part — Brickworks", named), say("{name}, LEGO® set {set}: every part", named),
+    say("{name}, LEGO® set {set}", named)]);
   const url = `${origin}${at}${pageOf(entry)}`;
   const image = small ? `${origin}${small}` : `${origin}/share.png`;
   // The page in each language, each naming the others; English for any other.
@@ -666,7 +678,10 @@ ${entry.parts > 0 ? "" : '<meta name="robots" content="noindex">\n'}<meta proper
 <meta property="og:description" content="${escapeHtml(description)}">
 <meta property="og:url" content="${escapeHtml(url)}">
 <meta property="og:image" content="${escapeHtml(image)}">
-<meta name="twitter:card" content="summary_large_image">
+${pictureSize(small)}<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${escapeHtml(title)}">
+<meta name="twitter:description" content="${escapeHtml(description)}">
+<meta name="twitter:image" content="${escapeHtml(image)}">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
 ${scriptWords}${chrome.head}
@@ -850,7 +865,9 @@ export function hubHtml(shell, { origin, theme, sets, found, cards, lang = "en",
   const said = markedName(path.map(themeSaid).join(" > ")).replace(/^LEGO®\s+/, "");
   const n = found.page;
   const page = (one) => (one > 1 ? `${say("Page {n}", { n: number(one) })} · ` : "");
-  const title = `${page(n)}${say("{theme} sets · Every LEGO® set and its parts, in Brickworks", { theme: said })}`;
+  const title = fitTitle([say("{theme} sets · Every LEGO® set and its parts, in Brickworks", { theme: said }),
+    say("{theme} sets · Every LEGO® set and its parts", { theme: said }), say("{theme}: every LEGO® set", { theme: said })]
+    .map((one) => `${page(n)}${one}`));
   const description = `${page(n)}${say("Every LEGO® {theme} set there is, {sets}, each with its whole parts list drawn by Brickworks.",
     { theme: said, sets: counted(found.total, "set") })}`;
   // Each address of the head (its canonical, its copies, its card's) the

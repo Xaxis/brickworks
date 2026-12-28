@@ -121,7 +121,7 @@ function pageSaid(text) {
 /// names: an .mpd's first FILE, or, for a single model with none (17 of the
 /// library's), its "0 Name:"; "" for neither. The app keeps both as it
 /// writes a model out again.
-function nameInside(text) {
+export function nameInside(text) {
   const said = String(text || "");
   const found = /^[ \t]*0[ \t]+FILE[ \t]+(.+?)[ \t\r]*$/m.exec(said)
     || /^[ \t]*0[ \t]+Name:[ \t]*(.+?)[ \t\r]*$/m.exec(said);
@@ -143,7 +143,7 @@ function counted(needs) {
 
 /// Whether [text], with [needs], is [entry]'s model, held to its own file
 /// [theirs]: {changed} when it is, null when it is not.
-function heldTo(text, needs, theirs, needsOf) {
+export function heldTo(text, needs, theirs, needsOf) {
   const named = nameInside(text);
   if (!named || named !== nameInside(theirs)) return null;
   const ours = counted(needs);

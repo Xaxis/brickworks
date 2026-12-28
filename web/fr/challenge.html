@@ -39,8 +39,13 @@
 /* The head unseen until challenge.js has drawn it (<html data-challenge>),
    then drawn whole in one frame: what it says moves nothing in view. Shown
    anyway after 5 s, by the style alone, should the script never run. */
-:root:not([data-challenge]) .challenge-top { visibility: hidden; animation: challenge-shown 0s 5s forwards; }
+:root:not([data-challenge]):not([data-drawn]) .challenge-top { visibility: hidden; animation: challenge-shown 0s 5s forwards; }
 @keyframes challenge-shown { to { visibility: visible; } }
+/* A month's or week's page the server drew (<html data-drawn>,
+   api/_challenge_page.js): its head shown at once, as the script draws it
+   again word for word; what is under it kept unseen until the script has
+   drawn it (a signed-in visitor's vote and entries are theirs), as it was. */
+:root[data-drawn]:not([data-challenge]) .page-body { visibility: hidden; animation: challenge-shown 0s 5s forwards; }
 /* The rounds, where it runs in rounds: each a line with its days, the one
    it is in marked. */
 .rounds { display: grid; gap: var(--s-2); margin: var(--s-4) 0 0; padding: var(--s-4) 0 0; border-top: 1px solid var(--line); list-style: none; }
@@ -54,8 +59,8 @@
 .challenge-words .beside { margin: calc(-1 * var(--s-3)) 0 var(--s-5); max-width: 60ch; color: var(--ink-soft); text-wrap: pretty; }
 .challenge-words .beside a { color: var(--ink); font-weight: 650; }
 </style>
-<noscript><style>:root:not([data-challenge]) .challenge-top { visibility: visible; }</style></noscript>
-<script defer src="/fr/words.js?v=44b8a63d26"></script>
+<noscript><style>:root:not([data-challenge]):not([data-drawn]) .challenge-top, :root[data-drawn]:not([data-challenge]) .page-body { visibility: visible; }</style></noscript>
+<script defer src="/fr/words.js?v=c717a460ad"></script>
 <script src="/follow.js" type="module"></script>
 <script src="/challenge.js" type="module"></script>
 </head>
@@ -125,7 +130,7 @@
 						<p id="week-brief"></p>
 						<p class="note" id="week-count"></p>
 						<div class="actions">
-							<a class="cta" id="week-start" href="/app?lang=fr">Commencer</a>
+							<a class="cta" id="week-start" href="/app?lang=fr" rel="nofollow">Commencer</a>
 							<a class="cta ghost" id="week-see" href="/fr/challenge">Voir les participations</a>
 						</div>
 					</div>
@@ -146,7 +151,7 @@
 					</div>
 					<div class="actions" id="acts">
 						<button type="button" class="cta big" id="enter" hidden>Inscrire un modèle</button>
-						<a class="cta big" id="start" href="/app?lang=fr" hidden>Ouvrir le studio</a>
+						<a class="cta big" id="start" href="/app?lang=fr" rel="nofollow" hidden>Ouvrir le studio</a>
 						<button type="button" class="cta ghost big" id="share" data-share aria-haspopup="dialog" aria-controls="share-sheet" hidden><svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#share"></use></svg><span>Partager</span></button>
 						<a class="cta ghost big" id="to-hub" href="/fr/challenge" hidden>Le défi du mois</a>
 						<button type="button" class="cta big" id="again" hidden>Réessayer</button>
@@ -202,8 +207,15 @@
 			<div class="state empty" id="prompt-empty" hidden>
 				<span class="state-pic"><svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#award"></use></svg></span>
 				<p>Les participations s’affichent ici dès leur publication. « Commencer » ouvre la plaque dans le studio.</p>
-				<a class="cta" id="prompt-empty-start" href="/app?lang=fr">Commencer</a>
+				<a class="cta" id="prompt-empty-start" href="/app?lang=fr" rel="nofollow">Commencer</a>
 			</div>
+		</section>
+
+		<!-- A quick build's template, the house's model every entry starts from, a card to its page. -->
+		<section id="prompt-template" class="challenge-part" aria-labelledby="prompt-template-h" hidden>
+			<h2 id="prompt-template-h">Le modèle de départ</h2>
+			<p class="note">Chaque participation part d’une copie de celui-ci dans le studio.</p>
+			<div class="models" id="prompt-template-card"></div>
 		</section>
 
 		<!-- Once it ends: who won, one in each group, before everything else. -->

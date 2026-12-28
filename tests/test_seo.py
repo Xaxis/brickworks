@@ -75,7 +75,8 @@ console.log(JSON.stringify({ plain: plain.html, german: german.html, clipped: cl
     title = re.search(r"<title>([^<]*)</title>", said["plain"]).group(1)
     assert title == "Riverside Watchtower by Robin Castell — a Brickworks model"
     de = words("de")
-    assert f"<title>{de['{name} by {builder} — a Brickworks model'].format(name='Riverside Watchtower', builder='Robin Castell')}</title>" \
+    # Said to fit a results page (seorender, fitTitle): "— ein Brickworks-Modell" would make it 62.
+    assert f"<title>{de['{name} by {builder} — Brickworks'].format(name='Riverside Watchtower', builder='Robin Castell')}</title>" \
         in said["german"]
     # The way to it: the gallery, its builder's page, the model; in German at /de/.
     for html, at, gallery in ((said["plain"], "", "Gallery"), (said["german"], "/de", de["Gallery"])):
@@ -135,9 +136,10 @@ console.log(JSON.stringify({ fig: fig.fig, name: fig.name, en: en.html, fr: fr.h
     fig = said["fig"]
     assert said["status"] == [200, 200]
     # Its number in its title: most minifigures share their short name with another.
-    assert re.search(rf"<title>[^<]*, LEGO® minifigure {fig} — Brickworks</title>", said["en"])
-    fr = words("fr")["{name}, LEGO® minifigure {fig} — Brickworks"].replace("{fig}", fig)
-    assert re.search(rf"<title>[^<]*{re.escape(fr.split('{name}')[1])}</title>", said["fr"])
+    # Its number in its title whatever is dropped to fit a results page (seorender, fitTitle).
+    assert re.search(rf"<title>[^<]*(, LEGO® minifigure {fig}( — Brickworks)?| \({fig}\))</title>", said["en"])
+    fr = words("fr")["{name}, LEGO® minifigure {fig}"].replace("{fig}", fig)
+    assert re.search(rf"<title>[^<]*({re.escape(fr.split('{name}')[1])}( — Brickworks)?| \({fig}\))</title>", said["fr"])
     for html, at in ((said["en"], ""), (said["fr"], "/fr")):
         for code, where in (("en", ""), ("de", "/de"), ("fr", "/fr"), ("es", "/es"), ("x-default", "")):
             assert f'<link rel="alternate" hreflang="{code}" href="http://design.test{where}/library/fig/{fig}">' in html
@@ -340,3 +342,128 @@ def test_robots_keeps_crawlers_off_the_parts_files_and_on_the_pages() -> None:
     # What was closed stays closed.
     for path in ["/app", "/app?new=1", "/e/769123cc/index.js", "/b/abc/index.pck", "/api/share", "/admin", "/oauth/x"]:
         assert not robots_allows(text, path), path
+    # And what the 3D view and the studio read is no page (seoperfect): a model's or a set's whole file, its scene,
+    # room and changes; site search's results, one address a query.
+    for path in ["/m/DesignAbc1.mpd", "/m/DesignAbc1/v/2.mpd", "/library/omr-10179-1.mpd", "/m/DesignAbc1/scene.json",
+                 "/library/omr-10179-1/scene.json", "/m/DesignAbc1/v/2/scene.json", "/m/DesignAbc1/room.json",
+                 "/m/DesignAbc1/changes.json", "/search?q=castle", "/de/search?q=castle", "/gallery?q=castle",
+                 "/library?theme=Town&q=castle", "/de/library?q=castle"]:
+        assert not robots_allows(text, path), path
+    for path in ["/library?theme=Town", "/gallery?sort=newest", "/m/DesignAbc1/steps", "/library/omr-10179-1/steps",
+                 "/challenge?id=109", "/village", "/m/DesignAbc1.png", "/library/omr-10179-1.cover.webp"]:
+        assert robots_allows(text, path), path
+
+
+# ---------------------------------------------------------------------------
+# seoperfect (2026-12-27, bench/results/seoperfect-2026-12-27/CODE_DONE.md):
+# what an index and a link's card need of every kind of page.
+
+
+@needs_node
+def test_an_ldraw_set_is_a_page_to_find_and_a_checks_model_is_not() -> None:
+    """From 12-11 every LDraw library set's page said noindex (its model row has no listed of its own), the 1,575 the
+    sitemap names among them; and the checks' models ("Probe Credited" and the rest) were indexable."""
+    said = node("""
+const s = await import('./tools/web/design_stand_in.mjs');
+const pages = {};
+for (const at of ['/library/omr-6080-1', '/de/library/omr-6080-1', '/m/DesignAbc1', '/m/HouseMod01', '/de/m/HouseMod01']) {
+  const got = await s.serverPage('api', at);
+  pages[at] = { status: got.status, html: got.html, robots: (got.headers || {})['X-Robots-Tag'] || got.headers?.['x-robots-tag'] || '' };
+}
+console.log(JSON.stringify(pages));""")
+    noindex = '<meta name="robots" content="noindex">'
+    for at in ("/library/omr-6080-1", "/de/library/omr-6080-1", "/m/DesignAbc1"):
+        assert said[at]["status"] == 200 and noindex not in said[at]["html"], at
+    for at in ("/m/HouseMod01", "/de/m/HouseMod01"):
+        assert said[at]["status"] == 200 and noindex in said[at]["html"], at
+
+
+@needs_node
+def test_the_sitemap_dates_its_pages_and_names_their_pictures() -> None:
+    said = node("""
+const s = await import('./tools/web/design_stand_in.mjs');
+const site = await s.serverPage('api', '/sitemap.xml');
+const sets = await s.serverPage('api', '/sitemaps/sets-1.xml');
+const german = await s.serverPage('api', '/sitemaps/sets-de-1.xml');
+const index = await s.serverPage('api', '/sitemaps/index.xml');
+console.log(JSON.stringify({ site: site.html, sets: sets.html.slice(0, 200000), german: german.html.slice(0, 20000), index: index.html }));""")
+    site = said["site"]
+    image_ns = 'xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"'
+    assert image_ns in site and image_ns in said["sets"]
+    # A model's row names its picture, the one its page's card shows.
+    row = re.search(r"<url><loc>http://design.test/m/DesignAbc1</loc>.*?</url>", site)[0]
+    assert "<lastmod>" in row and "<image:loc>http://design.test/m/DesignAbc1.png</image:loc>" in row
+    # The home and the gallery are dated by the newest listed model; Talk and /challenge are left to their own
+    # sitemaps, which date them.
+    assert re.search(r"<loc>https://brickworks.diy/</loc><lastmod>\d{4}-\d{2}-\d{2}</lastmod>", site)
+    assert re.search(r"<loc>https://brickworks.diy/de/gallery</loc><lastmod>\d{4}-\d{2}-\d{2}</lastmod>", site)
+    assert "/talk</loc>" not in site and "/challenge</loc>" not in site
+    assert "<loc>http://design.test/sitemaps/challenges.xml</loc>" in said["index"]
+    # Each set's row names its card picture; the language copies name none (one entry a picture).
+    first = re.search(r"<url><loc>http://design.test/library/set/[^<]+</loc>.*?</url>", said["sets"])[0]
+    assert re.search(r"<image:loc>http://design.test/library/set/[^<]+\.(webp|jpg)</image:loc>", first) or "omr-" in first
+    assert len(re.findall(r"<image:loc>", said["sets"])) > 0.9 * len(re.findall(r"<url>", said["sets"]))
+    assert "<image:loc>" not in said["german"]
+    # A catalogue page's day is not kept: no made-up lastmod that would send a crawler to read them all again.
+    assert "<lastmod>" not in said["sets"]
+
+
+@needs_node
+def test_the_challenges_sitemap_names_each_month_and_week_with_its_day() -> None:
+    said = node("""
+process.env.SUPABASE_URL = 'https://db.test'; process.env.SUPABASE_SECRET_KEY = 'k';
+const today = new Date().toISOString().slice(0, 10);
+const answers = {
+  challenge_page: { id: 109, title: 'Winter village', starts_on: '2026-12-01', ends_on: '2099-12-31' },
+  challenge_next: { id: 110, title: 'It moves', starts_on: '2100-01-01', ends_on: '2100-01-31' },
+  challenge_past: [{ id: 108, title: 'Microscale', starts_on: '2026-11-01', ends_on: '2026-11-30' },
+    { id: 90, title: 'A check', starts_on: '2026-10-01', ends_on: '2026-10-31', test: true }],
+  prompt_list: [{ id: 740, title: 'In the box', starts_on: '2026-12-14', ends_on: '2026-12-20', state: 'ended' },
+    { id: 999, title: 'Planned', starts_on: '2100-02-01', ends_on: '2100-02-07', state: 'upcoming' }],
+};
+globalThis.fetch = async (input) => {
+  const name = String(input.url || input).split('/rpc/')[1];
+  return new Response(JSON.stringify(answers[name] ?? null), { status: 200, headers: { 'content-type': 'application/json' } });
+};
+const { challengeSitemap } = await import('./api/_challenges.js');
+const response = { headers: {}, statusCode: 200, setHeader(k, v) { this.headers[k] = v; return this; },
+  status(c) { this.statusCode = c; return this; }, end(b) { this.body = b; return this; } };
+await challengeSitemap(response, 'https://b.test');
+console.log(JSON.stringify({ today, status: response.statusCode, cache: response.headers['Cache-Control'], xml: response.body }));""")
+    assert said["status"] == 200 and "s-maxage=3600" in said["cache"]
+    rows = dict(re.findall(r"<loc>([^<]+)</loc>(?:<lastmod>([^<]*)</lastmod>)?", said["xml"].replace("&amp;", "&")))
+    today = said["today"]
+    for at in ("", "/de", "/fr", "/es"):
+        assert rows[f"https://b.test{at}/challenge"] == today
+        # The month open now and the next change as they go; one that ended changed last on its last day.
+        assert rows[f"https://b.test{at}/challenge?id=109"] == today and rows[f"https://b.test{at}/challenge?id=110"] == today
+        assert rows[f"https://b.test{at}/challenge?id=108"] == "2026-11-30"
+        assert rows[f"https://b.test{at}/challenge?id=740"] == "2026-12-20"
+    # Never a check's, nor a week not yet open.
+    assert not any("id=90" in loc or "id=999" in loc for loc in rows)
+    deploy = (ROOT / "tools/deploy.sh").read_text()
+    assert '"/sitemaps/challenges[.]xml", "dest": "/api/people?op=challenge_sitemap"' in deploy
+
+
+@needs_node
+def test_a_profile_with_nothing_of_theirs_is_kept_out_and_each_card_is_whole() -> None:
+    said = node("""
+const s = await import('./tools/web/design_stand_in.mjs');
+const out = {};
+for (const at of ['/u/ines-many', '/u/design-tester', '/c/ListSmall1', '/library/set/10497-1', '/library/fig/fig-000522',
+  '/m/DesignAbc1/steps']) out[at] = (await s.serverPage('api', at)).html;
+console.log(JSON.stringify(out));""")
+    meta = lambda html, key, attr="property": (re.search(rf'<meta {attr}="{re.escape(key)}" content="([^"]*)"', html) or [None, None])[1]  # noqa: E731
+    # Only the checks' models are hers: a page of nothing is no page to find. A designer's is.
+    assert '<meta name="robots" content="noindex">' in said["/u/ines-many"]
+    assert '<meta name="robots"' not in said["/u/design-tester"] and meta(said["/u/design-tester"], "og:type") == "profile"
+    # A list is a website, not a profile.
+    assert meta(said["/c/ListSmall1"], "og:type") == "website"
+    # Every kind's link card: X's card and picture, and a picture's size only where it is known.
+    for at in ("/library/set/10497-1", "/library/fig/fig-000522", "/m/DesignAbc1/steps"):
+        html = said[at]
+        assert meta(html, "twitter:card", "name") == "summary_large_image", at
+        assert meta(html, "twitter:image", "name") == meta(html, "og:image"), at
+        assert meta(html, "og:url") == re.search(r'<link rel="canonical" href="([^"]*)"', html)[1], at
+    assert meta(said["/library/set/10497-1"], "og:image:width") in ("640", "1200", None)
+    assert meta(said["/library/fig/fig-000522"], "og:image:width") in ("640", None)

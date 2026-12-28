@@ -71,7 +71,7 @@ import { sayBeta } from "./_settings.js";
 import {
   PAGE_KEPT, PAGE_SHORT, PAGE_TAGS, SITE_LANGS, STYLES, TESTS_CACHE, forgetPages, keptFor, madeMarked, tagged, Unacceptable, asText,
   escapeHtml,
-  inLanguage, sayHtml, siteChrome, siteWords, summary, testsAsked, visitorKey, wordsScript,
+  fitTitle, inLanguage, sayHtml, siteChrome, siteWords, summary, testsAsked, visitorKey, wordsScript,
 } from "./_directory.js";
 import { namesTrouble } from "./_names.js";
 import { storeRoot } from "./_omr_credit.js";
@@ -81,7 +81,7 @@ import { withFaces } from "./_faces.js";
 import { challengeCards } from "./_challenges.js";
 import { PHOTOS, TICKET, UPLOADS, deleteFiles, getFile, putFile, signUpload } from "./_builds.js";
 import { MAX_PHOTO_BYTES, PhotoTrouble, TYPES, cleanPhoto } from "./_photo.js";
-import { avatarHtml, iconHtml, langAt, mentionPieces, mentionsIn, modellerOf, number, pageHeadHtml, saidUnderTitle, say } from "./_card.js";
+import { avatarHtml, counted, iconHtml, langAt, mentionPieces, mentionsIn, modellerOf, number, pageHeadHtml, saidUnderTitle, say } from "./_card.js";
 import { pagerHtml, pagerLinks, pagesHtml } from "./_pager.js";
 import { originOf } from "./_oauth.js";
 import {
@@ -462,6 +462,58 @@ export function boardSaid(board) {
   if (board === "challenges") return { name: say("Challenges"), about: say("Each month’s challenge has its own thread: ask, show progress, cheer.") };
   if (board === "news") return { name: say("News"), about: say("What is new on Brickworks, from the team.") };
   return { name: say("Latest"), about: say("Every board, newest talk first.") };
+}
+
+/// How much of a description a results page shows: about 155 characters.
+const ABOUT_MOST = 155;
+
+/// A board's description where a search shows it (seorender: Ideas' and
+/// News' were one line of 44 characters): what it is for, then how many
+/// threads it holds and the newest by their titles, as many as fit.
+export function boardAbout(said, listed) {
+  const titles = (listed?.threads || []).map((one) => String(one?.title || "").replace(/\s+/g, " ").trim()).filter(Boolean);
+  if (!titles.length) return said.about;
+  const threads = counted(Number(listed.total) || titles.length, "thread");
+  const line = (shown) => `${said.about} ${say("{threads}, the newest: {titles}.", { threads,
+    titles: shown.map((title) => say("“{title}”", { title })).join(", ") })}`;
+  let shown = 1;
+  while (shown < titles.length && line(titles.slice(0, shown + 1)).length <= ABOUT_MOST) shown += 1;
+  const made = line(titles.slice(0, shown));
+  // A board of one or two threads: the newest's first words after them.
+  const newest = String(listed.threads[0]?.said || "").replace(/\s+/g, " ").trim();
+  return summary(made.length < 120 && newest ? `${made} ${newest}` : made, ABOUT_MOST);
+}
+
+/// A thread's title, its page [n] past the first said, and the forum's name
+/// after it where it fits (fitTitle): a builder's title is never cut.
+export function threadTitle(title, n = 1) {
+  const own = n > 1 ? `${title} · ${say("page {n}", { n: number(n) })}` : String(title);
+  return fitTitle([say("{title} · Brickworks Talk", { title: own }), own]);
+}
+
+/// A thread's description where a search shows it (seorender: a thread
+/// whose first post repeats its title said one line of 24 characters):
+/// its first post, under its title where the post does not begin with it;
+/// and while that is short, who started it in which board and how many
+/// replied.
+export function threadAbout(page) {
+  const thread = page.thread;
+  const title = String(thread.title || "").replace(/\s+/g, " ").trim();
+  const first = page.first || (page.posts || []).find((one) => one.first) || null;
+  const body = String(first?.body || "").replace(/\s+/g, " ").trim();
+  const said = !body || body === title ? title : body.toLowerCase().startsWith(title.toLowerCase()) ? body : `${title}: ${body}`;
+  // Asked from the studio: the model and the parts it asks about, as its
+  // head shows them (api/_asks.js askHtml).
+  const ask = thread.ask?.name ? say("Asked from the studio about {name}: {parts}.", { name: say("“{title}”", { title: thread.ask.name }),
+    parts: (thread.ask.parts || []).map((one) => String(one?.name || one?.part || "")).filter(Boolean).slice(0, 4).join(", ") })
+    .replace(/: \.$/, ".") : "";
+  const lead = ask ? `${/[.?!…]$/.test(said) ? said : `${said}.`} ${ask}` : said;
+  if (lead.length >= 120) return summary(lead, ABOUT_MOST);
+  const replies = Number(page.total) > 0 ? Number(page.total) - 1 : (page.posts || []).filter((one) => !one.first).length;
+  const named = { who: first?.by || say("A builder"), board: boardSaid(thread.board).name, replies: counted(replies, "reply", "replies") };
+  const facts = replies ? say("Started by {who} in {board} on Brickworks Talk, with {replies}.", named)
+    : say("Started by {who} in {board} on Brickworks Talk.", named);
+  return summary(`${/[.?!…]$/.test(lead) ? lead : `${lead}.`} ${facts}`, ABOUT_MOST);
 }
 
 /// A sort's name, as its tab says it.
@@ -1640,9 +1692,8 @@ async function drawnPage(request, response, { origin }) {
       : page.thread.model?.id ? `${origin}${modelPicture(page.thread.model) || "/share.png"}`
       : askPicture(page.thread.ask) ? `${origin}${askPicture(page.thread.ask)}` : "";
     return sendPage(request, response, 200, draw(() => talkShell(origin, {
-      title: say("{title} · Brickworks Talk", { title: shownPage > 1
-        ? `${page.thread.title} · ${say("page {n}", { n: number(shownPage) })}` : page.thread.title }),
-      about: summary(first?.body || page.thread.title, 200), path, lang, words, image,
+      title: threadTitle(page.thread.title, shownPage),
+      about: threadAbout(page), path, lang, words, image,
       robots: tests || page.thread.hidden ? "noindex" : "",
       links: pagerLinks({ at: shownPage, more: shownPage < pages, href: (n) => `${at}${threadPagePath(page.thread, n, tests)}` }),
       schema: threadSchema(page, origin, `${origin}${at}${path}`), trail: threadTrail(page.thread, origin, at, `${origin}${at}${path}`),
@@ -1677,7 +1728,8 @@ async function drawnPage(request, response, { origin }) {
   const plain = sort === "latest" && !q && !period && !before;
   return sendPage(request, response, 200, draw(() => talkShell(origin, {
     title: `${board ? say("{board} · Brickworks Talk", { board: said.name }) : say("Talk · the Brickworks builders’ forum")}${page > 1 ? ` · ${say("page {n}", { n: number(page) })}` : ""}`,
-    about: board ? said.about : say("Show what you built, ask for help, share ideas and talk about the month’s challenge with other builders."),
+    about: boardAbout(board ? said : { about: say("Show what you built, ask for help, share ideas and talk about the month’s challenge with other builders.") },
+      got.listed),
     path, lang, words, robots: tests || !plain || page > pages ? "noindex" : "",
     links: got.legacy ? "" : pagerLinks({ at: page, more: page < pages, href: (n) => `${at}${listPath({ board, q, sort, period, page: n, tests })}` }),
     rss: { title: board ? say("Brickworks Talk: {board}", { board: said.name }) : say("Brickworks Talk"), href: `${board ? `/talk/b/${board}` : "/talk"}.rss` },
@@ -1859,9 +1911,12 @@ export async function talkSitemap(response, origin) {
   }
   const row = (path, when, often, rank) => ["", ...SITE_LANGS.map((code) => `/${code}`)].map((at) => `  <url><loc>${escapeHtml(`${origin}${at}${path}`)}</loc>`
     + `${when ? `<lastmod>${String(when).slice(0, 10)}</lastmod>` : ""}<changefreq>${often}</changefreq><priority>${at ? "0.3" : rank}</priority></url>`);
-  const newest = threads.map((one) => one.last_at || one.at).filter(Boolean)
+  const newestOf = (list) => list.map((one) => one.last_at || one.at).filter(Boolean)
     .reduce((most, one) => (!most || compareTimes(one, most) > 0 ? one : most), "");
-  const rows = [...row("/talk", newest, "hourly", "0.7"), ...BOARDS.flatMap((board) => row(`/talk/b/${board}`, "", "daily", "0.5")),
+  const newest = newestOf(threads);
+  // A board's day is its newest thread's (seoperfect: boards had none).
+  const rows = [...row("/talk", newest, "hourly", "0.7"),
+    ...BOARDS.flatMap((board) => row(`/talk/b/${board}`, newestOf(threads.filter((one) => one.board === board)), "daily", "0.5")),
     ...threads.flatMap((one) => row(threadPath(one), one.last_at || one.at, "weekly", "0.5"))];
   response.setHeader("Content-Type", "application/xml; charset=utf-8");
   response.setHeader("Cache-Control", "public, max-age=0, s-maxage=3600, stale-while-revalidate=600");

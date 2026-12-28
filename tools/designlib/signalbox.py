@@ -40,6 +40,7 @@ from __future__ import annotations
 
 import json
 import random
+import re
 import sys
 from pathlib import Path
 
@@ -773,14 +774,43 @@ def whole_box(p: dict) -> tuple:
             tuple(max(q[i] for q in pts) + p['origin'][i] for i in range(3)))
 
 
+_CURVED: set | None = None
+
+
+def curved() -> set:
+    """The parts check_design's seam rule leaves out (assistant.gd: not Style.kinds_of(part).contains("c")): every
+    part the style norms call a curve, a round top, an arch, a round brick. Read from the same table the app reads
+    (assets/generated/style_norms.json, else the web build's copy); empty when neither is there."""
+    global _CURVED
+    if _CURVED is None:
+        _CURVED = set()
+        for path in (HERE.parent.parent / 'assets' / 'generated' / 'style_norms.json',
+                     HERE.parent.parent / 'assets' / 'web' / 'style_norms.json'):
+            if path.exists():
+                kinds = json.loads(path.read_text()).get('part_kinds', {})
+                _CURVED = {p for p, k in kinds.items() if 'c' in str(k)}
+                break
+    return _CURVED
+
+
 def seams(m: Model) -> list:
     """Lines nothing crosses for WORST_SEAM plates or more, as check_design finds them: per plate layer and axis, a
     line between two stud columns the model holds is bridged when any part, anywhere along the other axis, spans
-    it. Returns [(plates, 'x'|'z', line, first layer)], longest first."""
+    it. Curved parts neither hold nor bridge (the app leaves them out: a round window's top, an arch, a round brick
+    crosses no line in its reading). Returns [(plates, 'x'|'z', line, first layer)], longest first."""
     holds = {0: {}, 2: {}}
     bridges = {0: {}, 2: {}}
+    skip = curved()
+    cat = lib2.catalogue()
     for p in m.parts:
+        if p['part'] in skip:
+            continue
         lo, hi = whole_box(p)
+        if re.search(r'studs? on (1 |one )?side', cat.get(p['part'], {}).get('name', '').lower()):
+            # a side stud fills no cell of the app's lattice: the brick stops at its face (v7's folded doors, planks
+            # on side-stud bricks, stood beside a line the app found bare and this read as crossed)
+            lo = tuple(v if i == 1 or (v % STUD) < STUD - 4.5 else v + STUD - v % STUD for i, v in enumerate(lo))
+            hi = tuple(v if i == 1 or (v % STUD) > 4.5 else v - v % STUD for i, v in enumerate(hi))
         l0, l1 = int(lo[1] // PLATE), int((hi[1] - 0.5) // PLATE)
         if l1 - l0 > 64:
             continue

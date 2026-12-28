@@ -117,8 +117,34 @@ const SET_META := "0 !BRICKWORKS FROM_SET "
 ## gallery (Main._maybe_copy) said it; empty for the person's own. Kept the
 ## same way as [member share_id], and shown in Properties with nothing
 ## selected (Inspector).
-var credit: Dictionary = {}
+var credit: Dictionary = {}:
+	set(value):
+		var was: Dictionary = credit
+		credit = value
+		if was != value:
+			credit_changed.emit()
+## Said when [member credit] changes: Main._credit_from_disk sets it seconds
+## after an open, and Share follows it (SharePanel._follow_theirs).
+signal credit_changed()
+## The parts of the Library model [member credit] names, as
+## LibraryCredit.needs counts them (its open, or the check that matched a file
+## to it): Share holds the model to them again as it publishes, so a model
+## changed past holding is shared as the person's own. {} for none.
+var credit_needs: Dictionary = {}
 const CREDIT_META := "0 !BRICKWORKS CREDIT "
+## Whether [member credit] is the Library's, given to a file the person
+## brought at its open (Main._credit_from_disk): written into no file, theirs
+## nor the app's own copies (its autosave, KeepByName's), and given again at
+## each open. Written into one, a kept 10179-1.mpd exported again came back
+## with the app's CREDIT line in it (filename_probe). Share publishes it.
+var credit_given: bool = false
+## Told (store, text, the file's name) once the app's own copy of a file the
+## person brought is opened again (Main._credit_from_disk): a Library credit
+## is the Library's to give, at every open of a file from outside the app.
+static var brought_opened: Callable = Callable()
+## The model (model_now) whose credit [member brought_opened] was asked for
+## last: one open, one check.
+var _credit_asked: int = -1
 ## The hidden parts' colours chosen for this model (HiddenColours.Plan
 ## .scheme), for the booklet to show; empty when none were.
 var hidden_scheme: Dictionary = {}
@@ -415,7 +441,7 @@ func _write_link() -> bool:
 	if bytes.is_empty():
 		return false
 	var linked: String = with_share(LdrModel.text_of(bytes), share_id, remixed_from, remixed_from_version,
-		credit, made_with)
+		credit_written(), made_with, credit_written().is_empty())
 	# Its BOM kept where the file had one, as a save keeps it (_with_bom).
 	if bytes.size() >= 3 and bytes[0] == 0xEF and bytes[1] == 0xBB and bytes[2] == 0xBF \
 			and not linked.begins_with(LdrModel.bom()):
@@ -989,6 +1015,7 @@ func _snapshot_store(stand: BrickWorld, home: BrickWorld, kept_apart: bool = fal
 	twin.moved = moved.duplicate()
 	twin.bin_sets = bin_sets.duplicate()
 	twin.credit = credit.duplicate(true)
+	twin.credit_given = credit_given
 	# Who made it, as the live model says now, on this thread: the twin's whole
 	# answer ([member made_with]), never worked out again from the history.
 	twin._made = made_with
@@ -1430,6 +1457,15 @@ func _restored(text: String, result: Dictionary) -> int:
 				source.file_had = str(journal["file_had"])
 				if not source.kept_copy:
 					source.from_file_line = source.file_had
+			# Its Library credit given again, as at the file's open: its work
+			# carries none (credit_given, Main._credit_from_disk).
+			# Once: a kept copy's open asked already (_open_into), and a desktop
+			# tab's restore asks nowhere else (Main._load_journal asked again,
+			# and its reset blanked the first's credit: creditreview).
+			if brought_opened.is_valid() and not source.file_name.is_empty() \
+					and _credit_asked != model_now():
+				_credit_asked = model_now()
+				brought_opened.call_deferred(self, text, source.file_name)
 	var back: int = int(result["placed"]) + (awaited.size() if opened else 0)
 	if back > 0:
 		return back
@@ -2319,6 +2355,8 @@ func _begin_as(named: String, picture: Dictionary = {}) -> void:
 	remixed_from = ""
 	remixed_from_version = 0
 	credit = {}
+	credit_given = false
+	credit_needs = {}
 	from_set = ""
 	hidden_scheme = {}
 	pins = PinnedComments.new()
@@ -2518,7 +2556,8 @@ func identity() -> Dictionary:
 	return {"title": title, "emptied": emptied, "example": example, "example_file": _example_file,
 		"share_id": share_id,
 		"remixed_from": remixed_from, "remixed_from_version": remixed_from_version,
-		"credit": credit.duplicate(true), "from_set": from_set,
+		"credit": credit.duplicate(true), "credit_given": credit_given, "credit_needs": credit_needs,
+		"from_set": from_set,
 		"hidden_scheme": hidden_scheme.duplicate(true), "pins": pins,
 		"bin_sets": bin_sets.duplicate(), "views_kept": _views_kept,
 		"lights_kept": _lights_kept, "program_kept": _program_kept,
@@ -2567,6 +2606,8 @@ func put_identity(kept: Dictionary) -> Dictionary:
 	remixed_from = str(kept["remixed_from"])
 	remixed_from_version = int(kept["remixed_from_version"])
 	credit = (kept["credit"] as Dictionary).duplicate(true)
+	credit_given = bool(kept.get("credit_given", false))
+	credit_needs = kept.get("credit_needs", {}) as Dictionary
 	from_set = str(kept["from_set"])
 	hidden_scheme = (kept["hidden_scheme"] as Dictionary).duplicate(true)
 	pins = kept["pins"]
@@ -3848,7 +3889,14 @@ func _with_identity(text: String) -> String:
 	return MetaIndex.written(text, [
 		_family(metas, ["REFERENCE", "REFERENCE_PICTURE"], ReferenceImage.lines_of(reference)),
 		_family(metas, ["BIN"], SetBin.lines_of(bin_sets), MetaIndex.TITLE, SetBin.said_in)]
-		+ _share_families(metas, share_id, remixed_from, remixed_from_version, credit, made_with))
+		+ _share_families(metas, share_id, remixed_from, remixed_from_version, credit_written(), made_with,
+			credit_written().is_empty()))
+
+
+## [member credit] as a file of the model says it: none for a credit the
+## Library gave a file the person brought ([member credit_given]).
+func credit_written() -> Dictionary:
+	return {} if credit_given else credit
 
 
 ## The copies of [param kept] past the newest [param leaving], deleted.
@@ -4552,6 +4600,15 @@ func _open_into(out: Array, text: String, name: String, parsed: LdrModel,
 	remixed_from = read["remix"]
 	remixed_from_version = read["remix_version"] if not remixed_from.is_empty() else 0
 	credit = read["credit"]
+	credit_given = false
+	credit_needs = {}
+	# The app's own copy of a file the person brought (FROM_FILE: kept by its
+	# name, a tab brought back, File › Open of it): its credit held to the
+	# Library again, as at the file's own open (Main._credit_from_disk), never
+	# taken from a line the file may have carried in (filecredit).
+	if source != null and source.kept_copy and brought_opened.is_valid():
+		_credit_asked = model_now()
+		brought_opened.call_deferred(self, text, source.file_name)
 	made_with = read["made"]
 	var said: ModelFloor = read["floor"]
 	model_floor = said if said != null else ModelFloor.unsaid(foreign)
@@ -9527,16 +9584,19 @@ static func _has_parts(text: String) -> bool:
 ## ([member made_with]) when that is known; in place of any it had, each
 ## kept where it was when it says the same.
 static func with_share(text: String, id: String, remix: String = "", remix_version: int = 0,
-		credited: Dictionary = {}, made: String = "") -> String:
+		credited: Dictionary = {}, made: String = "", credit_left: bool = false) -> String:
 	return MetaIndex.written(text, _share_families(null, id, remix, remix_version, credited,
-		made))
+		made, credit_left))
 
 
 ## The families of [method with_share]'s lines, with those of them
 ## [param metas] (the open's reading, or null) could not read.
+## [param credit_left]: the CREDIT lines left as the text has them, the app
+## saying none (credit_written's {}): a line the file says of itself, which
+## no open takes (Main._credit_from_disk), is the file's, kept in every copy.
 static func _share_families(metas: MetaIndex, id: String, remix: String, remix_version: int,
-		credited: Dictionary, made: String) -> Array:
-	return [
+		credited: Dictionary, made: String, credit_left: bool = false) -> Array:
+	var out: Array = [
 		_family(metas, ["SHARE"], PackedStringArray([SHARE_META + id]) if not id.is_empty()
 			else PackedStringArray(), MetaIndex.TITLE, _link_read),
 		_family(metas, ["REMIX"], PackedStringArray([REMIX_META + remix])
@@ -9544,15 +9604,17 @@ static func _share_families(metas: MetaIndex, id: String, remix: String, remix_v
 		_family(metas, ["REMIX_VERSION"], PackedStringArray([REMIX_VERSION_META + str(remix_version)])
 			if not remix.is_empty() and remix_version > 0 else PackedStringArray(), MetaIndex.TITLE,
 			_version_read),
-		_family(metas, ["CREDIT"], PackedStringArray([CREDIT_META + JSON.stringify(credited)])
-			if not credited.is_empty() else PackedStringArray(), MetaIndex.TITLE, _credit_read),
 		_family(metas, ["MADE"], PackedStringArray([MADE_META + made]) if made in MADE_WAYS
 			else PackedStringArray(), MetaIndex.TITLE, _made_read),
 	]
+	if not credit_left:
+		out.insert(3, _family(metas, ["CREDIT"], PackedStringArray([CREDIT_META + JSON.stringify(credited)])
+			if not credited.is_empty() else PackedStringArray(), MetaIndex.TITLE, _credit_read))
+	return out
 
 
 ## Who a model's text says made it ([member credit]), or {}: each of by,
-## licence, page and from a line of words, the page an https address.
+## licence, page, from and name a line of words, the page an https address.
 static func credit_in(text: String) -> Dictionary:
 	return credit_from(MetaIndex.of_text(text))
 
@@ -9569,7 +9631,7 @@ static func _credit_read(said: String) -> Variant:
 	if not said.begins_with("{") or json.parse(said) != OK or not json.data is Dictionary:
 		return null
 	var out: Dictionary = {}
-	for key: String in ["by", "licence", "page", "from"]:
+	for key: String in ["by", "licence", "page", "from", "name"]:
 		var value: Variant = (json.data as Dictionary).get(key)
 		if value is String and not (value as String).is_empty():
 			out[key] = (value as String).replace("\n", " ").left(200)

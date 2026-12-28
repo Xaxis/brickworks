@@ -397,6 +397,10 @@ const MAPPED = [
   [/^\/sitemaps\/figs-([1-9][0-9]{0,2})[.]xml$/, "share", "sitemap_figs"],
   [/^\/sitemaps\/figs-(de|fr|es)-([1-9][0-9]{0,2})[.]xml$/, "share", "sitemap_figs_lang"],
   [/^\/sitemaps\/talk[.]xml$/, "people", "talk_sitemap"],
+  // /challenge and each month's and week's page (seoperfect).
+  [/^\/sitemaps\/challenges[.]xml$/, "people", "challenge_sitemap"],
+  // Each month's and week's card where its link is shared (seorender).
+  [/^\/(?:(de|fr|es)\/)?challenge\/([1-9][0-9]{0,15})[.]png$/, "people", "challenge_card"],
   // Each theme's own page (seo2).
   [/^\/sitemaps\/themes[.]xml$/, "share", "sitemap_themes"],
   // A model's or a set's steps on a page of their own (api/_steps_page.js):
@@ -425,15 +429,18 @@ const PAGES = [[/^\/oauth\/authorize\/?$/, "authorize.html"], [/^\/gallery\/?$/,
   [/^\/together\/[A-Za-z0-9_-]{32}\/?$/, "together.html"]];
 // .mjs as the host serves it: a module script, which a browser refuses as
 // anything else (orangecheck's button, web/oc-button.mjs).
+// robots.txt as the host types it (seoperfect: as octet-stream here, the
+// audit read no rule of it and called every address open).
 const TYPES = { html: "text/html; charset=utf-8", js: "text/javascript", mjs: "text/javascript", svg: "image/svg+xml",
-  png: "image/png", webp: "image/webp", json: "application/json", css: "text/css", mp4: "video/mp4" };
+  png: "image/png", webp: "image/webp", json: "application/json", css: "text/css", mp4: "video/mp4", txt: "text/plain; charset=utf-8",
+  xml: "application/xml" };
 
 const FILE_TYPES = {
   ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".wasm": "application/wasm",
   ".pck": "application/octet-stream", ".png": "image/png", ".json": "application/json",
   ".svg": "image/svg+xml", ".ico": "image/x-icon", ".css": "text/css",
   // A sitemap the site writes as a file (/sitemaps/docs.xml), as the host types it.
-  ".xml": "application/xml",
+  ".xml": "application/xml", ".txt": "text/plain; charset=utf-8",
 };
 
 // A file of the export, or false when there is none by that name.
@@ -690,6 +697,7 @@ http.createServer(async (incoming, outgoing) => {
     if (mapped[2] === "set_lang") Object.assign(query, { op: "set", lang: captured[1], id: captured[2], v: undefined });
     if (mapped[2] === "list_page_lang") Object.assign(query, { op: "list_page", lang: captured[1], id: captured[2] });
     if (mapped[2] === "village_house_picture") Object.assign(query, { op: "village_picture", house: captured[1], id: undefined });
+    if (mapped[2] === "challenge_card") Object.assign(query, { id: captured[2] }, captured[1] ? { lang: captured[1] } : {});
     if (mapped[2] === "village_page_lang") Object.assign(query, { op: "village_page", lang: captured[1], id: undefined });
     if (mapped[2] === "talk_route") {
       const path = url.pathname.replace(/^\/(de|fr|es)\//, "/");

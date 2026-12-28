@@ -41,6 +41,11 @@
   /site.css and /directory.css; the few lines below only hold the head
   unseen until it is drawn, so nothing in it moves as it loads (it moved
   0.19 at 390 before), and lay out the rounds.
+
+  Its links into the studio are rel="nofollow", as every studio link of
+  the site is (web/card.js toStudio): a crawler has nothing to read there,
+  and Lighthouse judged their one word, Start, as a link that says nothing
+  (seorender: SEO 92 on every challenge page).
 -->
 <html lang="en">
 <head>
@@ -81,8 +86,13 @@
 /* The head unseen until challenge.js has drawn it (<html data-challenge>),
    then drawn whole in one frame: what it says moves nothing in view. Shown
    anyway after 5 s, by the style alone, should the script never run. */
-:root:not([data-challenge]) .challenge-top { visibility: hidden; animation: challenge-shown 0s 5s forwards; }
+:root:not([data-challenge]):not([data-drawn]) .challenge-top { visibility: hidden; animation: challenge-shown 0s 5s forwards; }
 @keyframes challenge-shown { to { visibility: visible; } }
+/* A month's or week's page the server drew (<html data-drawn>,
+   api/_challenge_page.js): its head shown at once, as the script draws it
+   again word for word; what is under it kept unseen until the script has
+   drawn it (a signed-in visitor's vote and entries are theirs), as it was. */
+:root[data-drawn]:not([data-challenge]) .page-body { visibility: hidden; animation: challenge-shown 0s 5s forwards; }
 /* The rounds, where it runs in rounds: each a line with its days, the one
    it is in marked. */
 .rounds { display: grid; gap: var(--s-2); margin: var(--s-4) 0 0; padding: var(--s-4) 0 0; border-top: 1px solid var(--line); list-style: none; }
@@ -96,7 +106,7 @@
 .challenge-words .beside { margin: calc(-1 * var(--s-3)) 0 var(--s-5); max-width: 60ch; color: var(--ink-soft); text-wrap: pretty; }
 .challenge-words .beside a { color: var(--ink); font-weight: 650; }
 </style>
-<noscript><style>:root:not([data-challenge]) .challenge-top { visibility: visible; }</style></noscript>
+<noscript><style>:root:not([data-challenge]):not([data-drawn]) .challenge-top, :root[data-drawn]:not([data-challenge]) .page-body { visibility: visible; }</style></noscript>
 <script src="/follow.js" type="module"></script>
 <script src="/challenge.js" type="module"></script>
 </head>
@@ -166,7 +176,7 @@
 						<p id="week-brief"></p>
 						<p class="note" id="week-count"></p>
 						<div class="actions">
-							<a class="cta" id="week-start" href="/app">Start</a>
+							<a class="cta" id="week-start" href="/app" rel="nofollow">Start</a>
 							<a class="cta ghost" id="week-see" href="/challenge">See the entries</a>
 						</div>
 					</div>
@@ -187,7 +197,7 @@
 					</div>
 					<div class="actions" id="acts">
 						<button type="button" class="cta big" id="enter" hidden>Enter a model</button>
-						<a class="cta big" id="start" href="/app" hidden>Open the studio</a>
+						<a class="cta big" id="start" href="/app" rel="nofollow" hidden>Open the studio</a>
 						<button type="button" class="cta ghost big" id="share" data-share aria-haspopup="dialog" aria-controls="share-sheet" hidden><svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#share"></use></svg><span>Share</span></button>
 						<a class="cta ghost big" id="to-hub" href="/challenge" hidden>This month’s challenge</a>
 						<button type="button" class="cta big" id="again" hidden>Try again</button>
@@ -243,8 +253,15 @@
 			<div class="state empty" id="prompt-empty" hidden>
 				<span class="state-pic"><svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#award"></use></svg></span>
 				<p>Entries show here as they are published. Start opens its plate in the studio.</p>
-				<a class="cta" id="prompt-empty-start" href="/app">Start</a>
+				<a class="cta" id="prompt-empty-start" href="/app" rel="nofollow">Start</a>
 			</div>
+		</section>
+
+		<!-- A quick build's template, the house's model every entry starts from, a card to its page. -->
+		<section id="prompt-template" class="challenge-part" aria-labelledby="prompt-template-h" hidden>
+			<h2 id="prompt-template-h">The template</h2>
+			<p class="note">Every entry starts from a copy of it in the studio.</p>
+			<div class="models" id="prompt-template-card"></div>
 		</section>
 
 		<!-- Once it ends: who won, one in each group, before everything else. -->

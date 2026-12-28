@@ -3116,6 +3116,58 @@ plan with Claude as the client.
   word, another key, no name refused; no row refused after; no client
   reach) and `tools/sql_compare.mjs supabase/modelled_by.sql modelled_by`
   (17 of 17 the same). The lead applies them.
+  **A file of the Library's opened from disk** (filecredit, 2026-12-27,
+  APP_UX15 F7): From a file…, a drop (`ModelBar.opened_from_file`) and a
+  file given on the desktop (`Main._open_given`) go through
+  `Main._credit_from_disk`: a Library credit the file says of itself is let
+  go of, then `LibraryCredit.find` (`src/net/library_credit.gd`) holds the
+  file to the Library by the server's own rules (candidates: the index entry
+  its file is named for, then the set its name inside begins with, among
+  the first 8 of their page's; each one's file read as a Library open reads
+  it, kept on the desktop; byte for byte the same, or the same name inside
+  and half the parts each way, counted as `checkModel` counts needs, a slice
+  of lines a frame), and a match gets the Library open's credit
+  (`ModelLibrary.credit_of`, which carries the Library's name too:
+  `"name":"10283-1 NASA Space Shuttle Discovery"`). Only a file named as the
+  repository names its files (its name inside or its own name begins with a
+  set number) reads the index. Nothing marks the model changed: an unedited
+  Save writes the person's file byte for byte, an edited one their edit
+  alone (no line of the app's in their file: the credit is the Library's at
+  each open). Nor is it in the app's own copies (`ModelStore.credit_given`,
+  `credit_written`: the tab's autosave, KeepByName's copy, which `keepable`
+  now keeps credited when it goes by its file's name); only a Library open's
+  Save carries the CREDIT line, and what Share publishes. So it is given
+  again at each open: of the app's copy of a brought file (FROM_FILE,
+  `ModelStore.brought_opened`) and of a tab or work brought back from its
+  autosave (`ModelStore._restored`, and `_load_journal` bound). Written
+  into the app's copies, 10179-1.mpd kept, opened again and exported came
+  back with the app's CREDIT line (`filename_probe` back and renamedback,
+  which also check the repository tabs credited again at a restart). A
+  credit line typed into the person's own file stays as they typed it in
+  their Save, crediting nobody.
+  Share holds the model as it is to the credit's Library model again
+  (`ModelStore.credit_needs`, `SharePanel._check_hold` at open, and the text
+  itself at Publish, which waits for `LibraryCredit.under_way`): changed
+  past holding, it is the person's own form and says so before anything is
+  sent; the form follows `ModelStore.credit_changed`. The server refuses a
+  publish said to be a Library model (`library_page`) or under CC BY 2.0
+  that it cannot hold there (`libraryClaimUnheld`, 422). A CREDIT line the
+  file says of itself is left in every copy (`credit_left`), crediting
+  nobody. Cost: `LibraryCredit.find` reads the index first: its `inside`,
+  `sha16` (its SHA-256's first 16 hex) and `needs` (tools/library_build.py, tools/library_needs.mjs) skip
+  every fetch they can; on the web a file over the 2 MB publish cap fetches
+  only the model its name is for; reads and counts run on a worker; the
+  desktop keeps the index a day. Only names shaped as the repository's ask
+  the index at all (`file_named`, `set_said`).
+  The server stays the judge. Held by `filecredit_probe` (disk, desk, changed,
+  nomatch, forged, library, kept, hold, follow, bytes, published, cost),
+  `tests/test_library_credit.py` (the app's needs, names and holds against
+  the site's own functions on 30+ real files; the server's refusal) and `tests/test_modelled_by.py`
+  (the app's rules the server's; 346-2 from disk as Share publishes it,
+  `tests/fixtures/omr_credit/346-2.from_disk.ldr`, credited as the Library
+  open is; renamed, thinned, or as LDraw has it with no line: nobody; a
+  typed line: nobody). 10283-1 itself (2.9 MB) is over the 2 MB a shared
+  model may be, so its publish is refused whoever made it.
 - `first steps browser flow` (`tools/web/first_steps_flow.mjs`, preview
   check `[first_steps]`): below.
 - `the app's Account count` (`src/ui/account_panel.gd`): `ask_feed`, and
@@ -3909,8 +3961,9 @@ plan with Claude as the client.
   `op=shelves` has a pick) begun in the first screen, at 390 and 1280,
   light and dark; `/challenge` moves at most 0.1 as it loads
   (layout shifts without input, the largest burst) at 390, 768 and 1280;
-  the head's `og:image` is `/challenge.png`, which redirects to a model's
-  picture whenever the shown challenge has one; `--admin` the panel of the
+  the head's `og:image` is `/challenge.png`, which redirects to the shown
+  challenge's own card (`/challenge/N.png?v=`, seorender: its title beside
+  its model's picture), the site's picture only with none shown; `--admin` the panel of the
   checks' own test challenge (`/admin?tests=1#challenges/N`) with How it
   runs at the three widths. Pictures in `--out`.
 - `saying something in place` (`web/composer.js`
@@ -11251,6 +11304,26 @@ node tools/web/seo_audit.mjs --url=http://127.0.0.1:15850 --sets=500 --out=/tmp/
 BW_BYPASS=$VERCEL_BYPASS node tools/web/seo_audit.mjs --url=<preview>
 ```
 
+seoperfect (2026-12-27, `bench/results/seoperfect-2026-12-27/CODE_DONE.md`)
+added what came after 12-10, each failing the run when broken: the month's and
+week's challenge pages (found from `/api/people?op=challenge` and
+`/sitemaps/challenges.xml`, `api/_challenges.js challengeSitemap`), the
+village and the home's first posts, in every language; a model's remix line
+against its `isBasedOn` and an LDraw credit against its `author`; every
+indexable page's link card (og:title, description, image, url equal to the
+canonical, twitter:card) and each og:image answering as a picture of at
+least 200 px, under 5 MB, at the size it claims; a lastmod on every row of a
+page that keeps its day (never a stamp: a catalogue page keeps none) and an
+`<image:image>` on each model's and set's row (the og:image, no new address);
+robots.txt read as RFC 9309 (`*`, `$`, longest rule) with the costly
+addresses shut (the API, /app, /e/, /b/, a whole .mpd, scene, room and
+changes, site search's results) and every page open; and a page with nothing
+of its own (a check's model, a profile with no model, build, list or set, a
+list with nothing in the gallery) kept out of the index. The relay types
+robots.txt as text: as octet-stream the audit read no rule of it.
+`tests/test_seo.py` holds the server's side of each; each of its seoperfect
+tests fails on the code before.
+
 A model's page now says its builder in its title ("X by Y — a Brickworks
 model", in each language), the way to it as a BreadcrumbList (the gallery,
 its sharer's page, the model) and its clip as a VideoObject; a minifigure's
@@ -11258,6 +11331,52 @@ page names its copies (hreflang) and its number in its title, with a
 CreativeWork and a BreadcrumbList; a thread's page a BreadcrumbList (Talk,
 its board, the thread); `/challenge?id=N` of no challenge answers 404 with
 noindex. `tests/test_seo.py` holds each.
+
+seorender (2026-12-27, `bench/results/seorender-2026-12-27/CODE_DONE.md`):
+
+- **A month's and a week's page drawn before any script**
+  (`api/_challenge_page.js drawnChallenge`, called by `challengePageHtml`
+  with `challengeAnswer`, the answer `op=challenge&id=N` gives a visitor):
+  the head as `web/challenge.js` draws it for a visitor with the assistant
+  off (its title the h1, brief, the week or month beside it, rules, the way
+  in, its days and countdown, numbers), shown at once (`<html data-drawn>`);
+  its entries as the gallery's cards, a week's template as a card of its own
+  (`#prompt-template`, drawn by the script too), kept unseen until the script
+  has drawn them again (scripts off: shown); an Event online (its days, its
+  page a VirtualLocation, `workFeatured` its entries) and a BreadcrumbList.
+- **A challenge's own card** (`/challenge/N.png`, `/de/challenge/N.png`,
+  `op=challenge_card`, `api/_challenge_card.js`): its title in Liberation
+  Sans (a TrueType reader and rasterizer in plain JS, the fonts packed beside
+  the people function by `tools/package_api.sh`) beside its model's picture
+  where it has one, 1200 x 630, its address `?v=` what it shows, kept a year.
+  Every month's and week's og:image, and `/challenge.png` redirects to the
+  card of the challenge shown.
+- **Titles that fit** (`api/_directory.js fitTitle`, 60): sets, theme hubs,
+  minifigures, models, LDraw sets, profiles, lists, threads, challenges and
+  the docs (`tools/docs_site.py`) drop the site's words first, never their
+  own; three static pages' titles lost "· Brickworks".
+- **Talk described by what is in it** (`api/_talk.js boardAbout`,
+  `threadAbout`): a board's purpose, its count and newest titles; a thread's
+  first post, what it asks from the studio, who started it where and its
+  replies.
+
+```sh
+node --env-file=.env tools/web/relay_server.mjs 14250 &
+node --env-file=.env tools/web/challenge_drawn_check.mjs --url=http://127.0.0.1:14250 --out=/tmp/drawn   # preview_checks: challengedrawn
+python3 -B tools/minitest.py tests/test_seo_render.py
+curl -s http://127.0.0.1:14250/challenge/109.png -o /tmp/card.png   # look at it: 1200 x 630
+```
+
+`challenge_drawn_check` passes when it ends "PASS: N passed, 0 failed": with
+scripts off at 1280 and 390, in English and German, one h1 the challenge's
+title, the brief shown, its days, a month's rules, each entry a card to its
+model with alt and size, a week's template a card to its page, its Event;
+with scripts on, every part of the head the server drew is where and what the
+script draws (each box within 1 px), and no layout shift in the head (the
+page's CLS at most 0.1). `seo_audit.mjs` fails on each: a challenge's h1,
+brief, entries, template or Event missing before scripts, a challenge's
+og:image the site's, a title over 60 that ends in the site's name, a Talk
+description no longer than its title (and notes one under 120).
 
 ### Your account as your profile (/profile, /settings)
 
