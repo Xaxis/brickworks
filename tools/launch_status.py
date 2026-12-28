@@ -8,6 +8,8 @@ drawn from the same list, api/_launch.js).
     python3 tools/launch_status.py --all           every item, area by area
     python3 tools/launch_status.py --json          the board as JSON
     python3 tools/launch_status.py --tests         the checks' own notes (a console asked with ?tests=1)
+    python3 tools/launch_status.py --facts-now     the box's facts as this tree's tools/launch_facts.py reads them now,
+                                                   over those last written (nothing written)
 
 Cheap enough for every turn: six reads of the database (launch_read, launch_counts, site_releases_list,
 site_env_list, prompt_list, challenge_list; supabase/launch.sql, console2.sql, console3.sql, challenge_prompts.sql,
@@ -197,6 +199,11 @@ def main(argv: list[str]) -> int:
     since = since_of(given, now)
     ENV_NAMES = env_names_of()
     state = state_of(repo, base, secret, "--tests" in argv)
+    if "--facts-now" in argv:
+        sys.path.insert(0, str(HERE))
+        import launch_facts  # noqa: PLC0415  only for this flag
+        at = now.strftime("%Y-%m-%dT%H:%M:%SZ")
+        state["facts"] = {**(state["facts"] or {}), **{key: {"value": value, "at": at} for key, value in launch_facts.facts(repo).items()}}
     board = board_of(state)
     if "--json" in argv:
         print(json.dumps(board, indent=1))

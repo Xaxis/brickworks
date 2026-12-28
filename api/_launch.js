@@ -302,6 +302,51 @@ export const ITEMS = [
     },
   })),
 
+  // Search Console and Bing Webmaster Tools say what each engine indexed and why it left a page out; both need
+  // the owner's own account (searchreach). The release's deploy puts each tag in the home page's head when Vercel's
+  // production variables hold its value (tools/release/site_verification.py, tools/site.py with_verification).
+  {
+    id: "search_verify", area: "web", title: "Search engines: verify brickworks.diy with Google and Bing", owner: true,
+    why: "Search Console and Bing Webmaster Tools show what Google and Bing indexed, what they left out and why. "
+      + "Both need your own account to prove the site is yours.",
+    steps: [
+      { said: "Search Console: add a URL-prefix property https://brickworks.diy/, choose the HTML tag, and put its content value "
+        + "in Vercel (Production, Sensitive off: it is public) as GOOGLE_SITE_VERIFICATION.", href: "https://search.google.com/search-console" },
+      { said: "Bing Webmaster Tools: “Import from Search Console”, or its meta tag's content as BING_SITE_VERIFICATION.",
+        href: "https://www.bing.com/webmasters" },
+      { said: "After the next release, press Verify. Then submit https://brickworks.diy/sitemap.xml in both, and press I've done my part.",
+        href: VERCEL_ENV },
+    ],
+    values: [
+      { name: "Property (URL prefix)", value: "https://brickworks.diy/" },
+      { name: "GOOGLE_SITE_VERIFICATION", value: "the HTML tag's content value, in Vercel" },
+      { name: "BING_SITE_VERIFICATION", value: "Bing's meta tag content, in Vercel (none needed when Bing imports from Search Console)" },
+      { name: "Sitemap", value: "https://brickworks.diy/sitemap.xml" },
+    ],
+    read(s, n) {
+      const google = envHas(s, ["GOOGLE_SITE_VERIFICATION"]);
+      const bing = envHas(s, ["BING_SITE_VERIFICATION"]);
+      if (google === null) return status("unknown", "The site's variables could not be read.", envHow(s));
+      const tags = google && bing ? "Google's and Bing's values are" : google ? "Google's value is" : bing ? "Bing's value is" : "";
+      if (google && n.done_at) {
+        return status("done", `${tags} in Vercel and you said both are verified and the sitemap is submitted: Search Console and Bing `
+          + "Webmaster Tools now say what each indexed.", `${envHow(s)}; your word`, n.done_at);
+      }
+      if (google) {
+        return status("you", `${tags} in Vercel: after the next release its home page carries ${google && bing ? "both tags" : "the tag"}. `
+          + `Then press Verify${bing ? " in each" : " (and in Bing, or import from Search Console there)"}, submit `
+          + "https://brickworks.diy/sitemap.xml in both, and press I've done my part.", envHow(s), s.env.at);
+      }
+      if (n.done_at) {
+        return status("lead", "You said it is done, and GOOGLE_SITE_VERIFICATION is not in Vercel's production variables: the lead "
+          + "looks after the next release (Google may have been verified another way).", `${envHow(s)}; your word`, n.done_at);
+      }
+      return status("you", `Add https://brickworks.diy/ in Search Console and put its HTML tag's value in Vercel as `
+        + `GOOGLE_SITE_VERIFICATION${bing ? " (Bing's value is there already)" : "; Bing can import it from Search Console"}.`,
+        envHow(s), s.env.at);
+    },
+  },
+
   // --- Desktop ---------------------------------------------------------------
   {
     id: "linux", area: "desktop", title: "Linux: AppImage, .deb and tar.xz",
@@ -498,24 +543,40 @@ export const ITEMS = [
       const f = fact(s, "checks.nightly");
       const how = "the night's summary (tools/release/nightly.sh status, tools/launch_facts.py)";
       if (!f) return status("unknown", "No night's summary written yet: the lead runs tools/launch_facts.py after tools/release/nightly.sh.", "launch_facts (nothing written yet)");
-      const v = f.value || {};
+      let v = f.value || {};
+      // A night still running is never the night's result (searchreach: nightly-20261228 under way at 0 of 194 checks
+      // read "Checks 0 of 194 passed"): the result is the last night that ended, and the one running is said beside it.
+      // A fact written before launch_facts.py knew this holds the running night's counts so far: read as under way.
+      let going = v.under_way && Number.isFinite(Date.parse(v.under_way.since)) ? v.under_way : null;
+      const head = /^nightly (\S+): .*?, (\d+) minutes, under way\b/.exec(String(v.line || ""));
+      if (!going && head && Number.isFinite(Date.parse(v.ran_at || f.at))) {
+        going = { tag: head[1], since: new Date(Date.parse(v.ran_at || f.at) - Number(head[2]) * 60e3).toISOString(), line: v.line };
+        v = { line: null, under_way: going };
+      }
+      const since = going ? `${new Date(Date.parse(going.since)).toISOString().slice(11, 16)}Z` : "";
+      const running = going ? ` The next is under way since ${since}${Date.parse(s.now) - Date.parse(going.since) > DAY ? ` (${short(going.since)})` : ""}.` : "";
+      if (going && Date.parse(s.now) - Date.parse(going.since) > 12 * 3600e3) {
+        return status("lead", `The night under way since ${short(going.since)} has not ended in 12 hours: the lead looks at it (nightly.sh status).`, how, going.since);
+      }
+      if (going && !v.line) return status("lead", `A night is under way since ${since}, and none that ended is read yet.`, how, going.since);
       const ran = Date.parse(v.ran_at || f.at);
       const when = Number.isFinite(ran) ? new Date(ran).toISOString() : f.at;
-      if (!v.checks || !v.probes) return status("lead", "The last night's summary says no counts: the lead reads it (nightly.sh status).", how, when);
+      if (!v.checks || !v.probes) return status("lead", `The last night's summary says no counts: the lead reads it (nightly.sh status).${running}`, how, when);
       const counts = `Checks ${v.checks.passed} of ${v.checks.of} passed, probes ${v.probes.passed} of ${v.probes.of}`;
-      if (Number.isFinite(ran) && Date.parse(s.now) - ran > 2 * DAY) {
+      if (!going && Number.isFinite(ran) && Date.parse(s.now) - ran > 2 * DAY) {
         return status("lead", `No night has run since ${short(when)}: the lead looks at its timer. ${counts}.`, how, when);
       }
       const reds = v.checks.failed + v.probes.failed;
       const named = [...(v.failed_probes || []), ...(v.failed_checks || [])].slice(0, 12).join(", ");
+      const night = going ? `the last night that ended (${short(when)})` : "last night";
       if (reds) {
-        return status("lead", `${plural(reds, "red", "reds")} last night: ${named}${reds > 12 ? ` and ${reds - 12} more` : ""}. The lead fixes each. ${counts}.`, how, when);
+        return status("lead", `${plural(reds, "red", "reds")} ${night}: ${named}${reds > 12 ? ` and ${reds - 12} more` : ""}. The lead fixes each. ${counts}.${running}`, how, when);
       }
       const unrun = v.checks.not_run + v.probes.not_run;
       if (unrun * 2 > v.checks.of + v.probes.of) {
-        return status("lead", `None red, but the night reached only ${counts.toLowerCase()}: the lead looks at what held it.`, how, when);
+        return status("lead", `None red, but ${going ? night : "the night"} reached only ${counts.toLowerCase()}: the lead looks at what held it.${running}`, how, when);
       }
-      return status("done", `None red. ${counts}; ${unrun} not run, the next night's first.`, how, when);
+      return status("done", `None red. ${counts}; ${unrun} not run, the next night's first.${running}`, how, when);
     },
   },
   {
@@ -609,7 +670,7 @@ export const ITEMS = [
 
 /// Every variable the items read, so a deployment says which it has, by name.
 export const ENV_NAMES = ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "GITHUB_CLIENT_ID", "GITHUB_CLIENT_SECRET",
-  "BRICKWORKS_BILLING", "ADMISSION_KEY", "ADMISSION_READ_TOKEN"];
+  "BRICKWORKS_BILLING", "ADMISSION_KEY", "ADMISSION_READ_TOKEN", "GOOGLE_SITE_VERIFICATION", "BING_SITE_VERIFICATION"];
 
 /// [item]'s choices a note may carry: its own, and "I've done my part" on an owner's step.
 export function choicesOf(item) {
