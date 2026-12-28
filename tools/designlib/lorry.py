@@ -41,7 +41,7 @@ ROAD = lib2.DBG
 LAMP = 135                        # pearl light grey: all the brightwork (metallic silver reads dark)
 CHURN = lib2.LBG                  # the churns (pearl is not made in round bricks)
 TIMBER = lib2.REDDISH_BROWN       # the churn stand
-VERGE = lib2.GREEN
+VERGE = lib2.OLIVE_GREEN          # the verge: a muted summer green (green read as a lawn, louder than the lorry)
 
 # heights (LDU, y up)
 G = 16                            # the base's top: posts and road tiles stand here
@@ -76,11 +76,15 @@ def axle(m: Model, x: float, note: str) -> dict:
         out['bricks'].append(m.add('3700', WING, x / STUD - 1, CB / PLATE, zc, note=f'{note} axle brick'))
     # an axle 8 (z -80..80): through the whole of each wheel's hub (43..80). An axle 6 stopped at the hubs' middles
     # and the app saw no grip there: the wheel was a piece of its own and "Roll the wheels" moved nothing
-    out['axle'] = _at(m, '3707', WING, (x, YA, 0), 1, note=f'{note} axle')
+    # (an axle 9, light grey, the one colour besides yellow it is made in, unseen in the hubs: 10 past each hub for
+    # a half bush, red, the hub's cap that keeps the wheel on)
+    out['axle'] = _at(m, '60485', lib2.LBG, (x, YA, 0), 1, note=f'{note} axle')
     # 55982's spoked face is its own +z (LDraw), the app's -z: the near wheel turned a half turn shows it outward
     for side, rot in ((1, 2), (-1, 0)):
         out[f'rim{side}'] = _at(m, '55982', LINE, (x, YA, side * WHEEL_Z), rot, note=f'{note} wheel')
         out[f'tyre{side}'] = _at(m, '30391', lib2.BLACK, (x, YA, side * WHEEL_Z), rot, note=f'{note} tyre')
+        # (the half bush's origin is its middle: z 80..90)
+        out[f'hub{side}'] = _at(m, '32123b', LINE, (x, YA, side * 85), 0, note=f'{note} hub cap')
     return out
 
 
@@ -130,8 +134,9 @@ def front(m: Model, louvre_spin: int = 1, plate_spin: int = 1, bumper_spin: int 
         # stud end against the leg capped a plate under the wing's crown, its curve falling rearward
         m.add('3023b', WING, 7, 64 / P, zc, note='wing tail')
         out.setdefault('wing_tails', []).append(m.add('6091', WING, 7, 72 / P, zc, rot=1, note='wing tail'))
-        # on its stud, a brick up (its box reaches over the hump beside it: the audit seats it)
-        m.add('3024', WING, 7, 96 / P, zc, note='wing tail', check=False)
+        # on its stud, a brick up, a tile rounded at its back (its box reaches over the hump beside it: the audit
+        # seats it)
+        m.add('24246', WING, 7, 96 / P, zc, rot=3, note='wing tail', check=False)
         for xs in (9, 11):
             m.add('2412b', WING, xs, 64 / P, zc, note='running board tread')
         m.add('3070b', WING, 13, 64 / P, zc, note='running board tread')
@@ -152,6 +157,11 @@ def front(m: Model, louvre_spin: int = 1, plate_spin: int = 1, bumper_spin: int 
         # 6005's origin is its flat end, its leg at the far end (+z of its own frame, 30..50)
         out['wings'].append(_at(m, '6005', WING, (XW - 10, WING_TOP, z), 3, note='front wing'))
         out['wings'].append(_at(m, '6005', WING, (XW + 10, WING_TOP, z), 1, note='front wing'))
+        # on the crown's two studs (112): a sidelamp at the front, pearl with a clear lens, a black tile behind
+        m.add('6141', LAMP, 3, 112 / P, zc, note='sidelamp', check=False)
+        out.setdefault('sidelamps', []).append(m.add('98138', GLASS, 3, 120 / P, zc, note='sidelamp lens',
+                                                     check=False))
+        m.add('3070b', WING, 4, 112 / P, zc, note='wing crown', check=False)
     # -- the lamp bar: two black stays from the cross member, a bar across (z -60..60), silver between the lamps
     for zc in (-2, 1):
         m.add('3062b', WING, 1, 64 / P, zc, note='lamp stay')
@@ -273,8 +283,8 @@ def chassis_rear(m: Model) -> dict:
         m.add('3710', WING, 10, 64 / P, zc, note='rail')          # x 200..280, 64..72
         # under the bed the rails are Technic bricks: their holes read as a riveted channel's lightening holes
         m.add('3702', WING, 14, CB / P, zc, note='rail')          # x 280..440, 48..72
-        m.add('3005', WING, 22, CB / P, zc, note='rail')          # x 440..460
-        m.add('3005', WING, 25, CB / P, zc, note='rail')          # x 500..520
+        m.add('6541', WING, 22, CB / P, zc, note='rail')          # x 440..460, a hole as the rest
+        m.add('6541', WING, 25, CB / P, zc, note='rail')          # x 500..520
         m.add('3700', WING, 26, CB / P, zc, note='rail')          # x 520..560: across the bed's joints at 540
     return {'axle': axle(m, XR, 'rear')}
 
@@ -339,9 +349,20 @@ def cab(m: Model) -> dict:
     # 184..232: the windscreen (two panes on the bulkhead), the doors' windows open (the period's), the back
     # window between bricks across its corners
     out['screen'] = _split_screen(m, 10, 184 / P, -2)
-    for zc in (-3, 2):
-        for y in (184, 208):
-            m.add('3005', BODY, 10, y / P, zc, note='cab post')
+    out['mirrors'] = []
+    for zc, side in ((-3, -1), (2, 1)):
+        # the post's foot a round plate whose bar reaches out from the cab's side (z 60..80), the mirror a tile
+        # clipped on the bar's end, its face back toward the driver: the bar's line at (210, 190), the clip's
+        # 6 over the tile's top
+        m.add_at('32828', BODY, (210, 192, side * 50), lib2.rot_y(1 if side < 0 else 3), note='mirror arm',
+                 check=False)
+        for y in (192, 200):
+            m.add('3024', BODY, 10, y / P, zc, note='cab post')
+        m.add('3005', BODY, 10, 208 / P, zc, note='cab post')
+        out['mirrors'].append(m.add_at('15712', WING, (216, 190, side * 72), ((0, -1, 0), (1, 0, 0), (0, 0, 1)),
+                                       note='mirror', check=False))
+        # the door's window open, its glass dropped (a frame there, six plates tall between the posts, left the
+        # posts' lines unbridged to the roof)
         m.add('3069b', BODY, 11, 184 / P, zc, note='door window sill')
     _glass_frame(m, 13, 184 / P, -1, 1, 'back window')
     for zc in (-3, 1):
@@ -362,8 +383,12 @@ def cab(m: Model) -> dict:
     for zc in (-3, -1, 1):
         out['roof'].append(m.add('15068', CREAM, 9, 272 / P, zc, rot=3, note='roof front'))
         out['roof'].append(m.add('15068', CREAM, 12, 272 / P, zc, rot=1, note='roof back'))
-    # the crown between the curves flush with their tops (272..288): a plate and a tile
-    m.add('3666', CREAM, 11, 272 / P, -3, rot=1, note='roof')
+    # a curve holds by its thin row; its thick row is hollow a plate deeper, open at the sides (the roof's sides
+    # showed a stud in a slot under each): plates fill those hollows (272..280), and between the curves the crown,
+    # flush with their tops (272..288)
+    # (inside the curves' boxes: the audit seats them in the hollows)
+    m.add('3795', CREAM, 10, 272 / P, -3, rot=1, note='roof', check=False)     # x 200..240
+    m.add('3666', CREAM, 12, 272 / P, -3, rot=1, note='roof', check=False)     # x 240..260
     m.add('6636', CREAM, 11, 280 / P, -3, rot=1, note='roof')
     # inside: a bench against the back, the steering column on the right (-z: the lorry faces -x), its wheel
     m.add('3010', WING, 12, TIE / P, -2, rot=1, note='bench')
@@ -419,6 +444,11 @@ def bed(m: Model, rng: random.Random) -> dict:
     m.add('41539', BODY, a, FLOOR / P, -4, note='bed floor')                  # 8 x 8, x 300..460
     m.add('3035', BODY, a + 8, FLOOR / P, -4, rot=1, note='bed floor')        # 4 x 8, x 460..540
     m.add('3460', BODY, b, FLOOR / P, -4, rot=1, note='bed floor')
+    # the number plate between the tail lamps: a bracket hung under the floor's end, its face to the back, a black
+    # tile on it
+    out['plate_bracket'] = m.add_at('99781', WING, (550, FLOOR, 0), lib2.rot_y(1), note='number plate bracket',
+                                    check=False)
+    out['number_plate'] = m.add_face('3069b', WING, '+x', (564, 84, -20), note='number plate', check=False)
     # under the floor's overhang: cross-bearers' ends (inverted slopes, their slope out) clear of the rear wheels,
     # and on the near side a toolbox between the cab and the rear wheel, its handle under the dropside
     for xs in (a, a + 6, a + 11):
@@ -429,8 +459,9 @@ def bed(m: Model, rng: random.Random) -> dict:
                       m.add('3622', WING, a + 2, 72 / P, 3, note='toolbox')]
     d = DECK / P
     # the far side (z cell -4): through the corners on its 1st and 3rd courses
+    # (the red line a course under the cream rail, as on the dropside, which carries its own)
     far = [(d, BODY, 'plate', a, b - a + 1), (d + 1, BODY, 'plate', a + 1, b - a - 1),
-           (d + 2, LINE, 'plate', a, b - a + 1), (d + 3, BODY, 'plate', a + 1, b - a - 1),
+           (d + 2, BODY, 'plate', a, b - a + 1), (d + 3, LINE, 'plate', a + 1, b - a - 1),
            (d + 4, CREAM, 'tile', a + 1, b - a - 1)]
     _boards(m, -4, a, 0, far, rng, note='far side')
     # the head and tail boards (x cells a and b): across, short of the far corner where the side runs through
@@ -438,12 +469,17 @@ def bed(m: Model, rng: random.Random) -> dict:
         for k in range(top):
             through = k in (0, 2)
             z0 = -3 if through else -4
-            colour = CREAM if k == top - 1 else (LINE if (k == 2 and x == b) else BODY)
-            kind = 'tile' if k == top - 1 else 'plate'
+            # the headboard's top course a cream plate: a black lattice rack stands on it, over the churns' lids
+            head_top = x == a and k == top - 1
+            colour = CREAM if k == top - 1 else (LINE if k == 3 else BODY)
+            kind = 'tile' if (k == top - 1 and not head_top) else 'plate'
             lib2.run(m, lib2.TILE1 if kind == 'tile' else lib2.PLATE1, colour, x, d + k, z0, 3 - z0 + 1, 'z', rng,
                      note='headboard' if x == a else 'tailboard')
-    # the near side (z cell 3): tilting hinges on the floor's edge, fillers between them (two plates and a red
-    # tile: no studs under the board), the board on the hinges' tops: a plate and a cream tile
+    out['rack'] = [m.add('3633', WING, a, d + 9, zc, rot=1, note='headboard rack') for zc in (-4, 0)]
+    # the near side (z cell 3): tilting hinges on the floor's edge, the rave between them (a plate and a tile, to
+    # 128), the board on the hinges' tops (136..152): a red plate and a cream tile. The pin stands 10 under the
+    # board and 10 inside its face, so the board's foot swings down through the 10 nearest the pin: a rave up to
+    # the board's foot (the red tile it had) was cut 4 LDU deep from 8 degrees to 75 (turn_sweep, the audit)
     out['hinges'] = []
     for hx in NEAR_HINGES:
         m.add('3937', WING, hx, d, 3, note='dropside hinge')
@@ -460,10 +496,10 @@ def bed(m: Model, rng: random.Random) -> dict:
     if run_at is not None:
         gaps.append((run_at, b - run_at))
     for (x0, n) in gaps:
-        _boards(m, 3, x0, n, [(d, BODY, 'plate', x0, n), (d + 1, BODY, 'plate', x0, n),
-                              (d + 2, LINE, 'tile', x0, n)], rng, note='near side filler')
+        _boards(m, 3, x0, n, [(d, BODY, 'plate', x0, n), (d + 1, BODY, 'tile', x0, n)], rng,
+                note='near side filler')
     n0 = m.count()
-    _boards(m, 3, a + 1, b - a - 1, [(d + 3, BODY, 'plate', a + 1, b - a - 1),
+    _boards(m, 3, a + 1, b - a - 1, [(d + 3, LINE, 'plate', a + 1, b - a - 1),
                                       (d + 4, CREAM, 'tile', a + 1, b - a - 1)], rng, note='dropside')
     out['board'] = list(range(n0, m.count())) + out['hinges']
     # the deck: planks along x between the boards, a stud left under each churn
@@ -501,12 +537,16 @@ def stand(m: Model, rng: random.Random, x0: int = 20, z0: int = 6, w: int = 6, d
     # the gap toward x0 + 1)
     out['spots'] = [(x0 + w - 1, z0), (x0, z0 + 1), (x0 + w - 1, z0 + 2), (x0 + w - 2, z0 + 2)]
     out['feet'] = [(x0 + 2, z0 + 1), (x0 + 3, z0 + 1)]
-    planks = {(x, z) for x in range(x0, x0 + w) for z in range(z0, z0 + depth)} - set(out['spots']) - set(out['feet'])
+    # he stands on two jumpers, half a stud back from the bed: the churn he holds out then clears the dropside's
+    # top as it swings down (a stud nearer, it stood 4 LDU into the sweep at 30 degrees)
+    jumper_cells = {(x, z + k) for (x, z) in out['feet'] for k in (0, 1)}
+    planks = {(x, z) for x in range(x0, x0 + w) for z in range(z0, z0 + depth)} - set(out['spots']) - jumper_cells
     lib2.fill(m, planks, top + 1, TIMBER, rng, kind='tile', note='stand planks', along='x')
     for (x, z), rot in zip(out['spots'], (1, 3, 2, 0)):
         m.add('3024', TIMBER, x, top + 1, z, note='stand planks')
         out['churns'] += churn(m, x, top + 2, z, note='churn on the stand', rot=rot)
-    m.add('3023b', TIMBER, out['feet'][0][0], top + 1, out['feet'][0][1], note='stand planks')
+    for (x, z) in out['feet']:
+        m.add('15573', TIMBER, x, top + 1, z, rot=1, note='stand planks: a jumper under a foot')
     out['top'] = top + 2
     return out
 
@@ -576,7 +616,8 @@ def lorry(seed: int = 5) -> tuple:
     ground(m, rng, stand_posts=corners)
     info['stand'] = stand(m, rng, sx, sz, sw, sd, y_ground=G / PLATE + 1)
     fx = info['stand']['feet'][0]
-    info['driver'] = lifting_driver(m, fx[0], info['stand']['top'], fx[1], 2)
+    # (on the jumpers' studs: half a stud back from his cell's middle)
+    info['driver'] = lifting_driver(m, fx[0], info['stand']['top'], fx[1] + 0.5, 2)
     return m, info
 
 
@@ -681,6 +722,32 @@ def turned_about_x(m: Model, idx: list, pin: tuple, degrees: float) -> Model:
         else:
             out.add_at(p['part'], p['colour'], p['origin'], p['M'], note=p['note'], check=False)
     return out
+
+
+def turn_sweep(m: Model, moving: list, pin: tuple, degrees: float, step: float = 2.0) -> list:
+    """Where the dropside meets the model as it lowers: its parts (`moving`) laid at every `step` degrees up to
+    `degrees` about the line along x through pin (y, z), each one's exact box against every part that stays.
+    The hinge tops turn inside their bases, so those pairs are left out. Returns [(degrees, moving part's note,
+    part, note)] at the first angle anything meets, or []."""
+    moving = list(moving)
+    turning = set(moving)
+    stay = [(i, lib2._obb_of(p['part'], p['M'], p['origin'])) for i, p in enumerate(m.parts)
+            if i not in turning and p['part'] != '3937']
+    for k in range(1, int(abs(degrees) // step) + 1):
+        a = math.copysign(k * step, degrees)
+        t = turned_about_x(m, moving, pin, a)
+        hits = []
+        for i in moving:
+            q = t.parts[i]
+            if q['part'] == '3938':
+                continue
+            ob = lib2._obb_of(q['part'], q['M'], q['origin'])
+            for j, oo in stay:
+                if lib2._obb_hit(ob, oo, tol=1.0):
+                    hits.append((a, q['note'], m.parts[j]['part'], m.parts[j]['note']))
+        if hits:
+            return hits
+    return []
 
 
 def dropside_lines(m: Model, hinge: int, degrees: float = 90.0, seconds: float = 3.0) -> list[str]:
@@ -798,6 +865,17 @@ def write_scene(out: Path) -> tuple:
     write(turned_about_x(m, info['bed']['board'], (HINGE_Y, HINGE_Z), 90.0), out / 'lorry_dropped.ldr',
           TITLE + ', the dropside lowered', [])
     write(yawed(m, 180.0, (280, 0)), out / 'lorry_r180.ldr', TITLE + ', turned to face +x', [])
+    print('turn_sweep', turn_sweep(m, info['bed']['board'], (HINGE_Y, HINGE_Z), 90.0)[:6])
+    # the stills between, for the audit's exact meshes: the wheels every 30 degrees of a half turn (round parts,
+    # but the rims' spokes are not), the dropside every 15 degrees down
+    sw = out / 'sweep'
+    sw.mkdir(exist_ok=True)
+    for deg in (30, 60, 90, 120, 150, 180):
+        write(wheels_turned(m, [info['front']['axle'], info['rear']['axle']], float(deg)), sw / f'wheels{deg}.ldr',
+              TITLE + f', wheels turned {deg} degrees', [])
+    for deg in (15, 30, 45, 60, 75):
+        write(turned_about_x(m, info['bed']['board'], (HINGE_Y, HINGE_Z), float(deg)), sw / f'dropside{deg}.ldr',
+              TITLE + f', the dropside {deg} degrees down', [])
     return m, info
 
 
