@@ -28,6 +28,12 @@ ROOT = Path(__file__).resolve().parent.parent
 needs_node = pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
 
 
+def root_tag(html: str) -> str:
+    """The page's own <html> start tag, its comments left out."""
+    found = re.search(r"<html\b[^>]*>", re.sub(r"<!--[\s\S]*?-->", "", html))
+    return found.group(0) if found else ""
+
+
 def node(script: str) -> dict:
     done = subprocess.run(["node", "--input-type=module", "-e", script], cwd=ROOT, capture_output=True, text=True,
                           timeout=180, check=True)
@@ -86,7 +92,9 @@ console.log(JSON.stringify({ en: en.html, de: de.html }));""")
         assert re.search(rf'<a class="open" href="/m/{model}"[^>]*><b title="{name}">{name}</b></a>', body)
         assert re.search(rf'<img [^>]*alt="{name}" width="1200" height="630"', body)
     # The head shown at once, the rest kept for the script; scripts off, it all shows.
-    assert re.search(r"<html\b[^>]*\bdata-drawn\b", html)
+    # On its own <html> tag (the style's comment names "<html data-drawn>" too), never on the hub's file.
+    assert "data-drawn" in root_tag(html)
+    assert "data-drawn" not in root_tag((ROOT / "web/challenge.html").read_text(encoding="utf-8"))
     assert '<div class="obj-panels">' in body
     data = [json.loads(one) for one in re.findall(r'<script type="application/ld\+json">([\s\S]*?)</script>', html)]
     graph = next(one["@graph"] for one in data if "@graph" in one)

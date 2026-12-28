@@ -898,6 +898,8 @@ try {
       return { status: reply.status, csp: reply.headers.get("content-security-policy") || "", html: await reply.text() };
     };
     const tag = (html, name) => (html.match(new RegExp(`<meta (?:name|property)="${name}" content="([^"]*)">`)) || [])[1] || "";
+    // The page's own <html> start tag, its comments left out.
+    const rootTag = (html) => (html.replace(/<!--[\s\S]*?-->/g, "").match(/<html\b[^>]*>/) || [""])[0];
     const [own, plain, visitor] = [await raw(`/challenge?id=${ids.challenge}&tests=1`), await raw("/challenge?tests=1"),
       await raw(`/challenge?id=${ids.challenge}`)];
     const pictured = [ids.house, ids.shed].find((id) => (list.body.models || []).find((one) => one.id === id)?.image);
@@ -911,8 +913,9 @@ try {
       // what it shows; and the challenge drawn into the page before any
       // script, its title the h1 (api/_challenge_page.js), the hub's file not.
       card: new RegExp(`^${site.replace(/[.]/g, "[.]")}/challenge/${ids.challenge}[.]png[?]v=[0-9a-f]{10}&amp;tests=1$`).test(tag(own.html, "og:image")),
-      policy: local || (Boolean(own.csp) && own.csp === plain.csp), drawn: /<html\b[^>]*\bdata-drawn\b/.test(own.html),
-      h1: own.html.includes(`id="title">${TITLE}</h1>`), hub: !/<html\b[^>]*\bdata-drawn\b/.test(plain.html),
+      // Read on the page's own <html> tag: its style's comment names "<html data-drawn>" too.
+      policy: local || (Boolean(own.csp) && own.csp === plain.csp), drawn: /\bdata-drawn\b/.test(rootTag(own.html)),
+      h1: own.html.includes(`id="title">${TITLE}</h1>`), hub: !/\bdata-drawn\b/.test(rootTag(plain.html)),
     };
     const unheld = Object.keys(held).filter((key) => !held[key]);
     check(`its link's head: "${tag(own.html, "og:title")}", ${tag(own.html, "og:url").replace(site, "")}, `
