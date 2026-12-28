@@ -49,6 +49,7 @@ GLASS = lib2.TRANS_CLEAR
 ROAD = lib2.DBG
 LAMP = 135                        # pearl light grey: all the brightwork (metallic silver reads dark)
 CHURN = lib2.LBG                  # the churns (pearl is not made in round bricks)
+DRUM = lib2.LBG                   # the headlamps' drums (pearl is not made in a 2 x 2 round plate)
 TIMBER = lib2.REDDISH_BROWN       # the churn stand
 VERGE = lib2.OLIVE_GREEN          # the verge: a muted summer green (green read as a lawn, louder than the lorry)
 
@@ -70,6 +71,7 @@ SPOKES = None                     # no insert: the steel wheel's own face (fake 
 # the turns a part takes (lib2.rot_y): which way a face looks after it
 FACE_MX = 3                       # a part's +z face (side studs, a headlight) turned to look along -x
 GRILLE_MX = 1                     # 2877's grooved face (-z) turned to look along -x
+SHELL_SPIN = 1                    # a 1 x 4 tile on a side face turned to stand upright
 
 
 def _at(m: Model, part: str, colour: int, origin: tuple, rot: int = 0, note: str = '') -> int:
@@ -139,13 +141,11 @@ def front(m: Model, louvre_spin: int = 1, plate_spin: int = 1, bumper_spin: int 
     # its treads: grille tiles on the outer rows behind the wings (x 140..280), smooth tiles inboard of them beside
     # the bonnet (x 120..200), and under the cab's sides plates up to its floor (x 200..280, 64..72)
     for zc in (-4, 3):
-        # the wing's tail sweeping down onto the board behind its rear leg (x 140..180): a curved-top brick, its
-        # stud end against the leg capped a plate under the wing's crown, its curve falling rearward
+        # the wing's tail sweeping down onto the board behind its rear leg (x 140..180): a low curved slope, its
+        # high end against the leg, falling rearward into the board (the lead's look at v2: a curved-top brick
+        # there, capped by a round-ended tile, stood up behind the leg in a hump and read as an S-hook)
         m.add('3023b', WING, 7, 64 / P, zc, note='wing tail')
-        out.setdefault('wing_tails', []).append(m.add('6091', WING, 7, 72 / P, zc, rot=1, note='wing tail'))
-        # on its stud, a brick up, a tile rounded at its back (its box reaches over the hump beside it: the audit
-        # seats it)
-        m.add('24246', WING, 7, 96 / P, zc, rot=3, note='wing tail', check=False)
+        out.setdefault('wing_tails', []).append(m.add('11477', WING, 7, 72 / P, zc, rot=3, note='wing tail'))
         for xs in (9, 11):
             m.add('2412b', WING, xs, 64 / P, zc, note='running board tread')
         m.add('3070b', WING, 13, 64 / P, zc, note='running board tread')
@@ -166,32 +166,45 @@ def front(m: Model, louvre_spin: int = 1, plate_spin: int = 1, bumper_spin: int 
         # 6005's origin is its flat end, its leg at the far end (+z of its own frame, 30..50)
         out['wings'].append(_at(m, '6005', WING, (XW - 10, WING_TOP, z), 3, note='front wing'))
         out['wings'].append(_at(m, '6005', WING, (XW + 10, WING_TOP, z), 1, note='front wing'))
-        # on the crown's two studs (112): a sidelamp at the front, pearl with a clear lens, a black tile behind
-        m.add('6141', LAMP, 3, 112 / P, zc, note='sidelamp', check=False)
-        out.setdefault('sidelamps', []).append(m.add('98138', GLASS, 3, 120 / P, zc, note='sidelamp lens',
+        # on the crown's two studs (112): a plate along it binding the arch's halves (x 60..100: with the radiator's
+        # shell a stud deep, nothing else crossed x 80 from 104 to 168, a seam to check_design), a sidelamp on its
+        # front stud, pearl with a clear lens, a black tile behind
+        m.add('3023b', WING, 3, 112 / P, zc, note='wing crown', check=False)
+        m.add('6141', LAMP, 3, 120 / P, zc, note='sidelamp', check=False)
+        out.setdefault('sidelamps', []).append(m.add('98138', GLASS, 3, 128 / P, zc, note='sidelamp lens',
                                                      check=False))
-        m.add('3070b', WING, 4, 112 / P, zc, note='wing crown', check=False)
+        m.add('3070b', WING, 4, 120 / P, zc, note='wing crown', check=False)
     # -- the lamp bar: two black stays from the cross member, a bar across (z -60..60), silver between the lamps
     for zc in (-2, 1):
         m.add('3062b', WING, 1, 64 / P, zc, note='lamp stay')
         m.add('3062b', WING, 1, 88 / P, zc, note='lamp stay')
     m.add('3666', WING, 1, 112 / P, -3, rot=1, note='lamp bar')
     m.add('2431', LAMP, 1, 120 / P, -2, rot=1, note='lamp bar')
+    # the headlamps: drum lamps two studs across (the lead's look at v2: clear 1 x 1 rounds on grey bricks read as
+    # eyes on stalks), each two round plates deep in bright grey with a clear round tile for its glass, on a pearl
+    # headlight brick's stud, its shell (in black it showed over each drum as a block); outboard of the radiator's
+    # grille, over the shell's edges as the period's sat
     out['lamps'] = []
     for zc in (-3, 2):
-        out['lamps'].append(m.add('4070', LAMP, 1, 120 / P, zc, rot=FACE_MX, note='headlamp'))
-        m.add('3070b', LAMP, 1, 144 / P, zc, note='headlamp top')
-        # the headlight's stud stands 4 LDU back in its face
-        m.add_face('6141', LAMP, '-x', (16, 124, zc * S), note='headlamp rim', check=False)
-        m.add_face('98138', GLASS, '-x', (8, 124, zc * S), note='headlamp glass')
+        m.add('4070', LAMP, 1, 120 / P, zc, rot=FACE_MX, note='headlamp bracket')
+        m.add('3070b', LAMP, 1, 144 / P, zc, note='headlamp bracket')
+        # the headlight's stud stands 4 LDU back in its face, at y 134 in the cell's middle: a pearl round plate on
+        # it (x 16..24, inside the face's recess) carries the drum clear of the face, centred on it (seated in the
+        # recess, the drum ran 4 LDU into the lamp bar's tile beside it)
+        lo = (114, zc * S - 10)
+        m.add_face('6141', LAMP, '-x', (16, 124, zc * S), note='headlamp mount', check=False)
+        out['lamps'].append(m.add_face('4032a', DRUM, '-x', (8, lo[0], lo[1]), note='headlamp', check=False))
+        m.add_face('4032a', DRUM, '-x', (0, lo[0], lo[1]), note='headlamp')
+        m.add_face('14769', GLASS, '-x', (-8, lo[0], lo[1]), note='headlamp glass')
     # -- the radiator (x 60..80), its face a grille from side to side (the lead's look at close-up 2: a green
-    # header with a big red disc in a grey frame read as a flag): black grille bricks two a course (88..160) on a
-    # pearl sill, a pearl band over them (160..184) with a small red badge in its middle and the filler cap on
-    # top, and the shell's sides thin pearl tiles stood on edge beside it (z +-40..48, x 60..100, 84..184)
-    m.add('3710', LAMP, 3, TIE / P, -2, rot=1, note='radiator sill')               # 80..88, z -40..40
+    # header with a big red disc in a grey frame read as a flag): black grille bricks two a course (80..152), a
+    # pearl plate over them reaching back into the bonnet (152..160: it binds the radiator to the bonnet, the
+    # one part across x 80 there now the shell is a stud deep), a pearl band (160..184) with a small red badge in
+    # its middle and the filler cap on top, and the shell's sides thin pearl tiles on edge (z +-40..48, 104..184)
     for k in range(3):
         for zc in (-2, 0):
-            m.add('2877', GRILLE, 3, (88 + 24 * k) / P, zc, rot=GRILLE_MX, note='radiator core')
+            m.add('2877', GRILLE, 3, (TIE + 24 * k) / P, zc, rot=GRILLE_MX, note='radiator core')
+    m.add('3020', LAMP, 3, 152 / P, -2, rot=1, note='radiator head')               # x 60..100, z -40..40
     # the band: side-stud bricks (two adjacent sides at its ends: forward and out to the shell's top tile)
     m.add('26604', WING, 3, 160 / P, -2, rot=2, note='radiator band')             # studs -x, -z (probed)
     m.add('87087', WING, 3, 160 / P, -1, rot=FACE_MX, note='radiator band')
@@ -209,18 +222,19 @@ def front(m: Model, louvre_spin: int = 1, plate_spin: int = 1, bumper_spin: int 
     # the engine inside the bonnet, hidden (x 80..160): it bonds the shell's mounts to the bonnet's sides
     for k in range(3):
         m.add('3001', WING, 4, (TIE + 24 * k) / P, -1, note='engine')
-    m.add('3020', WING, 4, 152 / P, -1, note='engine')
+    m.add('3020', WING, 5, 152 / P, -1, note='engine')                             # x 100..180, behind the head
     for zc, rot, face, zf in ((-2, 2, '-z', -48), (1, 0, '+z', 40)):
-        # the shell's sides: 2 x 2 tiles on edge (104..184), each hung by its upper stud: one on a side-stud brick
-        # behind (x 80..100), one on the band's end. Under 104 the front tyre turns (its top at 100)
-        m.add('3005', WING, 4, TIE / P, zc, note='shell mount')                      # 80..104
-        m.add('3024', WING, 4, 104 / P, zc, note='shell mount')
-        m.add('3024', WING, 4, 112 / P, zc, note='shell mount')
-        m.add('87087', WING, 4, 120 / P, zc, rot=rot, note='shell mount')           # 120..144, its stud at 134
-        m.add('3024', WING, 4, 144 / P, zc, note='shell mount')
-        m.add('3024', WING, 4, 152 / P, zc, note='shell mount')
-        for y0 in (104, 144):
-            m.add_face('3068b', LAMP, face, (60, y0, zf), note='radiator shell')
+        # the shell's sides: one 1 x 4 tile on edge each (x 60..80, 104..184), a stud deep, hung by its top cell on
+        # the band's end (the lead's look at v2: 2 x 2 tiles two studs deep read as a grey box). Under 104 the
+        # front tyre turns (its top at 100). Behind it (x 80..100) the bonnet's side begins, the coachline in it
+        m.add('3005', BODY, 4, TIE / P, zc, note='bonnet side')                      # 80..104
+        for y in (104, 112, 120):
+            m.add('3024', BODY, 4, y / P, zc, note='bonnet side')
+        m.add('3024', LINE, 4, 128 / P, zc, note='coachline')
+        for y in (136, 144):
+            m.add('3024', BODY, 4, y / P, zc, note='bonnet side')                    # to 152, under the head
+        out.setdefault('shell', []).append(
+            m.add_face('2431', LAMP, face, (60, 104, zf), spin=SHELL_SPIN, note='radiator shell'))
         # the bonnet's sides, x 100..200: 80..104
         m.add('3004', BODY, 5, TIE / P, zc, note='bonnet side')               # x 100..140
         m.add('3622', BODY, 7, TIE / P, zc, note='bonnet side')               # x 140..200
@@ -278,6 +292,12 @@ BED_X = (15, 27)                  # the bed's cells along x, inclusive: x 300..5
 #                                   and cab together (x 40..280)
 NEAR_HINGES = (17, 21, 24)        # the near dropside's hinges' first cells along x (each 2 long)
 ROOF = 232                        # the cab roof's foot: on the windscreen's head
+STAND = (15, 4, 6, 3)             # the churn stand's first cell x, z and its size in studs: against the near side
+DRIVER_FEET = [(16, 10), (17, 10)]  # the driver's two studs on the verge behind the stand: the churn he holds out
+#                                   then hangs a half stud clear of the stand's back
+DRIVER_LIFT = -80.0               # his arm raised about the shoulder (degrees): the churn clear of the verge
+DROP = 95.0                       # the dropside lowered (degrees): its top edge 2 LDU over the stand's front row; a
+#                                   degree on, its foot meets the rave between its hinges (turn_sweep)
 VALANCE_ROT = (1, 3)              # 24201 before and behind the rear wheel: each thin end toward the tyre
 HOOK_ROT = {False: 2, True: 0}    # 60897's clip out of the floor's far and near edges
 
@@ -413,17 +433,19 @@ def cab(m: Model) -> dict:
     return out
 
 
-def churn(m: Model, x: int, y: float, z: int, note: str = 'churn', rot: int = 0) -> list[int]:
-    """A milk churn on the stud of cell (x, z) on the surface at y plates: a round brick for the body, a round plate
-    with a handle on its side for the band its handle hangs from (the handle out toward +z turned rot quarter
-    turns), a cone for its shoulder and neck, a round tile for the lid standing proud of the neck (64 LDU, half a
-    figure's height)."""
-    # the handle plate is placed by its box's low corner, and its box reaches a stud out on the handle's side
-    hx, hz = (x - 1 if rot == 3 else x), (z - 1 if rot == 2 else z)
-    return [m.add('3062b', CHURN, x, y, z, note=note),
-            m.add('26047', CHURN, hx, y + 3, hz, rot=rot, note=note + ' handle'),
-            m.add('4589', CHURN, x, y + 4, z, note=note + ' shoulder'),
-            m.add('98138', CHURN, x, y + 7, z, note=note + ' lid')]
+def churn(m: Model, x: int, y: float, z: int, note: str = 'churn') -> list[int]:
+    """A milk churn on the stud of cell (x, z) on the surface at y plates, judged alone and in a lineup of five
+    beside a photograph of a real one (refs/churn) and the driver: a tall straight body (a round plate for its foot
+    ring, a round brick over it: 32 of 48, the photograph's 2.4 to 1), the shoulder band with its small handles
+    hugging it (the round plate with tabs, the tabs 2 LDU proud), the round tile's lid on it, its groove the neck's
+    line. Waist high to the driver, as a churn is to a man. (The lead's look: a handle a stud out at mid-body stood
+    out like arms, and a cone over the body read as a vase, then, 72 tall, as a bottle as tall as his chest; a lid
+    held a stud's height over the band by a tile with a bar turned over showed its open underside, a ring that read
+    as a pipe fitting; a lid with a handle as a kettlebell.)"""
+    return [m.add('6141', CHURN, x, y, z, note=note + ' foot'),
+            m.add('3062b', CHURN, x, y + 1, z, note=note),
+            m.add('33291', CHURN, x, y + 4, z, note=note + ' handles'),
+            m.add('98138', CHURN, x, y + 5, z, note=note + ' lid')]
 
 
 def _boards(m: Model, z: int, x0: int, n: int, layers: list, rng: random.Random, avoid=frozenset(),
@@ -474,10 +496,13 @@ def bed(m: Model, rng: random.Random) -> dict:
         out['valances'] += [m.add('24201', WING, 20, 88 / P, zc, rot=VALANCE_ROT[0], note='rear valance'),
                             m.add('24201', WING, 26, 88 / P, zc, rot=VALANCE_ROT[1], note='rear valance')]
     out['hooks'] = []
-    # (placed by the box's low corner: on the far side the clip is that corner, half a stud past the edge)
-    for xs, zc in ((17, -4.5), (19, -4.5), (16, 3)):
+    # (placed by the box's low corner: on the far side the clip is that corner, half a stud past the edge; none on
+    # the near side, where the churn stand stands against the floor's edge)
+    for xs, zc in ((17, -4.5), (19, -4.5)):
         out['hooks'].append(m.add('60897', WING, xs, 96 / P, zc, rot=HOOK_ROT[zc > 0], note='rope hook'))
-    out['toolbox'] = [m.add('48336', WING, a + 2, 96 / P, 3, rot=0, note='toolbox lid'),
+    # (a plain lid: a handle on it ran out into the churn stand's platform against the side, or turned in, into
+    # the floor)
+    out['toolbox'] = [m.add('3023b', WING, a + 2, 96 / P, 3, note='toolbox lid'),
                       m.add('3024', WING, a + 4, 96 / P, 3, note='toolbox lid'),
                       m.add('3622', WING, a + 2, 72 / P, 3, note='toolbox')]
     d = DECK / P
@@ -533,22 +558,25 @@ def bed(m: Model, rng: random.Random) -> dict:
     _boards(m, 3, a + 1, b - a - 1, [(d + 3, LINE, 'plate', a + 1, b - a - 1),
                                       (d + 4, CREAM, 'tile', a + 1, b - a - 1)], rng, note='dropside')
     out['board'] = list(range(n0, m.count())) + out['hinges']
-    # the deck: planks along x between the boards, a stud left under each churn
-    # (two rows, staggered: each churn's handle turned back over the free cell behind it)
-    out['churn_cells'] = [(a + 1, -3), (a + 1, -1), (a + 1, 1), (a + 3, -2), (a + 3, 0), (a + 3, 2)]
+    # the deck: timber planks along x between the boards, a stud left under each churn. The load runs from the
+    # headboard back to the tailboard in three rows, a stud between churns (the lead's look: the back half was an
+    # empty green tray), the row by the dropside left for the churns coming across
+    # (the odd columns: the far corners' L plates take in the cells beside the head and tail boards)
+    out['churn_cells'] = [(x, z) for x in range(a + 2, b, 2) for z in (-3, -1, 1)]
     deck = {(x, z) for x in range(a + 1, b) for z in range(-3, 3)} - set(out['churn_cells'])
-    lib2.fill(m, deck, d, BODY, rng, kind='tile', note='deck', along='x')
+    lib2.fill(m, deck, d, TIMBER, rng, kind='tile', note='deck', along='x')
     for (x, z) in out['churn_cells']:
         # a plate level with the planks, the churn on its stud
-        m.add('3024', BODY, x, d, z, note='deck')
-        churn(m, x, d + 1, z, note='churn on the bed', rot=1)
+        m.add('3024', TIMBER, x, d, z, note='deck')
+        churn(m, x, d + 1, z, note='churn on the bed')
     return out
 
 
-def stand(m: Model, rng: random.Random, x0: int = 20, z0: int = 6, w: int = 6, depth: int = 3,
+def stand(m: Model, rng: random.Random, x0: int = 15, z0: int = 4, w: int = 6, depth: int = 3,
           y_ground: float = 3) -> dict:
-    """The churn stand on the verge beside the bed: four timber posts (round bricks) and a platform of plates
-    planked with tiles, its top level with the bed's deck (112), churns waiting on it."""
+    """The churn stand on the verge against the bed's near side: four timber posts (round bricks) and a platform of
+    plates planked with tiles, its top level with the bed's floor (112), churns waiting on its back two rows. Its
+    front row is left bare: the dropside lowered rests on it, the bridge the churns slide across."""
     P = PLATE
     out = {'churns': []}
     posts = [(x0, z0), (x0 + w - 1, z0), (x0, z0 + depth - 1), (x0 + w - 1, z0 + depth - 1)]
@@ -564,20 +592,13 @@ def stand(m: Model, rng: random.Random, x0: int = 20, z0: int = 6, w: int = 6, d
     top = yb + 3                                                   # 96
     m.add('3795', TIMBER, x0, top, z0, note='stand platform')      # 6 x 2
     m.add('3666', TIMBER, x0, top, z0 + 2, note='stand platform')
-    # the waiting churns at the ends, clear of the driver's reach (he stands mid-platform, his right hand out over
-    # the gap toward x0 + 1)
-    out['spots'] = [(x0 + w - 1, z0), (x0, z0 + 1), (x0 + w - 1, z0 + 2), (x0 + w - 2, z0 + 2)]
-    out['feet'] = [(x0 + 2, z0 + 1), (x0 + 3, z0 + 1)]
-    # he stands on two jumpers, half a stud back from the bed: the churn he holds out then clears the dropside's
-    # top as it swings down (a stud nearer, it stood 4 LDU into the sweep at 30 degrees)
-    jumper_cells = {(x, z + k) for (x, z) in out['feet'] for k in (0, 1)}
-    planks = {(x, z) for x in range(x0, x0 + w) for z in range(z0, z0 + depth)} - set(out['spots']) - jumper_cells
+    # the waiting churns on the back two rows, in no drill order
+    out['spots'] = [(x0, z0 + 2), (x0 + 1, z0 + 1), (x0 + 3, z0 + 2), (x0 + 4, z0 + 1), (x0 + 5, z0 + 2)]
+    planks = {(x, z) for x in range(x0, x0 + w) for z in range(z0, z0 + depth)} - set(out['spots'])
     lib2.fill(m, planks, top + 1, TIMBER, rng, kind='tile', note='stand planks', along='x')
-    for (x, z), rot in zip(out['spots'], (1, 3, 2, 0)):
+    for (x, z) in out['spots']:
         m.add('3024', TIMBER, x, top + 1, z, note='stand planks')
-        out['churns'] += churn(m, x, top + 2, z, note='churn on the stand', rot=rot)
-    for (x, z) in out['feet']:
-        m.add('15573', TIMBER, x, top + 1, z, rot=1, note='stand planks: a jumper under a foot')
+        out['churns'] += churn(m, x, top + 2, z, note='churn on the stand')
     out['top'] = top + 2
     return out
 
@@ -589,23 +610,25 @@ SUPPORTS = [(3, -1, [40]), (3, 0, [40]), (7, -1, [40, 48]), (7, 0, [40, 48]), (1
 # the road's tiles, long ones first: tarmac laid in long strips along the road
 ROAD_TILES = [(2, 6, '69729'), (2, 4, '87079'), (2, 3, '26603'), (2, 2, '3068b'), (1, 4, '2431'), (1, 3, '63864'),
               (1, 2, '3069b'), (1, 1, '3070b')]
-# the verge's growth, in clumps (x, z cell, kind): low leaves in two greens at the stand's feet, and along the back
-# edge cow parsley in clusters (white flowers beside leaves), as an English lane's verge has it in early summer.
-# No curled grass stalks (15279): on the mill's rise the lead read them, and lone tufts, as dots and dropped pieces
-# (and two stems side by side in the model's projection, with nothing across them for their height, read to
-# check_design as a seam: its rule is the model's whole projection).
-VERGE_GROWTH = [(12, 7, 'leaves'), (20, 8, 'dark leaves'),
-                (-2, 7, 'leaves'), (-1, 10, 'flower'), (-2, 11, 'flower'), (-1, 11, 'dark leaves'),
-                (6, 10, 'dark leaves'), (6, 11, 'flower'), (7, 11, 'flower'), (8, 10, 'leaves'),
-                (23, 10, 'dark leaves'), (24, 11, 'flower'), (25, 11, 'flower'), (25, 10, 'leaves'),
-                (29, 7, 'dark leaves'), (28, 11, 'flower'), (29, 10, 'flower')]
+# the verge's growth (x, z cell, kind): gathered where a mower never reaches, round the stand's legs, tall grass in
+# two greens with a few white flowers and a leaf, and two small clumps of the same away from it; never on an edge
+# cell (the lead's look at v2: one clump stamped about ten times at even spacing, and flowers on bare plates
+# stepping the verge's edges). Grass stems stand in twos and threes, never one alone: on the mill's rise the lead
+# read lone tufts as dropped pieces.
+# (stems side by side along x: along z their curls ran into each other)
+VERGE_GROWTH = [(14, 5, 'grass'), (13, 5, 'tall grass'), (13, 6, 'flower'),
+                (21, 5, 'tall grass'), (22, 5, 'grass'), (22, 6, 'flower'),
+                (17, 7, 'grass'), (18, 8, 'flower'), (19, 8, 'tall grass'),
+                (2, 8, 'leaves'), (4, 8, 'grass'), (4, 9, 'flower'),
+                (26, 9, 'grass'), (27, 9, 'tall grass'), (27, 8, 'flower')]
 
 
 def ground(m: Model, rng: random.Random, x0: int = -2, x1: int = 30, z0: int = -6, z1: int = 12,
-           verge_z: int = 5, stand_posts=()) -> dict:
+           verge_z: int = 4, stand_posts=(), feet=()) -> dict:
     """The base: woven plates (0..16), the road's tiles (16..24) under the lorry and to the verge, the lorry on
-    hidden black posts in its own shadow; the grass verge a plate higher, its top a mix of greens, studs left for
-    the stand's posts."""
+    hidden black posts in its own shadow; the grass verge a plate higher (one edge against the road, the lorry
+    pulled in tight to it), its top smooth, studs left for the stand's posts, plates with studs for the driver's
+    feet (feet: cells) level with its top."""
     P = PLATE
     cells = {(x, z) for x in range(x0, x1) for z in range(z0, z1)}
     lib2.woven(m, cells, 0, lib2.DBG, rng, note='base')
@@ -629,21 +652,28 @@ def ground(m: Model, rng: random.Random, x0: int = -2, x1: int = 30, z0: int = -
     lib2.fill(m, verge, G / P, VERGE, rng, kind='plate', note='verge')
     # the verge's top: one green, smooth, with clumps of growth on studs left bare for them (the stand's feet, the
     # base's ends, the hedge-foot at the back), never a speckle across it
-    keep = set(stand_posts)
+    keep = set(stand_posts) | set(feet)
     growth = {}
     for (x, z, what) in VERGE_GROWTH:
         if (x, z) in cells and (x, z) not in keep:
             growth[(x, z)] = what
     lib2.fill(m, verge - keep - set(growth), G / P + 1, VERGE, rng, kind='tile', note='verge grass')
+    for (x, z) in feet:
+        m.add('3024', VERGE, x, G / P + 1, z, note='verge: under a foot')
     for (x, z), what in sorted(growth.items()):
-        part, colour = {'dark leaves': ('32607', lib2.GREEN), 'leaves': ('32607', lib2.BRIGHT_GREEN),
-                        'flower': ('24866', lib2.WHITE)}[what]
+        part, colour, rot = {'grass': ('15279', VERGE, 0), 'tall grass': ('15279', lib2.BRIGHT_GREEN, 2),
+                             'leaves': ('32607', lib2.GREEN, 0), 'flower': ('24866', lib2.WHITE, 0)}[what]
         y = G / P + 1
         if part == '32607':
             # raised a plate on a round plate: the leaves reach over the tiles round them
             m.add('6141', VERGE, x, y, z, note='verge leaves')
             y += 1
-        m.add(part, colour, x, y, z, note=f'verge {what}')
+        elif part == '15279':
+            # a stem stands on a plate filling its cell to the verge's top (in the cell's hole it stood in a dark
+            # square); the two greens curl opposite ways along z, a tuft and not a pair of hooks
+            m.add('3024', VERGE, x, y, z, note='verge under a stem')
+            y += 1
+        m.add(part, colour, x, y, z, rot=rot, note=f'verge {what}')
     return {'verge_top': G / P + 1}
 
 
@@ -655,16 +685,17 @@ def lorry(seed: int = 5) -> tuple:
     info['rear'] = chassis_rear(m)
     info['cab'] = cab(m)
     info['bed'] = bed(m, rng)
-    # the stand beside the bed's front (x 280..400): further back it stood between the Hero and the rear wheel (the
-    # Hero looks from the front, so the nearer stand falls to the right of where it stands), and the week is
-    # "Wheels"
-    sx, sz, sw, sd = 14, 6, 6, 3
+    # the stand against the bed's near side by its front half (x 300..420, clear of the rear wheel), the lorry
+    # pulled in tight to it as the period did: the dropside lowered lies on its front row
+    sx, sz, sw, sd = STAND
     corners = [(sx, sz), (sx + sw - 1, sz), (sx, sz + sd - 1), (sx + sw - 1, sz + sd - 1)]
-    ground(m, rng, stand_posts=corners)
+    ground(m, rng, stand_posts=corners, feet=DRIVER_FEET)
     info['stand'] = stand(m, rng, sx, sz, sw, sd, y_ground=G / PLATE + 1)
-    fx = info['stand']['feet'][0]
-    # (on the jumpers' studs: half a stud back from his cell's middle)
-    info['driver'] = lifting_driver(m, fx[0], info['stand']['top'], fx[1] + 0.5, 2)
+    # the driver on the verge behind the stand, facing it, lifting a churn up onto it in the hand on the side the
+    # Hero sees (-x): at minifig scale a stand at the bed's height is at his shoulders, so he lifts from the
+    # ground, the churn hanging clear of the stand's back
+    fx, fz = DRIVER_FEET[0]
+    info['driver'] = lifting_driver(m, fx, G / PLATE + 2, fz, 2, lift=DRIVER_LIFT, hand='right')
     return m, info
 
 
@@ -690,19 +721,22 @@ GRIP_AXIS = (0.0, 0.968148, 0.25038)
 HANDLE_AT = (0.0, 2.0, -20.0)      # 26047's handle bar: its middle, in the plate's LDraw frame (its bar along x)
 
 
+CAP = 308                          # the driver's flat cap, dark brown: the period's (a peaked cap read as modern)
+
+
 def lifting_driver(m: Model, x: int, y: float, z: int, rot: int, lift: float = -45.0, steady: float = -20.0,
-                   note: str = 'driver') -> dict:
+                   hand: str = 'right', note: str = 'driver') -> dict:
     """The driver on two studs (x, x + 1 along x at row z) on the surface at y plates, facing +z turned rot quarter
-    turns, lifting a churn across: his right arm forward with the forearm level (lift degrees about the shoulder,
-    3818's own !HELP: -45 = lower arm horizontal), the hand turned on its wrist till its grip lies level across him,
-    a churn hanging from it by its handle; the other arm a little forward (steady). The figure's parts are lib2's
-    standing figure's (10020's minifig 1). The churn is held by the hand's grip about its handle's bar, as a figure
-    holds a bar. Returns {'figure': [...], 'churn': [...]}."""
+    turns, lifting a churn: one arm (hand) forward and up (lift degrees about the shoulder, 3818's own !HELP: -45 =
+    lower arm horizontal, more negative raises it), the hand turned on its wrist till its grip lies level across
+    him, a churn hanging from it by one handle; the other arm a little forward (steady). The figure's parts are
+    lib2's standing figure's (10020's minifig 1) in a flat cap. The churn is held by the hand's grip about its
+    handle's bar, as a figure holds a bar. Returns {'figure': [...], 'churn': [...]}."""
     skin = lib2.YELLOW
-    S_r, M_r = (15.5, -63.99, -0.1), ((0.99, 0.17, 0), (-0.17, 0.99, 0), (0, 0, 1))
-    S_l, M_l = (-15.5, -63.99, -0.1), ((0.99, -0.17, 0), (0.17, 0.99, 0), (0, 0, 1))
-    H_r, Mh_r = (23.66, -46.13, -10.0), ((0.99, 0.12, -0.12), (-0.17, 0.7, -0.7), (0, 0.71, 0.71))
-    H_l, Mh_l = (-23.66, -46.13, -10.0), ((0.99, -0.12, 0.12), (0.17, 0.7, -0.7), (0, 0.71, 0.71))
+    arms = {'right': ((15.5, -63.99, -0.1), ((0.99, 0.17, 0), (-0.17, 0.99, 0), (0, 0, 1)),
+                      (23.66, -46.13, -10.0), ((0.99, 0.12, -0.12), (-0.17, 0.7, -0.7), (0, 0.71, 0.71))),
+            'left': ((-15.5, -63.99, -0.1), ((0.99, -0.17, 0), (0.17, 0.99, 0), (0, 0, 1)),
+                     (-23.66, -46.13, -10.0), ((0.99, -0.12, 0.12), (0.17, 0.7, -0.7), (0, 0.71, 0.71)))}
 
     def swing(S, H, Mh, deg, wrist):
         Q = _rx(deg)
@@ -710,34 +744,39 @@ def lifting_driver(m: Model, x: int, y: float, z: int, rot: int, lift: float = -
         h = tuple(S[i] + v for i, v in enumerate(lib2.apply(Q, d)))
         return Q, h, lib2.mul(lib2.mul(Q, Mh), _rz(wrist))
 
+    S, _, H, Mh = arms[hand]
+
     # the wrist's turn that lays the grip level and across (along x): the bar then lies across the figure
     def level(wrist):
-        _, _, M = swing(S_r, H_r, Mh_r, lift, wrist)
+        _, _, M = swing(S, H, Mh, lift, wrist)
         g = lib2.apply(M, GRIP_AXIS)
         return abs(g[1]) + abs(g[2])
     wrist = min((w * 0.5 for w in range(-360, 361)), key=level)
-    Q_r, h_r, mh_r = swing(S_r, H_r, Mh_r, lift, wrist)
-    Q_l, h_l, mh_l = swing(S_l, H_l, Mh_l, steady, 0.0)
-    grip = tuple(h_r[i] + v for i, v in enumerate(lib2.apply(mh_r, GRIP_AT)))
+    pose = {hand: swing(S, H, Mh, lift, wrist)}
+    other = 'left' if hand == 'right' else 'right'
+    pose[other] = swing(arms[other][0], arms[other][2], arms[other][3], steady, 0.0)
+    h_a, mh_a = pose[hand][1], pose[hand][2]
+    grip = tuple(h_a[i] + v for i, v in enumerate(lib2.apply(mh_a, GRIP_AT)))
     group = [('3816c', lib2.BLUE, (0, -28, 1.25), None),
              ('3817c', lib2.BLUE, (0, -28, 1.25), None),
              ('3815b', lib2.BLUE, (0, -40, 0), None),
              ('973', lib2.WHITE, (0, -72, 0), None),
-             ('3819', lib2.WHITE, S_r, lib2.mul(Q_r, M_r)),
-             ('3818', lib2.WHITE, S_l, lib2.mul(Q_l, M_l)),
-             ('3820', skin, h_r, mh_r),
-             ('3820', skin, h_l, mh_l),
+             ('3819', lib2.WHITE, arms['right'][0], lib2.mul(pose['right'][0], arms['right'][1])),
+             ('3818', lib2.WHITE, arms['left'][0], lib2.mul(pose['left'][0], arms['left'][1])),
+             ('3820', skin, pose['right'][1], pose['right'][2]),
+             ('3820', skin, pose['left'][1], pose['left'][2]),
              ('3626b', skin, (0, -96, 0), None),
-             ('4485b', lib2.WHITE, (0, -96, 0), None)]          # the dairyman's white peaked cap
+             ('2514', CAP, (0, -96, 0), None)]
     # the churn: its handle plate turned a half turn (the handle back toward the figure), the bar's middle in the
-    # grip's; the body under the plate, the cone and lid over it (each part's origin is its top)
+    # grip's, in the band's place; the body and foot under it, the lid on it (each part's origin is its top).
+    # churn()'s outline and height with a handle to hold in place of the plate with tabs
     half = ((-1, 0, 0), (0, 1, 0), (0, 0, -1))
     hb = lib2.apply(half, HANDLE_AT)
     p = tuple(grip[i] - hb[i] for i in range(3))
     held = [('26047', CHURN, p, half),
             ('3062b', CHURN, (p[0], p[1] + 8, p[2]), None),
-            ('4589', CHURN, (p[0], p[1] - 24, p[2]), None),
-            ('98138', CHURN, (p[0], p[1] - 32, p[2]), None)]
+            ('6141', CHURN, (p[0], p[1] + 32, p[2]), None),
+            ('98138', CHURN, (p[0], p[1] - 8, p[2]), None)]
     R = lib2.rot_y(rot)
     feet = ((x + 1) * STUD, y * PLATE, z * STUD + STUD / 2) if rot % 2 == 0 else \
         (x * STUD + STUD / 2, y * PLATE, (z + 1) * STUD)
@@ -797,8 +836,10 @@ def turn_sweep(m: Model, moving: list, pin: tuple, degrees: float, step: float =
     return []
 
 
-def dropside_lines(m: Model, hinge: int, degrees: float = 90.0, seconds: float = 3.0) -> list[str]:
-    """The second motion, "Lower the dropside": the near side's board turned down flat on its hinges, eased."""
+def dropside_lines(m: Model, hinge: int, degrees: float = None, seconds: float = 3.0) -> list[str]:
+    """The second motion, "Lower the dropside": the near side's board turned down on its hinges onto the stand's
+    front row, eased."""
+    degrees = DROP if degrees is None else degrees
     name = 'Lower the dropside'
     return [f'0 !BRICKWORKS MOTION "{name}" AFTER "" SECONDS {lib2._num(seconds)}',
             f'0 !BRICKWORKS MOTION_TRACK "{name}" 1 TURN AT 0 JOINT {_ref(m, hinge)}',
@@ -909,10 +950,10 @@ def write_scene(out: Path) -> tuple:
     report(m, f)
     write(wheels_turned(m, [info['front']['axle'], info['rear']['axle']], 135.0), out / 'lorry_wheels135.ldr',
           TITLE + ', wheels turned 135 degrees', [])
-    write(turned_about_x(m, info['bed']['board'], (HINGE_Y, HINGE_Z), 90.0), out / 'lorry_dropped.ldr',
-          TITLE + ', the dropside lowered', [])
+    write(turned_about_x(m, info['bed']['board'], (HINGE_Y, HINGE_Z), DROP), out / 'lorry_dropped.ldr',
+          TITLE + ', the dropside lowered onto the stand', [])
     write(yawed(m, 180.0, (280, 0)), out / 'lorry_r180.ldr', TITLE + ', turned to face +x', [])
-    print('turn_sweep', turn_sweep(m, info['bed']['board'], (HINGE_Y, HINGE_Z), 90.0)[:6])
+    print('turn_sweep', turn_sweep(m, info['bed']['board'], (HINGE_Y, HINGE_Z), DROP)[:6])
     # the stills between, for the audit's exact meshes: the wheels every 30 degrees of a half turn (round parts,
     # but the rims' spokes are not), the dropside every 15 degrees down
     sw = out / 'sweep'
@@ -920,7 +961,7 @@ def write_scene(out: Path) -> tuple:
     for deg in (30, 60, 90, 120, 150, 180):
         write(wheels_turned(m, [info['front']['axle'], info['rear']['axle']], float(deg)), sw / f'wheels{deg}.ldr',
               TITLE + f', wheels turned {deg} degrees', [])
-    for deg in (15, 30, 45, 60, 75):
+    for deg in (15, 30, 45, 60, 75, 90):
         write(turned_about_x(m, info['bed']['board'], (HINGE_Y, HINGE_Z), float(deg)), sw / f'dropside{deg}.ldr',
               TITLE + f', the dropside {deg} degrees down', [])
     return m, info

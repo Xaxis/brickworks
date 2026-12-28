@@ -1016,9 +1016,20 @@ whose near dropside lowers on tilting hinges, its driver lifting a churn across 
   Axle 9 is made only in light grey and yellow; inside the hubs its colour does not show.
 - **A period front** (`front`): a tall radiator whose face is all grille (2877 stacked) inside a thin pearl shell,
   a small round badge and the filler cap over it; a narrow bonnet of curved slopes in one profile to the scuttle;
-  separate wings a stud outboard (6005 arches) with a sidelamp on each crown and a curved-top brick sweeping each
-  down onto the running board; a lamp bar on stays, a thin bumper on the dumb irons' side studs, a starting handle
-  (a bar in a horizontal clip plate) out under it.
+  separate wings a stud outboard (6005 arches) with a sidelamp on each crown and a 1 x 2 curved slope (11477) from
+  each arch's tail down onto the running board in one line (a curved-top brick with a plate's jog under it read as
+  an S-hook from the side); a lamp bar on stays, a thin bumper on the dumb irons' side studs, a starting handle (a
+  bar in a horizontal clip plate) out under it.
+- **Drum headlamps** (`front`): two 2 x 2 round plates (4032a) face on, with a 2 x 2 round tile (14769) in clear for
+  the glass, on a round plate on the stud of a headlight brick (4070) on the lamp bar: a lamp two studs across, as
+  the period's. The headlight brick's stud stands 4 back in its face, so the drum seated straight on it runs into
+  what is beside it; the round plate carries it clear. Clear 1 x 1 rounds on grey bricks read as eyes on stalks,
+  and a black headlight brick behind a drum as a block.
+- **A radiator shell one stud deep** (`front`): its sides are 1 x 4 tiles (2431) stood up on the side studs of a
+  column of bricks and plates in the grille's own cells (a 2 x 2 tile on a mount read as a grey box), its head a
+  pearl 2 x 4 plate across the shell and back over the bonnet's front, which also binds the front across the line
+  where the shell meets the bonnet (with the shell a stud deep nothing else crossed it: a seam of 8 plates).
+  Pearl is made in no curved part, so the shell's top corners step in by a tile, not a curve.
 - **The split windscreen** (`_split_screen`): a 4863 plane frame (black only) with two 4862 panes 20 LDU either
   side of its middle, as 10159 seats them: upright and period. A wraparound 4594 ran into the steering wheel.
 - **Mirrors on arms**: a round plate with a bar (32828) as a windscreen post's foot, its bar out past the cab's
@@ -1028,9 +1039,21 @@ whose near dropside lowers on tilting hinges, its driver lifting a churn across 
   seats it there).
 - **A dropside that lowers clear** (`bed`, `turn_sweep`): 3937/3938 put the pin 10 under the board and 10 inside its
   face, so the board's foot swings down through the 10 nearest the pin. The rave between the hinges stops a plate
-  under the board (the red line moved into the board); the stand's figure stands half a stud back on jumpers so the
-  churn he holds clears the board's top. `turn_sweep` lays the board every 2 degrees against everything that
-  stays; the audit of stills every 15 degrees (and the wheels every 30) checks the exact meshes.
+  under the board (the red line moved into the board). `turn_sweep` lays the board every 2 degrees against
+  everything that stays; the audit of stills every 15 degrees (and the wheels every 30) checks the exact meshes.
+- **A lowered side that tells the story** (`bed`, `stand`, `DROP`): flat at 90 degrees the board was a shelf that
+  bridged nothing. The churn stand stands against the bed's side at the deck's height with its front row bare, and
+  the board lowers 95 degrees (at 96 its foot meets the rave between its hinges, which the sweep finds) to lie on
+  that row a hair over the planks: the bridge the churns slide across. The driver lifts from the verge beyond the
+  stand: on the stand he read as a man standing on a table among his churns, and at minifig scale a platform at the
+  bed's height stands at his shoulders.
+- **A churn's outline** (`churn`): judged alone and in a lineup of five beside a photograph of a real one and the
+  figure. A round plate for the foot ring, a round brick, a round plate with tabs for the shoulder band with its
+  handles hugging it (2 LDU proud), a round tile for the lid: 48 tall, the photograph's 2.4 to 1, waist high to
+  the figure. A round plate with a handle at mid-body stood out like arms; a 1 x 1 cone over the body read as a
+  vase, then 72 tall as a bottle as tall as the figure's chest; a lid held a stud's height over the band (a 20482
+  turned over, its bar in the band's open stud: the audit seats it) showed its open underside, a ring that read as
+  a pipe fitting; a lid with a handle (77813) as a kettlebell. No grey 1 x 1 part closes over a neck.
 - **A figure lifting by a handle** (`lifting_driver`): the arm swung about its shoulder (-45 = forearm level), the
   wrist turned until the hand's grip axis lies level, the churn placed so its handle's bar centre (26047, (0,2,-20)
   in its own frame) is the grip's centre (3820, (0,-0.82,-9.89)). A 26047 turned two or three quarter turns is
@@ -1038,8 +1061,10 @@ whose near dropside lowers on tilting hinges, its driver lifting a churn across 
 - **The seam rule reads the whole projection** (`ground`, `chassis_rear`): anything standing beside the model holds
   columns in check_design's reading. Two grass stems (15279) side by side made a seam; so did the churn stand's post
   moved beside the line where the cab's back and the bed meet, which nothing crossed from the rails to the deck (a
-  plate under the cab now does). The verge has no stems: low leaves in two greens and cow parsley in clusters (the
-  lead read curled stalks on the mill's rise, and lone tufts, as dropped pieces; line 243 above found them fronds).
+  plate under the cab now does). The verge's growth is gathered round the stand and one other place, varied (grass
+  stems in two greens, a few white flowers, one low leaf), each stem side by side along the road with its
+  neighbour: two stems one behind the other ran their curls into each other. The same clump stamped at even
+  spacing read as a pattern, and tiles of two heights as a stepped edge: the verge is one height, its edge one line.
 - **No false "Moves"** (`ground`, `cab`): the Share panel names what moves from the app's joints. A 1 x 1 part on
   one stud turns there: the lorry on round 1 x 1 posts read as one body turning on a stud and carrying its wheels,
   and the card said "Moves: steering" (a steering wheel's stand on a column of 1 x 1 bricks would too). Posts side
