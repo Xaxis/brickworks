@@ -880,9 +880,11 @@ bonded ring):
   tail at the eave, and no verge trim over it at all: `lib2.hinged_roof(verge_plates=0)` lays the verge as a flat
   white tile run level with the slates, rising to the cap at the top row.
 - **A finial fixed at the apex** (`finial`): a round plate on the front board's top cell, a clip tile (15712) on it
-  turned square to the world so its clip stands upright on the apex line, a bar in the clip, and on the bar a collar,
-  one round brick and a cone: a third of the gable's height (five stacked pieces read as spikes from the Hero).
-  Nothing stands in the boards' V, so no line beside it is left bare.
+  turned square to the world so its clip stands upright on the apex line, a bar in the clip, and on the bar a collar
+  and a cone, the bar up the cone's hollow: 42 LDU over the apex, about a quarter of the gable's height (five stacked
+  pieces read as spikes from the Hero; with one round brick between collar and cone, a third, every critic and gate
+  judge called it oversized, and none did once it went). Nothing stands in the boards' V, so no line beside it is
+  left bare.
 - **Walls as one bonded ring** (`ring`): every course laid round all four walls, corners bonded long and short with
   granite quoins, each wall's joints kept off the lines the facing wall's openings leave (`avoid_lines`), and a
   string course of granite tiles on a course of side-stud bricks. Facing openings never share a side: the front's
@@ -897,9 +899,10 @@ bonded ring):
 - **The sea end** (the lead's look at v15): the boat doors folded back as two navy planks a leaf, 1 x 4 tiles on
   end from just over the apron's flags to just under the opening's head, on one course of side studs (course 4: a
   plank's third anti-stud meets its studs; studs in any other course would meet a plank between its anti-studs);
-  over the arch an oculus (`oculus`): a stack in the gable's tan, a 1 x 2 with two side studs, a granite jumper
-  turned out on them so its centre stud is on the gable's middle line, a granite 4 x 4 dish on it, hollow out, and a
-  trans black 2 x 2 dish in that, set before the gable's courses so they go round it.
+  over the arch an oculus (`oculus(face='-x'|'+x')`): a plate in the gable's tan, a 1 x 2 with two side studs, a
+  granite jumper turned out on them so its centre stud is on the gable's middle line, a granite 2 x 2 dish on it,
+  hollow out, and a trans light blue round tile in that, set before the gable's courses so they go round it (a 4 x 4
+  dish round a trans black one read as a loudspeaker; a course higher it hid under the boards as a knob).
 - **The roof**: flat slates in random widths (1 x 2, 1 x 3, no joint over one below), dark bluish grey with about
   one in six of the 1 x 2s and 1 x 1s old dark grey, scattered by a hash of each slate's place (one grey read as one
   flat plane; light grey or black as patches and holes; a count fell into a diagonal stripe; sand blue read as
@@ -931,6 +934,20 @@ bonded ring):
   clip on a short post (the fairlead) running toward the bow axle beside the tyres, two timber bars in clips on its
   head (not toward the hull, a stud off at that height), the coxswain at it.
 
+- **Where the build ended** (v21; bench/results/showcase14-2026-12-27/FINDINGS.txt): published as BrickManBill's
+  Un5j9TLxCa, the gate's FEATURED tier (share 0.625 vs bar 0.208, above 6387 and 7739 in 6 of 6, front page 6 of 6),
+  1101 parts, 91 shapes against a bar of 107. The reusable pieces, each tested on its own: `_slate_dress` (the slate
+  scatter), `foam`, `oculus`, `capstan` (and its fairlead), `finial` (the clip finial), `marram` (dune tufts).
+- **Open, for the next build** (every gate judge on v20 and v21, all four critics): **the boat is blocky**, a
+  slab-sided white box with a blunt studded bow, no sheer, no stem, no curve under it, its carriage small wheels hid
+  in shadow; and **the rocks are piles**, tidy heaps of small slopes in mixed greys sitting on the water like rubble.
+  Start the next build with a vehicle or vessel there: shape the hull first (paired curved wedges to a one-stud stem,
+  inverted slopes under the bow, a plate or two of sheer, tiles over its studs, the strake as SNOT tiles), and build
+  rock from a dark core of large slopes and wedges all leaning one way, a dark wet lowest course and weed at the tide
+  line. Also still said: the lawn a flat shiny shelf; the boat doors flat and hidden (open them on hinges); the sea a
+  studded grid (a swell of curved slopes, a lighter layer under the trans).
+
 ```sh
 python3 tools/designlib/lifeboat.py $OUT build   # the station: parts, shapes, problems [], seams [], gaps closed
+python3 tools/minitest.py tests/test_designlib_lifeboat.py
 ```

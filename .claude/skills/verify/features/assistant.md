@@ -4014,6 +4014,7 @@ cell at each apex (`finial`); ground in levels (`coast`, `foam`, `turf`, `marram
 foam line, sand, turfed lawn rolled down to it, flags); the slipway on hinges, the brick-built pulling boat on its
 carriage, the `capstan` and its rope, crew.
 `signalbox.seams` reads check_design's line rule as the app does (curved parts and side studs cross nothing).
+Published as BrickManBill's Un5j9TLxCa (12-28, FEATURED tier).
 
 ```sh
 python3 tools/minitest.py tests/test_designlib_lifeboat.py
