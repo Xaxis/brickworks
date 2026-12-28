@@ -798,20 +798,24 @@ HOUSE = (20, 6, 14, 12)                               # the boathouse: x0, z0, l
 QUIET_SLATE = 'tile_quiet'
 
 
+_SLATE_JOINTS: dict = {}
+
+
 def _slate_dress(m, x0, L, y, r, side, rng, k):
-    """One course of flat slates: 1 x 2 tiles in a running bond, all dark grey (grille tiles among them read as vents
-    from the Hero, a light one now and then as the polka dots the lead's look turned down on the ground)."""
-    at = 0
-    if k % 2:
-        m.add('3070b', lib2.DBG, x0, y, r, note=f'slate {k}')
-        at = 1
+    """One course of flat slates in random widths, as a Welsh slate roof is laid: 1 x 2 and 1 x 3 tiles, no joint
+    over one in the course below, all dark grey (grille tiles among them read as vents from the Hero, a light one now
+    and then as the polka dots the lead's look turned down on the ground; 1 x 2s alone put 124 of one part on the
+    roof, past what check_design calls usual)."""
+    key = (x0, side)
+    prev = _SLATE_JOINTS.get(key, set()) if k else set()
+    joints, at = set(), 0
     while at < L:
-        if at + 2 <= L:
-            m.add('3069b', lib2.DBG, x0 + at, y, r, 0, note=f'slate {k}')
-            at += 2
-        else:
-            m.add('3070b', lib2.DBG, x0 + at, y, r, note=f'slate {k}')
-            at += 1
+        fits = [s for s in (3, 2, 1) if s <= L - at and (at + s == L or at + s not in prev)]
+        s = (rng.choice([f for f in fits if f > 1] or fits) if fits else 1)
+        m.add({3: '63864', 2: '3069b', 1: '3070b'}[s], lib2.DBG, x0 + at, y, r, 0, note=f'slate {k}')
+        at += s
+        joints.add(at)
+    _SLATE_JOINTS[key] = joints
 
 
 lib2.ROOF_STYLES[QUIET_SLATE] = dict(lib2.ROOF_STYLES['tile'], colours=((lib2.DBG, 1),),
