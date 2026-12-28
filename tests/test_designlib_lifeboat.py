@@ -258,3 +258,16 @@ def test_the_lead_s_v15_notes_hold_doors_foam_oculus_capstan_and_slates() -> Non
     slates = {p["colour"] for p in m.parts if p["note"].startswith("slate")}
     assert len(slates) >= 2 and lib2.DBG in slates, slates
     assert any(p["colour"] == lib2.REDDISH_BROWN and "cap" in p["note"] for p in m.parts)
+
+
+def test_the_finial_is_clip_collar_and_cone_about_a_quarter_of_the_gable() -> None:
+    # every critic and gate judge called the finial with a round brick in it oversized; the lead overruled the spec
+    m, info = _module()
+    fin = [p for p in m.parts if p["note"].startswith("finial") and p["note"] != "finial seat"]
+    assert sorted({p["part"] for p in fin}) == ["15712", "4589", "85861", "87994"], sorted({p["part"] for p in fin})
+    clips = [p for p in m.parts if p["part"] == "15712" and p["note"].startswith("finial")]
+    cones = [p for p in m.parts if p["part"] == "4589"]
+    gable_lo = min(_box(p)[0][1] for p in m.parts if p["note"].startswith("gable"))
+    apex = max(c["origin"][1] for c in clips)
+    rise = max(_box(c)[1][1] for c in cones) - apex
+    assert rise <= 0.4 * (apex - gable_lo), (rise, apex - gable_lo)

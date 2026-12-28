@@ -205,9 +205,10 @@ FINIAL = lib2.WHITE
 def finial(m: Model, centre: tuple, side: int, colour=FINIAL, note='finial') -> int:
     """The finial on the front board's top cell (module docstring): on the round seat's stud a tile with a clip
     (15712) turned square to the world, its clip upright; in the clip the foot of a 3L bar; on the bar just over
-    the clip a collar (a round plate with an open stud, the bar through it), on the collar's stud one round brick
-    (its hollow stud a bore round the bar's top), a cone over it. The lead's look at the module: two round bricks
-    and a cone read as spikes from the Hero; about a third of the gable's height. centre: the seat's studded face
+    the clip a collar (a round plate with an open stud, the bar through it), on the collar's stud a cone, the bar up
+    its hollow. The lead's look at the module: two round bricks and a cone read as spikes from the Hero; one round
+    brick still read as oversized to every critic and judge (v20): clip, collar and cone, about a quarter of the
+    gable's height. centre: the seat's studded face
     (world LDU), side: -1 the stud faces -x, 1 faces +x. Nothing hangs under the clip: the finial's column then
     stands beside the board's for 3 plates only (the clip's tile to the apex), under check_design's seam rule (6).
     Returns the parts laid."""
@@ -216,15 +217,16 @@ def finial(m: Model, centre: tuple, side: int, colour=FINIAL, note='finial') -> 
     o = (cx + 8 * side, cy, cz)                 # the clip tile's top, a plate before the board's tiles
     m.add_at('15712', colour, o, M, note=note + ' clip', check=False)
     bx = cx + 14 * side                         # the clip's bore: 6 over the tile's top
-    # the collar clear of the clip's tile (it spans 10 LDU each way along the bar); the round brick on the collar's
-    # stud; the bar's foot fills the clip, its top in the round brick's hollow stud
+    # the collar clear of the clip's tile (it spans 10 LDU each way along the bar); the cone straight on the
+    # collar's stud; the bar's foot fills the clip, its top up the cone's hollow to the cone's tip. (A round brick
+    # between collar and cone made it a third of the gable's height: every critic and judge called it oversized,
+    # and the lead overruled the spec.)
     collar = cy + 18                            # the collar's top (its body 8 under it)
-    top = collar + 24                           # the round brick's top
-    m.add_at('87994', colour, (bx, top + 4, cz), lib2.FACE['up'], note=note + ' bar', check=False)
+    top = collar + 24                           # the cone's tip
+    m.add_at('87994', colour, (bx, top, cz), lib2.FACE['up'], note=note + ' bar', check=False)
     m.add_at('85861', colour, (bx, collar, cz), lib2.FACE['up'], note=note + ' collar', check=False)
-    m.add_at('3062b', colour, (bx, top, cz), lib2.FACE['up'], note=note, check=False)
-    m.add_at('4589', colour, (bx, top + 24, cz), lib2.FACE['up'], note=note + ' cone', check=False)
-    return 5
+    m.add_at('4589', colour, (bx, top, cz), lib2.FACE['up'], note=note + ' cone', check=False)
+    return 4
 
 
 def roof(m: Model, x: int, y: int, z: int, length: int, depth: int, style: str = 'tile', seed: int = 1,
