@@ -860,16 +860,10 @@ def stem(m: Model, keel_end: int, rng: random.Random, colour=HULL, stem_fore: in
 
 # -- the module ---------------------------------------------------------------------------------------------------
 # -- the dragon ---------------------------------------------------------------------------------------------------
-# The stem goes on up past the sheer as the dragon's neck, a stud thick like the stem (a Viking head is carved on the
-# stem's own timber): courses of a 45 degree slope behind and an inverted one in front, each course a stud ahead of
-# the one under it, so the cutwater's curve runs on up the neck's throat and its back is one slope of steps. Each
-# course's two slopes meet a stud from where the next course's do, so no seam runs up it. The head: jaws a stud
-# thick, open, white teeth (1 x 1 cheese slopes) on the lower one; eyes on a brick with studs both sides (a gold
-# round plate and a black round tile each side), a snout slope; a horn swept aft and a gilded brow. Aft, the
-# sternpost rises the same way, leaning aft, and ends in a tail curled over (an arch with a curved top).
+# The stem's head is one carved board (below). Aft, the sternpost rises in courses a stud thick, leaning aft: a 45
+# degree slope behind and an inverted one in front, each course a stud aft of the one under it, so no seam runs up
+# it; it ends in a tail curled over (an arch with a curved top).
 DRAGON = 297                 # pearl gold: the gilded brow and the tail's eye (a red crest read as a cock's comb)
-EYE, PUPIL, TOOTH = 297, 0, 15
-NECK = 4                     # courses of neck over the stem's top
 
 
 def neck(m: Model, x0: int, y0: int, courses: int, colour=HULL, lean: int = 1, note='neck') -> int:
@@ -890,110 +884,16 @@ def neck(m: Model, x0: int, y0: int, courses: int, colour=HULL, lean: int = 1, n
     return a - lean
 
 
-def dragon_head(m: Model, x: int, y: int, colour=HULL) -> dict:
-    """The head on a neck whose top course's studs are x+1 .. x+3 at y plates: jaws open forward (+x), the eye
-    brick at x+1. Returns {'eyes': [(x, y, z) LDU], 'snout': x studs}."""
-    m.add('3666', colour, x, y, -0.5, 0, note='head jaw')                        # the lower jaw, x .. x+6
-    for t in (x + 3, x + 4, x + 5):
-        m.add('54200', TOOTH, t, y + 1, -0.5, 1, note='head tooth')
-    m.add('3622', colour, x, y + 1, -0.5, 0, note='head')                        # the back of the head
-    m.add('3666', colour, x, y + 4, -0.5, 0, note='head jaw')                    # the upper jaw over the open mouth
-    m.add('3005', colour, x, y + 5, -0.5, 0, note='head')
-    m.add('47905', colour, x + 1, y + 5, -0.5, 0, note='head eye')
-    m.add('3005', colour, x + 2, y + 5, -0.5, 0, note='head')
-    m.add('3040b', colour, x + 3, y + 5, -0.5, 1, note='head snout')            # its slope down to the snout's tip
-    m.add('54200', colour, x + 5, y + 5, -0.5, 1, note='head snout')            # the nose over the upper jaw's tip
-    m.add('3023b', colour, x, y + 8, -0.5, 0, note='head')
-    m.add('49668', colour, x - 1, y + 9, -0.5, 3, note='head crest')            # a horn swept aft
-                                                                                # (its box's low corner: the tooth)
-    m.add('54200', DRAGON, x + 1, y + 9, -0.5, 3, note='head crest')            # and a gilded brow, two steps
-    m.add('54200', DRAGON, x + 2, y + 8, -0.5, 3, note='head crest')
-    eyes = []
-    cx, cy = (x + 1.5) * STUD, (y + 8) * PLATE - 10       # the side studs: 10 LDU under the brick's top
-    for side in (1, -1):
-        face = '+z' if side > 0 else '-z'
-        z0 = 10 if side > 0 else -18
-        m.add_face('6141', EYE, face, (cx - 10, cy - 10, z0), note='head eye')
-        m.add_face('98138', PUPIL, face, (cx - 10, cy - 10, z0 + 8 * side), note='head eye')
-        eyes.append((cx, cy, side * 18))
-    return {'eyes': eyes, 'snout': x + 6}
-
-
-# The neck as a smooth S (the lead's look at v5: "the neck is a stair"): the cutwater's own technique carried on up.
-# The cutwater leans forward, its 6 x 1 curved slopes thin end down, each a stud ahead of the one under it; the neck
-# turns that line back: its slopes stand thick end down, so the cutwater's last thick end and the neck's first meet
-# at the crest with both faces upright (one smooth curve), and each segment stands a stud aft of the one under it.
-# Behind, the same slopes thick end up, so the back runs parallel to the front and the neck keeps one width; the
-# head on top juts forward again, the S's last turn. The core: a column a stud thick and three long per segment, in
-# courses of a brick and two plates, a side-stud brick at each end of each course's brick (their studs 14 over the
-# course's foot), the slopes on those studs.
-NECK_SEGMENTS = 2            # 6 x 1 slopes up each face (three courses each)
-HEADS = ('bricks', 'element')
+HEADS = ('board', 'element')
 HEAD_ELEMENT = '51344p01'    # the Hungarian Horntail's head (set 4767), made in reddish brown: the post's own colour
-HORN = ('40379', 19)         # its horn, a tail-end spike in tan as the official model has it, swept back
 HEAD_TUBE = (0.0, 2.0, 35.0)     # its one stud tube's mouth, lib2's frame: stud4o at 18 over its origin, y scaled -4,
                                  # so it opens 16 lower (seated at 18 the stud passed into the head: the audit, v7)
-# 52258p01c01's middle horn, LDraw, from the head. Its two side horns stand turned 15.75 degrees in their sockets,
-# and the audit then asks the head's hinge for another half (a roof's rule: a part off the grid touching it); turned
-# square they open seams. One horn, swept back, is the crest.
-HORNS = [((0, -33, 5), (1, 0, 0, 0, 1, 0, 0, 0, 1))]
-
-
-def _curve(m: Model, face_x: float, y0: float, thick_up: bool, fore: bool, colour, note: str) -> None:
-    """A 6 x 1 curved slope stood on side studs of the face at face_x (LDU; facing +x if fore, else -x) from y0 up,
-    its thick end at the top or the bottom, and a 1 x 2 tile on that end's two studs."""
-    M = ((0, 1, 0), (0, 0, -1), (-1, 0, 0)) if thick_up else ((0, 1, 0), (0, 0, 1), (1, 0, 0))
-    T = ((0, 1, 0), (1, 0, 0), (0, 0, -1))
-    oy = y0 + (100 if thick_up else 20)                 # 42022's body runs -20 .. 100 along its length
-    if fore:
-        m.add_at('42022', colour, (face_x + 24, oy, 0.0), M, note, check=False)
-        m.add_at('3069b', colour, (face_x + 32, oy, 0.0), T, note + ' cap', check=False)
-    else:
-        Ry = ((-1, 0, 0), (0, 1, 0), (0, 0, -1))
-        m.add_at('42022', colour, (face_x - 24, oy, 0.0), lib2.mul(Ry, M), note, check=False)
-        m.add_at('3069b', colour, (face_x - 32, oy, 0.0), lib2.mul(Ry, T), note + ' cap', check=False)
-
-
-def neck_s(m: Model, stem_info: dict, colour=HULL) -> dict:
-    """The S neck on the stem's top (the comment above). Returns {'top': plates, 'studs': (x0, x1) its top's studs,
-    'front': [(y LDU, x LDU)], 'back': [...] the outline at each segment's ends}."""
-    y0 = round(stem_info['top'] / PLATE)
-    f = round(stem_info['cutwater'][-1][2] / STUD)              # the cutwater's last face: the crest's
-    front, back = [], []
-    a = f - 3
-    for k in range(NECK_SEGMENTS):
-        a = f - 3 - k                                           # this segment's core, a stud aft of the last
-        for c in range(3):
-            if k and not c:
-                # the slope behind, under this segment, ends 4 LDU into its first course (the slopes stand 4 over
-                # their courses, sockets on studs): no back brick there (the audit, v8)
-                m.add('3005', colour, a + 1, y0 + 15 * k, -0.5, 0, note='neck')
-                m.add('87087', colour, a + 2, y0 + 15 * k, -0.5, 1, note='neck')
-                for dy in (3, 4):
-                    m.add('3623', colour, a, y0 + 15 * k + dy, -0.5, 0, note='neck')
-                continue
-            # side studs only where the slope is thick: its thin end (the front's top, the back's foot) is 4 LDU,
-            # and a stud under it passes into it (the audit, v7), so there a plain brick, as the cutwater does
-            yb = y0 + 15 * k + 5 * c
-            m.add('87087' if c > 0 else '3005', colour, a, yb, -0.5, 3, note='neck')
-            m.add('3005', colour, a + 1, yb, -0.5, 0, note='neck')
-            m.add('87087' if c < 2 else '3005', colour, a + 2, yb, -0.5, 1, note='neck')
-            for dy in (3, 4):
-                m.add('3623', colour, a, yb + dy, -0.5, 0, note='neck')
-        y = y0 * PLATE + 4 + 120 * k                            # a slope's sockets at 10, 30 ..: the studs at 14, 54 ..
-        _curve(m, (a + 3) * STUD, y, False, True, colour, 'neck front')
-        _curve(m, a * STUD, y, True, False, colour, 'neck back')
-        front += [(y, (a + 3) * STUD + 24), (y + 120, (a + 3) * STUD + 4)]
-        back += [(y, a * STUD - 4), (y + 120, a * STUD - 24)]
-    top = y0 + 15 * NECK_SEGMENTS
-    m.add('3623', colour, a, top, -0.5, 0, note='neck')
-    return {'top': top + 1, 'studs': (a, a + 2), 'front': front, 'back': back}
 
 
 def head_element(m: Model, x: int, y: int, colour=HULL) -> dict:
     """The Horntail's head on a post of two 1 x 1 round bricks on stud x at y plates (its shell hangs 40 LDU under
-    the stud it sits on, so it sits clear of the neck's slopes), facing +x, its three horns in. Returns {'snout':
-    LDU, 'top': LDU}."""
+    the stud it sits on), facing +x, with no horn: the tan horn stood up out of the carving (the lead's look at v9).
+    Returns {'snout': LDU, 'top': LDU, 'low': LDU}."""
     for k in (0, 3):
         m.add('3062b', colour, x, y + k, -0.5, 0, note='head post')
     seat = (y + 6) * PLATE
@@ -1001,25 +901,154 @@ def head_element(m: Model, x: int, y: int, colour=HULL) -> dict:
     t = lib2.apply(R, HEAD_TUBE)
     o = ((x + 0.5) * STUD - t[0], seat - t[1], -t[2])
     m.add_at(HEAD_ELEMENT, colour, o, R, 'head', check=False)
-    for pos, mat in HORNS:
-        p, M = lib2.from_ldraw(pos, mat)
-        w = lib2.apply(R, p)
-        m.add_at(HORN[0], HORN[1], tuple(o[i] + w[i] for i in range(3)), lib2.mul(R, M), 'head horn', check=False)
     lo, hi = lib2.box_of(HEAD_ELEMENT, R, o)
     return {'snout': hi[0], 'top': hi[1], 'low': lo[1]}
 
 
-def dragon(m: Model, stem_info: dict, colour=HULL, head: str = 'bricks') -> dict:
-    """The dragon on the stem's top: the S neck, then the head, brick-built (`dragon_head`, its jaws over the neck's
-    front) or the catalogue's (`head_element`). Returns {'neck': `neck_s`'s, 'head': the head's, 'parts': n}."""
+# -- the dragon as one carved board -------------------------------------------------------------------------------
+# The lead's look at v9: curved slopes on both faces read as a stack of beads, a periscope. So the stem's head and
+# neck are drawn in elevation as the hull is: one flat board, plates on edge with their studs outward on both faces
+# of a core of bricks with studs on two opposite sides (47905), every slanted line of its outline a wedge plate's
+# edge (`WEDGES`, `wedge_for`), tiles over the whole cells. A Viking stem is such a plank, carved.
+# BOARD: its outline, counter-clockwise, (x studs, row): rows of 20 LDU from BOARD_Y0, x as the hull's (studs from
+# the module's aft end, the bow at +x). Its root stands on the stem's top studs (x 32, 33; two studs aft it floated:
+# the audit, v12), its front just ahead of the cutwater's face. It leans forward out of the cutwater, stands upright
+# a stud and a half wide, then reaches forward into the head, which looks forward with an open jaw; the crest sweeps
+# back past the head's back.
+BOARD_Y0 = 260               # LDU: row 0's foot, 4 over the stem's top (side studs every 40 from 270)
+BOARD_NECK = [(32, 0), (35, 0), (36, 2), (36, 3)]                       # the front: leans out, stands, the chin
+# the head: the jaw's underside (1 in 4), the lower jaw's tip, the open mouth (the upper jaw's underside, 1 in 2),
+# the snout, its top (1 in 3) to the crown, the crest swept back (1 in 3) to its tip, the head's back, its nape
+BOARD_HEAD = [(40, 4), (40, 5), (38, 5), (40, 6), (40, 8), (37, 9), (34, 10), (34, 6), (35, 6)]
+BOARD_TOP = [(36, 5), (35, 5)]                                          # the element's seat: the neck cut off
+BOARD_BACK = [(35, 4), (34, 2), (32, 1)]                                # the back: a stud wide under the head
+BOARD_CORE = {0: 33, 2: 35, 4: 35, 6: 35, 8: 35}                        # row: the core brick's x
+BOARD_EYE = (35, 7)                                                     # the eye's cell (both faces)
+EYE = ('98138', DRAGON)       # a gold round tile
+
+
+def board_outline(head: bool = True) -> list:
+    return BOARD_NECK + (BOARD_HEAD if head else BOARD_TOP) + BOARD_BACK
+
+
+def board_face(m: Model, side: int, poly: list, rng: random.Random, colour=HULL, eye: bool = True) -> dict:
+    """One face of the board (side +1 starboard, -1 port): layer 0 plates on edge over the whole cells, a wedge on
+    each slanted edge, layer 1 tiles over the whole cells (an eye's round tile at BOARD_EYE), all on the core's side
+    studs. Returns {'wedges', 'plates', 'tiles', 'problems', 'dropped'}."""
+    fr = Frame((0.0, BOARD_Y0, side * STUD / 2), (1.0, 0.0, 0.0), (0.0, 0.0, float(side)))
+    loc = Model('board face')
+    info = {'wedges': 0, 'plates': 0, 'tiles': 0, 'problems': [], 'dropped': 0}
+    lp = [fr.loc(u, h) for u, h in poly]                  # the outline in the face's own frame
+    occ = []
+    taken = set()
+    ends = set()                                          # the wedges' ends along x: the tiles bridge them
+    n = len(lp)
+    for i in range(n):
+        a, b = lp[i], lp[(i + 1) % n]
+        if abs(a[0] - b[0]) < 1e-9 or abs(a[1] - b[1]) < 1e-9:
+            continue
+        mid = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
+        # inside is to the left of a counter-clockwise edge (in the face's frame the turn may be mirrored)
+        d = (b[0] - a[0], b[1] - a[1])
+        ins = [(mid[0] - k * d[1] * 0.05, mid[1] + k * d[0] * 0.05) for k in (1, -1)]
+        body = next((q for q in ins if _inside_any(lp, q)), None)
+        w = wedge_for(a, b, body) if body else None
+        if w is None:
+            info['problems'].append(f'no wedge for {poly[i]} -> {poly[(i + 1) % n]}')
+            continue
+        part, rot, (X, Z), placed = w
+        cells = _cells_of(placed)
+        if set(cells) & taken:
+            info['problems'].append(f'wedge {part} at {poly[i]} meets another')
+        taken |= set(cells)
+        loc.add(part, colour, X, 0, Z, rot, note='dragon board')
+        ends |= {min(c[0] for c in cells), max(c[0] for c in cells) + 1}
+        full = {c for c, a_ in cells.items() if a_ > 0.99}
+        occ.append((len(loc.parts) - 1, 0, full, set(cells)))
+        info['wedges'] += 1
+    whole = set()
+    xs = [q[0] for q in lp]
+    zs = [q[1] for q in lp]
+    for i in range(math.floor(min(xs)), math.ceil(max(xs))):
+        for j in range(math.floor(min(zs)), math.ceil(max(zs))):
+            if (i, j) in taken:
+                continue
+            c = _clip_any(lp, i, j)
+            if c > 0.99:
+                whole.add((i, j))
+            elif c > 0.01:
+                info['problems'].append(f'cell {(i, j)} cut but no wedge')
+    n0 = loc.count()
+    joints = _rows(loc, whole, 0, colour, rng, set(), 'dragon board', pair=0, occ=occ)
+    info['plates'] = loc.count() - n0
+    eye_c = set()
+    if eye:
+        u, h = BOARD_EYE
+        eye_c = {(u, fr.cell_z(h))} & whole
+    n0 = loc.count()
+    # the tiles also over the wedges' whole cells (studs there): so each wedge is tied to the plates beside it
+    full = {c for (_, y, conn, _a) in occ if y == 0 for c in conn}
+    # one row at a time, across where the wedges end: each row's tiles tie its plates and wedges along it
+    _rows(loc, (whole | full) - eye_c, 1, colour, rng, joints | ends, 'dragon board', pair=None, table=TILE_ALONG,
+          occ=occ, longest=True)
+    for (u, z) in eye_c:
+        loc.add(EYE[0], EYE[1], u, 1, z, 0, note='dragon eye')
+        occ.append((len(loc.parts) - 1, 1, {(u, z)}, {(u, z)}))
+    info['tiles'] = loc.count() - n0
+    seeds = {(x, fr.cell_z(h)) for h, x in BOARD_CORE.items() if _inside_any(lp, fr.loc(x + 0.5, h + 0.5))}
+    info['dropped'] = _drop_unheld(loc, occ, seeds, info)
+    fr.place(m, loc)
+    return info
+
+
+def _inside_any(poly: list, p: tuple) -> bool:
+    """Point in a simple polygon (any turn, convex or not): ray casting."""
+    inside = False
+    for i in range(len(poly)):
+        (x0, z0), (x1, z1) = poly[i - 1], poly[i]
+        if (z0 > p[1]) != (z1 > p[1]):
+            if p[0] < x0 + (p[1] - z0) * (x1 - x0) / (z1 - z0):
+                inside = not inside
+    return inside
+
+
+def _clip_any(poly: list, i: int, j: int) -> float:
+    """The share of cell (i, j) inside a simple polygon, by sampling (8 x 8)."""
+    k = 8
+    return sum(_inside_any(poly, (i + (a + 0.5) / k, j + (b + 0.5) / k)) for a in range(k) for b in range(k)) / k / k
+
+
+def board_core(m: Model, colour=HULL, top_row: int = 99) -> dict:
+    """The board's core on the stem's top: a 47905 at each BOARD_CORE row (its side studs at the row's middle on
+    both faces), two plates between each and the next, the upper a 1 x 2 or 1 x 3 where the next stands a stud or
+    two along. Returns {'top': plate y over the last, 'x': its x}."""
+    rows = sorted(h for h in BOARD_CORE if h <= top_row)
+    foot = BOARD_Y0 / PLATE
+    for k, h in enumerate(rows):
+        x = BOARD_CORE[h]
+        foot = (BOARD_Y0 + (h + 0.5) * STUD - SIDE_STUD) / PLATE
+        m.add('47905', colour, x, foot, -0.5, 0, note='dragon core')
+        if k + 1 < len(rows):
+            nx = BOARD_CORE[rows[k + 1]]
+            m.add('3024', colour, x, foot + 3, -0.5, 0, note='dragon core')
+            lo, n = min(x, nx), abs(nx - x) + 1
+            m.add(PLATE_ALONG[n], colour, lo, foot + 4, -0.5, 0, note='dragon core')
+    return {'top': foot + 3, 'x': BOARD_CORE[rows[-1]]}
+
+
+def dragon_board(m: Model, colour=HULL, head: str = 'board', seed: int = 7) -> dict:
+    """The stem's head and the dragon as one carved board (comment above): its core, both faces, and with head
+    'element' the neck cut under the head and the Horntail's head on the core's top, without its horn."""
+    rng = random.Random(seed)
     n0 = m.count()
-    nk = neck_s(m, stem_info, colour)
-    a, _ = nk['studs']
+    core = board_core(m, colour, 99 if head == 'board' else 4)
+    poly = board_outline(head == 'board')
+    faces = [board_face(m, side, poly, rng, colour, eye=head == 'board') for side in (1, -1)]
+    out = {'faces': faces, 'core': core, 'problems': [p for f in faces for p in f['problems']]}
     if head == 'element':
-        hd = head_element(m, a + 2, nk['top'], colour)
-    else:
-        hd = dragon_head(m, a - 1, nk['top'], colour)
-    return {'neck': nk, 'head': hd, 'parts': m.count() - n0}
+        out['head'] = head_element(m, core['x'], round(core['top']), colour)
+    out['parts'] = m.count() - n0
+    return out
 
 
 TAIL = 4                     # courses of the sternpost's tail over its foot
@@ -1463,7 +1492,7 @@ def module(seed: int = 7, dragon_on: bool | str = False, gunwale: bool = False) 
     info['keel'] = keel(m, 0, info['keel_end'], rng)
     info['stem'] = stem(m, info['keel_end'], rng, avoid=info['keel']['keel_joints'])
     if dragon_on:
-        info['dragon'] = dragon(m, info['stem'], head=dragon_on if dragon_on in HEADS else 'bricks')
+        info['dragon'] = dragon_board(m, head=dragon_on if dragon_on in HEADS else 'board')
     if gunwale:
         info['oars'] = oar_bundle(m, CRUTCH_AT)
     info['problems'] += m.problems

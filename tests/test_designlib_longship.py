@@ -263,69 +263,93 @@ def _whole_with(**kw):
         end = ls.keel_end(info["stem_x"])
         k = ls.keel(m, 0, end, rng)
         info["stem"] = ls.stem(m, end, rng, avoid=k["keel_joints"])
-        info["dragon"] = ls.dragon(m, info["stem"], head=kw.get("head", "bricks"))
+        info["dragon"] = ls.dragon_board(m, head=kw.get("head", "board"))
         if kw.get("gunwale"):
             info["oars"] = ls.oar_bundle(m, ls.CRUTCH_AT)
         return m, info
     return _built(("whole", tuple(sorted(kw.items()))), make)
 
 
-def test_the_neck_runs_on_from_the_cutwater_as_one_curve_and_swings_back() -> None:
-    m, info = _whole_with()
-    parts = [p for p in m.parts if p["note"].startswith(("neck", "head"))]
-    assert len(parts) == info["dragon"]["parts"] > 20
-    slopes = [p for p in parts if p["part"] == "42022"]
-    front = sorted((_box(p) for p in slopes if p["note"] == "neck front"), key=lambda b: b[0][1])
-    back = sorted((_box(p) for p in slopes if p["note"] == "neck back"), key=lambda b: b[0][1])
-    assert len(front) == len(back) == ls.NECK_SEGMENTS >= 2
-    # measured off the parts: the neck's first slope stands on the stem's top with its thick end where the
-    # cutwater's last thick end is (both upright there: one curve, no step), and each next a stud aft of it
-    cut = max(_box(p)[1][0] for p in m.parts if p["note"] == "stem cutwater" and p["part"] == "42022")
-    assert abs(front[0][1][0] - cut) < 0.5 and abs(front[0][0][1] - info["stem"]["top"]) <= 4.5
-    assert all(abs(a[1][0] - b[1][0] - lib2.STUD) < 0.5 for a, b in zip(front, front[1:]))
-    assert all(abs(b[0][1] - a[1][1]) < 0.5 for a, b in zip(front, front[1:]))
-    # the back follows the front a slope for a slope: the neck keeps one width
-    assert len({round(f[1][0] - k[0][0]) for f, k in zip(front, back)}) == 1
-    assert all(abs(f[0][1] - k[0][1]) < 0.5 for f, k in zip(front, back))
-    assert all(abs(b[0][2] + 10) < 0.5 and abs(b[1][2] - 10) < 0.5 for b in front + back)
-    assert not [p for p in parts if p["colour"] in (4, 320)], "a red crest reads as a cock's comb"
-    assert all(lib2.made_in(p["part"], p["colour"]) for p in m.parts)
+def _slanted(poly):
+    return [(poly[i], poly[(i + 1) % len(poly)]) for i in range(len(poly))
+            if poly[i][0] != poly[(i + 1) % len(poly)][0] and poly[i][1] != poly[(i + 1) % len(poly)][1]]
 
 
-def test_both_heads_jut_forward_over_the_neck_with_open_jaws_eyes_and_a_crest_swept_back() -> None:
+def test_the_stem_head_is_one_carved_board_its_outline_all_wedge_edges() -> None:
     for head in ls.HEADS:
         m, info = _whole_with(head=head)
-        parts = [p for p in m.parts if p["note"].startswith("head")]
-        neck = [_box(p) for p in m.parts if p["note"].startswith("neck")]
-        top = max(b[1][1] for b in neck)
-        front_top = max(b[1][0] for b in neck if b[1][1] > top - 60)
-        # the S's last turn: the head over the neck reaches forward of the neck's swung-back top
-        assert min(_box(p)[0][1] for p in parts) >= top - 0.5, head
-        assert max(_box(p)[1][0] for p in parts) >= front_top + 10, head
-        if head == "bricks":
-            assert sum(1 for p in parts if p["note"] == "head tooth" and p["colour"] == ls.TOOTH) == 3
-            eyes = [p for p in parts if p["note"] == "head eye" and p["part"] in ("6141", "98138")]
-            assert sorted(round(_box(p)[0][2]) > 0 for p in eyes) == [False, False, True, True]
-            assert {p["colour"] for p in eyes} == {ls.EYE, ls.PUPIL}
-            crest = [_box(p) for p in parts if p["note"] == "head crest" and p["part"] == "49668"]
-            jaw = [_box(p) for p in parts if p["note"] == "head jaw"]
-            assert crest and all(c[0][0] < min(j[0][0] for j in jaw) for c in crest)      # behind the head
-        else:
-            el = [p for p in parts if p["part"] == ls.HEAD_ELEMENT]
-            # one Horntail head (51344pr0001: made in reddish brown, set 4767) facing the bow, its tube on the
-            # post's top stud: the stud measured off the round brick's box
-            assert len(el) == 1 and el[0]["colour"] == ls.HULL
-            assert lib2.apply(el[0]["M"], (0, 0, 1))[0] > 0.99
-            tube = tuple(el[0]["origin"][i] + lib2.apply(el[0]["M"], ls.HEAD_TUBE)[i] for i in range(3))
-            posts = [_box(p) for p in parts if p["note"] == "head post"]
-            lo, hi = max(posts, key=lambda b: b[1][1])
-            assert math.dist(tube, ((lo[0] + hi[0]) / 2, hi[1], (lo[2] + hi[2]) / 2)) < 1.0, tube
-            horns = [_box(p) for p in parts if p["part"] == ls.HORN[0]]
-            hb = _box(el[0])
-            assert len(horns) == len(ls.HORNS) >= 1 and all(p["colour"] == ls.HORN[1] for p in parts if p["part"] == ls.HORN[0])
-            # swept back: each horn reaches above the head and aft of the snout's half
-            assert all(h[1][1] > hb[1][1] and h[0][0] < (hb[0][0] + hb[1][0]) / 2 for h in horns)
-        assert not [p for p in parts if p["colour"] in (4, 320)]
+        d = info["dragon"]
+        assert d["problems"] == [] and not m.problems, head
+        board = [p for p in m.parts if p["note"].startswith("dragon board")]
+        core = [p for p in m.parts if p["note"] == "dragon core"]
+        poly = ls.board_outline(head == "board")
+        # both faces: plates on edge, studs out (+z starboard, -z port), each face the other's mirror
+        faces = {1: [], -1: []}
+        for p in board:
+            out = lib2.apply(p["M"], (0, 1, 0))
+            side = 1 if out[2] > 0.99 else -1 if out[2] < -0.99 else 0
+            assert side and side * _box(p)[0][2] >= 10 - 0.5, p
+            faces[side].append(p)
+        key = lambda p: (p["part"] if p["part"] not in ls.WEDGES else "wedge", round(p["origin"][0]), round(p["origin"][1]))
+        assert sorted(map(key, faces[1])) == sorted(map(key, faces[-1])) and faces[1], head
+        # each slanted edge of the outline a wedge's, on both faces; nothing else is cut
+        slants = _slanted(poly)
+        for side in (1, -1):
+            wedges = [p for p in faces[side] if p["part"] in ls.WEDGES]
+            assert len(wedges) == len(slants), (head, side)
+            for (u0, h0), (u1, h1) in slants:
+                mid = ((u0 + u1) / 2 * lib2.STUD, ls.BOARD_Y0 + (h0 + h1) / 2 * lib2.STUD)
+                assert sum(1 for w in wedges if _box(w)[0][0] - 0.5 <= mid[0] <= _box(w)[1][0] + 0.5
+                           and _box(w)[0][1] - 0.5 <= mid[1] <= _box(w)[1][1] + 0.5) >= 1, (head, side, (u0, h0))
+        # the core: a side-stud brick in each of its rows inside the outline, standing on the stem's top
+        bricks = sorted((_box(p) for p in core if p["part"] == "47905"), key=lambda b: b[0][1])
+        assert bricks and abs(bricks[0][0][1] - info["stem"]["top"]) < 0.5
+        assert all(p["colour"] == ls.HULL for p in board + core if p["note"] != "dragon eye")
+
+
+def test_the_board_leans_out_stands_and_reaches_forward_into_a_head_a_stud_wide_under_it() -> None:
+    m, info = _whole_with(head="board")
+    poly = ls.board_outline(True)
+
+    def span(h):     # the board's width across row h's middle, off the outline
+        xs = []
+        for i in range(len(poly)):
+            (x0, y0), (x1, y1) = poly[i - 1], poly[i]
+            if (y0 - h) * (y1 - h) < 0:
+                xs.append(x0 + (h - y0) * (x1 - x0) / (y1 - y0))
+        return min(xs), max(xs)
+    rows = [span(h + 0.5) for h in range(10)]
+    # leans out of the cutwater, stands upright, then the head juts a long way forward: the S
+    assert rows[0][1] < rows[1][1] < rows[2][1] and span(2.1)[1] == span(2.9)[1]
+    assert max(r[1] for r in rows[4:]) >= rows[2][1] + 3.5
+    # tapers from the root's three studs to about a stud under the head
+    assert rows[0][1] - rows[0][0] >= 3 and min(span(h / 10)[1] - span(h / 10)[0] for h in range(21, 30)) <= 1.6
+    # the crest swept back: the crown's back end aft of the head's back
+    crown = max(p[1] for p in poly)
+    assert [p[0] for p in poly if p[1] == crown][0] <= min(p[0] for p in poly if p[1] >= 5) + 0.5
+    # an open jaw: the outline turns back into the head between the jaws
+    snout = max(p[0] for p in poly)
+    assert any(p[0] <= snout - 2 and 4 < p[1] < 7 for p in poly)
+    # the head ahead of the stem: forward of the cutwater's face
+    cut = max(_box(p)[1][0] for p in m.parts if p["note"] == "stem cutwater")
+    head = max(_box(p)[1][0] for p in m.parts if p["note"].startswith("dragon board"))
+    assert head >= cut + 3 * lib2.STUD
+    eyes = [p for p in m.parts if p["note"] == "dragon eye"]
+    assert len(eyes) == 2 and {p["part"] for p in eyes} == {ls.EYE[0]} and {p["colour"] for p in eyes} == {ls.EYE[1]}
+    assert sorted(_box(p)[0][2] > 0 for p in eyes) == [False, True]
+
+
+def test_the_element_head_sits_on_the_board_s_core_without_its_horn() -> None:
+    m, info = _whole_with(head="element")
+    el = [p for p in m.parts if p["part"] == ls.HEAD_ELEMENT]
+    assert len(el) == 1 and el[0]["colour"] == ls.HULL and lib2.apply(el[0]["M"], (0, 0, 1))[0] > 0.99
+    assert not [p for p in m.parts if p["part"] == "40379"]          # no horn standing up out of it
+    tube = tuple(el[0]["origin"][i] + lib2.apply(el[0]["M"], ls.HEAD_TUBE)[i] for i in range(3))
+    posts = [_box(p) for p in m.parts if p["note"] == "head post"]
+    lo, hi = max(posts, key=lambda b: b[1][1])
+    assert math.dist(tube, ((lo[0] + hi[0]) / 2, hi[1], (lo[2] + hi[2]) / 2)) < 1.0, tube
+    core = max((_box(p) for p in m.parts if p["note"] == "dragon core"), key=lambda b: b[1][1])
+    assert abs(min(posts, key=lambda b: b[0][1])[0][1] - core[1][1]) < 0.5
 
 
 def test_the_sternpost_leans_aft_and_curls_its_tail() -> None:

@@ -1133,21 +1133,28 @@ the module's docstring; in short:
 - **The cutwater** (`stem`): 6 x 1 curved slopes (42022) stood on side studs, each a stud ahead of the one under it,
   one curve from the ground past the sheer. The 4 x 1 and 3 x 1 curves are hollow under their thick ends, and
   stood on a face that is a hole through the stem.
-- **A dragon's neck on from the cutwater** (`neck_s`, `_curve`): the neck is the cutwater's own technique, 6 x 1
-  curved slopes on the side studs of a 3-stud core, each segment a stud aft of the one under it, the front's thick
-  end down (thin at its top, so the next segment's thick foot meets it) and the back's thick end up, a cap tile on
-  each slope's studs. Its crest stands at the cutwater's thick top, so cutwater and neck are one line. Where a
-  segment's back slope reaches 4 LDU into the next course, that course's back brick is left out (the audit: "Slope
-  Curved 6 x 1 into Brick 1 x 1 by 4 LDU"). What a judge marks down (the LOOK of 08:3xZ): both faces are convex, so
-  each segment reads as a lens and the neck as a stack of beads, not one S; the next redo draws the neck's two
-  outlines in wedge edges on SNOT plates, as the hull is drawn.
-- **A purpose-made head** (`head_element`, `HEAD_ELEMENT`): the catalogue's dragon heads were searched; 51344p01 (the
-  Horntail head, reddish brown, so the hull's colour) reads as a dragon at card size where the brick head reads as
-  small. It sits on a 1 x 1 round post through its own tube: the tube is a stud4o whose opening is 2 LDU over its
-  origin (`HEAD_TUBE`; at 18, its inner end, the head floated). One horn (40379, tan) swept back on the middle;
-  the side horns turned 15.75 degrees made "unjoined hinge" in the audit, and squared they opened seams. The brick
-  head (`dragon_head`) stays for the side-by-side: two 1 x 6 plates for the jaws a brick apart, white cheese teeth,
-  a 47905 eye socket with gold and black eyes both sides, a gold brow, a crest of 1 x 1 tooth plates aft.
+- **The stem's head as one carved board** (`dragon_board`, `board_face`, `board_core`, `BOARD_*`): a Viking stem is a
+  carved plank, so the neck and head are drawn in elevation the way the hull is. An outline (`board_outline`) whose
+  every slanted edge is a wedge plate's (`wedge_for`: 1 in 4, 1 in 3 and 1 in 2, either way up, so an edge can
+  lean 1 in 4 off upright as well as off level). Over its whole cells go plates on edge, studs out. Then come tiles
+  laid one row at a time over the plates and over the wedges' whole cells. Their joints sit off the plates' joints and
+  off each wedge's ends, so each row's tiles tie its wedges to its plates. With rows paired, a 2 x 2 tile took the
+  plates' cells and left the wedge's row its own tile, and the jaw fell. The two faces stand on a core a stud thick: a
+  47905 (studs on two opposite sides) every second row with two plates between, and a 1 x 3 under the next where the
+  core steps forward. A part joined to the core by no chain of studs is reported (`_drop_unheld`). The eye, a gold 1
+  x 1 round tile on each face, goes in a cell where it splits no row of tiles between a wedge and the plates: on the
+  snout's row it cut the snout's wedge loose. The root stands on the stem's top studs (x 32, 33). Two studs further
+  aft it floated (audit v12). The shape: it leans out of the cutwater 1 in 2, stands upright, a stud and a half wide
+  under the head, then the chin reaches forward 1 in 4. The jaws are open, the upper jaw's underside is 1 in 2, the
+  snout's top 1 in 3, and the crest is swept back 1 in 3 past the head's back. What it costs: the faces are two skins
+  a stud apart, so from above and from the bow the gap between them shows, and the wedges' cut cells keep their
+  studs. v9's curved slopes, convex on both faces, read as a stack of beads going straight up (a periscope), with
+  the element head a pin head on its pole.
+- **A purpose-made head** (`head_element`, `HEAD_ELEMENT`): 51344p01, the Horntail head, made in reddish brown, sits on
+  a 1 x 1 round post on the board's core, cut off under it (`BOARD_TOP`), through its own tube (`HEAD_TUBE`: the
+  tube's opening is 2 LDU over its origin; at 18, its inner end, the head floated). Kept to compare with the board. It
+  has no horn now: the tan horn stood up out of the carving. At this size it reads as a printed toy head on a post
+  and not as part of the carving, so the board's own head is the pick.
 - **The sternpost's tail** (`sternpost`): the same neck leaning aft, curled over by a 1 x 3 x 2 arch with a curved
   top (6005) and a gold round tile in its eye. Its box overlaps the arch's box (the box check flags it); the audit
   seats it.
@@ -1206,6 +1213,6 @@ the module's docstring; in short:
   over it met the hood's drape).
 
 ```sh
-python3 tools/designlib/longship.py $OUT       # hull, dragon_bricks, dragon_element, stern, gunwale, sail_red, sail_darkred, crew
+python3 tools/designlib/longship.py $OUT       # hull, dragon_board, dragon_element, stern, gunwale, sail_red, sail_darkred, crew
 python3 tools/minitest.py tests/test_designlib_longship.py
 ```
