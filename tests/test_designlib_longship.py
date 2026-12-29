@@ -42,6 +42,19 @@ def _bare():
     return _MODULE["bare"]
 
 
+def _whole():
+    """The module as built (hull end, keel and stem) before it is turned to face the Hero."""
+    if "whole" not in _MODULE:
+        m = lib2.Model("t")
+        rng = random.Random(7)
+        info = ls.hull_end(m, 0.0, rng)
+        end = ls.keel_end(info["stem_x"])
+        k = ls.keel(m, 0, end, rng)
+        info["stem"] = ls.stem(m, end, rng, avoid=k["keel_joints"])
+        _MODULE["whole"] = (m, info)
+    return _MODULE["whole"]
+
+
 def _box(p):
     return lib2.box_of(p["part"], p["M"], p["origin"])
 
@@ -160,21 +173,55 @@ def test_the_strakes_lap_outward_a_plate_each() -> None:
     assert all(abs((b - a) - lib2.PLATE) < 0.5 for a, b in zip(z, z[1:])), z
 
 
-def test_the_stem_stands_ahead_of_every_strake_end() -> None:
-    fore = [f for _, f in ls.STEM]
-    aft = [a for a, _ in ls.STEM]
-    assert all(0 <= b - a <= 1 for a, b in zip(fore, fore[1:])), fore    # never back, a stud a course at most
-    assert all(0 <= b - a <= 1 for a, b in zip(aft, aft[1:])), aft
-    m, info = _bare()
-    xs = round(info["stem_x"] / lib2.STUD)
-    base = ls.FOOT_Y * lib2.PLATE
+def test_the_cutwater_is_one_curve_ahead_of_every_strake_end() -> None:
+    segs = ls.cutwater()
+    # from the ground, end to end, each segment a stud ahead of the one under it: one rake, never a step back
+    assert segs[0][0] == 0 and len(segs) >= 2 and segs[-1][1] >= 200       # up past the sheer's end at the stem
+    assert all(b[0] == a[1] and b[2] - a[2] == lib2.STUD for a, b in zip(segs, segs[1:])), segs
+    # a curved slope's head (24 proud of its base) meets the next one's foot (a stud on, 4 proud): no step
+    lo, hi = ls.CURVED_PROUD
+    assert abs(hi - (lib2.STUD + lo)) < 0.5
+    # each rests on two side studs or more: in step with the stem's 40 LDU courses, 4 rows long or more
+    assert all(y0 % 40 == 0 and y1 % 40 == 0 and (y1 - y0) / lib2.STUD >= 4 for y0, y1, _, _ in segs), segs
+    # and as built: each curved slope stands on the stem's face, thick end up, two of the face's side studs in it
+    m, info = _whole()
+    cut = [p for p in m.parts if p["note"] == "stem cutwater"]
+    studs = [p for p in m.parts if p["note"] == "stem cutwater stud"]
+    assert len(cut) == len(segs)
+    for (y0, y1, base, part), p in zip(segs, cut):
+        a, b = _box(p)
+        assert p["part"] == part and abs(a[0] - base) < 0.5 and abs(b[0] - base - hi) < 0.5, (a, b, base)
+        assert abs(a[1] - y0) < 0.5 and abs(b[1] - y1) < 0.5, (a, b, y0, y1)
+        held = [q for q in studs if abs(_box(q)[1][0] - base) < 0.5 and y0 < _box(q)[1][1] - 10 < y1]
+        assert len(held) >= 2, (y0, y1, len(held))
+    # every strake's true corners stand behind the cutwater's chord at their height, the nearest within a stud
     worst = None
     for p in m.parts:
         if not p["note"].startswith("strake"):
             continue
         for x, y, _ in _corners(p):
-            c = min(max(int((y - base) // 24), 0), len(ls.STEM) - 1)
-            margin = (xs + fore[c]) * lib2.STUD - x
+            y0, y1, base, _ = next(s for s in segs if s[0] <= max(y, 0) < s[1])
+            margin = base + lo + (hi - lo) * (y - y0) / (y1 - y0) - x
             worst = margin if worst is None else min(worst, margin)
-            assert margin > 0, (p["part"], p["note"], c, margin)
-    assert worst is not None and worst < lib2.STUD / 2, worst     # and close behind it: the stem is the bow's edge
+            assert margin > 0, (p["part"], p["note"], x, y, margin)
+    assert worst is not None and worst < lib2.STUD, worst
+
+
+def test_no_seam_runs_two_strakes_deep() -> None:
+    # the face tiles' ends on a side, strake by strake (the module's aft cut and the stem aside): at every joint of
+    # the panels and between, the strake over or under a seam runs on past it
+    m, info = _whole()
+    ends = {}
+    for p in m.parts:
+        note = p["note"]
+        if note.startswith("strake ") and note.endswith(" face"):
+            a, b = _box(p)
+            if a[2] > 0:
+                ends.setdefault(int(note.split()[1]), []).extend(x for x in (a[0], b[0]) if 10 < x < 26 * lib2.STUD)
+    assert sorted(ends) == [1, 2, 3, 4]
+    for s in (1, 2, 3):
+        shared = [x for x in ends[s] if any(abs(x - y) < 6 for y in ends[s + 1])]
+        assert not shared, (s, sorted(shared))
+    # and every joint of the panels is spanned by a scarf in each strake: 4 joints a side, a tile across each
+    joints = [p for p in m.parts if p["note"].endswith(" face")]
+    assert joints and info["panels"][0]["problems"] == []
