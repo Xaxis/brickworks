@@ -422,6 +422,39 @@ static func room(face: StyleBox, side_a: Side, a: float, side_b: Side, b: float)
 		face.set_content_margin(side_b, b))
 
 
+## [param holder]'s room inside its panel on [param side_a] and [param
+## side_b], [param a] and [param b] (a value under nought: its theme role's
+## own), set on the holder's own copy of its role's box: the role's box is the
+## theme's, shared, and a room set on it would be every theme's (themefaces).
+## The copy is made again, with every room set on it so far, when the role's
+## box is another (a turn of light and dark), so the rooms two callers set
+## keep each other's: PhoneShell's sides of the notices strip, Main's top and
+## bottom while it holds the chips.
+static func own_room(holder: Control, side_a: Side, a: float, side_b: Side, b: float) -> void:
+	var role: StyleBoxFlat = holder.theme.get_stylebox(&"panel", holder.theme_type_variation) as StyleBoxFlat \
+		if holder.theme != null else null
+	if role == null:
+		return
+	var kept: Dictionary = holder.get_meta(&"own_room") if holder.has_meta(&"own_room") else {}
+	for one: Array in [[side_a, a], [side_b, b]]:
+		if float(one[1]) < 0.0:
+			kept.erase(int(one[0]))
+		else:
+			kept[int(one[0])] = float(one[1])
+	holder.set_meta(&"own_room", kept)
+	var face: StyleBoxFlat = holder.get_meta(&"own_face") as StyleBoxFlat \
+		if holder.has_meta(&"own_face") else null
+	if face == null or not face.has_meta(&"of") or face.get_meta(&"of") != role:
+		face = role.duplicate() as StyleBoxFlat
+		face.set_meta(&"of", role)
+		holder.set_meta(&"own_face", face)
+		holder.add_theme_stylebox_override(&"panel", face)
+	room(face, SIDE_LEFT, float(kept.get(SIDE_LEFT, role.content_margin_left)),
+		SIDE_RIGHT, float(kept.get(SIDE_RIGHT, role.content_margin_right)))
+	room(face, SIDE_TOP, float(kept.get(SIDE_TOP, role.content_margin_top)),
+		SIDE_BOTTOM, float(kept.get(SIDE_BOTTOM, role.content_margin_bottom)))
+
+
 static func _radius(face: StyleBoxFlat) -> int:
 	return maxi(maxi(face.corner_radius_top_left, face.corner_radius_top_right),
 		maxi(face.corner_radius_bottom_left, face.corner_radius_bottom_right))
