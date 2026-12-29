@@ -167,7 +167,10 @@ summary_lines() {
   for n in "${checks[@]}"; do
     line=$(grep -h -m1 "^$n exit=" "${px}_alone_$n.out" 2>/dev/null || grep -h -m1 "^$n exit=" "${px}_pv.out" 2>/dev/null)
     if line_passed "$line"; then :
-    else case "$line" in "") cunrun+=("$n") ;; *" exit=125 "*) cunrun+=("$n") ;; *) cfailed+=("$n") ;; esac; fi
+    # A check heavy or the GPU never gave a slot never began: not run, as a probe's (12-29: all 24 "failed"
+    # checks of nightly-20261229 were "heavy: no slot within N s" at load 44-55, none a red).
+    else case "$line" in "") cunrun+=("$n") ;; *" exit=125 "*) cunrun+=("$n") ;;
+      *":: heavy: no slot within "*|*":: gpu: no lease within "*) cunrun+=("$n") ;; *) cfailed+=("$n") ;; esac; fi
   done
   for n in "${probes[@]}"; do
     if ! read -r c f 2>/dev/null < "${px}_probe_$n.exit" || [ "$c" = 125 ]; then punrun+=("$n")

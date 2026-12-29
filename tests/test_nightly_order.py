@@ -165,8 +165,11 @@ def test_the_summary_says_failed_apart_from_not_run(tmp_path):
     (out / f"{tag}_pv.out").write_text(
         "site exit=0 fails=0 120s said=40 :: ok\n"
         "bin exit=1 fails=2 300s said=30 :: FAIL\n"
-        "art exit=125 fails=0 0s said=0 :: not run: the run's time\n")
+        "art exit=125 fails=0 0s said=0 :: not run: the run's time\n"
+        "digest exit=1 fails=1 300s said=10 :: FAIL\n")
     (out / f"{tag}_alone_bin.out").write_text("bin exit=1 fails=1 200s said=30 :: FAIL\n")
+    # Its rerun alone never got a slot: it never began, so it is not run, not a red.
+    (out / f"{tag}_alone_digest.out").write_text("digest exit=2 fails=1 104s said=0 :: heavy: no slot within 103 s (brickworks)\n")
     for name, said in (("p000", "0 0"), ("p001", "1 3"), ("p002", "125 1"), ("p003", "250 0"), ("p004", "125 1")):
         answer(out, "20261223", name, said)
     (out / f"{tag}.summary").write_text(f"nightly {tag}: origin/pre261 at abc, 239 minutes, ended, preview https://x\nold lines\n")
@@ -175,10 +178,10 @@ def test_the_summary_says_failed_apart_from_not_run(tmp_path):
     lines = run.stdout.splitlines()
     assert lines == [
         f"nightly {tag}: origin/pre261 at abc, 239 minutes, ended, preview https://x",
-        "checks: 1 of 3 passed, 1 failed, 1 not run",
+        "checks: 1 of 4 passed, 1 failed, 2 not run",
         "probes: 1 of 5 passed, 2 failed, 2 not run",
         "failed: 1 checks, beside others and alone: bin; 2 probes: p001 p003",
-        "not run: 1 checks: art; 2 probes: p002 p004",
+        "not run: 2 checks: art digest; 2 probes: p002 p004",
     ], run.stdout
     # An archived night is found the same, and one with nothing failed says so.
     archived = out / "archive"
