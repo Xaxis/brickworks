@@ -12,6 +12,7 @@ from __future__ import annotations
 import datetime as dt
 import importlib.util
 import json
+import math
 import os
 import re
 import subprocess
@@ -47,18 +48,22 @@ PLAN = node("import { WEEKS, MONTHS, PROPOSALS } from './api/_prompt_plan.js';"
             "title: w.title, brief: w.brief }) })), months: MONTHS, proposals: PROPOSALS }));")
 
 
-def test_eight_weeks_a_week_apart_from_monday_28_december() -> None:
+def test_fourteen_weeks_a_week_apart_from_monday_28_december() -> None:
     weeks = PLAN["weeks"]
-    assert len(weeks) == 8
+    assert len(weeks) == 14
     starts = [dt.date.fromisoformat(w["starts_on"]) for w in weeks]
     assert starts[0] == dt.date(2026, 12, 28) and all(d.weekday() == 0 for d in starts)
     assert all(b - a == dt.timedelta(days=7) for a, b in zip(starts, starts[1:]))
+    # weeks0222: the six from 22 February run through the week of 29 March.
+    assert [w["starts_on"] for w in weeks[8:]] == ["2027-02-22", "2027-03-01", "2027-03-08", "2027-03-15", "2027-03-22",
+                                                   "2027-03-29"]
     seeds = [w["seed"] for w in weeks]
-    assert len(set(seeds)) == 8 and not set(seeds) & OLD_SEEDS
+    assert len(set(seeds)) == 14 and not set(seeds) & OLD_SEEDS
     assert all(re.fullmatch(r"[a-z0-9-]{2,40}", s) for s in seeds)
-    # Every subject its own, and the plates of more than one size.
-    assert len({w["title"] for w in weeks}) == 8
-    assert len({tuple(sorted(w["plate"]["studs"])) for w in weeks}) >= 5
+    # Every subject its own, and between them every plate from 2x4 to 8x8.
+    assert len({w["title"] for w in weeks}) == 14
+    sizes = {tuple(sorted(w["plate"]["studs"])) for w in weeks}
+    assert sizes == {(2, 4), (2, 6), (2, 8), (4, 4), (4, 6), (4, 8), (6, 6), (6, 8), (8, 8)}, sizes
 
 
 def test_every_title_and_brief_as_admin_and_the_words_check_take_them() -> None:
@@ -99,7 +104,7 @@ def test_each_template_is_its_plate_then_what_is_on_it() -> None:
         plate = week["plate"]
         turned = "0 0 1 0 1 0 -1 0 0" if plate.get("turned") else "1 0 0 0 1 0 0 0 1"
         assert lines[0] == f"1 {plate['colour']} 0 0 0 {turned} {plate['part']}.dat", week["seed"]
-        assert len(lines) == 1 + len(week["start"]) + len(week.get("under") or []), week["seed"]
+        assert len(lines) == 1 + len(week["start"]) + len(week.get("under") or []) + len(week.get("posed") or []), week["seed"]
         assert week["template"].count("0 STEP") == (2 if len(lines) > 1 else 1), week["seed"]
         assert f"0 Name: {plan_set_slug(week['title'])}-template.ldr" in week["template"]
     # The chassis' wheels on 4600's pins as LDraw's own car.ldr puts them: 30 LDU out and 6 below the plate's top.
@@ -115,6 +120,55 @@ def test_each_template_is_its_plate_then_what_is_on_it() -> None:
 
 def plan_set_slug(title: str) -> str:
     return re.sub(r"^-+|-+$", "", re.sub(r"[^a-z0-9]+", "-", title.lower()))[:40]
+
+
+def test_a_start_part_turns_any_quarter_on_its_own_studs() -> None:
+    """weeks0222: Little robot's shoulders are one Joint-8 plate turned a quarter (its ball to the left) and one turned
+    three (to the right), laid on the same studs' footprint; true is one quarter, as every week before it wrote."""
+    got = node("import { laid } from './api/_prompts.js';"
+               "process.stdout.write(JSON.stringify([0, 1, 2, 3, true, false].map((t) => laid('14417', 71, 1, 1, 6, t, [4, 4]))));")
+    straight, one, half, three, true_, false_ = got
+    assert straight == "1 71 0 -56 10 1 0 0 0 1 0 0 0 1 14417.dat" and false_ == straight
+    assert one == "1 71 -10 -56 0 0 0 1 0 1 0 -1 0 0 14417.dat" and true_ == one
+    assert half == "1 71 0 -56 10 -1 0 0 0 1 0 0 0 -1 14417.dat"
+    assert three == "1 71 -10 -56 0 0 0 -1 0 1 0 1 0 0 14417.dat"
+
+
+def test_the_robot_waves_from_its_shoulders_balls_and_looks_out_of_its_face() -> None:
+    """Each posed arm's Joint-8 socket (14418: 30 along its own x, 4 down, as joint8socket1.dat sits in it) is at the
+    centre of a shoulder's ball (14417: 4 down, 20 out on its -z side, as joint8ball.dat sits in it), as the template
+    lays them, the left arm raised as if waving and the right lowered; its eyes, two round tiles, on the head's two face
+    studs (11211: at x -10 and 10, 10 down, on its -z face) with their tops to the front. tools/prompts_check.mjs holds
+    it the same way, and src/dev/week_joints_probe.gd reads the joints as the studio does."""
+    robot = next(w for w in PLAN["weeks"] if w["seed"] == "robot")
+    lines = [line.split() for line in robot["template"].splitlines() if line.startswith("1 ")]
+
+    def turn(f: list[str], v: tuple[float, float, float]) -> tuple[float, ...]:
+        a, b, c, d, e, g, h, i, k = map(float, f[5:14])
+        return (a * v[0] + b * v[1] + c * v[2], d * v[0] + e * v[1] + g * v[2], h * v[0] + i * v[1] + k * v[2])
+
+    def at(f: list[str], local: tuple[float, float, float]) -> tuple[float, ...]:
+        return tuple(round(float(p) + q, 3) for p, q in zip(f[2:5], turn(f, local)))
+
+    balls = sorted(at(f, (0, 4, -20)) for f in lines if f[14] == "14417.dat")
+    arms = sorted((f for f in lines if f[14] == "14418.dat"), key=lambda f: float(f[2]))
+    assert balls == [(-30.0, -52.0, 0.0), (30.0, -52.0, 0.0)] == [at(f, (30, 4, 0)) for f in arms], (balls, arms)
+    # Each arm runs out from its socket along its own -x: the left's up (LDraw's up is -y) and out, as if waving, the
+    # right's down and forward (-z), at rest; neither swung further from its ball's neck than the real socket reaches,
+    # as joint8socket1.dat's own notes give it: 35° in its plate's plane and 5° out of it.
+    left, right = (turn(f, (-1, 0, 0)) for f in arms)
+    assert left[0] < 0 and left[1] < -0.5 and right[0] > 0 and right[1] > 0.3 and right[2] < -0.3, (left, right)
+    necks = sorted((turn(f, (0, 0, -1)) for f in lines if f[14] == "14417.dat"), key=lambda v: v[0])
+    for arm, neck in zip(arms, necks):
+        swung = math.degrees(math.acos(max(-1.0, min(1.0, sum(p * q for p, q in zip(turn(arm, (-1, 0, 0)), neck))))))
+        out_of_plane = abs(math.degrees(math.asin(max(-1.0, min(1.0, sum(p * q for p, q in zip(turn(arm, (0, -1, 0)), neck)))))))
+        assert 30 < swung <= 35.01 and out_of_plane <= 5.01, (arm, swung, out_of_plane)
+    face = [f for f in lines if f[14] == "11211.dat"]
+    studs = sorted(at(face[0], (x, 10, -10)) for x in (-10, 10))
+    eyes = [f for f in lines if f[14] == "98138.dat"]
+    assert len(face) == 1 and sorted(at(f, (0, 8, 0)) for f in eyes) == studs == [(-10.0, -70.0, -20.0), (10.0, -70.0, -20.0)]
+    assert all(turn(f, (0, -1, 0)) == (0, 0, -1) for f in eyes)
+    assert len(robot["posed"]) == 4
 
 
 def test_the_house_templates_and_entries_hold_part_by_part() -> None:
@@ -183,11 +237,12 @@ def test_wheels_and_it_moves_link_each_other_in_plain_words() -> None:
     """A week that runs beside a month names it on its page, and the month names the week, each in every language
     with the other's title a link; once either ends, or the month is not as the week says, neither does."""
     wheels = next(w for w in PLAN["weeks"] if w["seed"] == "wheels")
-    assert [w["seed"] for w in PLAN["weeks"] if w.get("beside")] == ["wheels"]
-    for key, slot in (("week", "{month}"), ("month", "{week}")):
-        said = wheels["beside"]["said"][key]
-        assert set(said) == {"en", "de", "fr", "es"} and all(text.count(slot) == 1 for text in said.values()), key
-        assert not re.search(r" [:;?]", said["fr"]), key
+    assert [w["seed"] for w in PLAN["weeks"] if w.get("beside")] == ["wheels", "treehouse", "robot"]
+    for week in (w for w in PLAN["weeks"] if w.get("beside")):
+        for key, slot in (("week", "{month}"), ("month", "{week}")):
+            said = week["beside"]["said"][key]
+            assert set(said) == {"en", "de", "fr", "es"} and all(text.count(slot) == 1 for text in said.values()), key
+            assert not re.search(r" [:;?]", said["fr"]), (week["seed"], key)
     assert wheels["beside"]["month"] == {"starts_on": "2027-01-01", "title": "It moves"}
     assert wheels["beside"]["said"]["week"]["en"].startswith("A car whose wheels turn is an entry to {month}")
     got = node(r"""
@@ -220,6 +275,79 @@ process.stdout.write(JSON.stringify(out));
                             "words": {"de": {"title": "Räder", "brief": "x"}}}
     assert got["other"] is None and got["week_ended"] is None and got["month_ended"] is None and got["retitled"] is None
 
+
+def test_each_way_in_runs_inside_its_month_and_the_two_pages_link_each_other() -> None:
+    """weeks0222: Treehouse is Tiny homes' way in and Little robot Robots and mechs', as Wheels is It moves'. A week
+    beside a month is inside that month's days, names it in its brief, and is the only week beside it (its page names
+    one, besideOfMonth); the month's sentence names the week's own days. Each pair links both ways while both are set,
+    and not once the week has ended."""
+    months = {(m["title"], m["starts_on"]): m for m in PLAN["months"]}
+    beside = [w for w in PLAN["weeks"] if w.get("beside")]
+    assert [(w["seed"], w["beside"]["month"]["title"]) for w in beside] == [
+        ("wheels", "It moves"), ("treehouse", "Tiny homes"), ("robot", "Robots and mechs")]
+    for week in beside:
+        month = months[(week["beside"]["month"]["title"], week["beside"]["month"]["starts_on"])]
+        first = dt.date.fromisoformat(week["starts_on"])
+        last = first + dt.timedelta(days=6)
+        assert dt.date.fromisoformat(month["starts_on"]) <= first and last <= dt.date.fromisoformat(month["ends_on"]), week["seed"]
+        assert month["title"] in week["brief"], week["seed"]
+        days = f"{first.day} to {last.day} {last.strftime('%B')}" if first.month == last.month else None
+        assert days and days in week["beside"]["said"]["month"]["en"], (week["seed"], days)
+        for lang in ("de", "fr", "es"):
+            said = week["beside"]["said"]["month"][lang]
+            assert re.search(rf"\b{first.day}(\.|er)? ", said) and re.search(rf"\b{last.day}\. | {last.day} ", said), (week["seed"], lang)
+    assert len({w["beside"]["month"]["title"] for w in beside}) == len(beside)
+    got = node(r"""
+process.env.SUPABASE_URL = 'https://db.test'; process.env.SUPABASE_SECRET_KEY = 'k';
+const reply = (v) => new Response(JSON.stringify(v), { status: 200, headers: { 'content-type': 'application/json' } });
+let ended = '';
+globalThis.fetch = async (url, init = {}) => {
+  const name = String(url).split('/rpc/')[1];
+  if (name === 'challenge_list') return reply([
+    { id: 111, title: 'Tiny homes', starts_on: '2027-02-01', ends_on: '2027-02-28', state: 'upcoming', test: false },
+    { id: 112, title: 'Robots and mechs', starts_on: '2027-03-01', ends_on: '2027-03-31', state: 'upcoming', test: false }]);
+  if (name === 'prompt_list') return reply([
+    { id: 950, title: 'Treehouse', seed: 'treehouse', starts_on: '2027-02-22', ends_on: '2027-02-28',
+      state: ended === 'treehouse' ? 'ended' : 'upcoming', test: false },
+    { id: 951, title: 'Little robot', seed: 'robot', starts_on: '2027-03-01', ends_on: '2027-03-07',
+      state: ended === 'robot' ? 'ended' : 'upcoming', test: false }]);
+  if (name === 'challenge_words') return reply({});
+  return new Response('{}', { status: 404 });
+};
+const { besideOfWeek, besideOfMonth } = await import('./api/_prompts.js');
+const room = { id: 950, title: 'Treehouse', starts_on: '2027-02-22', test: false };
+const robot = { id: 951, title: 'Little robot', starts_on: '2027-03-01', test: false };
+const homes = { id: 111, title: 'Tiny homes', starts_on: '2027-02-01', test: false };
+const mechs = { id: 112, title: 'Robots and mechs', starts_on: '2027-03-01', test: false };
+const out = { room: await besideOfWeek(room, false), homes: await besideOfMonth(homes, false),
+  robot: await besideOfWeek(robot, false), mechs: await besideOfMonth(mechs, false) };
+ended = 'treehouse'; out.homes_after = await besideOfMonth(homes, false);
+ended = 'robot'; out.mechs_after = await besideOfMonth(mechs, false);
+process.stdout.write(JSON.stringify(out));
+""")
+    room, robot = (next(w for w in PLAN["weeks"] if w["seed"] == seed) for seed in ("treehouse", "robot"))
+    assert got["room"] == {"id": 111, "title": "Tiny homes", "state": "upcoming", "said": room["beside"]["said"]["week"]}
+    assert got["homes"] == {"id": 950, "title": "Treehouse", "state": "upcoming", "said": room["beside"]["said"]["month"]}
+    assert got["robot"] == {"id": 112, "title": "Robots and mechs", "state": "upcoming", "said": robot["beside"]["said"]["week"]}
+    assert got["mechs"] == {"id": 951, "title": "Little robot", "state": "upcoming", "said": robot["beside"]["said"]["month"]}
+    assert got["homes_after"] is None and got["mechs_after"] is None
+
+
+def test_no_new_week_says_a_date_in_its_brief() -> None:
+    """A week runs in every time zone and is read later in the archive: from weeks0222 on, no brief names a month or
+    a day of one, in any language (Wheels' "January's challenge" was written before this rule)."""
+    names = ("January February March April May June July August September October November December "
+             "Januar Februar März Juni Juli Oktober Dezember janvier février mars avril mai juin juillet août septembre "
+             "octobre novembre décembre enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre "
+             "diciembre").split()
+    said = re.compile(r"\b(" + "|".join(names) + r")\b", re.I)
+    wheels = next(w for w in PLAN["weeks"] if w["seed"] == "wheels")
+    assert all(said.search(text) for text in [wheels["brief"]] + [one["brief"] for one in wheels["words"].values()])
+    assert [w["seed"] for w in PLAN["weeks"][8:]] == ["treehouse", "robot", "volcano", "bridge", "maze", "playground"]
+    for week in PLAN["weeks"][8:]:
+        for text in [week["brief"]] + [one["brief"] for one in week["words"].values()]:
+            assert not said.search(text), (week["seed"], said.search(text).group(0))
+
 # ---------------------------------------------------------------------------
 # plan_set.py against a stand-in PostgREST.
 
@@ -242,6 +370,18 @@ class Stand:
              "rules": {"most_parts": None, "set_number": None, "set_name": None, "tested": False}},
             {"id": 110, "title": "It moves", "brief": told, "starts_on": "2027-01-01", "ends_on": "2027-01-31",
              "state": "upcoming", "test": False, "ended_at": None, "announced_at": "2026-12-01T00:00:00+00:00",
+             "rules": {"most_parts": None, "set_number": None, "set_name": None, "tested": False}},
+            # February's and March's as the owner set them, word for word as challenge_list gave them (2026-12-29),
+            # not from the plan: a plan that drifts from the owner's text is held with what differs.
+            {"id": 111, "title": "Tiny homes", "starts_on": "2027-02-01", "ends_on": "2027-02-28",
+             "brief": "A whole home on a small plate: a treehouse, a houseboat, a caravan, a keeper's cottage. Show the "
+                      "inside: open a wall, lift off the roof, or build it as a cutaway.",
+             "state": "upcoming", "test": False, "ended_at": None, "announced_at": None,
+             "rules": {"most_parts": None, "set_number": None, "set_name": None, "tested": False}},
+            {"id": 112, "title": "Robots and mechs", "starts_on": "2027-03-01", "ends_on": "2027-03-31",
+             "brief": "A walker, a helper, a giant to stand on a desk. Make it pose: ball joints, clips and hinges at the "
+                      "shoulders, hips and knees, and feet that hold it up.",
+             "state": "upcoming", "test": False, "ended_at": None, "announced_at": None,
              "rules": {"most_parts": None, "set_number": None, "set_name": None, "tested": False}},
         ]
         self.words: dict[int, dict] = {}
@@ -342,11 +482,34 @@ def test_a_dry_run_reads_and_says_every_row_and_writes_nothing() -> None:
         assert f"prompt_set {json.dumps(row, ensure_ascii=False)}" in run.stdout
         assert f"challenge_words_set (on the row it makes) {json.dumps(week['words'], ensure_ascii=False)}" in run.stdout
     assert "HELD month It moves, 1 January 2027 to 31 January 2027" in run.stdout
-    assert "differs in: nothing" in run.stdout and "change: nothing to change: kept as it was set" in run.stdout
+    # weeks0222: February's and March's held as the owner set them, each with nothing to change, and never added.
+    assert "HELD month Tiny homes, 1 February 2027 to 28 February 2027" in run.stdout
+    assert "HELD month Robots and mechs, 1 March 2027 to 31 March 2027" in run.stdout
+    assert run.stdout.count("differs in: nothing") == 3 and run.stdout.count("change: nothing to change: kept as it was set") == 3
+    assert "ADD  month" not in run.stdout and "challenge_set " not in run.stdout
     proposal = PLAN["proposals"][0]
     assert (f"the owner's to accept on the Launch board (it_moves_first_model): add \"{proposal['sentence']}\"; its brief "
             f"would read: {json.dumps(proposal['brief'], ensure_ascii=False)}") in run.stdout
-    assert "8 to add, 1 held. With them, quick builds are set through 2027-02-21." in run.stdout
+    assert "14 to add, 3 held. With them, quick builds are set through 2027-04-04." in run.stdout
+
+
+def test_against_the_weeks_set_live_a_dry_run_adds_the_six_and_nothing_else() -> None:
+    """As live stands on 2026-12-29 (weeks0222): the eight weeks set as 934 to 941, the three months as the owner set
+    them. A dry run adds exactly the six from 22 February, holds every week and month already there, and says the
+    quick builds then run through 4 April."""
+    stand = Stand(dt.date(2026, 12, 29))
+    for k, week in enumerate(PLAN["weeks"][:8]):
+        last = dt.date.fromisoformat(week["starts_on"]) + dt.timedelta(days=6)
+        stand.prompts.append({"id": 934 + k, "title": week["title"], "seed": week["seed"], "starts_on": week["starts_on"],
+                              "ends_on": last.isoformat(), "state": "open" if k == 0 else "upcoming", "test": False,
+                              "ended_at": None})
+    run = run_plan(stand, "--dry-run")
+    assert run.returncode == 0, run.stderr
+    added = re.findall(r"^ADD  week ([a-z0-9-]+):", run.stdout, re.M)
+    assert added == [w["seed"] for w in PLAN["weeks"][8:]] == ["treehouse", "robot", "volcano", "bridge", "maze", "playground"]
+    assert run.stdout.count("HELD week") == 8 and run.stdout.count("HELD month") == 3 and "ADD  month" not in run.stdout
+    assert "6 to add, 11 held. With them, quick builds are set through 2027-04-04." in run.stdout
+    assert not {name for name, _ in stand.calls} & WRITES
     assert "test-key" not in run.stdout + run.stderr and "127.0.0.1" not in run.stdout + run.stderr
 
 
@@ -355,16 +518,18 @@ def test_a_run_adds_the_weeks_and_their_words_and_never_touches_january_then_add
     run = run_plan(stand)
     assert run.returncode == 0, run.stderr + run.stdout
     names = [name for name, _ in stand.calls]
-    assert names.count("prompt_set") == 8 and names.count("challenge_words_set") == 8 and "challenge_set" not in names
+    assert names.count("prompt_set") == 14 and names.count("challenge_words_set") == 14 and "challenge_set" not in names
     made = [p for p in stand.prompts if p["id"] > 1000]
     assert [p["seed"] for p in made] == [w["seed"] for w in PLAN["weeks"]]
     assert {i for i in stand.words} == {p["id"] for p in made}
     assert stand.months[1]["brief"] == PLAN["months"][0]["brief"] and stand.months[1]["rules"]["most_parts"] is None
-    assert 110 not in stand.words
+    # February's and March's as the owner set them: never written, no words given them.
+    assert [m["brief"] for m in stand.months[2:]] == [m["brief"] for m in PLAN["months"][1:]]
+    assert not {110, 111, 112} & set(stand.words)
     stand.calls.clear()
     again = run_plan(stand)
     assert again.returncode == 0 and not {name for name, _ in stand.calls} & WRITES, stand.calls
-    assert again.stdout.count("HELD week") == 8 and "its seed is quick build" in again.stdout
+    assert again.stdout.count("HELD week") == 14 and "its seed is quick build" in again.stdout
 
 
 def test_a_week_sharing_a_day_with_one_set_already_is_held_and_the_rest_go_in() -> None:

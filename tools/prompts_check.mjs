@@ -81,7 +81,8 @@ const filled = (line, studs = [8, 8]) => {
     3010: [4, 1, 3], 3622: [3, 1, 3], "2453b": [1, 1, 15], "3062b": [1, 1, 3], 3941: [2, 2, 3], 4589: [1, 1, 3],
     3020: [4, 2, 1], 3022: [2, 2, 1], 3023: [2, 1, 1], 3024: [1, 1, 1], 3031: [4, 4, 1], 3034: [8, 2, 1], 3460: [8, 1, 1],
     3666: [6, 1, 1], 3710: [4, 1, 1], 6141: [1, 1, 1], "3068b": [2, 2, 1], "3069b": [2, 1, 1], "3070b": [1, 1, 1],
-    98138: [1, 1, 1], 14769: [2, 2, 1], 6636: [6, 1, 1] }[part];
+    98138: [1, 1, 1], 14769: [2, 2, 1], 6636: [6, 1, 1], 14417: [2, 1, 1],
+    11211: [2, 1, 3] }[part];
   if (!size) return null;
   const [w, d] = turned ? [size[1], size[0]] : [size[0], size[1]];
   const foot = Math.round((-y) / 8) - size[2];
@@ -94,9 +95,40 @@ const filled = (line, studs = [8, 8]) => {
   return { part, foot, tall: size[2], cells, x0, z0, w, d };
 };
 
+// What a part holds off the stud lattice, and what takes hold of it, in the
+// part's own frame as its file draws it (tools/ldraw/connectivity.py reads
+// the same): a Joint-8 ball's centre (joint8ball.dat in 14417.dat, its neck
+// out to -Z) and the socket's that goes on it (joint8socket1.dat in
+// 14418.dat, its arm out along -X, its plate's face up -Y), which turns any
+// way round the neck but swings only 35° from it in its plate's plane and 5°
+// out of it, as joint8socket1.dat's own notes say; a stud on a brick's face
+// (11211.dat's two, out to -Z) and the foot of a round tile or plate that
+// goes on one, its bottom's middle, its way in down its own +Y, against the
+// stud's way out.
+const HOLDS = { "14417": { ball: [{ at: [0, 4, -20], neck: [0, 0, -1] }] },
+  "11211": { stud: [{ at: [-10, 10, -10], out: [0, 0, -1] }, { at: [10, 10, -10], out: [0, 0, -1] }] } };
+const TAKES = { "14418": { kind: "ball", at: [30, 4, 0], said: "socket", arm: [-1, 0, 0], face: [0, -1, 0], swing: 35, tilt: 5 },
+  "98138": { kind: "stud", at: [0, 8, 0], into: [0, 1, 0], said: "foot" },
+  "6141": { kind: "stud", at: [0, 8, 0], into: [0, 1, 0], said: "foot" } };
+const degrees = (p, q) => Math.acos(Math.max(-1, Math.min(1, p[0] * q[0] + p[1] * q[1] + p[2] * q[2]))) * 180 / Math.PI;
+/// [line]'s matrix applied to [v], and where [local] (a point in its part)
+/// is in the model.
+const turnOf = (line, v) => {
+  const [a, b, c, d, e, g, h, i, k] = line.split(/\s+/).slice(5, 14).map(Number);
+  return [a * v[0] + b * v[1] + c * v[2], d * v[0] + e * v[1] + g * v[2], h * v[0] + i * v[1] + k * v[2]];
+};
+const pointOf = (line, local) => {
+  const [x, y, z] = line.split(/\s+/).slice(2, 5).map(Number);
+  const turned = turnOf(line, local);
+  return [x + turned[0], y + turned[1], z + turned[2]];
+};
+const partOf = (line) => line.split(/\s+/)[14].replace(/\.dat$/i, "");
+const near = (p, q, by) => p.every((v, k) => Math.abs(v - q[k]) < by);
+
 const entries = [];
 // A week written ahead: its template's parts, what is on its plate already
-// inside it, on it or on a part below, none in another's place.
+// inside it, on it or on a part below, none in another's place, and what
+// is posed with its socket on a ball or its foot on a face stud, facing it.
 for (const [seed, house] of Object.entries(HOUSE).filter(([, one]) => one.base)) {
   const template = templateText({ seed, title: seed, brief: "A brief." });
   const own = lines(template);
@@ -106,10 +138,36 @@ for (const [seed, house] of Object.entries(HOUSE).filter(([, one]) => one.base))
   }
   const known = placedOf(template, table).length;
   if (known !== own.length) fail(`${name}: ${own.length - known} of its parts are not in the catalogue`);
-  if (own.length !== 1 + house.start.length + house.under.length) fail(`${name} has ${own.length} parts, not its plate, start and under`);
+  if (own.length !== 1 + house.start.length + house.under.length + house.posed.length) {
+    fail(`${name} has ${own.length} parts, not its plate, start, under and posed`);
+  }
   const studs = studsOf(house.base);
   const taken = new Set();
-  const laidOn = own.slice(1 + house.under.length);
+  const laidOn = own.slice(1 + house.under.length, 1 + house.under.length + house.start.length);
+  const held = own.flatMap((line) => Object.entries(HOLDS[partOf(line)] || {}).flatMap(([kind, all]) =>
+    all.map((one) => ({ kind, at: pointOf(line, one.at), out: one.out && turnOf(line, one.out),
+      neck: one.neck && turnOf(line, one.neck) }))));
+  for (const line of own.slice(1 + house.under.length + house.start.length)) {
+    const takes = TAKES[partOf(line)];
+    if (!takes) {
+      fail(`${name}: ${partOf(line)} is posed on no joint the check knows`);
+      continue;
+    }
+    const at = pointOf(line, takes.at);
+    const on = held.find((one) => one.kind === takes.kind && near(one.at, at, 0.01));
+    if (!on) {
+      fail(`${name}: ${partOf(line)}'s ${takes.said}, at ${at.map((v) => +v.toFixed(2)).join(" ")}, is on no ${takes.kind}`);
+    } else if (on.out && !near(turnOf(line, takes.into), on.out.map((v) => -v), 0.001)) {
+      fail(`${name}: ${partOf(line)} is on a ${takes.kind} at ${at.map((v) => +v.toFixed(2)).join(" ")}, but not facing it`);
+    } else if (on.neck) {
+      const swung = degrees(turnOf(line, takes.arm), on.neck);
+      const tilted = Math.abs(90 - degrees(turnOf(line, takes.face), on.neck));
+      if (swung > takes.swing + 0.01 || tilted > takes.tilt + 0.01) {
+        fail(`${name}: ${partOf(line)} at ${at.map((v) => +v.toFixed(2)).join(" ")} is swung ${swung.toFixed(1)}° from its `
+          + `ball's neck and ${tilted.toFixed(1)}° out of its plane: the socket reaches ${takes.swing}° and ${takes.tilt}°`);
+      }
+    }
+  }
   for (const line of laidOn) {
     const one = filled(line, studs);
     if (!one) {

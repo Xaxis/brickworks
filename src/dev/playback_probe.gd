@@ -22,6 +22,9 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	# The build goes up only where motion is allowed (BwTheme.reduce_motion),
+	# and nothing moves where nothing is drawn: held on, to see it go up.
+	BwTheme.reduce_override = 0
 	var library := PartLibrary.new()
 	if not library.load_catalogue():
 		print("no catalogue")

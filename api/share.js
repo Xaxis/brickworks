@@ -3714,7 +3714,7 @@ async function catalogPicture(response, origin, number) {
     if (!mesh || !/^[0-9a-f]{8,64}$/.test(mesh)) return null;
     const bytes = await storeBytes(`${mesh}.lbm`);
     if (!bytes) return null;
-    return { mesh: bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length), hex: table.colours[colour]?.[1] || "a0a5a9" };
+    return { mesh: bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length), hex: paletteOf(table)[colour] || "a0a5a9" };
   }))).filter(Boolean);
   if (!parts.length) return none();
   response.setHeader("Content-Type", "image/jpeg");

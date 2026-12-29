@@ -4991,7 +4991,7 @@ func _seat_frame() -> void:
 		return
 	var world: BrickWorld = DocumentManager.active_doc(app).world
 	var t: float = (Time.get_ticks_msec() - _seat_from) / SEAT_MS
-	if t >= 1.0 or ShellPrefs.reduce_motion():
+	if t >= 1.0 or BwTheme.reduce_motion():
 		_seating.clear()
 		world.set_drawn({})
 		return

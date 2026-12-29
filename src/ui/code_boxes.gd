@@ -182,13 +182,13 @@ static func read_code(text: String, count: int) -> Dictionary:
 
 
 ## The gentle shake that says a code was refused: about a third of a
-## second, side to side, settling where it was. Still under Settings,
-## Reduce motion.
+## second, side to side, settling where it was. Still under reduced motion
+## (Settings', else the OS's: BwTheme.reduce_motion).
 func shake() -> void:
 	if _shaking != null and _shaking.is_valid():
 		_shaking.kill()
 	shake_offset = 0.0
-	if ShellPrefs.reduce_motion() or not is_inside_tree():
+	if BwTheme.reduce_motion() or not is_inside_tree():
 		return
 	_shaking = create_tween()
 	for x: float in [-8.0, 7.0, -5.0, 3.0, 0.0]:
