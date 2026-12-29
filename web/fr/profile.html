@@ -199,7 +199,7 @@
 					</div>
 					<div class="acts">
 						<button class="cta ghost" type="button" id="edit">Modifier le profil</button>
-						<a class="cta ghost" href="/fr/settings" id="to-settings">Réglages</a>
+						<a class="cta ghost settings-act" href="/fr/settings" id="to-settings"><svg class="icon" aria-hidden="true"><use href="/icons.svg#gear"></use></svg><span class="label">Réglages</span></a>
 						<button type="button" class="icon-btn" id="share" aria-label="Partager" data-share-page><svg class="icon" aria-hidden="true"><use href="/icons.svg#share"></use></svg></button>
 						<details class="more-menu end">
 							<summary class="icon-btn" aria-label="Plus"><svg class="icon" aria-hidden="true"><use href="/icons.svg#more"></use></svg></summary>
@@ -270,8 +270,11 @@
 				<div class="tab-panel" data-panel="models" hidden>
 					<div class="models" id="my-models"></div>
 					<p class="paging" id="models-paging" hidden><button class="cta ghost" type="button" id="models-more">Afficher plus</button></p>
-					<div class="state" id="no-models" hidden><p>Rien dans la galerie pour l’instant. Partagez un modèle depuis l’application (Partager, dans sa barre), publiez-le sous votre nom, et il apparaîtra ici et sur votre page.</p>
-						<p class="first-act-go"><a class="cta small" href="/app?lang=fr&amp;share">Partager un modèle</a>
+					<!-- Your empty tabs stay (on somebody else's page an empty one is
+					     not offered: api/people.js), each one line of what to do and its
+					     way in, as a person's page says it (.obj-empty, pagefinish). -->
+					<div class="obj-empty" id="no-models" hidden><p>Rien dans la galerie pour l’instant. Partagez un modèle depuis l’application (Partager, dans sa barre), publiez-le sous votre nom, et il apparaîtra ici et sur votre page.</p>
+						<p class="first-act-go"><a class="cta ghost small" href="/app?lang=fr&amp;share">Partager un modèle</a>
 							<a class="cta ghost small" href="/app?lang=fr&amp;tour">Construire votre maison au village</a></p></div>
 				</div>
 
@@ -286,14 +289,15 @@
 						<p class="lead" id="builds-of-said"></p>
 						<div class="build-grid" id="builds-of-strip"></div>
 					</section>
-					<p class="state" id="builds-said" hidden>Aucune construction pour l’instant. Vous en avez construit un pour de vrai ? Appuyez sur <b>Je l’ai construit</b> sur sa page pour ajouter une photo ; les photos que d’autres publient de vos modèles s’affichent ici aussi.</p>
+					<div class="obj-empty" id="builds-said" hidden><p>Aucune construction pour l’instant. Vous en avez construit un pour de vrai ? Appuyez sur <b>Je l’ai construit</b> sur sa page pour ajouter une photo ; les photos que d’autres publient de vos modèles s’affichent ici aussi.</p>
+						<p><a class="cta ghost small" href="/fr/gallery">Trouver un modèle à construire</a></p></div>
 				</div>
 
 				<div class="tab-panel" data-panel="likes" hidden>
 					<p class="lead">Les modèles que vous avez aimés, les plus récents d’abord : votre profil les affiche, comme vous l’avez choisi dans les <a href="/fr/settings#privacy-part">Réglages</a>.</p>
 					<div class="models" id="my-likes"></div>
 					<p class="paging" id="likes-paging" hidden><button class="cta ghost" type="button" id="likes-more">Afficher plus</button></p>
-					<p class="state" id="no-likes" hidden>Aucun j’aime pour l’instant. Appuyez sur le cœur d’un modèle qui vous plaît, dans la galerie ou sur sa page, et il s’affichera ici.</p>
+					<p class="obj-empty" id="no-likes" hidden>Aucun j’aime pour l’instant. Appuyez sur le cœur d’un modèle qui vous plaît, dans la galerie ou sur sa page, et il s’affichera ici.</p>
 				</div>
 
 				<div class="tab-panel" data-panel="saved" hidden>

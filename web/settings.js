@@ -736,7 +736,11 @@ async function load() {
     $("signed-out").hidden = false;
     $("signed-in").hidden = true;
     // The bar's own row, under the sign-in, while the beta is open; the
-    // page said drawn only once it is (or is not) there.
+    // page said drawn only once it is (or is not) there. Shown with the
+    // gate where the page says the beta is open (<html data-beta>,
+    // web/theme.js): put in as the answer came, it moved Assistant under it
+    // 170 to 220 px (pagefinish).
+    $("beta-bar-out").hidden = document.documentElement.dataset.beta !== "open";
     const kit = await barChoice();
     $("beta-bar-out").hidden = !kit || (await kit.betaState()).beta !== "open";
     document.documentElement.dataset.settings = "signed-out";

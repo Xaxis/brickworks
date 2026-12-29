@@ -1335,6 +1335,25 @@ button.follow[aria-pressed="true"] { color: var(--ink-soft); }
    German page's awards took a second line, moving the whole page down. */
 @media (width >= 700px) { .profile-head .acts { min-width: calc(132px + 2 * var(--control-h) + 2 * var(--s-2)); } }
 .profile-head .cta.follow[aria-pressed="true"] { background: var(--panel); color: var(--ink); border-color: var(--accent-edge); box-shadow: var(--highlight), var(--shadow-1); }
+/* Settings on your own page: its word beside Edit profile; on a phone its
+   gear alone, the same button as Edit profile beside it (its corners, its
+   edge; Share and More are the round tools), a finger's 44 points, its word
+   still its name for a screen reader. So Edit profile, Settings, Share and
+   More sit in one row in every language (pagefinish: German's "Profil
+   bearbeiten" and "Einstellungen" took the row, More the next). */
+.profile-head .settings-act .icon { display: none; }
+@media (width < 700px) {
+	.profile-head .acts > .settings-act {
+		flex: none; width: var(--control-h); min-width: var(--control-h); min-height: var(--control-h); padding: 0;
+		justify-content: center;
+	}
+	.profile-head .settings-act .icon { display: block; }
+	.profile-head .settings-act .label {
+		position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+	}
+}
+/* Your empty tabs: what to do and its way in, the line a person's page says. */
+.profile .tab-panel > .obj-empty > p { margin: 0; }
 @media (width < 700px) {
 	.person.profile { padding-top: var(--s-3); }
 	.profile .banner { aspect-ratio: 2 / 1; }

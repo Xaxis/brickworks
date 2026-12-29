@@ -1866,10 +1866,19 @@ async function drawnProfile(request, response) {
   const counts = { models: Number(about?.models) || 0, builds: (built?.length ?? 0) + theirs.length, lists: lists.length,
     sets: owned?.unique ?? 0, likes: liked ?? 0 };
   // Likes and sets only when they chose to show them: else no tab, and
-  // ?tab=likes is any other profile's first tab.
-  const tabs = TABS.filter((id) => (id !== "likes" || liked !== null) && (id !== "sets" || owned !== null));
+  // ?tab=likes is any other profile's first tab. And a tab known to hold
+  // nothing is not offered (pagefinish): on somebody's page an empty Builds
+  // or Lists was a dead end, one more address for a crawler with nothing on
+  // it. One not read is offered, as "nothing" below says nothing of what was
+  // not read. With nothing in any, Models alone, which says what will show
+  // there. Your own page (/profile) keeps its empty tabs, each saying what
+  // to do (web/profile.html).
+  const read = { models: Boolean(about), builds: Array.isArray(built), lists: Boolean(about), sets: true, likes: true };
+  const tabs = TABS.filter((id) => (id !== "likes" || liked !== null) && (id !== "sets" || owned !== null))
+    .filter((id) => counts[id] > 0 || !read[id]);
+  if (!tabs.length) tabs.push("models");
   // The tab asked for; else the first with something in it.
-  const tab = (tabs.includes(asked) ? asked : "") || tabs.find((id) => counts[id] > 0) || "models";
+  const tab = (tabs.includes(asked) ? asked : "") || tabs.find((id) => counts[id] > 0) || tabs[0];
   // What the tab shows, each card with its faces and wins, before the page
   // is said in its language (inLanguage draws at once).
   await withFaces(showcase.pins);

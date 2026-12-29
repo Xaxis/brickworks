@@ -364,7 +364,11 @@ def shot_figure(src: str, alt: str, cap: str) -> str:
         size = webp_size(SHOTS / f"{file}.webp")
         dims = f' width="{size[0]}" height="{size[1]}"' if size else ""
         kind = f' class="shot-open on-{theme}"' if len(files) > 1 else ' class="shot-open"'
-        return (f'<a{kind} href="/docs/img/{file}.webp" aria-label="{html.escape(alt)}, whole">'
+        # Its own width on its link from the first frame (docs.css .shot-open):
+        # sized only by the picture, it was nothing until the picture came, and
+        # then pushed what is under it down, past the window (pagefinish).
+        width = f' style="width: {size[0]}px"' if size else ""
+        return (f'<a{kind}{width} href="/docs/img/{file}.webp" aria-label="{html.escape(alt)}, whole">'
                 f'<img src="/docs/img/{file}.webp" alt="{html.escape(alt)}"{dims} loading="lazy" decoding="async"></a>')
 
     return (f'<figure class="shot shot-{shot.get("source", "app")}" id="shot-{name}">'

@@ -567,11 +567,32 @@ a:focus-visible { border-radius: var(--r-1); }
    the gutter. Where a language's words still want more room the button
    takes two balanced lines, as under 360 px. */
 @media (width < 600px) {
-	.site-head .bar:has(> .nav > .bell-menu) { gap: 0; }
-	.site-head .bar:has(> .nav > .bell-menu) > .mark { flex: none; width: 44px; margin-left: -7px; }
-	.site-head .bar:has(> .nav > .bell-menu) > .nav { gap: 4px; }
-	.site-head .bar:has(> .nav > .bell-menu) > .nav > .cta {
+	.site-head .bar:has(> .nav > .bell-menu), :root[data-signed="in"] .site-head .bar { gap: 0; }
+	.site-head .bar:has(> .nav > .bell-menu) > .mark, :root[data-signed="in"] .site-head .bar > .mark { flex: none; width: 44px; margin-left: -7px; }
+	.site-head .bar:has(> .nav > .bell-menu) > .nav, :root[data-signed="in"] .site-head .bar > .nav { gap: 4px; }
+	.site-head .bar:has(> .nav > .bell-menu) > .nav > .cta, :root[data-signed="in"] .site-head .bar > .nav > .cta {
 		flex: 0 1 auto; margin-left: 4px; white-space: normal; text-wrap: balance; text-align: center; line-height: 1.1;
+	}
+}
+/* A sign-in kept (<html data-signed="in">, web/theme.js) draws the bar
+   signed in from the first frame, as web/follow.js then fills it: the
+   bell's place held at the nav's end until the bell is there, and on a
+   computer Sign in's place the bell's and your avatar's width (2 + 10 + 44
+   + 2 + 44 px from Open the studio). Drawn signed out first, the bar took
+   the bell in and the cube gave up its word as it came, the magnifier 210
+   px and the links 41 px along (pagefinish, 0.002 to 0.003 a page at 390),
+   and at 1280 the links 16 to 32 px. */
+@media (width < 900px) {
+	:root[data-signed="in"] .site-head .nav:not(:has(> .bell-menu))::after {
+		content: ""; flex: none; width: var(--control-h); height: var(--control-h);
+	}
+}
+@media (600px <= width < 900px) {
+	:root[data-signed="in"] .site-head .nav:not(:has(> .bell-menu))::after { margin-left: 10px; }
+}
+@media (width >= 900px) {
+	:root[data-signed="in"] .site-head .nav > a[data-account]:not([hidden]) {
+		visibility: hidden; width: 92px; min-width: 0; padding: 0; overflow: hidden;
 	}
 }
 
@@ -2257,9 +2278,21 @@ button.pill[aria-pressed="true"], a.pill[aria-current="true"] { border-color: va
    the pointer, the strip at least as tall; where its words need more, the
    strip sets the room to its own height as the page is first drawn. Under
    900 px its answers go under its words, a finger's 44 px each. */
-:root { --countask-row: 60px; }
-@media (width < 900px) { :root { --countask-row: 120px; } }
-@media (width < 600px) { :root { --countask-row: 144px; } }
+/* The room, the strip's own height as measured in each language (pagefinish,
+   bench/results/pagefinish-2026-12-28/countask_heights.mjs, its border
+   counted): one line of words over 900 px; under it, its words over its
+   answers, three lines of them in most, four in German, French and Spanish
+   below about 412 px and five in French at 320. Each band's room is the
+   strip at the band's narrowest, so the room is never short within it:
+   short, the strip grew it as it came, 20 px in German at 390 (CLS 0.018). */
+:root { --countask-row: 61px; }
+@media (width < 900px) { :root { --countask-row: 121px; } }
+@media (width < 600px) { :root, :root:lang(es) { --countask-row: 121px; } :root:is(:lang(de), :lang(fr)) { --countask-row: 143px; } }
+@media (width < 540px) { :root, :root:lang(es) { --countask-row: 143px; } }
+@media (width < 480px) { :root:lang(fr) { --countask-row: 164px; } }
+@media (width < 412px) { :root:is(:lang(de), :lang(es)) { --countask-row: 164px; } }
+@media (width < 390px) { :root { --countask-row: 164px; } }
+@media (width < 360px) { :root:lang(fr) { --countask-row: 186px; } }
 :root[data-countask] body { padding-top: var(--countask-row); }
 :root[data-countask][data-betabar] body { padding-top: calc(var(--betabar-row) + var(--countask-row)); }
 .count-ask {

@@ -33,7 +33,9 @@
 // pickParts), marked data-served, its picture copied beside the page with
 // the home's. web/models.js keeps it where it is until the shelves answer,
 // then draws it again with the served picture in it. /library and the
-// gallery's other copies open on another tab, so they are left as they are.
+// gallery's other copies open on another tab, so they are left as they are,
+// but for the tabs' row: in every copy, Builds and Lists are on it as served
+// where their shelves hold somebody's work (ROOMS, pagefinish).
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -228,6 +230,29 @@ export function galleryPick(given) {
     kinds: Array.isArray(marked.top?.kinds) ? marked.top.kinds : [] };
 }
 
+/// The gallery's Builds and Lists tabs (pagefinish): each is hidden in the
+/// page until its shelf holds somebody's work (web/gallery.js showShelves),
+/// which every first visit asked of both, and the one that held something
+/// came onto the row after the first frame, moving the tabs after it 61 px
+/// (CLS 0.0026 at 390). The deploy asks each once and serves the page with
+/// those that hold something on the row; gallery.js asks only for one still
+/// hidden. Each by its tab, the list's first page as gallery.js asks it, and
+/// the answer's key that holds the shelf.
+export const ROOMS = { builds: ["/api/people?op=builds&page=1", "photos"],
+  collections: ["/api/people?op=collections&page=1", "collections"] };
+/// Every copy of the gallery (tools/browse_pages.py) has the tabs' row.
+const GALLERY_COPIES = ["gallery.html", "builds.html", "gallery-lists.html", "library.html", "minifigures.html"];
+
+/// [page] with the tab of each of [shown] (ROOMS' names) on the row, as
+/// served: the page as it was where it has no such hidden tab.
+export function roomsShown(page, shown) {
+  let made = page;
+  for (const tab of shown) {
+    made = made.replace(new RegExp(`(<a href="[^"]*" data-tab="${tab}" data-press="[a-z_]+") hidden>`), "$1>");
+  }
+  return made;
+}
+
 /// [page] (a copy of web/gallery.html) with [front] (galleryPick) drawn in
 /// [code]'s language: the month's challenge in its line over the cards
 /// (card.js challengeLineHtml) and the pick as their first card, marked
@@ -286,8 +311,17 @@ async function main() {
     said.push(`${name}: ${live ? "live" : given[name] ? `kept (${snapshot.at || "?"})` : "none"}`);
   }
   const items = decide(given);
+  // The gallery's rooms, each shown where its shelf holds one (ROOMS).
+  const rooms = {};
+  for (const [tab, [path, key]] of Object.entries(ROOMS)) {
+    const live = args.offline ? null : await ask(path);
+    const answer = live || snapshot.answers?.[path] || null;
+    rooms[tab] = { answer: Array.isArray(answer?.[key]) ? { [key]: answer[key].slice(0, 1) } : null, live: Boolean(live) };
+  }
+  const roomsOn = Object.entries(rooms).filter(([tab, room]) => room.answer?.[ROOMS[tab][1]].length).map(([tab]) => tab);
   if (args.save && !args.offline) {
     const keep = Object.fromEntries(Object.entries(ASKS).filter(([name]) => given[name]).map(([name, path]) => [path, kept(name, given[name])]));
+    for (const [tab, room] of Object.entries(rooms)) if (room.answer) keep[ROOMS[tab][0]] = room.answer;
     writeFileSync(SNAPSHOT, `${JSON.stringify({ at: new Date().toISOString().slice(0, 10), answers: keep }, null, 1)}\n`);
   }
   const front = galleryPick(given);
@@ -306,20 +340,25 @@ async function main() {
     pages += 1;
   }
   let galleries = 0;
+  let roomed = 0;
   for (const code of LANGS) {
-    const where = join(out, code, "gallery.html");
-    if (!existsSync(where)) continue;
-    const page = readFileSync(where, "utf8");
-    const made = galleryFilled(page, code, front, copied);
-    if (made !== page) {
-      writeFileSync(where, made);
-      galleries += 1;
+    for (const name of GALLERY_COPIES) {
+      const where = join(out, code, name);
+      if (!existsSync(where)) continue;
+      const page = readFileSync(where, "utf8");
+      const fronted = name === "gallery.html" ? galleryFilled(page, code, front, copied) : page;
+      if (fronted !== page) galleries += 1;
+      const made = roomsShown(fronted, roomsOn);
+      if (made !== fronted) roomed += 1;
+      if (made !== page) writeFileSync(where, made);
     }
   }
   const kinds = items.map((item) => item.kind).join(", ");
   console.log(`home_shelf: ${items.length ? `${items.length} posts (${kinds})` : "NOTHING to show: the skeletons stay, and web/landing.js asks"}; `
     + `${front?.pick ? `the gallery's pick ${front.pick.model.id}` : "NO pick for the gallery"}${front?.challenge ? " and its challenge line" : ""}`
     + ` on ${galleries} pages; `
+    + `${roomsOn.length ? `the gallery's ${roomsOn.join(" and ")} on its row` : "NO room of the gallery's shown"} on ${roomed} pages `
+    + `(${Object.entries(rooms).map(([tab, room]) => `${tab}: ${room.live ? "live" : room.answer ? "kept" : "none"}`).join(", ")}); `
     + `${person ? `the first screen's builder ${person.by?.handle} (${person.id})` : "NO builder for the first screen"}; `
     + `the village row ${villageSaid(village) ? "numbered" : "in the page's own words"}; `
     + `${copied.size} pictures copied; ${pages} pages; ${said.join(", ")}`);

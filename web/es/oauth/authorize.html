@@ -28,12 +28,18 @@
 html, body { min-height: 100%; }
 body {
 	line-height: 1.6;
-	display: grid;
-	place-items: start center;
-	padding: clamp(28px, 8vh, 90px) 16px 40px;
+	display: flex; flex-direction: column; align-items: center;
+	min-height: 100dvh;
+	padding: 0 16px 40px;
 	background-image: var(--glow), var(--studs); background-size: auto, 24px 24px; background-repeat: no-repeat, repeat;
 }
-main { width: min(100%, 440px); }
+/* The card's space above it is main's, not the body's: the beta's room and
+   the counting question's (site.css :root[data-betabar] body) set the
+   body's top and took this page's own with them (pagefinish, review.html).
+   The footer keeps to the window's foot: under the card it moved 111 px
+   down at 1280 and 129 at 390 when Checking this request gave way to the
+   step it found (pagefinish). */
+main { flex: 1 0 auto; display: flex; flex-direction: column; width: min(100%, 440px); margin-top: clamp(28px, 8vh, 90px); }
 .mark {
 	display: flex; align-items: center; justify-content: center; gap: 9px;
 	font-weight: 640; letter-spacing: -0.02em; font-size: var(--t-body);
@@ -79,7 +85,7 @@ input { width: 100%; }
 .card .say { min-height: 1.4em; margin: 12px 0 0; font-size: var(--t-small); color: var(--ink-soft); }
 .card .say.bad { color: var(--bad); }
 .hide { display: none; }
-footer { margin-top: 18px; text-align: center; }
+footer { margin-top: auto; padding-top: 18px; text-align: center; }
 footer a { color: var(--ink-faint); font-size: var(--t-tiny); padding-block: 6px; }
 footer a:hover { color: var(--ink-soft); }
 footer p { margin: 8px 0 0; color: var(--ink-faint); font-size: var(--t-micro); }

@@ -174,7 +174,7 @@ const drawn = (page) => page.evaluate(() => {
 });
 
 /// What every person's page holds, whoever they are.
-function headHolds(said, label, { name, handle, phone, pictured = false, likes = false }) {
+function headHolds(said, label, { name, handle, phone, pictured = false, likes = false, tabs = ["models", "builds", "lists"] }) {
   check(`${label}: "${said.name}", ${said.handle.split(" · ")[0]}`, said.name === name && said.handle.startsWith(`@${handle}`));
   // Their own picture, where they chose one (supabase/avatars.sql: Robin,
   // in the stand-in), on its tile until it loads; else the minifig made
@@ -194,8 +194,10 @@ function headHolds(said, label, { name, handle, phone, pictured = false, likes =
   check(`${label}: numbers ${said.numbers.filter((one) => one.shown).map((one) => one.text).join(" · ") || "(none yet)"}, no count of none`,
     zeros.length === 0);
   check(`${label}: tabs ${said.tabs.map((one) => `${one.tab}${one.n ? ` ${one.n}` : ""}${one.current ? "*" : ""}`).join(" · ")}`,
-    // Likes too where they chose to show them (Robin, here: supabase/avatars.sql).
-    said.tabs.map((one) => one.tab).join(",") === `models,builds,lists${likes ? ",likes" : ""}`
+    // The tabs that hold something, Models alone where nothing does (an empty
+    // one is not offered: api/people.js drawnProfile, pagefinish); Likes too
+    // where they chose to show them (Robin, here: supabase/avatars.sql).
+    said.tabs.map((one) => one.tab).join(",") === [...tabs, ...(likes ? ["likes"] : [])].join(",")
     && said.tabs.filter((one) => one.current).length === 1
       && said.tabs.every((one) => one.n !== "0"));
   check(`${label}: every link https and ugc nofollow`, said.links.every((one) => /^https:\/\//.test(one.href)
@@ -349,27 +351,25 @@ async function local() {
     for (const theme of themes) {
       const house = await open("/u/brickworks?tests=1", { width, theme, label: `house ${width} ${theme}` });
       let said = await drawn(house.page);
-      headHolds(said, `house ${width} ${theme}`, { name: "Brickworks", handle: "brickworks", phone: width < 600 });
+      headHolds(said, `house ${width} ${theme}`, { name: "Brickworks", handle: "brickworks", phone: width < 600, tabs: ["models"] });
       check(`house ${width} ${theme}: its 7 models, no banner, no pins, no links`, said.cards.length === 7 && !said.banner
         && said.pins.length === 0 && said.links.length === 0);
       check(`house ${width} ${theme}: achievements ${said.awards.map((one) => one.text).join(" · ")}, no challenge won`,
         said.awards.map((one) => one.text).join("|") === "Designer · 3 models" && !said.awards.some((one) => one.id === "won"));
       await shot(house.page, `house_${width}_${theme}.png`);
-      await house.page.click('.profile .tabs a[data-tab="builds"]');
-      await house.page.waitForLoadState("load");
-      said = await drawn(house.page);
-      check(`house ${width} ${theme}: Builds says what goes there: "${said.empty.slice(0, 60)}…"`, /^No builds yet\./.test(said.empty));
+      // On somebody else's page a tab with nothing in it is not offered (pagefinish): it was a dead end.
+      check(`house ${width} ${theme}: tabs ${said.tabs.map((one) => one.tab).join(", ")}: no Builds, which holds nothing, Models open`,
+        !said.tabs.some((one) => one.tab === "builds") && said.tabs.find((one) => one.current)?.tab === "models"
+        && said.tabs.every((one) => one.n !== ""));
       await house.context.close();
       const alex = await open("/u/new-here", { width, theme, label: `new ${width} ${theme}` });
       said = await drawn(alex.page);
-      headHolds(said, `new ${width} ${theme}`, { name: "Alex Moreau", handle: "new-here", phone: width < 600 });
+      headHolds(said, `new ${width} ${theme}`, { name: "Alex Moreau", handle: "new-here", phone: width < 600, tabs: ["models"] });
       check(`new ${width} ${theme}: no numbers, no achievements, Models says what goes there: "${said.empty.slice(0, 50)}…"`,
         said.numbers.every((one) => !one.shown) && said.awards.length === 0 && /^Nothing in the gallery yet\./.test(said.empty));
+      check(`new ${width} ${theme}: nothing in any tab, Models alone (${said.tabs.map((one) => one.tab).join(", ")})`,
+        said.tabs.map((one) => one.tab).join(",") === "models");
       await shot(alex.page, `new_${width}_${theme}.png`);
-      await alex.page.click('.profile .tabs a[data-tab="lists"]');
-      await alex.page.waitForLoadState("load");
-      said = await drawn(alex.page);
-      check(`new ${width} ${theme}: Lists says what goes there`, /^No lists yet\./.test(said.empty));
       await alex.context.close();
     }
   }
@@ -674,7 +674,8 @@ async function deployed() {
           const { page, context } = await open(`/u/${ADA}?tests=1`, { width, theme, label, signedIn });
           await until(page, () => !document.querySelector("button[data-follow]")?.hidden);
           const said = await drawn(page);
-          headHolds(said, label, { name: "Ada Profile", handle: ADA, phone: width < 600 });
+          // Her models and builds; no list of hers, so no Lists (pagefinish).
+          headHolds(said, label, { name: "Ada Profile", handle: ADA, phone: width < 600, tabs: ["models", "builds"] });
           check(`${label}: her 3 models; the Models tab shown`, said.panel === "models" && said.cards.length === 3
             && said.cards.every((id) => made.includes(id)) && said.tabs[0].n === "3");
           check(`${label}: what she earned, after her numbers: ${said.awards.map((one) => one.text).join(" · ")}`,

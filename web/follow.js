@@ -715,6 +715,9 @@ function signOutButton() {
 }
 
 function drawSignedOut() {
+  // The bar as signed out draws it: a sign-in theme.js found kept, and this
+  // page found gone, no longer holds the bell's place (site.css data-signed).
+  delete document.documentElement.dataset.signed;
   for (const link of document.querySelectorAll(".site-head a[data-account]")) {
     link.hidden = false;
     link.textContent = say("Sign in");
