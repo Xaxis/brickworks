@@ -1,0 +1,328 @@
+"""The whole longship under sail on its sea (tools/designlib/viking_ship.py; viking2).
+
+These hold the ship to what its audits taught: a spine brick on an odd row hovers between the board's plate courses,
+so it is refused; a part with a half stud more body on one side (a cup's handle, a hinged lid's lip) or a splat's
+lobes past its four studs is seated on its own studs' grid, and the cells its clip or handle reaches are its own; a
+part half a stud off the lattice on the base (the stem's foot) stands on tiles, not on studs it cannot take; a
+corner-round tile's round corner looks out of the oval (read from the part's own geometry); the bow wave's crests
+rise against the hull; and the whole ship builds with nothing flagged, no seam, its shrouds on their studs, its deck
+beams all held, both motions written and free to turn. The physical proof is src/dev/roof_audit.gd --gate
+(bench/results/viking2-2026-12-29/FINDINGS.txt).
+"""
+
+from __future__ import annotations
+
+import random
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tools" / "designlib"))
+
+import lib2  # noqa: E402
+import longship as ls  # noqa: E402
+import signalbox  # noqa: E402
+import viking_ship as vs  # noqa: E402
+
+LDRAW = ROOT / "vendor" / "ldraw"
+_SHIP = {}
+
+
+def _ship():
+    if not _SHIP:
+        _SHIP["m"], _SHIP["info"] = vs.ship()
+    return _SHIP["m"], _SHIP["info"]
+
+
+def _points(name: str, depth: int = 0) -> list:
+    """Every vertex of an LDraw file with its subfiles resolved, in its own frame."""
+    name = name.replace("\\", "/").lower()
+    for d in (LDRAW / "parts", LDRAW / "parts" / "s", LDRAW / "p"):
+        f = d / name
+        if f.exists():
+            break
+    else:
+        return []
+    out = []
+    for line in f.read_text(errors="replace").splitlines():
+        t = line.split()
+        if t and t[0] == "1" and len(t) >= 15 and depth < 12:
+            x, y, z, a, b, c, d, e, f_, g, h, i = (float(v) for v in t[2:14])
+            for px, py, pz in _points(" ".join(t[14:]), depth + 1):
+                out.append((x + a * px + b * py + c * pz, y + d * px + e * py + f_ * pz, z + g * px + h * py + i * pz))
+        elif t and t[0] in ("2", "3", "4"):
+            v = [float(s) for s in t[2:]]
+            out += [tuple(v[k:k + 3]) for k in range(0, len(v), 3)]
+    return out
+
+
+def test_a_spine_brick_on_an_odd_row_is_refused():
+    spec = dict(vs.TAIL_BOARD, spine=[(35, 2), (35, 4), (34, 6), (32, 9)])
+    try:
+        ls.board_spine(lib2.Model("t"), spec=spec)
+    except ValueError as e:
+        assert "even rows" in str(e)
+    else:
+        raise AssertionError("a spine brick on row 9 was laid between the plate courses")
+    assert len(ls.board_spine(lib2.Model("t"), spec=vs.TAIL_BOARD)) == 5
+
+
+def test_a_lopsided_body_is_seated_on_its_own_studs():
+    for rot in range(4):
+        ox, oz, cells = vs.seat("3899", rot, 3, -2)            # the cup: its handle a half stud past its body
+        assert ox % 20 == 10 and oz % 20 == 10, (rot, ox, oz)
+        assert (int(ox // 20), int(oz // 20)) in cells
+        ox, oz, cells = vs.seat("6019", rot, 0, 0)             # a clip a half stud past one side
+        assert ox % 20 == 10 and oz % 20 == 10, (rot, ox, oz)
+    ox, oz, cells = vs.seat("80677", 0, 0, 0)                  # a splat on four studs, its lobes round them
+    assert ox % 20 == 0 and oz % 20 == 0 and len(cells) == 16
+    ox, oz, cells = vs.seat("61252", 0, 0, 0)                  # the clip's reach is the plate's own
+    assert cells == {(0, 0), (0, 1)}
+
+
+def test_a_part_half_a_stud_off_the_lattice_stands_on_tiles():
+    m = lib2.Model("t")
+    m.add("3666", 70, 0, 0, -0.5, 0)                          # the stem's foot: a 1 x 6 over the line z = 0
+    m.add("3666", 70, 0, 0, 3, 0)                             # a 1 x 6 on the lattice
+    cells = {(x, z) for x in range(-2, 8) for z in range(-3, 6)}
+    bare = vs._bare_cells(m, cells)
+    assert {(x, z) for x in range(6) for z in (-1, 0)} <= bare
+    assert not {(x, 3) for x in range(6)} & bare
+
+
+def test_the_corner_round_tile_looks_out_of_the_oval():
+    pts = [(x, -y, -z) for x, y, z in _points("25269.dat")]   # lib2's frame
+    for outs in ([(1, 0), (0, 1)], [(0, 1), (-1, 0)], [(-1, 0), (0, -1)], [(0, -1), (1, 0)]):
+        r = vs.round_rot("25269", outs)
+        turned = [lib2.apply(lib2.rot_y(r), p) for p in pts]
+        bare = [(sx, sz) for sx in (-1, 1) for sz in (-1, 1)
+                if not any(abs(p[0] - 10 * sx) < 1.5 and abs(p[2] - 10 * sz) < 1.5 for p in turned)]
+        assert bare == [(outs[0][0] + outs[1][0], outs[0][1] + outs[1][1])], (outs, r, bare)
+
+
+def test_a_tile_over_a_corner_plate_s_open_quarter_rides_a_stud():
+    assert vs.stud_cells("2420", 0, *vs.seat("2420", 0, 0, 0)[:2]) == {(0, 0), (0, 1), (1, 1)}   # its LDraw studs
+    for rot in range(4):
+        ox, oz, foot = vs.seat("2450", rot, 0, 0)                 # a 3 x 3 cut corner: 6 studs, 3 cells open
+        assert len(foot) == 9 and len(foot - vs.stud_cells("2450", rot, ox, oz)) == 3
+    clear = frozenset((x, z) for x in range(3) for z in range(3))
+    m, hollow = lib2.Model("t"), {}
+    for c in clear:
+        m.add("3024", 1, c[0], 0, c[1], 0)
+    rng = random.Random(3)
+    left = vs._pieces(m, {(0, 0), (1, 0), (0, 1), (1, 1)}, (("2420", 15),), rng, 1.0, "swirl", y=1,
+                      hollow=hollow, room=clear)
+    assert len(hollow) == 1 and not left
+    rest = vs._ride(m, set(clear), hollow, 2, 47, "sea")
+    rides = [p for p in m.parts if p["note"] == "sea"]
+    assert len(rides) == 1 and m.problems == []
+    cells = {(x, z) for x in range(round(rides[0]["lo"][0] / 20), round(rides[0]["hi"][0] / 20))
+             for z in range(round(rides[0]["lo"][2] / 20), round(rides[0]["hi"][2] / 20))}
+    assert len(cells) == 2 and set(hollow) < cells and cells - set(hollow) <= clear and not cells & rest
+    n = vs._tile_rows(m, {(0, 0)}, 2, lambda r: 47, rng, "row", over=frozenset({(0, 0)}))
+    assert n == 1                                              # alone, it is laid (and sea() says the problem)
+
+
+def test_an_open_cell_s_neighbour_is_held_for_it():
+    # two corner plates whose open cells' only free neighbour is the same cell: the second is refused (it left
+    # "over no stud, and no neighbour over one" in 1 build in 4 when a neighbour was only checked free)
+    room = frozenset((x, z) for x in range(4) for z in range(3))
+    refused = 0
+    for seed in range(12):
+        m, hollow = lib2.Model("t"), {}
+        first = {(0, 0), (1, 0), (0, 1), (1, 1)}
+        vs._pieces(m, set(first), (("2420", 15),), random.Random(seed), 1.0, "a", y=1, hollow=hollow, room=room)
+        assert len(hollow) == 1
+        before = dict(hollow)
+        n = len(m.parts)
+        vs._pieces(m, set(room - first), (("2420", 15),), random.Random(seed + 50), 1.0, "b", y=1, hollow=hollow,
+                   room=room)
+        assert {k: hollow[k] for k in before} == before            # the first's partner kept
+        assert not set(hollow) & set(hollow.values())              # no open cell on a held one
+        assert len(set(hollow.values())) == len(hollow)            # each open cell its own partner
+        refused += len(m.parts) == n
+        rest = vs._ride(m, set(room), hollow, 2, 47, "sea")
+        assert m.problems == [] and len(rest) == len(room) - 2 * len(hollow)
+    assert refused < 12
+
+
+def test_the_ship_builds_clean():
+    m, info = _ship()
+    assert info["problems"] == []
+    assert signalbox.seams(m) == []
+    assert 2200 <= m.count() <= 3000      # (2,377 since the open water is one layer of tiles, critic round 4)
+    assert len(info["rig"]["shroud_off"]) == 2 and all(abs(v) < 0.5 for v in info["rig"]["shroud_off"])
+    assert info["deck"]["loose"] == []
+    assert info["crew"] == 10
+
+
+def test_the_bow_s_midbody_is_held_at_the_cut():
+    # the cut leaves strake 1's first stud for the stern's face: the bow end's footing brick there holds nothing, so
+    # a second rib brick holds the panel by the strake over it (the audit: 159 parts only resting on the base)
+    m, _ = _ship()
+    for side in (1, -1):
+        ribs = sorted(p["lo"][1] for p in m.parts if p["note"] == "rib" and p["part"] == "87087"
+                      and p["lo"][0] == 0 and p["lo"][2] * side > 0)
+        assert ribs == [16.0, 56.0], (side, ribs)
+
+
+def test_no_water_in_the_bilge():
+    m, info = _ship()
+    assert info["sea"]["bilge"] > 100
+    sea = {"sea bed", "sea swell", "sea", "sea swirl", "foam", "sea shallows"}
+    wet = [p for p in m.parts if p["note"] in sea and p["lo"][1] >= 0
+           and -100 < p["lo"][2] and p["hi"][2] < 100 and -300 < p["lo"][0] and p["hi"][0] < 300]
+    assert wet == [], [(p["note"], p["lo"]) for p in wet[:4]]
+
+
+def test_the_sea_is_one_piece():
+    # each piece joined to what it stands on by the studs under it: the rim filled apart from the water was a ring
+    # of 57 short stacks, and the oval's tips a stack of 1 x n columns each, that Tested lifted away
+    m, _ = _ship()
+    sea = ("sea base", "sea base under the hull", "sea rim", "sea bed", "sea swell", "sea", "sea swirl", "foam",
+           "sea shallows", "bow wave", "bow wave spray")
+    idx = [i for i, p in enumerate(m.parts) if p["note"] in sea]
+
+    def cells(p):
+        return {(x, z) for x in range(int((p["lo"][0] + 1) // 20), int((p["hi"][0] - 1) // 20) + 1)
+                for z in range(int((p["lo"][2] + 1) // 20), int((p["hi"][2] - 1) // 20) + 1)}
+
+    tops = {}
+    for i in idx:
+        if lib2.catalogue()[m.parts[i]["part"]]["stud_count"]:
+            for c in cells(m.parts[i]):
+                tops.setdefault((round(m.parts[i]["hi"][1]), c), []).append(i)
+    parent = {i: i for i in idx}
+
+    def find(i):
+        while parent[i] != i:
+            i = parent[i]
+        return i
+
+    for i in idx:
+        for c in cells(m.parts[i]):
+            for j in tops.get((round(m.parts[i]["lo"][1]), c), []):
+                parent[find(i)] = find(j)
+    groups = {}
+    for i in idx:
+        groups.setdefault(find(i), []).append(m.parts[i]["lo"])
+    assert len(groups) == 1, sorted((len(g), g[0]) for g in groups.values())[:6]
+
+
+def test_no_crewman_stands_in_what_is_on_deck():
+    # the audit's collision pass leaves figures out; Tested found a man moved a stud in standing in the mast's fish
+    # (7.9 LDU) and a stud aft in a sea chest. Their bodies' boxes against all that stands over the deck.
+    m, _ = _ship()
+    deck_top = (vs.DECK_Y + 1) * 8
+    body = [p for p in m.parts if p["note"].startswith("crew") and p["part"] in ("3815b", "3816c", "3817c", "973")]
+    assert len(body) == 40
+    rest = [q for q in m.parts if not q["note"].startswith("crew") and q["lo"][1] >= deck_top
+            and q["note"] not in ("deck plank", "deck beam", "shroud")]
+    for p in body:
+        for q in rest:
+            ov = [min(p["hi"][k], q["hi"][k]) - max(p["lo"][k], q["lo"][k]) for k in range(3)]
+            assert not all(v > 2 for v in ov), (p["note"], p["part"], q["note"], q["part"], ov)
+
+
+def test_a_turned_part_s_corner_keeps_its_cell():
+    # a 1 x 3 plate turned 30 degrees about its middle: its end reaches into the cells beside its own, between the
+    # points free_cells used to try (the bow's turned faces 1.1 LDU into the sea, Tested)
+    m = lib2.Model()
+    m.add_at("3623", 15, (30.0, 4.0, 10.0), lib2.yaw(30), "turned", check=False)
+    free = vs.free_cells(m, {(x, z) for x in range(-1, 4) for z in range(-2, 3)}, -1.0, 9.0)
+    assert (0, 0) not in free and (1, 0) not in free and (2, 0) not in free
+    assert (3, 0) not in free and (-1, 0) not in free       # its ends' corners, 1 LDU past the middle cells
+    assert (-1, -2) in free and (3, -2) in free and (3, 2) in free
+
+
+def test_the_bow_wave_rises_against_the_hull():
+    m, _ = _ship()
+    crests = [p for p in m.parts if p["note"] == "bow wave"]
+    assert len(crests) >= 6
+    for p in crests:
+        high = lib2.apply(p["M"], (0, 0, -1))                  # a curved slope's high end is its own -z
+        middle = (p["lo"][2] + p["hi"][2]) / 2
+        assert high[2] * middle < 0, (p["part"], p["lo"], p["hi"])
+
+
+def test_the_gear_keeps_its_reach_off_the_planks():
+    m, info = _ship()
+    planks = {(x, z) for p in m.parts if p["note"] == "deck plank"
+              for x in range(round(p["lo"][0] / 20), round(p["hi"][0] / 20))
+              for z in range(round(p["lo"][2] / 20), round(p["hi"][2] / 20))}
+    jobs = {job for _, _, job in vs.GEAR}
+    gear = [p for p in m.parts if p["note"] in jobs and p["part"] != "3938"]
+    assert len(gear) == len(vs.GEAR)                           # every piece found room
+    beam_top = vs.DECK_Y * 8 + 8
+    for p in gear:
+        # what reaches past its own cells stays over the next cell's beam stud (Tested: a handle or a clip 1 to 4 LDU
+        # into the stud or the beam beside it)
+        x0, _, z0, x1, _, z1 = lib2.body(p["part"])
+        corners = [lib2.apply(p["M"], (a, 0, b)) for a in (x0, x1) for b in (z0, z1)]
+        lo = [p["origin"][i] + min(c[i] for c in corners) - 0.5 for i in (0, 2)]
+        hi = [p["origin"][i] + max(c[i] for c in corners) + 0.5 for i in (0, 2)]
+        for v in _points(p["part"] + ".dat"):
+            w = lib2.apply(p["M"], (v[0], -v[1], -v[2]))
+            q = tuple(p["origin"][i] + w[i] for i in range(3))
+            if not (lo[0] <= q[0] <= hi[0] and lo[1] <= q[2] <= hi[1]):
+                assert q[1] > beam_top + 1.7 - 1.0, (p["part"], p["note"], q)
+        rot = [r for r in range(4) if lib2.rot_y(r) == p["M"]][0]
+        ox, oz, cells = vs.seat(p["part"], rot, 0, 0)
+        reach = {(x + round((p["origin"][0] - ox) / 20), z + round((p["origin"][2] - oz) / 20)) for x, z in cells}
+        assert not reach & planks, (p["part"], p["note"])
+
+
+def test_both_motions_are_written_and_turn_free():
+    m, info = _ship()
+    lines = vs.motion_lines(ls.turned(m, 180), info)
+    assert any(line.startswith('0 !BRICKWORKS MOTION "Steer"') for line in lines)
+    assert any(line.startswith('0 !BRICKWORKS MOTION "Brace the yard"') for line in lines)
+    assert sum(" TURN AT 0 JOINT " in line for line in lines) == 2
+    assert vs.sweeps(m, info) == {"Steer +": [], "Steer -": [], "Brace": []}
+
+
+def test_the_steering_oar_has_a_blade_aft_of_its_shaft_that_turns_with_it():
+    # critic round 2 (both): "a round post standing in the water with a studded plate on top"
+    m, info = _ship()
+    blade = [i for i, p in enumerate(m.parts) if p["note"] == "steering oar blade"]
+    sx, sz = info["steer"]["shaft"]
+    assert len(blade) == len(vs.STEER_BLADE) and set(blade) <= set(info["steer"]["moving"])
+    for i in blade:
+        lo, hi = m.parts[i]["lo"], m.parts[i]["hi"]
+        # a stud across, reaching two studs aft of the shaft (the stern is -x), its fore end the shaft's stud
+        assert hi[2] - lo[2] == lib2.STUD and lo[0] <= sx - 2 * lib2.STUD and abs(hi[0] - (sx + lib2.STUD / 2)) < 0.5
+
+
+def test_the_base_is_black_and_the_foam_lies_in_streaks():
+    # critic round 2 (both): the dark tan rim under clear tiles "a sandy beach"; white "an even scatter of chips"
+    m, info = _ship()
+    bottom = [p for p in m.parts if p["note"] == "sea base" and p["lo"][1] < -8.5]
+    rim = [p for p in m.parts if p["note"] == "sea rim" and p["lo"][1] < 0]
+    assert bottom and rim and {p["colour"] for p in bottom + rim} == {lib2.BLACK}
+    foam = {(x, z) for p in m.parts if p["note"] == "foam"
+            for x in range(round(p["lo"][0] / lib2.STUD), round(p["hi"][0] / lib2.STUD))
+            for z in range(round(p["lo"][2] / lib2.STUD), round(p["hi"][2] / lib2.STUD))}
+    assert foam
+    # most foam has foam beside it along the ship: streaks, not chips
+    alone = [c for c in foam if (c[0] - 1, c[1]) not in foam and (c[0] + 1, c[1]) not in foam]
+    assert len(alone) < len(foam) / 4, (len(alone), len(foam))
+
+
+def test_the_oar_bundle_lies_about_the_gunwale_s_height():
+    # critic round 4 (both): the crutches "the tallest thing forward", "a table"; lower the rack to the gunwale
+    m, info = _ship()
+    bundle = max(p["hi"][1] for p in m.parts if p["note"] in ("oar", "oar clip", "oar crutch"))
+    rail = max(p["hi"][1] for p in m.parts if p["note"] == "shield")
+    assert bundle <= rail + lib2.STUD, (bundle, rail)
+
+
+def test_the_open_water_is_tiles_in_its_blues_not_glass_over_studs():
+    # critic round 4 (both): trans light blue tiles over the swell's plates read as "an even grid of studs seen
+    # through tiles"; the open water's top is the swell itself, tiles in its three blues
+    m, info = _ship()
+    glass = [p for p in m.parts if p["colour"] == 43 and p["note"] in ("sea", "sea swell")]
+    swell = [p for p in m.parts if p["note"] == "sea swell"]
+    tiles = [p for p in swell if p["part"] in lib2.TILE1.values() or p["part"].startswith(("3069", "3070", "2431", "6636", "63864", "4162", "87079"))]
+    assert glass == []
+    assert len(tiles) > len(swell) / 2, (len(tiles), len(swell))
+    assert {p["colour"] for p in tiles} == {lib2.BLUE, lib2.DARK_AZURE, lib2.DARK_BLUE}

@@ -1213,6 +1213,130 @@ the module's docstring; in short:
   over it met the hood's drape).
 
 ```sh
-python3 tools/designlib/longship.py $OUT       # hull, dragon_board, dragon_element, stern, gunwale, sail_red, sail_darkred, crew
+python3 tools/designlib/longship.py $OUT       # hull, dragon_board, stern, gunwale, sail_red, sail_darkred, crew
 python3 tools/minitest.py tests/test_designlib_longship.py
+```
+
+## The whole longship on its sea (`viking_ship.py`; viking2, 2026-12-29)
+
+The modules above joined into one ship (two hull ends, the bow's turned about, meeting midships in a scarf), with a
+deck, the rig, the crew at their jobs, deck gear, a steering oar and a thin sea. What the whole file's audits taught:
+
+- **A part's body is not its grip** (`seat`, `_grid`, `lay`): `Model.add` lays a body's low corner on a cell, right
+  for a body square about its studs. A cup's handle or a hinged box's lip adds half a stud on one side, so the part
+  landed half a stud off its studs, 4 LDU into them; a 2 x 2 round splat (80677) grips four studs with its lobes a
+  half stud past them both ways. `seat` puts the origin where the part's own studs say (on a line between studs or
+  on a stud's middle, from its catalogue bounds' nearer edge) and returns every cell its bounds reach, a clip's or
+  a handle's too, so nothing is laid there (a clip plate's clip met the plank beside it, the audit).
+- **What a stud cannot enter stands on tiles** (`_bare_cells`): under a strake on its edge, a turned joint link, and a
+  plate half a stud off the lattice (the stem's foot over the centre line), the base's top layer is tiles: a stud
+  there ran 4 LDU into the part or seated it 2.9 LDU off.
+- **A carved board's spine on even rows** (`board_spine`): a row is a stud and the middle's courses are plates, so a
+  spine brick on an odd row hovers 4 LDU over its plate, and 15 parts of the tail with it. It is refused now.
+- **A string's length is exact** (`string`, `STRINGS`): the audit puts an end off its stud at 1.3 LDU, and no spacing
+  on the lattice gave a 31L string's 600 from the mast head to a post. A 21L from the hounds (a mast course of a 1 x
+  2 with side studs, under the turntable) to posts 392 lower and 80 across sits 0.08 off.
+- **Nothing joined to the hull joins what turns**: the shrouds go to the hounds under the turntable, the helmsman
+  holds no tiller, so the Steer and Brace turntables are free. The steering oar's first part on its turntable is a
+  round jumper (18674): a square jumper's corners swept into the sea at 4 degrees. No forestay: from the masthead it
+  turns with the yard, and from the hounds it runs through the sail.
+- **Deck beams join through the planks** (`deck`): each row's beam is at most three 1-wide plates, one over the
+  centre line on the sleeper, their joints off the last row's; a beam that no plank ties to the sleeper is found
+  (union-find over the planks) and reported. A beam ending under no plank was held by nothing.
+- **check_design's seams between neighbours**: two tall things in neighbouring stud columns with nothing over both
+  make a seam however far apart they stand along the other axis. A 1 x 1 x 5 yard crutch beside a crewman made a
+  7-plate one, so the crutches went; a log brick (30136) in each shroud post, a stud inboard across the midship
+  joint, is the cleat the shroud is made fast to and the one part over that line above the sheer.
+- **The sea's white water** (`bow_wave`, `SWIRLS`): the bow wave is white curved slopes (61678, 50950, 11477) laid
+  across the water against the hull, longest at the cutwater, the high end against the strakes (a curved slope's
+  high end is its own -z), with spray beyond each (a white plate under a trans clear splash, cone or round plate, a
+  white swirl or petals). Where the water runs clear, white quarter rounds and cut corners lie a plate under the
+  clear tiles, churned water seen through them; laid on the top, white plates' studs read as ice floes (the first
+  Hero). A list of pieces laid "each kind in turn" must skip to the next kind that fits: a 6 x 6 that fits nowhere
+  held the turn and no other kind was ever laid.
+- **A corner-round tile's turn read from its geometry** (`round_rot`, `ROUND`): the rim's quarter-round tiles had
+  rots 1 and 3 swapped; the round corner is the box corner with no vertex near it (tests read it from the .dat).
+- **Deck gear** (`GEAR`, `gear_spots`): biggest first so the small fill the gaps. The bollard (37762) stands on a bar
+  hole and the 2 x 2 x 2 box (4345b) on a flat floor: the audit found each held by nothing and in the beam under it.
+  A thick C-clip (61252, 63868) hangs 1.45 LDU under its plate (catalogue `bounds_min` under `body`): beside it on
+  a deck of beams there is always a beam, 4 LDU in. So it is with anything reaching past its own cells under the
+  deck's studs' tops: the clips of 4081b and 6019 and the grips of 2540, 48336, 60478 and 26047 ran 1 to 2 LDU into
+  the next stud (Tested). A sack (10169) stands on no stud and fell. What stays: crates, barrels, a basket, a hinged
+  chest, a cask, a cup, a goblet, a grille and cleats with clips on their tops (the test reads each part's .dat).
+- **Crew a stud clear of what stands near them**: a brace's rope, a 3L bar in the hand, reaches a stud and a half
+  aft, and a hand a stud to the side; a rope 2.5 LDU into a shroud's string and a hand 2.1 into its log cleat, and
+  a hatch's grip (2432) 1 LDU into the bailer's held bucket, are Tested's, not the audit's: the audit's collision
+  pass leaves figures out.
+- **The bilge is dry** (`sea`): the water is a flood fill from the oval's rim through the cells the hull leaves
+  free, so the 164 cells inside the hull are not sea; filled, the sea's plates stood in the bilge under the deck.
+- **A cut end's footing held from above** (`longship.hull_end`): where the scarf leaves a strake's first stud for
+  the other end's face, the footing brick's stud there holds nothing, and the bow's whole midbody (159 parts) stood
+  on the base held by nothing. A rib two bricks tall (87087 at the cut) holds the panel by the strake over it.
+- **A base Tested can lift as one** (`sea`, `BAND`): Tested lifts the model and every piece not joined to the rest
+  "stands against" it. Each layer is filled whole, rim and all: filled apart, the rim's two layers were a ring of
+  57 short stacks of their own. The top layer's rim is a band two studs deep of 2-wide plates along it, so each runs
+  on under the water. At the oval's tips the fills (each piece reaching +x, +z from its first cell) laid every
+  column a 1 x n of its own in every layer; a 1 x n plate along x across the last four columns, row by row,
+  stitches them. One piece now (the test joins each part to the studs under it).
+- **A turned part takes its corners' cells** (`free_cells`, `_obb_in_box`): points on a grid inside each cell miss
+  a turned plate's corner that reaches 1 LDU past the middle cells; the bow's turned faces stood 1.1 LDU into the
+  sea's tiles and joint links 1.3 into a deck plate (Tested). A turned part is now tested as a box against the
+  cell's box (separating axes).
+- **A corner plate's open cells** (`stud_cells`, `_ride`): a 2 x 2 corner, a cut corner or a round corner reaches
+  cells it has no stud over (`stud_cells` reads the top studs from the .dat: stud.dat and the stug- groups, through
+  subparts). A 1 x 1 tile laid over one is held by nothing (four of them, the audit). Lay a curl only where each
+  open cell has a neighbour with a stud, held for it when the curl is laid (a neighbour only checked free was made
+  open by a later curl, or taken by another's ride: one build in four), then a 1 x 2 over each held pair before the
+  rest are tiled; a round 2 x 2 tile's
+  one tube needs two studs. An inverted 4 x 4 dish (3960) stands on its middle stud and the studs round it run
+  3.6 LDU into its bowl: not on a stud field.
+- **A gull on the yard** (12891p01): its foot's tube on one of the yard's top studs; it turns with Brace.
+- **A carved neck is a line, not a stair** (`BOARD_NECK`, `BOARD_BACK`, the lead's look and both first critics):
+  a front that leaned, stood, then leaned again read as a stair of blocks, and a tall head with a square snout as
+  a T-rex. Each side of the neck is now one lean, 2 rows up for 1 on, two wedges each, parallel; the head a row
+  lower (each jaw a row thick, the mouth a slot, the snout's top falling from the crown). A wedge's body is two
+  studs deep inside its slant, so a slant over a slant needs four rows between them: the mouth's top is level,
+  which frees the snout's top to slant. The tail's foot takes the same lean, so bow and stern rise alike.
+- **No crest on a board head**: a crest one or two rows thick swept back past the head's back read to all four
+  critics of two rounds as "a slab jutting off the skull like a cap peak", the animal "a duck-bill". The head's
+  back rounds over instead, a stud aft of the nape. Each wedge at the crown needs its own spine brick (two at row
+  8): a wedge on no seed, tied only by 1 x 1 tiles, was held by nothing in every pairing.
+- **A mark must not cut a tie**: a tooth plate in the tail's tip took the cell of the 1 x 2 tile that tied the
+  tip's plate to the hook, and left both held by nothing. A mark goes where the tile it replaces ties nothing.
+- **Wedges bridge no seam** (`BOARD_FAR`): check_design counts a wedge plate as a curve, which neither holds nor
+  crosses a line, so on the lean neck no part crossed x 33|34 for 8 plates. The far face's tiles laid a row at a
+  time cross it; the near face's, paired over rows 1 and 2, tie the neck's foot to its spine. The board is one
+  whole by both faces together, so they need not be mirrors in their tile layer.
+- **A calm sea** (`sea`): white only where the ship makes it (along the hull, the bow wave, the wake, the wake's
+  clear tiles over white curls) and the swell graded by distance from the hull, dark azure, then blue, then dark
+  blue to the rim, with a few long thin streaks of blue (blobs stretched 6 to 1): blobs of three colours and white
+  islands read as a quilt with ice floes (both first critics).
+- **One deck colour** (`DECK`): reddish brown boards among dark tan made the deck a jumble the reddish brown cargo
+  vanished into. The planks are all dark tan; the hatches (2432, not made in dark tan) stay reddish brown.
+- **A carved board's marks** (`BOARD_MARKS`, `board_face`): a flat board reads as a box; a few 1 x 1s in its tile
+  layer carve it. A tooth plate (49668, its tooth a stud long in its own plane) up from the lower jaw and one down
+  from the upper, a stud apart, cross the open mouth; a black round tile is a nostril; a cheese slope over the eye
+  stands 8 LDU proud, a brow. Each sits on the plate layer's stud as the tile it replaces did, and is placed at its
+  cell's own origin and turned about its stud (`Model.add` lays a body's low corner on the cell: a tooth plate
+  turned down landed a stud high).
+- **Foam in streaks, a base that is not a beach** (`sea`, `RIM`): white drawn cell by cell along the hull read as
+  chips; one draw for every three studs makes streaks (the wake's lines too: lone squares offshore read as dropped
+  tiles). Clear tiles over a dark tan rim read as sand with clear studs; over black, with the ring inside a plate
+  lower again, as "unfinished terraces". The water runs at full height to the rim, and the rim is black tiles, a
+  plain border a plate under it.
+- **Slim crutches, a blade on the oar** (`oar_bundle`, `STEER_BLADE`): a 1 x 2 brick stack under each crutch read
+  as a pier; two 1 x 1 round posts read as a trestle, and two courses of them (not four) bring the bundle to the
+  gunwale's height: four made it "the tallest thing forward". A steering oar of round bricks read as a bollard:
+  three of its courses are 1 x 3 bricks reaching aft off the shaft, a blade that turns with it (the sweeps stay
+  clear).
+- **Open water is tiles, not tiles over studs** (`sea`): trans light blue tiles over the swell's plates showed "an
+  even grid of studs seen through tiles". The open water is the swell itself, tiles in its three blues; plates
+  only where something stands (the white water, the bow wave, the wake's curls and clear tiles). 160 fewer parts.
+- **Carve a mark in the board's own colour**: white, then tan tooth plates read as buck teeth, then as "square
+  blocks with bare studs": the carrier plate shows whole. In the head's colour only the tooth's point reads, in
+  the open mouth, as a carved fang.
+
+```sh
+python3 tools/designlib/viking_ship.py $OUT    # ship.ldr (bow +x) and ship_hero.ldr (turned, with the motions)
+python3 tools/minitest.py tests/test_designlib_viking_ship.py
 ```
