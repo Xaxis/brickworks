@@ -461,7 +461,16 @@ def test_ten_crew_no_horns_each_posed_for_a_job() -> None:
         pins = max(p["origin"][1] for p in parts if p["part"] in ("3818", "3819"))
         return any(p["origin"][1] > pins for p in parts if p["part"] == "3820")
     assert sum(1 for parts in figures.values() if reaching(parts)) >= 4
-    # the bailer's bucket stands on the deck's top, beside him
-    bucket = [p for p in m.parts if p["part"] == "12884c01"]
-    assert len(bucket) == 1 and abs(_box(bucket[0])[0][1] - lib2.PLATE) < 0.01
+    # what the audit taught (crew v2): a hood or cowl takes no moulded beard and no arm raised past 90 degrees (both
+    # pass into its drape), and a cape lifts the head and beard 2 LDU off the torso (OMR's figures)
+    for job, head, beard, torso, legs, arms, cape, face in ls.CREW:
+        if head[0] in ls.HOODS:
+            assert beard is None and max(arms) <= 90, job
+        parts = figures[f"crew: {job}"]
+        t = [p for p in parts if p["part"] == "973"][0]
+        h = [p for p in parts if p["part"].startswith("3626b")][0]
+        assert abs(h["origin"][1] - t["origin"][1] - (24 + (ls.CAPE_LIFT if cape is not None else 0))) < 0.01, job
+    # figures four studs apart: no two figures' parts within a stud of each other across
+    feet = sorted({round(min(_box(p)[0][0] for p in parts)) for parts in figures.values()})
+    assert all(b - a >= 3 * lib2.STUD for a, b in zip(feet, feet[1:])), feet
     assert all(lib2.made_in(p["part"], p["colour"]) for p in m.parts)

@@ -1162,18 +1162,25 @@ the module's docstring; in short:
 - **The mast in its fish** (`fish`): the mast is 2 x 2 round bricks on a crossbeam over the keel, the fish a course
   of bricks along the centre line with 4 x 4 plates over and 2 x 2 curved slopes (15068) for its tapered ends, the
   mast through it.
-- **Shrouds as strings** (`_shroud`): a 14225 string's two ends must sit within a seat of their studs. Here they run
-  from the mast's side studs to chainplates (a jumper, a 1 x 1 round brick, a round plate, a side-stud brick) on the
-  crossbeam's ends, 9 studs out either side, 0.28 LDU off at each end. No forestay: it would cross the belly; in
-  the ship the masthead stands above the yard and the forestay runs to the stem.
+- **Shrouds as strings** (`_shroud`): a 14225 string's ends are 1 x 1 rounds 8 LDU thick, each with its socket under
+  it, 600 LDU apart; each must sit within a seat of a side stud. Here they run from the mast's side studs to
+  chainplates (a jumper, a 1 x 1 round brick, a round plate, a side-stud brick) on the crossbeam's ends, 9 studs out
+  either side, 0.28 LDU off at each end. **A side stud's centre is 10 LDU under its brick's top** (`SIDE_STUD`, 14
+  over its foot), not at the brick's middle: at 12 every end stood 2 LDU off and its stud cut into the end's ring
+  (sail v1's audit), and the oar clips were off the same way. No forestay: it would cross the belly; in the ship the
+  masthead stands above the yard and the forestay runs to the stem.
 - **A crew posed for its jobs** (`crewman`, `CREW`): lib2's figure group with each arm turned about its shoulder pin
   (Rx(-a); the hand rides on the arm, its place and matrix turned with it). Arms above about 135 degrees put the hand
   into a helmet's or hood's side, so the highest pose is 135. Iron helmets with nose guards (53450), hoods (30381),
   a cowl (4505a), beards (93223, 15501) and wool colours; never horns. A plain head read as faceless: each figure
-  has a printed face, a bearded one brows or a grin (a printed beard under a moulded one doubles it). A bucket
-  (12884c01) has its origin at its handle's top: placed by its origin on a deck it hangs through it. What a judge
-  marks down: out of the ship the raised arms read as waving; each figure needs its prop (a rope, the tiller, the
-  bucket, a coil).
+  has a printed face, a bearded one brows or a grin (a printed beard under a moulded one doubles it). What the audit
+  of crew v2 found: a hood or cowl drapes over neck and shoulders, so a moulded beard passes into it (2.4-2.6 LDU)
+  and so does an arm raised past 90 degrees (1.8-2.1): hooded figures get a printed beard and low arms (`HOODS`). A
+  cape at the neck lifts the head and beard 2 LDU (`CAPE_LIFT`, as OMR's figures sit). Figures three studs apart
+  touch hands when they raise them, and four apart leave a seam between two raised hands; five apart is clear. A
+  bucket (12884c01) has no socket under it in LDraw, so no stud holds it: it hangs from a hand by its handle (the
+  lorry's grip). What a judge marks down: out of the ship the raised arms read as waving; each figure needs its prop
+  (a rope, the tiller, the bucket, a coil).
 
 ```sh
 python3 tools/designlib/longship.py $OUT       # hull, dragon, stern, gunwale, sail_red, sail_darkred, crew .ldr

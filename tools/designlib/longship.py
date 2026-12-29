@@ -1420,17 +1420,21 @@ CREW = [
     # job, headgear (part, colour), beard, torso, legs, arms raised (left, right) degrees, cape, face. A plain head
     # read as faceless in the lineup's render; a bearded figure's face is brows or a grin (a printed beard under a
     # moulded one doubles it), the hauling ones' a tense mouth
+    # A hood or cowl drapes over the neck and shoulders: a moulded beard passes into it (2.4-2.6 LDU) and so does an
+    # arm raised past 90 degrees (1.8-2.1; the audit, crew v2), so a hooded figure has a printed beard and low arms
     ('skipper', ('53450', 71), ('93223', 70), 320, 308, (20, 125), 320, '3626bp05'),
-    ('lookout at the prow', ('30381', 72), None, 19, 28, (0, 135), None, '3626bp3e'),
+    ('lookout at the prow', ('53450', 0), None, 19, 28, (0, 135), None, '3626bp3e'),
     ('helmsman', ('53450', 19), ('15501', 70), 28, 70, (75, 75), None, '3626bp0f'),
-    ('at the port brace', ('30381', 70), ('93223', 484), 330, 308, (120, 100), None, '3626bp0f'),
+    ('at the port brace', ('3901', 308), ('93223', 484), 330, 308, (120, 100), None, '3626bp0f'),
     ('at the starboard brace', ('53450', 71), ('15501', 72), 379, 28, (100, 120), None, '3626bp05'),
     ('at the sheet', ('30381', 320), None, 19, 72, (60, 30), None, '3626bp35'),
-    ('bailing', ('3901', 70), ('93223', 28), 308, 19, (45, 45), None, '3626bp01'),
-    ('coiling a line', ('4505a', 308), ('15501', 484), 70, 0, (55, 55), None, '3626bp05'),
+    ('bailing', ('30381', 72), None, 308, 19, (45, 45), None, '3626bp39'),
+    ('coiling a line', ('4505a', 308), None, 70, 0, (55, 55), None, '3626bp42'),
     ('resting by the mast', ('53450', 71), ('93223', 71), 72, 0, (10, 35), None, '3626bp01'),
     ('at the halyard', ('3901', 28), None, 15, 70, (135, 125), None, '3626bp3r'),
 ]
+HOODS = ('30381', '4505a')
+CAPE_LIFT = 2.0              # LDU a cape at the neck lifts the head (OMR 6040, 6041: cape 2 over the torso's origin)
 
 
 def _rx(deg: float) -> tuple:
@@ -1444,16 +1448,17 @@ def crewman(m: Model, x: int, y: int, z: int, rot: int, spec: tuple, note: str =
     (as lib2.minifig, whose placings it shares), its arms raised about their pins."""
     job, head, beard, torso, legs, (al, ar), cape, face = spec
     flat = lambda M: tuple(v for row in M for v in row)
+    lift = CAPE_LIFT if cape is not None else 0.0
     group = [('3816c', legs, (0, -28, 1.25), (1, 0, 0, 0, 1, 0, 0, 0, 1)),
              ('3817c', legs, (0, -28, 1.25), (1, 0, 0, 0, 1, 0, 0, 0, 1)),
              ('3815b', legs, (0, -40, 0), (1, 0, 0, 0, 1, 0, 0, 0, 1)),
              ('973', torso, (0, -72, 0), (1, 0, 0, 0, 1, 0, 0, 0, 1)),
-             (face, SKIN, (0, -96, 0), (1, 0, 0, 0, 1, 0, 0, 0, 1)),
-             (head[0], head[1], (0, -96, 0), (1, 0, 0, 0, 1, 0, 0, 0, 1))]
+             (face, SKIN, (0, -96 - lift, 0), (1, 0, 0, 0, 1, 0, 0, 0, 1)),
+             (head[0], head[1], (0, -96 - lift, 0), (1, 0, 0, 0, 1, 0, 0, 0, 1))]
     if beard:
-        group.append((beard[0], beard[1], (0, -72, 0), (1, 0, 0, 0, 1, 0, 0, 0, 1)))
+        group.append((beard[0], beard[1], (0, -72 - lift, 0), (1, 0, 0, 0, 1, 0, 0, 0, 1)))
     if cape is not None:
-        group.append(('4524', cape, (0, -72, 0), (1, 0, 0, 0, 1, 0, 0, 0, 1)))
+        group.append(('4524', cape, (0, -72 - lift, 0), (1, 0, 0, 0, 1, 0, 0, 0, 1)))
     # (arm, its pin, its matrix, the hand's place and matrix): lib2.minifig's, the arm turned out 10 degrees
     for part, sx, raise_ in (('3819', 1, al), ('3818', -1, ar)):
         pin = (15.5 * sx, -63.99, -0.1)
@@ -1477,16 +1482,20 @@ def crewman(m: Model, x: int, y: int, z: int, rot: int, spec: tuple, note: str =
 
 
 def module_crew() -> tuple:
-    """The ten on a deck strip, three studs apart, facing the Hero; the bailer's bucket behind him."""
+    """The ten on a deck strip, five studs apart, facing the Hero: at three, neighbours' raised hands passed into
+    each other; at four, two hands held the columns either side of an empty line (a seam to check_design). The deck
+    is two layers whose joints differ, so it is one piece. No bucket: 12884c01 has no socket under it in LDraw
+    (nothing holds it on a stud); in the ship it hangs from the bailer's hand by its handle, as the lorry's driver
+    lifts a churn (lorry.lifting_driver)."""
     m = Model('longship crew')
-    for x in (0, 10, 20):
+    for x in range(0, 50, 10):
         m.add('3832', HULL, x, 0, -1, 0, note='deck')
+    m.add('3034', HULL, 0, 1, -1, 0, note='deck')
+    for x in range(8, 48, 10):
+        m.add('3832', HULL, x, 1, -1, 0, note='deck')
+    m.add('3022', HULL, 48, 1, -1, 0, note='deck')
     for i, spec in enumerate(CREW):
-        crewman(m, 3 * i, 1, 0, 0, spec)
-    # the bucket on the stud behind the bailer's right foot: its origin is at its handle's top, its foot 40 under
-    bailer = [s[0] for s in CREW].index('bailing')
-    sink = lib2.box_of('12884c01', lib2.FACE['up'], (0, 0, 0))[0][1]
-    m.add_at('12884c01', 70, ((3 * bailer + 1.5) * STUD, PLATE - sink, -STUD / 2), lib2.FACE['up'], 'crew: the bucket')
+        crewman(m, 5 * i + 1, 2, 0, 0, spec)
     return m, {'figures': len(CREW), 'problems': list(m.problems)}
 
 
