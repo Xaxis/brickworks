@@ -7,7 +7,7 @@ repository of builds only (Xaxis/brickworks-releases), and the download page
 that offers each system its own build. The cycle and its cadence are
 `docs/RELEASING.md`.
 
-<!-- covers: cli:a release written down live, cli:the live smoke and its rollback, cli:lean release lists, cli:nightly checks, cli:say which build this is, cli:build the desktop packages, cli:the desktop in one command, cli:smoke a package, ui:the boot splash, cli:publish a release, cli:check a release on three systems, ui:download page, cli:download page check, cli:coming soon check, cli:move the downloads to the releases repository, cli:check every release link, cli:a model file's picture, cli:check the .deb's thumbnails, cli:release train, ui:about and the licences, cli:about credits probe, cli:outside probe, cli:liveguard probe, scene:src/dev/liveguard_app, cli:flows refuse the live site, lib:the desktop app updates itself, lib:the signed update manifest, ui:update notice, ui:check for updates reinstall and restart, cli:update helper, cli:updater probe, cli:update check -->
+<!-- covers: cli:a release written down live, cli:the live smoke and its rollback, cli:lean release lists, cli:nightly checks, cli:say which build this is, cli:build the desktop packages, cli:the desktop in one command, cli:smoke a package, ui:the boot splash, cli:publish a release, cli:check a release on three systems, ui:download page, cli:download page check, cli:coming soon check, cli:move the downloads to the releases repository, cli:check every release link, cli:a model file's picture, cli:check the .deb's thumbnails, cli:release train, cli:landing times, ui:about and the licences, cli:about credits probe, cli:outside probe, cli:liveguard probe, scene:src/dev/liveguard_app, cli:flows refuse the live site, lib:the desktop app updates itself, lib:the signed update manifest, ui:update notice, ui:check for updates reinstall and restart, cli:update helper, cli:updater probe, cli:update check -->
 
 ## Sub-features
 
@@ -449,9 +449,33 @@ that offers each system its own build. The cycle and its cadence are
   lead's `--accept`, with no run there. `TRAIN_REHEARSE=1` at the stage
   runs the whole path on the preview and ends where main would move, its
   result saying how long from its merge; main and the domain untouched.
+  `train.sh next [--checks ...] [--title ...] [--past TAG] [--plan]`
+  (landfast, 2026-12-29) stages the release of what origin/pre261 holds
+  that no train carries, with no hand: the tag after the highest, a branch
+  `relNNNsrc` pinned at origin/pre261, `--after` the newest train, a title
+  from the merge lines, `--only-checks` with first_build share_flow
+  sharesimple, the queue's `NAME.checks` beside each unit's `NAME.line`,
+  and lean.py's list for each unit's merge (one reaching more than 12
+  checks, none named, refuses: exit 4). A train still waiting its turn on
+  its own `*src` branch takes the newer pre261 instead of a second train
+  (the web lane never takes an app file); one stopped after its merge
+  stops next (exit 3) until it is reshipped or `--past TAG`; one stopped
+  before its merge is staged again. The merge runner calls it after each
+  push. `tests/test_release_train.py`'s `test_next_*`; on the real repo
+  `train.sh next --plan` says what it would stage and stages nothing.
   tools/release/README.md has the
   rest. `tests/test_release_train.py` runs it with stand-ins for the hour's
   work.
+- `landing times`: `tools/release/landing_times.py [--from rel-mN --to
+  rel-mM] [--queue-cache FILE] [--table-from TAG] [--json]` reads the queue
+  lines (or, before 12-28, the lead's transcripts), the pre261 and main
+  reflogs and each release's spec and logs, and says for each unit queued,
+  merged, staged, train start, main and live, the hours between, the
+  medians and unit-hours of each gap by week, the trains, and how long
+  merged work sat unstaged with nothing in flight.
+  `tests/test_landing_times.py` builds a repo and a release-out with known
+  times; on the real one it reads in a minute (rel-m470..m549:
+  bench/results/landfast-2026-12-29/landing_table.txt).
   With `RELEASES_TOKEN` set it asks the releases repo's addresses through
   GitHub's API with the token instead (a release by tag, a file as its
   asset's bytes, followed to the signed URL, the token never sent past the

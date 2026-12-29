@@ -1092,9 +1092,11 @@
         "tests/test_console.py",
         "tests/test_console3.py",
         "tests/test_feedback.py",
+        "tests/test_landing_times.py",
         "tests/test_loop.py",
         "tests/test_mail_desk.py",
         "tests/test_owner_notify.py",
+        "tests/test_release_train.py",
         "tests/test_saved_models_plan.py",
         "tests/test_site_lang.py",
         "tests/test_site_shell.py",
@@ -1908,6 +1910,7 @@
         "tests/test_forev2_gate_attacks.py",
         "tests/test_forev_gate_attacks.py",
         "tests/test_gates_never_ran.py",
+        "tests/test_landing_times.py",
         "tests/test_lean.py",
         "tests/test_nightly_order.py",
         "tests/test_reopen_check.py",
@@ -2272,6 +2275,7 @@
         "src/dev/whatsthis_probe.gd",
         "tests/test_deploy_reads.py",
         "tests/test_flows_for.py",
+        "tests/test_landing_times.py",
         "tests/test_lean.py",
         "tests/test_nightly_order.py",
         "tests/test_reopen_check.py",
@@ -3544,6 +3548,14 @@
       ]
     },
     {
+      "id": "cli:landing times",
+      "kind": "cli",
+      "entry": "tools/release/landing_times.py",
+      "reach": "tools/release/landing_times.py --from rel-mN --to rel-mM [--queue-cache FILE] [--table-from TAG] [--json]",
+      "area": "release",
+      "tests": []
+    },
+    {
       "id": "cli:langpat probe",
       "kind": "cli",
       "entry": "src/dev/langpat_probe.gd",
@@ -3619,7 +3631,8 @@
         "tests/test_failopen3.py",
         "tests/test_gates_never_ran.py",
         "tests/test_nightly_order.py",
-        "tests/test_pairwise.py"
+        "tests/test_pairwise.py",
+        "tests/test_release_train.py"
       ]
     },
     {
@@ -5007,6 +5020,7 @@
         "tests/test_forev2_gate_attacks.py",
         "tests/test_forev_gate_attacks.py",
         "tests/test_gates_never_ran.py",
+        "tests/test_landing_times.py",
         "tests/test_lean.py",
         "tests/test_nightly_order.py",
         "tests/test_reopen_check.py",
@@ -5175,7 +5189,7 @@
       "id": "cli:release train",
       "kind": "cli",
       "entry": "tools/release/train.sh",
-      "reach": "tools/release/train.sh stage TAG BRANCH --after PREV --checks \"...\"; tools/release/train.sh status; tools/release/train.sh reship TAG CHECK...",
+      "reach": "tools/release/train.sh stage TAG BRANCH --after PREV --checks \"...\"; tools/release/train.sh status; tools/release/train.sh reship TAG CHECK...; tools/release/train.sh next [--plan]",
       "area": "release",
       "tests": [
         "tests/test_release_train.py",
@@ -5989,6 +6003,7 @@
         "tests/test_forev2_gate_attacks.py",
         "tests/test_forev_gate_attacks.py",
         "tests/test_gates_never_ran.py",
+        "tests/test_landing_times.py",
         "tests/test_lean.py",
         "tests/test_nightly_order.py",
         "tests/test_reopen_check.py",
@@ -9061,6 +9076,7 @@
         "src/dev/figreview_carry_probe.gd",
         "src/dev/mould_probe.gd",
         "tests/test_inbox.py",
+        "tests/test_landing_times.py",
         "tests/test_live_base.py",
         "tests/test_release.py",
         "tests/test_release_train.py"
@@ -12533,7 +12549,9 @@
         "tests/test_console2.py",
         "tests/test_feedback.py",
         "tests/test_flows_for.py",
+        "tests/test_landing_times.py",
         "tests/test_mail_desk.py",
+        "tests/test_release_train.py",
         "tests/test_site_lang.py",
         "tests/test_weekly.py"
       ]
@@ -17235,6 +17253,7 @@
         "src/dev/figreview_carry_probe.gd",
         "src/dev/mould_probe.gd",
         "tests/test_inbox.py",
+        "tests/test_landing_times.py",
         "tests/test_live_base.py",
         "tests/test_release.py",
         "tests/test_release_train.py"
@@ -17525,6 +17544,7 @@
         "tests/test_insights.py",
         "tests/test_invite_page.py",
         "tests/test_keep_builds.py",
+        "tests/test_landing_times.py",
         "tests/test_pick_notes.py",
         "tests/test_release_train.py",
         "tests/test_start_abba.py"
