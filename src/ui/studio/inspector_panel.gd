@@ -81,6 +81,27 @@ var _fold: Button
 var _title: Label
 var _tabs_row: HBoxContainer
 var tabs: Dictionary = {}
+## The tabs' room in the head, which asks for no width (gdscript-traps, a bar
+## in a column): the tabs' words made the column 309 wide at 1280, 9 past the
+## window, with Build together and a tool open (scrollgutter, uifit1229).
+## Short of room they give way as the app's bars do (the tool bar's words,
+## Share), each to its picture alone, its name in its tooltip and its
+## accessible name ([method _fit_tabs]).
+var _tab_room: ScrollContainer
+## Each tab's name (its words, in English), its tooltip and its picture: the
+## right rail's (Main._show_rails), the tool's as Main names it (show_tool).
+var _tab_words: Dictionary = {"Inspector": "Inspector", "Together": "Together", "Tool": ""}
+var _tab_tips: Dictionary = {"Inspector": "What is selected, or the model's facts",
+	"Together": "Who is building with you, and the chat", "Tool": ""}
+var _tab_pictures: Dictionary = {"Inspector": &"sliders", "Together": &"users", "Tool": &"wand"}
+## The tabs given way to their pictures now ({page: true}).
+var _tabs_folded: Dictionary = {}
+var _tabs_fit_queued: bool = false
+## The order the tabs give way in, one at a time until the row fits: the
+## Inspector's first (its picture is the rail's, there whenever the column
+## is), the tool's name last (which tool is open). Fixed, so pressing a tab
+## never changes the row under the pointer.
+const TAB_FOLDS: Array[String] = ["Inspector", "Together", "Tool"]
 ## Build together's page, shown in place of the Inspector's (the split).
 var _together_page: PanelContainer
 var _together_pad: MarginContainer
@@ -135,20 +156,29 @@ func _ready() -> void:
 	_title = title
 	# Inspector | Together, as the left panel's tabs (PanelTab), in the
 	# title's place while a session's panel is lent (lend_together).
+	_tab_room = ScrollContainer.new()
+	_tab_room.name = "TabRoom"
+	_tab_room.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	_tab_room.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_tab_room.mouse_filter = Control.MOUSE_FILTER_PASS
+	_tab_room.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_tab_room.visible = false
+	_tab_room.resized.connect(_fit_tabs_soon)
+	head_row.add_child(_tab_room)
 	_tabs_row = HBoxContainer.new()
 	_tabs_row.name = "Tabs"
 	_tabs_row.theme_type_variation = &"PanelTabRow"
 	_tabs_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_tabs_row.visible = false
-	head_row.add_child(_tabs_row)
+	_tabs_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_tab_room.add_child(_tabs_row)
 	for page: String in ["Inspector", "Together", "Tool"]:
 		var tab := Button.new()
 		tab.name = "panel_tab_" + page.to_lower()
 		StudioLook.dress(tab, &"PanelTab")
 		tab.text = page
 		tab.toggle_mode = true
-		tab.tooltip_text = "What is selected, or the model's facts" if page == "Inspector" \
-			else "Who is building with you, and the chat"
+		tab.tooltip_text = _tab_tips[page]
+		tab.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		FocusGuard.by_keyboard(tab)
 		tab.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		tab.pressed.connect(func() -> void:
@@ -652,15 +682,18 @@ func lend_tools(column: Control) -> void:
 
 
 ## The tool's tab named [param words] ("Simulate", "Motions", "Stress"...),
-## its tooltip [param tip]; empty, the tab gone and the Inspector shown.
-func show_tool(words: String, tip: String = "") -> void:
+## its tooltip [param tip], its picture [param picture] (the rail's for it)
+## where the row gives way; empty, the tab gone and the Inspector shown. In
+## English: the tab says them in the language of the moment.
+func show_tool(words: String, tip: String = "", picture: StringName = &"wand") -> void:
 	var tab: Button = tabs["Tool"]
 	var pair: Control = tab.get_parent() as Control
-	if tab.text != words:
-		tab.text = words
-	tab.tooltip_text = tip
+	_tab_words["Tool"] = words
+	_tab_tips["Tool"] = tip
+	_tab_pictures["Tool"] = picture
+	_dress_tab("Tool")
 	if _tool_close != null:
-		_tool_close.tooltip_text = tr("Close %s") % words if not words.is_empty() else ""
+		_tool_close.tooltip_text = tr("Close %s") % tr(words) if not words.is_empty() else ""
 	pair.visible = not words.is_empty()
 	_show_tabs()
 	if words.is_empty() and _chosen == "Tool":
@@ -670,7 +703,7 @@ func show_tool(words: String, tip: String = "") -> void:
 ## The tool's tab's words, empty while no tool is open.
 func tool_shown() -> String:
 	var tab: Button = tabs["Tool"]
-	return tab.text if (tab.get_parent() as Control).visible else ""
+	return str(_tab_words["Tool"]) if (tab.get_parent() as Control).visible else ""
 
 
 ## The tabs in the title's place while another page than the Inspector's is
@@ -678,9 +711,113 @@ func tool_shown() -> String:
 func _show_tabs() -> void:
 	var tool: bool = (tabs["Tool"].get_parent() as Control).visible
 	var any: bool = _together_lent or tool
-	_tabs_row.visible = any
+	_tab_room.visible = any
 	_title.visible = not any
 	_count.visible = not any
+	_fit_tabs_soon()
+
+
+func _notification(what: int) -> void:
+	# Other words (another language) or another size of them (Interface
+	# size, the theme): the row fitted again.
+	if what == NOTIFICATION_TRANSLATION_CHANGED or what == NOTIFICATION_THEME_CHANGED:
+		_fit_tabs_soon()
+
+
+## The row fitted once what changed it has settled: one fit however many ask.
+func _fit_tabs_soon() -> void:
+	if _tabs_fit_queued or _tab_room == null:
+		return
+	_tabs_fit_queued = true
+	_fit_tabs.call_deferred()
+
+
+## The tabs fitted to their room: their words where all of them fit, else
+## each in TAB_FOLDS' order given way to its picture until they do. Worked
+## out from each tab's widths, never set to measure them, so a fit never
+## sorts the row into another (a bar's folds, gdscript-traps).
+func _fit_tabs() -> void:
+	_tabs_fit_queued = false
+	if not is_inside_tree() or not _tab_room.visible or _tab_room.size.x < 1.0:
+		return
+	var room: float = _tab_room.size.x
+	var held: Dictionary = {}
+	for page: String in TAB_FOLDS:
+		if _tabs_need(held) <= room:
+			break
+		if _tab_shown(page):
+			held[page] = true
+	_tabs_folded = held
+	# Each dressed again whether or not the folds moved: a folded tab's
+	# tooltip and name are words of the language of the moment.
+	for page: String in tabs:
+		_dress_tab(page)
+	if _tool_close != null and not str(_tab_words["Tool"]).is_empty():
+		_tool_close.tooltip_text = tr("Close %s") % tr(str(_tab_words["Tool"]))
+
+
+## Whether [param page]'s tab is in the row now.
+func _tab_shown(page: String) -> bool:
+	var tab: Button = tabs[page]
+	return (tab.get_parent() as Control).visible if page == "Tool" else tab.visible
+
+
+## The row's least width with the tabs in [param held] given way to their
+## pictures: each tab's, the tool's ×, and the gaps between them.
+func _tabs_need(held: Dictionary) -> float:
+	var need: float = 0.0
+	var shown: int = 0
+	for page: String in tabs:
+		if not _tab_shown(page):
+			continue
+		shown += 1
+		var tab: Button = tabs[page]
+		need += _tab_wide(tab, held.has(page), str(_tab_words[page]), _tab_picture(page))
+		if page == "Tool" and _tool_close != null:
+			var pair: Control = tab.get_parent() as Control
+			need += _tool_close.get_combined_minimum_size().x + float(pair.get_theme_constant(&"separation"))
+	return need + float(maxi(shown - 1, 0) * _tabs_row.get_theme_constant(&"separation"))
+
+
+## [param tab]'s least width with its [param words] on it, or its picture
+## alone ([param folded]), as a Button works its own out (ModelBar._wide_with).
+func _tab_wide(tab: Button, folded: bool, words: String, picture: Texture2D) -> float:
+	var style: StyleBox = tab.get_theme_stylebox(&"normal")
+	var across: float = style.get_minimum_size().x if style != null else 0.0
+	if folded:
+		var wide: float = float(picture.get_width()) if picture != null else 0.0
+		var most: int = tab.get_theme_constant(&"icon_max_width")
+		return ceilf(across + (minf(wide, float(most)) if most > 0 else wide))
+	return ceilf(across + tab.get_theme_font(&"font").get_string_size(tab.atr(words), HORIZONTAL_ALIGNMENT_LEFT,
+		-1, tab.get_theme_font_size(&"font_size")).x)
+
+
+func _tab_picture(page: String) -> Texture2D:
+	var named: StringName = _tab_pictures[page]
+	return get_theme_icon(named, &"BwLineIcons") if has_theme_icon(named, &"BwLineIcons") else null
+
+
+## [param page]'s tab as the fit has it: its words and its tooltip, or its
+## picture alone, its name first in its tooltip and as its accessible name.
+func _dress_tab(page: String) -> void:
+	var tab: Button = tabs[page]
+	var words: String = str(_tab_words[page])
+	var tip: String = str(_tab_tips[page])
+	if _tabs_folded.has(page):
+		var picture: Texture2D = _tab_picture(page)
+		if tab.icon != picture:
+			tab.icon = picture
+		if not tab.text.is_empty():
+			tab.text = ""
+		tab.tooltip_text = tr(words) if tip.is_empty() else "%s\n%s" % [tr(words), tr(tip)]
+		tab.accessibility_name = tr(words)
+		return
+	if tab.icon != null:
+		tab.icon = null
+	if tab.text != words:
+		tab.text = words
+	tab.tooltip_text = tip
+	tab.accessibility_name = ""
 
 
 ## The page shown: "Inspector", "Together" or "Tool" (each only while lent).
@@ -694,7 +831,7 @@ func choose(page: String) -> void:
 	_split.visible = page == "Inspector"
 	_together_page.visible = page == "Together"
 	_tool_page.visible = page == "Tool"
-	_count.visible = not _tabs_row.visible
+	_count.visible = not _tab_room.visible
 	for name_of: String in tabs:
 		(tabs[name_of] as Button).set_pressed_no_signal(name_of == page)
 
@@ -712,7 +849,7 @@ func controls_by_name() -> Dictionary:
 	# The old inspector's name for it, which library_flow presses.
 	if _credit_link.is_visible_in_tree():
 		out["prop_credit_page"] = _credit_link
-	if _tabs_row.visible:
+	if _tab_room.visible:
 		for page: String in tabs:
 			if (tabs[page] as Button).is_visible_in_tree():
 				out["panel_tab_" + page.to_lower()] = tabs[page]

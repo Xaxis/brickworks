@@ -14994,13 +14994,13 @@ func _seat_tools() -> bool:
 func _show_docked_tools(open: bool) -> void:
 	var inspector: Control = _frame.inspector
 	var was: String = str(inspector.call("tool_shown"))
-	var tab: Array = _tool_tab() if open else ["", ""]
+	var tab: Array = _tool_tab() if open else ["", "", &"wand"]
 	# The column's width before any tool holds it: what the tools fit in.
 	if open and was.is_empty() and inspector.is_visible_in_tree() and inspector.size.x >= 200.0:
 		_tool_rest = inspector.size.x
 	if _tool_column.visible != open:
 		_tool_column.visible = open
-	inspector.call("show_tool", str(tab[0]), str(tab[1]))
+	inspector.call("show_tool", str(tab[0]), str(tab[1]), tab[2])
 	if open and str(tab[0]) != was:
 		inspector.call("choose", "Tool")
 		if not _props_dock.is_open():
@@ -15053,23 +15053,25 @@ func _fit_docked_soon() -> void:
 		get_tree().process_frame.connect(_fit_docked_tools, CONNECT_ONE_SHOT)
 
 
-## The tool open's tab: its short name and what it is, the first open in the
-## column's order.
+## The tool open's tab: its short name, what it is and its picture (the
+## rail's, _tool_items), the first open in the column's order. In English:
+## the tab says them in the language of the moment (it was told them in the
+## one the tool opened in, and kept "Simulieren" after a switch to English).
 func _tool_tab() -> Array:
-	var known: Array = [[_simulate_made, "Simulate", "Simulate mechanism"],
-		[_pose_made, "Motions", "The model's motions"],
-		[_flex.panel if _flex != null else null, "Hose", "Hose, cable or chain"],
-		[_house.panel if _house != null else null, "Wall and roof", "Draw walls and lay roofs"],
-		[_hidden_colours_made, "Hidden colours", "Colour the hidden parts"],
-		[_shell.stress.panel if _shell != null else null, "Stress", "How much each joint carries"],
-		[_finish_made, "Finish", "Finish surfaces"],
-		[_part_pins, "Comments", "Comments on parts"],
-		[_pins_panel, "Comments", "Comments on the model's parts"]]
+	var known: Array = [[_simulate_made, "Simulate", "Simulate mechanism", &"pulse"],
+		[_pose_made, "Motions", "The model's motions", &"rotate"],
+		[_flex.panel if _flex != null else null, "Hose", "Hose, cable or chain", &"wand"],
+		[_house.panel if _house != null else null, "Wall and roof", "Draw walls and lay roofs", &"home"],
+		[_hidden_colours_made, "Hidden colours", "Colour the hidden parts", &"paint"],
+		[_shell.stress.panel if _shell != null else null, "Stress", "How much each joint carries", &"pulse"],
+		[_finish_made, "Finish", "Finish surfaces", &"paint"],
+		[_part_pins, "Comments", "Comments on parts", &"message"],
+		[_pins_panel, "Comments", "Comments on the model's parts", &"message"]]
 	for one: Array in known:
 		var panel: Control = one[0] as Control
 		if panel != null and panel.visible and _tool_panels.is_ancestor_of(panel):
-			return [tr(str(one[1])), tr(str(one[2]))]
-	return [tr("Tool"), ""]
+			return [str(one[1]), str(one[2]), one[3]]
+	return ["Tool", "", &"wand"]
 
 
 ## The tool's tab's × pressed: each tool open closed as its own × closes it.
