@@ -314,3 +314,15 @@ def test_the_oar_bundle_lies_about_the_gunwale_s_height():
     bundle = max(p["hi"][1] for p in m.parts if p["note"] in ("oar", "oar clip", "oar crutch"))
     rail = max(p["hi"][1] for p in m.parts if p["note"] == "shield")
     assert bundle <= rail + lib2.STUD, (bundle, rail)
+
+
+def test_the_open_water_is_tiles_in_its_blues_not_glass_over_studs():
+    # critic round 4 (both): trans light blue tiles over the swell's plates read as "an even grid of studs seen
+    # through tiles"; the open water's top is the swell itself, tiles in its three blues
+    m, info = _ship()
+    glass = [p for p in m.parts if p["colour"] == 43 and p["note"] in ("sea", "sea swell")]
+    swell = [p for p in m.parts if p["note"] == "sea swell"]
+    tiles = [p for p in swell if p["part"] in lib2.TILE1.values() or p["part"].startswith(("3069", "3070", "2431", "6636", "63864", "4162", "87079"))]
+    assert glass == []
+    assert len(tiles) > len(swell) / 2, (len(tiles), len(swell))
+    assert {p["colour"] for p in tiles} == {lib2.BLUE, lib2.DARK_AZURE, lib2.DARK_BLUE}
