@@ -124,8 +124,17 @@ def box_of(part: str, M: tuple, origin: tuple) -> tuple:
     return lo, hi
 
 
+# Parts that read as something else at minifig scale, each judged so more than once: placing one is a problem
+MISREAD = {
+    '15279': 'grass stem: its curled tip read as a fern frond or a tentacle (the stream bank\'s critic), a dot or '
+             'a dropped piece (the mill\'s verge, the lead), a giant fiddlehead hiding a lorry\'s side (the lorry, '
+             'the lead); a low tuft is 32607 on a plate',
+}
+
+
 class Model:
-    """Parts in LDU, Y up, with a lattice-box overlap check and a colour check as they are added."""
+    """Parts in LDU, Y up, with a lattice-box overlap check, a colour check and the misread parts (MISREAD) as they
+    are added."""
 
     def __init__(self, name: str = 'model'):
         self.name = name
@@ -140,6 +149,8 @@ class Model:
             self.problems.append(f'no part {part} [{note}]')
         elif not made_in(part, colour):
             self.problems.append(f'{part} is not made in colour {colour} [{note}]')
+        if part in MISREAD:
+            self.problems.append(f'{part} [{note}] reads badly: {MISREAD[part]}')
         lo, hi = box_of(part, M, origin)
         idx = len(self.parts)
         rec = {'part': part, 'colour': colour, 'origin': tuple(round(v, 4) for v in origin), 'M': M,
