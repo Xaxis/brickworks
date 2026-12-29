@@ -7,6 +7,8 @@
 #   train.sh status [TAG...]
 #   train.sh hold TAG [REASON]          train.sh release TAG
 #   train.sh reship TAG [--probes "..."] [--accept CHECK "REASON"]... [CHECK...]
+#   train.sh next [--checks "..."] [--title "..."] [--accept CHECK "REASON"]... [--probes "..." [--why "..."]]
+#                 [--web | --full] [--past TAG] [--from REF] [--plan] [--quiet]
 #
 # stage writes TAG's spec in $RELEASE_OUT/TAG.train/, a file each (branch,
 # after, checks, probes, units, title), and starts the train detached
@@ -80,6 +82,26 @@
 # hand instead (fastlane, 2026-11-18). --plan says what a stage would run
 # and stages nothing.
 #
+# next stages the release of what origin/pre261 holds that no train carries
+# yet, the moment it is merged: the merge runner calls it after each push.
+# Its tag is the one after the highest staged, its branch relNNNsrc pinned
+# at origin/pre261, --after the newest train, its title the merges' own
+# lines, and its checks (--only-checks) the always-three, those named, each
+# merged unit's own (the queue's NAME.checks beside its NAME.line), and for
+# a unit that named none lean.py's choice for its own merge, when that is
+# short (TRAIN_NEXT_LEAN_MAX, 12); a longer one is a file every page loads,
+# so it stages nothing and asks for them (exit 4). The newest train still
+# waiting for the one before it, its merge not made, takes the newer
+# origin/pre261 at its turn instead of a second train (its branch moved,
+# its checks and title added to), when its lane can: a web-lane train
+# never takes an app file. One stopped after its merge is the lead's to
+# reship: next stages nothing past it (exit 3) unless told --past TAG; one
+# that stopped before its merge is staged again. --plan says what it would
+# do. Between two units merged and their release staged, the lead's hand
+# took a median of 46 minutes and up to 16 hours in the week to 12-29 (83
+# hours with work merged and no train staged), and units' median from
+# queued to live went from 2.9 to 8.5 hours (landing_times.py, landfast).
+#
 # This replaces the chain scripts the lead wrote by hand for each release,
 # rel-m214 to m218, and the promote job beside them that ship.sh now does.
 set -u
@@ -93,7 +115,7 @@ LIVE=${TRAIN_LIVE:-https://brickworks.diy/app}
 SITE=${TRAIN_SITE:-https://brickworks.diy}
 POLL=${TRAIN_POLL:-15}
 
-usage() { sed -n '4,9p' "$HERE/train.sh"; exit 2; }
+usage() { sed -n '4,11p' "$HERE/train.sh"; exit 2; }
 
 # TAG's train if it is running, by the pid it wrote, and only while that pid
 # still runs this train: a pid is reused once its process ends.
@@ -397,7 +419,8 @@ stage() {
   # The train runs from a copy: a release fast-forwards the main checkout,
   # this script with it, and bash reads a script as it goes.
   cp "$HERE/train.sh" "$SPEC/train.sh" || exit 1
-  setsid -f nohup bash "$SPEC/train.sh" run "$tag" > "$RO/${tag}_train.out" 2>&1 < /dev/null
+  # Never with next's lock (fd 9): a train that kept it would hold every next until it ended.
+  setsid -f nohup bash "$SPEC/train.sh" run "$tag" > "$RO/${tag}_train.out" 2>&1 < /dev/null 9>&-
   echo "train: $tag staged: ${after:+waits for $after to serve, then }merges $branch and ships"
   echo "  spec $SPEC/ (editable until it ships), log $RO/${tag}_train.out"
   # Each said alone: ${x:-...} is x itself once x is set, which put the
@@ -432,6 +455,271 @@ clear_attempt() {
   fi
   [ -z "$ref" ] || git -C "$R" branch -q -D "$tag" || return 1
   echo "train: cleared $tag's attempt before (its merge alone)"
+}
+
+# --- next: the release of what is merged, staged as it merges ---
+
+# What every release next stages runs, whatever it carries: a person's first
+# build and both ways to share (12-11: sharesimple found a two-day-old app
+# bug no named list had run). personstart (STANDARD_CHECKS), site and frames
+# come on top, as on every release.
+NEXT_CHECKS=${TRAIN_NEXT_CHECKS:-first_build share_flow sharesimple}
+# lean.py's choice for a unit that named no checks is taken only when short:
+# site.css alone reaches 106 (rel549src, 2026-12-29), and rel-m513's reship
+# of 126 ran 10 hours at load 100 (2026-12-20).
+NEXT_LEAN_MAX=${TRAIN_NEXT_LEAN_MAX:-12}
+PREFIX=${TRAIN_PREFIX:-rel-m}
+MAIN=${TRAIN_BASE:-origin/main}
+
+# TAG's number (rel-m549: 549), or nothing.
+tag_n() { local n=${1#"$PREFIX"}; [ "$n" != "$1" ] && [[ "$n" =~ ^[0-9]+$ ]] && echo "$n"; }
+
+# Where TAG's train stands: live; waiting (staged, its merge not made);
+# shipping (merged, its ship or a reship under way); "stopped: why" (after
+# its merge, the lead's to reship); "unbegun: why" (stopped before it).
+train_state() {
+  local d=$RO/$1.train res
+  res=$(cat "$d/result" 2>/dev/null)
+  [ "$res" = live ] && { echo live; return; }
+  if runner "$1" >/dev/null; then
+    if [ -e "$d/tip" ]; then echo shipping; else echo waiting; fi
+    return
+  fi
+  # Staged this minute: its runner writes its pid as it begins.
+  if [ -z "$res" ] && [ ! -e "$d/pid" ] && [ $(( $(date +%s) - $(stat -c %Y "$d/branch" 2>/dev/null || echo 0) )) -lt 60 ]; then
+    echo waiting; return
+  fi
+  res=${res:-its train is not running and wrote no result}
+  if [ -e "$d/tip" ]; then echo "stopped: $res"; else echo "unbegun: $res"; fi
+}
+
+# The merges FROM holds past BASE and main, oldest first, one a line: "MERGE
+# UNIT<tab>SUBJECT". A merge of main back into the branch carries nothing
+# main lacks, and is left out.
+new_merges() {
+  local merge p2 subject
+  git -C "$R" log --reverse --first-parent --merges --format='%H %P%x09%s' "$1" "^$2" "^$MAIN" \
+    | while IFS=$'\t' read -r merge subject; do
+        read -r merge _ p2 <<< "$merge"
+        [ -n "${p2:-}" ] || continue
+        git -C "$R" merge-base --is-ancestor "$p2" "$MAIN" && continue
+        printf '%s %s\t%s\n' "$merge" "$p2" "$subject"
+      done
+}
+
+# The queue's item for a unit's sha (its NAME.line says NAME|SHA|...), as
+# the path without .line.
+queue_item() {
+  local f sha
+  for f in "${TRAIN_QUEUE:-$R/bench/results/lead-2026-11-05/q}"/*.line; do
+    [ -e "$f" ] || continue
+    IFS='|' read -r _ sha _ < "$f"
+    [ ${#sha} -ge 7 ] && [ "${1:0:${#sha}}" = "$sha" ] && { echo "${f%.line}"; return 0; }
+  done
+  return 1
+}
+
+# The checks lean.py finds one merge's own change reaches, against the side it merged into.
+lean_merge() {
+  local tree out code
+  tree=$(mktemp -d) || return 1
+  # shellcheck disable=SC2046  # the paths flows_for and the feature map read
+  git -C "$R" archive "$1" $(git -C "$R" ls-tree --name-only "$1" -- web api src tools/web tools/release tools/deploy.sh tools/suite .claude/skills/verify) \
+    | tar -x -C "$tree"
+  out=$(python3 "$HERE/lean.py" checks --live "$(git -C "$R" rev-parse "$1^1")" --head "$1" --tree "$tree" --named "" 2>&1); code=$?
+  rm -rf "$tree"
+  [ "$code" = 0 ] || { echo "$out" | tail -3 >&2; return 1; }
+  sed -n 's/^checks: //p' <<< "$out"
+}
+
+# A release's title from its merges' lines: "Merge: " off, joined, the first
+# letter raised; past 300 characters the rest are counted.
+next_title() {
+  local s out="" more=0
+  while IFS= read -r s; do
+    s=${s#Merge: }; [ -n "$s" ] || continue
+    if [ ${#out} -lt 300 ]; then out+="${out:+; }$s"; else more=$((more + 1)); fi
+  done
+  [ "$more" -eq 0 ] || out+="; and $more more"
+  echo "${out^}"
+}
+
+# Words, each once, in the order first met.
+uniq_words() { tr ' \t' '\n\n' <<< "$*" | awk 'NF && !seen[$0]++' | paste -sd' '; }
+
+# The waiting train TAG takes FROM at its turn: its checks first (more
+# checks on what it carries are harmless), then its branch, then its title
+# once the move held. 1 when it cannot: the branch is not its own, its lane
+# is the web's and an app file changed, or it began its merge meanwhile.
+extend() {
+  local t=$1 src=$2 old=$3 add=$4 more=$5 d=$RO/$1.train br app n engine tip
+  local -a cur=() nam=()
+  br=$(cat "$d/branch")
+  case "$br" in
+    *src) ;;
+    *) echo "train: next: $t merges $br, which is not a branch of its own: a train after it"; return 1 ;;
+  esac
+  if git -C "$R" worktree list --porcelain | grep -qx "branch refs/heads/$br"; then
+    echo "train: next: $br is checked out in a worktree: a train after $t"; return 1
+  fi
+  if (SPEC=$d; web_lane); then
+    app=$(cd "$R" && bash "$HERE/live_export.sh" app "$old" "$src" | head -3 | paste -sd' ')
+    [ -z "$app" ] || { echo "train: next: $t is on the web lane and an app file changed since ($app): a train after it"; return 1; }
+    engine=$(git -C "$R" show "$src:tools/release/preview_checks.sh" 2>/dev/null | engine_checks)
+    for n in $add; do
+      case " $engine " in *" $n "*) echo "train: next: $t is on the web lane and $n runs the engine: a train after it"; return 1 ;; esac
+    done
+  fi
+  if [ -n "$plan" ]; then
+    echo "train: next: $t, waiting for $(cat "$d/after" 2>/dev/null) to serve, would take $from at $(git -C "$R" rev-parse --short "$src") (planned, --plan: nothing changed)"
+    echo "  checks it would add: $(uniq_words "$add")"
+    echo "  title it would add: $more"
+    return 0
+  fi
+  read -r -a cur < "$d/checks"; read -r -a nam < "$d/named"
+  for n in $add; do
+    case " ${cur[*]} " in *" $n "*) ;; *) cur+=("$n") ;; esac
+    case " ${nam[*]} " in *" $n "*) ;; *) nam+=("$n") ;; esac
+  done
+  echo "${cur[*]}" > "$d/checks.$$" && mv -f "$d/checks.$$" "$d/checks"
+  echo "${nam[*]}" > "$d/named.$$" && mv -f "$d/named.$$" "$d/named"
+  git -C "$R" branch -f "$br" "$src" >/dev/null || return 1
+  # A train reads its branch and then writes its tip: a moment to let one
+  # that read the branch before the move say so.
+  sleep "${TRAIN_NEXT_SETTLE:-2}"
+  tip=$(cat "$d/tip" 2>/dev/null)
+  if [ -n "$tip" ] && [ "$tip" != "$(git -C "$R" rev-parse "$src")" ]; then
+    echo "train: next: $t began its merge at ${tip:0:9} as its branch moved: a train after it"; return 1
+  fi
+  echo "$(cat "$d/title"); $more" > "$d/title.$$" && mv -f "$d/title.$$" "$d/title"
+  echo "train: next: $t takes $from at $(git -C "$R" rev-parse --short "$src") at its turn, no second train"
+  echo "  checks: $(cat "$d/checks") (and site, frames)"
+  echo "  title: $(cat "$d/title")"
+  return 0
+}
+
+next() {
+  local from=${TRAIN_SOURCE:-origin/pre261} asked="" title="" past="" plan="" quiet="" pass=()
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --plan) plan=1; shift; continue ;;
+      --quiet) quiet=1; shift; continue ;;
+      --web|--full) pass+=("$1"); shift; continue ;;
+    esac
+    [ $# -ge 2 ] || { echo "train: $1 wants a value"; exit 2; }
+    case "$1" in
+      --from) from=$2 ;; --checks) asked=$2 ;; --title) title=$2 ;; --past) past=$2 ;;
+      --probes|--why) pass+=("$1" "$2") ;;
+      --accept) [ $# -ge 3 ] && [ -n "$3" ] || { echo "train: --accept wants a check and the reason"; exit 2; }
+        pass+=("$1" "$2" "$3"); shift ;;
+      *) echo "train: no option $1"; exit 2 ;;
+    esac
+    shift 2
+  done
+  mkdir -p "$RO" || exit 1
+  # One at a time: the merge runner's and the lead's would take one tag.
+  exec 9>> "$RO/next.lock"
+  flock -w 900 9 || { echo "train: next: another next holds $RO/next.lock"; exit 1; }
+  timeout 120 git -C "$R" fetch -q origin 2>/dev/null
+  local src
+  src=$(git -C "$R" rev-parse -q --verify "$from^{commit}") || { echo "train: next: no $from"; exit 2; }
+
+  # The newest train and the highest tag a train or a branch has had.
+  local f n top=0 high=0 newest="" st="" after="" base=$MAIN restage=""
+  for f in "$RO/$PREFIX"*.train "$RO/$PREFIX"*_train.out; do
+    n=$(basename "$f"); n=${n%.train}; n=${n%_train.out}
+    n=$(tag_n "$n") || continue
+    [ "$n" -gt "$high" ] && high=$n
+    case "$f" in *.train) [ "$n" -gt "$top" ] && top=$n ;; esac
+  done
+  for f in $(git -C "$R" for-each-ref --format='%(refname:short)' "refs/heads/$PREFIX*"); do
+    n=$(tag_n "$f") && [ "$n" -gt "$high" ] && high=$n
+  done
+  if [ "$top" -gt 0 ]; then newest=$PREFIX$top; st=$(train_state "$newest"); fi
+  local live_before=""
+  # The last release live before N, and its tip, for a train past N.
+  past_of() {
+    local k
+    for (( k = $1 - 1; k > 0; k-- )); do
+      [ "$(cat "$RO/$PREFIX$k.train/result" 2>/dev/null)" = live ] && { echo "$PREFIX$k"; return; }
+    done
+  }
+  case "$st" in
+    "") ;;
+    live|shipping) after=$newest; base=$(cat "$RO/$newest.train/tip") ;;
+    waiting) after=$newest; base=$(git -C "$R" rev-parse -q --verify "$(cat "$RO/$newest.train/branch")^{commit}") \
+               || base=$MAIN ;;
+    stopped:*|unbegun:*)
+      if [ -n "$past" ] && [ "$past" = "$newest" ]; then
+        live_before=$(past_of "$top"); after=$live_before
+        [ -z "$live_before" ] || base=$(cat "$RO/$live_before.train/tip")
+      elif [ "$past" != "" ]; then
+        echo "train: next: --past names $past, but the newest train is $newest"; exit 2
+      elif [ "${st%%:*}" = stopped ]; then
+        echo "train: next: $newest ended after its merge (${st#stopped: }); nothing staged past it: reship it (train.sh reship $newest), or give it up (train.sh next --past $newest)"
+        exit 3
+      else
+        # Stopped before its merge: staged again, after the train it was staged after, unless that one stopped.
+        after=$(cat "$RO/$newest.train/after" 2>/dev/null)
+        if [ -n "$after" ]; then
+          local was; was=$(SPEC=$RO/$newest.train; prev_state "$after")
+          case "$was" in failed:*)
+            echo "train: next: $newest stopped before its merge (${st#unbegun: }) and $after ${was#failed: }: reship $after, or give it up (train.sh next --past $newest)"
+            exit 3 ;;
+          esac
+          [ -e "$RO/$after.train/tip" ] && base=$(cat "$RO/$after.train/tip")
+        fi
+        restage=$newest
+      fi ;;
+  esac
+
+  # What it would carry: the merges past base, and commits made on the branch itself.
+  local merges direct
+  merges=$(new_merges "$src" "$base")
+  direct=$(git -C "$R" log --first-parent --no-merges --format=%s "$src" "^$base" "^$MAIN")
+  if [ -z "$merges" ] && [ -z "$direct" ]; then
+    [ -n "$quiet" ] || echo "train: next: nothing to release: ${newest:-main} carries $from ($(git -C "$R" rev-parse --short "$src"))"
+    exit 0
+  fi
+
+  # The checks: the always-three, those named, and each unit's own.
+  local checks="$NEXT_CHECKS $asked" mu m u s item who c over="" units=""
+  while IFS=$'\t' read -r mu s; do
+    [ -n "$mu" ] || continue
+    read -r m u <<< "$mu"
+    item=$(queue_item "$u") || item=""
+    who=${item##*/}; who=${who:-${u:0:9}}
+    units+=" $who"
+    if [ -n "$item" ] && [ -s "$item.checks" ]; then
+      checks+=" $(tr '\n' ' ' < "$item.checks")"
+    elif [ -z "$asked" ]; then
+      c=$(lean_merge "$m") || { echo "train: next: lean.py could not choose $who's checks (${m:0:9})"; exit 2; }
+      if [ "$(wc -w <<< "$c")" -gt "$NEXT_LEAN_MAX" ]; then over+=" $who ($(wc -w <<< "$c"))"; else checks+=" $c"; fi
+    fi
+  done <<< "$merges"
+  if [ -n "$over" ]; then
+    echo "train: next: lean.py reaches more than $NEXT_LEAN_MAX checks for$over and none are named: name those that drive the change (the queue's NAME.checks beside NAME.line, or train.sh next --checks \"...\"); nothing staged"
+    exit 4
+  fi
+  checks=$(uniq_words "$checks")
+  local said
+  said=$(cut -f2 <<< "$merges" | next_title)
+  [ -n "$said" ] || said=$(next_title <<< "$direct")
+
+  if [ "$st" = waiting ] && [ ${#pass[@]} -eq 0 ] && [ -z "$title" ]; then
+    extend "$newest" "$src" "$base" "$checks" "${said,}" && exit 0
+  fi
+  local tag br
+  if [ -n "$restage" ]; then tag=$restage; else tag=$PREFIX$((high + 1)); fi
+  br="${PREFIX%-m}$(tag_n "$tag")src"
+  title=${title:-$said}
+  echo "train: next: $tag carries$units$( [ -z "$direct" ] || echo " and $(wc -l <<< "$direct") commit(s) of $from's own") (${from} at $(git -C "$R" rev-parse --short "$src"))${after:+, after $after}${restage:+, staged again (it stopped before its merge)}"
+  if [ -n "$plan" ]; then
+    stage "$tag" "$src" ${after:+--after "$after"} --only-checks --checks "$checks" --title "$title" "${pass[@]}" --plan
+    return
+  fi
+  git -C "$R" branch -f "$br" "$src" >/dev/null || exit 1
+  stage "$tag" "$br" ${after:+--after "$after"} --only-checks --checks "$checks" --title "$title" "${pass[@]}"
 }
 
 hold() {
@@ -1368,6 +1656,7 @@ case "$cmd" in
   hold) hold "$@" ;;
   release) release "$@" ;;
   reship) reship "$@" ;;
+  next) next "$@" ;;
   run|probes) [ $# -eq 1 ] || usage; "$cmd" "$1" ;;
   *) usage ;;
 esac

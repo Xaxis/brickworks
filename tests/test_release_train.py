@@ -2268,3 +2268,184 @@ def test_the_python_suites_failures_the_lead_judged_ship_from_the_spec(tmp_path)
             "not live: ship.sh ended exit 1: SHIP: held, ci_gate.sh NEVER RAN to its end"), y.logs()
     finally:
         y.stop()
+
+
+# --- train.sh next: a merged unit never sits unstaged (landfast, 2026-12-29) ---
+#
+# Between units merged and their release staged by hand the lead took a median
+# of 46 minutes and up to 16 hours in the week to 12-29; hoverclip and botcut,
+# merged at 13:46Z and 14:00Z, were staged at 14:44Z. The merge runner calls
+# next after each push.
+
+def _merged(y: Yard, unit: str, title: str, q: Path, item: str, checks: str | None, src: str = "pre") -> str:
+    """UNIT merged into SRC (made from main the first time) as the merge runner merges it, its queue line
+    beside, and its checks when named; the merge's sha."""
+    if not y.git(y.r, "branch", "--list", src):
+        y.git(y.r, "branch", src, "main")
+    y.git(y.r, "checkout", "-q", src)
+    y.git(y.r, "merge", "-q", "--no-ff", "-m", "Merge: " + title, unit)
+    y.git(y.r, "checkout", "-q", "main")
+    q.mkdir(exist_ok=True)
+    (q / (item + ".line")).write_text("%s|%s|-|Merge: %s\n" % (unit, y.git(y.r, "rev-parse", unit)[:9], title))
+    if checks is not None:
+        (q / (item + ".checks")).write_text(checks + "\n")
+    return y.git(y.r, "rev-parse", src)
+
+
+def _ended(y: Yard, tag: str, result: str, tip: str) -> None:
+    """TAG's train ended RESULT after merging TIP; a live one's ship said brickworks.diy serves it."""
+    d = y.ro / (tag + ".train")
+    d.mkdir(parents=True, exist_ok=True)
+    for name, text in (("branch", tag + "src"), ("after", ""), ("result", result), ("tip", tip),
+                       ("checks", "io"), ("named", "io"), ("title", tag + "'s title"), ("lane", "full: asked")):
+        (d / name).write_text(text + "\n")
+    if result == "live":
+        y.serves(tag)
+
+
+def _next(y: Yard, q: Path, *args: str, **extra: str) -> subprocess.CompletedProcess:
+    return y.train("next", *args, TRAIN_PREFIX="t-m", TRAIN_SOURCE="pre", TRAIN_QUEUE=str(q),
+                   TRAIN_NEXT_CHECKS="progress", TRAIN_NEXT_SETTLE="0.2", **extra)
+
+
+def test_next_stages_what_is_merged_after_the_newest_train_with_its_units_checks_and_title(tmp_path):
+    y = Yard(tmp_path)
+    q = tmp_path / "q"
+    try:
+        _ended(y, "t-m3", "live", y.base)
+        # A tag a branch has had is never taken again.
+        y.git(y.r, "branch", "t-m6", "main")
+        pre = _merged(y, "unitA", "alpha's work shows on every page", q, "n1_unitA", "io gallery")
+
+        plan = _next(y, q, "--plan")
+        assert plan.returncode == 0, plan.stdout + plan.stderr
+        assert "train: next: t-m7 carries n1_unitA (pre at %s), after t-m3\n" % pre[:7] in plan.stdout, plan.stdout
+        assert "train: t-m7, planned (--plan): nothing staged or run" in plan.stdout, plan.stdout
+        assert "checks: progress io gallery (and site, frames)" in plan.stdout, plan.stdout
+        assert not (y.ro / "t-m7.train").exists() and not y.git(y.r, "branch", "--list", "t7src")
+
+        staged = _next(y, q)
+        assert staged.returncode == 0, staged.stdout + staged.stderr
+        assert "train: t-m7 staged: waits for t-m3 to serve, then merges t7src and ships" in staged.stdout, staged.stdout
+        assert y.git(y.r, "rev-parse", "t7src") == pre
+        assert (y.spec("t-m7", "after"), y.spec("t-m7", "lean")) == ("t-m3", "only")
+        assert y.spec("t-m7", "checks") == "progress io gallery"
+        assert y.spec("t-m7", "title") == "Alpha's work shows on every page"
+        y.until(lambda: y.spec("t-m7", "result"))
+        assert y.spec("t-m7", "result") == "live", y.logs()
+        assert y.git(y.r, "log", "-1", "--format=%s", "main") == "Merge: Alpha's work shows on every page"
+        assert y.text("t-m7_pv_args").split()[2:] == ["progress", "io", "gallery", "site", "frames"], y.logs()
+
+        # All of it is carried: nothing more is staged.
+        again = _next(y, q)
+        assert again.returncode == 0 and "nothing to release: t-m7 carries pre" in again.stdout, again.stdout
+        assert not (y.ro / "t-m8.train").exists()
+    finally:
+        y.stop()
+
+
+def test_next_gives_a_train_still_waiting_its_turn_what_merged_since(tmp_path):
+    y = Yard(tmp_path)
+    q = tmp_path / "q"
+    try:
+        y.shipping("t-m3")
+        pre = _merged(y, "unitA", "alpha", q, "n1_unitA", "io")
+        y.git(y.r, "branch", "t4src", pre)
+        staged = y.train("stage", "t-m4", "t4src", "--after", "t-m3", "--only-checks", "--checks", "io",
+                         "--title", "Alpha")
+        assert staged.returncode == 0, staged.stdout + staged.stderr
+        y.until(lambda: "waits for t-m3 to serve" in y.spec("t-m4", "step"))
+
+        pre = _merged(y, "unitB", "beta, a commit past it", q, "n2_unitB", "gallery")
+        out = _next(y, q)
+        assert out.returncode == 0, out.stdout + out.stderr
+        assert "train: next: t-m4 takes pre at %s at its turn, no second train" % pre[:7] in out.stdout, out.stdout
+        assert not (y.ro / "t-m5.train").exists()
+        assert y.git(y.r, "rev-parse", "t4src") == pre
+        assert y.spec("t-m4", "checks") == "io progress gallery"
+        assert y.spec("t-m4", "title") == "Alpha; beta, a commit past it"
+
+        y.serves("t-m3")
+        y.until(lambda: y.spec("t-m4", "result"))
+        assert y.spec("t-m4", "result") == "live", y.logs()
+        assert y.spec("t-m4", "tip") == pre
+        assert y.git(y.r, "log", "-1", "--format=%s", "main") == "Merge: Alpha; beta, a commit past it"
+        assert y.git(y.r, "show", "main:b.txt") == "unitB"
+        assert y.text("t-m4_pv_args").split()[2:] == ["io", "progress", "gallery", "site", "frames"], y.logs()
+    finally:
+        y.stop()
+
+
+def test_next_puts_a_train_after_one_that_began_its_merge_or_is_not_its_own_branch(tmp_path):
+    y = Yard(tmp_path)
+    q = tmp_path / "q"
+    try:
+        y.shipping("t-m3")
+        pre = _merged(y, "unitA", "alpha", q, "n1_unitA", "io")
+        # Staged from a branch that is not a pinned one of its own: the lead's to move.
+        y.git(y.r, "branch", "hand", pre)
+        assert y.train("stage", "t-m4", "hand", "--after", "t-m3", "--only-checks", "--checks", "io").returncode == 0
+        y.until(lambda: "waits for t-m3 to serve" in y.spec("t-m4", "step"))
+        pre = _merged(y, "unitB", "beta", q, "n2_unitB", "gallery")
+        out = _next(y, q)
+        assert out.returncode == 0, out.stdout + out.stderr
+        assert "t-m4 merges hand, which is not a branch of its own: a train after it" in out.stdout, out.stdout
+        assert "train: next: t-m5 carries n2_unitB (pre at %s), after t-m4" % pre[:7] in out.stdout, out.stdout
+        assert y.git(y.r, "rev-parse", "hand") != pre and y.git(y.r, "rev-parse", "t5src") == pre
+        assert y.spec("t-m5", "checks") == "progress gallery" and y.spec("t-m5", "title") == "Beta"
+        y.serves("t-m3")
+        y.until(lambda: y.spec("t-m5", "result"))
+        assert (y.spec("t-m4", "result"), y.spec("t-m5", "result")) == ("live", "live"), y.logs()
+    finally:
+        y.stop()
+
+
+def test_next_stages_nothing_past_a_train_stopped_after_its_merge_unless_told(tmp_path):
+    y = Yard(tmp_path)
+    q = tmp_path / "q"
+    try:
+        _ended(y, "t-m2", "live", y.base)
+        _ended(y, "t-m3", "stopped: probes failed: fails", y.base)
+        _merged(y, "unitA", "alpha", q, "n1_unitA", "io")
+        out = _next(y, q)
+        assert out.returncode == 3, out.stdout + out.stderr
+        assert "t-m3 ended after its merge (stopped: probes failed: fails); nothing staged past it: reship it " \
+               "(train.sh reship t-m3)" \
+            in out.stdout, out.stdout
+        assert not (y.ro / "t-m4.train").exists()
+        past = _next(y, q, "--past", "t-m3", "--plan")
+        assert past.returncode == 0, past.stdout + past.stderr
+        assert "train: next: t-m4 carries n1_unitA" in past.stdout and ", after t-m2\n" in past.stdout, past.stdout
+        wrong = _next(y, q, "--past", "t-m2")
+        assert wrong.returncode == 2 and "the newest train is t-m3" in wrong.stdout, wrong.stdout
+    finally:
+        y.stop()
+
+
+def test_next_asks_for_the_checks_of_a_unit_that_named_none_where_lean_reaches_many(tmp_path):
+    y = Yard(tmp_path)
+    q = tmp_path / "q"
+    try:
+        # model_view's flow on main, and a unit that changes what a chat hears first, which that flow reaches.
+        y.put("tools/web/model_view_check.mjs", "await fetch(`${site}/api/mcp`, { method: 'POST' });\n")
+        y.git(y.r, "add", "tools/web/model_view_check.mjs")
+        y.git(y.r, "commit", "-q", "-m", "the flow")
+        y.git(y.r, "push", "-q", "origin", "main")
+        _ended(y, "t-m3", "live", y.git(y.r, "rev-parse", "main"))
+        y.git(y.r, "checkout", "-q", "-b", "conn", "main")
+        y.put("src/net/claude_connector.gd", "class_name ClaudeConnector\n")
+        y.git(y.r, "add", "src/net/claude_connector.gd")
+        y.git(y.r, "commit", "-q", "-m", "what a chat hears first")
+        y.git(y.r, "checkout", "-q", "main")
+        _merged(y, "conn", "what a chat hears first", q, "n3_conn", None)
+        many = _next(y, q, "--plan", TRAIN_NEXT_LEAN_MAX="0")
+        assert many.returncode == 4, many.stdout + many.stderr
+        assert "lean.py reaches more than 0 checks for n3_conn (1) and none are named" in many.stdout, many.stdout
+        assert "nothing staged" in many.stdout
+        # Short, it is taken; named by the lead, the lead's.
+        short = _next(y, q, "--plan")
+        assert short.returncode == 0 and "checks: progress model_view (and site, frames)" in short.stdout, short.stdout
+        named = _next(y, q, "--plan", "--checks", "io", TRAIN_NEXT_LEAN_MAX="0")
+        assert named.returncode == 0 and "checks: progress io (and site, frames)" in named.stdout, named.stdout
+    finally:
+        y.stop()
