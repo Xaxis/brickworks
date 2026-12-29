@@ -1074,6 +1074,9 @@ whose near dropside lowers on tilting hinges, its driver lifting a churn across 
   of dark tan tiles, grass between) from the road to the base's edge at the far end. The base ends a row past the
   driver. A milestone read as an egg or a shark's fin (a white quarter dome), a quarter round in the grass (a 2 x 1
   curved-top brick) or a headstone (a 1 x 2 curved top); the track says the same "a lane in the country" in tiles.
+  Its ruts bend a stud halfway out (straight, they read as two stripes). Round each clump the verge's cells are
+  plates, studs up, rough grass about the plants with mown tiles between, all one height: tiles everywhere read
+  as "a flat, shiny floor".
 - **A load being unloaded** (`bed`, `churn`): the near row's two churns by the stand are gone to it, bare planks in
   their place, and every other churn's handled band turned 45 degrees on its stud. Fifteen churns alike in a grid
   read as "repetitive posts" in four gate rounds.

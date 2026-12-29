@@ -186,19 +186,21 @@ def front(m: Model, louvre_spin: int = 1, plate_spin: int = 1, bumper_spin: int 
     for zc in (-2, 1):
         m.add('3070b', WING, 1, 64 / P, zc, note='cross member tile')
     # -- the radiator (x 60..80), its face a grille from side to side (the lead's look at close-up 2: a green
-    # header with a big red disc in a grey frame read as a flag): black grille bricks two a course (80..152), a
+    # header with a big red disc in a grey frame read as a flag): dark grey grille bricks two a course (80..152), a
     # pearl plate over them reaching back into the bonnet (152..160: it binds the radiator to the bonnet, the
     # one part across x 80 there now the shell is a stud deep), a pearl band (160..184) with a small red badge in
-    # its middle and the filler cap on top, and the shell's sides thin pearl tiles on edge (z +-40..48, 104..184)
+    # its middle and a curved crown on top, and the shell's sides thin pearl tiles on edge (z +-40..48, 104..184)
     for k in range(3):
         for zc in (-2, 0):
             m.add('2877', GRILLE, 3, (TIE + 24 * k) / P, zc, rot=GRILLE_MX, note='radiator core')
     m.add('3020', LAMP, 3, 152 / P, -2, rot=1, note='radiator head')               # x 60..100, z -40..40
-    # the band: side-stud bricks (two adjacent sides at its ends: forward and out to the shell's top tile)
-    m.add('26604', WING, 3, 160 / P, -2, rot=2, note='radiator band')             # studs -x, -z (probed)
-    m.add('87087', WING, 3, 160 / P, -1, rot=FACE_MX, note='radiator band')
-    m.add('87087', WING, 3, 160 / P, 0, rot=FACE_MX, note='radiator band')
-    m.add('26604', WING, 3, 160 / P, 1, rot=3, note='radiator band')              # studs -x, +z
+    # the band: side-stud bricks (two adjacent sides at its ends: forward and out to the shell's top tile), light
+    # grey (neither is made in pearl): in black, their edges under the tiles and the crown read as a dark slot
+    # across the shell (critic 3)
+    m.add('26604', lib2.LBG, 3, 160 / P, -2, rot=2, note='radiator band')         # studs -x, -z (probed)
+    m.add('87087', lib2.LBG, 3, 160 / P, -1, rot=FACE_MX, note='radiator band')
+    m.add('87087', lib2.LBG, 3, 160 / P, 0, rot=FACE_MX, note='radiator band')
+    m.add('26604', lib2.LBG, 3, 160 / P, 1, rot=3, note='radiator band')          # studs -x, +z
     for z0 in (-40, 20):
         m.add_face('3070b', LAMP, '-x', (52, 164, z0), note='radiator band')
     m.add_face('3794a', LAMP, '-x', (52, 164, -20), spin=plate_spin, note='badge mount')
@@ -368,11 +370,12 @@ def cab(m: Model) -> dict:
         m.add('3710', LINE, 10, 128 / P, zc, note='coachline')
     m.add('3710', BODY, 10, 128 / P, -2, rot=1, note='bulkhead')
     m.add('3710', BODY, 13, 128 / P, -2, rot=1, note='cab back')
-    # a door handle, pearl, on a side stud at each door's back edge (140..160)
+    # a door handle on a side stud at each door's back edge (140..160): a flat round tile, light grey (not made in
+    # pearl); a round plate there, its stud out, read as "a big silver button" (critic 2)
     out['handles'] = []
     for zc, rot, face, zf in ((-3, 2, '-z', -68), (2, 0, '+z', 60)):
         m.add('87087', BODY, 12, 136 / P, zc, rot=rot, note='door handle mount')
-        out['handles'].append(m.add_face('6141', LAMP, face, (240, 140, zf), note='door handle'))
+        out['handles'].append(m.add_face('98138', lib2.LBG, face, (240, 140, zf), note='door handle'))
     # 184..232: the windscreen (two panes on the bulkhead), the doors' windows open (the period's), the back
     # window between bricks across its corners
     out['screen'] = _split_screen(m, 10, 184 / P, -2)
@@ -638,7 +641,8 @@ EARTH = ({(x, 7) for x in range(15, 20)} | {(x, 8) for x in range(15, 21)} | {(x
 EARTH_COLOUR = lib2.DARK_TAN
 # a farm track across the verge's far end from the road to the field beyond the base's edge: two ruts of earth,
 # grass between them (the verge before the lorry's bonnet was a plain sheet: "sparse flat base" in gate rounds 1-3)
-TRACK = {(x, z) for x in (1, 3) for z in range(4, 11)}
+# The ruts bend a stud toward the base's end halfway out (two straight stripes read as stripes, critic 3).
+TRACK = {(x, z) for x in (1, 3) for z in range(4, 8)} | {(x, z) for x in (2, 4) for z in range(8, 11)}
 # (no milestone: a white quarter dome read as an egg or a shark's fin, a 2 x 1 curved-top brick as a quarter round
 # lying in the grass, a 1 x 2 curved top as a headstone; the verge is shallower instead, critic 2 and gate round 1's
 # "sparse flat base" in all six trials: the base ends a row past the driver and a row past the lorry's far side)
@@ -671,15 +675,19 @@ def ground(m: Model, rng: random.Random, x0: int = -2, x1: int = 30, z0: int = -
     lib2.fill(m, road - posts, G / P, ROAD, rng, note='road', along='x', table=ROAD_TILES)
     verge = cells - road
     lib2.fill(m, verge, G / P, VERGE, rng, kind='plate', note='verge')
-    # the verge's top: one green, smooth, with clumps of growth on studs left bare for them, the worn earth by the
-    # stand; never a speckle across it
+    # the verge's top: one green, one height, with clumps of growth on studs left bare for them, the worn earth by
+    # the stand; never a speckle across it. Round each clump its cells are plates, studs up: rough grass about the
+    # plants, mown tiles between (all tiles read as "a flat, shiny floor", critic 3)
     keep = set(stand_posts) | set(feet)
     growth = {}
     for (x, z, what, rot) in VERGE_GROWTH:
         if (x, z) in cells and (x, z) not in keep and (x, z) not in EARTH | TRACK:
             growth[(x, z)] = (what, rot)
     earth = ((EARTH | TRACK) & verge) - keep
-    lib2.fill(m, verge - keep - set(growth) - earth, G / P + 1, VERGE, rng, kind='tile', note='verge grass')
+    mown = verge - keep - set(growth) - earth
+    rough = {(x + i, z + k) for (x, z) in growth for i in (-1, 0, 1) for k in (-1, 0, 1)} & mown
+    lib2.fill(m, mown - rough, G / P + 1, VERGE, rng, kind='tile', note='verge grass')
+    lib2.fill(m, rough, G / P + 1, VERGE, rng, kind='plate', note='verge rough grass')
     lib2.fill(m, earth, G / P + 1, EARTH_COLOUR, rng, kind='tile', note='verge earth')
     for (x, z) in feet:
         m.add('3024', EARTH_COLOUR if (x, z) in EARTH else VERGE, x, G / P + 1, z, note='verge: under a foot')
