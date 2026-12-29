@@ -28,6 +28,9 @@ from pathlib import Path
 
 import pytest
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
+from robots_rules import allows as robots_allows  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
 needs_node = pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
 
@@ -308,25 +311,6 @@ def test_the_docs_sitemap_lists_every_docs_page(tmp_path: Path) -> None:
     assert '"/sitemaps/figs-([1-9][0-9]{0,2})[.]xml", "dest": "/api/share?op=sitemap_figs&n=\\$1"' in deploy
 
 
-def robots_allows(text: str, path: str) -> bool:
-    """Whether robots.txt's `User-agent: *` group lets a crawler fetch path, as RFC 9309 reads it: `*` is any run of
-    characters, a final `$` ends the path, the longest matching rule wins, and Allow wins a tie."""
-    rules, ours = [], False
-    for line in text.splitlines():
-        line = line.split("#", 1)[0].strip()
-        if not line or ":" not in line:
-            continue
-        key, value = (part.strip() for part in line.split(":", 1))
-        if key.lower() == "user-agent":
-            ours = value == "*"
-        elif ours and key.lower() in ("allow", "disallow") and value:
-            ended = value.endswith("$")
-            pattern = "".join(".*" if c == "*" else re.escape(c) for c in value.rstrip("$"))
-            rules.append((len(value), key.lower() == "allow", re.compile(pattern + ("$" if ended else ""))))
-    found = [(length, allow) for length, allow, pattern in rules if pattern.match(path)]
-    return max(found)[1] if found else True
-
-
 def test_robots_keeps_crawlers_off_the_parts_files_and_on_the_pages() -> None:
     text = (ROOT / "web/robots.txt").read_text()
     # A set's and a model's parts as files are downloads (PerplexityBot took both for every set it read, 12-24).
@@ -352,6 +336,24 @@ def test_robots_keeps_crawlers_off_the_parts_files_and_on_the_pages() -> None:
     for path in ["/library?theme=Town", "/gallery?sort=newest", "/m/DesignAbc1/steps", "/library/omr-10179-1/steps",
                  "/challenge?id=109", "/village", "/m/DesignAbc1.png", "/library/omr-10179-1.cover.webp"]:
         assert robots_allows(text, path), path
+
+
+def test_robots_shuts_seo_tool_crawlers_and_no_search_or_assistant() -> None:
+    """SEO tools' link crawlers send no one here and each page they take is a function's run (botcut, 12-29:
+    SERankingBacklinksBot took 22,000 library pages a day); search engines and AI assistants read every page."""
+    text = (ROOT / "web/robots.txt").read_text()
+    pages = ["/", "/library", "/de/library/set/10497-1", "/library/fig/fig-001013", "/m/DesignAbc1", "/challenge?id=109"]
+    for agent in ["SERankingBacklinksBot", "serankingbacklinksbot", "AhrefsBot", "SemrushBot", "MJ12bot", "DotBot",
+                  "BLEXBot", "DataForSeoBot"]:
+        for path in pages:
+            assert not robots_allows(text, path, agent), (agent, path)
+    for agent in ["Googlebot", "Bingbot", "Applebot", "DuckDuckBot", "GPTBot", "OAI-SearchBot", "ChatGPT-User",
+                  "PerplexityBot", "ClaudeBot", "meta-externalagent"]:
+        for path in pages:
+            assert robots_allows(text, path, agent), (agent, path)
+        # and they keep the * group's closed doors
+        assert not robots_allows(text, "/library/set/10497-1/parts.csv", agent), agent
+        assert not robots_allows(text, "/app", agent), agent
 
 
 # ---------------------------------------------------------------------------
