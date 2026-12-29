@@ -598,9 +598,9 @@ def chests(m: Model) -> set:
 # the thick C-clips (61252, 63868) 4 LDU, the clips of 4081b and 6019 and the handles of 2540, 48336, 60478 and
 # 26047 1 to 2 (Tested); the sacks (10169) stand on no stud and fell.
 GEAR = [('35700', 84, 'crate of goods'), ('2821', 84, 'crate of goods'), ('2489', 308, 'water barrel'),
-        ('2489', 70, 'ale barrel'), ('92947', 308, 'basket'), ('3937', 70, 'sea chest, hinged'),
+        ('2489', 70, 'ale barrel'), ('92947', 19, 'basket'), ('3937', 70, 'sea chest, hinged'),
         ('3899', 19, 'cup'), ('2343', 297, 'goblet'), ('2412b', 70, 'bilge grating'),
-        ('30236', 70, 'cask with a handle'), ('92280', 72, 'cleat'), ('15712', 72, 'cleat'), ('2555', 72, 'cleat')]
+        ('30236', 320, 'cask with a handle'), ('92280', 72, 'cleat'), ('15712', 72, 'cleat'), ('2555', 72, 'cleat')]
 
 
 def gear_spots(m: Model, deck_cells: set, taken: set, rng: random.Random) -> list:
@@ -751,7 +751,6 @@ FOAM_BLOCKS = (('80677', 15), ('14769', 15), ('15535', 15), ('27925', 15), ('415
                ('27263', 15), ('26603', 15))
 FOAM_PAIRS = (('35480', 15), ('1748', 15), ('5091', 15), ('5092', 15), ('11477', 15), ('85984', 15))
 CALM_BLOCKS = (('14769', 47), ('4150', 47), ('5520', 47), ('3068b', 47), ('22385', 47), ('4032a', 47))
-SWELL = (('11477', 43), ('11477', 47), ('54200', 43), ('22388', 47), ('80677', 43), ('3068b', 43), ('22385', 43))
 # swirls where the water runs clear: white quarter rounds and cut corners under the clear tiles (the biggest first),
 # and on the top trans clear curls and a whirl (an inverted dish)
 CURLS = (('30565', 15), ('30503', 15), ('30357', 15), ('2450', 15))          # the big ones: two of each where room
@@ -1066,8 +1065,13 @@ def sea(m: Model, rng: random.Random, keep: frozenset | set = frozenset()) -> di
     azure = {c for c in under if by[c] <= 2}
     blue = {c for c in under if 3 <= by[c] <= 4} | (_patches(rng, under, 7, (0.5, 0.9), stretch=6.0) & under)
     blue -= azure
+    # round 4 (both): the swell's studs under trans light blue tiles made "an even grid of studs seen through tiles".
+    # The open water is the swell itself, tiles in its three blues; plates only where something stands on it (the
+    # white water, the bow wave, the wake's curls and clear tiles)
+    top = (inner | edge) - white - clear
     for colour, cs in ((lib2.BLUE, blue), (lib2.DARK_AZURE, azure), (lib2.DARK_BLUE, under - blue - azure)):
-        lib2.fill(m, cs, 1, colour, rng, kind='plate', note='sea swell', along='x')
+        lib2.fill(m, cs - top, 1, colour, rng, kind='plate', note='sea swell', along='x')
+        lib2.fill(m, cs & top, 1, colour, rng, kind='tile', note='sea swell', along='x')
     left = _pieces(m, white, FOAM_BLOCKS, rng, 0.7, 'foam')                  # the white water first
     left = _pieces(m, left, FOAM_PAIRS, rng, 0.5, 'foam')
     for c in sorted(left):
@@ -1084,10 +1088,7 @@ def sea(m: Model, rng: random.Random, keep: frozenset | set = frozenset()) -> di
                  for z in range(math.floor((p['lo'][2] + 1) / STUD), math.floor((p['hi'][2] - 1) / STUD) + 1)}
         if cells <= hollow:
             m.problems.append(f"sea tile {p['part']} at {p['lo']}: over no stud")
-    blue = (inner | edge) - white - clear
-    left = _pieces(m, blue, SWELL, rng, 0.025, 'sea swell')                  # a few crests and splashes
-    out['tiles'] += _tile_rows(m, left, 2, lambda r: 43, rng, 'sea')
-    # the rim: a black border two plates under the water, its outer corners rounded
+    # the rim: a black border a plate under the water, its outer corners rounded
     corners = {c for c in ring0 if sum((c[0] + a, c[1] + b) not in cells for a, b in lib2.NB4) >= 2}
     for c in sorted(corners & water):
         outs = [(a, b) for a, b in lib2.NB4 if (c[0] + a, c[1] + b) not in cells]

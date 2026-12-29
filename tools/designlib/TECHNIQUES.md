@@ -1323,10 +1323,18 @@ deck, the rig, the crew at their jobs, deck gear, a steering oar and a thin sea.
   chips; one draw for every three studs makes streaks (the wake's lines too: lone squares offshore read as dropped
   tiles). Clear tiles over a dark tan rim read as sand with clear studs; over black, with the ring inside a plate
   lower again, as "unfinished terraces". The water runs at full height to the rim, and the rim is black tiles, a
-  plain border two plates under it.
+  plain border a plate under it.
 - **Slim crutches, a blade on the oar** (`oar_bundle`, `STEER_BLADE`): a 1 x 2 brick stack under each crutch read
-  as a pier; two 1 x 1 round posts read as a trestle. A steering oar of round bricks read as a bollard: two of its
-  courses are 1 x 3 bricks reaching aft off the shaft, a blade that turns with it (the sweeps stay clear).
+  as a pier; two 1 x 1 round posts read as a trestle, and two courses of them (not four) bring the bundle to the
+  gunwale's height: four made it "the tallest thing forward". A steering oar of round bricks read as a bollard:
+  three of its courses are 1 x 3 bricks reaching aft off the shaft, a blade that turns with it (the sweeps stay
+  clear).
+- **Open water is tiles, not tiles over studs** (`sea`): trans light blue tiles over the swell's plates showed "an
+  even grid of studs seen through tiles". The open water is the swell itself, tiles in its three blues; plates
+  only where something stands (the white water, the bow wave, the wake's curls and clear tiles). 160 fewer parts.
+- **Carve a mark in the board's own colour**: white, then tan tooth plates read as buck teeth, then as "square
+  blocks with bare studs": the carrier plate shows whole. In the head's colour only the tooth's point reads, in
+  the open mouth, as a carved fang.
 
 ```sh
 python3 tools/designlib/viking_ship.py $OUT    # ship.ldr (bow +x) and ship_hero.ldr (turned, with the motions)

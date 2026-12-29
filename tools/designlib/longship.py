@@ -1211,8 +1211,9 @@ BOARD_FAR = (({}, 0), ({}, None))
 # critic round 2 (both): "a flat eye with no brow", "a plain slot with no teeth". In the tile layer: a tooth (49668,
 # its tooth a stud long) up from the lower jaw's front and one down from the upper jaw a stud back, so they cross the
 # slot side by side; a cheese slope over the eye. Round 3 (both): white teeth on white carrier plates read as buck
-# teeth, and a black round tile for a nostril as a bolt: the teeth are tan, the nostril gone
-BOARD_MARKS = {(39, 5): ('49668', lib2.TAN, 1, 'tooth'), (38, 7): ('49668', lib2.TAN, -1, 'tooth'),
+# teeth, and a black round tile for a nostril as a bolt; round 4 (both): tan carriers "square blocks with bare
+# studs": the teeth are carved in the head's own wood (only their points show, in the open mouth), no nostril
+BOARD_MARKS = {(39, 5): ('49668', HULL, 1, 'tooth'), (38, 7): ('49668', HULL, -1, 'tooth'),
                (35, 8): ('54200', HULL, 1, 'brow')}
 # a carved board's whole spec: the dragon's, or the stern's tail (viking_ship's TAIL_BOARD) built the same way
 DRAGON_BOARD = {'name': 'dragon', 'outline': BOARD_NECK + BOARD_HEAD + BOARD_BACK, 'root': BOARD_ROOT,
@@ -1306,7 +1307,7 @@ def sternpost(m: Model, x0: int, rng: random.Random, colour=HULL, top: int = 32)
 SIDE_STUD = 14               # LDU over a brick's foot to its side stud's centre: 10 under its top, not its middle
                              # (at 12 the shrouds' ends and the oar clips stood 2 LDU off their studs, cutting into
                              # the strings' end rings: the sail's audit)
-CRUTCH_COURSES = 4
+CRUTCH_COURSES = 2            # (viking2 critic round 4, both: the bundle "the tallest thing forward": lowered)
 CRUTCH_GAP = 3
 OAR_GRIP = 10                # LDU of shaft aft of the aft crutch's clip (the handle's ball)
 

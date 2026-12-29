@@ -415,7 +415,7 @@ def test_the_board_s_neck_is_one_lean_line_each_side_under_a_slim_carved_head() 
 
 def test_the_head_has_teeth_across_its_open_mouth_and_a_brow() -> None:
     # viking2's critic round 2 (both): "a flat eye with no brow", "a plain slot with no teeth"; round 3 (both):
-    # white carriers "buck teeth", a black nostril "a bolt": tan teeth, no nostril
+    # white carriers "buck teeth", a black nostril "a bolt"; round 4: tan carriers "square blocks": carved teeth
     m, info = _whole_with()
     assert info["dragon"]["problems"] == [] and not m.problems
     marks = {w: [p for p in m.parts if p["note"] == f"dragon {w}"] for w in ("tooth", "brow", "nostril")}
@@ -423,7 +423,7 @@ def test_the_head_has_teeth_across_its_open_mouth_and_a_brow() -> None:
     slot = ls.BOARD_Y0 + 6 * lib2.STUD, ls.BOARD_Y0 + 7 * lib2.STUD     # the mouth: the row between the jaws
     for p in marks["tooth"]:
         lo, hi = _box(p)
-        assert p["colour"] == lib2.TAN and lo[1] < slot[1] - 0.5 and hi[1] > slot[0] + 0.5
+        assert p["colour"] == ls.HULL and lo[1] < slot[1] - 0.5 and hi[1] > slot[0] + 0.5
     # each jaw's tooth reaches across the slot in a column of its own
     assert len({round(_box(p)[0][0]) for p in marks["tooth"]}) == 2
     eye = min(_box(p)[1][1] for p in m.parts if p["note"] == "dragon eye")

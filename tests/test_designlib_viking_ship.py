@@ -150,7 +150,7 @@ def test_the_ship_builds_clean():
     m, info = _ship()
     assert info["problems"] == []
     assert signalbox.seams(m) == []
-    assert 2400 <= m.count() <= 3000
+    assert 2200 <= m.count() <= 3000      # (2,377 since the open water is one layer of tiles, critic round 4)
     assert len(info["rig"]["shroud_off"]) == 2 and all(abs(v) < 0.5 for v in info["rig"]["shroud_off"])
     assert info["deck"]["loose"] == []
     assert info["crew"] == 10
@@ -306,3 +306,11 @@ def test_the_base_is_black_and_the_foam_lies_in_streaks():
     # most foam has foam beside it along the ship: streaks, not chips
     alone = [c for c in foam if (c[0] - 1, c[1]) not in foam and (c[0] + 1, c[1]) not in foam]
     assert len(alone) < len(foam) / 4, (len(alone), len(foam))
+
+
+def test_the_oar_bundle_lies_about_the_gunwale_s_height():
+    # critic round 4 (both): the crutches "the tallest thing forward", "a table"; lower the rack to the gunwale
+    m, info = _ship()
+    bundle = max(p["hi"][1] for p in m.parts if p["note"] in ("oar", "oar clip", "oar crutch"))
+    rail = max(p["hi"][1] for p in m.parts if p["note"] == "shield")
+    assert bundle <= rail + lib2.STUD, (bundle, rail)
