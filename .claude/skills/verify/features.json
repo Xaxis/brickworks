@@ -140,6 +140,7 @@
         "tests/test_live_smoke.py",
         "tests/test_model_page.py",
         "tests/test_partpins.py",
+        "tests/test_profile_tabs.py",
         "tests/test_refresh_catalogue.py",
         "tests/test_release.py",
         "tests/test_row_cap.py",
@@ -300,6 +301,7 @@
       "tests": [
         "src/dev/betajoin_probe.gd",
         "src/dev/crash_report_probe.gd",
+        "tests/test_beta_strip_room.py",
         "tests/test_console3.py",
         "tests/test_social.py",
         "tests/test_weekly.py",
@@ -364,6 +366,7 @@
         "tests/test_blocks.py",
         "tests/test_comment_mentions.py",
         "tests/test_featured_notices.py",
+        "tests/test_gallery_shelf.py",
         "src/dev/together_presence_probe.gd",
         "src/dev/togethersafe_probe.gd",
         "tests/test_achievements.py",
@@ -704,6 +707,7 @@
       "tests": [
         "src/dev/betajoin_probe.gd",
         "src/dev/crash_report_probe.gd",
+        "tests/test_beta_strip_room.py",
         "tests/test_console3.py",
         "tests/test_social.py",
         "tests/test_weekly.py",
@@ -1070,6 +1074,7 @@
       "reach": "curl -s '<deployment>/api/plans?op=beta'; curl -s '<deployment>/api/plans?op=beta_spots' (signed out, cached a minute: {beta, cap, left}); POST it signed in with {build, ai, background, background_line, link, terms, emails}   (off: {beta: off} and POST 403; open: 401 signed out, 422 with why, 409 a second time; python3 tools/minitest.py tests/test_beta.py)",
       "area": "web",
       "tests": [
+        "tests/test_beta_strip_room.py",
         "tests/test_console2.py",
         "tests/test_flows_for.py",
         "tests/test_weekly.py",
@@ -1150,6 +1155,7 @@
         "src/dev/cloud_tabs_probe.gd",
         "src/dev/crash_report_probe.gd",
         "src/dev/plan_full_probe.gd",
+        "tests/test_beta_strip_room.py",
         "tests/test_billing.py",
         "tests/test_billing_pay.py",
         "tests/test_console2.py",
@@ -1224,6 +1230,7 @@
         "src/dev/turned_tips_probe.gd",
         "src/dev/uxfixe_dialogs_probe.gd",
         "tests/test_account_erase.py",
+        "tests/test_beta_strip_room.py",
         "tests/test_billing_pay.py",
         "tests/test_console2.py",
         "tests/test_console3.py",
@@ -11447,6 +11454,7 @@
         "tests/test_console3.py",
         "tests/test_designers.py",
         "tests/test_featured_notices.py",
+        "tests/test_gallery_shelf.py",
         "tests/test_gatefix.py",
         "tests/test_home_shelf.py",
         "tests/test_loop.py",
@@ -11980,6 +11988,7 @@
         "tests/test_console3.py",
         "tests/test_designers.py",
         "tests/test_featured_notices.py",
+        "tests/test_gallery_shelf.py",
         "tests/test_gatefix.py",
         "tests/test_home_shelf.py",
         "tests/test_loop.py",
@@ -12503,6 +12512,7 @@
       "tests": [
         "tests/test_beta.py",
         "tests/test_beta_join.py",
+        "tests/test_beta_strip_room.py",
         "src/dev/bugreport_probe.gd",
         "src/dev/feedback_probe.gd",
         "src/dev/firstshare_probe.gd",
@@ -12834,6 +12844,7 @@
         "tests/test_collections_tab.py",
         "tests/test_site_lang.py",
         "tests/test_browse_pages.py",
+        "tests/test_gallery_shelf.py",
         "tests/test_model_page.py",
         "tests/test_share_unknowns.py"
       ]
@@ -13718,6 +13729,7 @@
       "tests": [
         "tests/test_beta.py",
         "tests/test_community_true.py",
+        "tests/test_gallery_shelf.py",
         "tests/test_home_counts.py",
         "tests/test_home_shelf.py",
         "tests/test_live_export.py",
@@ -14838,6 +14850,7 @@
         "src/dev/cloud_tabs_probe.gd",
         "src/dev/crash_report_probe.gd",
         "src/dev/plan_full_probe.gd",
+        "tests/test_beta_strip_room.py",
         "tests/test_billing_pay.py",
         "tests/test_console2.py",
         "tests/test_console3.py",
@@ -14966,6 +14979,7 @@
         "tests/test_console3.py",
         "tests/test_designers.py",
         "tests/test_featured_notices.py",
+        "tests/test_gallery_shelf.py",
         "tests/test_gatefix.py",
         "tests/test_home_shelf.py",
         "tests/test_loop.py",
@@ -16474,6 +16488,7 @@
         "tests/test_library_site.py",
         "tests/test_model_page.py",
         "tests/test_nightly_order.py",
+        "tests/test_profile_tabs.py",
         "tests/test_share_unknowns.py",
         "tests/test_site_lang.py",
         "tests/test_suggest.py"
@@ -16769,6 +16784,7 @@
       "area": "web",
       "tests": [
         "src/dev/rooms_probe.gd",
+        "tests/test_beta_strip_room.py",
         "src/dev/appbar_probe.gd",
         "src/dev/booklet_edit_probe.gd",
         "src/dev/cutshapes_kept_probe.gd",
@@ -16965,6 +16981,7 @@
         "tests/test_console3.py",
         "tests/test_designers.py",
         "tests/test_featured_notices.py",
+        "tests/test_gallery_shelf.py",
         "tests/test_gatefix.py",
         "tests/test_home_shelf.py",
         "tests/test_loop.py",
@@ -17175,6 +17192,7 @@
         "src/dev/ux12_words_probe.gd",
         "src/dev/uxaudit_probe.gd",
         "src/dev/uxfixc_probe.gd",
+        "tests/test_beta_strip_room.py",
         "tests/test_console3.py",
         "tests/test_figs.py",
         "tests/test_gallery_crons.py",
@@ -17665,6 +17683,7 @@
         "tests/test_achievements.py",
         "src/dev/featuredtell_probe.gd",
         "src/dev/shapes_probe.gd",
+        "tests/test_beta_strip_room.py",
         "tests/test_community_true.py",
         "tests/test_console3.py",
         "tests/test_gallery_builds.py",
@@ -17685,6 +17704,7 @@
         "tests/test_achievements.py",
         "src/dev/featuredtell_probe.gd",
         "src/dev/shapes_probe.gd",
+        "tests/test_beta_strip_room.py",
         "tests/test_community_true.py",
         "tests/test_console3.py",
         "tests/test_gallery_builds.py",
@@ -17776,7 +17796,8 @@
         "src/dev/field_drag_probe.gd",
         "src/dev/picker_folder_probe.gd",
         "tests/test_console3.py",
-        "tests/test_launch.py"
+        "tests/test_launch.py",
+        "tests/test_profile_tabs.py"
       ]
     },
     {
@@ -17940,6 +17961,7 @@
         "src/dev/featuredtell_probe.gd",
         "src/dev/shapes_probe.gd",
         "tests/test_achievements.py",
+        "tests/test_beta_strip_room.py",
         "tests/test_community_true.py",
         "tests/test_console3.py",
         "tests/test_insights.py",

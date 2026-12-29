@@ -52,6 +52,14 @@ html[data-tab="figs"] [data-list]:not([data-list~="figs"]),
 html[data-tab="builds"] [data-list]:not([data-list~="builds"]),
 html[data-tab="collections"] [data-list]:not([data-list~="collections"]),
 html:not([data-tab="sets"], [data-tab="figs"], [data-tab="builds"], [data-tab="collections"]) [data-list]:not([data-list~="models"]) { display: none !important; }
+/* The sets' and minifigures' count, a line over their grid from the first
+   frame, empty or not (.found-said:empty is none elsewhere): filled as the
+   list came, it pushed the grid down 31 px (pagefinish). */
+html:is([data-tab="sets"], [data-tab="figs"]) #found-said { display: block; min-height: 1lh; }
+/* Following, on the row from the first frame where a sign-in is kept (<html
+   data-signed>, web/theme.js) until web/models.js decides: put on as the
+   list answered, it moved the tabs after it 98 px (pagefinish). */
+:root[data-signed="in"] #tabs > a[data-tab="following"][hidden]:not([data-decided]) { display: inline-flex !important; }
 
 /* The tabs, and Top's time at the row's end. The tabs scroll inside
    themselves on a phone: without min-width the row grew to all of them

@@ -45,9 +45,10 @@
 //          the first frame (32 px at 1280; none on a phone, where the strip
 //          is at the foot): a first visit open (home, gallery, a set's page, a
 //          model's) and off (the server's pages, which say it in their
-//          head), open heard two days ago, heard off an hour ago (none on
-//          that page, the strip from the next), and heard off since a
-//          set's page said open.
+//          head, and the files', which say it as the deploy wrote it:
+//          tools/web/beta_stamp.mjs), open heard two days ago, heard off an
+//          hour ago (none on that page, the strip from the next), and heard
+//          off since a set's page said open.
 //
 // Off: no bar and no #beta on any page, /beta says Coming soon with no way
 // in, and after the first page the bar's script is not asked for again
@@ -678,9 +679,11 @@ try {
   // 48 px for it, then let it go half a second in as the server said the
   // beta was off (checkdrift, 2026-11-23), which the layout-shift count
   // missed. Pages the server makes say the beta in their head, and when;
-  // what the browser heard since is taken over it. A page kept as a file,
-  // first visited while the beta is off, cannot know, and holds the room as
-  // for the open beta (said, not judged).
+  // what the browser heard since is taken over it. A page kept as a file
+  // says it as the deploy wrote it (tools/web/beta_stamp.mjs; the stand-in
+  // writes its own, a day before the run), so a first visit to one holds
+  // the room only while the beta is open, and none while it is off
+  // (pagefinish: before, it held the room on a guess and let it go).
   if (!remote && asked("steady")) await section("steady", async () => {
     console.log("steady: the header where it was first drawn, the first second at 1280 (the strip's 32 px held) and 390 (none held: the strip at the foot)");
     const SET = "/library/set/30476-1";
@@ -697,7 +700,7 @@ try {
       // What the browser heard after the page was made is taken over what
       // the page says (a page the CDN kept: a set's, a day).
       { name: "heard off since the page said open", beta: "open", kept: { beta: "off", at: 0 }, pages: [SET], open: false },
-      { name: "a first visit to a file page, the beta off", beta: "off", kept: null, pages: ["/gallery"], open: null },
+      { name: "a first visit to a file page, the beta off", beta: "off", kept: null, pages: ["/gallery", "/profile", "/"], open: false },
     ];
     const held = (width, open) => (open && width >= 600 ? 32 : 0);
     for (const width of [1280, 390]) for (const round of rounds) {
@@ -730,12 +733,8 @@ try {
         await page.waitForTimeout(1300);
         const seen = await page.evaluate(() => ({ tops: window.__tops, bar: Boolean(document.querySelector("#beta-bar.shown")) }));
         const said = seen.tops.map((one) => `${one.top} px at ${one.at} ms`).join(", then ");
-        if (round.open === null) {
-          console.log(`  --    ${width} ${round.name}, ${where}: ${said} (cannot be known before the first frame)`);
-        } else {
-          check(`${width} ${round.name}, ${where}: the header at ${said || "nothing drawn"}, the strip ${seen.bar ? "shown" : "none"}`,
-            seen.tops.length === 1 && seen.tops[0].top === held(width, round.open) && seen.bar === round.open);
-        }
+        check(`${width} ${round.name}, ${where}: the header at ${said || "nothing drawn"}, the strip ${seen.bar ? "shown" : "none"}`,
+          seen.tops.length === 1 && seen.tops[0].top === held(width, round.open) && seen.bar === round.open);
         if (round.next !== undefined) {
           await page.goto(base + where, { waitUntil: "load", timeout: 60000 });
           await page.waitForTimeout(1300);

@@ -157,9 +157,10 @@
   }
 })();
 
-// The beta (betahome): its strip (betabar.js) and room (<html data-betabar>),
-// decided before the first frame as <meta name="brickworks-beta"> says, unless
-// this browser heard newer (checkdrift). Not on an embed or the consent page.
+// The beta (betahome): strip (betabar.js) and room (<html data-betabar>) as
+// <meta name="brickworks-beta"> says (a file's: beta_stamp.mjs, for a day) unless
+// heard newer (checkdrift); no room on a guess (pagefinish). Not on an embed or
+// the consent page.
 (() => {
   const root = document.documentElement;
   if (root.hasAttribute("data-embed") || /^\/(?:(?:de|fr|es)\/)?oauth\//.test(location.pathname)) return;
@@ -170,8 +171,10 @@
     heard = null;
   }
   const page = document.querySelector('meta[name="brickworks-beta"]');
-  const said = page && (!heard || Number(page.dataset.at || 0) >= Number(heard.at || 0)) ? page.content : "";
-  const age = Date.now() - Number(heard?.at || 0);
+  const at = +page?.dataset.at || 0;
+  const was = +heard?.at || 0;
+  const said = page && Date.now() - at < 864e5 && at >= was ? page.content : "";
+  const age = Date.now() - was;
   if (said === "open" || (!said && heard?.beta === "open" && age < 86400000)) root.dataset.beta = "open";
   if (said === "off" || (!said && heard?.beta === "off" && age < 600000)) {
     // Said for the page's own scripts (web/landing.js), which then ask nothing.
@@ -186,7 +189,7 @@
     hidden = null;
   }
   const shown = !(hidden === "off" || (typeof hidden === "number" && hidden > Date.now()));
-  if (shown && (said === "open" || (!said && heard?.beta !== "off"))) root.dataset.betabar = "held";
+  if (shown && (said === "open" || (!said && heard?.beta === "open"))) root.dataset.betabar = "held";
   // Not loaded (offline), the room held for it goes.
   const load = () => import("/betabar.js").catch(() => { delete root.dataset.betabar; });
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", load);
@@ -261,8 +264,7 @@ window.brickworksCountingNo = (driven = true) => {
 (() => {
   try {
     const KEY = "brickworks.came";
-    // Each may throw (no storage for the tab, a referrer that is no address):
-    // then that is unknown, the rest still known.
+    // Each may throw (no storage, a referrer that is no address): that one unknown.
     const safely = (act) => {
       try {
         return act(globalThis.sessionStorage);

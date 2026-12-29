@@ -98,7 +98,10 @@ export function modelsList(page) {
   // place and not again in the list's.
   let pickTaken = false;
   // What the list said it can answer: Following, Made and Top's windows.
-  let offers = { following: false, made: false, windows: false };
+  // Following is taken as offered to a sign-in until the list says (it
+  // offers it to anybody it is asked as, api/share.js), so the tab the page
+  // shows from its first frame (gallery.html, data-signed) stays (pagefinish).
+  let offers = { following: true, made: false, windows: false };
   // The question's own words, beside the controls that hold the rest.
   let kind = "";
   let tag = "";
@@ -225,7 +228,9 @@ export function modelsList(page) {
   /// The tabs' own: Following once signed in and the list can answer it,
   /// Top's window, Made, and the kinds as the question has them.
   function drawTabs() {
-    $("tabs").querySelector('[data-tab="following"]').hidden = !(own && offers.following);
+    const followed = $("tabs").querySelector('[data-tab="following"]');
+    followed.hidden = !(own && offers.following);
+    followed.dataset.decided = "";
     $("window-label").hidden = !(offers.windows && order() === "top" && !following);
     $("made-label").hidden = !offers.made;
     for (const pill of document.querySelectorAll("#kinds [data-kind]")) {

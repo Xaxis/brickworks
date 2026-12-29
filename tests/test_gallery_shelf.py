@@ -188,3 +188,71 @@ process.stdout.write(JSON.stringify(marked));
     done = subprocess.run(["node", "-e", run], capture_output=True, text=True, timeout=60)
     assert done.returncode == 0, done.stderr
     assert json.loads(done.stdout) == cases
+
+
+# The gallery's Builds and Lists tabs (pagefinish, 2026-12-28): each hidden
+# in the page until its shelf holds somebody's work, so every first visit
+# asked both (web/gallery.js showShelves) and the one that held something
+# came onto the row after the first frame, moving the tabs after it. The
+# deploy now serves every copy with those that hold something on the row.
+
+COPIES = ["gallery.html", "builds.html", "gallery-lists.html", "library.html", "minifigures.html"]
+TABS_HIDDEN = re.compile(r'<a href="[^"]*" data-tab="(builds|collections)" data-press="[a-z_]+" hidden>')
+
+
+def _answering(answers: dict):
+    import http.server
+    import threading
+
+    class Answer(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):  # noqa: N802 (the server's name for it)
+            body = answers.get(self.path)
+            self.send_response(200 if body is not None else 404)
+            self.send_header("content-type", "application/json")
+            self.end_headers()
+            self.wfile.write(json.dumps(body if body is not None else {}).encode())
+
+        def log_message(self, *_):
+            pass
+
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Answer)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    return server
+
+
+def test_a_deploy_serves_the_rooms_that_hold_something_on_every_copys_row(tmp_path):
+    for code in ("", "de", "fr", "es"):
+        for name in [*COPIES, "index.html"]:
+            (tmp_path / code / name).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(ROOT / "web" / code / name, tmp_path / code / name)
+    # Builds holds a photo; nobody has made a list public.
+    server = _answering({"/api/people?op=builds&page=1": {"photos": [{"id": "p1"}, {"id": "p2"}]},
+                         "/api/people?op=collections&page=1": {"collections": []}})
+    try:
+        done = subprocess.run(["node", "tools/web/home_shelf.mjs", str(tmp_path),
+                               f"--from=http://127.0.0.1:{server.server_address[1]}"], cwd=ROOT,
+                              capture_output=True, text=True, timeout=180)
+    finally:
+        server.shutdown()
+    assert done.returncode == 0, done.stderr[-2000:]
+    assert "the gallery's builds on its row on 16 pages (builds: live, collections: live)" in done.stdout, done.stdout
+    for code in ("", "de", "fr", "es"):
+        for name in COPIES:
+            page = (tmp_path / code / name).read_text(encoding="utf-8")
+            hidden = TABS_HIDDEN.findall(page)
+            # builds.html opens on Builds, gallery-lists.html on Lists: each its own tab on the row already.
+            assert hidden == ([] if name == "gallery-lists.html" else ["collections"]), (code, name, hidden)
+            assert re.search(r'data-tab="builds" data-press="gallery_tab_builds"(?: aria-current="page")?>', page)
+
+
+def test_offline_with_no_rooms_kept_the_tabs_stay_as_written(tmp_path):
+    shutil.copyfile(ROOT / "web/index.html", tmp_path / "index.html")
+    shutil.copyfile(ROOT / "web/library.html", tmp_path / "library.html")
+    done = subprocess.run(["node", "tools/web/home_shelf.mjs", str(tmp_path), "--offline"], cwd=ROOT,
+                          capture_output=True, text=True, timeout=120)
+    assert done.returncode == 0, done.stderr[-2000:]
+    kept = json.loads((ROOT / "web/_home.json").read_text(encoding="utf-8"))["answers"]
+    if "/api/people?op=builds&page=1" in kept:
+        pytest.skip("web/_home.json keeps the rooms")
+    assert "NO room of the gallery's shown" in done.stdout
+    assert TABS_HIDDEN.findall((tmp_path / "library.html").read_text(encoding="utf-8")) == ["builds", "collections"]

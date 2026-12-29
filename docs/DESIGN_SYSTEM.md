@@ -876,7 +876,13 @@ row read as counts missing (the lead, 2026-11-23); the label still says no
     - With no script, site.css shows the panel the address names
       (`:target`).
   - An empty tab is one line, `.obj-empty`, with its way in, never a
-    block of its own.
+    block of its own. On somebody else's page a tab known to hold nothing
+    is not offered at all (a dead end, and one more address to crawl);
+    with nothing in any, Models alone says what goes there. One section
+    left is no row of one tab, which would do nothing when pressed: it is
+    that section's heading and count (`h2.work-head`); two or more, the
+    tabs. On your own page every tab stays, its line an invitation that
+    says what to do.
   - A profile's tabs are pages (`?tab=`), so they are a `nav` styled
     `.obj-tabs`, not a tablist.
 - **A model's page** (`/m/<id>`, `web/directory.css`, docs/SOCIAL.md U4):
@@ -1037,7 +1043,14 @@ row read as counts missing (the lead, 2026-11-23); the label still says no
   top, over the header, the whole width, centred, 32 px
   (`--betabar-row`), in a room the page holds from its first frame
   (`:root[data-betabar]`, set by `web/theme.js`), so it covers nothing and
-  moves nothing as it comes, and scrolls away with the page (floating, it
+  moves nothing as it comes. The room is held only where the page says the
+  beta is open (`<meta name="brickworks-beta">`: a server page writes it,
+  and the deploy writes it into every file page, `tools/web/beta_stamp.mjs`)
+  or this browser heard so last; never on a guess, which let a 32 px room
+  go on every first visit while the beta was off (pagefinish). A page's
+  word holds for a day from when it was read; a file page with no deploy
+  since asks again. It scrolls
+  away with the page (floating, it
   covered the home's first post; docked at the foot, whatever reached the
   fold; pagebar, 2026-11-23). On a phone, and wherever a finger works
   (`pointer: coarse`), it holds none of the top: it is the page's last
@@ -1117,7 +1130,8 @@ row read as counts missing (the lead, 2026-11-23); the label still says no
     avatar (64 px) beside the name and handle, the rest under them on the
     4/8 px steps, then `.acts`.
   - The work: `.tabs.obj-tabs` (Models · Builds · Lists · Collection ·
-    Likes, each a page), then the tab. Models is the gallery's `.models`
+    Likes, each a page, those that hold something; one left is its
+    heading, `h2.work-head`), then the tab. Models is the gallery's `.models`
     grid, its first card on page 1 drawn large when nothing is pinned
     (`.models.led > .model.lead`, `cardHtml`'s `lead`: two columns and two
     rows from 600 px, across a phone's two; however few, so a lone card
@@ -1214,7 +1228,10 @@ row read as counts missing (the lead, 2026-11-23); the label still says no
   your page as a person's page draws it (the same `.profile-head` across
   the top, its `.who` holding the bio, links, `.numbers` and awards, then
   `.pinned` and `.tabs`), with Edit profile, Settings, Share and More in
-  its `.acts`; the tabs Models · Builds as everybody sees them,
+  its `.acts` (under 700 px Settings is its gear alone, a 44 px button as
+  Edit profile is, its name kept
+  for readers, so the four are one row in every language); the tabs
+  Models · Builds as everybody sees them,
   then Saved · Sets · Insights, which only you see, each a `?tab=` of its
   own. Insights (`web/designs.js`, insights2) sets each number against the
   30 days before: the `.earned` tiles, the change as words in `--green`

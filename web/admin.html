@@ -57,6 +57,10 @@
   .console-bar .who { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-3); align-items: center;
     color: var(--ink-soft); font-size: var(--t-small); }
   .console-bar .who b { color: var(--ink); font-weight: 600; overflow-wrap: anywhere; }
+  /* Refresh and Sign in take turns in one place (admin.js): one width, so the
+     turn moves nothing. Refresh, 6 px wider, put the bar's second line under
+     the mark at 390 and Sign in took it back up (pagefinish, CLS 0.099). */
+  .console-bar .who > #again, .console-bar .who > #sign-in { min-width: 92px; justify-content: center; }
   /* Room at the foot for the beta's bar (web/betabar.js), which floats over the page's last rows. */
   .console-grid { padding-top: var(--s-6); padding-bottom: calc(var(--s-8) + var(--s-7)); }
   .console-nav .scroller li a { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); }

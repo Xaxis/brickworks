@@ -50,6 +50,15 @@
 <meta name="apple-mobile-web-app-title" content="Brickworks">
 <link rel="stylesheet" href="/site.css">
 <link rel="stylesheet" href="/directory.css">
+<style>
+/* With no sign-in kept (web/theme.js marks <html data-signed="in"> when
+   there is one) the page is its Sign in from the first frame, until
+   notifications.js says what it found (<html data-notifications>): the
+   list's skeleton gave way to it, 129 px shorter, and took what is under
+   it up at 390 (pagefinish). */
+:root:not([data-signed="in"]):not([data-notifications]) #loading { display: none; }
+:root[data-signed="in"]:not([data-notifications]) #signed-out { display: none; }
+</style>
 <script src="/follow.js" type="module"></script>
 </head>
 <body>
@@ -124,7 +133,7 @@
 	<div class="wrap page-body">
 		<div class="list-layout">
 			<div class="list-main">
-				<section class="gate" id="signed-out" hidden>
+				<section class="gate" id="signed-out">
 					<p class="lede">Sign in to see what happens to your models: comments, photos of
 						people’s builds, remixes, likes and the challenges you enter, and replies to your
 						comments. We email you a code: no password.</p>

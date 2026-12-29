@@ -1337,7 +1337,9 @@ plan with Claude as the client.
   Share `button[data-share]` (the `share sheet`, on the page's link, its
   banner the picture Pinterest pins), More `details.more-menu` with Report
   it); Pinned (`.pinned .models.scroller`, up to
-  three, their order); then `nav.tabs` Models · Builds · Lists, each
+  three, their order); then `nav.tabs` Models · Builds · Lists, those
+  that hold something (Models alone where nothing does; one section left is
+  its heading and count, `h2.work-head`, no row of one tab; pagefinish), each
   a page of its own (`?tab=`; the default the first with something in it),
   a count `.n` once there is one, `.tab-panel[data-panel]`: Models 24 a page
   (`#models[data-models]`, the gallery's grid at the page's width, its first
@@ -1349,8 +1351,13 @@ plan with Claude as the client.
   pages`: `?page=N` drawn by the server with its numbered links, Show more
   reading the next page's own HTML), Builds
   (`.builds-made`, `.builds-of`, photos in `.build-grid` columns),
-  Collections (`a.list-card`, a `.mosaic` of up to four pictures); an empty
-  tab says what goes there (`.state`); whom they follow (`section.follows`,
+  Collections (`a.list-card`, a `.mosaic` of up to four pictures); a tab
+  known to hold nothing is not on somebody's page (pagefinish, 2026-12-28:
+  a dead end, and a crawled address with nothing on it; one not read is
+  offered), Models alone when nothing is in any and saying what goes there
+  (`.obj-empty`); one section left drawn as its heading, two or more as tabs
+  (profile_flow's house and new; people_flow's lists-only visitor);
+  `tests/test_profile_tabs.py`; whom they follow (`section.follows`,
   `a.person-row` each, the models grid's columns, no Follow: one API ask
   each)
   only when they chose to show it, never their followers; More like
@@ -1377,7 +1384,10 @@ plan with Claude as the client.
   building here since", `#bio-shown`, `#links-shown` ugc nofollow,
   `#numbers` with no count of none, `#pinned`), read from `?op=profile`
   with `tests=1` (only ever your own), and Edit profile (`#edit`), Settings
-  (`#to-settings`), Share (`#share`: the `share sheet` for your `/u/` page,
+  (`#to-settings`; under 700 px its gear alone, a 44 px button with Edit
+  profile's corners (design_flow's regular buttons), its name kept for a
+  reader, so the four are one row at 390 in every language: pagefinish),
+  Share (`#share`: the `share sheet` for your `/u/` page,
   made by `web/share-sheet.js` `sheetFor`) and More (`#view` your page as others see it,
   `#to-feed`). Then, under the head and over the tabs (toolsB 2026-12-18,
   uxaudit15 #7), `#yours` "In your studio" (not "Your models": under "1
@@ -4170,7 +4180,13 @@ plan with Claude as the client.
   your avatar: five things) the three round buttons stand with no gap and Open
   the studio 4 px either side, the cube's picture on the page's edge, so your
   avatar keeps the 16 px gutter at 360 and 375 (designreds; design_flow's
-  header gutter at 320, 360 and 390). The box is 380 px where the bar has
+  header gutter at 320, 360 and 390). A sign-in kept draws that bar from the
+  first frame (`:root[data-signed="in"]`, site.css): the bell's place held
+  at the nav's end under 900 px, and from 900 Sign in's place the bell's and
+  the avatar's 92 px, so nothing moves as web/follow.js fills them
+  (pagefinish: the cube's word went and the magnifier moved 210 px at 390;
+  the links 16 px at 1280); drawSignedOut drops `data-signed` where the
+  sign-in kept is gone. The box is 380 px where the bar has
   room (its words whole at 1280), its placeholder ending in an ellipsis
   narrower. On the signed-in home, whose own `.home-acts > form.find` is the
   same search, the header's steps back (`data-ceded="yes"`, `visibility:
@@ -4378,7 +4394,19 @@ plan with Claude as the client.
   month's challenge line over it (card.js `challengeLineHtml`, else it
   pushed the pick down at 1280); /library and the gallery's other copies
   left as they are. The log says `the gallery's pick <id> and its
-  challenge line on 4 pages` (or `NO pick`). In the browser the served card
+  challenge line on 4 pages` (or `NO pick`). And in every copy of the
+  gallery in every language, the Builds and Lists tabs are on the row as
+  served where their shelves held somebody's work (`ROOMS`, `roomsShown`,
+  pagefinish 2026-12-28; each asked once, `?op=builds&page=1` and
+  `?op=collections&page=1`, kept by `--save`): web/gallery.js asks only for
+  one still hidden (it came after the first frame and moved the tabs after
+  it); the log says `the gallery's builds and collections on its row on N
+  pages (builds: live, collections: live)` or `NO room of the gallery's
+  shown`. `tests/test_gallery_shelf.py` runs it against a stand-in answer.
+  Signed in, Following is on the row from the first frame (gallery.html,
+  `:root[data-signed="in"]` until web/models.js sets `data-decided`; the
+  list offers it to any sign-in, so `offers.following` starts true): put on
+  as the list answered, it moved the tabs after it 98 px. In the browser the served card
   stays until `?op=shelves` answers, then is drawn again around the same
   `<img>` (no picture asked twice, no blank); another tab, a question in
   the address or shelves that could not be read take it away. An address
@@ -5836,8 +5864,11 @@ plan with Claude as the client.
   clock (Europe/*, the EU's islands and outermost regions) or one naming no
   place (UTC, Etc/*, GMT) it waits for Yes on the ask, a strip at the
   page's top in a room web/theme.js holds from the first frame
-  (`<html data-countask>`, site.css `.count-ask`, `--countask-row` fitted
-  to the strip; uxaudit12 #6: the card at the window's foot covered a
+  (`<html data-countask>`, site.css `.count-ask`, `--countask-row` the
+  strip's own height by width band and language, as pagefinish measured it
+  (countask_heights.mjs, 2026-12-28: four lines of words in German at 390
+  grew the room 20 px as it came), fit() growing it only past what was
+  measured; uxaudit12 #6: the card at the window's foot covered a
   model's description, the feed and a phone's first post), Yes, count and
   No alike, the page's first Tab stop; its × and Escape are later
   (`counting.js` `askLater`, `laterHeld`: not this visit, the tab's or 30
@@ -8565,14 +8596,25 @@ plan with Claude as the client.
   sayBeta and betaSaid, from share.js, people.js and Talk's html senders,
   with when it was said, so an answer the browser heard since wins over a
   page the CDN kept: a set's, a day);
-  a file page holds it unless the beta was last heard off (a first visit
-  holds it, so a never-seen visitor's first file page while the beta is off
-  is the one page that loses it, said by `--only=steady`); a kept "off"
-  holds none, and an "open" heard then shows the strip from the next page.
+  a file page says it too, as the deploy found it (`tools/web/beta_stamp.mjs`
+  after home_shelf in tools/deploy.sh: `--beta=open` for a `--beta-open`
+  unit, else `--from=$HOME_FROM`'s ?op=beta_spots; every .html but b/ and
+  e/, a page already saying it left; not read, none says it), so a first
+  visit to /profile, /gallery or any file page holds the room only while the
+  beta is open and asks nothing while it is off (pagefinish, 2026-12-28:
+  every file page held 32 px and let them go, CLS 0.023 at 1280). A page
+  that says nothing holds nothing on a guess: only an "open" heard holds it,
+  and a strip heard open then comes from the next page. A console flip
+  between deploys is heard within ten minutes; until the next deploy a file
+  page keeps the beta it was written with, unless the browser heard since,
+  and for a day at most: a page's word older than that is unsaid, and asks.
+  The stand-in serves its file pages the same way, said an hour before the
+  run (`tools/web/design_stand_in.mjs` serveSite); `--only=steady` reads it.
   Not heard (the server not answering), a held room keeps the strip
   without Join. A set's page held 48 px on a phone, then let it go as the
   server said off (checkdrift, 2026-11-23); `tests/test_beta_strip_room.py`
-  holds what the server writes. Open beta (to /beta), Report a bug
+  holds what the server writes, what beta_stamp writes into file pages and
+  theme.js's room from each (run in node, its storage and meta given). Open beta (to /beta), Report a bug
   (`window.brickworksReportBug({source: "site", from})` of web/bugreport.js,
   loaded on the first press; without it Send feedback's dialog as a bug),
   and Join (POST ?op=beta_join {via}; signed out the sign-in first, whose
@@ -8584,7 +8626,9 @@ plan with Claude as the client.
   keyboard on Undo, Escape putting it away (bugbar, 2026-11-13: before, a
   day's timer with nothing said, and no way back). Settings' Beta row has
   "Show the beta bar on every page" (`input[data-beta-bar-show]`; signed
-  out, `#beta-bar-out` under the sign-in), shown or hidden at once
+  out, `#beta-bar-out` under the sign-in, shown with the gate where
+  `<html data-beta="open">` says so, before the answer, which moved
+  Assistant under it 170 to 220 px: pagefinish), shown or hidden at once
   (`showBar`, "brickworks:betabar" on window, the other tabs by the
   storage). Report a bug is in the account menu and Menu for everyone while
   the beta is open (`a[data-report-bug]`, `web/follow.js`), the bar shown
