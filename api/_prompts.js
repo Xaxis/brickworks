@@ -290,23 +290,28 @@ const SIZE = {
   "3010": [4, 1, 3], "3622": [3, 1, 3], "2453b": [1, 1, 15], "3062b": [1, 1, 3], "3941": [2, 2, 3], "4589": [1, 1, 3],
   "3020": [4, 2, 1], "3022": [2, 2, 1], "3023": [2, 1, 1], "3024": [1, 1, 1], "3031": [4, 4, 1], "3034": [8, 2, 1],
   "3460": [8, 1, 1], "3666": [6, 1, 1], "3710": [4, 1, 1], "6141": [1, 1, 1], "3068b": [2, 2, 1], "3069b": [2, 1, 1],
-  "3070b": [1, 1, 1], "98138": [1, 1, 1], "14769": [2, 2, 1], "6636": [6, 1, 1],
+  "3070b": [1, 1, 1], "98138": [1, 1, 1], "14769": [2, 2, 1], "6636": [6, 1, 1], "14417": [2, 1, 1],
+  "11211": [2, 1, 3],
 };
-/// A part turned a quarter round, across the plate's other way.
-const TURNED = "0 0 1 0 1 0 -1 0 0";
-const STRAIGHT = "1 0 0 0 1 0 0 0 1";
+/// A part as it is, and turned one, two and three quarters round: the first
+/// and the third lie across the plate's other way.
+const TURNS = ["1 0 0 0 1 0 0 0 1", "0 0 1 0 1 0 -1 0 0", "-1 0 0 0 1 0 0 0 -1", "0 0 -1 0 1 0 1 0 0"];
+const STRAIGHT = TURNS[0];
+const TURNED = TURNS[1];
 
 /// One part's LDraw line: [part] in [colour], its corner on the plate's stud
 /// [x] (0 to 7, left to right) and [z] (0 to 7, back to front: LDraw's
-/// front is -Z), its foot [level] plates above the plate's top, [turned] a
-/// quarter round. [studs], the plate's [across x, across z] as it lies:
-/// 8x8 unless said (a week's own plate, api/_prompt_plan.js). Pure.
+/// front is -Z), its foot [level] plates above the plate's top, [turned]
+/// quarters round (true is one: 14417's ball then points left, 3 right).
+/// [studs], the plate's [across x, across z] as it lies: 8x8 unless said (a
+/// week's own plate, api/_prompt_plan.js). Pure.
 export function laid(part, colour, x, z, level, turned = false, studs = [8, 8]) {
   const [w0, d0, tall] = SIZE[part];
-  const [w, d] = turned ? [d0, w0] : [w0, d0];
+  const quarters = (turned === true ? 1 : Number(turned) || 0) % 4;
+  const [w, d] = quarters % 2 ? [d0, w0] : [w0, d0];
   const at = (cell, span, across) => -across * 10 + (cell + span / 2) * 20;
   const y = -(level * 8) - tall * 8;
-  return `1 ${colour} ${at(x, w, studs[0])} ${y} ${-at(z, d, studs[1])} ${turned ? TURNED : STRAIGHT} ${part}.dat`;
+  return `1 ${colour} ${at(x, w, studs[0])} ${y} ${-at(z, d, studs[1])} ${TURNS[quarters]} ${part}.dat`;
 }
 
 /// A week's plate as it lies: [across x, across z], turned or not. Pure.
@@ -383,11 +388,11 @@ export const HOUSE = {
 };
 
 // The weeks written ahead (api/_prompt_plan.js): each its own plate, what is
-// on it already and what hangs under it, and no entries of the house's
-// (none has passed the showcase gate).
+// on it already, what hangs under it and what sits on a joint of it, and no
+// entries of the house's (none has passed the showcase gate).
 for (const week of WEEKS) {
   HOUSE[week.seed] = { plate: week.plate.colour, base: week.plate, start: week.start || [], under: week.under || [],
-    entries: [] };
+    posed: week.posed || [], entries: [] };
 }
 
 /// The words a file of the house's starts with. Pure.
@@ -402,16 +407,17 @@ export const slugOf = (words, fallback = "model") =>
 
 /// Prompt [prompt]'s template: its brief, and its plate, the 8x8 unless its
 /// seed's week says another (api/_prompt_plan.js), with what that week has
-/// on the plate already and under it, a step of its own. Pure.
+/// on the plate already, under it and on its joints, a step of its own. Pure.
 export function templateText(prompt) {
   const house = HOUSE[prompt.seed];
   const colour = house?.plate ?? 19;
   const base = house?.base;
   const plate = base ? `1 ${colour} 0 0 0 ${base.turned ? TURNED : STRAIGHT} ${base.part}.dat` : `1 ${colour} 0 0 0 ${STRAIGHT} ${PLATE}`;
   const studs = base ? studsOf(base) : [8, 8];
-  const under = (house?.under || []).map(([part, tint, x, y, z, matrix]) => `1 ${tint} ${x} ${y} ${z} ${matrix} ${part}.dat`);
+  const placed = ([part, tint, x, y, z, matrix]) => `1 ${tint} ${x} ${y} ${z} ${matrix} ${part}.dat`;
+  const under = (house?.under || []).map(placed);
   const start = (house?.start || []).map(([part, tint, x, z, level, turned]) => laid(part, tint, x, z, level, turned, studs));
-  const ready = [...under, ...start];
+  const ready = [...under, ...start, ...(house?.posed || []).map(placed)];
   return [...headOf(`${prompt.title}: the template`, `${slugOf(prompt.title)}-template.ldr`,
     [String(prompt.brief).replace(/\s+/g, " "), "Brickworks' quick build of the week: build on the plate and publish "
       + "it in the gallery to enter."]),

@@ -5029,14 +5029,23 @@ plan with Claude as the client.
   or while what is set runs out within 7 days, and done past that ("Quick builds are set through 21 February
   2027."), read from prompt_list and challenge_list by `_console_launch.js` and `launch_status.py` alike
   (`coveredThrough`, `tests/test_launch.py`).
-- `the quick builds written ahead` (`api/_prompt_plan.js`, docs/CHALLENGES.md): eight weeks from Monday 28 December
-  2026 (Rooftop at midnight, Wheels, Pets, Breakfast, Lighthouse, Tiny town, Flowers for someone, Landing site), each
-  its own plate (2×4 to 8×8), what is on it already, and its words in de, fr and es; no house entries (none passed the
-  showcase gate). `api/_prompts.js` lays each template from it (`templateText`, `studsOf`); the hourly run publishes
-  only the template for such a week. A week that runs beside a month (`beside`: Wheels and It moves) and the month link
-  each other under the brief (`#beside`, `web/challenge.js drawBeside`; `api/_prompts.js besideOfWeek`, `besideOfMonth`),
+- `the quick builds written ahead` (`api/_prompt_plan.js`, docs/CHALLENGES.md): fourteen weeks from Monday 28
+  December 2026 to 4 April 2027 (Rooftop at midnight, Wheels, Pets, Breakfast, Lighthouse, Tiny town, Flowers for
+  someone, Landing site; weeks0222's Treehouse, Little robot, Volcano, Bridge, Maze, Playground), each its own
+  subject on a plate of 2×4 to 8×8 (every size between them used), what is on it already, its words in de, fr and es,
+  and no date in a brief from 22 February; no house entries (none passed the showcase gate). `MONTHS` holds It moves,
+  Tiny homes and Robots and mechs exactly as the owner set them. `api/_prompts.js` lays each template from it
+  (`templateText`, `studsOf`, `laid` with `turned` in quarter turns, then `posed`: parts on a joint at an exact place);
+  the hourly run publishes only the template for such a week. A week that runs beside a month (`beside`: Wheels and It
+  moves, Treehouse and Tiny homes, Little robot and Robots and mechs; one week a month) and the month link each
+  other under the brief (`#beside`, `web/challenge.js drawBeside`; `api/_prompts.js besideOfWeek`, `besideOfMonth`),
   in the page's language, while both are set as the plan says and neither has ended. `tests/test_challenge_plan.py`;
-  `node tools/prompts_check.mjs OUT` draws each template (`OUT/<seed>-template.png`).
+  `node tools/prompts_check.mjs OUT` draws each template (`OUT/<seed>-template.png`, opaque: lava's trans-orange shows
+  solid) and holds each posed part where it is held: a socket on a ball (Joint-8 14418 on 14417), swung no further than
+  joint8socket1.dat says the real socket goes (35° in its plate's plane, 5° out of it), a round tile's foot on a face
+  stud facing it (98138 on 11211); `src/dev/week_joints_probe.gd` (headless) reads Little robot's template as a drag
+  reads joints: each arm a body of its own on its shoulder's ball (one raised, one at its side), each eye on a stud of
+  its head's face, nothing else on a joint, and an arm a stud off its ball on none.
 - The owner's yes or no on a sentence for It moves (`it_moves_first_model`, `api/_prompt_plan.js PROPOSALS`, on the
   Launch board): waiting on the owner with the exact sentence and what it changes (only the brief's end); the lead's on
   Add, parked on Keep or once January ended, done once the brief holds it. Nothing writes to challenge 110 by itself.

@@ -9101,7 +9101,7 @@
       "kind": "lib",
       "label": "the quick builds written ahead",
       "entry": "api/_prompt_plan.js",
-      "reach": "python3 tools/minitest.py tests/test_challenge_plan.py   (eight weeks from Monday 28 December 2026, each its plate, what is on it and its words in de, fr, es; Wheels and January's It moves link each other on their pages (beside); It moves kept as the owner set it; api/_prompts.js lays each template, docs/CHALLENGES.md says why)",
+      "reach": "python3 tools/minitest.py tests/test_challenge_plan.py   (fourteen weeks from Monday 28 December 2026 to Easter, each its plate, what is on it and its words in de, fr, es; each month's way in links its month both ways (beside): Wheels and It moves, Treehouse and Tiny homes, Little robot and Robots and mechs; the three months kept as the owner set them; Little robot's arms posed on their balls within the socket's reach; api/_prompts.js lays each template, node tools/prompts_check.mjs OUT holds and draws it, docs/CHALLENGES.md says why)",
       "area": "web"
     },
     {
