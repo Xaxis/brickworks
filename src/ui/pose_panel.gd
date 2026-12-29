@@ -2891,7 +2891,13 @@ func _build_editor(into: Control) -> void:
 	_time = HSlider.new()
 	_time.accessibility_name = "At, in seconds"
 	_style_slider(_time)
-	_time.custom_minimum_size = Vector2(200, 18)
+	# A least that leaves its row inside the right column, and the rest of
+	# the row filled (its style's EXPAND_FILL): at 200, beside "At" and its
+	# seconds, the row asked 264 of the column's 258 and held every tool's
+	# column 306 wide with Motions open, 6 past the others' 300 (toolslot,
+	# uifit1229). No one control in the row was past the room, so the
+	# column's fit (TouchSizing.fit_within) had nothing to narrow.
+	_time.custom_minimum_size = Vector2(120, 18)
 	_time.min_value = 0.0
 	_time.max_value = 4.0
 	_time.step = 0.05

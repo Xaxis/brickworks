@@ -17497,6 +17497,7 @@
       "tests": [
         "tests/test_live_guard.py",
         "src/dev/a11y_keys_probe.gd",
+        "src/dev/colfit_probe.gd",
         "src/dev/fidelity_probe.gd",
         "src/dev/figreview2_probe.gd",
         "src/dev/figreview3_probe.gd",
