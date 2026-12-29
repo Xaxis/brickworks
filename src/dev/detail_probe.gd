@@ -82,7 +82,8 @@ func _run() -> void:
 	await _reply(assistant, [{"type": "text", "text": "The whole is right."}])
 	var gatehouse: String = _text_of(assistant._messages.back())
 	_ok(ended.is_empty(), "the run is not over")
-	_ok(gatehouse.contains("The gatehouse: 4 parts, 1 shapes"),
+	# Each count in its own form since 62efc30df (12-25): "1 shape".
+	_ok(gatehouse.contains("The gatehouse: 4 parts, 1 shape,"),
 		"the gatehouse is measured on its own, not the whole model")
 	_ok(not gatehouse.contains("The tower"), "...and only the gatehouse")
 	# The model's kind, the brief's first: its tower is a feature, and the
@@ -159,7 +160,7 @@ func _run() -> void:
 			+ "as big as a 2 x 4 brick or bigger, most of them 3001"),
 		"the look says the model is built of big pieces, against real sets")
 	await _reply(assistant, [{"type": "text", "text": "The whole is right."}])
-	_ok(_said("detailing the keep (1 of 2): 61 parts, 1 shapes"),
+	_ok(_said("detailing the keep (1 of 2): 61 parts, 1 shape,"),
 		"the keep comes up, 61 parts of one shape")
 	_ok(_text_of(assistant._messages.back()).contains(
 			"0 shapes are used only once or twice; a real set of 63 parts has about"),
@@ -176,7 +177,7 @@ func _run() -> void:
 		"...and that it is all one colour, against real sets its size")
 	_ok(back.contains("(100% of the keep's, most of them 3001"),
 		"...and that it is all big pieces, the keep's own share named")
-	_ok(_said("sent the keep back: 1 shapes in 61 parts, 0 used once or "
+	_ok(_said("sent the keep back: 1 shape in 61 parts, 0 used once or "
 			+ "twice in the whole model, 100% its main colour, 100% big pieces"),
 		"...and the progress line says both")
 	_ok(not _said("detailing the wall"), "the wall waits")

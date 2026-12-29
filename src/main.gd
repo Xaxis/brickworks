@@ -14214,6 +14214,9 @@ func _make_chips(notes: Control) -> void:
 	# changes with both.
 	_notices.minimum_size_changed.connect(_lay_chips_soon)
 	_notices.resized.connect(_lay_chips_soon)
+	# A turn of light and dark: the strip's own box made again from the new
+	# theme's, its room with it (BwTheme.own_room).
+	_notices.theme_changed.connect(_lay_chips_soon)
 
 
 ## The row of chips' holder: as wide as the strip it is in, never wider for
@@ -14306,16 +14309,23 @@ func _lay_chips() -> void:
 			shown.append(chip as Control)
 	var per_point: float = Phone.per_point(get_viewport())
 	var room: float = _chips_room()
-	var key: Array = [roundf(room), _chips_open, TranslationServer.get_locale(), per_point]
+	# The strip's theme in it too: a turn of light and dark makes its own box
+	# again ([method BwTheme.own_room]).
+	var key: Array = [roundf(room), _chips_open, TranslationServer.get_locale(), per_point, _notices.theme]
 	for chip: Control in shown:
 		key.append(_chip_words(chip))
 		key.append(_chip_open(chip))
 	if key == _chips_key and _chips.visible == not shown.is_empty():
 		return
 	_chips_key = key
-	# The strip's room above and below is its theme role's (FrameNotices),
-	# never set here: its box is the theme's, shared, and a change to it
-	# would be every theme's.
+	# Holding the chips, the strip is a fingertip and a hair tall: 1.5 points
+	# above and below a chip, on the strip's own copy of its role's box
+	# (FrameNotices), never on the theme's, which is every theme's. Given
+	# the role's own room (6 units) when that was shared (0c2054292,
+	# themefaces), a phone's strip stood 50.9 points over the model, not 48
+	# (phonechrome); its other lines keep the role's room.
+	var hair: float = 1.5 * per_point if not shown.is_empty() else -1.0
+	BwTheme.own_room(_notices, SIDE_TOP, hair, SIDE_BOTTOM, hair)
 	_chips.visible = not shown.is_empty()
 	_chips_how = ""
 	# The model framed clear of a chip opened over it, and back as it shuts.

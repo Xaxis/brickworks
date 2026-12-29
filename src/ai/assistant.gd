@@ -2982,8 +2982,10 @@ func _detail_next(also: Array = []) -> bool:
 		if thin or few or grey or rough:
 			_sent_back = true
 			var name: String = _detailing["name"]
-			progress.emit("sent the %s back: %d shapes in %d parts, %d "
-				% [name, shapes, here.size(), once]
+			# Its count in its own form, as _texture's line says it since
+			# 62efc30df: "1 shapes in 61 parts" was still read here.
+			progress.emit("sent the %s back: %s in %d parts, %d "
+				% [name, Language.count(shapes, "%d shape", "%d shapes") % shapes, here.size(), once]
 				+ "used once or twice in the whole model, %d%% its main "
 				% int(colour[1]) + "colour, %d%% big pieces"
 				% int(coarse[0]))

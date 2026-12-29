@@ -232,8 +232,10 @@ try {
       return ask ? { go: ask.querySelector(".go")?.textContent.trim(), parts: [...ask.querySelectorAll("[data-ask-part]")].map((one) => one.textContent.trim()).join(", "),
         where: ask.querySelector(".talk-ask-where a")?.textContent.trim() } : null;
     }, "the ask on its thread", 30);
+    // A part's size in its own words, as the studio's tile says it, "2×2"
+    // (partSaid, web/card.js, since 9cead6c29 on 12-08).
     check(`${size}: "${card.go}", "${card.where}", the parts "${card.parts}"`, /step 2/i.test(card.go)
-      && card.parts === "White 2 × 2 brick, Blue 2 × 2 brick" && /Step 2/.test(card.where));
+      && card.parts === "White 2×2 brick, Blue 2×2 brick" && /Step 2/.test(card.where));
     const still = await until(visitor, () => {
       const img = document.querySelector(".talk-ask .picture img");
       return img && img.complete && img.naturalWidth > 0;
@@ -353,14 +355,14 @@ try {
       const line = document.querySelector("[data-on-part]");
       return line && !line.hidden ? line.querySelector("span").textContent : null;
     }, "the reply box on the part", 10).catch(() => "");
-    check(`the reply box says "${chip}"`, /2 × 2 brick/.test(chip));
+    check(`the reply box says "${chip}"`, /^On the 2×2 brick$/.test(chip));
     await bea.fill("#talk-reply-words", `Put a 1 x 2 plate under it, across both. (askhelp flow ${rand})`);
     await shot(bea, "answer_on_part_1280.png");
     const posted = Date.now();
     await bea.click("[data-reply-form] button[type=submit]");
     const line = await until(bea, () => [...document.querySelectorAll("#talk-posts .talk-post.on-part .talk-on-part")]
       .map((one) => one.textContent.trim())[0] || null, "Bea's answer on its part", 30).catch(() => "");
-    check(`her answer says "${line}"`, /On the 2 × 2 brick/.test(line));
+    check(`her answer says "${line}"`, /On the 2×2 brick/.test(line));
     const dots = await until(bea, () => (window.brickworks3d.pins.dots.length ? window.brickworks3d.pins.dots.length : null), "its dot", 10).catch(() => 0);
     check(`its dot is on the part in the 3D: ${dots}`, dots === 1);
     await bea.evaluate(() => document.querySelector(".talk-ask").scrollIntoView({ block: "start" }));

@@ -5185,13 +5185,16 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
   each on as few lines as fit, up to three (`_fit_chip`); never "…" but for
   a challenge's name of one word longer than the room (`ChallengeLine.
   _cut_name`: the name cut, the days left and rules kept said whole); the
-  strip 48 points or less. The row's room is the strip's own width
+  strip 48 points or less: 1.5 points above and below a chip, set on the
+  strip's own copy of its FrameNotices box (`BwTheme.own_room`, which
+  PhoneShell's side room shares), never the theme's. The row's room is the strip's own width
   (`_chips_room`), which the row never widens (`ChipsRoom`): beside a
   tablet's model tree or properties drawer the strip is the narrower
-  column's (challenge768). More's first rows begin Save, Find
-  a command, Open recent (`phone_quick_palette`, `phone_quick_recent`): Find
-  a command opens the desktop's box; Open recent a sheet of the saves newest
-  first (`phone_row_recent_N`, `Shell._open_recent`). While parts are
+  column's (challenge768). More is a grid of tiles (bd58e69a0): Find a
+  command (`phone_quick_palette`) among its first four, opening the
+  desktop's box; Open's tile (`phone_tile_open`) a sheet whose Open recent
+  row (`phone_row_recent`) is a sheet of the saves newest first
+  (`phone_row_recent_N`, `Shell._open_recent`). While parts are
   hidden, "Show everything · N hidden" (`phone_show_all`) sits over the
   model's top left across from Fit; a tap shows every part and puts away an
   open sheet. Words in de/fr/es ("%d notices", "%d hidden"). Probe:
@@ -5203,8 +5206,8 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
   chip whole in the window, the count opening and folding them. `find`:
   More, Find a command, the "hide" row: three taps, the part hidden.
   `show_all`: the chip over the model, a fingertip; with More up a tap shows
-  every part and puts More away. `recent`: a save opened from More in three
-  taps. `house` (phone): 346-2's house tapped (149 parts, out of the
+  every part and puts More away. `recent`: a save opened from More, Open,
+  Open recent in four taps. `house` (phone): 346-2's house tapped (149 parts, out of the
   steps), a hold offers Edit inside. `walls` (`--tablet`): four 2 x 4s down
   in Simple by tile and taps, or why not said. Every step: no control under
   44 points. `--only=` any of those; `--pictures=DIR`.

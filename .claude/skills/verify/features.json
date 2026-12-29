@@ -9818,6 +9818,7 @@
         "src/dev/next_build_probe.gd",
         "src/dev/openframe_probe.gd",
         "src/dev/phonechrome_probe.gd",
+        "src/dev/polish6_probe.gd",
         "src/dev/rooms_probe.gd",
         "src/dev/share_card_probe.gd",
         "src/dev/share_view_probe.gd",
