@@ -1,8 +1,8 @@
 """The pictures the server draws of parts and models (api/_flatlay.js): a colour you can see through.
 
 LDraw's transparent colours (lava, windows, water, glass) are drawn at their alpha, as the studio draws them:
-what stands behind shows through, and over nothing (a picture with no ground) only as much of the pixel is
-drawn as the glass covers. A picture with no such colour is drawn byte for byte as before (uifit1229): its
+what stands behind shows through, in the glass's colour, the glass lit from behind too, and over nothing (a
+picture with no ground) only as much of the pixel is drawn as the glass covers. A picture with no such colour is drawn byte for byte as before (uifit1229): its
 RGBA's sha256 is pinned here from the tree before the change. Drawn from the catalogue's own geometry, so
 these run where assets/generated is (every release tree and the merge's).
 """
@@ -73,6 +73,22 @@ def test_a_transparent_part_shows_what_stands_behind_it() -> None:
     assert red[0] - red[2] > 40 and blue[2] - blue[0] > 40, out
     # Behind an opaque part nothing does.
     assert out["solidRed"] == out["solidBlue"], out
+
+
+@ready
+def test_a_coloured_glass_keeps_its_colour_over_what_is_behind_it() -> None:
+    out = node("""
+      const chroma = (p) => Math.max(...p.slice(0, 3)) - Math.min(...p.slice(0, 3));
+      console.log(JSON.stringify({
+        // Trans Orange (57), the volcano's lava, in front of Dark Bluish Grey (72), then of white (15);
+        // Trans Dark Blue (33), set 1172-1's dome, in front of white.
+        lava: chroma(middle(look(72, 57))), lavaOverWhite: chroma(middle(look(15, 57))),
+        dome: chroma(middle(look(15, 33))) }));
+    """)
+    # As strong a colour as the studio draws the volcano's lava in (chroma 147 there, uifit1229's look): laid on
+    # at its alpha alone, with only the light in front, it came out 100, brown over the grey; and over white the
+    # dome came out grey (76), the ground coming through it untinted.
+    assert out["lava"] >= 130 and out["lavaOverWhite"] >= 130 and out["dome"] >= 120, out
 
 
 @ready

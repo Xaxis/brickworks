@@ -7506,7 +7506,7 @@
       "id": "lib:a set's picture drawn from its parts",
       "kind": "lib",
       "entry": "api/_flatlay.js",
-      "reach": "https://brickworks.diy/library/set/10497-1.jpg   (its most distinctive parts, tools/set_catalog.py picks, drawn from their own geometry in the store and written as a JPEG; LDraw's see-through colours drawn see-through as the studio draws them (uifit1229: each part's nearest face over what stands behind, the studio's alpha and its grazing edge), opaque pictures byte for byte as before; the same drawer draws the quick builds' and houses' pictures (drawModel); tests/test_sets.py, tests/test_flatlay.py)",
+      "reach": "https://brickworks.diy/library/set/10497-1.jpg   (its most distinctive parts, tools/set_catalog.py picks, drawn from their own geometry in the store and written as a JPEG; LDraw's see-through colours drawn see-through as the studio draws them (uifit1229: each part's nearest face over what stands behind, the studio's alpha and its grazing edge, lit from behind as the studio's glass is, what is behind coming through in the glass's colour, so the volcano's lava is as strong an orange as the studio draws it), opaque pictures byte for byte as before; the same drawer draws the quick builds' and houses' pictures (drawModel); tests/test_sets.py, tests/test_flatlay.py)",
       "area": "web",
       "tests": []
     },

@@ -39,6 +39,17 @@ const towards = (x, y) => {
 };
 const KEY = towards(-42, -38);
 const FILL = towards(-14, 132);
+/// Glass lit from behind too, as the studio's is (plastic_body.gdshaderinc,
+/// glass_backlight: its colour by 0.4): laid on at its alpha with no more
+/// than the light in front, trans orange over dark grey came out brown and
+/// a glass dome over the ground grey (the lead's look, uifit1229).
+const GLASS_BACKLIGHT = 0.4;
+/// How far what is behind a glass comes through in the glass's colour, and
+/// not as it is: 1 would be the whole colour (the studio's product glass
+/// takes a surface's square root of it, plastic_product_glass.gdshader),
+/// which a dark glass alone on the ground draws as solid; at 0.6 its facets
+/// still read.
+const GLASS_TINT = 0.6;
 
 /// "rrggbb" as [r, g, b]; "rrggbbaa", a colour you can see through
 /// (api/_parts.js paletteOf), as [r, g, b, a], drawn at its alpha (glaze).
@@ -110,9 +121,13 @@ function paint(into, sx, sy, sz, nor, idx, base, which) {
     if (seeThrough) {
       // Edge-on it lets less through, as the studio's glass does
       // (plastic_body.gdshaderinc: its alpha and grazing), so its outline reads.
+      // Its own light at most white, so glass over nothing ([clear]) never
+      // comes out past it when its alpha is taken back out.
       const own = base[3] / 255;
       const grazing = 1 - Math.max(0, n[0] * EYE[0] + n[1] * EYE[1] + n[2] * EYE[2]);
-      into.glass.push({ at: [ax, ay, sz[a], bx, by, sz[b], qx, qy, sz[c]], area, shade,
+      into.glass.push({ at: [ax, ay, sz[a], bx, by, sz[b], qx, qy, sz[c]], area,
+        shade: [0, 1, 2].map((k) => Math.min(255, base[k] * (lit + GLASS_BACKLIGHT))),
+        through: [0, 1, 2].map((k) => 1 - GLASS_TINT + (GLASS_TINT * base[k]) / 255),
         alpha: Math.min(1, own + grazing ** 3 * (1 - own) * 0.85), which, far: sz[a] + sz[b] + sz[c] });
       continue;
     }
@@ -143,7 +158,9 @@ function paint(into, sx, sy, sz, nor, idx, base, which) {
 
 /// The parts you can see through laid over [into] at their alpha, as the
 /// studio draws a transparent colour (src/render/plastic_trans.gdshader):
-/// what stands behind shows through, and a part in front hides them. Of
+/// what stands behind shows through, in the glass's colour (GLASS_TINT),
+/// with the glass's own light, lit from behind too (GLASS_BACKLIGHT), laid
+/// on it; and a part in front hides them. Of
 /// each part only its nearest face is laid on, once (the studio's depth
 /// prepass: never its own inside), the farthest part first, so a glass
 /// behind another glass shows through it too. Where nothing stands behind
@@ -168,13 +185,15 @@ function glaze(into, clear) {
   }
   const parts = [...byPart.values()].sort((p, q) => p.far / p.triangles.length - q.far / q.triangles.length
     || p.which - q.which);
-  // One part's nearest face at each sample it covers: depth, colour, alpha.
+  // One part's nearest face at each sample it covers: depth, colour, what
+  // it lets through, alpha.
   const z0 = new Float32Array(W * H).fill(-Infinity);
   const shade0 = new Float32Array(W * H * 3);
+  const through0 = new Float32Array(W * H * 3);
   const alpha0 = new Float32Array(W * H);
   for (const { which, triangles } of parts) {
     const touched = [];
-    for (const { at: [ax, ay, az, bx, by, bz, qx, qy, qz], area, shade, alpha } of triangles) {
+    for (const { at: [ax, ay, az, bx, by, bz, qx, qy, qz], area, shade, through, alpha } of triangles) {
       const minX = Math.max(0, Math.floor(Math.min(ax, bx, qx)));
       const maxX = Math.min(W - 1, Math.ceil(Math.max(ax, bx, qx)));
       const minY = Math.max(0, Math.floor(Math.min(ay, by, qy)));
@@ -193,6 +212,7 @@ function glaze(into, clear) {
           if (z0[at] === -Infinity) touched.push(at);
           z0[at] = z;
           shade0.set(shade, at * 3);
+          through0.set(through, at * 3);
           alpha0[at] = alpha;
         }
       }
@@ -201,7 +221,9 @@ function glaze(into, clear) {
       const alpha = alpha0[at];
       // Over nothing, the glass is all there is: premultiplied from here.
       if (cover[at] === 0) colour.fill(0, at * 3, at * 3 + 3);
-      for (let c = 0; c < 3; c += 1) colour[at * 3 + c] = colour[at * 3 + c] * (1 - alpha) + shade0[at * 3 + c] * alpha;
+      for (let c = 0; c < 3; c += 1) {
+        colour[at * 3 + c] = colour[at * 3 + c] * (1 - alpha) * through0[at * 3 + c] + shade0[at * 3 + c] * alpha;
+      }
       cover[at] += alpha * (1 - cover[at]);
       if (z0[at] > nearest[at]) {
         nearest[at] = z0[at];
