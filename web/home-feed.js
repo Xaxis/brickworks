@@ -30,7 +30,8 @@
 // No card says a count of 0: a row of zeros reads as a dead site.
 import {
   appAt, avatarHtml, challengeDoor, challengeSaid, counted, escapeHtml, goLink, HOUSE_HANDLE, iconButtonHtml, iconHtml, langAt, likeName, madeOf, madePublic,
-  modellerOf, motionsHtml, number, ownedHtml, personOf, photoSrc, pickNoteHtml, pictureOf, saidLineHtml, saidUnderTitle, say, studioAttrs,
+  modellerOf, motionsHtml, number, ownedHtml, personOf, photoSrc, pickNoteHtml, pictureOf, rangeSaid, saidLineHtml, saidUnderTitle, say,
+  studioAttrs,
 } from "./card.js";
 
 /// A build post's line of how much of it the person signed in owns
@@ -309,8 +310,8 @@ export function daysOf(from, to) {
   const day = (iso) => new Date(`${iso}T12:00:00Z`);
   const code = globalThis.brickworksLang?.code;
   try {
-    return new Intl.DateTimeFormat(code && code !== "en" ? code : "en-GB", { day: "numeric", month: "long", timeZone: "UTC" })
-      .formatRange(day(from), day(to));
+    return rangeSaid(new Intl.DateTimeFormat(code && code !== "en" ? code : "en-GB", { day: "numeric", month: "long", timeZone: "UTC" }),
+      day(from), day(to));
   } catch {
     return "";
   }

@@ -742,6 +742,17 @@ export function challengeSaid(challenge, field) {
   return { text: String(challenge?.[field] ?? ""), lang: code === "en" ? "" : ' lang="en"' };
 }
 
+/// The range from [from] to [to] as [format] (an Intl.DateTimeFormat) says
+/// it, said one way wherever it is said: each run of spaces beside its dash
+/// one thin space, whatever the ICU wrote. Node's ICU puts thin spaces there
+/// and Chromium's plain ones, so the days the server drew grew wider when
+/// the page's script said them again, and the German week of 28 December to
+/// 3 January wrapped and moved the bar under it (rangefix, 2026-12-29). A
+/// range with no spaces round its dash ("1.–31. Dezember") keeps none. Every
+/// formatRange of the site's goes through here (tests/test_range_said.py).
+export const rangeSaid = (format, from, to) => format.formatRange(from, to)
+  .replace(/\s*\u2013\s*/g, (dash) => dash.replace(/\s+/g, "\u2009"));
+
 /// [node] saying [challenge]'s [field] as challengeSaid says it, marked
 /// lang="en" only while it is English on a page in another language. The
 /// words said.

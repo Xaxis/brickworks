@@ -62,7 +62,7 @@ import { db, orUnknown } from "./_db.js";
 import { withFaces } from "./_faces.js";
 import { PAGE_SHORT, PAGE_TAGS, SITE_LANGS, TESTS_CACHE, Unacceptable, cardOf, escapeHtml, fitTitle, forgetPages, inLanguage, siteWords,
   modelledByOf, summary, testsAsked } from "./_directory.js";
-import { brokenSaid as brokenWords, madeOf, rulesSaid, say } from "./_card.js";
+import { brokenSaid as brokenWords, madeOf, rangeSaid, rulesSaid, say } from "./_card.js";
 import { besideOfMonth, challengeWords, promptAnswer, promptNow, worded } from "./_prompts.js";
 import { drawnChallenge } from "./_challenge_page.js";
 import { readShard, setHolds, shardOf } from "./_owned.js";
@@ -344,8 +344,8 @@ function cardSaid(page, lang = "en", rounds = null) {
   return {
     kind: page.kind === "prompt" ? say("Quick build of the week") : say("Building challenge"),
     title: String(own?.title || page.title).replace(/\s+/g, " ").trim(),
-    days: new Intl.DateTimeFormat(lang === "en" ? "en-GB" : lang, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })
-      .formatRange(dateOf(page.starts_on), dateOf(page.ends_on)),
+    days: rangeSaid(new Intl.DateTimeFormat(lang === "en" ? "en-GB" : lang, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }),
+      dateOf(page.starts_on), dateOf(page.ends_on)),
     model: cardModelOf(page, rounds),
   };
 }
@@ -409,8 +409,8 @@ export function challengeHead(html, origin, page, tests = false, lang = "en", ro
   // The site's words after its title only where they fit (fitTitle).
   const title = fitTitle([say(prompt ? "{title} · Brickworks quick build" : "{title} · Brickworks challenge", { title: named }), named]);
   const brief = String(own?.brief || page.brief || "").replace(/\s+/g, " ").trim();
-  const days = lang === "en" ? daysSaid(page.starts_on, page.ends_on) : new Intl.DateTimeFormat(lang,
-    { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).formatRange(dateOf(page.starts_on), dateOf(page.ends_on));
+  const days = lang === "en" ? daysSaid(page.starts_on, page.ends_on) : rangeSaid(new Intl.DateTimeFormat(lang,
+    { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }), dateOf(page.starts_on), dateOf(page.ends_on));
   const when = prompt ? (page.state === "ended" ? say("Ran {days}: see every entry, and the stack of them all.", { days })
     : say("Open {days}: start from the template in the studio.", { days }))
     : page.state === "ended" ? say("Ran {days}: see who won.", { days })

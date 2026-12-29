@@ -25,7 +25,7 @@
 // Pure: the answer is op=challenge&id=N's for a visitor (api/_challenges.js
 // challengeAnswer), the words the page's (inLanguage), [now] the moment it
 // is drawn. Names were typed by strangers: every one is escaped.
-import { cardHtml, challengeSaid, counted, escapeHtml, iconHtml, langAt, number, rulesSaid, say } from "./_card.js";
+import { cardHtml, challengeSaid, counted, escapeHtml, iconHtml, langAt, number, rangeSaid, rulesSaid, say } from "./_card.js";
 import { PAGE_SIZE } from "./_pager.js";
 
 const ID = /^[A-Za-z0-9]{10}$/;
@@ -103,7 +103,7 @@ const startOf = (iso) => Date.parse(`${String(iso).slice(0, 10)}T00:00:00Z`);
 const endOf = (iso) => startOf(iso) + 86400000;
 const dayFormat = () => new Intl.DateTimeFormat(codeOf() === "en" ? "en-GB" : codeOf(), { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 const dayOf = (iso) => dayFormat().format(startOf(iso));
-const daysOf = (from, to) => dayFormat().formatRange(startOf(from), startOf(to));
+const daysOf = (from, to) => rangeSaid(dayFormat(), startOf(from), startOf(to));
 
 const roundOf = (c) => (c.state === "open" && c.rounds ? c.round || "entries" : c.state);
 const entering = (c) => c.state === "open" && (!c.rounds || roundOf(c) === "entries");
