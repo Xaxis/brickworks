@@ -1,4 +1,6 @@
-"""longship: a Viking longship under full sail (viking1), built technique by technique. This file holds the hull.
+"""longship: a Viking longship under full sail (viking1), built technique by technique: the hull (below), the
+dragon and the sternpost's tail, the gunwale's shield rack and the oar trees, the mast in its fish with the yard
+and the bellied sail, and the crew (each in its section further down).
 
 **The hull as one sweep** (`hull_end`). A longship is read by one line: the sheer, low amidships, sweeping up into
 the stem. The blockout's sides were deep slabs, and the lifeboat (showcase14) taught that a hull of stacked plates
@@ -15,16 +17,17 @@ plates stand on edge with their studs outward, and every line on them is the sla
   is straight or a smooth chain of shallow angles, never a step. The sheer rises 0 -> 1/4 -> 1/3 -> 1/2, and the stem
   takes it on up (`stem`). Where a wedge's slanted edge crosses a cell the studs there stay bare: a row along the
   lap, as a real ship's rivets run along its laps.
-- **The plan.** A flat panel cannot curve in plan, so each side is a chain of flat panels, the midbody, three of 4
-  studs turning 4 degrees each, and the bow, every panel touching the next at its back face (`CONTACT`): the panels
-  are a stack 40 LDU deep, and a joint of 4 degrees then opens 2.8 LDU at the top strake's face. (Touching 7 LDU
-  out, the backs overlapped 0.5 LDU, and the strict check found the plates 2 LDU in each other.)
-- **Scarfs, not a grid** (`scarfs`). With every strake ending at each joint the side read as stacked blocks, a
-  seam straight through all four strakes every 4 studs (the lead, v6). So each joint is a scarf strake by strake:
-  the odd strakes' faces run a stud on over the next panel, the even ones' a stud back over the last, each over a
-  pocket left in the layer under it. A panel turned 4 degrees falls away under a face run on past its end (the hull
-  is convex), so nothing collides; the seam moves a stud along, half a turn's panel from the strake over and under
-  it, and the opening at the joint is covered. Each strake's tiles also keep off the joints of the strake under it.
+- **The plan.** A flat panel cannot curve in plan, so each side is a chain of flat panels, the midbody, two of 6
+  studs turning 5.42 degrees each, and the bow, every panel touching the next at its back face (`CONTACT`): the
+  panels are a stack 40 LDU deep, and a joint of 5.42 degrees then opens 3.8 LDU at the top strake's face.
+  (Touching 7 LDU out, the backs overlapped, and the strict check found the plates 2 LDU in each other.)
+- **Long planks, scarfed** (`scarfs`, `_long_split`). With every strake ending at each joint the side read as
+  stacked blocks (v6), and with short planks in running bond as a brick wall (v9: "masonry"). So a strake's face
+  is the longest tiles there are (1 x 8), each strake's joints kept off the strake's under it, and every joint of
+  the panels is a scarf strake by strake: the odd strakes' faces run a stud on over the next panel, the even ones'
+  a stud back over the last, each over a pocket left in the layer under it. A panel turned 5.42 degrees falls away
+  under a face run on past its end (the hull is convex), so nothing collides; the seam moves a stud along, and the
+  opening at the joint is covered. Amidships a strake is 1 x 8s end to end; each 6 stud turn is one plank.
 - **Into the stem.** The panels converge on the stem at 16.26 degrees, and a layer further out reaches the stem's
   side further forward (1.37 studs a layer), so each layer ends at its own place: the strakes end on the stem one
   above and ahead of the other, as hood ends run up a stem's rabbet.
@@ -37,10 +40,10 @@ plates stand on edge with their studs outward, and every line on them is the sla
 - **What holds it** (`hull_end`). A keel two studs wide runs the centre line from the midbody to the stem, a
   keelson over it breaking its joints. The midbody's first bricks stand on a plate across the keel; every other
   joint of a side is a 1 x 3 plate (and its twin under it, to the ground) under the bricks a stud either side of
-  it, set along the chord between them (single studs, so any angle; the bricks stand 39.3 LDU apart, each end
-  stud 0.4 LDU off, inside the 1 LDU a seat allows). Bricks at the cells either side of a joint would stand 1.9
-  LDU in each other, and the links of a 3 stud panel's two ends would meet end to end at an angle, 1.4 LDU in
-  each other: so the turns are 4 studs. The stem stands on 1 x 2 jumpers across the keel, one stud thick on the
+  it, set along the chord between them (single studs, so any angle; the bricks stand 39 LDU apart, each end stud
+  0.5 LDU off, inside the 1 LDU a seat allows). Bricks at the cells either side of a joint would stand 1.9 LDU in
+  each other, and the links of a 3 stud panel's two ends would meet end to end at an angle, 1.4 LDU in each
+  other: so a turn is 4 studs or more. The stem stands on 1 x 2 jumpers across the keel, one stud thick on the
   centre line.
 """
 from __future__ import annotations
@@ -249,8 +252,26 @@ TILE_ALONG = {8: '4162', 6: '6636', 4: '2431', 3: '63864', 2: '3069b', 1: '3070b
 TILE2_ALONG = {4: '87079', 2: '3068b'}
 
 
+def _long_split(n: int, sizes: list, avoid: set) -> list:
+    """n studs as the fewest pieces from sizes with the fewest joints on avoid (joints first): a plank as long as
+    the catalogue makes it, its scarfs off the ones beside it."""
+    best = {0: (0, 0, [])}
+    for at in range(n):
+        if at not in best:
+            continue
+        bad, count, pieces = best[at]
+        for k in sorted(set(sizes), reverse=True):
+            to = at + k
+            if to > n:
+                continue
+            cost = (bad + (1 if to < n and to in avoid else 0), count + 1, pieces + [k])
+            if to not in best or cost[:2] < best[to][:2]:
+                best[to] = cost
+    return best[n][2]
+
+
 def _rows(local: Model, cells: set, y: int, colour, rng: random.Random, avoid: set, note: str, pair: int | None = 0,
-          table: dict = PLATE_ALONG, occ: list | None = None, table2: dict = None) -> set:
+          table: dict = PLATE_ALONG, occ: list | None = None, table2: dict = None, longest: bool = False) -> set:
     """Plates along x over the cells: two rows at a time where both are there (2 x n plates, `table2`; rows paired
     from z = pair mod 2, so a panel's layers pair them out of step and every row is tied to the next through the
     depth; pair None: none), a stud wide (`table`) where one is alone; each run cut with its joints off the x
@@ -262,7 +283,8 @@ def _rows(local: Model, cells: set, y: int, colour, rng: random.Random, avoid: s
 
     def lay(tab, z, x0, x1, rows=1):
         sizes = [n for n, p in tab.items() if lib2.made_in(p, colour)] + ([1] if rows == 2 else [])
-        pieces = lib2.split(x1 - x0, sizes, rng, avoid={a - x0 for a in avoid if x0 < a < x1})
+        av = {a - x0 for a in avoid if x0 < a < x1}
+        pieces = _long_split(x1 - x0, sizes, av) if longest else lib2.split(x1 - x0, sizes, rng, avoid=av)
         x = x0
         for p in pieces:
             if rows == 2 and p == 1:
@@ -326,7 +348,7 @@ def _drop_unheld(local: Model, occ: list, seeds: set, info: dict) -> int:
 
 
 def panel(world: Model, fr: Frame, length: int, laps: list, sheer: list, ends: list, rng: random.Random,
-          colour=HULL, note='strake', held=(), tries: int = 80, over=None) -> dict:
+          colour=HULL, note='strake', held=(), tries: int = 80, over=None, tile_pairs=(None, 0, 1)) -> dict:
     """One flat clinker panel: `laps` [L1 .. L(n-1)] and `sheer` are polylines [(u, h), ...] in studs over the
     panel (u from its aft end, h rows of 20 LDU up from the waterline row's foot); layer k (0..n-1) covers strakes
     k+1..n from its lap (the waterline for k = 0) up, the top layer to the sheer, the rest to the last whole row
@@ -334,14 +356,15 @@ def panel(world: Model, fr: Frame, length: int, laps: list, sheer: list, ends: l
     Near the stem a row can begin where the layer behind has ended, held only through a two-row plate in a layer
     over it: the rows' pairings (per layer, and the face tiles') and the joints are tried until every part is held
     (or the try with fewest unheld is kept, and they are reported). over: its scarfs (`scarfs`). Returns
-    {'wedges': n, 'plates': n, 'tiles': n, 'bare': cells whose studs stay bare, 'dropped': hidden parts held by
-    nothing, left out, 'tries': n, 'problems': [...]}."""
+    tile_pairs: the face tiles' pairings to try (None: a stud wide, the longest planks; only the bow needs 2 x n
+    tiles to hold its rows). Returns {'wedges': n, 'plates': n, 'tiles': n, 'bare': cells whose studs stay bare,
+    'dropped': hidden parts held by nothing, left out, 'tries': n, 'problems': [...]}."""
     n = len(laps) + 1
     best = None
     for t in range(tries):
         r = random.Random(rng.random())
         pairs = [k % 2 for k in range(n)] if t == 0 else [r.choice((0, 1)) for _ in range(n)]
-        tile_pair = None if t == 0 else r.choice((None, 0, 1))
+        tile_pair = None if t == 0 else r.choice(tile_pairs)
         local, info = _panel_try(fr, length, laps, sheer, ends, r, colour, note, held, pairs, tile_pair, over or {})
         unheld = sum(1 for p in info['problems'] if p.startswith('unheld'))
         if best is None or unheld < best[0]:
@@ -365,6 +388,62 @@ def scarfs(i: int, last: int, n: int = STRAKES) -> dict:
             'aft': even if i > 0 else set(), 'cut0': odd if i > 0 else set()}
 
 
+# -- the gunwale: the shield rack ---------------------------------------------------------------------------------
+# The sheer strake's face is 1 x 2 jumpers instead of tiles where the shields hang, so each shield (a 2 x 2 dish,
+# its rim out, the colours of a dyer's wool in turn) is centred on one stud, a stud's width over and under the
+# strake; a gold round tile on the dish's stud is its boss. The jumpers lie from each panel's aft end, their joints
+# on even studs: the plates behind them and the strake under them keep their joints off those (no seam two deep).
+# Under each shield the jumper's stud is the oar port's place; where no shield hangs, a black round tile on it is
+# the port. In a rack panel the sheer strake butts at the joints (no scarf: a jumper reaching a stud over a joint
+# would be held by one stud); the strake under it still scarfs over each joint.
+SHIELDS = (320, 19, 0)       # dark red, tan, black, in turn
+BOSS, PORT = 72, 0           # iron bosses (gold ones, half the shield's width, read as eggs)
+
+
+def _rack_layout(a: int, b: int) -> list:
+    """The sheer strake's face from a to b (studs, b exclusive): jumpers to b, an odd stud's 1 x 1 tile at a (the
+    panel's aft end), so each panel's last shield and the next panel's first are two studs apart across the joint.
+    [(part, x, length)]."""
+    out, x = [], a
+    if (b - a) % 2:
+        out.append(('3070b', x, 1))
+        x += 1
+    while x + 2 <= b:
+        out.append(('3794b', x, 2))
+        x += 2
+    return out
+
+
+def _rack_joints(rack: tuple, length: int) -> set:
+    return {x for _p, x, _n in _rack_layout(0, length)[1:]}
+
+
+def _rack_row(local: Model, cells: set, y: int, colour, rack: tuple, occ: list, info: dict, note: str) -> set:
+    """Lay the sheer strake's face over its cells as the rack (`_rack_layout`), each jumper with a shield and its
+    boss, or with an oar port where its global stud (g0 + x) is in rack's bare set. Returns its joints."""
+    g0, bare = rack
+    joints = set()
+    for z in sorted({c[1] for c in cells}):
+        for x0, x1 in _runs([c[0] for c in cells if c[1] == z]):
+            for part, x, k in _rack_layout(x0, x1):
+                local.add(part, colour, x, y, z, 0, note=f'{note} rack')
+                cs = {(xx, z) for xx in range(x, x + k)}
+                occ.append((len(local.parts) - 1, y, cs, cs))
+                if x > x0:
+                    joints.add(x)
+                if part != '3794b':
+                    continue
+                g = g0 + x
+                if g in bare:
+                    local.add('98138', PORT, x + 0.5, y + 1, z, 0, note='oar port')
+                    info['ports'] += 1
+                else:
+                    local.add('4740', SHIELDS[(g // 2) % len(SHIELDS)], x, y + 1, z - 0.5, 0, note='shield')
+                    local.add('98138', BOSS, x + 0.5, y + 2, z, 0, note='shield boss')
+                    info['shields'] += 1
+    return joints
+
+
 def _strake_rows(lo_line: list, hi_line: list, u: int) -> range:
     lo = _lo_hi(lo_line, u, u + 1)[1]
     hi = _lo_hi(hi_line, u, u + 1)[0]
@@ -375,9 +454,10 @@ def _panel_try(fr: Frame, length: int, laps: list, sheer: list, ends: list, rng:
                held, pairs: list, tile_pair, over: dict) -> tuple:
     """One try at a panel (`panel`): returns (local model, info)."""
     n = len(laps) + 1
+    rack = over.get('rack')                                 # the shield rack's (g0, bare): `_rack_row`
     bottoms = [[(0, WATERLINE_ROW), (length, WATERLINE_ROW)]] + laps
     local = Model('panel')
-    info = {'wedges': 0, 'plates': 0, 'tiles': 0, 'bare': 0, 'problems': []}
+    info = {'wedges': 0, 'plates': 0, 'tiles': 0, 'bare': 0, 'problems': [], 'shields': 0, 'ports': 0}
     whole_by_layer = []
     joints_below = {}
     occ = []
@@ -432,6 +512,8 @@ def _panel_try(fr: Frame, length: int, laps: list, sheer: list, ends: list, rng:
         # no joint from where the layer behind ends on: what reaches past it is held by the same piece's studs behind
         avoid = set(range(ends[k - 1], end + 1)) if k else set()
         avoid |= joints_below.get(k - 1, set())
+        if rack is not None and k == n - 1:
+            avoid |= _rack_joints(rack, length)          # the jumpers' joints over it: the plates' fall between
         joints_below[k] = _rows(local, cells, k, colour, rng, avoid, f'{note} {k + 1}', pair=pairs[k], occ=occ)
         info['plates'] += local.count() - before
         whole_by_layer.append(whole | {(c[0], c[1] if fr.zs > 0 else -c[1] - 1) for c in used})
@@ -452,7 +534,9 @@ def _panel_try(fr: Frame, length: int, laps: list, sheer: list, ends: list, rng:
         avoid = set(joints_below.get(s - 1, set()))
         reach = []
         if s in over.get('fore', ()):
-            reach += [(length, h) for h in _strake_rows(lo_line, hi_line, length - 1)]
+            rows_on = over.get('fore_rows')                   # None: all its rows
+            reach += [(length, h) for h in _strake_rows(lo_line, hi_line, length - 1)
+                      if rows_on is None or h in rows_on]
             avoid |= {length - 1, length}
         if s in over.get('aft', ()):
             reach += [(-1, h) for h in _strake_rows(lo_line, hi_line, 0)]
@@ -462,8 +546,13 @@ def _panel_try(fr: Frame, length: int, laps: list, sheer: list, ends: list, rng:
         # breaking the joints of the layer under them, the tiles tie its plates end to end along each row; and off
         # the joints of the strake under it, so no seam runs two strakes deep
         avoid |= face_joints.get(s - 1, set())
-        face_joints[s] = _rows(local, cells, s, colour, rng, avoid, f'{note} {s} face', pair=tile_pair,
-                               table=TILE_ALONG, occ=occ, table2=TILE2_ALONG)
+        if rack is not None and s == n - 1:
+            avoid |= _rack_joints(rack, length)
+        if rack is not None and s == n:
+            face_joints[s] = _rack_row(local, cells, s, colour, rack, occ, info, f'{note} {s} face')
+        else:
+            face_joints[s] = _rows(local, cells, s, colour, rng, avoid, f'{note} {s} face', pair=tile_pair,
+                                   table=TILE_ALONG, occ=occ, table2=TILE2_ALONG, longest=True)
         info['tiles'] += local.count() - before
         for _, y, conn, _a in occ[-(local.count() - before) or len(occ):]:
             over_cells = {c for c in conn if c[0] in (-1, length)}
@@ -531,8 +620,10 @@ def footing(world: Model, fr: Frame, cells_u: list, rib_rows: dict, rng: random.
 
 
 # -- the bow end --------------------------------------------------------------------------------------------------
-MID = 6                       # studs of midbody shown
-TURNS = [(4, 4), (8, 4), (12, 4)]
+MID = 7                       # studs of midbody shown: its odd strakes one 1 x 8 with their scarf
+# two turns of 6 studs, a plank each, a third of the bow's angle a joint (6.53 x 4.5 would bring the stem 0.1 studs
+# nearer; 8 studs would leave the bow too short for its sheer)
+TURNS = [(5.42, 6), (10.84, 6)]
 BOW_DEG = 16.26               # atan(7/24)
 STEM_HALF = 10.0              # the stem is a stud thick on the centre line
 # The back faces' half-beam at the midbody, LDU: its first footing bricks then stand 90 LDU out, on the studs of a
@@ -587,15 +678,277 @@ def link(m: Model, a: tuple, b: tuple, colour=HULL, ys=LINK_YS) -> float:
     return d - (n - 1) * STUD
 
 
-def hull_end(m: Model, x0: float, rng: random.Random, sides=(1, -1)) -> dict:
+# -- the bow's planks -------------------------------------------------------------------------------------------
+# In the grid each bow strake was a stair of rows and wedges, ending on the stem in a stair of wedge ends (v9). So in
+# the bow the strakes over the lowest are planks: each a line of the longest tiles, laid at the sheer's rise on posts
+# (round 1 x 1s: single studs, so any angle) standing on the panel's plates, each plank a plate further out than the
+# one under it, as clinker laps; strake 1 is the tiles under them, from the waterline. A tile's two posts are lattice
+# cells as far apart as two of its studs within PLANK_SLACK (each seat then off by half of it, inside the 1 LDU a
+# seat allows). Each plank runs on to where its inner face meets the stem's side.
+PLANKED = True                       # the bow as planks (False: v9's grid, kept for comparison)
+# the planks, from their lowest strake: its width in strakes. Strakes 3 and 4 share a spine two studs wide whose
+# posts stand under strake 3 (`plank_spine`), so the sheer's plank needs none of its own.
+PLANKS = {3: 2, 2: 1}
+PLANK_FROM = (0.0, 4.0)              # (u studs, h rows): where the sheer leaves the last turn
+# rows a stud: the sheer's rise to the stem, 21 degrees. On a half-stud grid a slope of 5 in 13 is the one a 1 x 8's
+# end studs span within a seat's play (13 x 5 half studs: 139.3 LDU for its 140), so a tile's posts lie on its line.
+PLANK_RISE = 5 / 13
+PLANK_GAP = 4.0                      # LDU between planks across them: the lap's shadow, room for the posts' edges
+PLANK_SLACK = 1.9                    # LDU a tile's two posts may be off its studs' spacing
+PLANK_TILES = {8: '4162', 6: '6636', 4: '2431'}
+# A plank is a spine plate on two posts and tiles over it: the plate spans posts further apart than a tile's studs
+# (1 x 12: 7, 8 or 9 studs apart lie near 21 degrees on the half-stud grid), and its last tile runs on past it
+# toward the stem, where the panel behind has no studs to stand a post on.
+SPINES = {1: {12: '60479', 10: '4477', 8: '3460'}, 2: {12: '2445', 10: '3832', 8: '3034'}}
+# A post's foot is a plate on the panel with one stud where the post stands: on a cell's centre a round 1 x 1, on the
+# line between two cells a 1 x 2 jumper, on a corner between four a 2 x 2 jumper (so a post stands on a half-stud
+# grid); round 1 x 1s over it to the plank's depth.
+FOOT = {(1, 1): '6141', (0, 1): '3794b', (1, 0): '3794b', (0, 0): '87580'}
+
+
+def plank_line(s: int) -> tuple:
+    """Plank s's centre line in the bow panel (LDU: U along, H up from row 0's foot): (point at the turn, along,
+    across downward)."""
+    phi = math.atan(PLANK_RISE)
+    d, n = (math.cos(phi), math.sin(phi)), (math.sin(phi), -math.cos(phi))
+    off = STUD / 2 + (STRAKES - s) * (STUD + PLANK_GAP)
+    return (PLANK_FROM[0] * STUD + off * n[0], PLANK_FROM[1] * STUD + off * n[1]), d, n
+
+
+def _sheer_at(U: float) -> float:
+    """The bow's sheer (the top plank's upper edge as drawn), LDU up at U."""
+    return PLANK_FROM[1] * STUD + (U - PLANK_FROM[0] * STUD) * PLANK_RISE
+
+
+def post_points(cells: set) -> dict:
+    """Where a post can stand on these (u, h) cells: {(a, b): its foot's cells}, the point at (10a, 10b) LDU."""
+    out = {}
+    for (u, h) in cells:
+        for a in (2 * u, 2 * u + 1, 2 * u + 2):
+            for b in (2 * h, 2 * h + 1, 2 * h + 2):
+                us = [(a - 1) // 2] if a % 2 else [a // 2 - 1, a // 2]
+                hs = [(b - 1) // 2] if b % 2 else [b // 2 - 1, b // 2]
+                foot = frozenset((x, y) for x in us for y in hs)
+                if foot <= cells:
+                    out[(a, b)] = foot
+    return out
+
+
+def _plank_fits(fr: Frame, s: int, corners: list) -> bool:
+    """Whether a tile of plank s with these (U, H) corners keeps aft of the turn and off the stem: its inner face
+    (s plates out) stays outside the stem's side."""
+    for U, H in corners:
+        if U < 0.5:
+            return False
+        w = lib2.apply(fr.R, (U, s * PLATE, 0.0))
+        if abs(fr.o[2] + w[2]) < STEM_HALF + 0.5:
+            return False
+    return True
+
+
+# Strake 1's tile from the last turn runs on a stud over the bow's (the pocket `bow_planked` leaves it), straight on
+# while the bow turns in: by the stud's end it stands POCKET_SINK deeper in the bow's frame than at the joint, so a
+# spine whose layer it reaches keeps off its rectangle (U, H)
+POCKET_SINK = STUD * math.sin(math.radians(BOW_DEG - 10.84))
+POCKET = ((0.0, WATERLINE_ROW * STUD), (STUD + 0.5, (WATERLINE_ROW + 1) * STUD + 0.5))
+
+
+def _rects_meet(a: list, b: list, axes: list) -> bool:
+    """Whether two convex sets of (U, H) points overlap on every axis (a separating-axis test; axes: the two
+    sets' edge normals)."""
+    for ax in axes:
+        pa = [p[0] * ax[0] + p[1] * ax[1] for p in a]
+        pb = [p[0] * ax[0] + p[1] * ax[1] for p in b]
+        if max(pa) <= min(pb) + 0.5 or max(pb) <= min(pa) + 0.5:
+            return False
+    return True
+
+
+def plank_spine(fr: Frame, s: int, points: dict, w: int = 1) -> dict | None:
+    """Plank s: a spine plate w studs wide on two posts (`post_points`) on its lowest row's line, its face tiles
+    over it (a row of them each stud of its width, their joints off each other's), the last of a row on two of the
+    spine's studs or more and running on past it toward the stem. The spine's aft corner starts at the turn; of
+    those that fit, the one reaching furthest, then the straightest. Returns {'spine': part, 'w', 'L', 'start':
+    (U, H) of its lowest row's aft end, 'along': unit, 'cells': (i, j), 'posts': (point, point), 'faces': [[(part,
+    from, length), ...] a row], 'reach': the face's studs, 'err': LDU the posts are off the spine's studs}, or None.
+    Posts stand in the lowest row only: a post's foot under a plank's top row would show over its edge (a cell's
+    centre lies 3 LDU or more under a line at 21 degrees, and its aft top corner over the plank's)."""
+    p0, d, n = plank_line(s)
+    phi = math.atan2(d[1], d[0])
+    cand = []
+    for (a, b) in points:
+        c = (10.0 * a, 10.0 * b)
+        rel = (c[0] - p0[0], c[1] - p0[1])
+        across = rel[0] * n[0] + rel[1] * n[1]
+        # on the line or a little over it: the plank rides up, never down over its own plates' top corners or the
+        # plank under it (whose edge a post's round plate would reach into)
+        if -6.0 <= across <= 0.5:
+            cand.append((rel[0] * d[0] + rel[1] * d[1], (a, b), c))
+    cand.sort()
+    best = None
+    for ia, (_, P, cp) in enumerate(cand):
+        for _, Q, cq in cand[ia + 1:]:
+            if points[P] & points[Q]:
+                continue
+            D = math.hypot(cq[0] - cp[0], cq[1] - cp[1])
+            k = round(D / STUD)
+            err = D - k * STUD
+            e = ((cq[0] - cp[0]) / D, (cq[1] - cp[1]) / D)
+            bend = abs(math.atan2(e[1], e[0]) - phi)
+            if k < 2 or abs(err) > PLANK_SLACK or bend > math.radians(4):
+                continue
+            nn = (e[1], -e[0])
+            ci = (cp[0] + e[0] * err / 2, cp[1] + e[1] * err / 2)
+            # the corners' offsets across the lowest row's line (down +): its lower edge, the top row's upper
+            ac = (10.0, 10.0 - STUD * w)
+            for L, part in SPINES[w].items():
+                for i in range(0, L - k):
+                    st = (ci[0] - e[0] * (STUD / 2 + STUD * i), ci[1] - e[1] * (STUD / 2 + STUD * i))
+                    if not 0.5 <= st[0] + ac[1] * e[1] <= 8.0:
+                        continue
+                    sp = (st[0] + e[0] * STUD * L, st[1] + e[1] * STUD * L)
+                    rect = [(q[0] + g * nn[0], q[1] + g * nn[1]) for q in (st, sp) for g in ac]
+                    if not _plank_fits(fr, s, rect):
+                        continue
+                    (u0, h0), (u1, h1) = POCKET
+                    if s * PLATE < 2 * PLATE + POCKET_SINK and _rects_meet(
+                            rect, [(u0, h0), (u1, h0), (u0, h1), (u1, h1)], [(1, 0), (0, 1), e, nn]):
+                        continue
+                    for over in range(4, -1, -1):
+                        rows = _face_rows(L, L + over, w)
+                        if rows is None:
+                            continue
+                        en = (st[0] + e[0] * STUD * (L + over), st[1] + e[1] * STUD * (L + over))
+                        if not _plank_fits(fr, s + 1, [(q[0] + g * nn[0], q[1] + g * nn[1])
+                                                       for q in (st, en) for g in ac]):
+                            continue
+                        # long planks: a stud of reach is not worth a tile more than two a row
+                        score = (L + over - 2 * (sum(map(len, rows)) - 2 * w), -bend, -abs(err))
+                        if best is None or score > best[0]:
+                            best = (score, {'spine': part, 'w': w, 'L': L, 'start': st, 'along': e,
+                                            'cells': (i, i + k), 'posts': (P, Q), 'faces': rows, 'reach': L + over,
+                                            'err': err})
+                        break
+    return best[1] if best else None
+
+
+def _face_rows(L: int, reach: int, w: int) -> list | None:
+    """A spine of L studs' face tiles, a row a stud of its width, each row reach studs: the fewest tiles, each row's
+    joints off the row's under it, the last tile of a row on two of the spine's studs or more. [[(part, from,
+    length), ...] a row] or None."""
+    sizes = sorted((k for k in TILE_ALONG if k >= 2 and lib2.made_in(TILE_ALONG[k], HULL)), reverse=True)
+    rows, below = [], set()
+
+    def split(at, out):
+        if at == reach:
+            return out
+        best = None
+        for k in sizes:
+            to = at + k
+            if to > reach or (to < reach and to in below) or (to == reach and reach > L and L - at < 2):
+                continue
+            got = split(to, out + [(TILE_ALONG[k], at, k)])
+            if got is not None and (best is None or len(got) < len(best)):
+                best = got
+        return best
+    for _ in range(w):
+        row = split(0, [])
+        if row is None:
+            return None
+        rows.append(row)
+        below = {t[1] for t in row[1:]}
+    return rows
+
+
+def bow_planked(world: Model, fr: Frame, ends: list, rng: random.Random, colour=HULL, note='strake',
+                held=()) -> dict:
+    """The bow panel as planks (comment above): layer 0's plates from the waterline to under the sheer, strake 1's
+    tiles over them (and behind the planks), the planks on their posts. held: the (u, h) cells the footing's studs
+    hold. Returns {'plates', 'tiles', 'planks': {s: [tile parts]}, 'posts', 'dropped', 'problems', 'tries'}."""
+    local = Model('bow')
+    info = {'plates': 0, 'tiles': 0, 'planks': {}, 'posts': 0, 'wedges': 0, 'bare': 0, 'problems': [], 'tries': 1}
+    end = ends[0]
+    cells = {(u, h) for u in range(end) for h in range(WATERLINE_ROW, 12)
+             if (h + 1) * STUD <= _sheer_at(u * STUD) + 0.5}
+    # the pocket under strake 1's scarf from the last turn: its waterline row's first stud, out of layer 0 and the face
+    cells -= {(0, WATERLINE_ROW)}
+    # each plank's posts, the sheer's first, their feet off the feet of the planks' over it
+    feet, planks = {}, {}
+    for s, w in PLANKS.items():
+        points = post_points(cells - set().union(set(), *feet.values()))
+        pl = plank_spine(fr, s, points, w)
+        planks[s] = pl
+        if pl:
+            for p in pl['posts']:
+                feet[(p, s)] = points[p]
+    under = set().union(set(), *feet.values())
+    occ = []
+    lz = lambda c: (c[0], fr.cell_z(c[1]))
+    j0 = _rows(local, {lz(c) for c in cells}, 0, colour, rng, set(), f'{note} 1', pair=1, occ=occ)
+    info['plates'] = local.count()
+    for ((a, b), s), foot in feet.items():
+        kind = (a % 2, b % 2)
+        u0 = min(c[0] for c in foot)
+        z0 = min(fr.cell_z(c[1]) for c in foot)
+        local.add(FOOT[kind], colour, u0, 1, z0, 1 if kind == (1, 0) else 0, note=f'{note} {s} post')
+        occ.append((len(local.parts) - 1, 1, {lz(c) for c in foot}, {lz(c) for c in foot}))
+        for y in range(2, s):
+            local.add_at('6141', colour, (10.0 * a, (y + 1) * PLATE, fr.zs * 10.0 * b), lib2.FACE['up'],
+                         f'{note} {s} post', check=False)
+        info['posts'] += 1
+    before = local.count()
+    # strake 1's face, where it shows under the lowest plank, in rows a stud wide of the longest tiles: the turns'
+    # lowest planks running on level to the stem under the rising ones (2 x n tiles there read as a wall). Behind
+    # the planks the tiles pair rows out of step with layer 0's, tying it (whose pairs from the waterline row each
+    # hold a stud of the footing's: a rib's bricks stand at rows 0, 2 and 4)
+    low = planks[min(planks)]
+
+    def shows(c):
+        if not low:
+            return True
+        st, e = low['start'], low['along']
+        U, H = (c[0] + 0.5) * STUD, (c[1] + 0.5) * STUD
+        t = (U - st[0] - 10 * e[1]) / e[0]
+        return H < st[1] - 10 * e[0] + t * e[1]
+    face = cells - under
+    _rows(local, {lz(c) for c in face if shows(c)}, 1, colour, rng, j0, f'{note} 1 face', pair=None,
+          table=TILE_ALONG, occ=occ, longest=True)
+    _rows(local, {lz(c) for c in face if not shows(c)}, 1, colour, rng, j0, f'{note} 1 face', pair=0,
+          table=TILE_ALONG, occ=occ, table2={**TILE2_ALONG, 6: '69729'}, longest=True)
+    info['tiles'] = local.count() - before
+    info['dropped'] = _drop_unheld(local, occ, {lz(c) for c in held}, info)
+    for s, pl in planks.items():
+        info['planks'][s] = pl
+        if not pl:
+            info['problems'].append(f'plank {s}: no posts fit')
+            continue
+        st, e = pl['start'], pl['along']
+        up = (-e[1], e[0])
+        M = lib2.yaw(-fr.zs * math.degrees(math.atan2(e[1], e[0])))
+        pieces = [(pl['spine'], s, 0, pl['L'], (pl['w'] - 1) / 2)]
+        pieces += [(f[0], s + 1, f[1], f[2], r) for r, row in enumerate(pl['faces']) for f in row]
+        for part, y, a0, L, r in pieces:
+            c = a0 + L / 2
+            U = st[0] + e[0] * STUD * c + up[0] * STUD * r
+            H = st[1] + e[1] * STUD * c + up[1] * STUD * r
+            local.add_at(part, colour, (U, (y + 1) * PLATE, fr.zs * H), M, f'{note} {s + round(r)} plank',
+                         check=False)
+    fr.place(world, local)
+    return info
+
+
+def hull_end(m: Model, x0: float, rng: random.Random, sides=(1, -1), rack: set | None = None) -> dict:
     """The bow end of the hull from MID studs of midbody to the stem, both sides, with what holds it (module
-    docstring). x0 (LDU, on the stud lattice) is the midbody's aft end. Returns per-panel infos, the joint links'
-    spans and the stem's foot: {'panels', 'links', 'stem_x': LDU where the backs meet the stem's sides, 'problems'}."""
+    docstring). x0 (LDU, on the stud lattice) is the midbody's aft end. rack: with the shield rack along the
+    midbody and the turns (`_rack_row`), its value the studs (from x0) whose ports are left bare. Returns per-panel
+    infos, the joint links' spans and the stem's foot: {'panels', 'links', 'stem_x': LDU where the backs meet the
+    stem's sides, 'problems'}."""
     info = {'panels': [], 'links': [], 'problems': []}
     segs = [(0, MID)] + TURNS + [(BOW_DEG, BOW_LEN)]
     stem_x = None
     for side in sides:
         frames = side_frames(side, x0, Z_INNER, segs)
+        g0 = 0
         for i, (fr, length, deg) in enumerate(frames):
             last = i == len(frames) - 1
             if last:
@@ -615,10 +968,26 @@ def hull_end(m: Model, x0: float, rng: random.Random, sides=(1, -1)) -> dict:
             else:
                 feet, linked = [1, length - 1], {1, length - 1}
             ribs = {u: 1 for u in feet if u in linked or last}
+            if last and PLANKED:
+                ribs[feet[-1]] = 2          # its studs at rows 0, 2 and 4: one in each of layer 0's row pairs
+                                            # that strake 1's face, a stud wide, does not tie
             floored = linked | ({0} if i == 0 else set())
             held = {(u, 2 * r) for u in feet for r in range(ribs.get(u, 0) + 1)}
-            pi = panel(m, fr, length, lines['laps'], lines['sheer'], ends, rng, note='strake', held=held,
-                       over=scarfs(i, len(frames) - 1))
+            if last and PLANKED:
+                pi = bow_planked(m, fr, ends, rng, held=held)
+            else:
+                over = scarfs(i, len(frames) - 1)
+                if PLANKED and i == len(frames) - 2:
+                    # the bow's planks start at the turn on their own slant; strake 1's waterline row runs on a stud
+                    # over the bow (its row over that would meet plank 2's foot: `POCKET`)
+                    over = dict(over, fore={1}, fore_rows={WATERLINE_ROW}, cutL=set())
+                if rack is not None:
+                    # the sheer strake butts at the joints (`_rack_row`); the strakes under it scarf
+                    over = dict(over, rack=(g0, set(rack)), aft=over['aft'] - {STRAKES},
+                                cutL=over['cutL'] - {STRAKES})
+                pi = panel(m, fr, length, lines['laps'], lines['sheer'], ends, rng, note='strake', held=held,
+                           over=over, tile_pairs=(None, 0, 1) if last else (None,))
+            g0 += length
             pi['deg'] = deg
             info['panels'].append(pi)
             info['problems'] += pi['problems']
@@ -676,10 +1045,10 @@ def keel_end(stem_x: float) -> int:
 # rows long and rests on 1, 2 or 3 side studs. Only the 6 x 1 (42022) will do: the 4 x 1 (61678) and 3 x 1 (50950)
 # are cut away under their thick end (16 and 8 LDU, an arch), and stood on a face that arch is a hole through the
 # stem (v7's render).
-# The strakes end (outer corners, LDU along x and up) at 554 up to 70 (strake 1), 575 (strake 2), 597 from 100
-# (strake 3) and 637 from 140 to the sheer's end at 200 (strake 4): the cutwater (taken as its chord, 4 -> 24 LDU
-# proud; the curve bulges ahead of it) stands ahead of them all with its foot at STEM_FORE.
-STEM_FORE = 31                          # studs from the midbody's aft end: the stem's face at the ground
+# The strakes end forward (outer corners, LDU along x) at 574 (strake 1, level) and 647 to 654 (the planks of
+# strakes 2 to 4, rising): the cutwater (taken as its chord, 4 -> 24 LDU proud; the curve bulges ahead of it)
+# stands ahead of them all with its foot at STEM_FORE (test_the_cutwater_is_one_curve_ahead_of_every_strake_end).
+STEM_FORE = 32                          # studs from the midbody's aft end: the stem's face at the ground
 CUTWATER = [(0, '42022'), (1, '42022')]     # (studs ahead of STEM_FORE, curved slope), from the ground
 CURVED_ROWS = {'42022': 6}
 CURVED_PROUD = (4.0, 24.0)              # LDU proud of its base at its thin end and at its thick end
@@ -757,6 +1126,363 @@ def stem(m: Model, keel_end: int, rng: random.Random, colour=HULL, stem_fore: in
 
 
 # -- the module ---------------------------------------------------------------------------------------------------
+# -- the dragon ---------------------------------------------------------------------------------------------------
+# The stem goes on up past the sheer as the dragon's neck, a stud thick like the stem (a Viking head is carved on the
+# stem's own timber): courses of a 45 degree slope behind and an inverted one in front, each course a stud ahead of
+# the one under it, so the cutwater's curve runs on up the neck's throat and its back is one slope of steps. Each
+# course's two slopes meet a stud from where the next course's do, so no seam runs up it. The head: jaws a stud
+# thick, open, white teeth (1 x 1 cheese slopes) on the lower one; eyes on a brick with studs both sides (a gold
+# round plate and a black round tile each side), a snout slope; a horn swept aft and a gilded brow. Aft, the
+# sternpost rises the same way, leaning aft, and ends in a tail curled over (an arch with a curved top).
+DRAGON = 297                 # pearl gold: the gilded brow and the tail's eye (a red crest read as a cock's comb)
+EYE, PUPIL, TOOTH = 297, 0, 15
+NECK = 4                     # courses of neck over the stem's top
+
+
+def neck(m: Model, x0: int, y0: int, courses: int, colour=HULL, lean: int = 1, note='neck') -> int:
+    """Courses of a neck a stud thick from (x0 studs: its first course's aft end, y0 plates), each `lean` studs on
+    (+1: forward, -1: aft) from the one under it: a 45 degree slope at its back, an inverted one at its front (2 x 1
+    each, their joint a stud from the next course's). Its top course's studs are a+1 .. a+3 leaning forward, a ..
+    a+2 leaning aft. Returns the top course's aft end a (studs)."""
+    a = x0
+    for c in range(courses):
+        y = y0 + 3 * c
+        if lean > 0:
+            m.add('3040b', colour, a, y, -0.5, 3, note=f'{note} back')
+            m.add('3665b', colour, a + 2, y, -0.5, 1, note=f'{note} throat')
+        else:
+            m.add('3665b', colour, a, y, -0.5, 3, note=f'{note} throat')
+            m.add('3040b', colour, a + 2, y, -0.5, 1, note=f'{note} back')
+        a += lean
+    return a - lean
+
+
+def dragon_head(m: Model, x: int, y: int, colour=HULL) -> dict:
+    """The head on a neck whose top course's studs are x+1 .. x+3 at y plates: jaws open forward (+x), the eye
+    brick at x+1. Returns {'eyes': [(x, y, z) LDU], 'snout': x studs}."""
+    m.add('3666', colour, x, y, -0.5, 0, note='head jaw')                        # the lower jaw, x .. x+6
+    for t in (x + 3, x + 4, x + 5):
+        m.add('54200', TOOTH, t, y + 1, -0.5, 1, note='head tooth')
+    m.add('3622', colour, x, y + 1, -0.5, 0, note='head')                        # the back of the head
+    m.add('3666', colour, x, y + 4, -0.5, 0, note='head jaw')                    # the upper jaw over the open mouth
+    m.add('3005', colour, x, y + 5, -0.5, 0, note='head')
+    m.add('47905', colour, x + 1, y + 5, -0.5, 0, note='head eye')
+    m.add('3005', colour, x + 2, y + 5, -0.5, 0, note='head')
+    m.add('3040b', colour, x + 3, y + 5, -0.5, 1, note='head snout')            # its slope down to the snout's tip
+    m.add('54200', colour, x + 5, y + 5, -0.5, 1, note='head snout')            # the nose over the upper jaw's tip
+    m.add('3023b', colour, x, y + 8, -0.5, 0, note='head')
+    m.add('49668', colour, x - 1, y + 9, -0.5, 3, note='head crest')            # a horn swept aft
+                                                                                # (its box's low corner: the tooth)
+    m.add('54200', DRAGON, x + 1, y + 9, -0.5, 3, note='head crest')            # and a gilded brow, two steps
+    m.add('54200', DRAGON, x + 2, y + 8, -0.5, 3, note='head crest')
+    eyes = []
+    cx, cy = (x + 1.5) * STUD, (y + 8) * PLATE - 10       # the side studs: 10 LDU under the brick's top
+    for side in (1, -1):
+        face = '+z' if side > 0 else '-z'
+        z0 = 10 if side > 0 else -18
+        m.add_face('6141', EYE, face, (cx - 10, cy - 10, z0), note='head eye')
+        m.add_face('98138', PUPIL, face, (cx - 10, cy - 10, z0 + 8 * side), note='head eye')
+        eyes.append((cx, cy, side * 18))
+    return {'eyes': eyes, 'snout': x + 6}
+
+
+def dragon(m: Model, stem_info: dict, colour=HULL) -> dict:
+    """The dragon on the stem's top (`stem`'s 'top', its last course two studs, the cutwater's head a stud ahead):
+    NECK courses leaning forward from a stud aft of the top's first stud, then the head. Returns {'neck_top': (x
+    studs, y plates), 'head': `dragon_head`'s, 'parts': n}."""
+    n0 = m.count()
+    y0 = round(stem_info['top'] / PLATE)
+    x0 = round(stem_info['cutwater'][-1][2] / STUD) - 1                  # the top's first stud (the cutwater's base)
+    a = neck(m, x0 - 1, y0, NECK, colour)
+    head = dragon_head(m, a, y0 + 3 * NECK, colour)
+    return {'neck_top': (a, y0 + 3 * NECK), 'head': head, 'parts': m.count() - n0}
+
+
+TAIL = 4                     # courses of the sternpost's tail over its foot
+
+
+def sternpost(m: Model, x0: int, rng: random.Random, colour=HULL, top: int = 32) -> dict:
+    """The stern's post on its own (the stern comes with STAGE2): a column a stud thick from the ground to `top`
+    plates (1 x 4s and 1 x 2s, the joints breaking), on a 2 x 6 plate, then TAIL courses leaning aft and the tail
+    curled over and down: an arch 1 x 4 x 2 on the top course, its far leg hanging aft. Returns {'parts', 'top'}."""
+    n0 = m.count()
+    m.add('3666', colour, x0 - 1, 0, -0.5, 0, note='sternpost foot')
+    y = 1
+    c = 0
+    while y + 3 <= top:
+        if c % 2:
+            m.add('3004', colour, x0, y, -0.5, 0, note='sternpost')
+            m.add('3004', colour, x0 + 2, y, -0.5, 0, note='sternpost')
+        else:
+            m.add('3010', colour, x0, y, -0.5, 0, note='sternpost')
+        y += 3
+        c += 1
+    if y < top:
+        for k in range(top - y):
+            m.add('3710', colour, x0, y + k, -0.5, 0, note='sternpost')
+        y = top
+    a = neck(m, x0 + 1, y, TAIL, colour, lean=-1, note='tail')
+    yt = y + 3 * TAIL
+    # the curl: an arch with a curved top on the top course's studs a and a+2, curling over, and in its eye a round
+    # tile, the curl's turn
+    m.add('6005', colour, a, yt, -0.5, 1, note='tail curl')
+    m.add('98138', DRAGON, a + 1, yt, -0.5, 0, note='tail curl')
+    return {'parts': m.count() - n0, 'top': yt + 6}
+
+
+# -- the oar trees ------------------------------------------------------------------------------------------------
+# Under sail the oars lie stowed fore and aft on the oar trees, T-posts on the keelson. Each tree: a column of
+# 2 x 2 round bricks, a 2 x 4 plate across its top, on it four 1 x 1 bricks whose side studs face forward (the outer
+# pair a stud aft of the inner, so no oar passes over another's brick), and on each side stud a 1 x 1 plate whose
+# clip stands up, holding an oar's shaft level and fore and aft: four oars side by side, blades forward.
+TREE_COURSES = 5
+OAR_GRIP = 40                # LDU of shaft aft of the clip
+
+
+def oar_trees(m: Model, xs: list, colour=HULL, oar=HULL) -> dict:
+    """Oar trees on the keelson (its top at y 2) at x studs each, centred on the centre line. Returns {'trees',
+    'oars', 'reach': [(x0, x1) LDU each oar spans]}."""
+    out = {'trees': 0, 'oars': 0, 'reach': []}
+    clip_up = ((0, 1, 0), (0, 0, 1), (1, 0, 0))        # the plate's studs forward, its clip up
+    along = ((0, -1, 0), (0, 0, -1), (1, 0, 0))        # the oar's shaft (its -y) forward, the blade flat
+    for xt in xs:
+        y = 2
+        for _ in range(TREE_COURSES):
+            m.add('3941', colour, xt, y, -1, 0, note='oar tree')
+            y += 3
+        m.add('3020', colour, xt, y, -2, 1, note='oar tree')
+        y += 1
+        for dx, z in ((0, -2), (0, 1), (1, -1), (1, 0)):
+            m.add('87087', colour, xt + dx, y, z, 1, note='oar tree')
+            face = (xt + dx + 1) * STUD
+            sy, sz = y * PLATE + 12, (z + 0.5) * STUD
+            m.add_at('60897', colour, (face + 8, sy, sz), clip_up, 'oar tree clip', check=False)
+            cx = face + 4                                  # the clip's bar: 4 LDU off the side stud, 20 over it
+            m.add_at('2542', oar, (cx - OAR_GRIP, sy + 20, sz), along, 'oar', check=False)
+            out['oars'] += 1
+            out['reach'].append((cx - OAR_GRIP, cx - OAR_GRIP + 176))
+        out['trees'] += 1
+    return out
+
+
+# -- the mast, the yard and the sail ------------------------------------------------------------------------------
+# The mast (2 x 2 round bricks) stands on the keel's crossbeam in its fish, a block four studs wide lying fore and
+# aft around the mast's foot with rounded ends. On the mast's top a 2 x 2 jumper: the yard sits on its one stud, so
+# it turns about the mast (the Brace motion), here braced BRACE degrees. The yard (1 x 31, two plates, joints
+# broken) carries the sail on its top: an arm (a 1 x n plate, one stud on the yard) for each of the sail's columns
+# reaching DEPTHS studs forward, under its front end three round plates, and under them the column: four 1 x 2 x 5
+# bricks, two studs wide, in the stripe's colour. Each column hangs by one stud, so it turns to the chord to the
+# next column's: the sail's middle stands three studs forward of the yard, its wings sweep back to one, its belly
+# drawn by the wind. The shrouds (31L strings, their ends on single studs, so they lie at any slant) run from the
+# mast's top course, side studs facing aft, out and down to chainplate posts on the crossbeam's ends, behind the
+# sail, which hangs forward of the mast.
+BRACE = 6.0
+MAST_COURSES = 27
+SAIL_STRIPES = {'red': (4, 15), 'dark red': (320, 15)}
+DEPTHS = (1, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 2, 1)   # studs forward of the yard, a column each (14: 28 studs)
+YARD = ((12, 6, 12, 1), (1, 10, 10, 10))                # its two layers, aft to fore along it (31 studs)
+SHROUD_Z = 180               # LDU out from the centre line: the chainplates (the hull's side is 140)
+
+
+def _yard_group(stripes: tuple, colour=HULL) -> tuple:
+    """The yard, the arms and the sail in the yard's own frame (origin on the mast's axis at the yard's foot, x
+    forward, z along the yard). Returns (model, columns' (hang point, yaw degrees))."""
+    g = Model('yard')
+    for layer, pieces in enumerate(YARD):
+        k = -15.5
+        for n in pieces:
+            g.add(PLATE_ALONG[n], colour, -0.5, layer, k, 1, note='yard')
+            k += n
+    top = 2 * PLATE                                          # the yard's top
+    # each half's columns hang by the stud toward their own end of the yard and turn to the chord toward the middle,
+    # so a turned column's corners swing away from the flat one beside it
+    half = len(DEPTHS) // 2
+    hangs = [(STUD * d, STUD * (2 * i - 14 + (i >= half))) for i, d in enumerate(DEPTHS)]
+    cols = []
+    for i, (hx, hz) in enumerate(hangs):
+        if i < half:
+            (ax, az), (bx, bz), mid = (hx, hz), hangs[i + 1], 10.0
+        else:
+            (ax, az), (bx, bz), mid = hangs[i - 1], (hx, hz), -10.0
+        deg = math.degrees(math.atan2(bx - ax, bz - az))
+        cols.append(((hx, hz), deg))
+        d = DEPTHS[i]
+        g.add(PLATE_ALONG[d + 1], colour, -0.5, 2, hz / STUD - 0.5, 0, note='sail arm')
+        for j in range(3):                                       # under the arm's foot (the yard's top)
+            g.add('6141', colour, hx / STUD - 0.5, 1 - j, hz / STUD - 0.5, 0, note='sail hanger')
+        R = lib2.mul(lib2.yaw(deg), lib2.rot_y(1))
+        c = lib2.apply(lib2.yaw(deg), (0.0, 0.0, mid))                 # the column's middle, a stud along it
+        for j in range(4):
+            g.add_at('2454b', stripes[i % 2], (hx + c[0], top - 3 * PLATE - 120 * j, hz + c[2]), R,
+                     'sail', check=False)
+    return g, cols
+
+
+def fish(m: Model, colour=HULL) -> int:
+    """The mast's fish on the crossbeam (y 1, x -1 .. 1): around the mast's 2 x 2 foot, a course of bricks four
+    studs wide from x -5 to 5, a plate course tying it, tiles on the top and curved slopes rounding its ends."""
+    n0 = m.count()
+    m.add('3009', colour, -5, 2, -2, 0, note='fish')
+    m.add('3010', colour, 1, 2, -2, 0, note='fish')
+    m.add('3010', colour, -5, 2, 1, 0, note='fish')
+    m.add('3009', colour, -1, 2, 1, 0, note='fish')
+    m.add('3001', colour, -5, 2, -1, 0, note='fish')
+    m.add('3001', colour, 1, 2, -1, 0, note='fish')
+    m.add('3031', colour, -5, 5, -2, 0, note='fish')
+    m.add('3031', colour, 1, 5, -2, 0, note='fish')
+    for z in (-2, 1):
+        m.add('3023b', colour, -1, 5, z, 0, note='fish')
+        m.add('3069b', colour, -1, 6, z, 0, note='fish')
+    for x0, rot in ((-5, 3), (3, 1)):
+        for z in (-2, 0):
+            m.add('15068', colour, x0, 6, z, rot, note='fish')
+    m.add('87079', colour, -3, 6, -2, 1, note='fish')
+    m.add('87079', colour, 1, 6, -2, 1, note='fish')
+    return m.count() - n0
+
+
+def _shroud(m: Model, a: tuple, b: tuple, colour=0) -> float:
+    """A 31L string from stud a to stud b (both on faces looking aft, -x: its ends' studs point aft). Returns how
+    far its length is off the studs' spacing (LDU)."""
+    u = (b[0] - a[0], b[1] - a[1], b[2] - a[2])
+    L = math.sqrt(sum(c * c for c in u))
+    u = tuple(c / L for c in u)
+    M = ((u[0], -1, 0), (u[1], 0, -u[2]), (u[2], 0, u[1]))
+    mid = ((a[0] + b[0]) / 2 - 8, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2)
+    m.add_at('14225', colour, mid, M, 'shroud', check=False)
+    return L - 600
+
+
+def rig(m: Model, stripes: tuple, colour=HULL) -> dict:
+    """The mast in its fish on a crossbeam over a keel, the yard braced BRACE degrees with the sail, the shrouds.
+    Returns {'columns': [(hang, yaw)], 'yard_top': LDU, 'shroud_off': [LDU], 'parts'}."""
+    n0 = m.count()
+    for x in (-8, 0):
+        m.add('3034', colour, x, 0, -1, 0, note='keel')
+    for z in (-10, 0):
+        m.add('3832', colour, -1, 1, z, 1, note='crossbeam')
+    info = {'fish': fish(m, colour)}
+    y = 2
+    for _ in range(MAST_COURSES):
+        m.add('3941', colour, -1, y, -1, 0, note='mast')
+        y += 3
+    m.add('11211', colour, -1, y, -1, 3, note='mast head')        # its side studs aft: the shrouds
+    m.add('3004', colour, 0, y, -1, 1, note='mast head')
+    stud_y = y * PLATE + 12
+    y += 3
+    m.add('87580', colour, -1, y, -1, 0, note='mast head')
+    y += 1
+    g, cols = _yard_group(stripes, colour)
+    R = lib2.yaw(BRACE)
+    for p in g.parts:
+        o = lib2.apply(R, p['origin'])
+        m.add_at(p['part'], p['colour'], (o[0], o[1] + y * PLATE, o[2]), lib2.mul(R, p['M']), p['note'], check=False)
+    info['columns'] = cols
+    info['yard_top'] = (y + 2) * PLATE
+    # the chainplates: a jumper on the crossbeam's end studs (its stud SHROUD_Z out), round bricks and plates up to a
+    # brick whose side stud, looking aft, stands 576 LDU under the mast's
+    foot_y = stud_y - 576
+    info['shroud_off'] = []
+    for side in (1, -1):
+        zc = side * SHROUD_Z
+        m.add('3794b', colour, -1, 2, zc / STUD - 1, 1, note='chainplate')
+        yy = 3
+        while (yy + 3) * PLATE + 12 <= foot_y:
+            m.add('3062b', colour, -1, yy, zc / STUD - 0.5, 0, note='chainplate')
+            yy += 3
+        while yy * PLATE + 12 < foot_y:
+            m.add('6141', colour, -1, yy, zc / STUD - 0.5, 0, note='chainplate')
+            yy += 1
+        m.add('87087', colour, -1, yy, zc / STUD - 0.5, 3, note='chainplate')
+        info['shroud_off'].append(_shroud(m, (-STUD, stud_y, side * 10.0), (-STUD, yy * PLATE + 12, zc)))
+    info['parts'] = m.count() - n0
+    return info
+
+
+def module_sail(stripes: str = 'red') -> tuple:
+    """The rig on its own, turned as the hull is (the bow toward the Hero's left)."""
+    m = Model(f'longship rig, {stripes} and white')
+    info = rig(m, SAIL_STRIPES[stripes])
+    info['problems'] = list(m.problems)
+    return turned(m, 180), info
+
+
+# -- the crew -----------------------------------------------------------------------------------------------------
+# Ten catalogue figures, each told by its pose, its place and its gear: iron helmets with a nose guard (53450, never
+# horns), hoods and a cowl in wool colours, beards. A figure's arms turn about their shoulder pins (the hand riding
+# on the arm): hauling arms reach forward and up, the lookout's one arm high, the skipper's raised to point ahead.
+SKIN = 14
+CREW = [
+    # job, headgear (part, colour), beard, torso, legs, arms raised (left, right) degrees, cape
+    ('skipper', ('53450', 71), ('93223', 70), 320, 308, (20, 125), 320),
+    ('lookout at the prow', ('30381', 72), None, 19, 28, (0, 135), None),
+    ('helmsman', ('53450', 19), ('15501', 70), 28, 70, (75, 75), None),
+    ('at the port brace', ('30381', 70), ('93223', 484), 330, 308, (120, 100), None),
+    ('at the starboard brace', ('53450', 71), ('15501', 72), 379, 28, (100, 120), None),
+    ('at the sheet', ('30381', 320), None, 19, 72, (60, 30), None),
+    ('bailing', ('3901', 70), ('93223', 28), 308, 19, (45, 45), None),
+    ('coiling a line', ('4505a', 308), ('15501', 484), 70, 0, (55, 55), None),
+    ('resting by the mast', ('53450', 71), ('93223', 71), 72, 0, (10, 35), None),
+    ('at the halyard', ('3901', 28), None, 15, 70, (135, 125), None),
+]
+
+
+def _rx(deg: float) -> tuple:
+    a = math.radians(deg)
+    c, s = math.cos(a), math.sin(a)
+    return ((1, 0, 0), (0, c, -s), (0, s, c))
+
+
+def crewman(m: Model, x: int, y: int, z: int, rot: int, spec: tuple, note: str = 'crew') -> list:
+    """One of CREW standing on studs (x, x + 1 along x at row z) at y plates, facing +z turned rot quarter turns
+    (as lib2.minifig, whose placings it shares), its arms raised about their pins."""
+    job, head, beard, torso, legs, (al, ar), cape = spec
+    flat = lambda M: tuple(v for row in M for v in row)
+    group = [('3816c', legs, (0, -28, 1.25), (1, 0, 0, 0, 1, 0, 0, 0, 1)),
+             ('3817c', legs, (0, -28, 1.25), (1, 0, 0, 0, 1, 0, 0, 0, 1)),
+             ('3815b', legs, (0, -40, 0), (1, 0, 0, 0, 1, 0, 0, 0, 1)),
+             ('973', torso, (0, -72, 0), (1, 0, 0, 0, 1, 0, 0, 0, 1)),
+             ('3626b', SKIN, (0, -96, 0), (1, 0, 0, 0, 1, 0, 0, 0, 1)),
+             (head[0], head[1], (0, -96, 0), (1, 0, 0, 0, 1, 0, 0, 0, 1))]
+    if beard:
+        group.append((beard[0], beard[1], (0, -72, 0), (1, 0, 0, 0, 1, 0, 0, 0, 1)))
+    if cape is not None:
+        group.append(('4524', cape, (0, -72, 0), (1, 0, 0, 0, 1, 0, 0, 0, 1)))
+    # (arm, its pin, its matrix, the hand's place and matrix): lib2.minifig's, the arm turned out 10 degrees
+    for part, sx, raise_ in (('3819', 1, al), ('3818', -1, ar)):
+        pin = (15.5 * sx, -63.99, -0.1)
+        Ma = ((0.99, 0.17 * sx, 0), (-0.17 * sx, 0.99, 0), (0, 0, 1))
+        hand = (23.66 * sx, -46.13, -10.0)
+        Mh = ((0.99, 0.12 * sx, -0.12 * sx), (-0.17 * sx, 0.7, -0.7), (0, 0.71, 0.71))
+        R = _rx(-raise_)                                  # forward and up: the hand toward the face's side (-z)
+        off = lib2.apply(R, tuple(hand[i] - pin[i] for i in range(3)))
+        group.append((part, torso, pin, flat(lib2.mul(R, Ma))))
+        group.append(('3820', SKIN, tuple(pin[i] + off[i] for i in range(3)), flat(lib2.mul(R, Mh))))
+    Ry = lib2.rot_y(rot)
+    feet = ((x + 1) * STUD, y * PLATE, z * STUD + STUD / 2) if rot % 2 == 0 else \
+        (x * STUD + STUD / 2, y * PLATE, (z + 1) * STUD)
+    out = []
+    for (part, colour, pos, mat) in group:
+        o, M = lib2.from_ldraw(pos, mat)
+        w = lib2.apply(Ry, o)
+        out.append(m.add_at(part, colour, tuple(feet[i] + w[i] for i in range(3)), lib2.mul(Ry, M),
+                            note=f'{note}: {job}', check=False))
+    return out
+
+
+def module_crew() -> tuple:
+    """The ten on a deck strip, three studs apart, facing the Hero; the bailer's bucket behind him."""
+    m = Model('longship crew')
+    for x in (0, 10, 20):
+        m.add('3832', HULL, x, 0, -1, 0, note='deck')
+    for i, spec in enumerate(CREW):
+        crewman(m, 3 * i, 1, 0, 0, spec)
+    bailer = [s[0] for s in CREW].index('bailing')
+    m.add_at('12884c01', 70, ((3 * bailer + 1.5) * STUD, PLATE, -STUD / 2), lib2.FACE['up'], 'crew: the bucket',
+             check=False)
+    return m, {'figures': len(CREW), 'problems': list(m.problems)}
+
+
 def turned(m: Model, deg: float, name: str | None = None) -> Model:
     """The model turned deg about the upright through the origin (the Hero looks from -x, +z: a bow built toward +x
     is turned 180 to face it)."""
@@ -768,16 +1494,35 @@ def turned(m: Model, deg: float, name: str | None = None) -> Model:
     return out
 
 
-def module(seed: int = 7) -> tuple:
+TREES = (2, 11)              # the oar trees (studs from the module's aft end)
+
+
+def module(seed: int = 7, dragon_on: bool = False, gunwale: bool = False) -> tuple:
     """The hull technique at full size: MID studs of midbody and the bow end to the stem, both sides, on the ground
-    (the sea comes with STAGE2), turned so the bow faces the Hero. Returns (model, info)."""
+    (the sea comes with STAGE2), turned so the bow faces the Hero; with dragon_on, the dragon on the stem; with
+    gunwale, the shield rack (its first port, at the cut amidships, left bare to show it) and the oar trees with
+    their oars. Returns (model, info)."""
     rng = random.Random(seed)
-    m = Model('longship hull, bow end')
-    info = hull_end(m, 0.0, rng)
+    m = Model('longship hull, bow end' + (' with the dragon' if dragon_on else '') +
+              (' and the gunwale' if gunwale else ''))
+    info = hull_end(m, 0.0, rng, rack={1} if gunwale else None)
     info['keel_end'] = keel_end(info['stem_x'])
     info['keel'] = keel(m, 0, info['keel_end'], rng)
     info['stem'] = stem(m, info['keel_end'], rng, avoid=info['keel']['keel_joints'])
+    if dragon_on:
+        info['dragon'] = dragon(m, info['stem'])
+    if gunwale:
+        info['trees'] = oar_trees(m, list(TREES))
     info['problems'] += m.problems
+    return turned(m, 180), info
+
+
+def module_sternpost(seed: int = 7) -> tuple:
+    """The sternpost's tail on its own, its post from the ground, turned as the hull is (the tail curls toward the
+    Hero's right, aft)."""
+    m = Model('longship sternpost')
+    info = sternpost(m, 0, random.Random(seed))
+    info['problems'] = list(m.problems)
     return turned(m, 180), info
 
 
