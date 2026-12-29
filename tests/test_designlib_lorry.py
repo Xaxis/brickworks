@@ -179,9 +179,10 @@ def test_the_mirrors_are_clipped_on_their_arms_bars() -> None:
 
 def test_the_lorry_wears_only_its_livery() -> None:
     m, _ = _build()
-    # (the bed's deck timber, as the lead's look at v2 asked)
+    # (the bed's deck timber, as the lead's look at v2 asked; the radiator's core dark grey, a black one read as a
+    # hole in gate round 1)
     allowed = {lorry.BODY, lorry.WING, lorry.LINE, lorry.CREAM, lorry.LAMP, lorry.CHURN, lorry.GLASS, lorry.DRUM,
-               lorry.TIMBER}
+               lorry.TIMBER, lorry.GRILLE}
     ground = ("base", "road", "verge", "post", "stand", "driver", "figure")
     off = [(p["part"], p["colour"], p["note"]) for p in m.parts
            if p["colour"] not in allowed and not any(w in p["note"] for w in ground)]
@@ -208,6 +209,7 @@ def test_no_seam_and_the_part_count_inside_the_cap() -> None:
     assert signalbox.seams(m) == []
     assert 400 <= m.count() <= 1100
     shapes = {p["part"] for p in m.parts if not vocab.skipped(p["part"])}
-    # 77 against the officials' fair 86, accepted by the lead as honest (LOOK3): the plain rails, the low tufts and
-    # the closed churn each took a shape; none is added for the count, and none may fall away unnoticed
-    assert len(shapes) >= 77
+    # 76 against the officials' fair 86, accepted by the lead as honest (LOOK3): the plain rails, the low tufts and
+    # the closed churn each took a shape, and the gate's rounds took the lamp bar's and the milestone's (the lamps
+    # are on the wings now, the verge has a track); none is added for the count, and none may fall away unnoticed
+    assert len(shapes) >= 76

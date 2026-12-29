@@ -1015,16 +1015,17 @@ whose near dropside lowers on tilting hinges, its driver lifting a churn across 
   An axle that stops mid-hub is no grip to the app: the wheel is a piece of its own and the motion moves nothing.
   Axle 9 is made only in light grey and yellow; inside the hubs its colour does not show.
 - **A period front** (`front`): a tall radiator whose face is all grille (2877 stacked) inside a thin pearl shell,
-  a small round badge and the filler cap over it; a narrow bonnet of curved slopes in one profile to the scuttle;
-  separate wings a stud outboard (6005 arches) with a sidelamp on each crown and a 1 x 2 curved slope (11477) from
-  each arch's tail down onto the running board in one line (a curved-top brick with a plate's jog under it read as
-  an S-hook from the side); a lamp bar on stays, a thin bumper on the dumb irons' side studs, a starting handle (a
-  bar in a horizontal clip plate) out under it.
-- **Drum headlamps** (`front`): two 2 x 2 round plates (4032a) face on, with a 2 x 2 round tile (14769) in clear for
-  the glass, on a round plate on the stud of a headlight brick (4070) on the lamp bar: a lamp two studs across, as
-  the period's. The headlight brick's stud stands 4 back in its face, so the drum seated straight on it runs into
-  what is beside it; the round plate carries it clear. Clear 1 x 1 rounds on grey bricks read as eyes on stalks,
-  and a black headlight brick behind a drum as a block.
+  a small round badge in its top band and a double curved slope (93273) across its top for the shell's crown; a
+  narrow bonnet of curved slopes in one profile to the scuttle; separate wings a stud outboard (6005 arches) and a
+  1 x 2 curved slope (11477) from each arch's tail down onto the running board in one line (a curved-top brick with
+  a plate's jog under it read as an S-hook from the side); a thin bumper on the dumb irons' side studs, a starting
+  handle (a bar in a horizontal clip plate) out under it. The core is dark grey: black read as a hole. A flat top
+  with tiles and a filler cap on a jumper read as "a flat slab" in every trial of two gate rounds; the crown ended it.
+- **Headlamps on the wings** (`front`): a headlight brick (4070) on each wing's crown beside the radiator, a pearl
+  round plate (6141) on its stud for the rim and a clear round tile (98138) on that. Drum lamps (two 2 x 2 rounds)
+  on a lamp bar on stays read as "oversized" in all six trials of gate round 1, small lamps on the bar as "a
+  disjointed stack of grey slabs" with the bumper in round 2; on the wings, a stud across, the front is one piece.
+  Clear 1 x 1 rounds on grey bricks read as eyes on stalks, and a black headlight brick behind a drum as a block.
 - **A radiator shell one stud deep** (`front`): its sides are 1 x 4 tiles (2431) stood up on the side studs of a
   column of bricks and plates in the grille's own cells (a 2 x 2 tile on a mount read as a grey box), its head a
   pearl 2 x 4 plate across the shell and back over the bonnet's front, which also binds the front across the line
@@ -1063,14 +1064,23 @@ whose near dropside lowers on tilting hinges, its driver lifting a churn across 
   moved beside the line where the cab's back and the bed meet, which nothing crossed from the rails to the deck (a
   plate under the cab now does). The same clump stamped at even spacing read as a pattern, and tiles of two
   heights as a stepped edge: the verge is one height, its edge one line.
-- **A verge under the knee** (`ground`, `VERGE_GROWTH`, `EARTH`, `MILESTONE`): low leafy tufts (32607) in two
+- **A verge under the knee** (`ground`, `VERGE_GROWTH`, `EARTH`, `TRACK`): low leafy tufts (32607) in two
   greens and a few white flowers gathered round the stand's legs and one other place, each on a plate filling its
   cell (in the tiles' hole it stood in a dark square), each tuft turned so its leaves reach away from its
   neighbours and the posts (a tuft placed by its box's corner moves off its stud when turned: place it by its
   origin). Grass stems (15279) a figure tall read as giant fiddleheads standing in front of the lorry's side; they
   read badly on two builds before, and lib2's `MISREAD` now says so as a problem. A plain sheet of verge in front
-  left a third of the Hero empty: a worn patch of dark tan tiles where the driver works, and one quiet landmark
-  at the far end (a 2 x 1 curved-top brick, 6091, in light grey: a milestone).
+  left a third of the Hero empty: a worn patch of dark tan tiles where the driver works, and a farm track (two ruts
+  of dark tan tiles, grass between) from the road to the base's edge at the far end. The base ends a row past the
+  driver. A milestone read as an egg or a shark's fin (a white quarter dome), a quarter round in the grass (a 2 x 1
+  curved-top brick) or a headstone (a 1 x 2 curved top); the track says the same "a lane in the country" in tiles.
+- **A load being unloaded** (`bed`, `churn`): the near row's two churns by the stand are gone to it, bare planks in
+  their place, and every other churn's handled band turned 45 degrees on its stud. Fifteen churns alike in a grid
+  read as "repetitive posts" in four gate rounds.
+- **A closed near side** (`bed`): a dropside that swings down leaves a plate-high slot between the rave and the
+  board's foot, its swing; through it the churns showed and two critics read open pockets. A dark green kerb
+  inside the dropside at the pin's inner side (which the board never sweeps) closes it; the hinges are black, a
+  red row read as a row of holes.
 - **A solid chassis channel** (`chassis_rear`): plain bricks for the rails under the bed; a row of Technic holes
   along them read as unfinished in the three-quarter rear. Only the axle's own bricks have holes.
 - **Period trousers** (`lifting_driver`): dark bluish grey legs; classic blue read as 1980s Town.
