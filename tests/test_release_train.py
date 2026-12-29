@@ -2393,6 +2393,9 @@ def test_next_puts_a_train_after_one_that_began_its_merge_or_is_not_its_own_bran
         assert "train: next: t-m5 carries n2_unitB (pre at %s), after t-m4" % pre[:7] in out.stdout, out.stdout
         assert y.git(y.r, "rev-parse", "hand") != pre and y.git(y.r, "rev-parse", "t5src") == pre
         assert y.spec("t-m5", "checks") == "progress gallery" and y.spec("t-m5", "title") == "Beta"
+        # next's lock is not the waiting train's: asked again, it answers at once.
+        again = _next(y, q)
+        assert again.returncode == 0 and "nothing to release: t-m5 carries pre" in again.stdout, again.stdout
         y.serves("t-m3")
         y.until(lambda: y.spec("t-m5", "result"))
         assert (y.spec("t-m4", "result"), y.spec("t-m5", "result")) == ("live", "live"), y.logs()
@@ -2418,6 +2421,39 @@ def test_next_stages_nothing_past_a_train_stopped_after_its_merge_unless_told(tm
         assert "train: next: t-m4 carries n1_unitA" in past.stdout and ", after t-m2\n" in past.stdout, past.stdout
         wrong = _next(y, q, "--past", "t-m2")
         assert wrong.returncode == 2 and "the newest train is t-m3" in wrong.stdout, wrong.stdout
+    finally:
+        y.stop()
+
+
+def test_next_stages_again_a_train_that_stopped_before_its_merge_unless_the_one_before_failed(tmp_path):
+    y = Yard(tmp_path)
+    q = tmp_path / "q"
+    try:
+        _ended(y, "t-m3", "live", y.base)
+        pre = _merged(y, "unitA", "alpha", q, "n1_unitA", "io")
+        # t-m4 gave up waiting for t-m3 before its merge: no tip, no train running.
+        _ended(y, "t-m4", "stopped: gave up waiting for t-m3 at the deadline", y.base)
+        (y.ro / "t-m4.train" / "tip").unlink()
+        (y.ro / "t-m4.train" / "after").write_text("t-m3\n")
+        out = _next(y, q)
+        assert out.returncode == 0, out.stdout + out.stderr
+        assert "train: next: t-m4 carries n1_unitA (pre at %s), after t-m3, staged again" % pre[:7] in out.stdout, out.stdout
+        assert not (y.ro / "t-m5.train").exists()
+        y.until(lambda: y.spec("t-m4", "result"))
+        assert y.spec("t-m4", "result") == "live" and y.spec("t-m4", "tip") == pre, y.logs()
+        # The one before it failed: nothing staged, the lead's to reship.
+        (tmp_path / "two").mkdir()
+        y2 = Yard(tmp_path / "two")
+        q2 = tmp_path / "two" / "q"
+        _ended(y2, "t-m3", "not live: ship.sh ended exit 1", y2.base)
+        (y2.ro / "t-m3.done").write_text("1\n")
+        _merged(y2, "unitA", "alpha", q2, "n1_unitA", "io")
+        _ended(y2, "t-m4", "stopped: t-m3's ship ended exit 1", y2.base)
+        (y2.ro / "t-m4.train" / "tip").unlink()
+        (y2.ro / "t-m4.train" / "after").write_text("t-m3\n")
+        held = _next(y2, q2)
+        assert held.returncode == 3, held.stdout + held.stderr
+        assert "t-m4 stopped before its merge" in held.stdout and "reship t-m3" in held.stdout, held.stdout
     finally:
         y.stop()
 
