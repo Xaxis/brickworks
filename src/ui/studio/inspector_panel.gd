@@ -99,8 +99,10 @@ var _tabs_folded: Dictionary = {}
 var _tabs_fit_queued: bool = false
 ## The order the tabs give way in, one at a time until the row fits: the
 ## Inspector's first (its picture is the rail's, there whenever the column
-## is), the tool's name last (which tool is open). Fixed, so pressing a tab
-## never changes the row under the pointer.
+## is), the tool's name last (which tool is open). The open tab never gives
+## way: its words say which page is shown, and the next in the order goes
+## instead (the lead's look, uifit1229). If the open tab and the others'
+## pictures still do not fit, the room clips the row; the column never grows.
 const TAB_FOLDS: Array[String] = ["Inspector", "Together", "Tool"]
 ## Build together's page, shown in place of the Inspector's (the split).
 var _together_page: PanelContainer
@@ -733,7 +735,8 @@ func _fit_tabs_soon() -> void:
 
 
 ## The tabs fitted to their room: their words where all of them fit, else
-## each in TAB_FOLDS' order given way to its picture until they do. Worked
+## each in TAB_FOLDS' order but the open one given way to its picture until
+## they do. Worked
 ## out from each tab's widths, never set to measure them, so a fit never
 ## sorts the row into another (a bar's folds, gdscript-traps).
 func _fit_tabs() -> void:
@@ -745,7 +748,7 @@ func _fit_tabs() -> void:
 	for page: String in TAB_FOLDS:
 		if _tabs_need(held) <= room:
 			break
-		if _tab_shown(page):
+		if _tab_shown(page) and page != _chosen:
 			held[page] = true
 	_tabs_folded = held
 	# Each dressed again whether or not the folds moved: a folded tab's
@@ -834,6 +837,8 @@ func choose(page: String) -> void:
 	_count.visible = not _tab_room.visible
 	for name_of: String in tabs:
 		(tabs[name_of] as Button).set_pressed_no_signal(name_of == page)
+	# The open tab keeps its words: the next in TAB_FOLDS gives way instead.
+	_fit_tabs_soon()
 
 
 func chosen() -> String:

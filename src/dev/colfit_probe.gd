@@ -18,7 +18,10 @@
 ##   - the right column's right edge inside the window's;
 ##   - every tab of it whole inside the column;
 ##   - every tab named: its words, or its picture with its name in its
-##     tooltip and its accessible name.
+##     tooltip and its accessible name;
+##   - the open tab says its words (the tool's, as the tool opened; then,
+##     under 1350, in German with the Inspector's tab pressed open: it keeps
+##     its word and the next in the fold order gives way instead).
 ## On a tablet and a phone there is no right column: Build together and the
 ## tool open where that layout opens them, and nothing visible of the app's
 ## goes past the window's right edge (the rightmost named if it does).
@@ -133,6 +136,28 @@ func _run() -> void:
 					await _settle()
 					await _measure_column("%dx%d %s %s" % [size.x, size.y, lang, theme_name],
 						size == Vector2i(1280, 800))
+			# German, the Inspector's tab open, as its press opens it: it keeps
+			# its word, the next tab in the fold order gives way instead. In a
+			# session going on, as a person looking at a part mid-session: with
+			# none live the press is Build together's put-away and its tab goes
+			# (Main._put_together_away), which left every size after it two
+			# tabs. Its process held, as docs_probe holds it: nothing to reach.
+			if size != Vector2i(1366, 768):
+				Language.apply("de")
+				ThemeChoice.choose("dark")
+				var together: Node = _main.get("_together")
+				var processing: bool = together.is_processing()
+				together.set_process(false)
+				together.set("live", true)
+				var inspector: Control = (_main.get("_frame") as Node).get("inspector")
+				(inspector.get("tabs")["Inspector"] as Button).pressed.emit()
+				await _settle()
+				await _measure_column("%dx%d de dark, the Inspector open" % [size.x, size.y],
+					size == Vector2i(1280, 800) or size == Vector2i(1024, 768))
+				(inspector.get("tabs")["Tool"] as Button).pressed.emit()
+				await _settle()
+				together.set("live", false)
+				together.set_process(processing)
 		Language.apply("en")
 		ThemeChoice.choose("dark")
 	else:
@@ -206,10 +231,14 @@ func _measure_column(label: String, shoot: bool) -> void:
 		"" if cut.is_empty() else " (cut: %s)" % ", ".join(cut)])
 	_check(nameless.is_empty() and forms.size() >= 3, "%s: %d tabs, each named by its words or its tooltip and "
 		% [label, forms.size()] + "accessible name%s" % ("" if nameless.is_empty() else " (none: %s)" % ", ".join(nameless)))
+	# The open tab keeps its words (the lead's look): another gives way.
+	var open: String = str(inspector.call("chosen"))
+	var open_tab: Button = tabs.get(open)
+	_check(open_tab != null and not open_tab.text.is_empty(), "%s: the open tab, %s, says its words" % [label, open])
 	if shoot and not _out.is_empty():
 		await _frames(3)
 		var image: Image = root.get_texture().get_image()
-		var stem: String = label.replace(" ", "_")
+		var stem: String = label.replace(", ", "_").replace(" ", "_")
 		image.save_png(ProjectSettings.globalize_path(_out.path_join(stem + "_window.png")))
 		var scale: Vector2 = Vector2(image.get_size()) / window.size
 		var crop := Rect2i(Rect2(column.position * scale, column.size * scale).grow(16.0)) \

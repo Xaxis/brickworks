@@ -538,7 +538,8 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   together docked or a tool open its head has tabs, Inspector | Together | the tool's
   name and ×, in a room that asks for no width: short of room each gives way to its
   picture alone, the rail's, Inspector first, then Together, then the tool, its name in
-  its tooltip and accessible name, never past the window: uifit1229, `colfit_probe` at
+  its tooltip and accessible name, but never the open tab (Inspector open in German
+  at 1280: Together and the tool give way), never past the window: uifit1229, `colfit_probe` at
   1366, 1280 and 1024 in English and German, light and dark, 14 FAIL on 2d9d235b8,
   307 wide at 1280 and 325 in German; the tool's words said in the language of the
   moment, not the one it opened in): the selection
