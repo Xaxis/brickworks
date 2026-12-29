@@ -27,6 +27,12 @@
 ##      is read) and the pill says so from the moment it is shown.
 ##   5. With Reduce motion on (Settings): the link's motion played once, the
 ##      boom left raised, its button lit, and nothing moving after.
+##   6. The same with Settings unset and the OS asking for less (a check's
+##      override 1, in the system's place: BwTheme.reduce_motion), which
+##      Main read Settings alone for until uifit1229 (#466).
+##
+## Motion is held on for 1 to 5 (override 0), so a box whose OS asks for
+## less still sees the link play; Settings' Reduce motion wins over it.
 ##
 ## And the words a link may carry, before any of it: the motion's name in any
 ## case, as the panel writes it, or a word only its name has; not a word two
@@ -84,6 +90,7 @@ func _initialize() -> void:
 
 func _run() -> void:
 	OS.set_environment("BRICKWORKS_API", "http://127.0.0.1:9")
+	BwTheme.reduce_override = 0
 	await process_frame
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	# A screen's rate: "every frame the screen draws" is a frame at 60 a second.
@@ -102,7 +109,8 @@ func _run() -> void:
 	var files_before: PackedStringArray = _files_under("user://")
 	await _playing(shared, files_before)
 	await _missing(shared)
-	await _once(shared)
+	await _once(shared, true)
+	await _once(shared, false)
 	_finish()
 
 
@@ -396,9 +404,16 @@ func _missing(text: String) -> void:
 		await process_frame
 
 
-func _once(text: String) -> void:
-	print("\n5. with Reduce motion on, played once (%s)" % _size)
-	ShellPrefs.put("reduce_motion", true)
+## Played once and kept: with Settings' Reduce motion on ([param by_settings]),
+## or with Settings unset and the OS asking for less (override 1).
+func _once(text: String, by_settings: bool) -> void:
+	if by_settings:
+		print("\n5. with Reduce motion on, played once (%s)" % _size)
+		ShellPrefs.put("reduce_motion", true)
+	else:
+		print("\n6. Settings unset, the OS asking for less: played once (%s)" % _size)
+		ShellPrefs.put("reduce_motion", false)
+		BwTheme.reduce_override = 1
 	_open_link(text, "lift-the-boom")
 	var view: ShareView = null
 	for _n: int in 4000:
@@ -409,6 +424,7 @@ func _once(text: String) -> void:
 	if view == null or view.state != "ready":
 		_ok(false, "it opened")
 		ShellPrefs.put("reduce_motion", false)
+		BwTheme.reduce_override = 0
 		return
 	var world: BrickWorld = _main.get("_world")
 	var built: Dictionary = _snapshot(world)
@@ -432,6 +448,7 @@ func _once(text: String) -> void:
 	_ok(raised and off == 0 and _main.get("_motion_loop") == "" and (said["motions_out"] as Array).has(MOTION),
 		"played once and left raised, its button lit, nothing moving after (%d off): %s" % [off, said["says"]])
 	ShellPrefs.put("reduce_motion", false)
+	BwTheme.reduce_override = 0
 	_main.queue_free()
 	for _n: int in 10:
 		await process_frame

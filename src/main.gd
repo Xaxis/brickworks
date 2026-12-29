@@ -8404,10 +8404,11 @@ func _play_frame() -> void:
 		_play_motion(name, _motion_due_loop)
 	# The link's motion, once what moves is read: played over and over, drawn
 	# only, while the steps are worked out; or once, kept, after them, for a
-	# visitor who asked for less motion (Settings, Reduce motion).
+	# visitor who asked for less motion (Settings' Reduce motion, else the
+	# OS's: BwTheme.reduce_motion).
 	if not _motion_link.is_empty() and _play_depth >= 0 and not _play_reading \
 			and not _build_mode.is_open() and (not _steps.is_starting() or _link_draws_only()):
-		_play_motion(_motion_link, not ShellPrefs.reduce_motion())
+		_play_motion(_motion_link, not BwTheme.reduce_motion())
 
 
 ## Whether the link's motion, played now, is only drawn: over and over, and
@@ -8416,7 +8417,7 @@ func _play_frame() -> void:
 ## shown, 2026-11-06). Kept, as a press is, it waits for them: once, for a
 ## visitor who asked for less motion, or a sequence.
 func _link_draws_only() -> bool:
-	if ShellPrefs.reduce_motion() or _world.motions == null:
+	if BwTheme.reduce_motion() or _world.motions == null:
 		return false
 	var motion: Motions.Motion = _world.motions.named(_motion_link)
 	return motion != null and _world.motions.played_by(motion, false).size() == 1

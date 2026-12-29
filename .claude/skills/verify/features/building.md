@@ -2110,8 +2110,12 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   (`Main.sized_factor`: 150% is 140% on a 1280 x 800 laptop); a phone's
   point-sized controls too (`Phone.per_point`; the row of tools shares its
   width and goes to pictures alone where its words do not fit,
-  `PhoneShell._share_row`). Settings, Reduce motion: no
-  build animation, no shimmer on a waiting picture, no camera easing.
+  `PhoneShell._share_row`). Settings, Reduce motion, or the OS asking for
+  less with Settings unset (`BwTheme.reduce_motion`, every caller since
+  uifit1229): no build animation, no shimmer on a waiting picture, no camera
+  easing or first house's turn, no column slide, no code boxes' shake, no
+  seat drop in Simple, a link's motion once, kept, and Buzz as you build off
+  unless chosen.
   Checks: `tools/probe.sh a11y_names_probe` (windowed, 1400x900 and
   `PROBE_SIZE=1280x720`, signed in as a throwaway account through the
   sign-in screen, needs .env: every operable control has a name in English
@@ -2132,7 +2136,10 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   is no preference and motion plays, its 1 and a browser's prefers-reduced-motion keep still, Settings' Reduce
   motion wins over all, a check's `reduce_override` stands in for the system, headless keeps still; on pre261 3
   FAIL: no answer by parts, Settings never reached the design system; run in a window it reads the engine's own
-  answer there),
+  answer there; (c), 18 checks more, each of the app's ten motions that read Settings alone, with the OS asking
+  for less and Settings unset, then with motion allowed: camera glide, turn_round, BuildPlayback play and
+  play_new, the frame's SideDock, CodeBoxes.shake, SimpleLayer's seat, FeelAudio.touch, Main's link motion; on
+  2d9d235b8 9 FAIL, the OS's ask unheard; playlink_probe's case 6 plays the link once, kept, by the OS's ask),
   `a11y_size_probe` (85% and 150% at 1280 x 800, nothing off the window,
   pictures in shots/a11y_size/), `a11y_modal_probe` (APP_UX7 #15,
   2026-11-08, `bench/results/a11ymodal-2026-11-08/`: windowed, 1280x720 and

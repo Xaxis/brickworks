@@ -51,6 +51,9 @@ func _run() -> void:
 			_out = arg.trim_prefix("--sounds=")
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(_out))
 	FeelAudio.heard_by_a_check = true
+	# A phone's buzz, unchosen, follows the motion rule (BwTheme.reduce_motion),
+	# which keeps still where nothing is drawn: held on, as a phone's would be.
+	BwTheme.reduce_override = 0
 	_capture = AudioEffectCapture.new()
 	_capture.buffer_length = 4.0
 	AudioServer.add_bus_effect(0, _capture)
