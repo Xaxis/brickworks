@@ -365,17 +365,28 @@ def panel(world: Model, fr: Frame, length: int, laps: list, sheer: list, ends: l
     tiles to hold its rows). Returns {'wedges': n, 'plates': n, 'tiles': n, 'bare': cells whose studs stay bare,
     'dropped': hidden parts held by nothing, left out, 'tries': n, 'problems': [...]}."""
     n = len(laps) + 1
-    best = None
-    for t in range(tries):
-        r = random.Random(rng.random())
-        pairs = [k % 2 for k in range(n)] if t == 0 else [r.choice((0, 1)) for _ in range(n)]
-        tile_pair = None if t == 0 else r.choice(tile_pairs)
-        local, info = _panel_try(fr, length, laps, sheer, ends, r, colour, note, held, pairs, tile_pair, over or {})
-        unheld = sum(1 for p in info['problems'] if p.startswith('unheld'))
-        if best is None or unheld < best[0]:
-            best = (unheld, local, info, t + 1)
-        if not unheld:
+    over = dict(over or {})
+    best: tuple | None = None
+    for _ in range(3):
+        best = None
+        for t in range(tries):
+            r = random.Random(rng.random())
+            pairs = [k % 2 for k in range(n)] if t == 0 else [r.choice((0, 1)) for _ in range(n)]
+            tile_pair = None if t == 0 else r.choice(tile_pairs)
+            local, info = _panel_try(fr, length, laps, sheer, ends, r, colour, note, held, pairs, tile_pair, over)
+            unheld = sum(1 for p in info['problems'] if p.startswith('unheld'))
+            if best is None or unheld < best[0]:
+                best = (unheld, local, info, t + 1)
+            if not unheld:
+                break
+        assert best is not None, 'panel: no tries'
+        # a sheer wedge doubled at the face that nothing holds (by its first stud): that run keeps its face tiles
+        skip = {int(p.split(' at [(')[1].split(',')[0]) for p in best[2]['problems']
+                if p.startswith('unheld') and f' in layer {n} at ' in p}
+        if not over.get('sheer_face') or not skip:
             break
+        over['sheer_skip'] = set(over.get('sheer_skip', ())) | skip
+    assert best is not None, 'panel: no tries'
     unheld, local, info, info['tries'] = best
     fr.place(world, local)
     return info
@@ -464,6 +475,7 @@ def _panel_try(fr: Frame, length: int, laps: list, sheer: list, ends: list, rng:
     local = Model('panel')
     info = {'wedges': 0, 'plates': 0, 'tiles': 0, 'bare': 0, 'problems': [], 'shields': 0, 'ports': 0}
     whole_by_layer = []
+    face_used: set = set()                                  # the face's cells under the sheer's own wedges
     joints_below = {}
     occ = []
     for k in range(n):
@@ -497,6 +509,17 @@ def _panel_try(fr: Frame, length: int, laps: list, sheer: list, ends: list, rng:
             occ.append((len(local.parts) - 1, k, {c for c, f in cells.items() if f >= 0.99}, set(cells)))
             info['wedges'] += 1
             info['bare'] += sum(1 for c, f in cells.items() if f < 0.99)
+            behind = {c for (_, y, conn, _a) in occ if y == k - 1 for c in conn}
+            if (side < 0 and over.get('sheer_face') and a[0] not in over.get('sheer_skip', ())
+                    and {c for c, f in cells.items() if f >= 0.99} & behind):
+                # the sheer's slant at the face too, the same wedge on it: else the top strake's face tiles end
+                # in a stair of square ends over the slant 8 LDU under them (viking2's critics: "large
+                # rectangular steps" up to the stem). Only where the layer behind holds the wedge: elsewhere the
+                # face's tile over it is all that does (the audit: both wedges held by nothing)
+                local.add(part, colour, X, k + 1, Z, rot, note=f'{note} sheer face')
+                occ.append((len(local.parts) - 1, k + 1, {c for c, f in cells.items() if f >= 0.99}, set(cells)))
+                face_used |= set(cells)
+                info['wedges'] += 1
         # the whole cells left: plates
         cells = set()
         whole = set()
@@ -532,7 +555,7 @@ def _panel_try(fr: Frame, length: int, laps: list, sheer: list, ends: list, rng:
             lo = _lo_hi(lo_line, u, u + 1)[1]
             hi = _lo_hi(hi_line, u, u + 1)[0]
             for h in range(math.ceil(lo - 1e-9), math.floor(hi + 1e-9)):
-                if (u, h) in whole_by_layer[s - 1]:
+                if (u, h) in whole_by_layer[s - 1] and (u, fr.cell_z(h)) not in face_used:
                     cells.add((u, fr.cell_z(h)))
         # its scarfs: a stud on over the next panel or back over the last, in the rows it has at that end; the
         # piece reaching over is kept whole for two studs behind it (no joint there), so two studs hold it
@@ -682,14 +705,15 @@ def link(m: Model, a: tuple, b: tuple, colour=HULL, ys=LINK_YS) -> float:
 
 
 def hull_end(m: Model, x0: float, rng: random.Random, sides=(1, -1), rack: set | None = None,
-             cut: tuple | None = None) -> dict:
+             cut: tuple | None = None, sheer_face: bool = False) -> dict:
     """The bow end of the hull from MID studs of midbody to the stem, both sides, with what holds it (module
     docstring). x0 (LDU, on the stud lattice) is the midbody's aft end. rack: with the shield rack along the
     midbody and the turns (`_rack_row`), its value the studs (from x0) whose ports are left bare. cut: where the
     midbody's aft end meets another end turned about (a whole ship, viking_ship): (the strakes whose faces reach a
-    stud back over it, the strakes whose first stud is left for the other's), a scarf as at the joints. Returns
-    per-panel infos, the joint links' spans and the stem's foot: {'panels', 'links', 'stem_x': LDU where the backs
-    meet the stem's sides, 'problems'}."""
+    stud back over it, the strakes whose first stud is left for the other's), a scarf as at the joints.
+    sheer_face: the bow panel's sheer wedges doubled at its face (`_panel_try`). Returns per-panel infos, the joint
+    links' spans and the stem's foot: {'panels', 'links', 'stem_x': LDU where the backs meet the stem's sides,
+    'problems'}."""
     info = {'panels': [], 'links': [], 'problems': []}
     segs = [(0, MID)] + TURNS + [(BOW_DEG, BOW_LEN)]
     stem_x = None
@@ -722,9 +746,11 @@ def hull_end(m: Model, x0: float, rng: random.Random, sides=(1, -1), rack: set |
                 ribs[0] = 1
             floored = linked | ({0} if i == 0 else set())
             held = {(u, 2 * r) for u in feet for r in range(ribs.get(u, 0) + 1)}
-            over = scarfs(i, len(frames) - 1)
+            over: dict = scarfs(i, len(frames) - 1)
             if i == 0 and cut is not None:
                 over = dict(over, aft=set(cut[0]), cut0=set(cut[1]))
+            if last and sheer_face:
+                over = dict(over, sheer_face=True)
             if rack is not None:
                 # the sheer strake butts at the joints (`_rack_row`); the strakes under it scarf. The rack ends at
                 # the bow, where the sheer rises off its row (on the bow, shields stood in each other); the bow's
@@ -830,10 +856,13 @@ def _fore_at(segs: list, y: float) -> int:
 
 
 def stem(m: Model, keel_end: int, rng: random.Random, colour=HULL, stem_fore: int = STEM_FORE,
-         avoid=frozenset()) -> dict:
+         avoid=frozenset(), side_studs: dict | None = None, caps: bool = True) -> dict:
     """The stem (comment above): its own two plates from the keel's end to its face, its courses from the jumpers
     up, a side-stud brick at each course's fore end carrying the cutwater's curved slopes. avoid: x (studs) its
-    first course keeps its joints off (the keel's). Returns {'parts', 'cutwater': `cutwater()`, 'top': LDU}."""
+    first course keeps its joints off (the keel's). side_studs: {course: x (studs)} laid as 1 x 1 bricks with a
+    stud on each side (47905), for what is built on the stem's sides (drakkar's skin). caps: a 1 x 2 tile on each
+    curved slope's head (without them its two studs show, 4 LDU proud, not 8: viking3's critics read the tiles as
+    "two patches" on the stem). Returns {'parts', 'cutwater': `cutwater()`, 'top': LDU}."""
     n0 = m.count()
     segs = cutwater(stem_fore)
     for y in (0, 1):
@@ -853,10 +882,16 @@ def stem(m: Model, keel_end: int, rng: random.Random, colour=HULL, stem_fore: in
         held = f - 1 if yb * PLATE < segs[-1][1] else f
         joints = set()
         x = a
-        for p in lib2.split(held - a, list(STEM_PARTS), rng, avoid={j - a for j in below if a < j < held}):
-            m.add(STEM_PARTS[p], colour, x, yb, -0.5, 0, note='stem')
-            x += p
-            joints.add(x)
+        fixed = sorted(s for s in (side_studs or {}).get(c, ()) if a <= s < held)
+        for stop in fixed + [held]:
+            for p in lib2.split(stop - x, list(STEM_PARTS), rng, avoid={j - x for j in below if x < j < stop}):
+                m.add(STEM_PARTS[p], colour, x, yb, -0.5, 0, note='stem')
+                x += p
+                joints.add(x)
+            if stop < held:
+                m.add('47905', colour, stop, yb, -0.5, 0, note='stem side studs')
+                x = stop + 1
+                joints |= {stop, x}
         if held < f:
             m.add('87087', colour, held, yb, -0.5, 1, note='stem cutwater stud')
         if c == len(COURSE_AFT) - 1:
@@ -876,7 +911,8 @@ def stem(m: Model, keel_end: int, rng: random.Random, colour=HULL, stem_fore: in
     T = ((0, 1, 0), (1, 0, 0), (0, 0, -1))
     for y0, y1, base, part in segs:
         m.add_at(part, colour, (base + 24.0, y0 + lib2.body(part)[5], 0.0), M, 'stem cutwater', check=False)
-        m.add_at('3069b', colour, (base + 32.0, y1 - 20.0, 0.0), T, 'stem cutwater cap', check=False)
+        if caps:
+            m.add_at('3069b', colour, (base + 32.0, y1 - 20.0, 0.0), T, 'stem cutwater cap', check=False)
     return {'parts': m.count() - n0, 'cutwater': segs, 'top': (FOOT_Y + 5 * len(COURSE_AFT) - 2) * PLATE}
 
 
