@@ -301,9 +301,11 @@ def test_the_stem_head_is_one_carved_board_its_outline_all_wedge_edges() -> None
             mid = ((u0 + u1) / 2 * lib2.STUD, ls.BOARD_Y0 + (h0 + h1) / 2 * lib2.STUD)
             assert sum(1 for w in wedges if _box(w)[0][0] - 0.5 <= mid[0] <= _box(w)[1][0] + 0.5
                        and _box(w)[0][1] - 0.5 <= mid[1] <= _box(w)[1][1] + 0.5) >= 1, (side, (u0, h0))
-    # one whole: every piece of each face holds a side stud, and the root and the spine are tied through the middle
+    # one whole: every piece of each face holds a side stud, and the faces tie the root to the spine (the cutwater's
+    # head stands between them in the middle)
     assert all(f["loose"] == 0 and f["held"] for f in d["faces"])
-    assert d["middle"]["groups"] == [set(range(len(ls.board_seeds())))] and d["middle"]["dropped"] == 0
+    groups = d["middle"]["groups"] + [h for f in d["faces"] for h in f["held"]]
+    assert len(d["middle"]["groups"]) > 1 and ls._parts_of(groups, len(ls.board_seeds())) == 1
     # the root: a side-stud brick standing on the stem's top
     bricks = sorted((_box(p) for p in core if p["part"] == "47905"), key=lambda b: b[0][1])
     assert len(bricks) == len(ls.board_seeds()) and abs(bricks[0][0][1] - info["stem"]["top"]) < 0.5
@@ -312,28 +314,31 @@ def test_the_stem_head_is_one_carved_board_its_outline_all_wedge_edges() -> None
 
 def test_the_stem_ends_at_the_sheer_and_the_crown_stands_16_bricks_over_the_water() -> None:
     # v12 (the lead's look): the stem rose 56 LDU over the sheer as a stair of bricks behind the neck, and the crown
-    # stood 18 bricks over the water. Now the stem, its cutwater and the sheer strake end at one height, and the board
-    # stands on it
+    # stood 18 bricks over the water. Now the stem's courses and the sheer strake end at one height, and the board
+    # stands on it; only the cutwater's head (its curve's flat end) rises on, inside the board's foot
     m, info = _whole_with()
     top = info["stem"]["top"]
-    stem = [_box(p)[1][1] for p in m.parts if p["note"].startswith("stem")]
+    courses = [_box(p)[1][1] for p in m.parts if p["note"].startswith("stem") and "cutwater" not in p["note"]]
     sheer = max(_box(p)[1][1] for p in m.parts if p["note"].startswith("strake"))
-    assert max(stem) <= top + 0.5 and abs(sheer - top) < 0.5, (max(stem), sheer, top)
+    assert max(courses) <= top + 0.5 and abs(sheer - top) < 0.5, (max(courses), sheer, top)
     board = [p for p in m.parts if p["note"].startswith("dragon")]
     assert abs(min(_box(p)[0][1] for p in board) - top) < 0.5
     crown = max(_box(p)[1][1] for p in board)
     assert 14 <= (crown - ls.H0) / 24 <= 16, crown
-    # nothing but the board stands between its faces over the stem's top
-    between = [p for p in m.parts if _box(p)[0][1] >= top - 0.5 and abs(_box(p)[0][2] + _box(p)[1][2]) < 1
+    # nothing but the board and the cutwater's head stands between its faces over the stem's top, the head no higher
+    # than the board's second row
+    between = [p for p in m.parts if _box(p)[1][1] > top + 0.5 and abs(_box(p)[0][2] + _box(p)[1][2]) < 1
                and _box(p)[1][2] - _box(p)[0][2] <= lib2.STUD + 0.5]
-    assert between and all(p["note"] in ("dragon core", "dragon middle") for p in between), \
-        {p["note"] for p in between}
+    assert between and all(p["note"] in ("dragon core", "dragon middle", "stem cutwater", "stem cutwater cap")
+                           for p in between), {p["note"] for p in between}
+    assert max(_box(p)[1][1] for p in between if p["note"].startswith("stem")) <= ls.BOARD_Y0 + 2 * lib2.STUD
 
 
 def test_the_middle_closes_the_board_from_the_bow_and_shows_no_stud_along_its_top() -> None:
     m, info = _whole_with()
     poly = ls.board_outline()
-    mid = [_box(p) for p in m.parts if p["note"] in ("dragon middle", "dragon core")]
+    mid = [_box(p) for p in m.parts if p["note"] in ("dragon middle", "dragon core", "stem cutwater cap")
+           or (p["note"] == "stem cutwater" and _box(p)[1][1] > info["stem"]["top"])]
     # from the bow: at every height through the board, the first thing between the faces stands at the last whole
     # stud inside the outline's front over its plate's height (a stair under a slant, never a slot)
     crown = ls.BOARD_Y0 + max(h for _, h in poly) * lib2.STUD
@@ -348,7 +353,7 @@ def test_the_middle_closes_the_board_from_the_bow_and_shows_no_stud_along_its_to
         if whole - back < 1:
             continue                                       # no whole stud across here: the crest's tip
         near = max((b[1][0] for b in mid if b[0][1] <= y <= b[1][1]), default=None)
-        assert near is not None and near >= whole * lib2.STUD - 0.5, (y, whole, near)
+        assert near is not None and near >= (whole - 0.5) * lib2.STUD, (y, whole, near)   # the cap: 8 short
         assert max(inside(y)) * lib2.STUD - near <= 2 * lib2.STUD + 0.5, (y, near)   # never two studs deep
     # from above: every stud of the middle has something on it (tiles on its top: no stud along the crest or the
     # back), and the gap is closed

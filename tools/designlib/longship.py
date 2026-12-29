@@ -783,12 +783,11 @@ def keel_end(stem_x: float) -> int:
 # LDU proud; the curve bulges ahead of it) stands ahead of them all with its foot at STEM_FORE
 # (test_the_cutwater_is_one_curve_ahead_of_every_strake_end).
 STEM_FORE = 32                          # studs from the midbody's aft end: the stem's face at the ground
-# (studs ahead of STEM_FORE, curved slope), from the ground. The second is the 4 x 1 (no flat end, no studs): it ends
-# at the sheer's top with the stem, so nothing of it stands between the dragon board's faces (viking2: the 6 x 1's
-# flat end and its cap stood there up to 240, between the board's root and its spine)
-CUTWATER = [(0, '42022'), (1, '61678')]
-CURVED_ROWS = {'42022': 6, '61678': 4}
-CAPPED = {'42022'}                      # the curved slopes with studs on their thick end's flat, under a 1 x 2 tile
+# (studs ahead of STEM_FORE, curved slope), from the ground. The second's head (its flat end and cap, 200 to 240)
+# stands between the dragon board's faces at their foot: the board is tied round it (`dragon_board`). viking2 tried
+# the 4 x 1 to end the cutwater at the sheer: its arch under the thick end showed as a hole through the stem again
+CUTWATER = [(0, '42022'), (1, '42022')]
+CURVED_ROWS = {'42022': 6}
 CURVED_PROUD = (4.0, 24.0)              # LDU proud of its base at its thin end and at its thick end
 # each course's aft end, studs from the keel's end, so that no course's top stands over the sheer beside it (v12's
 # stem rose 56 LDU over the sheer as a stair of bricks behind the neck: the lead's look); the ledge each step leaves on
@@ -863,8 +862,7 @@ def stem(m: Model, keel_end: int, rng: random.Random, colour=HULL, stem_fore: in
     T = ((0, 1, 0), (1, 0, 0), (0, 0, -1))
     for y0, y1, base, part in segs:
         m.add_at(part, colour, (base + 24.0, y0 + lib2.body(part)[5], 0.0), M, 'stem cutwater', check=False)
-        if part in CAPPED:
-            m.add_at('3069b', colour, (base + 32.0, y1 - 20.0, 0.0), T, 'stem cutwater cap', check=False)
+        m.add_at('3069b', colour, (base + 32.0, y1 - 20.0, 0.0), T, 'stem cutwater cap', check=False)
     return {'parts': m.count() - n0, 'cutwater': segs, 'top': (FOOT_Y + 5 * len(COURSE_AFT) - 2) * PLATE}
 
 
@@ -917,7 +915,7 @@ BOARD_NECK = [(32, 0), (34, 0), (36, 1), (36, 3)]                       # the fr
 BOARD_HEAD = [(40, 4), (40, 5), (38, 5), (40, 6), (40, 8), (37, 9), (34, 10), (34, 6), (35, 6)]
 BOARD_BACK = [(35, 5), (34, 3), (32, 2)]                                # the back: up from the sheer, then forward
 BOARD_ROOT = (32, 0)          # the root brick's (x, row): on the stem's top, its last cutwater stud
-BOARD_SPINE = (35, (2, 4, 6, 8))     # the spine's x and its bricks' rows, ahead of the cutwater's head
+BOARD_SPINE = [(35, 2), (35, 4), (35, 6), (35, 8)]     # the spine bricks' (x, row), ahead of the cutwater's head
 BOARD_EYE = (35, 7)                                                     # the eye's cell (both faces)
 EYE = ('98138', DRAGON)       # a gold round tile
 MIDDLE = 200.0                # LDU: the middle's plate lattice (the stem's top), between the faces
@@ -953,8 +951,7 @@ def _pieces(occ: list) -> list:
 
 def board_seeds() -> list:
     """The (x, row) cells whose face plates sit on a held brick's side stud: the root and the spine."""
-    x, rows = BOARD_SPINE
-    return [BOARD_ROOT] + [(x, h) for h in rows]
+    return [BOARD_ROOT] + list(BOARD_SPINE)
 
 
 def board_face(side: int, poly: list, rng: random.Random, colour=HULL, eye: bool = True, pairs=(0, None)) -> tuple:
@@ -1072,10 +1069,12 @@ def board_spine(m: Model, colour=HULL) -> list:
 def board_middle(m: Model, poly: list, colour, anchors: list, inside: float = 0.97) -> dict:
     """The gap between the faces filled, studs up on the stem's plate lattice (MIDDLE), in every strip a stud wide and
     a plate tall that lies inside the outline (`inside` of it: 0.97 lets a tile's corner reach a crest's slant by a
-    hair; under the faces' foot, down to the stem's top, as at the foot) and is clear of what stands there: plates
-    where something stands on them, tiles where nothing does, long pieces whose joints stay off the level's under
-    them, each tied by studs to a brick of the root or the spine (`anchors`), else left out. Returns {'parts',
-    'cells', 'studs_shown', 'dropped', 'groups': the anchors (indices) each tied piece of it joins}."""
+    hair; under the faces' foot, down to the stem's top, as at the foot) and is clear of what stands there (the
+    cutwater's head): plates where something stands on them, tiles where nothing does, long pieces whose joints stay
+    off the level's under them, each tied by studs to a brick of the root or the spine (`anchors`), else left out
+    (over the cutwater's head, under the back's first slant, nothing can hold them: a pocket behind the faces, out of
+    sight from the bow). Returns {'parts', 'cells', 'studs_shown', 'dropped', 'groups': the anchors (indices) each
+    tied piece of it joins}."""
     hs = [p[1] for p in poly]
     xs = [p[0] for p in poly]
     top = _level(BOARD_Y0 + max(hs) * STUD)
@@ -1158,11 +1157,12 @@ def board_middle(m: Model, poly: list, colour, anchors: list, inside: float = 0.
     return out
 
 
-# how each face's layers pair their rows, (from row, at x, from row): rows paired from the first aft of x and from
-# the second forward of it (None: one row at a time). Of 1,080 such pairings only this one leaves no piece of a face
-# held by nothing (the root's wedges want rows 0 and 1 tied in the tiles, the jaw's plates rows 4 and 5): a change
-# to the outline asks the search again (viking2's dev/facesearch.py)
-BOARD_PAIRS = ((0, 37, 1), (0, 33, None))
+# how each face's layers pair their rows, per column: ({x: from row}, every other column's), None one row at a time.
+# The faces tie the root to the spine (the middle cannot: the cutwater's head stands between them), so the tiles
+# pair rows 0 and 1 over the root's wedge and rows 1 and 2 over the neck's front wedge, and run along row 1 between;
+# the plates pair the jaw's rows 4 and 5. Of 2,916 pairings 14 make the board one whole; a change to the outline
+# asks the search again (viking2's dev/facesearch2.py)
+BOARD_PAIRS = (({37: 1, 38: 1, 39: 1}, 0), ({33: None, 34: None, 35: 1}, 0))
 
 
 def dragon_board(m: Model, colour=HULL, seed: int = 7) -> dict:
@@ -1173,7 +1173,7 @@ def dragon_board(m: Model, colour=HULL, seed: int = 7) -> dict:
     poly = board_outline()
     anchors = board_spine(m, colour)
     out = {'middle': board_middle(m, poly, colour, anchors)}
-    pairs = tuple(lambda x, lo=lo, at=at, hi=hi: lo if x < at else hi for lo, at, hi in BOARD_PAIRS)
+    pairs = tuple(lambda x, by=by, rest=rest: by.get(x, rest) for by, rest in BOARD_PAIRS)
     rng = random.Random(seed)
     s = rng.random()                                     # both faces split alike: each the other's mirror
     faces = [board_face(side, poly, random.Random(s), colour, pairs=pairs) for side in (1, -1)]
@@ -1186,8 +1186,6 @@ def dragon_board(m: Model, colour=HULL, seed: int = 7) -> dict:
         out['problems'].append(f'the root and the spine are {whole} pieces')
     if any(f[2]['loose'] for f in faces):
         out['problems'].append(f"face pieces held by nothing: {[f[2]['loose'] for f in faces]}")
-    if out['middle']['dropped']:
-        out['problems'].append(f"{out['middle']['dropped']} middle pieces held by nothing")
     out['parts'] = m.count() - n0
     return out
 
