@@ -28,9 +28,9 @@ const LIMIT := "Too many attempts just now. Wait a minute and try again."
 
 
 ## The account, answering here: a code asked for is accepted with eight
-## digits, and a code checked gets [member answer] after a few frames.
+## digits, and a code checked gets [member code_answer] after a few frames.
 class StubAccount extends Account:
-	var answer: String = ""
+	var code_answer: String = ""
 	var asked: Array[String] = []
 
 	func request_code(_with_email: String) -> String:
@@ -41,7 +41,7 @@ class StubAccount extends Account:
 		asked.append(code)
 		for _n: int in 12:
 			await (Engine.get_main_loop() as SceneTree).process_frame
-		return answer
+		return code_answer
 
 
 var _failures: int = 0
@@ -178,7 +178,7 @@ func _run() -> void:
 		"Sign in with a box empty says so and sends nothing (%s)" % _form_says())
 
 	print("\npasted, refused as wrong")
-	_account.answer = Account.WRONG_CODE
+	_account.code_answer = Account.WRONG_CODE
 	DisplayServer.clipboard_set("1234 5678")
 	boxes[4].grab_focus()
 	await _frames(2)
@@ -204,7 +204,7 @@ func _run() -> void:
 	await _save("3_wrong.png")
 
 	print("\npasted, refused for a limit")
-	_account.answer = LIMIT
+	_account.code_answer = LIMIT
 	DisplayServer.clipboard_set("1234-5678")
 	boxes[2].grab_focus()
 	await _frames(2)
@@ -217,7 +217,7 @@ func _run() -> void:
 		"refused for a limit, the digits are kept to try again (%s)" % _code_of(boxes))
 
 	print("\na whole code at once, and the last digit")
-	_account.answer = ""
+	_account.code_answer = ""
 	for box: LineEdit in boxes:
 		box.text = ""
 	boxes[0].grab_focus()
