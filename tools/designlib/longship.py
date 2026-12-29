@@ -52,6 +52,7 @@ import math
 import random
 import sys
 from pathlib import Path
+from typing import Callable
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -271,18 +272,20 @@ def _long_split(n: int, sizes: list, avoid: set) -> list:
     return best[n][2]
 
 
-def _rows(local: Model, cells: set, y: int, colour, rng: random.Random, avoid: set, note: str, pair: int | None = 0,
+def _rows(local: Model, cells: set, y: int, colour, rng: random.Random, avoid: set, note: str,
+          pair: int | None | Callable[[int, int], int | None] = 0,
           table: dict = PLATE_ALONG, occ: list | None = None, table2: dict = None, longest: bool = False) -> set:
     """Plates along x over the cells: two rows at a time where both are there (2 x n plates, `table2`; rows paired
     from z = pair mod 2, so a panel's layers pair them out of step and every row is tied to the next through the
-    depth; pair None: none; pair a function of x: each column its own), a stud wide (`table`) where one is alone;
+    depth; pair None: none; pair a function of (x, z): each column, or cell, its own), a stud wide (`table`) where
+    one is alone;
     each run cut with its joints off the x positions in avoid where it can (the layer behind's joints and where it
     ends: a running bond through the panel). Each part laid is noted in occ as (index, y, cells, cells). Returns the
     joints laid."""
     joints = set()
     left = set(cells)
     table2 = PLATE2_ALONG if table2 is None else table2
-    at = pair if callable(pair) else (lambda x: pair)
+    at = pair if callable(pair) else (lambda x, z: pair)
 
     def lay(tab, z, x0, x1, rows=1):
         sizes = [n for n, p in tab.items() if lib2.made_in(p, colour)] + ([1] if rows == 2 else [])
@@ -302,8 +305,8 @@ def _rows(local: Model, cells: set, y: int, colour, rng: random.Random, avoid: s
             if x < x1:
                 joints.add(x)
     for z in sorted({c[1] for c in cells}):
-        both = [c[0] for c in left if c[1] == z and (c[0], z + 1) in left and at(c[0]) is not None
-                and (z - at(c[0])) % 2 == 0]
+        both = [c[0] for c in left if c[1] == z and (c[0], z + 1) in left and at(c[0], z) is not None
+                and (z - at(c[0], z)) % 2 == 0]
         for x0, x1 in _runs(both):
             lay(table2, z, x0, x1, rows=2)
             for x in range(x0, x1):
@@ -678,12 +681,15 @@ def link(m: Model, a: tuple, b: tuple, colour=HULL, ys=LINK_YS) -> float:
     return d - (n - 1) * STUD
 
 
-def hull_end(m: Model, x0: float, rng: random.Random, sides=(1, -1), rack: set | None = None) -> dict:
+def hull_end(m: Model, x0: float, rng: random.Random, sides=(1, -1), rack: set | None = None,
+             cut: tuple | None = None) -> dict:
     """The bow end of the hull from MID studs of midbody to the stem, both sides, with what holds it (module
     docstring). x0 (LDU, on the stud lattice) is the midbody's aft end. rack: with the shield rack along the
-    midbody and the turns (`_rack_row`), its value the studs (from x0) whose ports are left bare. Returns per-panel
-    infos, the joint links' spans and the stem's foot: {'panels', 'links', 'stem_x': LDU where the backs meet the
-    stem's sides, 'problems'}."""
+    midbody and the turns (`_rack_row`), its value the studs (from x0) whose ports are left bare. cut: where the
+    midbody's aft end meets another end turned about (a whole ship, viking_ship): (the strakes whose faces reach a
+    stud back over it, the strakes whose first stud is left for the other's), a scarf as at the joints. Returns
+    per-panel infos, the joint links' spans and the stem's foot: {'panels', 'links', 'stem_x': LDU where the backs
+    meet the stem's sides, 'problems'}."""
     info = {'panels': [], 'links': [], 'problems': []}
     segs = [(0, MID)] + TURNS + [(BOW_DEG, BOW_LEN)]
     stem_x = None
@@ -709,14 +715,22 @@ def hull_end(m: Model, x0: float, rng: random.Random, sides=(1, -1), rack: set |
             else:
                 feet, linked = [1, length - 1], {1, length - 1}
             ribs = {u: 1 for u in feet if u in linked or last}
+            if i == 0 and cut is not None and 1 in cut[1]:
+                # the cut leaves strake 1's first stud for the other end's face, so the footing brick's stud there
+                # holds nothing: a rib two bricks tall holds the panel by the strake over it (viking2's audit: the
+                # bow's midbody, 159 parts, held by nothing, only resting on the base)
+                ribs[0] = 1
             floored = linked | ({0} if i == 0 else set())
             held = {(u, 2 * r) for u in feet for r in range(ribs.get(u, 0) + 1)}
             over = scarfs(i, len(frames) - 1)
+            if i == 0 and cut is not None:
+                over = dict(over, aft=set(cut[0]), cut0=set(cut[1]))
             if rack is not None:
                 # the sheer strake butts at the joints (`_rack_row`); the strakes under it scarf. The rack ends at
                 # the bow, where the sheer rises off its row (on the bow, shields stood in each other); the bow's
                 # sheer strake butts too, or its scarf runs back into the rack's last jumper (gunwale v5's audit)
-                over = dict(over, aft=over['aft'] - {STRAKES}, cutL=over['cutL'] - {STRAKES})
+                over = dict(over, aft=over['aft'] - {STRAKES}, cutL=over['cutL'] - {STRAKES},
+                            cut0=over['cut0'] - {STRAKES})
                 if not last:
                     over['rack'] = (g0, set(rack))
             pi = panel(m, fr, length, lines['laps'], lines['sheer'], ends, rng, note='strake', held=held,
@@ -915,7 +929,9 @@ BOARD_NECK = [(32, 0), (34, 0), (36, 1), (36, 3)]                       # the fr
 BOARD_HEAD = [(40, 4), (40, 5), (38, 5), (40, 6), (40, 8), (37, 9), (34, 10), (34, 6), (35, 6)]
 BOARD_BACK = [(35, 5), (34, 3), (32, 2)]                                # the back: up from the sheer, then forward
 BOARD_ROOT = (32, 0)          # the root brick's (x, row): on the stem's top, its last cutwater stud
-BOARD_SPINE = [(35, 2), (35, 4), (35, 6), (35, 8)]     # the spine bricks' (x, row), ahead of the cutwater's head
+# the spine bricks' (x, row), ahead of the cutwater's head; even rows only: a row is a stud (20) and the middle's
+# courses plates (8), so an odd row's brick stands 4 LDU over its plate (the tail's audit), and board_spine refuses it
+BOARD_SPINE = [(35, 2), (35, 4), (35, 6), (35, 8)]
 BOARD_EYE = (35, 7)                                                     # the eye's cell (both faces)
 EYE = ('98138', DRAGON)       # a gold round tile
 MIDDLE = 200.0                # LDU: the middle's plate lattice (the stem's top), between the faces
@@ -949,19 +965,25 @@ def _pieces(occ: list) -> list:
     return list(out.values())
 
 
-def board_seeds() -> list:
+def board_seeds(spec: dict | None = None) -> list:
     """The (x, row) cells whose face plates sit on a held brick's side stud: the root and the spine."""
-    return [BOARD_ROOT] + list(BOARD_SPINE)
+    spec = spec or DRAGON_BOARD
+    return [spec['root']] + list(spec['spine'])
 
 
-def board_face(side: int, poly: list, rng: random.Random, colour=HULL, eye: bool = True, pairs=(0, None)) -> tuple:
+def board_face(side: int, poly: list, rng: random.Random, colour=HULL, eye: bool = True, pairs=(0, None),
+               spec: dict | None = None) -> tuple:
     """One face of the board (side +1 starboard, -1 port): layer 0 plates on edge over the whole cells (two rows at
     a time from pairs[0]), a wedge on each slanted edge, layer 1 tiles over the whole cells and the wedges' (one row
     at a time, or two from pairs[1]; an eye's round tile at BOARD_EYE), all on the root's and the spine's side studs.
-    Returns (frame, its parts, info {'wedges', 'plates', 'tiles', 'problems', 'dropped', 'pieces': how many
-    separate pieces hold a seed, 'held': each one's seeds (indices into `board_seeds`), 'loose': how many hold
-    none})."""
+    pairs: a number (or None) each, or a function of (x, row) giving it. Returns (frame, its parts, info {'wedges',
+    'plates', 'tiles', 'problems', 'dropped', 'pieces': how many separate pieces hold a seed, 'held': each one's
+    seeds (indices into `board_seeds`), 'loose': how many hold none})."""
+    spec = spec or DRAGON_BOARD
+    name = spec["name"]
     fr = Frame((0.0, BOARD_Y0, side * STUD / 2), (1.0, 0.0, 0.0), (0.0, 0.0, float(side)))
+    # the face's own cell z back to the outline's row, for a pairing by row
+    pz = [(lambda x, z, f=p: f(x, z if fr.zs > 0 else -z - 1)) if callable(p) else p for p in pairs]
     loc = Model('board face')
     info = {'wedges': 0, 'plates': 0, 'tiles': 0, 'problems': [], 'dropped': 0}
     lp = [fr.loc(u, h) for u, h in poly]                  # the outline in the face's own frame
@@ -987,7 +1009,7 @@ def board_face(side: int, poly: list, rng: random.Random, colour=HULL, eye: bool
         if set(cells) & taken:
             info['problems'].append(f'wedge {part} at {poly[i]} meets another')
         taken |= set(cells)
-        loc.add(part, colour, X, 0, Z, rot, note='dragon board')
+        loc.add(part, colour, X, 0, Z, rot, note=f'{name} board')
         ends |= {min(c[0] for c in cells), max(c[0] for c in cells) + 1}
         full = {c for c, a_ in cells.items() if a_ > 0.99}
         occ.append((len(loc.parts) - 1, 0, full, set(cells)))
@@ -1005,24 +1027,24 @@ def board_face(side: int, poly: list, rng: random.Random, colour=HULL, eye: bool
             elif c > 0.01:
                 info['problems'].append(f'cell {(i, j)} cut but no wedge')
     n0 = loc.count()
-    joints = _rows(loc, whole, 0, colour, rng, set(), 'dragon board', pair=pairs[0], occ=occ)
+    joints = _rows(loc, whole, 0, colour, rng, set(), f'{name} board', pair=pz[0], occ=occ)
     info['plates'] = loc.count() - n0
     eye_c = set()
-    if eye:
-        u, h = BOARD_EYE
+    if eye and spec['eye']:
+        u, h = spec['eye']
         eye_c = {(u, fr.cell_z(h))} & whole
     n0 = loc.count()
     # the tiles also over the wedges' whole cells (studs there): so each wedge is tied to the plates beside it
     full = {c for (_, y, conn, _a) in occ if y == 0 for c in conn}
     # across where the wedges end: each row's tiles tie its plates and wedges along it; two rows at a time where
     # pairs[1] asks, which ties rows the plates under them pair apart
-    _rows(loc, (whole | full) - eye_c, 1, colour, rng, joints | ends, 'dragon board', pair=pairs[1],
+    _rows(loc, (whole | full) - eye_c, 1, colour, rng, joints | ends, f'{name} board', pair=pz[1],
           table=TILE_ALONG, occ=occ, table2=TILE2_ALONG, longest=True)
     for (u, z) in eye_c:
-        loc.add(EYE[0], EYE[1], u, 1, z, 0, note='dragon eye')
+        loc.add(EYE[0], EYE[1], u, 1, z, 0, note=f'{name} eye')
         occ.append((len(loc.parts) - 1, 1, {(u, z)}, {(u, z)}))
     info['tiles'] = loc.count() - n0
-    seed_of = {(x, fr.cell_z(h)): k for k, (x, h) in enumerate(board_seeds())
+    seed_of = {(x, fr.cell_z(h)): k for k, (x, h) in enumerate(board_seeds(spec))
                if _inside_any(lp, fr.loc(x + 0.5, h + 0.5))}
     seeds = set(seed_of)
     pieces = _pieces(occ)
@@ -1055,18 +1077,22 @@ def _level(y: float) -> int:
     return round((y - MIDDLE) / PLATE)
 
 
-def board_spine(m: Model, colour=HULL) -> list:
+def board_spine(m: Model, colour=HULL, spec: dict | None = None) -> list:
     """The bricks whose side studs hold the faces: the root on the stem's top, and the spine's, each at its row's
     middle (a side stud 14 over its brick's foot). Returns them as the middle's anchors [(x, first level, last)]."""
+    spec = spec or DRAGON_BOARD
     out = []
-    for x, h in board_seeds():
+    for x, h in board_seeds(spec):
         foot = BOARD_Y0 + (h + 0.5) * STUD - SIDE_STUD
-        m.add('47905', colour, x, foot / PLATE, -0.5, 0, note='dragon core')
+        if foot % PLATE:
+            # a row is a stud and the middle's courses are plates: an odd row's brick hovers 4 LDU over its plate
+            raise ValueError(f"{spec['name']}: a spine brick on row {h} stands between plate courses (even rows)")
+        m.add('47905', colour, x, foot / PLATE, -0.5, 0, note=f"{spec['name']} core")
         out.append((x, _level(foot), _level(foot) + 2))
     return out
 
 
-def board_middle(m: Model, poly: list, colour, anchors: list, inside: float = 0.97) -> dict:
+def board_middle(m: Model, poly: list, colour, anchors: list, inside: float = 0.97, name: str = 'dragon') -> dict:
     """The gap between the faces filled, studs up on the stem's plate lattice (MIDDLE), in every strip a stud wide and
     a plate tall that lies inside the outline (`inside` of it: 0.97 lets a tile's corner reach a crest's slant by a
     hair; under the faces' foot, down to the stem's top, as at the foot) and is clear of what stands there (the
@@ -1150,7 +1176,7 @@ def board_middle(m: Model, poly: list, colour, anchors: list, inside: float = 0.
             out['dropped'] += 1
             continue
         table = TILE_ALONG if kd == 'tile' else PLATE_ALONG
-        m.add(table[x1 - x0], colour, x0, MIDDLE / PLATE + k, -0.5, 0, note='dragon middle', check=False)
+        m.add(table[x1 - x0], colour, x0, MIDDLE / PLATE + k, -0.5, 0, note=f'{name} middle', check=False)
         out['parts'] += 1
         if kd == 'plate':
             out['studs_shown'] += sum(1 for x in range(x0, x1) if (x, k + 1) not in full)
@@ -1163,20 +1189,25 @@ def board_middle(m: Model, poly: list, colour, anchors: list, inside: float = 0.
 # the plates pair the jaw's rows 4 and 5. Of 2,916 pairings 14 make the board one whole; a change to the outline
 # asks the search again (viking2's dev/facesearch2.py)
 BOARD_PAIRS = (({37: 1, 38: 1, 39: 1}, 0), ({33: None, 34: None, 35: 1}, 0))
+# a carved board's whole spec: the dragon's, or the stern's tail (viking_ship's TAIL_BOARD) built the same way
+DRAGON_BOARD = {'name': 'dragon', 'outline': BOARD_NECK + BOARD_HEAD + BOARD_BACK, 'root': BOARD_ROOT,
+                'spine': BOARD_SPINE, 'eye': BOARD_EYE, 'pairs': BOARD_PAIRS}
 
 
-def dragon_board(m: Model, colour=HULL, seed: int = 7) -> dict:
-    """The stem's head and the dragon as one carved board (comment above): the root and the spine, the middle
-    between the faces, and both faces (`BOARD_PAIRS`): every piece of each face holds a seed, and the root, the
-    spine, the middle and the faces are one whole, or it says so in 'problems'."""
+def dragon_board(m: Model, colour=HULL, seed: int = 7, spec: dict | None = None) -> dict:
+    """The stem's head and the dragon as one carved board (comment above), or another board on the stem's top as
+    spec draws it: the root and the spine, the middle between the faces, and both faces (spec's pairs): every piece
+    of each face holds a seed, and the root, the spine, the middle and the faces are one whole, or it says so in
+    'problems'."""
+    spec = spec or DRAGON_BOARD
     n0 = m.count()
-    poly = board_outline()
-    anchors = board_spine(m, colour)
-    out = {'middle': board_middle(m, poly, colour, anchors)}
-    pairs = tuple(lambda x, by=by, rest=rest: by.get(x, rest) for by, rest in BOARD_PAIRS)
+    poly = spec['outline']
+    anchors = board_spine(m, colour, spec)
+    out: dict = {'middle': board_middle(m, poly, colour, anchors, name=spec['name'])}
+    pairs = tuple(lambda x, h, by=by, rest=rest: by.get((x, h), by.get(x, rest)) for by, rest in spec['pairs'])
     rng = random.Random(seed)
     s = rng.random()                                     # both faces split alike: each the other's mirror
-    faces = [board_face(side, poly, random.Random(s), colour, pairs=pairs) for side in (1, -1)]
+    faces = [board_face(side, poly, random.Random(s), colour, pairs=pairs, spec=spec) for side in (1, -1)]
     groups = [set(g) for g in out['middle']['groups']] + [h for f in faces for h in f[2]['held']]
     whole = _parts_of(groups, len(anchors))
     for fr, loc, _ in faces:
@@ -1664,8 +1695,9 @@ def module_sternpost(seed: int = 7) -> tuple:
 
 
 if __name__ == '__main__':
-    # longship.py OUT_DIR: each technique's module as the LOOK showed it (hull, the dragon with each head, sternpost,
-    # gunwale, both sails, crew), with its parts, its problems and check_design's seams
+    # longship.py OUT_DIR: each technique's module as the LOOK showed it (hull, the dragon's board, sternpost,
+    # gunwale, both sails, crew), with its parts, its problems and check_design's seams; the whole ship is
+    # viking_ship.py's
     import signalbox
     out = Path(sys.argv[1] if len(sys.argv) > 1 else '.')
     out.mkdir(parents=True, exist_ok=True)
