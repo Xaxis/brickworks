@@ -309,7 +309,6 @@ def chassis_rear(m: Model) -> dict:
     for zc in (-2, 1):
         m.add('3460', WING, 10, 40 / P, zc, note='rail')          # x 200..360
         m.add('3460', WING, 18, 40 / P, zc, note='rail')          # x 360..520
-        m.add('3023b', WING, 26, 40 / P, zc, note='rail')         # x 520..560
         m.add('3710', WING, 10, CB / P, zc, note='rail')          # x 200..280, 48..56
         m.add('3710', WING, 10, 64 / P, zc, note='rail')          # x 200..280, 64..72
         # under the bed the rails are plain bricks, a solid channel: Technic bricks' row of holes read as unfinished
@@ -322,6 +321,10 @@ def chassis_rear(m: Model) -> dict:
     # the cab's back and the bed's front, a stud apart, crossed nothing there from the rails to the deck, and the
     # stand's post beside them made that a seam in the projection check_design reads
     m.add('3023b', WING, 13, 64 / P, -1, note='cab mounting')
+    # the rails' tails tied by a cross member under them (x 540..560): from the back two rails standing alone read
+    # as legs down to the road (critic 1); and the rails' studs between the cab and the bed's front tiled over
+    m.add('3710', WING, 27, 40 / P, -2, rot=1, note='rear cross member')
+    m.add('2431', WING, 14, CT / P, -2, rot=1, note='chassis tile')
     return {'axle': axle(m, XR, 'rear')}
 
 
@@ -484,7 +487,9 @@ def bed(m: Model, rng: random.Random) -> dict:
     # tile on it
     out['plate_bracket'] = m.add_at('99781', WING, (550, FLOOR, 0), lib2.rot_y(1), note='number plate bracket',
                                     check=False)
-    out['number_plate'] = m.add_face('3069b', WING, '+x', (564, 84, -20), note='number plate', check=False)
+    # (lying across the bracket's face, centred: stood upright it hung off one stud, off the middle and up over the
+    # tailboard, a slab, critic 1)
+    out['number_plate'] = m.add_face('3069b', WING, '+x', (564, 84, -20), spin=1, note='number plate', check=False)
     # under the floor's overhang: a cross-bearer's end (inverted slopes, their slope out) behind the cab; over each
     # rear wheel a valance before and behind it, an inverted curve hung from the floor's edge (88..104), its thin
     # end to the tyre (2 clear of it at the top), as a platform lorry's rear wings were; rope hooks along the
@@ -537,10 +542,12 @@ def bed(m: Model, rng: random.Random) -> dict:
     # 128), the board on the hinges' tops (136..152): a red plate and a cream tile. The pin stands 10 under the
     # board and 10 inside its face, so the board's foot swings down through the 10 nearest the pin: a rave up to
     # the board's foot (the red tile it had) was cut 4 LDU deep from 8 degrees to 75 (turn_sweep, the audit)
+    # (the hinges in the line's red, straps hung from the coachline: black in the green side they read as open
+    # pockets with the mechanism showing, critic 1)
     out['hinges'] = []
     for hx in NEAR_HINGES:
-        m.add('3937', WING, hx, d, 3, note='dropside hinge')
-        out['hinges'].append(m.add('3938', WING, hx, d + 1, 3, note='dropside hinge top', check=False))
+        m.add('3937', LINE, hx, d, 3, note='dropside hinge')
+        out['hinges'].append(m.add('3938', LINE, hx, d + 1, 3, note='dropside hinge top', check=False))
     hinge_cells = {hx + i for hx in NEAR_HINGES for i in (0, 1)}
     gaps, run_at = [], None
     for x in range(a + 1, b):
@@ -664,14 +671,16 @@ def ground(m: Model, rng: random.Random, x0: int = -2, x1: int = 30, z0: int = -
         if (x, z) in cells and (x, z) not in keep and (x, z) not in EARTH:
             growth[(x, z)] = (what, rot)
     mx, mz = MILESTONE
-    stone = {(mx, mz), (mx + 1, mz)}
+    stone = {(mx, mz)}
     earth = (EARTH & verge) - keep
     lib2.fill(m, verge - keep - set(growth) - earth - stone, G / P + 1, VERGE, rng, kind='tile', note='verge grass')
     lib2.fill(m, earth, G / P + 1, EARTH_COLOUR, rng, kind='tile', note='verge earth')
     for (x, z) in feet:
         m.add('3024', EARTH_COLOUR if (x, z) in EARTH else VERGE, x, G / P + 1, z, note='verge: under a foot')
-    # the milestone: a 2 x 1 brick with a curved top, light grey stone, its length along the road
-    m.add('6091', lib2.LBG, mx, G / P + 1, mz, rot=1, note='verge milestone')
+    # the milestone: a white 1 x 1 quarter dome on a plate, its rounded face to the Hero, knee high to the driver
+    # (a 2 x 1 curved-top brick, 6091, read as a quarter round lying in the grass; 1 x 2 curved tops as headstones)
+    m.add('3024', lib2.WHITE, mx, G / P + 1, mz, note='verge milestone foot')
+    m.add('1871', lib2.WHITE, mx, G / P + 2, mz, rot=3, note='verge milestone')
     for (x, z), (what, rot) in sorted(growth.items()):
         part, colour = {'tuft': ('32607', lib2.GREEN), 'tuft2': ('32607', lib2.BRIGHT_GREEN),
                         'flower': ('24866', lib2.WHITE)}[what]
@@ -730,6 +739,9 @@ HANDLE_AT = (0.0, 2.0, -20.0)      # 26047's handle bar: its middle, in the plat
 
 CAP = 308                          # the driver's flat cap, dark brown: the period's (a peaked cap read as modern)
 TROUSERS = lib2.DBG
+# his head (a thick moustache) turned a quarter to his left, looking down the road: facing the stand his back was
+# all the Hero showed of him, with no face (critic 1)
+LOOK_LEFT = ((0, 0, -1), (0, 1, 0), (1, 0, 0))
 
 
 def lifting_driver(m: Model, x: int, y: float, z: int, rot: int, lift: float = -45.0, steady: float = -20.0,
@@ -774,8 +786,8 @@ def lifting_driver(m: Model, x: int, y: float, z: int, rot: int, lift: float = -
              ('3818', lib2.WHITE, arms['left'][0], lib2.mul(pose['left'][0], arms['left'][1])),
              ('3820', skin, pose['right'][1], pose['right'][2]),
              ('3820', skin, pose['left'][1], pose['left'][2]),
-             ('3626b', skin, (0, -96, 0), None),
-             ('2514', CAP, (0, -96, 0), None)]
+             ('3626bp0c', skin, (0, -96, 0), LOOK_LEFT),
+             ('2514', CAP, (0, -96, 0), LOOK_LEFT)]
     # the churn: its handle plate turned a half turn (the handle back toward the figure), the bar's middle in the
     # grip's, in the band's place; the body and foot under it, the lid on it (each part's origin is its top).
     # churn()'s outline and height with a handle to hold in place of the plate with tabs
