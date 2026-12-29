@@ -340,7 +340,8 @@ def test_the_shields_hang_on_the_sheer_strakes_studs_two_studs_apart() -> None:
         gaps = [math.dist(centre(a)[::2], centre(b)[::2]) for a, b in zip(row, row[1:])]
         # two studs apart, across a panel joint too (its opening at most adds 4.5 LDU): no shield missing
         assert all(2 * lib2.STUD - 0.5 < g < 2 * lib2.STUD + 4.5 for g in gaps), gaps
-        assert {s["colour"] for s in row} == set(ls.SHIELDS)
+        assert {s["colour"] for s in row} == set(ls.SHIELDS) and 2 <= len(set(ls.SHIELDS)) <= 3
+        assert all(a["colour"] != b["colour"] for a, b in zip(row, row[1:])), "neighbours differ"
     # the bare port at the cut: a black round tile on its jumper's stud
     assert sum(1 for p in m.parts if p["note"] == "oar port" and p["colour"] == ls.PORT) == 2
     assert signalbox.seams(m) == []
@@ -395,7 +396,9 @@ def test_the_sail_bellies_its_stripes_alternate_and_it_hangs_by_single_studs() -
     assert len(yard) == sum(len(layer) for layer in ls.YARD)
     for p in yard:
         d = lib2.apply(p["M"], (1, 0, 0))
-        assert abs(math.degrees(math.acos(abs(d[2]))) - ls.BRACE) < 0.01, d
+        off = math.degrees(math.acos(abs(d[2])))
+        assert abs(off - ls.BRACE) < 0.01, d
+        assert 3 <= off <= 15, "braced a little across the ship (the lead's concept A)"
     # the shrouds: two strings whose ends sit within a seat (1 LDU) of their studs
     assert len([p for p in m.parts if p["note"] == "shroud"]) == 2
     assert all(abs(off) < 1.0 for off in info["shroud_off"]), info["shroud_off"]
@@ -425,6 +428,12 @@ def test_ten_crew_no_horns_each_posed_for_a_job() -> None:
                            key=lambda h: math.dist(h["origin"], a["origin"]))
             if raise_ > 100:
                 assert hands[0]["origin"][1] > a["origin"][1], (job, arm)
+    # hauling, pointing and looking out: at least four figures have a hand above their shoulders (none at rest
+    # reads as a job)
+    def reaching(parts):
+        pins = max(p["origin"][1] for p in parts if p["part"] in ("3818", "3819"))
+        return any(p["origin"][1] > pins for p in parts if p["part"] == "3820")
+    assert sum(1 for parts in figures.values() if reaching(parts)) >= 4
     # the bailer's bucket stands on the deck's top, beside him
     bucket = [p for p in m.parts if p["part"] == "12884c01"]
     assert len(bucket) == 1 and abs(_box(bucket[0])[0][1] - lib2.PLATE) < 0.01
