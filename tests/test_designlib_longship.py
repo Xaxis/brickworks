@@ -410,6 +410,22 @@ def test_the_board_s_neck_is_one_lean_line_each_side_under_a_slim_carved_head() 
     assert sorted(_box(p)[0][2] > 0 for p in eyes) == [False, True]
 
 
+def test_the_head_has_teeth_across_its_open_mouth_a_brow_and_a_nostril() -> None:
+    # viking2's critic round 2 (both): "a flat eye with no brow", "a plain slot with no teeth"
+    m, info = _whole_with()
+    assert info["dragon"]["problems"] == [] and not m.problems
+    marks = {w: [p for p in m.parts if p["note"] == f"dragon {w}"] for w in ("tooth", "brow", "nostril")}
+    assert len(marks["tooth"]) == 4 and len(marks["brow"]) == 2 and len(marks["nostril"]) == 2
+    slot = ls.BOARD_Y0 + 6 * lib2.STUD, ls.BOARD_Y0 + 7 * lib2.STUD     # the mouth: the row between the jaws
+    for p in marks["tooth"]:
+        lo, hi = _box(p)
+        assert p["colour"] == lib2.WHITE and lo[1] < slot[1] - 0.5 and hi[1] > slot[0] + 0.5
+    # each jaw's tooth reaches across the slot in a column of its own
+    assert len({round(_box(p)[0][0]) for p in marks["tooth"]}) == 2
+    eye = min(_box(p)[1][1] for p in m.parts if p["note"] == "dragon eye")
+    assert all(abs(_box(p)[0][1] - eye) < 0.5 for p in marks["brow"])
+
+
 def test_the_sternpost_leans_aft_and_curls_its_tail() -> None:
     m = lib2.Model("t")
     info = ls.sternpost(m, 0, random.Random(7))
@@ -458,10 +474,14 @@ def test_the_oars_lie_in_one_slim_bundle_on_two_crutches_each_shaft_in_a_clip_on
     clips = [p for p in m.parts if p["note"] == "oar clip"]
     crutch = [p for p in m.parts if p["note"] == "oar crutch"]
     assert len(oars) == info["oars"]["oars"] == 4 and len(clips) == 8 and info["oars"]["crutches"] == 2
-    # slim: each crutch a stud fore and aft, on the centre line, no wider than the bundle
-    for p in crutch:
-        lo, hi = _box(p)
+    # slim: each crutch a stud fore and aft, on the centre line, no wider than the bundle, on two round posts (a
+    # 1 x 2 brick stack read as "heavy brick piers like a table", viking2's critics)
+    for x in {round(_box(p)[0][0]) for p in crutch}:
+        parts = [p for p in crutch if round(_box(p)[0][0]) == x]
+        lo = [min(_box(p)[0][i] for p in parts) for i in range(3)]
+        hi = [max(_box(p)[1][i] for p in parts) for i in range(3)]
         assert abs(hi[0] - lo[0] - lib2.STUD) < 0.5 and abs(lo[2] + hi[2]) < 0.5 and hi[2] - lo[2] <= 4 * lib2.STUD
+        assert {p["part"] for p in parts} == {"3062b", "30414"}, x
     # each clip's socket on a side stud measured off the 1 x 4 brick's box (its centre 10 under the top, on the
     # face it looks out of, 10, 30, 50 and 70 along it)
     studs = []

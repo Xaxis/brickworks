@@ -279,3 +279,30 @@ def test_both_motions_are_written_and_turn_free():
     assert any(line.startswith('0 !BRICKWORKS MOTION "Brace the yard"') for line in lines)
     assert sum(" TURN AT 0 JOINT " in line for line in lines) == 2
     assert vs.sweeps(m, info) == {"Steer +": [], "Steer -": [], "Brace": []}
+
+
+def test_the_steering_oar_has_a_blade_aft_of_its_shaft_that_turns_with_it():
+    # critic round 2 (both): "a round post standing in the water with a studded plate on top"
+    m, info = _ship()
+    blade = [i for i, p in enumerate(m.parts) if p["note"] == "steering oar blade"]
+    sx, sz = info["steer"]["shaft"]
+    assert len(blade) == len(vs.STEER_BLADE) and set(blade) <= set(info["steer"]["moving"])
+    for i in blade:
+        lo, hi = m.parts[i]["lo"], m.parts[i]["hi"]
+        # a stud across, reaching two studs aft of the shaft (the stern is -x), its fore end the shaft's stud
+        assert hi[2] - lo[2] == lib2.STUD and lo[0] <= sx - 2 * lib2.STUD and abs(hi[0] - (sx + lib2.STUD / 2)) < 0.5
+
+
+def test_the_base_is_black_and_the_foam_lies_in_streaks():
+    # critic round 2 (both): the dark tan rim under clear tiles "a sandy beach"; white "an even scatter of chips"
+    m, info = _ship()
+    bottom = [p for p in m.parts if p["note"] == "sea base" and p["lo"][1] < -8.5]
+    rim = [p for p in m.parts if p["note"] == "sea rim" and p["lo"][1] < 0]
+    assert bottom and rim and {p["colour"] for p in bottom + rim} == {lib2.BLACK}
+    foam = {(x, z) for p in m.parts if p["note"] == "foam"
+            for x in range(round(p["lo"][0] / lib2.STUD), round(p["hi"][0] / lib2.STUD))
+            for z in range(round(p["lo"][2] / lib2.STUD), round(p["hi"][2] / lib2.STUD))}
+    assert foam
+    # most foam has foam beside it along the ship: streaks, not chips
+    alone = [c for c in foam if (c[0] - 1, c[1]) not in foam and (c[0] + 1, c[1]) not in foam]
+    assert len(alone) < len(foam) / 4, (len(alone), len(foam))

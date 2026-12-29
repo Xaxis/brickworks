@@ -1308,6 +1308,18 @@ deck, the rig, the crew at their jobs, deck gear, a steering oar and a thin sea.
   islands read as a quilt with ice floes (both first critics).
 - **One deck colour** (`DECK`): reddish brown boards among dark tan made the deck a jumble the reddish brown cargo
   vanished into. The planks are all dark tan; the hatches (2432, not made in dark tan) stay reddish brown.
+- **A carved board's marks** (`BOARD_MARKS`, `board_face`): a flat board reads as a box; a few 1 x 1s in its tile
+  layer carve it. A tooth plate (49668, its tooth a stud long in its own plane) up from the lower jaw and one down
+  from the upper, a stud apart, cross the open mouth; a black round tile is a nostril; a cheese slope over the eye
+  stands 8 LDU proud, a brow. Each sits on the plate layer's stud as the tile it replaces did, and is placed at its
+  cell's own origin and turned about its stud (`Model.add` lays a body's low corner on the cell: a tooth plate
+  turned down landed a stud high).
+- **Foam in streaks, a base that is not a beach** (`sea`, `RIM`): white drawn cell by cell along the hull read as
+  chips; one draw for every three studs makes streaks. Clear tiles over a dark tan rim read as sand with clear
+  studs; over black they read as dark water at the edge.
+- **Slim crutches, a blade on the oar** (`oar_bundle`, `STEER_BLADE`): a 1 x 2 brick stack under each crutch read
+  as a pier; two 1 x 1 round posts read as a trestle. A steering oar of round bricks read as a bollard: two of its
+  courses are 1 x 3 bricks reaching aft off the shaft, a blade that turns with it (the sweeps stay clear).
 
 ```sh
 python3 tools/designlib/viking_ship.py $OUT    # ship.ldr (bow +x) and ship_hero.ldr (turned, with the motions)

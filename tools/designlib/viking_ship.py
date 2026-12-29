@@ -579,7 +579,8 @@ def chests(m: Model) -> set:
     for x, z, c in CHESTS:
         m.add('3002', c, x, DECK_Y + 1, z, 0, note='sea chest')
         m.add('3068b', c, x, DECK_Y + 4, z, 0, note='sea chest')
-        m.add('3069b', lib2.DBG, x + 2, DECK_Y + 4, z, 1, note='sea chest band')
+        # (critic round 2, both: grey tiles on the deck read as stone paving; the band is dark brown)
+        m.add('3069b', 308, x + 2, DECK_Y + 4, z, 1, note='sea chest band')
         cells |= {(x + a, z + b) for a in range(3) for b in range(2)}
     return cells
 
@@ -654,15 +655,19 @@ def oars(m: Model) -> dict:
 def steering_oar(m: Model, x: int, z: int) -> dict:
     """The steering oar on the starboard quarter, outboard of the hull: a 2 x 2 turntable on the sea's bed (cells x,
     x + 1 and z, z + 1), a jumper on it, the shaft of round bricks on its centre stud (so it turns in place: the
-    Steer motion), out of the water to over the sheer, and the tiller across its top reaching inboard. Returns
+    Steer motion), out of the water to over the sheer, two of its courses the blade (STEER_BLADE), and the tiller
+    across its top reaching inboard. Returns
     {'turntable': the top's index, 'shaft': (x, z) LDU, 'top': LDU}."""
     b = m.add(ls.PIVOT[0][0], ls.PIVOT[0][1], x, 0, z, 0, note='steering oar boss')
     t = m.add_at(ls.PIVOT[1][0], ls.PIVOT[1][1], m.parts[b]['origin'], m.parts[b]['M'], 'steering oar boss',
                  check=False)
     m.add('18674', HULL, x, 1, z, 0, note='steering oar')      # round: a square jumper's corners swept the sea
     y = 2
-    for _ in range(STEER_COURSES):
-        m.add('3062b', HULL, x + 0.5, y, z + 0.5, 0, note='steering oar')
+    for k in range(STEER_COURSES):
+        if k in STEER_BLADE:        # the blade: a 1 x 3 brick reaching aft off the shaft, its fore stud the shaft's
+            m.add('3622', HULL, x + 0.5 - 2, y, z + 0.5, 0, note='steering oar blade')
+        else:
+            m.add('3062b', HULL, x + 0.5, y, z + 0.5, 0, note='steering oar')
         y += 3
     m.add('3710', HULL, x + 0.5, y, z + 0.5 - 3, 1, note='steering oar tiller')
     return {'turntable': t, 'shaft': ((x + 1) * STUD, (z + 1) * STUD), 'top': (y + 1) * PLATE,
@@ -670,6 +675,8 @@ def steering_oar(m: Model, x: int, z: int) -> dict:
 
 
 STEER_COURSES = 5
+# courses of the shaft that are the blade (critic round 2, both: "a round post standing in the water, no blade")
+STEER_BLADE = (1, 2)
 
 
 def ship(seed: int = 7, stripes: str = 'dark red') -> tuple:
@@ -823,12 +830,13 @@ def _ride(m: Model, cells: set, hollow: dict, y: int, colour: int, note: str) ->
 # The bow wave: where the stem cuts the water it piles against the strakes and falls away, a crest of white curved
 # slopes each side, the high end against the hull (a stud out where the flare hangs over the water), longest at the
 # cutwater (4 studs, then 3, then 2 as the hull widens aft); spray beyond each crest and ahead of the stem: a white
-# plate and on it a trans clear splash, cone or round plate, or a white swirl or petals. A curved slope stands its
+# plate and on it a trans clear splash or round plate, or a white swirl or petals. A curved slope stands its
 # high end toward its own -z (its geometry).
 CREST = {4: '61678', 3: '50950', 2: '11477'}
 # the base's bottom layer: lib2's plates and the big ones it lacks (6 x 14, 8 x 8), biggest first
 BASE = sorted(lib2.PLATES_ALL + [(6, 14, '3456'), (8, 8, '41539')], key=lambda r: -r[0] * r[1])
 BAND = [r for r in lib2.PLATES_ALL if r[0] <= 2]                # the rim's band: 2-wide plates along it
+RIM = lib2.BLACK                                                # the base and its rim (critic round 2: not a beach)
 # a corner-round piece's round corner at rot 0, (x, z) signs in lib2's frame (dev/corner.py on its geometry)
 ROUND = {'25269': (1, 1)}
 
@@ -842,7 +850,8 @@ def round_rot(part: str, outs: list) -> int:
         if (round(v[0]), round(v[2])) == want:
             return r
     return 0
-SPRAY = (('33291', 47), ('4589', 47), ('15470', 15), ('24866', 15), ('6141', 47))
+# (critic round 2, both: the trans clear cones stood up off the bow wave like ice; the spray lies low)
+SPRAY = (('33291', 47), ('15470', 15), ('24866', 15), ('6141', 47))
 
 
 def bow_wave(m: Model, hullc: set, free: set, bow: int, rng: random.Random) -> set:
@@ -974,21 +983,23 @@ def sea(m: Model, rng: random.Random, keep: frozenset | set = frozenset()) -> di
     # every layer, so a plate along x across the last four columns, row by row, stitches them.
     bare = _bare_cells(m, cells)
     rim = band = (ring0 | ring1) - bare
-    lib2.fill(m, cells, -2, lib2.DARK_TAN, rng, kind='plate', note='sea base', along='x', table=BASE)
+    lib2.fill(m, cells, -2, RIM, rng, kind='plate', note='sea base', along='x', table=BASE)
     xs = [c[0] for c in cells]
     for cols in (range(max(xs) - 3, max(xs) + 1), range(min(xs), min(xs) + 4)):
         for z in sorted({c[1] for c in band if c[0] in cols}):
             run = [x for x in cols if (x, z) in band]
             if len(run) >= 2 and run == list(range(run[0], run[0] + len(run))):
-                m.add(lib2.PLATE1[len(run)], lib2.DARK_TAN, run[0], -1, z, 0, note='sea rim')
+                m.add(lib2.PLATE1[len(run)], RIM, run[0], -1, z, 0, note='sea rim')
                 band = band - {(x, z) for x in run}          # (not -=: rim is the same set)
-    lib2.fill(m, band, -1, lib2.DARK_TAN, rng, kind='plate', note='sea rim', along='x', table=BAND)
+    lib2.fill(m, band, -1, RIM, rng, kind='plate', note='sea rim', along='x', table=BAND)
     lib2.fill(m, cells - rim - bare, -1, lib2.DARK_BLUE, rng, kind='plate', note='sea base', along='z',
               table=BASE)
     lib2.fill(m, bare - ring0, -1, lib2.DARK_BLUE, rng, kind='tile', note='sea base under the hull', along='x')
     out['bare'] = bare
     inner = water - ring0 - ring1
     lib2.fill(m, water - ring0, 0, lib2.DARK_BLUE, rng, kind='plate', note='sea bed', along='x')
+    # critic round 2 (both): the rim's clear tiles over dark tan plates, stepping down from the water, read as a
+    # sandy beach with clear studs. The base and the rim are black (RIM), so the rim's clear tiles read as dark water
     # white water
     xs_h = [c[0] for c in hullc]
     bow, stern = max(xs_h), min(xs_h)
@@ -997,8 +1008,15 @@ def sea(m: Model, rng: random.Random, keep: frozenset | set = frozenset()) -> di
     inner -= crest
     near = {c for c in water if any((c[0] + a, c[1] + b) in hullc for a in (-1, 0, 1) for b in (-1, 0, 1))}
     white = set()
+    # critic round 2 (both): white cell by cell along the hull read as scattered chips. It comes in streaks three
+    # studs long, one draw each, likelier toward the bow
+    xs_n = [c[0] for c in near]
+    streak: dict = {}
     for c in sorted(near):
-        if rng.random() < 0.75:
+        k = (c[0] // 3, c[1] > 0)
+        if k not in streak:
+            streak[k] = rng.random() < 0.45 + 0.5 * (c[0] - min(xs_n)) / max(1, max(xs_n) - min(xs_n))
+        if streak[k]:
             white.add(c)
     for c in sorted(inner):
         d = bow + 0.5 - (c[0] + 0.5)
@@ -1026,13 +1044,17 @@ def sea(m: Model, rng: random.Random, keep: frozenset | set = frozenset()) -> di
     def dist(c):                    # studs to the nearest hull cell (Chebyshev), from 0 inside to 8 and over
         return next((r for r in range(9) if any((c[0] + a, c[1] + b) in hullc for a in range(-r, r + 1)
                                                 for b in range(-r, r + 1))), 9)
+    # critic round 2 (both): graded by distance alone the blues ran in bands parallel to the hull. The bands are
+    # blended by patches that draw each a stud nearer or further
     by = {c: dist(c) for c in under}
+    nearer = _patches(rng, under, 12, (1.0, 2.5), stretch=3.0) & under
+    further = _patches(rng, under - nearer, 12, (1.0, 2.5), stretch=3.0) & under
+    by = {c: d - (c in nearer) + (c in further) for c, d in by.items()}
     azure = {c for c in under if by[c] <= 2}
     blue = {c for c in under if 3 <= by[c] <= 4} | (_patches(rng, under, 7, (0.5, 0.9), stretch=6.0) & under)
     blue -= azure
-    lib2.fill(m, blue, 1, lib2.BLUE, rng, kind='plate', note='sea swell', along='x')
-    lib2.fill(m, azure, 1, lib2.DARK_AZURE, rng, kind='plate', note='sea swell', along='x')
-    lib2.fill(m, under - blue - azure, 1, lib2.DARK_BLUE, rng, kind='plate', note='sea swell', along='x')
+    for colour, cs in ((lib2.BLUE, blue), (lib2.DARK_AZURE, azure), (lib2.DARK_BLUE, under - blue - azure)):
+        lib2.fill(m, cs, 1, colour, rng, kind='plate', note='sea swell', along='x')
     left = _pieces(m, white, FOAM_BLOCKS, rng, 0.7, 'foam')                  # the white water first
     left = _pieces(m, left, FOAM_PAIRS, rng, 0.5, 'foam')
     for c in sorted(left):

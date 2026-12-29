@@ -1035,19 +1035,25 @@ def board_face(side: int, poly: list, rng: random.Random, colour=HULL, eye: bool
     n0 = loc.count()
     joints = _rows(loc, whole, 0, colour, rng, set(), f'{name} board', pair=pz[0], occ=occ)
     info['plates'] = loc.count() - n0
-    eye_c = set()
-    if eye and spec['eye']:
-        u, h = spec['eye']
-        eye_c = {(u, fr.cell_z(h))} & whole
-    n0 = loc.count()
+    # the eye's round tile, and spec's marks: {(x, row): (part, colour, up, what)}, a 1 x 1 in the tile layer whose
+    # own +z looks up the board (up 1), down (-1) or either (0): a tooth plate's tooth into the open mouth, a brow
     # the tiles also over the wedges' whole cells (studs there): so each wedge is tied to the plates beside it
     full = {c for (_, y, conn, _a) in occ if y == 0 for c in conn}
+    marks = dict(spec.get('marks', {}))
+    if eye and spec['eye']:
+        marks[tuple(spec['eye'])] = (EYE[0], EYE[1], 0, 'eye')
+    marks = {(u, fr.cell_z(h)): (v, h) for (u, h), v in marks.items() if (u, fr.cell_z(h)) in whole | full}
+    eye_c = set(marks)
+    n0 = loc.count()
     # across where the wedges end: each row's tiles tie its plates and wedges along it; two rows at a time where
     # pairs[1] asks, which ties rows the plates under them pair apart
     _rows(loc, (whole | full) - eye_c, 1, colour, rng, joints | ends, f'{name} board', pair=pz[1],
           table=TILE_ALONG, occ=occ, table2=TILE2_ALONG, longest=True)
-    for (u, z) in eye_c:
-        loc.add(EYE[0], EYE[1], u, 1, z, 0, note=f'{name} eye')
+    for (u, z), ((part, col, up, what), h) in sorted(marks.items()):
+        rot = 0 if up == 0 or (up > 0) == (fr.cell_z(h + 1) > z) else 2
+        at = Model('mark')                                # the cell's own origin, then turned about its stud
+        origin = at.parts[at.add(part, col, u, 1, z, 0)]['origin']
+        loc.add_at(part, col, origin, lib2.rot_y(rot), f'{name} {what}')
         occ.append((len(loc.parts) - 1, 1, {(u, z)}, {(u, z)}))
     info['tiles'] = loc.count() - n0
     seed_of = {(x, fr.cell_z(h)): k for k, (x, h) in enumerate(board_seeds(spec))
@@ -1200,9 +1206,15 @@ def board_middle(m: Model, poly: list, colour, anchors: list, inside: float = 0.
 # and the near face's tie the neck's foot to its spine: the board is one whole by both together
 BOARD_PAIRS = (({}, 0), ({33: 1}, None))
 BOARD_FAR = (({}, 0), ({}, None))
+# critic round 2 (both): "a flat eye with no brow", "a plain slot with no teeth". In the tile layer: a white tooth
+# (49668, its tooth a stud long) up from the lower jaw's front and one down from the upper jaw a stud back, so they
+# cross the slot side by side; a black round tile for a nostril at the snout's tip; a cheese slope over the eye
+BOARD_MARKS = {(39, 5): ('49668', lib2.WHITE, 1, 'tooth'), (38, 7): ('49668', lib2.WHITE, -1, 'tooth'),
+               (39, 7): ('98138', lib2.BLACK, 0, 'nostril'), (35, 8): ('54200', HULL, 1, 'brow')}
 # a carved board's whole spec: the dragon's, or the stern's tail (viking_ship's TAIL_BOARD) built the same way
 DRAGON_BOARD = {'name': 'dragon', 'outline': BOARD_NECK + BOARD_HEAD + BOARD_BACK, 'root': BOARD_ROOT,
-                'spine': BOARD_SPINE, 'eye': BOARD_EYE, 'pairs': BOARD_PAIRS, 'far': BOARD_FAR}
+                'spine': BOARD_SPINE, 'eye': BOARD_EYE, 'pairs': BOARD_PAIRS, 'far': BOARD_FAR,
+                'marks': BOARD_MARKS}
 
 
 def dragon_board(m: Model, colour=HULL, seed: int = 7, spec: dict | None = None) -> dict:
@@ -1306,7 +1318,9 @@ def oar_bundle(m: Model, x: int, colour=HULL, oar=HULL) -> dict:
     for xt in (x, x + CRUTCH_GAP):
         y = 2
         for _ in range(CRUTCH_COURSES):
-            m.add('3004', colour, xt, y, -1, 1, note='oar crutch')
+            # two round posts, not a 1 x 2 pier (viking2's critic round 2, both: "heavy brick piers like a table")
+            for z in (-1, 0):
+                m.add('3062b', colour, xt, y, z, 0, note='oar crutch')
             y += 3
         m.add('30414', colour, xt, y, -2, 1, note='oar crutch')
         face = (xt + 1) * STUD
