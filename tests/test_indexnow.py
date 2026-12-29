@@ -15,11 +15,14 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tools"))
+from robots_rules import allows  # noqa: E402
 needs_node = pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
 KEY = "e59c387a89546b2a7b18368de2405245"
 
@@ -36,8 +39,9 @@ def test_the_key_file_is_the_key_alone_at_the_sites_root() -> None:
     source = (ROOT / "api/_indexnow.js").read_text()
     assert f'export const KEY = "{KEY}";' in source
     robots = (ROOT / "web/robots.txt").read_text()
-    # Nothing in robots.txt shuts it (IndexNow reads it back to know the ping is ours).
-    assert not any(line.strip() in (f"Disallow: /{KEY}.txt", "Disallow: /*.txt$", "Disallow: /") for line in robots.splitlines())
+    # Nothing in robots.txt shuts it from the engines IndexNow tells (they read it back to know the ping is ours).
+    for agent in ["*", "Bingbot", "YandexBot", "Seznambot", "Naver"]:
+        assert allows(robots, f"/{KEY}.txt", agent), agent
 
 
 @needs_node
