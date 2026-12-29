@@ -32,7 +32,7 @@ class FakeShared extends SharedModels:
 	var answered_at: Array[int] = []
 	var cards: Array[Dictionary] = []
 
-	func _fetch(path: String, method: int, _token: String, body: String) -> Dictionary:
+	func _fetch(path: String, method: int, _token: String, body: String, _seconds: float = 90.0) -> Dictionary:
 		var tree: SceneTree = Engine.get_main_loop() as SceneTree
 		await tree.process_frame
 		if path == "/api/share" and method == HTTPClient.METHOD_POST:
