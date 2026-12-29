@@ -9906,9 +9906,11 @@
       "id": "lib:the quick builds written ahead",
       "kind": "lib",
       "entry": "api/_prompt_plan.js",
-      "reach": "python3 tools/minitest.py tests/test_challenge_plan.py   (eight weeks from Monday 28 December 2026, each its plate, what is on it and its words in de, fr, es; Wheels and January's It moves link each other on their pages (beside); It moves kept as the owner set it; api/_prompts.js lays each template, docs/CHALLENGES.md says why)",
+      "reach": "python3 tools/minitest.py tests/test_challenge_plan.py   (fourteen weeks from Monday 28 December 2026 to Easter, each its plate, what is on it and its words in de, fr, es; each month's way in links its month both ways (beside): Wheels and It moves, Treehouse and Tiny homes, Little robot and Robots and mechs; the three months kept as the owner set them; Little robot's arms posed on their balls within the socket's reach; api/_prompts.js lays each template, node tools/prompts_check.mjs OUT holds and draws it, docs/CHALLENGES.md says why)",
       "area": "web",
-      "tests": []
+      "tests": [
+        "src/dev/week_joints_probe.gd"
+      ]
     },
     {
       "id": "lib:the signed update manifest",
@@ -10012,6 +10014,7 @@
       "reach": "GET /api/share/prompts with the cron's key (hourly at :41; ?tests=1 a flow's): each template published as the house, the house's two entries of its own prompts, an ended week's stack, every one unlisted (listed only by owner_publish.mjs --list after a PASS line); written down in the console's Site as the job prompts",
       "area": "web",
       "tests": [
+        "src/dev/week_joints_probe.gd",
         "tests/test_challenge_words.py"
       ]
     },
@@ -10022,6 +10025,7 @@
       "reach": "node tools/prompts_check.mjs OUT   (the house's eight entries stacked: each its own 0 FILE credited to its maker, the parts their sum, each foot on the studs below; OUT/stack.png and stack.mpd)",
       "area": "web",
       "tests": [
+        "src/dev/week_joints_probe.gd",
         "tests/test_challenge_words.py"
       ]
     },
@@ -16778,6 +16782,7 @@
         "src/dev/tfrev_probe.gd",
         "src/dev/typed_moves_probe.gd",
         "src/dev/wingplace_probe.gd",
+        "tests/test_challenge_plan.py",
         "tests/test_insights_page.py"
       ]
     },

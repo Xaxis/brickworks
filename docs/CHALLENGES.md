@@ -1,4 +1,4 @@
-# Challenges and quick builds: why nobody enters, and the next eight weeks
+# Challenges and quick builds: why nobody enters, and the next fourteen weeks
 
 Written 2026-12-25 by challengecycle, after [APP_UX16.md](APP_UX16.md)'s F6
 and F7 and units 7 (weekplan) and 8 (featuredtell). The owner asked on 25
@@ -6,10 +6,12 @@ December: "cycle and make new challenges, think critically, layer this in to
 all your gamification work and perfect ui/ux".
 
 The words and templates live in `api/_prompt_plan.js`. They are set live by
-`tools/challenges/plan_set.py` (run `--dry-run` first). January's It moves
-stays as the owner set it; one sentence for a first model waits on the
-owner's yes on the Launch board. The Launch board also shows a line when either
-calendar is about to run out.
+`tools/challenges/plan_set.py` (run `--dry-run` first). January's It moves,
+February's Tiny homes and March's Robots and mechs stay as the owner set
+them; one sentence for a first model waits on the owner's yes on the Launch
+board. The Launch board also shows a line when either calendar is about to
+run out. weeks0222 (29 December) added the six weeks from 22 February to 4
+April and the way into February's and March's month.
 
 ## Why nobody enters today
 
@@ -101,7 +103,7 @@ This is read from the live pages (curl, 2026-12-25) and from the code at
   the plan says and neither has ended. That makes the week a newcomer's way
   into the month.
 
-## The eight weeks, from Monday 28 December 2026
+## The fourteen weeks, from Monday 28 December 2026
 
 | week | title | plate | already on it | why this one |
 |---|---|---|---|---|
@@ -113,8 +115,15 @@ This is read from the live pages (curl, 2026-12-25) and from the code at
 | 1 to 7 Feb | Tiny town | 6×6 green | the main road (1×6 tile) | microscale: a 1×1 brick is a house |
 | 8 to 14 Feb | Flowers for someone | 2×4 white sill | one dark orange pot (2×2 round brick) | the week of 14 February, said without a date: a gift |
 | 15 to 21 Feb | Landing site | 8×8 dark orange | a landing pad (four 2×2 tiles) | space; the biggest plate, last |
+| 22 to 28 Feb | Treehouse | 6×6 green | a trunk of three reddish brown round bricks, a dark tan 4×4 floor on it, two tan walls in its back corner, two sides open | the way into Tiny homes: a home its brief names, open to see into as it asks; teaches building up off a trunk. Not a room on a plate: Habitat (23 November) was that |
+| 1 to 7 Mar | Little robot | 4×4 medium blue | legs, a white body, a white head with two black round eyes on its face studs, and two arms on Joint-8 ball joints at the shoulders, one raised as if waving and one down at its side, each as far as the real socket reaches (35°) | the way into Robots and mechs: the first move is a drag that turns an arm, the month's posing in one part |
+| 8 to 14 Mar | Volcano | 6×8 dark tan | two layers of grey rock, each a stud in, and a column of transparent orange lava up the middle | a landscape: teaches slopes on stepped layers and colour for light (transparent lava) |
+| 15 to 21 Mar | Bridge | 2×8 green | two dark tan banks two bricks high and a blue stream between them | a span: one plate held at both ends is the first lesson in what holds; the narrowest plate since Flowers |
+| 22 to 28 Mar | Maze | 8×8 tan | the outer wall, a way in at the front, a way out at the back | a puzzle someone else can play: plan from above with long bricks |
+| 29 Mar to 4 Apr | Playground | 4×8 bright green | a sandpit (a reddish brown frame round a tan tile) | a place for people: small machines (a slide, a seesaw, a swing) from slopes and plates |
 
-- Every subject is different, and the plates run from 2×4 to 8×8. Each one
+- Every subject is different, and between them the plates are every size
+  from 2×4 to 8×8: 2×4, 2×6, 2×8, 4×4, 4×6, 4×8, 6×6, 6×8 and 8×8. Each one
   can be finished in 10 to 20 minutes.
 - There is no licensed theme, character or set.
 - Each brief is in German (du), French (vous) and Spanish (tú), as
@@ -125,6 +134,26 @@ This is read from the live pages (curl, 2026-12-25) and from the code at
 - `node tools/prompts_check.mjs OUT` lays each template as the hourly run
   lays it. It checks every part against the catalogue and that each part
   sits on the plate or on a part below. It draws each template's picture.
+- A start part turns by quarters (`turned`: 0 to 3, `true` is one). A part
+  that hangs on a joint, or sits on a stud on a brick's side, goes in
+  `posed`, as an exact LDraw place and matrix, after the start.
+  prompts_check holds each posed part where it is held: a socket on a ball
+  of the template (Joint-8: 14418's socket on 14417's ball, to 0.01 LDU),
+  turned no further than the real socket turns (joint8socket1.dat's own
+  notes: 35° from the ball's neck in its plate's plane, 5° out of it, any
+  way round the neck), and a round tile's foot on a face stud (98138 on
+  11211's), facing it. Moved off, or swung past its reach, each fails by
+  name. `src/dev/week_joints_probe.gd` reads the template's joints as the
+  studio's drag reads them: each arm a body of its own on its shoulder's
+  ball, each eye on a stud of the head's face (a round tile on one stud
+  turns on it), nothing else on a joint.
+- The pictures are drawn opaque (`api/_flatlay.js` reads a colour's six
+  hex digits, not its alpha), so Volcano's lava, transparent orange (57) in
+  the template and the studio, shows solid orange in its picture.
+- From 22 February no brief names a date or a month, so it reads true in
+  every time zone and later in the archive. A season is the subject's, never
+  the calendar's (a volcano, a playground), so it reads the same in both
+  hemispheres.
 
 ## January: It moves, as the owner set it
 
@@ -152,6 +181,69 @@ written:
 
 On Add the lead adds the sentence; on Keep, or once January has ended, the
 board parks it. Nothing writes to challenge 110 by itself.
+
+## February and March: Tiny homes and Robots and mechs, as the owner set them
+
+The owner's year of themes set both, and the plan holds them exactly as
+`challenge_list` gives them (read 29 December): title, days and brief, no
+rule, no words of the plan's. `plan_set.py --dry-run` holds each with
+"differs in: nothing".
+
+- **Tiny homes** (challenge 111, 1 to 28 February): "A whole home on a
+  small plate: a treehouse, a houseboat, a caravan, a keeper's cottage. Show
+  the inside: open a wall, lift off the roof, or build it as a cutaway."
+- **Robots and mechs** (challenge 112, 1 to 31 March): "A walker, a helper,
+  a giant to stand on a desk. Make it pose: ball joints, clips and hinges at
+  the shoulders, hips and knees, and feet that hold it up."
+
+Each month has one way in from a week, as It moves has Wheels:
+
+- **Treehouse** (22 to 28 February) for Tiny homes. A treehouse is the first
+  home the month's brief names, as Wheels' car is in It moves'. Its template
+  is the trunk with the floor on it and two walls in one corner; the brief
+  asks for the other two sides left open, which is the cutaway the month
+  asks for. A newcomer adds a bed, a lamp, a roof that lifts off and a
+  ladder, and has a home that shows its inside. Its page says "A treehouse
+  you can see into is an entry to Tiny homes: once yours is in the gallery,
+  enter it there too", and Tiny homes' says "A treehouse, open to see into,
+  is an entry. To start from a trunk with its floor already up, build
+  Treehouse, the quick build of 22 to 28 February". The first draft was a
+  one-room home; it went because Habitat (23 November) had asked for "a home
+  for one minifigure: a room, a nook, a nest, a lair".
+- **Little robot** (1 to 7 March) for Robots and mechs. Its arms are on
+  Joint-8 ball joints already, one raised as if waving and one down at its
+  side, each as far as the real socket reaches, so its picture shows a pose
+  and the first move is the month's own lesson: drag an arm and it turns.
+  Two round eyes on its head's face studs make it read as a robot at a
+  glance (with both arms straight out it read as a T). Its page says "A
+  robot that poses is an entry to Robots and mechs: once yours is in the
+  gallery, enter it there too", and the month's says "A small robot that
+  poses is an entry. To start from arms already on ball joints, build
+  Little robot, the quick build of 1 to 7 March".
+
+Both pairs are in German, French and Spanish too, and each shows only while
+both are set as the plan says and neither has ended (`besideOfWeek`,
+`besideOfMonth`). A month's page names one week (`besideOfMonth` finds the
+first), so each month has exactly one.
+
+Three weeks already set live run inside February. None is linked to Tiny
+homes, and none is changed:
+
+- **Tiny town** (1 to 7 February) is microscale: a 1×1 brick is a house, and
+  a house that small has no inside to show. The month asks for the inside.
+- **Flowers for someone** (8 to 14 February) is a pot on a sill: a gift, not
+  a home.
+- **Landing site** (15 to 21 February) offers "a dome to live in" as one of
+  four things to build, and never asks for its inside. Linking it would
+  change what a live week's page says, and the month's page has room for
+  one week. Treehouse is built to be the way in; Landing site is not.
+
+## The months ahead
+
+From April the owner's year of themes runs on: Gardens (113), Starships,
+On the water, A moment with people, Trains, Animals, Castles. They are set
+live already and are not in the plan; the weeks beside them are the next
+plan's to write.
 
 ## The month's way in (challengedoor, 27 December)
 
