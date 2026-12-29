@@ -1084,6 +1084,14 @@ whose near dropside lowers on tilting hinges, its driver lifting a churn across 
   board's foot, its swing; through it the churns showed and two critics read open pockets. A dark green kerb
   inside the dropside at the pin's inner side (which the board never sweeps) closes it; the hinges are black, a
   red row read as a row of holes.
+- **What the lorry failed on** (showcase16, parked: four critics and the gate, 0 of 30 trials above the official
+  sets 40586 and 40681): the nose read as parts, not one shape. A band of tiles on side-stud bricks stands 8 proud
+  of the grille and a badge on a jumper 16; with a curve on top and lamps on headlight bricks beside it, every
+  judge named "a flat slab", "a stack", "blocks". Plan a radiator as one flush frame from the start (its face, band
+  and crown in one plane, the badge sunk in it), and lamps on a slim bar or clip, never on a brick. The cab, a
+  brick box with one-stud pillars, read "boxy" in every trial whatever was added to it: thin pillars (bars, 1 x 1
+  panels) and a door line belong in the first build. A dropside on 3937/3938 tilting hinges shows them as pockets
+  in the side (they come in no green); hinge such a board under its floor line instead.
 - **A solid chassis channel** (`chassis_rear`): plain bricks for the rails under the bed; a row of Technic holes
   along them read as unfinished in the three-quarter rear. Only the axle's own bricks have holes.
 - **Period trousers** (`lifting_driver`): dark bluish grey legs; classic blue read as 1980s Town.

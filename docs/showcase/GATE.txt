@@ -319,3 +319,8 @@ PASS FEATURED 72f41b22cbe224249b27f96676097b3bc4c7f740ac58cd34a842108c417f54f7 m
 AUDIT PASS 72f41b22cbe224249b27f96676097b3bc4c7f740ac58cd34a842108c417f54f7 mill_v15: 0 faults, 1003 parts, stands, one piece
 PASS FEATURED 72f41b22cbe224249b27f96676097b3bc4c7f740ac58cd34a842108c417f54f7 BS9W3KcPRJ "Thistledown Post Mill" (brickmanbill): published 13:46Z 12-28 from the Share body of mill_v15 (v15); share 0.625 vs bar 0.208, front page 6/6, places 2,3,2,3,3,2 of 5, above both official sets (362, 21262) in 6/6; Tested 4/4; the lead's go after its look (FEATURED, as the gate earned it). A showcase for January's "It moves", not an entry.
 AUDIT PASS 72f41b22cbe224249b27f96676097b3bc4c7f740ac58cd34a842108c417f54f7 BS9W3KcPRJ: 0 faults, 1003 parts, stands, one piece
+# showcase16, 2026-12-29: BrickManBill's dairy lorry for the house week "Wheels" (refs/lorry: official sets 40586
+# and 40681, the fan build "Vintage delivery truck" by bigboy99899). Four fresh critics said no; its last build
+# failed the gate below, the two official sets first and second in every trial. Parked unpublished: no PASS line.
+FAIL ac2758ae9b8ae9057a06de2ed9b5b93f3232dbe61715d490563cfd5fb22d3eda lorry_final "Cowslip Lane Dairy Lorry" (brickmanbill): share 0.04 vs bar 0.38 (refs 0.62 - A/A 0.25), front page 2/6, score 6.33 vs 8.06; places 4,5,5,5,5,5 of 5, above the official sets (40586, 40681) in 0/6; judge: "the flat slab grille, boxy narrow cab and sparse base are less refined than the others"
+AUDIT PASS ac2758ae9b8ae9057a06de2ed9b5b93f3232dbe61715d490563cfd5fb22d3eda lorry_final: 0 faults, 713 parts, stands, one piece
