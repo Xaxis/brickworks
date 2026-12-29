@@ -676,7 +676,7 @@ def steering_oar(m: Model, x: int, z: int) -> dict:
 
 STEER_COURSES = 5
 # courses of the shaft that are the blade (critic round 2, both: "a round post standing in the water, no blade")
-STEER_BLADE = (1, 2)
+STEER_BLADE = (1, 2, 3)        # (round 3, both: "a small square paddle": three courses, taller than long)
 
 
 def ship(seed: int = 7, stripes: str = 'dark red') -> tuple:
@@ -1024,11 +1024,20 @@ def sea(m: Model, rng: random.Random, keep: frozenset | set = frozenset()) -> di
             if abs(c[1] + 0.5) < 1.5 + 0.5 * -d and rng.random() < 0.5:
                 white.add(c)                                     # the bow's own spray, ahead of the cutwater
             continue
+        # (round 3, both: lone white squares offshore "like dropped tiles": the wake's lines in streaks too)
         line = 1.0 + KELVIN * d
-        if abs(abs(c[1] + 0.5) - line) < 0.75 and rng.random() < max(0.15, 0.85 - 0.025 * d):
-            white.add(c)
-        if c[0] < stern and abs(c[1] + 0.5) < 1.0 + 0.4 * (stern - c[0]) and rng.random() < 0.18:
-            white.add(c)                                         # the wake astern
+        if abs(abs(c[1] + 0.5) - line) < 0.75:
+            k = ('kelvin', c[0] // 3, c[1] > 0)
+            if k not in streak:
+                streak[k] = rng.random() < max(0.15, 0.85 - 0.025 * d)
+            if streak[k]:
+                white.add(c)
+        if c[0] < stern and abs(c[1] + 0.5) < 1.0 + 0.4 * (stern - c[0]):
+            k = ('wake', c[0] // 3, c[1] // 2)
+            if k not in streak:
+                streak[k] = rng.random() < 0.3
+            if streak[k]:
+                white.add(c)                                     # the wake astern
     white &= inner
     wake = {c for c in inner if c[0] < stern + 3 and abs(c[1] + 0.5) < 2.0 + 0.4 * max(0, stern - c[0])}
     out['white'] = len(white)
@@ -1045,7 +1054,11 @@ def sea(m: Model, rng: random.Random, keep: frozenset | set = frozenset()) -> di
         return next((r for r in range(9) if any((c[0] + a, c[1] + b) in hullc for a in range(-r, r + 1)
                                                 for b in range(-r, r + 1))), 9)
     # critic round 2 (both): graded by distance alone the blues ran in bands parallel to the hull. The bands are
-    # blended by patches that draw each a stud nearer or further
+    # blended by patches that draw each a stud nearer or further. Round 3 (both): the edge stepped down in terraces
+    # (the water, the ring inside the rim a plate lower, the rim's clear tiles two lower over black), "unfinished":
+    # the water runs at full height to the rim, and the rim is a black border of tiles
+    edge = (ring1 & water) - bare
+    under |= edge
     by = {c: dist(c) for c in under}
     nearer = _patches(rng, under, 12, (1.0, 2.5), stretch=3.0) & under
     further = _patches(rng, under - nearer, 12, (1.0, 2.5), stretch=3.0) & under
@@ -1071,16 +1084,15 @@ def sea(m: Model, rng: random.Random, keep: frozenset | set = frozenset()) -> di
                  for z in range(math.floor((p['lo'][2] + 1) / STUD), math.floor((p['hi'][2] - 1) / STUD) + 1)}
         if cells <= hollow:
             m.problems.append(f"sea tile {p['part']} at {p['lo']}: over no stud")
-    blue = inner - white - clear
+    blue = (inner | edge) - white - clear
     left = _pieces(m, blue, SWELL, rng, 0.025, 'sea swell')                  # a few crests and splashes
     out['tiles'] += _tile_rows(m, left, 2, lambda r: 43, rng, 'sea')
-    # the step: the ring inside the rim a plate lower, the rim two, its outer corners rounded
-    out['tiles'] += _tile_rows(m, ring1 & water, 1, lambda r: 43, rng, 'sea shallows')
+    # the rim: a black border two plates under the water, its outer corners rounded
     corners = {c for c in ring0 if sum((c[0] + a, c[1] + b) not in cells for a, b in lib2.NB4) >= 2}
     for c in sorted(corners & water):
         outs = [(a, b) for a, b in lib2.NB4 if (c[0] + a, c[1] + b) not in cells]
-        m.add('25269', 47, c[0], 0, c[1], round_rot('25269', outs[:2]), note='sea rim')
-    out['tiles'] += _tile_rows(m, (ring0 & water) - corners, 0, lambda r: 47, rng, 'sea rim')
+        m.add('25269', RIM, c[0], 0, c[1], round_rot('25269', outs[:2]), note='sea rim')
+    out['tiles'] += _tile_rows(m, (ring0 & water) - corners, 0, lambda r: RIM, rng, 'sea rim')
     return out
 
 

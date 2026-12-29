@@ -1294,10 +1294,15 @@ deck, the rig, the crew at their jobs, deck gear, a steering oar and a thin sea.
 - **A carved neck is a line, not a stair** (`BOARD_NECK`, `BOARD_BACK`, the lead's look and both first critics):
   a front that leaned, stood, then leaned again read as a stair of blocks, and a tall head with a square snout as
   a T-rex. Each side of the neck is now one lean, 2 rows up for 1 on, two wedges each, parallel; the head a row
-  lower (each jaw a row thick, the mouth a slot, the snout's top falling 1 in 3 from the crown, the crest swept
-  back past the head's back). A wedge's body is two studs deep inside its slant, so a slant over a slant needs four
-  rows between them: the mouth's top is level, which frees the snout's top to slant. The tail's foot takes the
-  same lean, so bow and stern rise alike.
+  lower (each jaw a row thick, the mouth a slot, the snout's top falling from the crown). A wedge's body is two
+  studs deep inside its slant, so a slant over a slant needs four rows between them: the mouth's top is level,
+  which frees the snout's top to slant. The tail's foot takes the same lean, so bow and stern rise alike.
+- **No crest on a board head**: a crest one or two rows thick swept back past the head's back read to all four
+  critics of two rounds as "a slab jutting off the skull like a cap peak", the animal "a duck-bill". The head's
+  back rounds over instead, a stud aft of the nape. Each wedge at the crown needs its own spine brick (two at row
+  8): a wedge on no seed, tied only by 1 x 1 tiles, was held by nothing in every pairing.
+- **A mark must not cut a tie**: a tooth plate in the tail's tip took the cell of the 1 x 2 tile that tied the
+  tip's plate to the hook, and left both held by nothing. A mark goes where the tile it replaces ties nothing.
 - **Wedges bridge no seam** (`BOARD_FAR`): check_design counts a wedge plate as a curve, which neither holds nor
   crosses a line, so on the lean neck no part crossed x 33|34 for 8 plates. The far face's tiles laid a row at a
   time cross it; the near face's, paired over rows 1 and 2, tie the neck's foot to its spine. The board is one
@@ -1315,8 +1320,10 @@ deck, the rig, the crew at their jobs, deck gear, a steering oar and a thin sea.
   cell's own origin and turned about its stud (`Model.add` lays a body's low corner on the cell: a tooth plate
   turned down landed a stud high).
 - **Foam in streaks, a base that is not a beach** (`sea`, `RIM`): white drawn cell by cell along the hull read as
-  chips; one draw for every three studs makes streaks. Clear tiles over a dark tan rim read as sand with clear
-  studs; over black they read as dark water at the edge.
+  chips; one draw for every three studs makes streaks (the wake's lines too: lone squares offshore read as dropped
+  tiles). Clear tiles over a dark tan rim read as sand with clear studs; over black, with the ring inside a plate
+  lower again, as "unfinished terraces". The water runs at full height to the rim, and the rim is black tiles, a
+  plain border two plates under it.
 - **Slim crutches, a blade on the oar** (`oar_bundle`, `STEER_BLADE`): a 1 x 2 brick stack under each crutch read
   as a pier; two 1 x 1 round posts read as a trestle. A steering oar of round bricks read as a bollard: two of its
   courses are 1 x 3 bricks reaching aft off the shaft, a blade that turns with it (the sweeps stay clear).

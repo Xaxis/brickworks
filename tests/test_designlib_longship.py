@@ -395,13 +395,16 @@ def test_the_board_s_neck_is_one_lean_line_each_side_under_a_slim_carved_head() 
     back = [span(h / 4 + 0.125)[0] for h in range(8, 22)]
     assert all(abs((b - a) - (front[1] - front[0])) < 1e-9 for a, b in zip(back, back[1:]))
     # a slim head: each jaw a row thick at the snout, the mouth a slot between them, the snout's top sloping down
-    # from the crown, the crest swept back past the head's back over the nape
+    # from the crown, and the head's back rounding over a stud aft of the nape: no crest jutting off it (a "slab",
+    # "a cap peak" to all four critics of viking2's rounds 2 and 3)
     snout = max(p[0] for p in poly)
     tip = sorted(p[1] for p in poly if p[0] == snout)
     assert len(tip) == 4 and tip[1] - tip[0] == 1 and tip[3] - tip[2] == 1 and tip[2] > tip[1]
     crown = max(p[1] for p in poly)
     assert tip[3] <= crown - 2
-    assert min(p[0] for p in poly if p[1] >= tip[3]) <= min(p[0] for p in poly if tip[0] <= p[1] < tip[3]) - 2
+    occiput = min(p[0] for p in poly if p[1] >= tip[3])
+    nape = min(p[0] for p in poly if tip[0] <= p[1] < tip[3])
+    assert nape - 1 <= occiput < nape
     cut = max(_box(p)[1][0] for p in m.parts if p["note"] == "stem cutwater")
     head = max(_box(p)[1][0] for p in m.parts if p["note"].startswith("dragon board"))
     assert head >= cut + 3 * lib2.STUD
@@ -410,16 +413,17 @@ def test_the_board_s_neck_is_one_lean_line_each_side_under_a_slim_carved_head() 
     assert sorted(_box(p)[0][2] > 0 for p in eyes) == [False, True]
 
 
-def test_the_head_has_teeth_across_its_open_mouth_a_brow_and_a_nostril() -> None:
-    # viking2's critic round 2 (both): "a flat eye with no brow", "a plain slot with no teeth"
+def test_the_head_has_teeth_across_its_open_mouth_and_a_brow() -> None:
+    # viking2's critic round 2 (both): "a flat eye with no brow", "a plain slot with no teeth"; round 3 (both):
+    # white carriers "buck teeth", a black nostril "a bolt": tan teeth, no nostril
     m, info = _whole_with()
     assert info["dragon"]["problems"] == [] and not m.problems
     marks = {w: [p for p in m.parts if p["note"] == f"dragon {w}"] for w in ("tooth", "brow", "nostril")}
-    assert len(marks["tooth"]) == 4 and len(marks["brow"]) == 2 and len(marks["nostril"]) == 2
+    assert len(marks["tooth"]) == 4 and len(marks["brow"]) == 2 and not marks["nostril"]
     slot = ls.BOARD_Y0 + 6 * lib2.STUD, ls.BOARD_Y0 + 7 * lib2.STUD     # the mouth: the row between the jaws
     for p in marks["tooth"]:
         lo, hi = _box(p)
-        assert p["colour"] == lib2.WHITE and lo[1] < slot[1] - 0.5 and hi[1] > slot[0] + 0.5
+        assert p["colour"] == lib2.TAN and lo[1] < slot[1] - 0.5 and hi[1] > slot[0] + 0.5
     # each jaw's tooth reaches across the slot in a column of its own
     assert len({round(_box(p)[0][0]) for p in marks["tooth"]}) == 2
     eye = min(_box(p)[1][1] for p in m.parts if p["note"] == "dragon eye")

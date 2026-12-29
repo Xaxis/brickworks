@@ -926,18 +926,19 @@ BOARD_Y0 = 204               # LDU: row 0's foot, 4 over the stem's top (a side 
 # viking2's ship look (the lead: "the throat is a stair", "the head reads as a T-rex"): the neck's front and back
 # are each one line at a steady lean (2 up for 1 on, two wedges each, parallel, the neck two studs through), and the
 # head is a row lower and lighter: the lower jaw a row thick, the mouth a slot, the snout tapering along its top to
-# the crown, the crest swept back past the head's back over the nape. A wedge plate's body is two studs deep inside
-# its slanted edge, so a slant above and one below need four rows between them: the mouth's top is level, which
-# frees the snout's top to slant.
+# the crown. A wedge plate's body is two studs deep inside its slanted edge, so a slant above and one below need four
+# rows between them: the mouth's top is level, which frees the snout's top to slant. The crest the lead asked for,
+# swept back over the nape, read to all four critics of rounds 2 and 3 as "a slab jutting off the back of the skull
+# like a cap peak": the head's back now rounds over from the crown to the nape instead (an occiput a stud aft).
 BOARD_NECK = [(32, 0), (34, 0), (35, 2), (36, 4)]                       # the front: one lean from the sheer to the chin
-# the head: the jaw's underside (1 in 4), the lower jaw's tip, the open mouth (a slot), the snout, its top (1 in 3)
-# to the crown, the crest swept back (1 in 3) to its tip, its underside back to the head's back
-BOARD_HEAD = [(40, 5), (40, 6), (38, 6), (38, 7), (40, 7), (40, 8), (37, 9), (34, 10), (31, 9), (31, 8), (34, 8)]
+# the head: the jaw's underside (1 in 4), the lower jaw's tip, the open mouth (a slot), the snout, its top (1 in 3,
+# then 1 in 2) to the crown, the head's back down (2 in 1) to the occiput
+BOARD_HEAD = [(40, 5), (40, 6), (38, 6), (38, 7), (40, 7), (40, 8), (37, 9), (35, 10), (34, 10), (33, 8)]
 BOARD_BACK = [(34, 6), (33, 4), (32, 2)]                                # the back: down the nape, one lean to the sheer
 BOARD_ROOT = (32, 0)          # the root brick's (x, row): on the stem's top, its last cutwater stud
 # the spine bricks' (x, row), ahead of the cutwater's head; even rows only: a row is a stud (20) and the middle's
 # courses plates (8), so an odd row's brick stands 4 LDU over its plate (the tail's audit), and board_spine refuses it
-BOARD_SPINE = [(33, 2), (35, 4), (35, 6), (35, 8)]
+BOARD_SPINE = [(33, 2), (35, 4), (35, 6), (34, 8), (35, 8)]   # (two at the crown: one under each of its wedges)
 BOARD_EYE = (35, 7)                                                     # the eye's cell (both faces)
 EYE = ('98138', DRAGON)       # a gold round tile
 MIDDLE = 200.0                # LDU: the middle's plate lattice (the stem's top), between the faces
@@ -1200,17 +1201,19 @@ def board_middle(m: Model, poly: list, colour, anchors: list, inside: float = 0.
 # pair rows 0 and 1 over the root's wedge and rows 1 and 2 over the neck's front wedge, and run along row 1 between;
 # the plates pair the jaw's rows 4 and 5. Of 2,916 pairings 14 made v14's board one whole; a change to the outline
 # asks the search again (viking2's dev/facesearch2.py; for the ship look's outline dev/newhead.py: 18 of 4,374,
-# the plates paired from row 0 everywhere, the tiles one row at a time but over the back's lower wedge). That
+# the plates paired from row 0 everywhere, the tiles one row at a time but over the back's lower wedge; for the
+# crestless head, with a spine brick under each crown wedge, the tiles of x 32 and 33 paired from row 1). That
 # pairing leaves a seam: on the lean neck no tile crosses x 33|34 from the stem's top to row 3 (the wedges there
 # count as curves, which bridge nothing), 8 plates. The far face's tiles, one row at a time, bridge it on row 2,
 # and the near face's tie the neck's foot to its spine: the board is one whole by both together
-BOARD_PAIRS = (({}, 0), ({33: 1}, None))
+BOARD_PAIRS = (({}, 0), ({32: 1, 33: 1}, None))
 BOARD_FAR = (({}, 0), ({}, None))
-# critic round 2 (both): "a flat eye with no brow", "a plain slot with no teeth". In the tile layer: a white tooth
-# (49668, its tooth a stud long) up from the lower jaw's front and one down from the upper jaw a stud back, so they
-# cross the slot side by side; a black round tile for a nostril at the snout's tip; a cheese slope over the eye
-BOARD_MARKS = {(39, 5): ('49668', lib2.WHITE, 1, 'tooth'), (38, 7): ('49668', lib2.WHITE, -1, 'tooth'),
-               (39, 7): ('98138', lib2.BLACK, 0, 'nostril'), (35, 8): ('54200', HULL, 1, 'brow')}
+# critic round 2 (both): "a flat eye with no brow", "a plain slot with no teeth". In the tile layer: a tooth (49668,
+# its tooth a stud long) up from the lower jaw's front and one down from the upper jaw a stud back, so they cross the
+# slot side by side; a cheese slope over the eye. Round 3 (both): white teeth on white carrier plates read as buck
+# teeth, and a black round tile for a nostril as a bolt: the teeth are tan, the nostril gone
+BOARD_MARKS = {(39, 5): ('49668', lib2.TAN, 1, 'tooth'), (38, 7): ('49668', lib2.TAN, -1, 'tooth'),
+               (35, 8): ('54200', HULL, 1, 'brow')}
 # a carved board's whole spec: the dragon's, or the stern's tail (viking_ship's TAIL_BOARD) built the same way
 DRAGON_BOARD = {'name': 'dragon', 'outline': BOARD_NECK + BOARD_HEAD + BOARD_BACK, 'root': BOARD_ROOT,
                 'spine': BOARD_SPINE, 'eye': BOARD_EYE, 'pairs': BOARD_PAIRS, 'far': BOARD_FAR,
