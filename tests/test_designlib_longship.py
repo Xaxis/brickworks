@@ -365,6 +365,17 @@ def test_the_oars_lie_in_their_clips_fore_and_aft_clear_of_each_other() -> None:
                     and o["origin"][0] < bar[0] < o["origin"][0] + 80:
                 hits.append(c)
         assert len(hits) == 1, o["origin"]
+    # each clip's socket (under its plate, 8 LDU from its top) on a side stud measured off the bricks themselves:
+    # 10 under the brick's top, on the face it looks out of, within a seat (1 LDU)
+    studs = []
+    for p in m.parts:
+        if p["note"] == "oar tree" and p["part"] == "87087":
+            lo, hi = _box(p)
+            studs.append((hi[0], hi[1] - 10, (lo[2] + hi[2]) / 2))
+    for c in clips:
+        down = lib2.apply(c["M"], (0, -8, 0))
+        socket = tuple(c["origin"][i] + down[i] for i in range(3))
+        assert min(math.dist(socket, s) for s in studs) < 1.0, socket
     trees = [_box(p) for p in m.parts if p["note"] == "oar tree" and p["part"] == "3941"]
     for lo, hi in info["trees"]["reach"]:
         assert not [b for b in trees if lo < b[0][0] < hi and b[0][0] > lo + 3 * lib2.STUD]
@@ -399,9 +410,25 @@ def test_the_sail_bellies_its_stripes_alternate_and_it_hangs_by_single_studs() -
         off = math.degrees(math.acos(abs(d[2])))
         assert abs(off - ls.BRACE) < 0.01, d
         assert 3 <= off <= 15, "braced a little across the ship (the lead's concept A)"
-    # the shrouds: two strings whose ends sit within a seat (1 LDU) of their studs
-    assert len([p for p in m.parts if p["note"] == "shroud"]) == 2
+    # the shrouds: two strings, each end's socket (the end is a round 8 LDU thick, its socket under it) within a
+    # seat (1 LDU) of a side stud measured off the bricks themselves (its centre 10 under the brick's top, on the
+    # face it looks out of), not off the numbers the rig used to place it
+    shrouds = [p for p in m.parts if p["note"] == "shroud"]
+    assert len(shrouds) == 2
     assert all(abs(off) < 1.0 for off in info["shroud_off"]), info["shroud_off"]
+    studs = []
+    for p in m.parts:
+        if p["note"] in ("mast head", "chainplate") and p["part"] in ("11211", "87087"):
+            lo, hi = _box(p)
+            zs = (lo[2] + 10, hi[2] - 10) if hi[2] - lo[2] > 30 else ((lo[2] + hi[2]) / 2,)
+            studs += [(lo[0], hi[1] - 10, z) for z in zs]
+    assert len(studs) == 4
+    for s in shrouds:
+        along = lib2.apply(s["M"], (1, 0, 0))
+        down = lib2.apply(s["M"], (0, -8, 0))
+        for k in (1, -1):
+            socket = tuple(s["origin"][i] + k * 300 * along[i] + down[i] for i in range(3))
+            assert min(math.dist(socket, st) for st in studs) < 1.0, socket
     assert all(lib2.made_in(p["part"], p["colour"]) for p in m.parts)
 
 

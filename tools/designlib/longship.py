@@ -1236,6 +1236,9 @@ def sternpost(m: Model, x0: int, rng: random.Random, colour=HULL, top: int = 32)
 # 2 x 2 round bricks, a 2 x 4 plate across its top, on it four 1 x 1 bricks whose side studs face forward (the outer
 # pair a stud aft of the inner, so no oar passes over another's brick), and on each side stud a 1 x 1 plate whose
 # clip stands up, holding an oar's shaft level and fore and aft: four oars side by side, blades forward.
+SIDE_STUD = 14               # LDU over a brick's foot to its side stud's centre: 10 under its top, not its middle
+                             # (at 12 the shrouds' ends and the oar clips stood 2 LDU off their studs, cutting into
+                             # the strings' end rings: the sail's audit)
 TREE_COURSES = 5
 OAR_GRIP = 40                # LDU of shaft aft of the clip
 
@@ -1256,7 +1259,7 @@ def oar_trees(m: Model, xs: list, colour=HULL, oar=HULL) -> dict:
         for dx, z in ((0, -2), (0, 1), (1, -1), (1, 0)):
             m.add('87087', colour, xt + dx, y, z, 1, note='oar tree')
             face = (xt + dx + 1) * STUD
-            sy, sz = y * PLATE + 12, (z + 0.5) * STUD
+            sy, sz = y * PLATE + SIDE_STUD, (z + 0.5) * STUD
             m.add_at('60897', colour, (face + 8, sy, sz), clip_up, 'oar tree clip', check=False)
             cx = face + 4                                  # the clip's bar: 4 LDU off the side stud, 20 over it
             m.add_at('2542', oar, (cx - OAR_GRIP, sy + 20, sz), along, 'oar', check=False)
@@ -1369,7 +1372,7 @@ def rig(m: Model, stripes: tuple, colour=HULL) -> dict:
         y += 3
     m.add('11211', colour, -1, y, -1, 3, note='mast head')        # its side studs aft: the shrouds
     m.add('3004', colour, 0, y, -1, 1, note='mast head')
-    stud_y = y * PLATE + 12
+    stud_y = y * PLATE + SIDE_STUD
     y += 3
     m.add('87580', colour, -1, y, -1, 0, note='mast head')
     y += 1
@@ -1388,14 +1391,14 @@ def rig(m: Model, stripes: tuple, colour=HULL) -> dict:
         zc = side * SHROUD_Z
         m.add('3794b', colour, -1, 2, zc / STUD - 1, 1, note='chainplate')
         yy = 3
-        while (yy + 3) * PLATE + 12 <= foot_y:
+        while (yy + 3) * PLATE + SIDE_STUD <= foot_y:
             m.add('3062b', colour, -1, yy, zc / STUD - 0.5, 0, note='chainplate')
             yy += 3
-        while yy * PLATE + 12 < foot_y:
+        while yy * PLATE + SIDE_STUD < foot_y:
             m.add('6141', colour, -1, yy, zc / STUD - 0.5, 0, note='chainplate')
             yy += 1
         m.add('87087', colour, -1, yy, zc / STUD - 0.5, 3, note='chainplate')
-        info['shroud_off'].append(_shroud(m, (-STUD, stud_y, side * 10.0), (-STUD, yy * PLATE + 12, zc)))
+        info['shroud_off'].append(_shroud(m, (-STUD, stud_y, side * 10.0), (-STUD, yy * PLATE + SIDE_STUD, zc)))
     info['parts'] = m.count() - n0
     return info
 
