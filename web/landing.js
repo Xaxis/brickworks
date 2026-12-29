@@ -35,7 +35,7 @@
 // data-challenge, data-sets), which tools/web/landing_check.mjs and
 // tools/web/homefeed_check.mjs wait on.
 import { askToSignIn, call, signedIn } from "/account.js";
-import { appAt, challengeInto, counted, escapeHtml, iconButtonHtml, langAt, likeName, number, pictureOf, say, told } from "/card.js";
+import { appAt, challengeInto, counted, escapeHtml, iconButtonHtml, langAt, likeName, number, pictureOf, rangeSaid, say, told } from "/card.js";
 import { commentsInCard, replyInCard } from "/composer.js";
 import { FIRST, compose, feedItem, houseSaid, keyOf, newestByPerson, personLineHtml, postHtml, postOwnedHtml, postSkeletonHtml,
   villageSaid, weekRowHtml } from "/home-feed.js";
@@ -1019,8 +1019,8 @@ function days(from, to) {
   const at = (day) => new Date(`${day}T12:00:00Z`);
   const locale = globalThis.brickworksLang?.locale || "en-GB";
   try {
-    return new Intl.DateTimeFormat(locale === "en-US" ? "en-GB" : locale, { day: "numeric", month: "long", timeZone: "UTC" })
-      .formatRange(at(from), at(to));
+    return rangeSaid(new Intl.DateTimeFormat(locale === "en-US" ? "en-GB" : locale, { day: "numeric", month: "long", timeZone: "UTC" }),
+      at(from), at(to));
   } catch {
     return "";
   }

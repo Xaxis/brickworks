@@ -43,8 +43,8 @@
 // as the language writes it, and what the server says through told().
 import { askToSignIn, call, signedIn } from "/account.js";
 import { assistantOn } from "/kit.js";
-import { appAt, brokenSaid, challengeDoor, challengeInto, challengeSaid, counted, iconHtml, langAt, modelCard, mosaicHtml, number, rulesSaid, say, toStudio,
-  told } from "/card.js";
+import { appAt, brokenSaid, challengeDoor, challengeInto, challengeSaid, counted, iconHtml, langAt, modelCard, mosaicHtml, number, rangeSaid, rulesSaid, say,
+  toStudio, told } from "/card.js";
 import { PAGE_SIZE, pageAsked, pager } from "/pager.js";
 import { openShare, saidAct, sheetFor } from "/share-sheet.js";
 import { startTabs } from "/tabs.js";
@@ -103,7 +103,7 @@ const endOf = (iso) => startOf(iso) + 86400000;
 const dayOf = (iso) => DAY.format(startOf(iso));
 /// A challenge's days, said once each in the page's language: "1–30
 /// November 2026", "28. September – 4. Oktober 2026".
-const daysOf = (from, to) => DAY.formatRange(startOf(from), startOf(to));
+const daysOf = (from, to) => rangeSaid(DAY, startOf(from), startOf(to));
 /// A group's name, by its way (api/_challenges.js WAYS).
 const wayName = (way) => (way === "assistant" ? say("Built with the assistant") : say("Built by hand"));
 const all = (c) => (c.groups || []).flatMap((one) => (one.entries || []).filter((entry) => ID.test(String(entry.id))));

@@ -1108,3 +1108,111 @@ whose near dropside lowers on tilting hinges, its driver lifting a churn across 
 python3 tools/designlib/lorry.py $OUT full     # lorry.ldr with both motions, stills, sweep/ stills; seams, turn_sweep
 python3 tools/minitest.py tests/test_designlib_lorry.py
 ```
+
+## A Viking longship under full sail (`longship.py`; viking1, 2026-12-29)
+
+BrickManBill's LEGO Ideas concept, built as five technique modules before any whole ship (`python3
+tools/designlib/longship.py OUT` writes each module as the techniques look judged it). The hull's own lines are in
+the module's docstring; in short:
+
+- **The hull as one sweep** (`hull_end`, `panel`, `scarfs`): the sides drawn in elevation, SNOT panels of plates on
+  edge, studs outward, four clinker strakes each a plate prouder than the one under it. Every line on a side is a
+  wedge plate's slanted edge (`WEDGES`), so the sheer rises 0 -> 1/4 -> 1/3 -> 1/2 into the stem with no step. In
+  plan the side is a chain of flat panels touching at their backs (the midbody, two turns of 5.42 degrees, the bow
+  at 16.26). A strake's face is the longest tiles (1 x 8); short planks in running bond read as masonry (v9), and a
+  strake ending at every joint as stacked blocks (v6). Each panel joint is a scarf: odd strakes run a stud on over
+  the next panel, even ones a stud back, over a pocket left in the layer under them.
+- **The bow stays a grid of wedges** (`panel`, `BOW`): a planked bow (v13: spines on single-stud posts at the
+  sheer's rise, tiles on them) read as "one flat board leaning on the hull: a ramp", so the bow is the grid's (v9),
+  every line a wedge's edge. A tile laid along a wedge's slant is the same ramp, and no wedge tile matches the 1/4,
+  1/3 or 1/2 wedge plates (only the 2 x 2 triangle, 35787), so the wedge ends stay bare. The bow panel's pairings
+  are searched (`panel(tries=200)`): seed 7's starboard bow needs 114 tries, and at 80 a wedge and a tile were left
+  unheld. The shield rack ends before the bow, where the sheer rises off its row (on the bow, shields stood in each
+  other), and with the rack on, the bow's sheer strake butts at its joint too: its scarf ran back a stud into the
+  rack's last jumper and shield.
+- **The cutwater** (`stem`): 6 x 1 curved slopes (42022) stood on side studs, each a stud ahead of the one under it,
+  one curve from the ground past the sheer. The 4 x 1 and 3 x 1 curves are hollow under their thick ends, and
+  stood on a face that is a hole through the stem.
+- **The stem's head as one carved board** (`dragon_board`, `board_face`, `board_core`, `BOARD_*`): a Viking stem is a
+  carved plank, so the neck and head are drawn in elevation the way the hull is. An outline (`board_outline`) whose
+  every slanted edge is a wedge plate's (`wedge_for`: 1 in 4, 1 in 3 and 1 in 2, either way up, so an edge can
+  lean 1 in 4 off upright as well as off level). Over its whole cells go plates on edge, studs out. Then come tiles
+  laid one row at a time over the plates and over the wedges' whole cells. Their joints sit off the plates' joints and
+  off each wedge's ends, so each row's tiles tie its wedges to its plates. With rows paired, a 2 x 2 tile took the
+  plates' cells and left the wedge's row its own tile, and the jaw fell. The two faces stand on a core a stud thick: a
+  47905 (studs on two opposite sides) every second row with two plates between, and a 1 x 3 under the next where the
+  core steps forward. A part joined to the core by no chain of studs is reported (`_drop_unheld`). The eye, a gold 1
+  x 1 round tile on each face, goes in a cell where it splits no row of tiles between a wedge and the plates: on the
+  snout's row it cut the snout's wedge loose. The root stands on the stem's top studs (x 32, 33). Two studs further
+  aft it floated (audit v12). The shape: it leans out of the cutwater 1 in 2, stands upright, a stud and a half wide
+  under the head, then the chin reaches forward 1 in 4. The jaws are open, the upper jaw's underside is 1 in 2, the
+  snout's top 1 in 3, and the crest is swept back 1 in 3 past the head's back. What it costs: the faces are two skins
+  a stud apart, so from above and from the bow the gap between them shows, and the wedges' cut cells keep their
+  studs. v9's curved slopes, convex on both faces, read as a stack of beads going straight up (a periscope), with
+  the element head a pin head on its pole.
+- **A purpose-made head** (`head_element`, `HEAD_ELEMENT`): 51344p01, the Horntail head, made in reddish brown, sits on
+  a 1 x 1 round post on the board's core, cut off under it (`BOARD_TOP`), through its own tube (`HEAD_TUBE`: the
+  tube's opening is 2 LDU over its origin; at 18, its inner end, the head floated). Kept to compare with the board. It
+  has no horn now: the tan horn stood up out of the carving. At this size it reads as a printed toy head on a post
+  and not as part of the carving, so the board's own head is the pick.
+- **The sternpost's tail** (`sternpost`): the same neck leaning aft, curled over by a 1 x 3 x 2 arch with a curved
+  top (6005) and a gold round tile in its eye. Its box overlaps the arch's box (the box check flags it); the audit
+  seats it.
+- **A shield rack** (`_rack_layout`, `_rack_row`): the sheer strake's face is jumpers (3794b) where it is not tiles,
+  and each jumper's stud holds a 4740 dish a plate out, centred on the joint between the sheer strake's row and
+  the one under it, with a grey round tile for the iron boss (gold bosses read as eggs). The shields run edge to
+  edge, two studs apart, across every panel joint too: an odd stud left in a panel goes to a 1 x 1 tile at its aft
+  end, so the last shield of one panel and the first of the next stay two studs apart (with the tile at the fore
+  end a shield went missing at the joint, v1). Three colours in turn (dark red, tan, black). A bare port is a black
+  round tile on its jumper's stud. The jumpers' joints are kept out of the layer under them (`_rack_joints`).
+- **Oars stowed in one bundle** (`oar_bundle`): two slim crutches on the keelson, CRUTCH_GAP studs apart, each four
+  1 x 2 bricks across the keelson's rows and a 1 x 4 brick with four side studs facing forward; on each side stud a
+  1 x 1 clip plate (60897) with its clip up, and four oars (2542) side by side, each shaft in one clip on each
+  crutch, blades forward. The trees before it (2 x 2 rounds, a plate across, four side-stud bricks) read as "trees of
+  studs". The clips' bar is 4 LDU off its side stud and 20 over it; an oar's shaft is the first 80 of its 144 LDU.
+- **A sail bellied by wind** (`_yard_group`, `_arm`, `rig`): fourteen stripe columns, each one smooth surface: 2-wide
+  tiles on 2-wide plates in SNOT (`CLOTH`, two layouts so neighbours' joints never line up), 24 studs tall, dark red
+  and white in turn. Bricks stacked for a column (1 x 2 x 5s, v3) showed a joint across every stripe. Each column
+  hangs by one stud from a 1 x 1 side-stud brick (87087) under a plate arm off the yard, so it may turn to any
+  angle; a 1 x 2 hanger's back corners met its neighbour's when they turned. The arms' depths (`DEPTHS`, 40 to 80 LDU
+  forward of the yard) and the columns' turns (`YAWS`, 15 degrees at the wings to 0 in the middle, mirrored) came from
+  a search over all pairs whose neighbours meet with seams of 1.4 to 4.6 LDU and no overlap; a deeper belly (60 or 80
+  more) opens 7 to 8 LDU. Chord turns (14, 14, 14, 14, 0...) gave flat facets. The arms are tiles on half-stud
+  jumpers where a depth is odd. The yard sits on a turntable (3680 under, 3679 over) whose top turns with the brace
+  (BRACE, 6 degrees): turned only the yard, its seat stood 1.1 LDU in the turntable and the sail was "floating".
+  Over the turntable the yard's middle piece is a 2 x 6 on all four studs (`YARD_SEAT_PLATE`): the 1 x 6 on two of
+  them was "held on 2 studs past where it lets go", the cloth hanging forward of the yard's line. A
+  masthead stands over the yard with a side stud facing forward for the forestay. The catalogue's cloth sails
+  (64991c01 and its kin) come in one colour, never striped, so the sail is built.
+- **The mast in its fish** (`fish`): the mast is 2 x 2 round bricks on a crossbeam over the keel, the fish a course
+  of bricks along the centre line with 4 x 4 plates over and 2 x 2 curved slopes (15068) for its tapered ends, the
+  mast through it.
+- **Shrouds as strings** (`_shroud`): a 14225 string's ends are 1 x 1 rounds 8 LDU thick, each with its socket under
+  it, 600 LDU apart; each must sit within a seat of a side stud. Here they run from the mast's side studs to
+  chainplates (a jumper, a 1 x 1 round brick, a round plate, a side-stud brick) on the crossbeam's ends, 9 studs out
+  either side, 0.28 LDU off at each end. **A side stud's centre is 10 LDU under its brick's top** (`SIDE_STUD`, 14
+  over its foot), not at the brick's middle: at 12 every end stood 2 LDU off and its stud cut into the end's ring
+  (sail v1's audit), and the oar clips were off the same way. No forestay: it would cross the belly; in the ship the
+  masthead stands above the yard and the forestay runs to the stem.
+- **A crew posed for its jobs** (`crewman`, `CREW`, `PROPS`): lib2's figure group with each arm turned about its
+  shoulder pin (Rx(-a); the hand rides on the arm, its place and matrix turned with it). Iron helmets with nose guards
+  (53450), hoods (30381), a cowl (4505a), beards (93223, 15501) and wool colours; never horns. A plain head read as
+  faceless: each figure has a printed face. A hood or cowl drapes over neck and shoulders, so a moulded beard passes
+  into it and so does an arm raised past 90 degrees (`HOODS`). A cape at the neck lifts the head and beard 2 LDU
+  (`CAPE_LIFT`). Raised arms read as waving, so no arm is past 75 degrees and each figure holds its job, both arms
+  forward: a rope or the tiller is a 3L bar (87994, tan or reddish brown) in one hand, on the grip's own axis, the
+  hand turned on its wrist till the grip lies level (lorry's search), the bar 30 LDU inboard of the grip and 34 out
+  (`BAR_INBOARD`: longer, it met the next man's hand five studs on). **GRIP_AT and GRIP_AXIS are in 3820's own
+  LDraw frame**, as the figure group is: turned into lib2's by mistake, the grip stood 20 LDU off, every bar passed
+  6.5 LDU into its hand and none was held (crew v5's audit); a test reading the parts in lib2's frame turns them
+  (y and z) there. **One bar cannot lie in both hands**: the audit joins a bar to a grip within 2.6 degrees and 1.5
+  LDU (joints.gd's COAXIAL, ROUND_OFF_AXIS), and the arms hang canted 10 degrees out, so two levelled grips' axes
+  stand 15 degrees apart; a search over both arms' raise and wrist (bench scratch viking1/crew/twohand.py) found no
+  pose with both on one line. The bucket (12884c01, no socket under it) hangs upright from one hand by its handle,
+  whose bar crosses its origin; the arm at 50 degrees holds it clear ahead of the legs and below the hood (at 60 and
+  over it met the hood's drape).
+
+```sh
+python3 tools/designlib/longship.py $OUT       # hull, dragon_board, dragon_element, stern, gunwale, sail_red, sail_darkred, crew
+python3 tools/minitest.py tests/test_designlib_longship.py
+```

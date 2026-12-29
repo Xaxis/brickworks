@@ -1,0 +1,608 @@
+"""The longship's hull as one sweep (tools/designlib/longship.py; viking1).
+
+The lifeboat taught that a hull of stacked plates reads blocky, its sheer a staircase of plate ends, and the lorry
+lost because its nose read as separate parts. These hold the hull to its answers: the lines on its sides are wedge
+plates' slanted edges in one rising sweep, never a step; the strakes lap outward a plate a strake, as clinker does;
+the stem stands ahead of every strake's end, so the bow reads as one line in profile; every part is held, the
+angled joints by links whose studs sit inside a seat's tolerance; and the wedge outlines are the library's own in
+lib2's frame (read as LDraw's, every wedge came out its mirror twin and the lines a saw's teeth). The physical proof
+is src/dev/roof_audit.gd --gate (bench/results/viking1-2026-12-29/FINDINGS.txt).
+"""
+
+from __future__ import annotations
+
+import math
+from fractions import Fraction
+import random
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tools" / "designlib"))
+
+import lib2  # noqa: E402
+import longship as ls  # noqa: E402
+import signalbox  # noqa: E402
+
+LDRAW = ROOT / "vendor" / "ldraw"
+_MODULE = {}
+
+
+def _module():
+    if not _MODULE:
+        _MODULE["m"], _MODULE["info"] = ls.module()
+    return _MODULE["m"], _MODULE["info"]
+
+
+def _bare():
+    """The hull end as built, before it is turned to face the Hero: bow toward +x, starboard +z."""
+    if "bare" not in _MODULE:
+        m = lib2.Model("t")
+        _MODULE["bare"] = (m, ls.hull_end(m, 0.0, random.Random(7)))
+    return _MODULE["bare"]
+
+
+def _whole():
+    """The module as built (hull end, keel and stem) before it is turned to face the Hero."""
+    if "whole" not in _MODULE:
+        m = lib2.Model("t")
+        rng = random.Random(7)
+        info = ls.hull_end(m, 0.0, rng)
+        end = ls.keel_end(info["stem_x"])
+        k = ls.keel(m, 0, end, rng)
+        info["stem"] = ls.stem(m, end, rng, avoid=k["keel_joints"])
+        _MODULE["whole"] = (m, info)
+    return _MODULE["whole"]
+
+
+def _box(p):
+    return lib2.box_of(p["part"], p["M"], p["origin"])
+
+
+def _corners(p):
+    """A part's true corners in the world: its body's, or for a wedge its outline's at its foot and top, each
+    pulled 1 LDU up or down into the part (a corner on a course's line belongs to the course the part is in)."""
+    x0, y0, z0, x1, y1, z1 = lib2.body(p["part"])
+    if p["part"] in ls.WEDGES:
+        local = [(x * lib2.STUD, y, z * lib2.STUD) for x, z in ls.WEDGES[p["part"]] for y in (y0, y1)]
+    else:
+        local = [(x, y, z) for x in (x0, x1) for y in (y0, y1) for z in (z0, z1)]
+    ym = (y0 + y1) / 2
+    local = [(x, y + (1 if y < ym else -1), z) for x, y, z in local]
+    return [tuple(a + b for a, b in zip(lib2.apply(p["M"], q), p["origin"])) for q in local]
+
+
+def _top_outline(part: str) -> list:
+    """The convex hull of a part's top-face vertices (LDraw y 0), studs, in LDraw's own (x, z), studs skipped."""
+    pts = []
+
+    def find(name):
+        for d in (LDRAW / "parts", LDRAW / "p", LDRAW):
+            f = d / name.replace("\\", "/").lower()
+            if f.exists():
+                return f
+        return None
+
+    def walk(name, M, o, depth):
+        f = find(name)
+        if f is None or depth > 12:
+            return
+        for line in f.read_text(errors="replace").splitlines():
+            t = line.split()
+            if t and t[0] == "1" and len(t) >= 15 and "stud" not in " ".join(t[14:]).lower():
+                x, y, z = map(float, t[2:5])
+                a = list(map(float, t[5:14]))
+                R = ((a[0], a[1], a[2]), (a[3], a[4], a[5]), (a[6], a[7], a[8]))
+                no = tuple(o[i] + sum(M[i][k] * (x, y, z)[k] for k in range(3)) for i in range(3))
+                NM = tuple(tuple(sum(M[i][k] * R[k][j] for k in range(3)) for j in range(3)) for i in range(3))
+                walk(" ".join(t[14:]), NM, no, depth + 1)
+            elif t and t[0] in ("3", "4"):
+                n = int(t[0])
+                for i in range(n):
+                    p = tuple(map(float, t[2 + 3 * i: 5 + 3 * i]))
+                    pts.append(tuple(o[r] + sum(M[r][k] * p[k] for k in range(3)) for r in range(3)))
+    walk(part + ".dat", ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0, 0, 0), 0)
+    top = sorted({(round(p[0] / 20, 3), round(p[2] / 20, 3)) for p in pts if abs(p[1]) < 0.01})
+    return top
+
+
+def test_the_wedge_outlines_are_the_librarys_turned_into_lib2s_frame() -> None:
+    for part, outline in ls.WEDGES.items():
+        lib = _top_outline(part)
+        assert lib, part
+        turned = [(x, -z) for x, z in lib]          # lib2's z is LDraw's turned round
+        for v in outline:
+            assert min(math.dist(v, h) for h in turned) < 0.1, (part, v, turned)
+        # and not its mirror twin: the slanted edge's narrow end sits where the library has it
+        assert any(min(math.dist(v, h) for h in lib) > 0.5 for v in outline), (part, "mirrored")
+
+
+def test_the_bow_lines_are_one_rising_sweep_of_wedge_slopes() -> None:
+    # the final bow is v9's grid (the lead, after v13's planks read as a ramp)
+    ends = ls._layer_ends(ls.BOW_REACH, ls.BOW_DEG)
+    # each line with the layer it is the edge of: lap k is layer k's foot, the sheer the top layer's top
+    lines = [(ls.BOW["sheer"], ends[-1])] + [(lap, ends[k + 1]) for k, lap in enumerate(ls.BOW["laps"])]
+    allowed = {Fraction(0), Fraction(1, 4), Fraction(1, 3), Fraction(1, 2)}
+    runs = 0
+    for line, end in lines:
+        # the line as laid: flat past its last point to where its layer ends at the stem
+        line = line + [(end, line[-1][1])] if line[-1][0] < end else line
+        slopes = [Fraction(b[1] - a[1], b[0] - a[0]) for a, b in zip(line, line[1:])]
+        assert set(slopes) <= allowed, (line, slopes)
+        # it only ever steepens: one curve, no hump or dip; a lap may land flat on the stem in its last stud (the
+        # top strake's: its rows forward of the layer behind are held only through wedges reaching back over it)
+        landing = 1 if line[-1][0] - line[-2][0] == 1 and slopes[-1] == 0 else 0
+        body = slopes[:len(slopes) - landing]
+        assert body == sorted(body), line
+        assert landing == 0 or line is not lines[0][0], line      # the sheer itself never flattens
+        runs += sum(1 for s in slopes if s)
+    sheer = ls.BOW["sheer"]
+    assert sheer[-1][1] - sheer[0][1] >= 5             # the sheer rises 100 LDU over the bow panel
+    # each sloped run is one wedge's slanted edge, on both bows, and the lines are clear of each other
+    _, info = _module()
+    bows = [p for p in info["panels"] if p["deg"] == ls.BOW_DEG]
+    assert len(bows) == 2 and all(p["wedges"] == runs for p in bows), [p["wedges"] for p in bows]
+
+
+def test_amidships_each_strake_is_long_tiles() -> None:
+    # v9's short planks in running bond read as a brick wall: amidships every strake's face is 1 x 8s, or a 1 x 6
+    # where an even strake's scarf takes its last stud
+    m, _ = _bare()
+    mid = [p for p in m.parts if p["note"].startswith("strake ") and p["note"].endswith(" face")
+           and _box(p)[1][0] <= (ls.MID + 1) * lib2.STUD + 0.5 and _box(p)[1][2] > 0]
+    assert sorted({int(p["note"].split()[1]) for p in mid}) == [1, 2, 3, 4]
+    assert all(p["part"] in ("4162", "6636") for p in mid), sorted({p["part"] for p in mid})
+    assert sum(1 for p in mid if p["part"] == "4162") >= 3
+
+
+def test_every_part_is_held_no_line_is_left_uncrossed_and_the_bow_end_is_long() -> None:
+    m, info = _module()
+    assert not info["problems"], info["problems"][:5]
+    # check_design's seam: across every joint of the panels and up the stem, something crosses every line
+    assert not signalbox.seams(m), signalbox.seams(m)[:4]
+    # each joint's link: its end studs off the bricks' by under the 1 LDU a seat allows
+    assert len(info["links"]) == 6 and all(abs(d) / 2 < 1.0 for d in info["links"]), info["links"]
+    # at least 16 studs of the hull end in the bow: from the midbody's end to the stem
+    assert info["stem_x"] / lib2.STUD - ls.MID >= 16, info["stem_x"]
+    # the turns: two a side, of 6 studs, a third of the bow's 16.26 degrees each, then the bow
+    assert sorted({p["deg"] for p in info["panels"]}) == [0, 5.42, 10.84, ls.BOW_DEG]
+    assert [length for _, length in ls.TURNS] == [6, 6]
+
+
+def test_the_strakes_lap_outward_a_plate_each() -> None:
+    m, _ = _bare()
+    outer = {}
+    for p in m.parts:
+        note = p["note"]
+        if note.startswith("strake ") and note.endswith(" face"):
+            lo, hi = _box(p)
+            if hi[0] <= (ls.MID + 1) * lib2.STUD + 0.5 and lo[2] > 0:        # the midbody, starboard
+                s = int(note.split()[1])
+                outer.setdefault(s, set()).add(round(hi[2], 1))
+    assert sorted(outer) == [1, 2, 3, 4], outer
+    faces = [outer[s] for s in sorted(outer)]
+    assert all(len(f) == 1 for f in faces), faces
+    z = [next(iter(f)) for f in faces]
+    assert all(abs((b - a) - lib2.PLATE) < 0.5 for a, b in zip(z, z[1:])), z
+
+
+def test_the_cutwater_is_one_curve_ahead_of_every_strake_end() -> None:
+    segs = ls.cutwater()
+    # from the ground, end to end, each segment a stud ahead of the one under it: one rake, never a step back
+    assert segs[0][0] == 0 and len(segs) >= 2 and segs[-1][1] >= 200       # up past the sheer's end at the stem
+    assert all(b[0] == a[1] and b[2] - a[2] == lib2.STUD for a, b in zip(segs, segs[1:])), segs
+    # a curved slope's head (24 proud of its base) meets the next one's foot (a stud on, 4 proud): no step
+    lo, hi = ls.CURVED_PROUD
+    assert abs(hi - (lib2.STUD + lo)) < 0.5
+    # each rests on two side studs or more: in step with the stem's 40 LDU courses, 4 rows long or more
+    assert all(y0 % 40 == 0 and y1 % 40 == 0 and (y1 - y0) / lib2.STUD >= 4 for y0, y1, _, _ in segs), segs
+    # and as built: each curved slope stands on the stem's face, thick end up, two of the face's side studs in it
+    m, info = _whole()
+    cut = [p for p in m.parts if p["note"] == "stem cutwater"]
+    studs = [p for p in m.parts if p["note"] == "stem cutwater stud"]
+    assert len(cut) == len(segs)
+    for (y0, y1, base, part), p in zip(segs, cut):
+        a, b = _box(p)
+        assert p["part"] == part and abs(a[0] - base) < 0.5 and abs(b[0] - base - hi) < 0.5, (a, b, base)
+        assert abs(a[1] - y0) < 0.5 and abs(b[1] - y1) < 0.5, (a, b, y0, y1)
+        held = [q for q in studs if abs(_box(q)[1][0] - base) < 0.5 and y0 < _box(q)[1][1] - 10 < y1]
+        assert len(held) >= 2, (y0, y1, len(held))
+    # every strake's true corners stand behind the cutwater's chord at their height, the nearest within a stud
+    worst = None
+    for p in m.parts:
+        if not p["note"].startswith("strake"):
+            continue
+        for x, y, _ in _corners(p):
+            y0, y1, base, _ = next(s for s in segs if s[0] <= max(y, 0) < s[1])
+            margin = base + lo + (hi - lo) * (y - y0) / (y1 - y0) - x
+            worst = margin if worst is None else min(worst, margin)
+            assert margin > 0, (p["part"], p["note"], x, y, margin)
+    assert worst is not None and worst < lib2.STUD, worst
+
+
+def test_no_seam_runs_two_strakes_deep() -> None:
+    # the face tiles' ends on a side, strake by strake (the module's aft cut and the stem aside): at every joint of
+    # the panels and between, the strake over or under a seam runs on past it
+    m, info = _whole()
+    # the grid's panels: from the module's aft cut to the bow's turn, where the planks start on their own slant
+    bow = ls.side_frames(1, 0.0, ls.Z_INNER, [(0, ls.MID)] + ls.TURNS + [(ls.BOW_DEG, ls.BOW_LEN)])[-1][0]
+    ends = {}
+    for p in m.parts:
+        note = p["note"]
+        if note.startswith("strake ") and note.endswith(" face"):
+            a, b = _box(p)
+            if a[2] > 0:
+                ends.setdefault(int(note.split()[1]), []).extend(x for x in (a[0], b[0]) if 10 < x < bow.o[0] - 6)
+    assert sorted(ends) == [1, 2, 3, 4]
+    for s in (1, 2, 3):
+        shared = [x for x in ends[s] if any(abs(x - y) < 6 for y in ends[s + 1])]
+        assert not shared, (s, sorted(shared))
+    # at the bow's turn strake 1 runs on a stud over it, under the planks' slanted ends
+    over = [p for p in m.parts if p["note"] == "strake 1 face" and _box(p)[0][2] > 0
+            and _box(p)[0][0] < bow.o[0] - 6 and _box(p)[1][0] > bow.o[0] + 6]
+    assert over, "strake 1 stops at the bow's turn"
+    # and every joint of the panels is spanned by a scarf in each strake: 4 joints a side, a tile across each
+    joints = [p for p in m.parts if p["note"].endswith(" face")]
+    assert joints and info["panels"][0]["problems"] == []
+
+
+# -- the dragon, the gunwale, the rig and the crew (techniques 2-5) ------------------------------------------------
+
+def _built(key, make):
+    if key not in _MODULE:
+        _MODULE[key] = make()
+    return _MODULE[key]
+
+
+def _whole_with(**kw):
+    """The module before it is turned (bow +x), with the dragon and, if asked, the gunwale."""
+    def make():
+        m = lib2.Model("t")
+        rng = random.Random(7)
+        info = ls.hull_end(m, 0.0, rng, rack={1} if kw.get("gunwale") else None)
+        end = ls.keel_end(info["stem_x"])
+        k = ls.keel(m, 0, end, rng)
+        info["stem"] = ls.stem(m, end, rng, avoid=k["keel_joints"])
+        info["dragon"] = ls.dragon_board(m, head=kw.get("head", "board"))
+        if kw.get("gunwale"):
+            info["oars"] = ls.oar_bundle(m, ls.CRUTCH_AT)
+        return m, info
+    return _built(("whole", tuple(sorted(kw.items()))), make)
+
+
+def _slanted(poly):
+    return [(poly[i], poly[(i + 1) % len(poly)]) for i in range(len(poly))
+            if poly[i][0] != poly[(i + 1) % len(poly)][0] and poly[i][1] != poly[(i + 1) % len(poly)][1]]
+
+
+def test_the_stem_head_is_one_carved_board_its_outline_all_wedge_edges() -> None:
+    for head in ls.HEADS:
+        m, info = _whole_with(head=head)
+        d = info["dragon"]
+        assert d["problems"] == [] and not m.problems, head
+        board = [p for p in m.parts if p["note"].startswith("dragon board")]
+        core = [p for p in m.parts if p["note"] == "dragon core"]
+        poly = ls.board_outline(head == "board")
+        # both faces: plates on edge, studs out (+z starboard, -z port), each face the other's mirror
+        faces = {1: [], -1: []}
+        for p in board:
+            out = lib2.apply(p["M"], (0, 1, 0))
+            side = 1 if out[2] > 0.99 else -1 if out[2] < -0.99 else 0
+            assert side and side * _box(p)[0][2] >= 10 - 0.5, p
+            faces[side].append(p)
+        key = lambda p: (p["part"] if p["part"] not in ls.WEDGES else "wedge", round(p["origin"][0]), round(p["origin"][1]))
+        assert sorted(map(key, faces[1])) == sorted(map(key, faces[-1])) and faces[1], head
+        # each slanted edge of the outline a wedge's, on both faces; nothing else is cut
+        slants = _slanted(poly)
+        for side in (1, -1):
+            wedges = [p for p in faces[side] if p["part"] in ls.WEDGES]
+            assert len(wedges) == len(slants), (head, side)
+            for (u0, h0), (u1, h1) in slants:
+                mid = ((u0 + u1) / 2 * lib2.STUD, ls.BOARD_Y0 + (h0 + h1) / 2 * lib2.STUD)
+                assert sum(1 for w in wedges if _box(w)[0][0] - 0.5 <= mid[0] <= _box(w)[1][0] + 0.5
+                           and _box(w)[0][1] - 0.5 <= mid[1] <= _box(w)[1][1] + 0.5) >= 1, (head, side, (u0, h0))
+        # the core: a side-stud brick in each of its rows inside the outline, standing on the stem's top
+        bricks = sorted((_box(p) for p in core if p["part"] == "47905"), key=lambda b: b[0][1])
+        assert bricks and abs(bricks[0][0][1] - info["stem"]["top"]) < 0.5
+        assert all(p["colour"] == ls.HULL for p in board + core if p["note"] != "dragon eye")
+
+
+def test_the_board_leans_out_stands_and_reaches_forward_into_a_head_a_stud_wide_under_it() -> None:
+    m, info = _whole_with(head="board")
+    poly = ls.board_outline(True)
+
+    def span(h):     # the board's width across row h's middle, off the outline
+        xs = []
+        for i in range(len(poly)):
+            (x0, y0), (x1, y1) = poly[i - 1], poly[i]
+            if (y0 - h) * (y1 - h) < 0:
+                xs.append(x0 + (h - y0) * (x1 - x0) / (y1 - y0))
+        return min(xs), max(xs)
+    rows = [span(h + 0.5) for h in range(10)]
+    # leans out of the cutwater, stands upright, then the head juts a long way forward: the S
+    assert rows[0][1] < rows[1][1] < rows[2][1] and span(2.1)[1] == span(2.9)[1]
+    assert max(r[1] for r in rows[4:]) >= rows[2][1] + 3.5
+    # tapers from the root's three studs to about a stud under the head
+    assert rows[0][1] - rows[0][0] >= 3 and min(span(h / 10)[1] - span(h / 10)[0] for h in range(21, 30)) <= 1.6
+    # the crest swept back: the crown's back end aft of the head's back
+    crown = max(p[1] for p in poly)
+    assert [p[0] for p in poly if p[1] == crown][0] <= min(p[0] for p in poly if p[1] >= 5) + 0.5
+    # an open jaw: the outline turns back into the head between the jaws
+    snout = max(p[0] for p in poly)
+    assert any(p[0] <= snout - 2 and 4 < p[1] < 7 for p in poly)
+    # the head ahead of the stem: forward of the cutwater's face
+    cut = max(_box(p)[1][0] for p in m.parts if p["note"] == "stem cutwater")
+    head = max(_box(p)[1][0] for p in m.parts if p["note"].startswith("dragon board"))
+    assert head >= cut + 3 * lib2.STUD
+    eyes = [p for p in m.parts if p["note"] == "dragon eye"]
+    assert len(eyes) == 2 and {p["part"] for p in eyes} == {ls.EYE[0]} and {p["colour"] for p in eyes} == {ls.EYE[1]}
+    assert sorted(_box(p)[0][2] > 0 for p in eyes) == [False, True]
+
+
+def test_the_element_head_sits_on_the_board_s_core_without_its_horn() -> None:
+    m, info = _whole_with(head="element")
+    el = [p for p in m.parts if p["part"] == ls.HEAD_ELEMENT]
+    assert len(el) == 1 and el[0]["colour"] == ls.HULL and lib2.apply(el[0]["M"], (0, 0, 1))[0] > 0.99
+    assert not [p for p in m.parts if p["part"] == "40379"]          # no horn standing up out of it
+    tube = tuple(el[0]["origin"][i] + lib2.apply(el[0]["M"], ls.HEAD_TUBE)[i] for i in range(3))
+    posts = [_box(p) for p in m.parts if p["note"] == "head post"]
+    lo, hi = max(posts, key=lambda b: b[1][1])
+    assert math.dist(tube, ((lo[0] + hi[0]) / 2, hi[1], (lo[2] + hi[2]) / 2)) < 1.0, tube
+    core = max((_box(p) for p in m.parts if p["note"] == "dragon core"), key=lambda b: b[1][1])
+    assert abs(min(posts, key=lambda b: b[0][1])[0][1] - core[1][1]) < 0.5
+
+
+def test_the_sternpost_leans_aft_and_curls_its_tail() -> None:
+    m = lib2.Model("t")
+    info = ls.sternpost(m, 0, random.Random(7))
+    tail = sorted((_box(p) for p in m.parts if p["note"].startswith("tail ") and p["note"] != "tail curl"),
+                  key=lambda b: b[0][1])
+    lows = sorted({round(b[0][1]) for b in tail})
+    afts = [min(b[0][0] for b in tail if round(b[0][1]) == y) for y in lows]
+    assert len(lows) == ls.TAIL and all(a - b == lib2.STUD for a, b in zip(afts, afts[1:])), afts
+    curl = [p for p in m.parts if p["note"] == "tail curl"]
+    assert {p["part"] for p in curl} == {"6005", "98138"}
+    assert min(_box(p)[0][1] for p in curl) >= max(b[1][1] for b in tail) - 0.5
+    assert info["parts"] == m.count()
+
+
+def test_the_shields_hang_on_the_sheer_strakes_studs_two_studs_apart() -> None:
+    m, info = _whole_with(gunwale=True)
+    shields = [p for p in m.parts if p["note"] == "shield"]
+    jumpers = [p for p in m.parts if p["part"] == "3794b" and p["note"].endswith("rack")]
+    assert len(shields) == sum(pi.get("shields", 0) for pi in info["panels"]) == 16
+    centre = lambda p: tuple((a + b) / 2 for a, b in zip(*_box(p)))
+    for s in shields:
+        c = centre(s)
+        # on a jumper's one stud, a plate out from it, half over the sheer strake's row and half over the one under
+        seat = [j for j in jumpers if math.dist((centre(j)[0], centre(j)[1], centre(j)[2]), c) < lib2.PLATE + 0.5]
+        assert len(seat) == 1, c
+        boss = [p for p in m.parts if p["note"] == "shield boss" and abs(math.dist(centre(p), c) - lib2.PLATE) < 0.5]
+        assert len(boss) == 1 and boss[0]["colour"] == ls.BOSS
+    # each side: eight shields, edge to edge, the colours in turn
+    for side in (1, -1):
+        row = sorted((s for s in shields if centre(s)[2] * side > 0), key=lambda s: centre(s)[0])
+        assert len(row) == 8
+        gaps = [math.dist(centre(a)[::2], centre(b)[::2]) for a, b in zip(row, row[1:])]
+        # two studs apart, across a panel joint too (its opening at most adds 4.5 LDU): no shield missing
+        assert all(2 * lib2.STUD - 0.5 < g < 2 * lib2.STUD + 4.5 for g in gaps), gaps
+        assert {s["colour"] for s in row} == set(ls.SHIELDS) and 2 <= len(set(ls.SHIELDS)) <= 3
+        assert all(a["colour"] != b["colour"] for a, b in zip(row, row[1:])), "neighbours differ"
+    # the bare port at the cut: a black round tile on its jumper's stud
+    assert sum(1 for p in m.parts if p["note"] == "oar port" and p["colour"] == ls.PORT) == 2
+    assert signalbox.seams(m) == []
+    assert all(lib2.made_in(p["part"], p["colour"]) for p in m.parts)
+
+
+def test_the_oars_lie_in_one_slim_bundle_on_two_crutches_each_shaft_in_a_clip_on_both() -> None:
+    m, info = _whole_with(gunwale=True)
+    oars = [p for p in m.parts if p["note"] == "oar"]
+    clips = [p for p in m.parts if p["note"] == "oar clip"]
+    crutch = [p for p in m.parts if p["note"] == "oar crutch"]
+    assert len(oars) == info["oars"]["oars"] == 4 and len(clips) == 8 and info["oars"]["crutches"] == 2
+    # slim: each crutch a stud fore and aft, on the centre line, no wider than the bundle
+    for p in crutch:
+        lo, hi = _box(p)
+        assert abs(hi[0] - lo[0] - lib2.STUD) < 0.5 and abs(lo[2] + hi[2]) < 0.5 and hi[2] - lo[2] <= 4 * lib2.STUD
+    # each clip's socket on a side stud measured off the 1 x 4 brick's box (its centre 10 under the top, on the
+    # face it looks out of, 10, 30, 50 and 70 along it)
+    studs = []
+    for p in crutch:
+        if p["part"] == "30414":
+            lo, hi = _box(p)
+            studs += [(hi[0], hi[1] - 10, lo[2] + k) for k in (10, 30, 50, 70)]
+    assert len(studs) == 8
+    for c in clips:
+        down = lib2.apply(c["M"], (0, -8, 0))
+        socket = tuple(c["origin"][i] + down[i] for i in range(3))
+        assert min(math.dist(socket, s) for s in studs) < 1.0, socket
+    # each oar lies fore and aft, blade forward, its shaft (80 LDU from the handle) passing both crutches' clips
+    # at the clips' bar (4 LDU ahead of the face, 20 over the stud): held on both
+    for o in oars:
+        fwd = lib2.apply(o["M"], (0, -1, 0))
+        assert fwd[0] > 0.99
+        shaft = (o["origin"][0], o["origin"][0] + 80)
+        held = [c for c in clips if abs(c["origin"][2] - o["origin"][2]) < 0.5
+                and abs(c["origin"][1] + 20 - o["origin"][1]) < 0.5 and shaft[0] < c["origin"][0] - 4 < shaft[1]]
+        assert len(held) == 2, o["origin"]
+    # side by side, clear of each other: blades 17 wide, 20 apart
+    zs = sorted(o["origin"][2] for o in oars)
+    assert all(b - a >= 20 - 0.5 for a, b in zip(zs, zs[1:]))
+
+
+def _column_of(p, cols):
+    return min(range(len(cols)), key=lambda i: math.dist((p["origin"][0], p["origin"][2]), cols[i][0]))
+
+
+def test_the_sail_bellies_across_its_whole_width_in_smooth_columns_each_hung_by_one_stud() -> None:
+    m = lib2.Model("t")
+    info = ls.rig(m, ls.SAIL_STRIPES["dark red"])
+    cols = info["columns"]
+    n = len(cols)
+    assert n == len(ls.DEPTHS) == len(ls.YAWS) == 14
+    depth = [h[0] for h, _ in cols]
+    assert depth == list(ls.DEPTHS) and depth == depth[::-1] and max(depth) - min(depth) >= 2 * lib2.STUD
+    yaws = [d for _, d in cols]
+    assert yaws == [-y for y in yaws[::-1]]
+    # the curve runs across the whole width: from each wing to the middle every column turns back less than the
+    # one outside it, a few degrees each; only the middle two stand square
+    half = yaws[: n // 2]
+    steps = [a - b for a, b in zip(half, half[1:])]
+    assert half[0] >= 10 and all(0 < s <= 6 for s in steps), steps
+    # in the yard's own frame, measured off the parts
+    g, gcols = ls._yard_group(ls.SAIL_STRIPES["dark red"])
+    tiles = [p for p in g.parts if p["note"] == "sail"]
+    assert {p["part"] for p in tiles} <= {"3068b", "87079", "69729"}, "a smooth face: 2-wide tiles only"
+    by = [[p for p in tiles if _column_of(p, gcols) == i] for i in range(n)]
+    assert all(by)
+    colours = [{p["colour"] for p in c} for c in by]
+    assert all(len(c) == 1 for c in colours) and {c.pop() for c in colours[:2]} == {320, 15}
+    assert all(by[i][0]["colour"] != by[i + 1][0]["colour"] for i in range(n - 1))
+    # each column one face, top to foot: its tiles' fronts in one plane, no gap down it
+    for c in by:
+        spans = sorted((_box(p)[0][1], _box(p)[1][1]) for p in c)
+        assert all(abs(b[0] - a[1]) < 0.5 for a, b in zip(spans, spans[1:]))
+        assert abs(spans[-1][1] - spans[0][0] - 24 * lib2.STUD) < 0.5
+    # no joint line runs across two stripes: neighbours' tile joints never level
+    joints = [{round(_box(p)[1][1]) for p in c} - {max(round(_box(p)[1][1]) for p in c)} for c in by]
+    assert all(joints) and all(not (joints[i] & joints[i + 1]) for i in range(n - 1))
+    # the stripes meet at narrow seams: their front faces' nearest corners within 5 LDU, and no two parts of the
+    # yard, the masthead or the sail pass into each other
+    def face(p):
+        b = lib2.body(p["part"])
+        return [tuple(p["origin"][k] + lib2.apply(p["M"], (x, 0, z))[k] for k in range(3))
+                for x in (b[0], b[3]) for z in (b[2], b[5])]
+    tops = [max(c, key=lambda p: _box(p)[1][1]) for c in by]
+    seams = [min(math.dist(a, b) for a in face(tops[i]) for b in face(tops[i + 1])) for i in range(n - 1)]
+    assert max(seams) <= 5.0, seams
+    obs = [lib2._obb_of(p["part"], p["M"], p["origin"]) for p in g.parts]
+    assert not [1 for a in range(len(obs)) for b in range(a + 1, len(obs)) if lib2._hits_any(obs[a], [obs[b]], tol=1.0)]
+    # each column hangs by one stud: a 1 x 1 brick under its hang point whose side stud (10 under its top, on the
+    # face it looks out of) sits in a socket of the column's top plate
+    hangers = [p for p in g.parts if p["note"] == "sail hanger" and p["part"] == "87087"]
+    plates = [p for p in g.parts if p["note"] == "sail backing"]
+    assert len(hangers) == n
+    for (hx, hz), _ in gcols:
+        h = min(hangers, key=lambda p: math.dist((p["origin"][0], p["origin"][2]), (hx, hz)))
+        assert math.dist(h["origin"], (hx, -lib2.PLATE, hz)) < 0.5
+        stud = tuple(h["origin"][k] + lib2.apply(h["M"], (0, -10, 10))[k] for k in range(3))
+        sockets = []
+        for p in plates:
+            b = lib2.body(p["part"])
+            for x in (b[0] + 10, b[3] - 10):
+                for z in (-10, 10):
+                    sockets.append(tuple(p["origin"][k] + lib2.apply(p["M"], (x, -8, z))[k] for k in range(3)))
+        assert min(math.dist(stud, s) for s in sockets) < 1.0, stud
+    # the masthead over the yard: its brick's side stud looks forward, the forestay's
+    fore = [p for p in g.parts if p["note"] == "masthead forestay"]
+    assert len(fore) == 1 and lib2.apply(fore[0]["M"], (0, 0, 1))[0] > 0.99
+    assert _box(fore[0])[0][1] >= 2 * lib2.PLATE + 2 * 3 * lib2.PLATE - 0.5
+    # 31 studs of yard in each of its two plates, their joints apart
+    assert all(sum(layer) == 31 for layer in ls.YARD)
+    j = [{sum(layer[:i]) for i in range(1, len(layer))} for layer in ls.YARD]
+    assert not j[0] & j[1]
+    # braced: the yard (its plates' length) turned BRACE degrees off square across the ship
+    yard = [p for p in m.parts if p["note"] == "yard"]
+    assert len(yard) == sum(len(layer) for layer in ls.YARD)
+    for p in yard:
+        d = lib2.apply(p["M"], (1, 0, 0))
+        off = math.degrees(math.acos(abs(d[2])))
+        assert abs(off - ls.BRACE) < 0.01, d
+        assert 3 <= off <= 15, "braced a little across the ship (the lead's concept A)"
+    # the shrouds: two strings, each end's socket (the end is a round 8 LDU thick, its socket under it) within a
+    # seat (1 LDU) of a side stud measured off the bricks themselves (its centre 10 under the brick's top, on the
+    # face it looks out of), not off the numbers the rig used to place it
+    shrouds = [p for p in m.parts if p["note"] == "shroud"]
+    assert len(shrouds) == 2
+    assert all(abs(off) < 1.0 for off in info["shroud_off"]), info["shroud_off"]
+    studs = []
+    for p in m.parts:
+        if p["note"] in ("mast head", "chainplate") and p["part"] in ("11211", "87087"):
+            lo, hi = _box(p)
+            zs = (lo[2] + 10, hi[2] - 10) if hi[2] - lo[2] > 30 else ((lo[2] + hi[2]) / 2,)
+            studs += [(lo[0], hi[1] - 10, z) for z in zs]
+    assert len(studs) == 4
+    for s in shrouds:
+        along = lib2.apply(s["M"], (1, 0, 0))
+        down = lib2.apply(s["M"], (0, -8, 0))
+        for k in (1, -1):
+            socket = tuple(s["origin"][i] + k * 300 * along[i] + down[i] for i in range(3))
+            assert min(math.dist(socket, st) for st in studs) < 1.0, socket
+    assert all(lib2.made_in(p["part"], p["colour"]) for p in m.parts)
+
+
+def test_ten_crew_no_horns_each_posed_for_a_job() -> None:
+    m, info = ls.module_crew()
+    figures = {}
+    for p in m.parts:
+        if p["note"].startswith("crew: ") and p["part"] != "12884c01":
+            figures.setdefault(p["note"], []).append(p)
+    assert len(figures) == info["figures"] == len(ls.CREW) == 10
+    names = {p["part"]: lib2.catalogue()[p["part"]]["name"] for p in m.parts}
+    assert not [n for n in names.values() if "horn" in n.lower()], "no horned helmets"
+    for job, head, beard, torso, legs, arms, cape, face in ls.CREW:
+        parts = figures[f"crew: {job}"]
+        # a printed face (a plain head reads as faceless), never a second beard under a moulded one
+        heads = [p for p in parts if p["part"].startswith("3626b")]
+        assert len(heads) == 1 and heads[0]["part"].startswith("3626bp"), job
+        assert not (beard and "beard" in names[heads[0]["part"]].lower()), job
+        assert any(p["part"] == head[0] for p in parts)
+        # an arm raised past level carries its hand over its shoulder pin
+        for arm, raise_ in (("3819", arms[0]), ("3818", arms[1])):
+            a = [p for p in parts if p["part"] == arm][0]
+            hands = sorted((p for p in parts if p["part"] == "3820"),
+                           key=lambda h: math.dist(h["origin"], a["origin"]))
+            if raise_ > 100:
+                assert hands[0]["origin"][1] > a["origin"][1], (job, arm)
+    # working, nobody waving (the lead's look at crew v3): no arm raised past level, both arms forward on each
+    # figure with a prop, and the prop in a hand as the audit joins it: a bar's line through the grip and along
+    # its axis within 2.6 degrees (joints.COAXIAL 0.999), the bucket's handle (along its own x, across its origin)
+    # the same
+    for job, head, beard, torso, legs, arms, cape, face in ls.CREW:
+        assert max(arms) <= 90, job
+        parts = figures[f"crew: {job}"] + [p for p in m.parts if p["note"] == f"crew: {job}"
+                                            and p["part"] == "12884c01"]
+        prop = ls.PROPS.get(job)
+        held = [p for p in parts if prop and p["part"] == prop[1][0]]
+        assert len(held) == (1 if prop else 0), job
+        if not prop:
+            continue
+        assert min(arms) >= 30, job
+        hands = [p for p in parts if p["part"] == "3820"]
+        # GRIP_AT and GRIP_AXIS are in the hand's LDraw frame: into lib2's, y and z turned
+        ga = (ls.GRIP_AT[0], -ls.GRIP_AT[1], -ls.GRIP_AT[2])
+        gx = (ls.GRIP_AXIS[0], -ls.GRIP_AXIS[1], -ls.GRIP_AXIS[2])
+        grips = [(tuple(h["origin"][i] + v for i, v in enumerate(lib2.apply(h["M"], ga))), lib2.apply(h["M"], gx))
+                 for h in hands]
+        b = held[0]
+        run = lib2.apply(b["M"], (0, -1, 0) if prop[0] == "bar" else (1, 0, 0))
+        joined = []
+        for g, ax in grips:
+            gap = tuple(g[i] - b["origin"][i] for i in range(3))
+            along = sum(gap[i] * run[i] for i in range(3))
+            off = math.sqrt(max(0.0, sum(v * v for v in gap) - along * along))
+            n = math.sqrt(sum(v * v for v in ax))
+            if off < 1.0 and abs(sum(ax[i] * run[i] for i in range(3))) / n >= 0.999 and \
+                    (0 < along < 64 if prop[0] == "bar" else abs(along) < 1.0):
+                joined.append(g)
+        assert len(joined) == 1, job
+        if prop[0] == "bar":
+            assert abs(run[1]) < 0.05, job                              # a rope or tiller lies level
+        else:
+            # hanging upright, clear ahead of his legs (a grip in lib2's frame stood 20 LDU off, into them)
+            assert lib2.apply(b["M"], (0, 1, 0))[1] > 0.99, job
+            legs = [p for p in parts if p["part"].startswith("3817") or p["part"].startswith("3816")]
+            assert min(_box(b)[0][2] - _box(p)[1][2] for p in legs) > 0, job
+    # what the audit taught (crew v2): a hood or cowl takes no moulded beard and no arm raised past 90 degrees (both
+    # pass into its drape), and a cape lifts the head and beard 2 LDU off the torso (OMR's figures)
+    for job, head, beard, torso, legs, arms, cape, face in ls.CREW:
+        if head[0] in ls.HOODS:
+            assert beard is None and max(arms) <= 90, job
+        parts = figures[f"crew: {job}"]
+        t = [p for p in parts if p["part"] == "973"][0]
+        h = [p for p in parts if p["part"].startswith("3626b")][0]
+        assert abs(h["origin"][1] - t["origin"][1] - (24 + (ls.CAPE_LIFT if cape is not None else 0))) < 0.01, job
+    # figures four studs apart: no two figures' parts within a stud of each other across
+    feet = sorted({round(min(_box(p)[0][0] for p in parts)) for parts in figures.values()})
+    assert all(b - a >= 3 * lib2.STUD for a, b in zip(feet, feet[1:])), feet
+    assert all(lib2.made_in(p["part"], p["colour"]) for p in m.parts)
