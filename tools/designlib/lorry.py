@@ -312,11 +312,12 @@ def chassis_rear(m: Model) -> dict:
         m.add('3023b', WING, 26, 40 / P, zc, note='rail')         # x 520..560
         m.add('3710', WING, 10, CB / P, zc, note='rail')          # x 200..280, 48..56
         m.add('3710', WING, 10, 64 / P, zc, note='rail')          # x 200..280, 64..72
-        # under the bed the rails are Technic bricks: their holes read as a riveted channel's lightening holes
-        m.add('3702', WING, 14, CB / P, zc, note='rail')          # x 280..440, 48..72
-        m.add('6541', WING, 22, CB / P, zc, note='rail')          # x 440..460, a hole as the rest
-        m.add('6541', WING, 25, CB / P, zc, note='rail')          # x 500..520
-        m.add('3700', WING, 26, CB / P, zc, note='rail')          # x 520..560: across the bed's joints at 540
+        # under the bed the rails are plain bricks, a solid channel: Technic bricks' row of holes read as unfinished
+        # in the three-quarter rear (the lead's look at LOOK3); only the axle's own bricks have holes
+        m.add('3008', WING, 14, CB / P, zc, note='rail')          # x 280..440, 48..72
+        m.add('3005', WING, 22, CB / P, zc, note='rail')          # x 440..460
+        m.add('3005', WING, 25, CB / P, zc, note='rail')          # x 500..520
+        m.add('3004', WING, 26, CB / P, zc, note='rail')          # x 520..560: across the bed's joints at 540
     # the cab's mounting between the rails, across the line where the cab's floor and the rails' bricks meet (280):
     # the cab's back and the bed's front, a stud apart, crossed nothing there from the rails to the deck, and the
     # stand's post beside them made that a seam in the projection check_design reads
@@ -610,17 +611,22 @@ SUPPORTS = [(3, -1, [40]), (3, 0, [40]), (7, -1, [40, 48]), (7, 0, [40, 48]), (1
 # the road's tiles, long ones first: tarmac laid in long strips along the road
 ROAD_TILES = [(2, 6, '69729'), (2, 4, '87079'), (2, 3, '26603'), (2, 2, '3068b'), (1, 4, '2431'), (1, 3, '63864'),
               (1, 2, '3069b'), (1, 1, '3070b')]
-# the verge's growth (x, z cell, kind): gathered where a mower never reaches, round the stand's legs, tall grass in
-# two greens with a few white flowers and a leaf, and two small clumps of the same away from it; never on an edge
-# cell (the lead's look at v2: one clump stamped about ten times at even spacing, and flowers on bare plates
-# stepping the verge's edges). Grass stems stand in twos and threes, never one alone: on the mill's rise the lead
-# read lone tufts as dropped pieces.
-# (stems side by side along x: along z their curls ran into each other)
-VERGE_GROWTH = [(14, 5, 'grass'), (13, 5, 'tall grass'), (13, 6, 'flower'),
-                (21, 5, 'tall grass'), (22, 5, 'grass'), (22, 6, 'flower'),
-                (17, 7, 'grass'), (18, 8, 'flower'), (19, 8, 'tall grass'),
-                (2, 8, 'leaves'), (4, 8, 'grass'), (4, 9, 'flower'),
-                (26, 9, 'grass'), (27, 9, 'tall grass'), (27, 8, 'flower')]
+# the verge's growth (x, z cell, kind, quarter turns): low tufts in two greens and a few white flowers, gathered
+# where a mower never reaches, round the stand's legs and the milestone, and one small clump away from them; never
+# on an edge cell. All of it under a figure's knee: the lead's look at LOOK3 read grass stems (15279) a figure
+# tall as giant fiddleheads, standing in front of the lorry's side in its elevation; at v2, one clump stamped about
+# ten times at even spacing; on the mill's rise, lone tufts as dropped pieces. A tuft's leaves reach a cell into
+# +x and +z turned 0, +x and -z turned 1, -x and -z turned 2, -x and +z turned 3 (32607): each is turned to reach
+# away from its neighbours and the stand's posts.
+VERGE_GROWTH = [(14, 5, 'tuft', 2), (13, 6, 'flower', 0), (14, 7, 'tuft2', 3),
+                (21, 5, 'tuft2', 1), (22, 6, 'tuft', 0), (21, 7, 'flower', 0),
+                (3, 8, 'tuft', 2), (4, 9, 'flower', 0),
+                (26, 5, 'tuft2', 2), (27, 7, 'flower', 0)]
+# the worn earth where the driver walks between the road and the stand: dark tan tiles, an uneven patch
+EARTH = ({(x, 7) for x in range(15, 20)} | {(x, 8) for x in range(15, 21)} | {(x, 9) for x in range(15, 21)}
+         | {(x, 10) for x in range(15, 20)} | {(16, 11), (17, 11), (18, 11)})
+EARTH_COLOUR = lib2.DARK_TAN
+MILESTONE = (27, 5)                 # the verge's one landmark, at its far end by the road: a stone with a curved top
 
 
 def ground(m: Model, rng: random.Random, x0: int = -2, x1: int = 30, z0: int = -6, z1: int = 12,
@@ -650,30 +656,31 @@ def ground(m: Model, rng: random.Random, x0: int = -2, x1: int = 30, z0: int = -
     lib2.fill(m, road - posts, G / P, ROAD, rng, note='road', along='x', table=ROAD_TILES)
     verge = cells - road
     lib2.fill(m, verge, G / P, VERGE, rng, kind='plate', note='verge')
-    # the verge's top: one green, smooth, with clumps of growth on studs left bare for them (the stand's feet, the
-    # base's ends, the hedge-foot at the back), never a speckle across it
+    # the verge's top: one green, smooth, with clumps of growth on studs left bare for them, the worn earth by the
+    # stand, and the milestone standing a plate into it; never a speckle across it
     keep = set(stand_posts) | set(feet)
     growth = {}
-    for (x, z, what) in VERGE_GROWTH:
-        if (x, z) in cells and (x, z) not in keep:
-            growth[(x, z)] = what
-    lib2.fill(m, verge - keep - set(growth), G / P + 1, VERGE, rng, kind='tile', note='verge grass')
+    for (x, z, what, rot) in VERGE_GROWTH:
+        if (x, z) in cells and (x, z) not in keep and (x, z) not in EARTH:
+            growth[(x, z)] = (what, rot)
+    mx, mz = MILESTONE
+    stone = {(mx, mz), (mx + 1, mz)}
+    earth = (EARTH & verge) - keep
+    lib2.fill(m, verge - keep - set(growth) - earth - stone, G / P + 1, VERGE, rng, kind='tile', note='verge grass')
+    lib2.fill(m, earth, G / P + 1, EARTH_COLOUR, rng, kind='tile', note='verge earth')
     for (x, z) in feet:
-        m.add('3024', VERGE, x, G / P + 1, z, note='verge: under a foot')
-    for (x, z), what in sorted(growth.items()):
-        part, colour, rot = {'grass': ('15279', VERGE, 0), 'tall grass': ('15279', lib2.BRIGHT_GREEN, 2),
-                             'leaves': ('32607', lib2.GREEN, 0), 'flower': ('24866', lib2.WHITE, 0)}[what]
-        y = G / P + 1
-        if part == '32607':
-            # raised a plate on a round plate: the leaves reach over the tiles round them
-            m.add('6141', VERGE, x, y, z, note='verge leaves')
-            y += 1
-        else:
-            # a stem or a flower stands on a plate filling its cell to the verge's top (in the cell's hole it stood
-            # in a dark square); the stems' two greens curl opposite ways along z, a tuft and not a pair of hooks
-            m.add('3024', VERGE, x, y, z, note='verge under ' + what)
-            y += 1
-        m.add(part, colour, x, y, z, rot=rot, note=f'verge {what}')
+        m.add('3024', EARTH_COLOUR if (x, z) in EARTH else VERGE, x, G / P + 1, z, note='verge: under a foot')
+    # the milestone: a 2 x 1 brick with a curved top, light grey stone, its length along the road
+    m.add('6091', lib2.LBG, mx, G / P + 1, mz, rot=1, note='verge milestone')
+    for (x, z), (what, rot) in sorted(growth.items()):
+        part, colour = {'tuft': ('32607', lib2.GREEN), 'tuft2': ('32607', lib2.BRIGHT_GREEN),
+                        'flower': ('24866', lib2.WHITE)}[what]
+        # each on a plate filling its cell to the verge's top (in the tiles' hole a stem stood in a dark square),
+        # a tuft's leaves lying over the tiles round it
+        m.add('3024', VERGE, x, G / P + 1, z, note='verge under ' + what)
+        # placed by its origin, the stud's axis (a turned tuft's box, its leaves, moves its low corner off the stud)
+        m.add_at(part, colour, (x * STUD + STUD / 2, G + 3 * P, z * STUD + STUD / 2), lib2.rot_y(rot),
+                 note=f'verge {what}')
     return {'verge_top': G / P + 1}
 
 
@@ -722,6 +729,7 @@ HANDLE_AT = (0.0, 2.0, -20.0)      # 26047's handle bar: its middle, in the plat
 
 
 CAP = 308                          # the driver's flat cap, dark brown: the period's (a peaked cap read as modern)
+TROUSERS = lib2.DBG
 
 
 def lifting_driver(m: Model, x: int, y: float, z: int, rot: int, lift: float = -45.0, steady: float = -20.0,
@@ -757,9 +765,10 @@ def lifting_driver(m: Model, x: int, y: float, z: int, rot: int, lift: float = -
     pose[other] = swing(arms[other][0], arms[other][2], arms[other][3], steady, 0.0)
     h_a, mh_a = pose[hand][1], pose[hand][2]
     grip = tuple(h_a[i] + v for i, v in enumerate(lib2.apply(mh_a, GRIP_AT)))
-    group = [('3816c', lib2.BLUE, (0, -28, 1.25), None),
-             ('3817c', lib2.BLUE, (0, -28, 1.25), None),
-             ('3815b', lib2.BLUE, (0, -40, 0), None),
+    # dark grey work trousers: classic blue legs read as 1980s Town (the lead's look at LOOK3)
+    group = [('3816c', TROUSERS, (0, -28, 1.25), None),
+             ('3817c', TROUSERS, (0, -28, 1.25), None),
+             ('3815b', TROUSERS, (0, -40, 0), None),
              ('973', lib2.WHITE, (0, -72, 0), None),
              ('3819', lib2.WHITE, arms['right'][0], lib2.mul(pose['right'][0], arms['right'][1])),
              ('3818', lib2.WHITE, arms['left'][0], lib2.mul(pose['left'][0], arms['left'][1])),

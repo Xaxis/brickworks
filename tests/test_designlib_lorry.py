@@ -208,4 +208,6 @@ def test_no_seam_and_the_part_count_inside_the_cap() -> None:
     assert signalbox.seams(m) == []
     assert 400 <= m.count() <= 1100
     shapes = {p["part"] for p in m.parts if not vocab.skipped(p["part"])}
-    assert len(shapes) >= 78
+    # 77 against the officials' fair 86, accepted by the lead as honest (LOOK3): the plain rails, the low tufts and
+    # the closed churn each took a shape; none is added for the count, and none may fall away unnoticed
+    assert len(shapes) >= 77
