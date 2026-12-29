@@ -11,6 +11,7 @@ audit (src/dev/roof_audit.gd --gate), in bench/results/viking3-2026-12-29/FINDIN
 
 from __future__ import annotations
 
+import math
 import random
 import sys
 from pathlib import Path
@@ -30,12 +31,59 @@ def _up(p: dict) -> bool:
     return abs(p["M"][1][1] - 1.0) < 1e-6
 
 
-def test_no_plate_or_tile_stands_on_edge_in_the_dragon_or_the_tail():
+SIDEWAYS = {"neck skin", "neck skin tile", "neck curve", "neck scale", "skull skin", "skull curve", "scroll skin",
+            "scroll rim", "scroll eye", "scroll boss", "scroll skin tile", drakkar.BACKSTAY_NOTE}
+
+
+def test_no_plate_or_tile_stands_on_edge_but_the_sideways_skins():
     for build in (drakkar.dragon, drakkar.tail):
         m, info = build()
         assert info["problems"] == [], (build.__name__, info["problems"][:3])
-        on_edge = [(p["part"], p["note"]) for p in m.parts if p["part"] in FLAT and not _up(p)]
+        on_edge = [(p["part"], p["note"]) for p in m.parts if p["part"] in FLAT and not _up(p)
+                   and p["note"] not in SIDEWAYS]
         assert on_edge == [], (build.__name__, on_edge)
+
+
+def _centre(p: dict) -> tuple:
+    """Where a curved part's curve is centred, in the world (x, y), from its own (drakkar.ARC_CENTRE)."""
+    cx, cz = drakkar.ARC_CENTRE[p["part"]]
+    v = lib2.apply(p["M"], (cx, 0.0, cz))
+    return round(p["origin"][0] + v[0], 3), round(p["origin"][1] + v[1], 3)
+
+
+def test_the_neck_is_built_sideways_its_outline_the_parts_own_curves():
+    # viking4: viking3's studs-up neck read as a stair in every judging ("a zigzag, not an S"). The neck's two
+    # sides are skins on edge on a core of side-stud bricks; its nape is one quarter disc of three round tiles one in
+    # another, its throat a plate with a quarter circle cut from it, on both sides
+    m, info = drakkar.dragon()
+    assert info["problems"] == []
+    assert sum(p["part"] == "47905" and p["note"] == "neck core" for p in m.parts) >= 8
+    for side in (1, -1):
+        mine = [p for p in m.parts if p["note"] == "neck curve" and (p["lo"][2] > 0) == (side > 0)]
+        nape = [p for p in mine if p["part"] in ("79393", "27925", "25269")]
+        assert sorted(p["part"] for p in nape) == ["25269", "27925", "79393"]
+        assert len({_centre(p) for p in nape}) == 1                   # one curve, its rings nested
+        assert all(not _up(p) for p in nape)                            # on edge: the curve is seen from the side
+        assert [p["part"] for p in mine if p["part"] == "35044"] == ["35044"]
+        # the skins' outer face: tiles 26 LDU off the centre line, flush, studs nowhere but the one round tile's
+        outer = [p for p in m.parts if p["note"] in ("neck skin tile", "neck curve", "neck scale")
+                 and abs((p["hi"][2] if side > 0 else -p["lo"][2]) - 26) < 0.5]
+        assert outer and all(p["part"] not in drakkar.PLATES.values() for p in outer)
+    # no slot under the jaw between the skins: the core reaches the throat's curve a plate under the jaw's plates
+    fill = [p for p in m.parts if p["note"] == "under the jaw" and abs(p["lo"][1] - 15 * lib2.PLATE) < 0.5]
+    assert fill and max(p["hi"][0] for p in fill) >= 6 * lib2.STUD
+    # the head sits on the neck's core: its jaw's foot is the neck's top
+    jaw = min(p["lo"][1] for p in m.parts if p["note"] == "jaw")
+    assert jaw == drakkar.NECK_TOP * lib2.PLATE
+    assert max(p["hi"][1] for p in m.parts if p["note"].startswith("neck")) <= jaw + 0.5
+
+
+def test_the_skull_s_back_is_rounded_the_same_way():
+    m, _ = drakkar.dragon()
+    for side in (1, -1):
+        curve = [p for p in m.parts if p["note"] == "skull curve" and (p["lo"][2] > 0) == (side > 0)]
+        assert sorted(p["part"] for p in curve) == ["25269", "27925"] and len({_centre(p) for p in curve}) == 1
+    assert not [p for p in m.parts if p["note"] == "occiput"]            # not the 45 degree slope it was
 
 
 def test_the_snout_is_curved_slopes_over_an_open_jaw_with_teeth():
@@ -51,24 +99,33 @@ def test_the_snout_is_curved_slopes_over_an_open_jaw_with_teeth():
     assert all(jaw_top - 0.5 <= p["lo"][1] and p["hi"][1] <= snout_foot + 0.5 for p in teeth if p["note"] == "tooth")
 
 
-def test_the_scroll_rolls_inboard_of_its_post():
-    m, _ = drakkar.tail()
-    post_x = min(p["lo"][0] for p in m.parts if p["note"] == "neck")
-    tip = [p for p in m.parts if p["note"] == "scroll tip"]
-    crown = [p for p in m.parts if p["note"] == "scroll crown"]
-    assert len(tip) == 1 and crown
-    # the tip hangs inboard (-x: toward the ship) of the post's foot and under the crown, the curl's lower lip
-    assert tip[0]["hi"][0] <= post_x
-    assert tip[0]["hi"][1] < min(p["lo"][1] for p in crown)
-    assert sum(p["note"] == drakkar.BACKSTAY_NOTE for p in m.parts) == 1
-    # a gold boss in the curl's eye on each side, between the tip and the crown (viking3's critics, both: the gold
-    # was "a speck tucked under the arch, not in the eye of anything")
-    # (round 2, both: a 2 x 2 there read as an animal's eye, "shrink the boss to a 1 x 1 round in the centre")
-    eyes = [p for p in m.parts if p["note"] == "scroll eye" and p["colour"] == drakkar.GOLD]
-    assert sorted(p["lo"][2] >= 10 for p in eyes) == [False, True] and any(p["hi"][2] <= -10 for p in eyes)
-    for p in eyes:
-        assert p["hi"][0] - p["lo"][0] == 20
-        assert tip[0]["hi"][1] < (p["lo"][1] + p["hi"][1]) / 2 < min(c["lo"][1] for c in crown)
+def test_the_scroll_is_built_sideways_a_ring_curling_inboard_round_a_dark_eye():
+    # viking4's critics, both, first: viking3's scroll read as "a hammer or a bird's head", "a flat-topped hook
+    # with a square-cut drop". Now each side is a skin whose rim is round tiles: a half ring of three studs over the
+    # eye, a smaller ring falling inboard, a quarter disc turning back under the eye; the eye dark, a gold boss in it
+    m, info = drakkar.tail()
+    assert info["problems"] == []
+    post_in = min(p["lo"][0] for p in m.parts if p["note"] == "neck" and p["hi"][1] > 90)
+    for side in (1, -1):
+        mine = [p for p in m.parts if (p["lo"][2] > 0) == (side > 0) and p["note"].startswith("scroll")]
+        rim = [p for p in mine if p["note"] == "scroll rim"]
+        assert sorted(p["part"] for p in rim) == ["25269", "27925", "79393", "79393"]
+        assert all(not _up(p) for p in rim)
+        half = [p for p in rim if p["part"] == "79393"]
+        assert len({_centre(p) for p in half}) == 1
+        c = _centre(half[0])
+        assert min(p["lo"][0] for p in rim) < post_in            # it curls inboard of the post's top
+        eye = [p for p in mine if p["note"] == "scroll eye"]
+        assert eye and all(p["colour"] == lib2.DARK_BROWN for p in eye)
+        boss = [p for p in mine if p["note"] == "scroll boss"]
+        assert len(boss) == 1 and boss[0]["colour"] == drakkar.GOLD
+        bc = ((boss[0]["lo"][0] + boss[0]["hi"][0]) / 2, (boss[0]["lo"][1] + boss[0]["hi"][1]) / 2)
+        assert math.dist(bc, c) < 2 * lib2.STUD                   # inside the rim's ring
+    # the backstay's end: a 1 x 1 plate on each skin, its stud where viking3's side stud was
+    anchors = [p for p in m.parts if p["note"] == drakkar.BACKSTAY_NOTE]
+    assert sorted(p["part"] for p in anchors) == ["3024", "3024"]
+    assert all(abs((p["lo"][1] + p["hi"][1]) / 2 - (info["top"] + 1) * lib2.PLATE - ls.SIDE_STUD) < 0.5
+               for p in anchors)
 
 
 def test_the_skin_covers_every_side_stud_on_the_stem():
@@ -84,6 +141,30 @@ def test_the_skin_covers_every_side_stud_on_the_stem():
             over = [s for s in skin if s["lo"][0] < cx < s["hi"][0] and s["lo"][1] < y < s["hi"][1]
                     and abs((s["lo"][2] if side > 0 else s["hi"][2]) - face) < 0.5]
             assert over, (cx, y, side)
+
+
+def test_the_bow_s_sheer_is_a_rail_of_long_runs_bending_up_into_the_stem():
+    # viking4: the sheer strake's wedges left bare studs and a stair at the stem. Over it a rail: tiles two rows
+    # deep turned in the panel's plane, each on one pivot, each run starting where the last ended and steeper
+    m, info = drakkar.module_end()
+    assert not [p for p in info["problems"] if p.startswith("unheld")]
+    rail = [p for p in m.parts if p["note"] == "strake rail"]
+    pivots = [p for p in m.parts if p["note"] == "strake rail pivot"]
+    assert len(rail) == len(pivots) >= 6                         # three runs or more a side, one pivot each
+    assert all(p["part"] in ls.RAIL_TILES[2].values() for p in rail)
+    runs = ls.rail_runs(ls.BOW["sheer"], {(u, h) for u in range(14) for h in range(3, 9)
+                                          if h + 1 <= ls.at(ls.BOW["sheer"], u + 1) and h + 1 <= ls.at(ls.BOW["sheer"], u)
+                                          and h >= ls.at(ls.BOW["laps"][2], u + 1)}, *drakkar.RAIL)
+    assert len(runs) >= 2 and runs[-1]["b"][0] >= 12.5
+    degs = [r["deg"] for r in runs]
+    assert degs == sorted(degs) and degs[-1] - degs[0] >= 8
+    for a, b in zip(runs, runs[1:]):
+        assert abs(b["a"][0] - a["b"][0]) < 0.2 and abs(b["a"][1] - a["b"][1]) < 0.2    # no step at a joint
+    for r in runs:
+        th = math.radians(r["deg"])
+        stud = (r["a"][0] + math.cos(th) * (r["k"] + 0.5) + math.sin(th) * (r["j"] + 0.5),
+                r["a"][1] + math.sin(th) * (r["k"] + 0.5) - math.cos(th) * (r["j"] + 0.5))
+        assert math.dist(stud, r["pivot"]) < 1e-6                 # it turns on its pivot's stud
 
 
 def test_the_sheer_face_is_laid_only_where_the_layer_behind_holds_it():

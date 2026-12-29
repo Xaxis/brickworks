@@ -1409,3 +1409,58 @@ tail.ldr).
 python3 tools/designlib/drakkar.py $OUT        # dragon.ldr, end.ldr, tail.ldr: each module alone
 python3 tools/minitest.py tests/test_designlib_drakkar.py tests/test_designlib_viking_ship.py
 ```
+
+## The neck built sideways, a sheer rail into the stem (`drakkar.sideways_neck`, `longship.rail_runs`; viking4, 2026-12-29)
+
+viking3 ranked 7 of 8, and every judge and critic named the same two things: the dragon's neck and head were
+blocky, and the hull's ends stepped, because both were built studs up in courses. Each module was built alone at
+full size and audited before the ship (`bench/results/viking4-2026-12-29/neck`, `ends`).
+
+- **A neck built sideways** (`sideways_neck`, `NECK_CORE`): the core is studs-up courses with side studs. A brick
+  with studs on two opposite sides (47905) stands at every fifth plate, two plates over it, so its side studs fall
+  on a 20 LDU row lattice that starts 4 LDU up (`NECK_Y0`). On each side a skin hangs on those studs: plates on
+  edge (`SKIN_A`) and tiles over them (`SKIN_B`), their outer face 26 LDU off the centre line. The S is drawn by the
+  parts' own curves, never by course ends. The nape is a quarter disc of three round tiles, each set inside the next
+  (79393 is a ring of radius 2 to 3, 27925 a ring of 1 to 2, 25269 a disc of radius 1, all with one centre:
+  `ARC_CENTRE`). The throat is a 4 x 4 plate with a quarter circle cut from it (35044), running into the jaw. The
+  curved parts are placed by the quadrant their body lies in from the arc's centre (`_skin_arc`), not by a guessed
+  spin. The 3 x 3 round tile alone is a ring: the render showed the studs inside it.
+- **The skull's back rounded the same way** (`_skull`): a side-stud brick in the skull carries a 1 x 2 plate on
+  edge and the nested 2 x 2 and 1 x 1 round tiles over it, so the occiput is a radius-2 curve. It replaces the 45
+  degree slope it was. The upper jaw's side runs under it are tiles, or their studs run 4 LDU into the skins.
+- **Hinge plates turn one way** (`bench/results/viking4-2026-12-29/hinge`): a 1 x 2 hinge
+  plate pair (2429 and 2430) audits at 0 and -12 degrees. At +6, +12 and +25 the halves collide: the top half swings
+  only toward its knuckle side. For a sheer that bends up, the knuckle would stand 10 LDU over the sheer at each
+  joint. So the rail turns on one stud instead.
+- **A sheer rail of runs turned on one stud each** (`rail_runs`, `rail_place`, `hull_end(rail=...)`,
+  `drakkar.RAIL`): over the bow panel's top strake, tiles two rows deep (`RAIL_TILES`) are each turned in the
+  panel's plane on a single pivot. The pivot is a 1 x 1 round plate, a jumper or a 2 x 2 jumper (`PIVOTS`) that
+  takes face-tile cells, so it stands at a cell's centre, an edge or a corner. Each run starts within 0.15 stud of
+  where the last one ended, does not overlap it, and keeps its top edge within (-0.15, +0.3) rows of the sheer.
+  The chosen chain bends least: the sum of the squares of its bends, counting the first run's bend from the flat
+  sheer. The best chain is four runs, at 13.0, 14.9, 21.7 and 26.8 degrees, from 0.75 to 12.95 studs. The greedy
+  farthest reach gave two runs and a 12 degree kink.
+  The doubled sheer wedges (`sheer_face`) are gone with it, and so are their bare studs. A pivot also grips the
+  layer under it, as a face tile would, so it counts in the hold check (`_drop_unheld`'s occ). Without that, a sheer
+  wedge near the stem that the face tile had tied in read as unheld. `panel` tries the next chain
+  (`RAIL_PICKS`) while any part is unheld. `rail_runs` keeps its answers by their cells, since a panel's 200 tries
+  all ask the same question.
+- **A scroll built sideways** (`drakkar._scroll_sideways`, `SCROLL_*`): both critics named viking3's scroll first,
+  calling it "a hammer or a bird's head" and "a flat-topped hook with a square-cut drop". It is now built the way
+  the neck is. On the post's top sits a core of side-stud bricks at rows 0 and 2. On each side is a skin whose
+  rim is round tiles: a half ring of three studs (two 79393) over the curl's eye, a ring of two (27925) falling
+  inboard, and a quarter disc (25269) turning back under the eye. The eye is dark brown round tiles that fill the
+  ring, with a gold 1 x 1 round boss where the curl ends. The rim's stem is two studs wide over the post's outer
+  face, so the post rises into it. The backstay's end is a 1 x 1 plate on the skin, its stud where viking3's side
+  stud was (row 0 of the skin lattice is that stud's row). The string is 1.57 LDU short, as viking3's was, and it
+  stands 26 out against the mast head's 20, so it leans 0.4 degrees. Not done: the post's top courses still sweep
+  outward under the scroll (the neck's old throat), which leaves a notch under its stem.
+- **The throat closed** (`THROAT_FILL`): a plate a stud long, a plate under the jaw's plates. Before it, the slot
+  between the skins under the jaw showed the plates' raw ends.
+- **A deck of tan and dark tan** (`viking_ship.PLANK`): both critics still read the deck as "brown on brown". Two
+  boards in five are now tan. They come from the same draw as before, so the layout is unchanged.
+
+```sh
+python3 tools/designlib/drakkar.py $OUT        # dragon.ldr, end.ldr, tail.ldr: each module alone
+python3 tools/minitest.py tests/test_designlib_drakkar.py tests/test_designlib_viking_ship.py
+```
