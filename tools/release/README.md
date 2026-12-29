@@ -25,7 +25,18 @@ tools/release/train.sh status                  # what is live since when, what i
 tools/release/train.sh hold rel-m219 "why"     # train.sh release rel-m219 lifts it
 tools/release/train.sh reship rel-m219 io      # a stopped one again, from its worktree
 tools/release/train.sh reship rel-m219 --accept progress "why"  # past a check failing on brickworks.diy too
+tools/release/train.sh next --plan             # what origin/pre261 holds that no train carries, staged with no hand
+tools/release/landing_times.py --from rel-m520 --to rel-m549   # each unit's queued, merged, staged, start, main, live
 ```
+
+`train.sh next` (landfast, 2026-12-29) is what the merge runner calls after each push: the
+next tag, `relNNNsrc` pinned at origin/pre261, `--after` the newest train, a title from the
+merge lines, first_build share_flow sharesimple plus each unit's `q/NAME.checks` and
+lean.py's list for its merge. A train still waiting its turn takes the newer pre261 instead
+of a second one; one stopped after its merge stops it (exit 3) until reshipped or
+`--past TAG`; a unit lean.py takes past 12 checks with none named refuses (exit 4: name
+them with `--checks` or `NAME.checks`). In the week to 12-29 merged work waited a median
+48 minutes, up to 15.6 hours, for a stage written by hand (`landing_times.py`).
 
 ### Which lane
 

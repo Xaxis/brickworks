@@ -4089,7 +4089,14 @@
       "kind": "cli",
       "label": "release train",
       "entry": "tools/release/train.sh",
-      "reach": "tools/release/train.sh stage TAG BRANCH --after PREV --checks \"...\"; tools/release/train.sh status; tools/release/train.sh reship TAG CHECK...",
+      "reach": "tools/release/train.sh stage TAG BRANCH --after PREV --checks \"...\"; tools/release/train.sh status; tools/release/train.sh reship TAG CHECK...; tools/release/train.sh next [--plan]",
+      "area": "release"
+    },
+    {
+      "kind": "cli",
+      "label": "landing times",
+      "entry": "tools/release/landing_times.py",
+      "reach": "tools/release/landing_times.py --from rel-mN --to rel-mM [--queue-cache FILE] [--table-from TAG] [--json]",
       "area": "release"
     },
     {
