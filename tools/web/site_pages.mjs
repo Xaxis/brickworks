@@ -132,8 +132,9 @@ export function sitePages({ remote = "" } = {}) {
     // A person's other tabs (api/people.js profilePage, docs/SOCIAL.md U5):
     // photos of real builds in columns, and collections as cards; the house
     // account, credited "Brickworks" as the live gallery's models are, and
-    // somebody with nothing yet, whose one tab, Models, says what goes there
-    // (an empty tab is not offered on somebody else's page). Its More
+    // somebody with nothing yet, whose one section, Models (a heading, not a
+    // row of one tab), says what goes there (an empty tab is not offered on
+    // somebody else's page). Its More
     // menu open. Here only: the stand-in's people.
     { name: "person-builds", path: `/u/${stand.HANDLE}?tab=builds`, local: true },
     { name: "person-lists", path: `/u/${stand.HANDLE}?tab=lists`, local: true,

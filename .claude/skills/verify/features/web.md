@@ -1338,7 +1338,8 @@ plan with Claude as the client.
   banner the picture Pinterest pins), More `details.more-menu` with Report
   it); Pinned (`.pinned .models.scroller`, up to
   three, their order); then `nav.tabs` Models · Builds · Lists, those
-  that hold something (Models alone where nothing does; pagefinish), each
+  that hold something (Models alone where nothing does; one section left is
+  its heading and count, `h2.work-head`, no row of one tab; pagefinish), each
   a page of its own (`?tab=`; the default the first with something in it),
   a count `.n` once there is one, `.tab-panel[data-panel]`: Models 24 a page
   (`#models[data-models]`, the gallery's grid at the page's width, its first
@@ -1354,7 +1355,9 @@ plan with Claude as the client.
   known to hold nothing is not on somebody's page (pagefinish, 2026-12-28:
   a dead end, and a crawled address with nothing on it; one not read is
   offered), Models alone when nothing is in any and saying what goes there
-  (`.obj-empty`); `tests/test_profile_tabs.py`; whom they follow (`section.follows`,
+  (`.obj-empty`); one section left drawn as its heading, two or more as tabs
+  (profile_flow's house and new; people_flow's lists-only visitor);
+  `tests/test_profile_tabs.py`; whom they follow (`section.follows`,
   `a.person-row` each, the models grid's columns, no Follow: one API ask
   each)
   only when they chose to show it, never their followers; More like

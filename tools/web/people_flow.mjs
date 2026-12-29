@@ -280,17 +280,21 @@ try {
     cards: [...document.querySelectorAll(".model")].map((a) => a.dataset.id) }));
   check(`/u/${ownerHandle}: "${state.title}", the house credited to them`, state.title === "Flow Owner" && state.cards.includes(modelId));
   await shot(look, "5_profile_public-laptop.png");
-  // Nothing of theirs in the gallery, a public list: their page opens on
-  // its Lists tab, and its Models tab says what goes there.
+  // Nothing of theirs in the gallery, a public list: their page is its
+  // Lists, the one section left as its heading; an empty Models is not
+  // offered on somebody else's page, and asked for, Lists is what opens
+  // (pagefinish: an empty tab was a dead end).
   await look.goto(`${site}/u/${visitorHandle}`, { waitUntil: "load", timeout: 60000 });
-  state = await look.evaluate(() => ({ lists: [...document.querySelectorAll(".list-card b")].map((b) => b.textContent),
-    tab: document.querySelector(".tabs [aria-current=page]")?.dataset.tab || "" }));
-  await look.click('.tabs a[data-tab="models"]');
-  await look.waitForLoadState("load");
-  // An empty tab says so in .obj-empty since pagekit (3cfdbeabe, 11-23).
-  state.none = await look.evaluate(() => document.querySelector(".tab-panel .obj-empty")?.textContent || "");
-  check(`/u/${visitorHandle}: their public list (the ${state.tab} tab), and nothing of theirs in the gallery yet`,
-    state.tab === "lists" && state.lists.includes(LIST) && /Nothing in the gallery/.test(state.none));
+  const listsOnly = () => ({ lists: [...document.querySelectorAll(".list-card b")].map((b) => b.textContent),
+    tab: document.querySelector(".tabs [aria-current=page], .work > .work-head")?.dataset.tab || "",
+    row: Boolean(document.querySelector(".work > .tabs")), models: Boolean(document.querySelector('[data-tab="models"]')) });
+  state = await look.evaluate(listsOnly);
+  await look.goto(`${site}/u/${visitorHandle}?tab=models`, { waitUntil: "load", timeout: 60000 });
+  state.asked = await look.evaluate(listsOnly);
+  check(`/u/${visitorHandle}: their public list (the ${state.tab} section, ${state.row ? "a row of tabs" : "its heading"}), `
+    + `no Models while nothing of theirs is in the gallery, and ?tab=models opens ${state.asked.tab}`,
+    state.tab === "lists" && !state.row && !state.models && state.lists.includes(LIST)
+    && state.asked.tab === "lists" && state.asked.lists.includes(LIST));
 
   // --- 5. At a phone's width.
   console.log("at 390 px");

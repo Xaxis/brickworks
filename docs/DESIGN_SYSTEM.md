@@ -878,8 +878,11 @@ row read as counts missing (the lead, 2026-11-23); the label still says no
   - An empty tab is one line, `.obj-empty`, with its way in, never a
     block of its own. On somebody else's page a tab known to hold nothing
     is not offered at all (a dead end, and one more address to crawl);
-    with nothing in any, Models alone says what goes there. On your own
-    page every tab stays, its line an invitation that says what to do.
+    with nothing in any, Models alone says what goes there. One section
+    left is no row of one tab, which would do nothing when pressed: it is
+    that section's heading and count (`h2.work-head`); two or more, the
+    tabs. On your own page every tab stays, its line an invitation that
+    says what to do.
   - A profile's tabs are pages (`?tab=`), so they are a `nav` styled
     `.obj-tabs`, not a tablist.
 - **A model's page** (`/m/<id>`, `web/directory.css`, docs/SOCIAL.md U4):
@@ -1127,7 +1130,8 @@ row read as counts missing (the lead, 2026-11-23); the label still says no
     avatar (64 px) beside the name and handle, the rest under them on the
     4/8 px steps, then `.acts`.
   - The work: `.tabs.obj-tabs` (Models · Builds · Lists · Collection ·
-    Likes, each a page, those that hold something), then the tab. Models is the gallery's `.models`
+    Likes, each a page, those that hold something; one left is its
+    heading, `h2.work-head`), then the tab. Models is the gallery's `.models`
     grid, its first card on page 1 drawn large when nothing is pinned
     (`.models.led > .model.lead`, `cardHtml`'s `lead`: two columns and two
     rows from 600 px, across a phone's two; however few, so a lone card

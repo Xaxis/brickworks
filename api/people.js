@@ -2028,7 +2028,12 @@ function profileHtml(origin, { person, tests, asked, tab, tabs, counts, shown, a
     panel = lists.length ? `<div class="list-cards">${lists.map((list, i) => listCardHtml(list, covers, { eager: i < 4 })).join("")}</div>`
       : `<p class="obj-empty">${sayHtml("No lists yet. The lists {name} makes public show here.", { name })}</p>`;
   }
-  const tabsHtml = `<nav class="tabs obj-tabs" aria-label="${sayHtml("{name}’s work", { name })}">${tabs.map((id) =>
+  // One section left (somebody new, or with models alone): its heading and
+  // count, not a row of one tab that does nothing when pressed (pagefinish,
+  // the lead's look). Two or more: the tabs.
+  const tabsHtml = tabs.length === 1 ? `<h2 class="work-head" data-tab="${tabs[0]}">${asText(tabSaid(tabs[0]))}`
+    + `${counts[tabs[0]] ? ` <span class="n">${escapeHtml(number(counts[tabs[0]]))}</span>` : ""}</h2>`
+    : `<nav class="tabs obj-tabs" aria-label="${sayHtml("{name}’s work", { name })}">${tabs.map((id) =>
     `<a href="${at}/u/${escapeHtml(person.handle)}${escapeHtml(query({ tab: id }))}" data-tab="${id}"${id === tab ? ' aria-current="page"' : ""}>`
     + `${asText(tabSaid(id))}${counts[id] ? ` <span class="n">${escapeHtml(number(counts[id]))}</span>` : ""}</a>`).join("")}</nav>`;
 

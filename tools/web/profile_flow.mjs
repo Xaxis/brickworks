@@ -149,8 +149,16 @@ const drawn = (page) => page.evaluate(() => {
       ? getComputedStyle(document.querySelector(".profile .banner")).backgroundImage : "",
     cardGround: document.querySelector(".model .frame") ? getComputedStyle(document.querySelector(".model .frame")).backgroundImage : "",
     pins: [...document.querySelectorAll(".pinned .model")].map((card) => card.dataset.id),
-    tabs: [...document.querySelectorAll(".profile .tabs a")].map((a) => ({ tab: a.dataset.tab, current: a.getAttribute("aria-current") === "page",
-      n: a.querySelector(".n")?.textContent || "" })),
+    // One section left is its heading (.work-head), read as the one tab open.
+    tabs: [...document.querySelectorAll(".profile .tabs a, .profile .work > .work-head")].map((a) => ({ tab: a.dataset.tab,
+      current: a.matches(".work-head") || a.getAttribute("aria-current") === "page", n: a.querySelector(".n")?.textContent || "" })),
+    oneSection: (() => {
+      const heading = document.querySelector(".profile .work > .work-head");
+      if (!heading) return null;
+      const style = getComputedStyle(heading);
+      return { tag: heading.tagName, role: heading.getAttribute("role") || "", text: heading.textContent.replace(/\s+/g, " ").trim(),
+        line: style.borderBottomWidth, row: Boolean(document.querySelector(".profile .work > .tabs")) };
+    })(),
     panel: document.querySelector(".tab-panel")?.dataset.panel || "",
     cards: [...document.querySelectorAll("[data-models] .model")].map((card) => card.dataset.id),
     builds: document.querySelectorAll(".tab-panel figure.build").length,
@@ -199,7 +207,9 @@ function headHolds(said, label, { name, handle, phone, pictured = false, likes =
     // where they chose to show them (Robin, here: supabase/avatars.sql).
     said.tabs.map((one) => one.tab).join(",") === [...tabs, ...(likes ? ["likes"] : [])].join(",")
     && said.tabs.filter((one) => one.current).length === 1
-      && said.tabs.every((one) => one.n !== "0"));
+      && said.tabs.every((one) => one.n !== "0")
+      // Two or more: the row of tabs; one: its heading, no row (pagefinish).
+      && (said.tabs.length > 1 ? !said.oneSection : Boolean(said.oneSection) && !said.oneSection.row));
   check(`${label}: every link https and ugc nofollow`, said.links.every((one) => /^https:\/\//.test(one.href)
     && /\bugc\b/.test(one.rel) && /\bnofollow\b/.test(one.rel)));
   if (phone) {
@@ -361,6 +371,10 @@ async function local() {
       check(`house ${width} ${theme}: tabs ${said.tabs.map((one) => one.tab).join(", ")}: no Builds, which holds nothing, Models open`,
         !said.tabs.some((one) => one.tab === "builds") && said.tabs.find((one) => one.current)?.tab === "models"
         && said.tabs.every((one) => one.n !== ""));
+      // One section left: its heading and count, no row of one tab (the lead's look, pagefinish).
+      const one = said.oneSection;
+      check(`house ${width} ${theme}: Models alone is its heading, "${one?.text}", no tab row, no tab line`,
+        one?.tag === "H2" && !one.role && !one.row && one.line === "0px" && /^Models \d+$/.test(one.text));
       await house.context.close();
       const alex = await open("/u/new-here", { width, theme, label: `new ${width} ${theme}` });
       said = await drawn(alex.page);
@@ -369,6 +383,8 @@ async function local() {
         said.numbers.every((one) => !one.shown) && said.awards.length === 0 && /^Nothing in the gallery yet\./.test(said.empty));
       check(`new ${width} ${theme}: nothing in any tab, Models alone (${said.tabs.map((one) => one.tab).join(", ")})`,
         said.tabs.map((one) => one.tab).join(",") === "models");
+      check(`new ${width} ${theme}: Models is its heading, "${said.oneSection?.text}", no count of none, no tab row`,
+        said.oneSection?.tag === "H2" && !said.oneSection.row && said.oneSection.text === "Models");
       await shot(alex.page, `new_${width}_${theme}.png`);
       await alex.context.close();
     }
