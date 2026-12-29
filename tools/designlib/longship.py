@@ -367,7 +367,7 @@ def panel(world: Model, fr: Frame, length: int, laps: list, sheer: list, ends: l
     n = len(laps) + 1
     over = dict(over or {})
     best: tuple | None = None
-    for _ in range(3):
+    for _ in range(3 + (RAIL_PICKS if over.get('rail') else 0)):
         best = None
         for t in range(tries):
             r = random.Random(rng.random())
@@ -383,6 +383,10 @@ def panel(world: Model, fr: Frame, length: int, laps: list, sheer: list, ends: l
         # a sheer wedge doubled at the face that nothing holds (by its first stud): that run keeps its face tiles
         skip = {int(p.split(' at [(')[1].split(',')[0]) for p in best[2]['problems']
                 if p.startswith('unheld') and f' in layer {n} at ' in p}
+        if over.get('rail') and best[0] and best[2].get('rail'):
+            # a part left unheld where the rail's pivots took the face cells that tied it in: the next chain
+            over['rail_pick'] = over.get('rail_pick', 0) + 1
+            continue
         if not over.get('sheer_face') or not skip:
             break
         over['sheer_skip'] = set(over.get('sheer_skip', ())) | skip
@@ -458,6 +462,164 @@ def _rack_row(local: Model, cells: set, y: int, colour, rack: tuple, occ: list, 
                     local.add('98138', BOSS, x + 0.5, y + 2, z, 0, note='shield boss')
                     info['shields'] += 1
     return joints
+
+
+# -- the sheer's rail (viking4) ----------------------------------------------------------------------------------
+# Toward the stem the sheer strake's top was wedge plates, their cut cells' studs bare, and the strakes' ends a stair
+# at the stem (viking3's critics: "the hull does not flow into the stem"). Over the bow's sheer strake a rail runs to
+# the stem in straight runs: each a 1 x N tile turned in the panel's plane on one stud (a part turned about its own
+# stud's axis is held by it), the stud a round plate in the face where a face tile was, or a jumper's, so a pivot
+# can stand on the half-stud lattice. Each run starts where the last one ended, its top edge on the sheer (within
+# RAIL_TOL rows), so from the side the sheer is the rail's edge, a few long straight runs bending up into the stem,
+# and the wedges' bare studs are under it. (Not hinge plates: a 1 x 4 hinge plate turns only toward its knuckle's
+# side, so where the sheer bends up its knuckle stands 10 LDU over the sheer at every joint; viking4's hinge test.)
+RAIL_TILES = {2: {6: '69729', 4: '87079', 3: '26603', 2: '3068b'},           # by width: 2 x N, 1 x N
+              1: {8: '4162', 6: '6636', 4: '2431', 3: '63864', 2: '3069b'}}
+RAIL_W = 2
+RAIL_TOL = (-0.15, 0.3)        # rows the rail's top edge may lie under and over the sheer
+# a pivot's stud at (u, h) by its offsets from a cell's corner: the part, the cells it takes (from the corner cell),
+# its turn
+PIVOTS = {(0.5, 0.5): ('4073', ((0, 0),), 0), (0.0, 0.5): ('3794b', ((-1, 0), (0, 0)), 0),
+          (0.5, 0.0): ('3794b', ((0, -1), (0, 0)), 1), (0.0, 0.0): ('87580', ((-1, -1), (0, -1), (-1, 0), (0, 0)), 0)}
+
+
+def _rect(a: tuple, th: float, n: int, w: int = RAIL_W) -> list:
+    """A run's outline (u, h): its top edge from a, n studs at th radians, w studs deep under it."""
+    d, nrm = (math.cos(th), math.sin(th)), (math.sin(th), -math.cos(th))
+    b = (a[0] + n * d[0], a[1] + n * d[1])
+    return [a, b, (b[0] + w * nrm[0], b[1] + w * nrm[1]), (a[0] + w * nrm[0], a[1] + w * nrm[1])]
+
+
+def _overlap(p: list, q: list, margin: float) -> bool:
+    """Two convex outlines overlap by more than margin (separating axes)."""
+    for poly in (p, q):
+        for i in range(len(poly)):
+            (x0, y0), (x1, y1) = poly[i - 1], poly[i]
+            ax = (y0 - y1, x1 - x0)
+            ln = math.hypot(*ax)
+            pp = [(x * ax[0] + y * ax[1]) / ln for x, y in p]
+            qq = [(x * ax[0] + y * ax[1]) / ln for x, y in q]
+            if min(max(pp), max(qq)) - max(min(pp), min(qq)) <= margin:
+                return False
+    return True
+
+
+def rail_pivots(cells: set) -> list:
+    """Where a pivot can stand over a panel's face cells: [((u, h) its stud, part, cells, turn)]."""
+    out = []
+    for (cu, ch) in cells:
+        for (ou, oh), (part, took, turn) in PIVOTS.items():
+            need = {(cu + du, ch + dh) for du, dh in took}
+            if need <= cells:
+                out.append(((cu + ou, ch + oh), part, need, turn))
+    return out
+
+
+def _rail_fit(a: tuple, th: float, n: int, line: list, tol: tuple, u1: float) -> tuple | None:
+    """A run's top edge from a at th radians, n long: its end if it keeps within tol rows of line and short of u1."""
+    end = (a[0] + n * math.cos(th), a[1] + n * math.sin(th))
+    if end[0] > u1 + 0.3:
+        return None
+    if not all(tol[0] <= a[1] + f * (end[1] - a[1]) - at(line, a[0] + f * (end[0] - a[0])) <= tol[1]
+               for f in (0.0, 0.25, 0.5, 0.75, 1.0)):
+        return None
+    return end
+
+
+def _rail_next(piv: list, used: set, prev: dict | None, line: list, u0: float, u1: float, tol: tuple,
+               joint: float, w: int, lift: tuple) -> list:
+    """Every run that can come next (`rail_runs`): after prev, or the first if prev is None."""
+    out = []
+    for pc, part, need, turn in piv:
+        if need & used:
+            continue
+        for n in RAIL_TILES[w]:
+            for k, j in ((k, j) for k in range(n) for j in range(w)):
+                r_kj, off = math.hypot(k + 0.5, j + 0.5), math.atan2(j + 0.5, k + 0.5)
+                if prev is None:
+                    ths = [math.radians(t / 2) for t in range(0, 80)]             # the first: any turn
+                else:
+                    dx, dy = pc[0] - prev['b'][0], pc[1] - prev['b'][1]
+                    if dx <= 0 or abs(math.hypot(dx, dy) - r_kj) > joint:
+                        continue
+                    ths = [math.atan2(dy, dx) + off]
+                for th in ths:
+                    if not -0.01 < th < math.radians(40):
+                        continue
+                    d, nrm = (math.cos(th), math.sin(th)), (math.sin(th), -math.cos(th))
+                    a = (pc[0] - d[0] * (k + 0.5) - nrm[0] * (j + 0.5), pc[1] - d[1] * (k + 0.5) - nrm[1] * (j + 0.5))
+                    if prev is None and not (u0 - 0.5 <= a[0] <= u0 + 1.0 and lift[0] <= a[1] - at(line, a[0]) <= lift[1]):
+                        continue
+                    end = _rail_fit(a, th, n, line, tol, u1)
+                    if end is None:
+                        continue
+                    if prev is not None and _overlap(_rect(a, th, n, w), _rect(prev['a'], math.radians(prev['deg']),
+                                                                               prev['n'], w), 0.03):
+                        continue
+                    out.append({'pivot': pc, 'part': part, 'cells': need, 'turn': turn, 'k': k, 'j': j, 'n': n,
+                                'w': w, 'deg': math.degrees(th), 'a': a, 'b': end})
+    return out
+
+
+def rail_runs(line: list, cells: set, u0: float, u1: float, tol: tuple = RAIL_TOL, joint: float = 0.15,
+              w: int = RAIL_W, lift: tuple = (0.0, 0.2), reach: float = 1.2, pick: int = 0) -> list:
+    """Runs along line [(u, h)] from about u0 to u1 (studs): each a tile w x N (RAIL_TILES) whose stud (k, j) sits on
+    a pivot over the face cells (`rail_pivots`), none sharing a cell, turned so its top edge keeps within tol rows of
+    the line; the first starts on the line near u0, each next within `joint` studs of where the last one ended, not
+    into it. Of the chains that end within `reach` of u1, ranked by how little they bend (the sum of the squares of
+    their bends in degrees, the first's from the line before u0; then the fewest runs, then the farthest), the
+    pick-th ([] past the last). Returns [{'pivot': (u, h), 'part', 'cells', 'turn', 'k', 'j', 'n', 'w', 'deg',
+    'a': (u, h) its top edge's start, 'b': its end}]."""
+    key = (tuple(line), frozenset(cells), u0, u1, tol, joint, w, lift, reach)
+    if key not in _RAIL_RUNS:
+        piv = rail_pivots(cells)
+        best: list = []                           # [(score, runs)], the RAIL_PICKS least
+        before = math.degrees(math.atan2(at(line, u0) - at(line, u0 - 1), 1.0))
+
+        def score(chain: list) -> tuple:
+            degs = [before] + [r['deg'] for r in chain]
+            return (round(sum((q - p) ** 2 for p, q in zip(degs, degs[1:])), 1), len(chain), -chain[-1]['b'][0])
+
+        def walk(chain: list, used: set) -> None:
+            if chain and chain[-1]['b'][0] >= u1 - reach:
+                best.append((score(chain), list(chain)))
+                best.sort(key=lambda e: e[0])
+                del best[RAIL_PICKS:]
+                return
+            if len(chain) >= 8 or (len(best) == RAIL_PICKS and chain and score(chain)[0] >= best[-1][0][0]):
+                return
+            for r in _rail_next(piv, used, chain[-1] if chain else None, line, u0, u1, tol, joint, w, lift):
+                walk(chain + [r], used | r['cells'])
+
+        walk([], set())
+        _RAIL_RUNS[key] = [runs for _, runs in best]
+    ranked = _RAIL_RUNS[key]
+    return [dict(r) for r in ranked[pick]] if pick < len(ranked) else []
+
+
+RAIL_PICKS = 12            # the chains a panel tries (`panel`), least bent first, till every part is held
+_RAIL_RUNS: dict = {}      # rail_runs' answers: a panel's tries all ask the same
+
+
+def rail_place(local: Model, fr: 'Frame', r: dict, s: int, colour, note: str, occ: list | None = None) -> int:
+    """A rail's run in a panel's local model: its pivot on layer s, its tile on layer s + 1 turned on the pivot's
+    stud; both noted in occ (the pivot grips the layer under it in its cells, as a face tile would: `_drop_unheld`).
+    Returns parts laid."""
+    cu, ch = min(r['cells'])
+    zs = [fr.cell_z(h) for _, h in r['cells']]
+    local.add(r['part'], colour, cu, s, min(zs), r['turn'], note=f'{note} rail pivot')
+    took = {(u, fr.cell_z(h)) for u, h in r['cells']}
+    if occ is not None:
+        occ.append((len(local.parts) - 1, s, set(took), set(took)))
+    th = math.radians(r['deg'])
+    d = (math.cos(th), math.sin(th))
+    mid = (r['a'][0] + d[0] * r['n'] / 2 + d[1] * r['w'] / 2, r['a'][1] + d[1] * r['n'] / 2 - d[0] * r['w'] / 2)
+    x, z = fr.loc(*mid)
+    local.add_at(RAIL_TILES[r['w']][r['n']], colour, (x * STUD, (s + 2) * PLATE, z * STUD), lib2.yaw(-r['deg'] * fr.zs),
+                 f'{note} rail', check=False)
+    if occ is not None:
+        occ.append((len(local.parts) - 1, s + 1, set(took), set(took)))
+    return 2
 
 
 def _strake_rows(lo_line: list, hi_line: list, u: int) -> range:
@@ -568,6 +730,14 @@ def _panel_try(fr: Frame, length: int, laps: list, sheer: list, ends: list, rng:
             reach += [(-1, h) for h in _strake_rows(lo_line, hi_line, 0)]
             avoid |= {0, 1}
         cells |= {(u, fr.cell_z(h)) for u, h in reach}
+        rail = over.get('rail') if s == n else None
+        runs = []
+        if rail:
+            # the sheer's rail (`rail_runs`): its pivots take their cells from the face's tiles
+            # (the least bent chain whose pivots leave every part held: `panel` tries the next on a pass with one unheld)
+            whole_s = {(u, h) for u in range(0, ends[s - 1]) for h in range(0, 20) if (u, fr.cell_z(h)) in cells}
+            runs = rail_runs(sheer, whole_s, rail[0], rail[1], pick=over.get('rail_pick', 0))
+            cells -= {(u, fr.cell_z(h)) for r in runs for u, h in r['cells']}
         before = local.count()
         # breaking the joints of the layer under them, the tiles tie its plates end to end along each row; and off
         # the joints of the strake under it, so no seam runs two strakes deep
@@ -579,6 +749,8 @@ def _panel_try(fr: Frame, length: int, laps: list, sheer: list, ends: list, rng:
         else:
             face_joints[s] = _rows(local, cells, s, colour, rng, avoid, f'{note} {s} face', pair=tile_pair,
                                    table=TILE_ALONG, occ=occ, table2=TILE2_ALONG, longest=True)
+        for r in runs:
+            info['rail'] = info.get('rail', 0) + rail_place(local, fr, r, s, colour, note, occ)
         info['tiles'] += local.count() - before
         for _, y, conn, _a in occ[-(local.count() - before) or len(occ):]:
             over_cells = {c for c in conn if c[0] in (-1, length)}
@@ -705,13 +877,14 @@ def link(m: Model, a: tuple, b: tuple, colour=HULL, ys=LINK_YS) -> float:
 
 
 def hull_end(m: Model, x0: float, rng: random.Random, sides=(1, -1), rack: set | None = None,
-             cut: tuple | None = None, sheer_face: bool = False) -> dict:
+             cut: tuple | None = None, sheer_face: bool = False, rail: tuple | None = None) -> dict:
     """The bow end of the hull from MID studs of midbody to the stem, both sides, with what holds it (module
     docstring). x0 (LDU, on the stud lattice) is the midbody's aft end. rack: with the shield rack along the
     midbody and the turns (`_rack_row`), its value the studs (from x0) whose ports are left bare. cut: where the
     midbody's aft end meets another end turned about (a whole ship, viking_ship): (the strakes whose faces reach a
     stud back over it, the strakes whose first stud is left for the other's), a scarf as at the joints.
-    sheer_face: the bow panel's sheer wedges doubled at its face (`_panel_try`). Returns per-panel infos, the joint
+    sheer_face: the bow panel's sheer wedges doubled at its face (`_panel_try`). rail: (u0, u1) the bow panel's
+    sheer rail runs over (`rail_runs`), in place of the doubled wedges. Returns per-panel infos, the joint
     links' spans and the stem's foot: {'panels', 'links', 'stem_x': LDU where the backs meet the stem's sides,
     'problems'}."""
     info = {'panels': [], 'links': [], 'problems': []}
@@ -751,6 +924,8 @@ def hull_end(m: Model, x0: float, rng: random.Random, sides=(1, -1), rack: set |
                 over = dict(over, aft=set(cut[0]), cut0=set(cut[1]))
             if last and sheer_face:
                 over = dict(over, sheer_face=True)
+            if last and rail:
+                over = dict(over, rail=rail)
             if rack is not None:
                 # the sheer strake butts at the joints (`_rack_row`); the strakes under it scarf. The rack ends at
                 # the bow, where the sheer rises off its row (on the bow, shields stood in each other); the bow's

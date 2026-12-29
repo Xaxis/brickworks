@@ -6,16 +6,20 @@ square hook", the sail "a stiff board". Those were drawn as boards of plates on 
 plate's slant or a stud's step, a stair at any scale. Here each is sculpted from curved slopes and inverted curves
 the way strong fan builds carve them, each a module built alone (`python3 tools/designlib/drakkar.py OUT`):
 
-- **The dragon's head and neck** (`dragon`): studs up, the neck a stud thick as the stem is, an S whose front is
-  inverted curves (each a stud ahead of the course under it) and whose nape is curved and cheese slopes (each a
-  stud ahead going up), so neither edge shows a step; the head three studs wide on it, a long snout tapering in
-  curved slopes, an open jaw with fangs, a brow over a gold eye, horns swept back.
+- **The dragon's head and neck** (`dragon`): the head three studs wide, a long snout tapering in curved slopes, an
+  open jaw with fangs, a brow over a gold eye, horns swept back. viking3's neck, studs-up courses each a stud
+  ahead of the last, still read as a stair to every judge (ranked 7 of 8 again). viking4 builds it sideways
+  (`sideways_neck`): a core of side-stud bricks, and on each side a skin of plates and tiles on edge whose outline
+  is the parts' own curves (a quarter disc of nested round tiles at the nape, a plate with a quarter circle cut
+  from it at the throat). The skull's back is rounded the same way (`_skull`). The old courses (`NECK`, `_neck`)
+  now build only the sternpost (`TAIL_POST`).
 
 Frame: lib2's (x studs along the ship, bow +x; y plates up; z studs across), each module drawn in its own frame
 with its root at the origin and placed on the hull by `viking_ship`.
 """
 from __future__ import annotations
 
+import math
 import random
 import sys
 from pathlib import Path
@@ -195,14 +199,15 @@ def _head(s: Sculpt, y0: int, hx: int) -> dict:
     # the middle one a 1 x 8 out to the nose (the snout's curved slopes hold only by their thin half)
     s.put('3460', 2 + d, y0 + 4, -0.5, 0, note='upper jaw')
     for z, rot in ((0.5, 0), (-1.5, 2)):
-        s.run(2 + d, 7 + d, y0 + 4, z=z, note='upper jaw')
+        s.run(2 + d, 4 + d, y0 + 4, z=z, table=TILES, note='upper jaw')   # the skull's skins stand on it
+        s.run(4 + d, 7 + d, y0 + 4, z=z, note='upper jaw')
         # its plate in the jaw's course, its tooth hanging 16 LDU under it outside the cheek (its body box
         # reaches down over the gum tile, which the tooth clears; turned, its box's low side is half a stud out)
         s.put('15070', 7 + d, y0 + 2, z if rot == 0 else z - 0.5, rot, FANG, note='fang', check=False)
         s.put('3023b', 8 + d, y0 + 4, z, 0, note='upper jaw')
     # the snout ends where its curved slopes thin out (x 10): a stud of flat plates and tiles past them read as "a
     # duck's bill" (round 1 and 2, both)
-    for x in range(2, 10):
+    for x in range(4, 10):                  # (behind them, x 2 and 3, the skull's rounded back: `_skull`)
         across(s, x + d, y0 + 5, note='upper jaw')
     # the snout: three long curved slopes side by side falling to the nose. Each is an arch 12 LDU
     # high under its thick end: something must fill it, or the stud under it shows through (the 4 x 1's hollow,
@@ -211,18 +216,15 @@ def _head(s: Sculpt, y0: int, hx: int) -> dict:
         s.put('61678', 6 + d, y0 + 6, z, 1, note='snout')
         # a plate, its studs up in the arch (a tile left a slot open before the eye, viking3's critics)
         s.put('3023b', 6 + d, y0 + 6, z, 0, note='under the snout', check=False)
-    # behind the snout: the head's body, its back a 45 degree slope in each column (the skull rounding down to the
-    # nape, not a wall), the eye's socket in each side column
-    for z in COLS:
-        s.put('3040b', 2 + d, y0 + 6, z, 3, note='occiput')        # slope on x 2, stud on x 3
+    # behind the snout: the head's body, the eye's socket in each side column; behind them the skull's back
+    _skull(s, y0, d)
     s.put('3004', 4 + d, y0 + 6, -0.5, 0, note='skull')
     for z in (-1.5, 0.5):
         s.put('3005', 4 + d, y0 + 6, z, 0, note='skull')
     eye(s, 5 + d, y0 + 6)
     # the crown: plates across, then curved slopes rounding over the back and a ridge between the horns, and over
     # each eye a curved slope falling forward to the snout's thick end (the brow)
-    for x in range(3, 5):
-        across(s, x + d, y0 + 9, note='crown')
+    across(s, 4 + d, y0 + 9, note='crown')
     # over the eyes a course a stud out on each side, a cheese slope falling outward on each end: a brow ridge
     # standing over the eye (it had none: "startled rather than fierce", viking3's critics, both)
     s.put('3024', 5 + d, y0 + 9, -0.5, 0, note='crown')
@@ -232,17 +234,131 @@ def _head(s: Sculpt, y0: int, hx: int) -> dict:
     s.put('11477', 3 + d, y0 + 10, -0.5, 3, note='crown')
     s.put('54200', 5 + d, y0 + 10, -0.5, 1, note='crown')
     for z in (-1.5, 0.5):
-        s.put('54200', 3 + d, y0 + 10, z, 3, note='crown')
         horn(s, 4 + d, y0 + 10, z)
         s.put('54200', 5 + d, y0 + 10, z, 1, note='brow')
     return {'crown': y0 + 12}
 
 
+# -- the neck built sideways (viking4) ----------------------------------------------------------------------------
+# viking3's neck was studs-up courses, each a stud on from the one under it, its edges capped with curves: every
+# critic and judge of three rounds read it as a stair ("a zigzag, not an S", "a saw edge of overhanging plates").
+# Here it is built sideways: a core a stud thick, studs up, of 1 x 1 bricks with a stud on each side (47905), one a
+# course of five plates, carries a skin on each side, plates on edge (layer A, studs out) and tiles over them
+# (layer B). The outline is the skins' parts' own curves: the neck stands straight up off the stem, four studs
+# long, then bends forward into the head, its nape a quarter-round tile three studs across (79393) sweeping into
+# the head's back, its throat a plate with a quarter-circle cut (35044) curving out under the jaw. No edge has a
+# step in it. Between the skins the core is cut back to the same curves (a curved slope at the nape, plates under
+# the jaw).
+# The side plane: u studs along the ship (the dragon's x), v rows of 20 LDU up from NECK_Y0 over the stem's top.
+NECK_Y0 = 4.0          # LDU: row 0's foot (a side stud stands 14 over its brick's foot, bricks at plate 5k: row 2k)
+NECK_TOP = 18          # plates: the head's jaw (row 7's foot: 4 + 7 x 20 = 144)
+SKIN_IN = 10.0         # LDU off the centre line: the skins' inner face, the core's side
+NECK_HX = 3            # the head's back (studs)
+# the core: course k (a brick at plate 5k, two plates over it) -> its bricks' cells (u0, u1) and its plates' cells.
+# The stem's cutwater head stands at u 2 to 3.6 up to plate 5: course 0 stays behind it.
+NECK_CORE = [((0, 2), (0, 2)), ((0, 4), (0, 4)), ((1, 4), (1, 5)), ((3, 5), None)]
+NAPE = (1, 15)                 # the core's nape between the skins: a 1 x 2 plate and a curved slope 2 x 1 on it (u, plate)
+UNDER_JAW = ((5, 7), (16, 17))  # plates in the core under the jaw, between the skins' throat bands: (u0, u1), plates
+# a plate under them a stud long, to the throat's curve: without it a slot under the jaw showed the plates' raw ends
+# between the skins (viking4's critics, both: "an open slot at the throat"). (u0, u1, plate)
+THROAT_FILL = (5, 6, 15)
+# The skins, each side: (part, layer, u0, v0, nu, nv) on edge; arcs: (part, layer, centre (u, v), quadrant (su, sv)),
+# the quadrant the part lies in from the centre of its curve; round tiles on single studs: (u, v).
+SKIN_A = [('3020', 0, 0, 4, 2), ('3021', 0, 2, 3, 2), ('3024', 3, 2, 1, 1), ('3022', 1, 4, 2, 2)]
+SKIN_B = [('87079', 0, 0, 4, 2), ('26603', 0, 2, 3, 2), ('2431', 3, 2, 1, 4), ('2431', 3, 6, 4, 1)]
+ARCS = [('35044', 0, (7, 3), (-1, 1)),         # the throat: a 4 x 4 plate, a quarter circle of 3 cut from it
+        # the nape: a quarter disc of three studs as three round tiles one in another (a 3 x 3 and a 2 x 2 corner
+        # round are rings a stud wide: the 3 x 3 alone left the plate's studs showing inside it)
+        ('79393', 1, (3, 4), (-1, 1)), ('27925', 1, (3, 4), (-1, 1)), ('25269', 1, (3, 4), (-1, 1))]
+STUD_TILES = [(4, 5)]                          # the throat plate's stud inside its curve
+ARC_CENTRE = {'35044': (40.0, 40.0), '79393': (0.0, 0.0), '27507': (0.0, 0.0), '27925': (-10.0, -10.0),
+              '25269': (-10.0, -10.0)}
+
+
+def _skin_low(side: int, layer: int) -> float:
+    """The low z (LDU) of a skin's layer (0: A, 1: B) on side +1 or -1."""
+    return SKIN_IN + layer * PLATE if side > 0 else -(SKIN_IN + (layer + 1) * PLATE)
+
+
+def _skin_put(m: Model, part: str, colour, side: int, layer: int, u0: int, v0: int, nu: int, nv: int,
+              note: str, y0: float = NECK_Y0) -> int:
+    """A part on edge in a skin, studs outward, nu studs along u and nv rows up, its low corner at (u0, v0); rows
+    from y0 (LDU)."""
+    face = '+z' if side > 0 else '-z'
+    for spin in range(4):
+        M = lib2.mul(lib2._spin(face, spin), lib2.FACE[face])
+        lo, hi = lib2.box_of(part, M, (0, 0, 0))
+        if round(hi[0] - lo[0]) == nu * STUD and round(hi[1] - lo[1]) == nv * STUD:
+            return m.add_face(part, colour, face, (u0 * STUD, y0 + v0 * STUD, _skin_low(side, layer)), spin,
+                              note, check=False)
+    raise ValueError(f'{part} does not lie {nu} x {nv}')
+
+
+def _skin_arc(m: Model, part: str, colour, side: int, layer: int, centre: tuple, quadrant: tuple,
+              note: str, y0: float = NECK_Y0) -> int:
+    """A part with a curved edge on edge in a skin, studs outward, the centre of its curve (ARC_CENTRE, its own x,
+    z) at centre (u, v), its body in quadrant (su, sv) from there."""
+    face = '+z' if side > 0 else '-z'
+    cx, cz = ARC_CENTRE[part]
+    want = (centre[0] * STUD, y0 + centre[1] * STUD)
+    for spin in range(4):
+        M = lib2.mul(lib2._spin(face, spin), lib2.FACE[face])
+        c = lib2.apply(M, (cx, 0.0, cz))
+        lo, hi = lib2.box_of(part, M, (0, 0, 0))
+        if all(lo[i] >= c[i] - 0.5 if q > 0 else hi[i] <= c[i] + 0.5 for i, q in enumerate(quadrant)):
+            z = _skin_low(side, layer) - lo[2]
+            return m.add_at(part, colour, (want[0] - c[0], want[1] - c[1], z), M, note, check=False)
+    raise ValueError(f'{part} has no turn with its body in {quadrant}')
+
+
+def _skull(s: Sculpt, y0: int, d: int) -> None:
+    """The skull's back, rounded as the nape is: over the upper jaw, behind the eye (x 2 + d to 4 + d, plates y0 + 5
+    to y0 + 10), a core a stud thick (a brick with side studs, a cheese slope behind it) carries on each side a
+    plate on edge and over it a quarter disc of two studs (a 2 x 2 corner round ring round a 1 x 1), its curve from
+    the head's back up to the horns, where the crown's curved slope goes on with it."""
+    x0, low = 2 + d, (y0 + 5) * PLATE            # the curve's centre: (x0 + 2, low); its rows from low
+    for y in (y0 + 5, y0 + 6):
+        s.put('3023b', x0, y, -0.5, 0, note='skull core')
+    s.put('47905', x0 + 1, y0 + 7, -0.5, 0, note='skull core')     # its side studs at row 1's middle
+    s.put('54200', x0, y0 + 7, -0.5, 3, note='skull core')         # its face looking back and up
+    for side in (1, -1):
+        _skin_put(s.m, '3023b', s.colour, side, 0, x0 + 1, 0, 1, 2, 'skull skin', y0=low)
+        for part in ('27925', '25269'):
+            _skin_arc(s.m, part, s.colour, side, 1, (x0 + 2, 0), (-1, 1), 'skull curve', y0=low)
+
+
+def sideways_neck(s: Sculpt) -> dict:
+    """The neck built sideways (comment above). Returns {'top': plates (the head's jaw), 'hx': the head's back}."""
+    for k, (bricks, plates) in enumerate(NECK_CORE):
+        for u in range(*bricks):
+            s.put('47905', u, 5 * k, -0.5, 0, note='neck core')
+        if plates:
+            below: set = set()
+            for y in (5 * k + 3, 5 * k + 4):
+                below = s.run(plates[0], plates[1], y, avoid=below, note='neck core') | set(plates)
+    u, y = NAPE
+    s.put('3023b', u, y, -0.5, 0, note='nape')
+    s.put('11477', u, y + 1, -0.5, 3, note='nape')                # thin end aft, its thick end at the head's back
+    for y in UNDER_JAW[1]:
+        s.run(*UNDER_JAW[0], y, note='under the jaw')
+    s.run(THROAT_FILL[0], THROAT_FILL[1], THROAT_FILL[2], note='under the jaw')
+    for side in (1, -1):
+        for part, u0, v0, nu, nv in SKIN_A:
+            _skin_put(s.m, part, s.colour, side, 0, u0, v0, nu, nv, 'neck skin')
+        for part, layer, centre, quadrant in ARCS:
+            _skin_arc(s.m, part, s.colour, side, layer, centre, quadrant, 'neck curve')
+        for part, u0, v0, nu, nv in SKIN_B:
+            _skin_put(s.m, part, s.colour, side, 1, u0, v0, nu, nv, 'neck skin tile')
+        for u0, v0 in STUD_TILES:
+            _skin_put(s.m, '98138', s.colour, side, 1, u0, v0, 1, 1, 'neck scale')
+    return {'top': NECK_TOP, 'hx': NECK_HX}
+
+
 def dragon(seed: int = 7, colour=HULL) -> tuple:
-    """The dragon's neck and head in its own frame (module docstring). Returns (model, info)."""
+    """The dragon's neck (built sideways) and head in its own frame (module docstring). Returns (model, info)."""
     s = Sculpt('dragon', random.Random(seed), colour)
-    info = _neck(s)
-    info.update(_head(s, info['top'], NECK[-1][2]))
+    info = sideways_neck(s)
+    info.update(_head(s, info['top'], info['hx']))
     info['problems'] = list(s.m.problems)
     return s.m, info
 
@@ -295,16 +411,75 @@ def _scroll(s: Sculpt, y0: int) -> dict:
     return {'crown': y0 + 7}
 
 
+# -- the scroll built sideways (viking4) --------------------------------------------------------------------------
+# viking3's scroll, a plate, bricks and two curved slopes back to back over a hanging side, read to both of
+# viking4's critics as "a hammer or a bird's head", "a flat-topped hook with a square-cut drop": the first thing each
+# named. Built sideways as the neck is: a core a stud thick on the post's top, side-stud bricks at rows 0 and 2,
+# carries a skin each side whose outline is round tiles: the rim a half ring of three studs (two 79393) over the curl's
+# eye, falling inboard into a ring of two (27925) and ending in a quarter disc (25269) that turns back under the
+# eye. The eye is dark brown round tiles filling the ring, a gold 1 x 1 round tile at the curl's end. The post's outer
+# face rises two studs wide into the rim (the stem of the scroll). The plane: u studs along (the dragon's x), v rows
+# of 20 LDU from 12 LDU over the post's top (row 0's side studs are the backstay's, 14 over a brick at plate y0 + 1).
+SCROLL_C = (3, 2)                                    # the rim's centre (u, v)
+SCROLL_CORE = {0: (2, 6), 2: (1, 5)}                 # side-stud bricks by row: cells (u0, u1)
+# plates: (plate over the post's top, u0, u1); tiles on the top course between the skins (part, plate, u)
+SCROLL_PLATES = [(0, 2, 6), (4, 1, 6), (5, 1, 6), (9, 1, 5), (10, 1, 5), (11, 2, 4)]
+SCROLL_TOP = [('3070b', 11, 1), ('3070b', 11, 4), ('3069b', 12, 2)]
+SCROLL_A = [('3023b', 0, 1, 1, 2), ('3022', 1, 0, 2, 2), ('3023b', 3, 0, 1, 2), ('3023b', 1, 2, 1, 2),
+            ('3022', 2, 2, 2, 2), ('3023b', 2, 4, 2, 1), ('3623', 4, -1, 1, 3), ('3023b', 4, 2, 1, 2),
+            ('3710', 5, -1, 1, 4)]
+SCROLL_RIM = [('79393', (3, 2), (1, 1)), ('79393', (3, 2), (-1, 1)), ('27925', (2, 2), (-1, -1)),
+              ('25269', (2, 1), (1, -1))]
+SCROLL_EYE = [('27925', (3, 2), (1, 1)), ('27925', (3, 2), (-1, 1)), ('25269', (3, 2), (1, 1)),
+              ('25269', (3, 2), (-1, 1)), ('25269', (2, 2), (-1, -1))]
+SCROLL_EYE_TILES = [('3070b', 3, 1), ('3070b', 3, 0)]
+SCROLL_BOSS = (2, 1)
+# the stem of the scroll, two studs wide over the post's outer face (u 6): tiles, and a 1 x 1 plate whose stud is
+# the backstay's end (both sides alike; viking3's side stud was at the same place)
+SCROLL_B = [('63864', 5, -1, 1, 3), ('3070b', 4, -1, 1, 1), ('3070b', 4, 1, 1, 1)]
+SCROLL_ANCHOR = (4, 0)
+
+
+def _scroll_sideways(s: Sculpt, y0: int) -> dict:
+    """The scroll on the post's top course (y0), built sideways (comment above)."""
+    low = (y0 + 1) * PLATE + 4.0                     # row 0's foot: its side studs 14 over a brick at plate y0 + 1
+    for row, (u0, u1) in SCROLL_CORE.items():
+        for u in range(u0, u1):
+            s.put('47905', u, y0 + 1 + 5 * row // 2, -0.5, 0, note='scroll core')
+    for dy, u0, u1 in SCROLL_PLATES:
+        s.run(u0, u1, y0 + dy, note='scroll core')
+    for part, dy, u in SCROLL_TOP:
+        s.put(part, u, y0 + dy, -0.5, 0, note='scroll top')
+    dark = lib2.DARK_BROWN
+    for side in (1, -1):
+        for part, u0, v0, nu, nv in SCROLL_A:
+            _skin_put(s.m, part, s.colour, side, 0, u0, v0, nu, nv, 'scroll skin', y0=low)
+        for part, centre, quadrant in SCROLL_RIM:
+            _skin_arc(s.m, part, s.colour, side, 1, centre, quadrant, 'scroll rim', y0=low)
+        for part, centre, quadrant in SCROLL_EYE:
+            _skin_arc(s.m, part, dark, side, 1, centre, quadrant, 'scroll eye', y0=low)
+        for part, u0, v0 in SCROLL_EYE_TILES:
+            _skin_put(s.m, part, dark, side, 1, u0, v0, 1, 1, 'scroll eye', y0=low)
+        _skin_put(s.m, '98138', GOLD, side, 1, *SCROLL_BOSS, 1, 1, 'scroll boss', y0=low)
+        for part, u0, v0, nu, nv in SCROLL_B:
+            _skin_put(s.m, part, s.colour, side, 1, u0, v0, nu, nv, 'scroll skin tile', y0=low)
+        _skin_put(s.m, '3024', s.colour, side, 1, *SCROLL_ANCHOR, 1, 1, BACKSTAY_NOTE, y0=low)
+    return {'crown': y0 + 13}
+
+
 def tail(seed: int = 7, colour=HULL) -> tuple:
     """The sternpost's scroll in its own frame (the dragon's). Returns (model, info)."""
     s = Sculpt('tail', random.Random(seed), colour)
     info = _neck(s, TAIL_POST)
-    info.update(_scroll(s, info['top']))
+    info.update(_scroll_sideways(s, info['top']))
     info['problems'] = list(s.m.problems)
     return s.m, info
 
 
 # -- the ends: the strakes run on to the cutwater ------------------------------------------------------------------
+# The bow panel's sheer is a rail (`longship.rail_runs`, viking4): long straight runs, each on one stud, from where the
+# sheer starts rising (u 1, studs along the panel) to the stem (u 14), in place of its wedges doubled at the face.
+RAIL = (1.0, 14.0)
 # The bow panels meet the stem at 16 degrees, so each layer ends where its back reaches the stem's side, one above
 # and ahead of the other (longship's `_layer_ends`); strake 1's face ends at x 27.7 studs (the end's own frame),
 # strake 2's at 28.8, strake 3's at 29.8, strake 4's at 31.9, each face then 26 LDU off the centre line. Ahead of
@@ -350,7 +525,7 @@ def module_end(seed: int = 7) -> tuple:
     m = Model('bow end module')
     saved, ls.MID = ls.MID, 6
     try:
-        info = ls.hull_end(m, 0.0, rng, sheer_face=True)
+        info = ls.hull_end(m, 0.0, rng, rail=RAIL)
     finally:
         ls.MID = saved
     end = ls.keel_end(info['stem_x'])

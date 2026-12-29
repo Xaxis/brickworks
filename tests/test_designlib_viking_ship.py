@@ -400,3 +400,13 @@ def test_one_strake_is_dark_brown_and_the_stem_shows_no_patches():
     assert rub and all(p["colour"] == vs.DARK_BROWN for p in rub)
     assert all(p["colour"] == vs.HULL for p in m.parts if p["note"] in ("strake 2 face", "strake 4 face"))
     assert not [p for p in m.parts if p["note"] == "stem cutwater cap"]
+
+
+def test_the_deck_is_boards_of_tan_and_dark_tan():
+    # viking4's critics, both: the deck was "brown on brown", the cargo and crew lost in it: "lay the deck in tan
+    # and dark tan". Two boards in five are tan (from the same draw as before, so the layout is unchanged)
+    m, _ = _ship()
+    planks = [p for p in m.parts if p["note"] == "deck plank" and p["part"] != "2432"]
+    tan = sum(p["colour"] == lib2.TAN for p in planks)
+    dark = sum(p["colour"] == vs.DECK for p in planks)
+    assert tan + dark == len(planks) and min(tan, dark) >= len(planks) // 4
