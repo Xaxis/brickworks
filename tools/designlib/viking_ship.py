@@ -12,7 +12,8 @@ holds the whole.
 - **The keel** runs whole from stem to stem, its joints off the meeting; a keelson over it each end, a 1 x 10 plate
   across under each end's first footing bricks.
 - **The stems.** The bow's carries the dragon (`longship.dragon_board`); the stern's the tail, a carved board the
-  same way (`TAIL_BOARD`): the post rises a stud aft of the cutwater's head and hooks over inward, a crook.
+  same way (`TAIL_BOARD`): the post leans out of the cutwater as the dragon's neck does, stands, and hooks over
+  inward, a crook.
 - **Deck, rig, crew and gear** (each in its section below): loose boards over beams on a sleeper; the mast, the
   turntable at its head with the yard and sail on it, shrouds to the hounds; ten crew at their posts; the cargo
   and the belaying points among them; the steering oar on its own turntable on the starboard quarter.
@@ -121,12 +122,17 @@ def hull(seed: int = 7, rack: set | None = None, heads: bool = True) -> tuple:
 # with its own foot (its back a slant from the root) never tied the root to the spine. Spine bricks stand on even
 # rows only: a row is a stud (20 LDU) and the middle's courses are plates (8), so an odd row's brick hovers 4 LDU
 # over the plate under it (the audit's hover at (32, 9), the crook's 15 parts held by nothing)
-TAIL_OUTLINE = [(32, 0), (34, 0), (36, 1), (36, 6), (35, 8), (35, 9), (33, 10), (31, 10), (29, 9), (29, 7), (30, 7),
-                (30, 8), (34, 8), (34, 3), (32, 2)]
-TAIL_TILES = {33: None, 34: None, 35: 1}
-TAIL_TILES.update({(x, h): {29: 1, 31: 1, 32: 1, 34: 1}.get(x, 0) for x in range(29, 36) for h in range(6, 11)})
+# Critic round 1 (both): the post "a square hook like a tap", standing straight up off a lump at its foot. Now its
+# foot and post are the dragon's neck (one lean line each side, viking2's ship look), so bow and stern rise alike,
+# then stand and hook over (scratch dev/tailclimb4.py found the pairing at once; the far face, as the dragon's,
+# runs its low tiles a row at a time to bridge the neck's seam)
+TAIL_OUTLINE = [(32, 0), (34, 0), (35, 2), (36, 4), (36, 6), (35, 8), (35, 9), (33, 10), (31, 10), (29, 9), (29, 7),
+                (30, 7), (30, 8), (34, 8), (34, 6), (33, 4), (32, 2)]
+TAIL_HOOK = {(x, h): {29: 1, 31: 1, 32: 1, 34: 1}.get(x, 0) for x in range(29, 36) for h in range(6, 11)}
+TAIL_TILES = {33: 1, **TAIL_HOOK}
 TAIL_BOARD = {'name': 'tail', 'outline': TAIL_OUTLINE, 'root': ls.BOARD_ROOT,
-              'spine': [(35, 2), (35, 4), (34, 6), (32, 8)], 'eye': None, 'pairs': (({}, 0), (TAIL_TILES, 0))}
+              'spine': [(33, 2), (35, 4), (34, 6), (32, 8)], 'eye': None, 'pairs': (({}, 0), (TAIL_TILES, None)),
+              'far': (({}, 0), (TAIL_HOOK, None))}
 
 
 # -- what stands where: cells clear of the hull ------------------------------------------------------------------
@@ -275,10 +281,14 @@ def stud_cells(part: str, rot: int, ox: float, oz: float) -> set:
 # -- the deck ----------------------------------------------------------------------------------------------------
 # Loose boards over the keelson, as a Viking ship's: a sleeper of 2-wide bricks along the keelson (y 2 to 5), plates
 # across it a plate over the footing bricks' tops (DECK_Y), each row's run from side to side in two pieces that meet on
-# the sleeper, then planks of long tiles along the ship (dark tan, now and then reddish brown), their joints off the
-# row beside's. Where a figure stands, a chest or the fish sits, the plates' studs are left bare.
+# the sleeper, then planks of long tiles along the ship, dark tan, their joints off the row beside's. Where a
+# figure stands, a chest or the fish sits, the plates' studs are left bare. Critic round 1 (both): reddish brown
+# boards among the dark tan made the deck a jumble the cargo vanished into, so every plank is dark tan; the draw
+# stays (a fifth of the short boards are hatches, reddish brown: 2432 is not made in dark tan), so the layout is
+# as before
 DECK_Y = 5
-PLANK = (28, 28, 28, 28, 70)          # dark tan, now and then reddish brown
+PLANK = (28, 28, 28, 28, 70)          # the draw: 70 marks a board that may be a hatch
+DECK = 28
 
 
 def deck_cells(m: Model, end: int) -> set:
@@ -355,9 +365,9 @@ def deck(m: Model, end: int, rng: random.Random, keep: set) -> dict:
         for seg in lib2._segments(xs):
             at = seg[0]
             for n in lib2.split(len(seg), [2, 3, 4, 6, 8], rng, avoid={j - seg[0] for j in prevj}):
-                c = rng.choice(PLANK)       # a short reddish brown board has a grip: a hatch lifted to bail
+                c = rng.choice(PLANK)       # a short board so drawn has a grip: a hatch lifted to bail
                 hatch = n == 2 and c == 70 and not {(at, z), (at + 1, z)} & near
-                m.add('2432' if hatch else lib2.TILE1[n], c, at, DECK_Y + 1, z, 0, note='deck plank')
+                m.add('2432' if hatch else lib2.TILE1[n], 70 if hatch else DECK, at, DECK_Y + 1, z, 0, note='deck plank')
                 ties.append({beam_at[(x, z)] for x in range(at, at + n)})
                 at += n
                 joints.add(at)
@@ -588,7 +598,7 @@ def chests(m: Model) -> set:
 # 26047 1 to 2 (Tested); the sacks (10169) stand on no stud and fell.
 GEAR = [('35700', 84, 'crate of goods'), ('2821', 84, 'crate of goods'), ('2489', 308, 'water barrel'),
         ('2489', 70, 'ale barrel'), ('92947', 308, 'basket'), ('3937', 70, 'sea chest, hinged'),
-        ('3899', 19, 'cup'), ('2343', 297, 'goblet'), ('2412b', 72, 'bilge grating'),
+        ('3899', 19, 'cup'), ('2343', 297, 'goblet'), ('2412b', 70, 'bilge grating'),
         ('30236', 70, 'cask with a handle'), ('92280', 72, 'cleat'), ('15712', 72, 'cleat'), ('2555', 72, 'cleat')]
 
 
@@ -715,13 +725,13 @@ def oval() -> set:
             if ((x + 0.5) / a) ** 2 + ((z + 0.5) / b) ** 2 <= 1.0}
 
 
-def _patches(rng: random.Random, cells: set, n: int, r: tuple) -> set:
+def _patches(rng: random.Random, cells: set, n: int, r: tuple, stretch: float = 1.8) -> set:
     """n blobs of cells (radius r[0] to r[1] studs, stretched along x) scattered over cells."""
     out = set()
     pool = sorted(cells)
     for _ in range(n):
         cx, cz = rng.choice(pool)
-        rx, rz = rng.uniform(*r) * 1.8, rng.uniform(*r)
+        rx, rz = rng.uniform(*r) * stretch, rng.uniform(*r)
         out |= {c for c in cells if ((c[0] - cx) / rx) ** 2 + ((c[1] - cz) / rz) ** 2 <= 1}
     return out
 
@@ -1004,14 +1014,22 @@ def sea(m: Model, rng: random.Random, keep: frozenset | set = frozenset()) -> di
     white &= inner
     wake = {c for c in inner if c[0] < stern + 3 and abs(c[1] + 0.5) < 2.0 + 0.4 * max(0, stern - c[0])}
     out['white'] = len(white)
-    clear = (_patches(rng, inner, 12, (1.5, 3.5)) | wake) & inner - white
-    # the patchy layer: under the clear patches white curls (seen through the clear tiles, churned water; on the
-    # top, white plates' studs read as ice floes), elsewhere dark blue with patches of blue and of dark azure
+    # critic round 1 (both): clear patches over white curls out in open water read as ice floes, and blobs of blue
+    # and azure as a quilt. So white only where the ship makes it (along the hull, the bow wave, the wake: the wake
+    # alone is clear tiles over churned white), and the swell graded: a band of dark azure by the hull, blue beyond
+    # it, dark blue to the rim, with a few long thin streaks of blue running with the hull.
+    clear = wake & inner - white
     pairs: dict = {}                # cells a curl reaches with no stud of its own, each with the neighbour it rides
     curled = _pieces(m, clear, CURLS, rng, 1.0, 'sea swirl', y=1, each=2, hollow=pairs, room=frozenset(clear))
     under -= clear - _pieces(m, curled, SWIRLS, rng, 0.45, 'sea swirl', y=1, hollow=pairs, room=frozenset(clear))
-    blue = _patches(rng, under, 14, (2.0, 4.5)) & under
-    azure = _patches(rng, under - blue, 10, (1.5, 3.0)) & under - blue
+
+    def dist(c):                    # studs to the nearest hull cell (Chebyshev), from 0 inside to 8 and over
+        return next((r for r in range(9) if any((c[0] + a, c[1] + b) in hullc for a in range(-r, r + 1)
+                                                for b in range(-r, r + 1))), 9)
+    by = {c: dist(c) for c in under}
+    azure = {c for c in under if by[c] <= 2}
+    blue = {c for c in under if 3 <= by[c] <= 4} | (_patches(rng, under, 7, (0.5, 0.9), stretch=6.0) & under)
+    blue -= azure
     lib2.fill(m, blue, 1, lib2.BLUE, rng, kind='plate', note='sea swell', along='x')
     lib2.fill(m, azure, 1, lib2.DARK_AZURE, rng, kind='plate', note='sea swell', along='x')
     lib2.fill(m, under - blue - azure, 1, lib2.DARK_BLUE, rng, kind='plate', note='sea swell', along='x')

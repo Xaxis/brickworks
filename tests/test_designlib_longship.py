@@ -291,7 +291,18 @@ def test_the_stem_head_is_one_carved_board_its_outline_all_wedge_edges() -> None
         assert side and side * _box(p)[0][2] >= 10 - 0.5, p
         faces[side].append(p)
     key = lambda p: (p["part"] if p["part"] not in ls.WEDGES else "wedge", round(p["origin"][0]), round(p["origin"][1]))
-    assert sorted(map(key, faces[1])) == sorted(map(key, faces[-1])) and faces[1]
+    plates = {s: [p for p in faces[s] if abs(_box(p)[0][2] + _box(p)[1][2]) < 2 * 18 + 0.5] for s in faces}
+    assert sorted(map(key, plates[1])) == sorted(map(key, plates[-1])) and plates[1]
+
+    def cells(ps):   # the outline's studs a layer covers, each once
+        out = []
+        for p in ps:
+            lo, hi = _box(p)
+            out += [(x, y) for x in range(round(lo[0]), round(hi[0]), 20) for y in range(round(lo[1]), round(hi[1]), 20)]
+        return sorted(out)
+    # the tile layers may pair rows differently (BOARD_FAR) but cover the same studs
+    tiles = {s: [p for p in faces[s] if p not in plates[s]] for s in faces}
+    assert cells(tiles[1]) == cells(tiles[-1]) and len(set(cells(tiles[1]))) == len(cells(tiles[1]))
     # each slanted edge of the outline a wedge's, on both faces; nothing else is cut
     slants = _slanted(poly)
     for side in (1, -1):
@@ -365,7 +376,8 @@ def test_the_middle_closes_the_board_from_the_bow_and_shows_no_stud_along_its_to
                 assert any(b[0][0] <= x <= b[1][0] and abs(b[0][1] - hi[1]) < 0.5 for b in mid), (p["part"], x, hi)
 
 
-def test_the_board_leans_out_stands_and_reaches_forward_into_a_head_on_a_slim_neck() -> None:
+def test_the_board_s_neck_is_one_lean_line_each_side_under_a_slim_carved_head() -> None:
+    # the lead at viking2's ship look: "the throat is a stair", "the head reads as a T-rex"
     m, info = _whole_with()
     poly = ls.board_outline()
 
@@ -376,22 +388,20 @@ def test_the_board_leans_out_stands_and_reaches_forward_into_a_head_on_a_slim_ne
             if (y0 - h) * (y1 - h) < 0:
                 xs.append(x0 + (h - y0) * (x1 - x0) / (y1 - y0))
         return min(xs), max(xs)
-    rows = [span(h + 0.5) for h in range(10)]
-    # leans out of the cutwater, stands upright, then the head juts a long way forward: the S
-    assert rows[0][1] < rows[1][1] == rows[2][1] and span(1.1)[1] == span(2.9)[1]
-    assert max(r[1] for r in rows[4:]) >= rows[2][1] + 3.5
-    # its back stands straight up off the sheer's end, then leans forward into the nape: the S on the back
-    assert rows[0][0] == rows[1][0] < rows[2][0] < span(3.5)[0] < span(5.5)[0]
-    # tapers from the root's three studs to two under the head
-    waist = min(span((h + 0.5) / 20)[1] - span((h + 0.5) / 20)[0] for h in range(51, 69))
-    assert rows[0][1] - rows[0][0] >= 3 and 1.5 <= waist <= 2.1, waist
-    # the crest swept back: the crown's back end aft of the head's back
-    crown = max(p[1] for p in poly)
-    assert [p[0] for p in poly if p[1] == crown][0] <= min(p[0] for p in poly if p[1] >= 5) + 0.5
-    # an open jaw: the outline turns back into the head between the jaws
+    # the throat: from the sheer to the chin one line at a steady lean, no step
+    front = [span(h / 4 + 0.125)[1] for h in range(0, 15)]
+    assert all(abs((b - a) - (front[1] - front[0])) < 1e-9 for a, b in zip(front, front[1:])) and front[1] > front[0]
+    # the back of the neck: one line at the same lean from row 2 up to the nape, so the neck is as thick throughout
+    back = [span(h / 4 + 0.125)[0] for h in range(8, 22)]
+    assert all(abs((b - a) - (front[1] - front[0])) < 1e-9 for a, b in zip(back, back[1:]))
+    # a slim head: each jaw a row thick at the snout, the mouth a slot between them, the snout's top sloping down
+    # from the crown, the crest swept back past the head's back over the nape
     snout = max(p[0] for p in poly)
-    assert any(p[0] <= snout - 2 and 4 < p[1] < 7 for p in poly)
-    # the head ahead of the stem: forward of the cutwater's face
+    tip = sorted(p[1] for p in poly if p[0] == snout)
+    assert len(tip) == 4 and tip[1] - tip[0] == 1 and tip[3] - tip[2] == 1 and tip[2] > tip[1]
+    crown = max(p[1] for p in poly)
+    assert tip[3] <= crown - 2
+    assert min(p[0] for p in poly if p[1] >= tip[3]) <= min(p[0] for p in poly if tip[0] <= p[1] < tip[3]) - 2
     cut = max(_box(p)[1][0] for p in m.parts if p["note"] == "stem cutwater")
     head = max(_box(p)[1][0] for p in m.parts if p["note"].startswith("dragon board"))
     assert head >= cut + 3 * lib2.STUD

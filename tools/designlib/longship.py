@@ -923,15 +923,21 @@ def neck(m: Model, x0: int, y0: int, courses: int, colour=HULL, lean: int = 1, n
 # one piece (`dragon_board`). Between the faces the gap is filled (`board_middle`), tiles on top, so no stud and no
 # daylight shows from the bow or along the crest.
 BOARD_Y0 = 204               # LDU: row 0's foot, 4 over the stem's top (a side stud stands 14 over its brick's foot)
-BOARD_NECK = [(32, 0), (34, 0), (36, 1), (36, 3)]                       # the front: leans out 1 in 2, stands, the chin
-# the head: the jaw's underside (1 in 4), the lower jaw's tip, the open mouth (the upper jaw's underside, 1 in 2),
-# the snout, its top (1 in 3) to the crown, the crest swept back (1 in 3) to its tip, the head's back, its nape
-BOARD_HEAD = [(40, 4), (40, 5), (38, 5), (40, 6), (40, 8), (37, 9), (34, 10), (34, 6), (35, 6)]
-BOARD_BACK = [(35, 5), (34, 3), (32, 2)]                                # the back: up from the sheer, then forward
+# viking2's ship look (the lead: "the throat is a stair", "the head reads as a T-rex"): the neck's front and back
+# are each one line at a steady lean (2 up for 1 on, two wedges each, parallel, the neck two studs through), and the
+# head is a row lower and lighter: the lower jaw a row thick, the mouth a slot, the snout tapering along its top to
+# the crown, the crest swept back past the head's back over the nape. A wedge plate's body is two studs deep inside
+# its slanted edge, so a slant above and one below need four rows between them: the mouth's top is level, which
+# frees the snout's top to slant.
+BOARD_NECK = [(32, 0), (34, 0), (35, 2), (36, 4)]                       # the front: one lean from the sheer to the chin
+# the head: the jaw's underside (1 in 4), the lower jaw's tip, the open mouth (a slot), the snout, its top (1 in 3)
+# to the crown, the crest swept back (1 in 3) to its tip, its underside back to the head's back
+BOARD_HEAD = [(40, 5), (40, 6), (38, 6), (38, 7), (40, 7), (40, 8), (37, 9), (34, 10), (31, 9), (31, 8), (34, 8)]
+BOARD_BACK = [(34, 6), (33, 4), (32, 2)]                                # the back: down the nape, one lean to the sheer
 BOARD_ROOT = (32, 0)          # the root brick's (x, row): on the stem's top, its last cutwater stud
 # the spine bricks' (x, row), ahead of the cutwater's head; even rows only: a row is a stud (20) and the middle's
 # courses plates (8), so an odd row's brick stands 4 LDU over its plate (the tail's audit), and board_spine refuses it
-BOARD_SPINE = [(35, 2), (35, 4), (35, 6), (35, 8)]
+BOARD_SPINE = [(33, 2), (35, 4), (35, 6), (35, 8)]
 BOARD_EYE = (35, 7)                                                     # the eye's cell (both faces)
 EYE = ('98138', DRAGON)       # a gold round tile
 MIDDLE = 200.0                # LDU: the middle's plate lattice (the stem's top), between the faces
@@ -1186,12 +1192,17 @@ def board_middle(m: Model, poly: list, colour, anchors: list, inside: float = 0.
 # how each face's layers pair their rows, per column: ({x: from row}, every other column's), None one row at a time.
 # The faces tie the root to the spine (the middle cannot: the cutwater's head stands between them), so the tiles
 # pair rows 0 and 1 over the root's wedge and rows 1 and 2 over the neck's front wedge, and run along row 1 between;
-# the plates pair the jaw's rows 4 and 5. Of 2,916 pairings 14 make the board one whole; a change to the outline
-# asks the search again (viking2's dev/facesearch2.py)
-BOARD_PAIRS = (({37: 1, 38: 1, 39: 1}, 0), ({33: None, 34: None, 35: 1}, 0))
+# the plates pair the jaw's rows 4 and 5. Of 2,916 pairings 14 made v14's board one whole; a change to the outline
+# asks the search again (viking2's dev/facesearch2.py; for the ship look's outline dev/newhead.py: 18 of 4,374,
+# the plates paired from row 0 everywhere, the tiles one row at a time but over the back's lower wedge). That
+# pairing leaves a seam: on the lean neck no tile crosses x 33|34 from the stem's top to row 3 (the wedges there
+# count as curves, which bridge nothing), 8 plates. The far face's tiles, one row at a time, bridge it on row 2,
+# and the near face's tie the neck's foot to its spine: the board is one whole by both together
+BOARD_PAIRS = (({}, 0), ({33: 1}, None))
+BOARD_FAR = (({}, 0), ({}, None))
 # a carved board's whole spec: the dragon's, or the stern's tail (viking_ship's TAIL_BOARD) built the same way
 DRAGON_BOARD = {'name': 'dragon', 'outline': BOARD_NECK + BOARD_HEAD + BOARD_BACK, 'root': BOARD_ROOT,
-                'spine': BOARD_SPINE, 'eye': BOARD_EYE, 'pairs': BOARD_PAIRS}
+                'spine': BOARD_SPINE, 'eye': BOARD_EYE, 'pairs': BOARD_PAIRS, 'far': BOARD_FAR}
 
 
 def dragon_board(m: Model, colour=HULL, seed: int = 7, spec: dict | None = None) -> dict:
@@ -1204,10 +1215,12 @@ def dragon_board(m: Model, colour=HULL, seed: int = 7, spec: dict | None = None)
     poly = spec['outline']
     anchors = board_spine(m, colour, spec)
     out: dict = {'middle': board_middle(m, poly, colour, anchors, name=spec['name'])}
-    pairs = tuple(lambda x, h, by=by, rest=rest: by.get((x, h), by.get(x, rest)) for by, rest in spec['pairs'])
+    def fns(spec_pairs):
+        return tuple(lambda x, h, by=by, rest=rest: by.get((x, h), by.get(x, rest)) for by, rest in spec_pairs)
     rng = random.Random(seed)
-    s = rng.random()                                     # both faces split alike: each the other's mirror
-    faces = [board_face(side, poly, random.Random(s), colour, pairs=pairs, spec=spec) for side in (1, -1)]
+    s = rng.random()          # both faces split alike, each the other's mirror, unless spec's 'far' pairs the far face
+    faces = [board_face(side, poly, random.Random(s), colour, spec=spec,
+                        pairs=fns(spec['pairs'] if side > 0 else spec.get('far', spec['pairs']))) for side in (1, -1)]
     groups = [set(g) for g in out['middle']['groups']] + [h for f in faces for h in f[2]['held']]
     whole = _parts_of(groups, len(anchors))
     for fr, loc, _ in faces:
