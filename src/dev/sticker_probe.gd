@@ -383,6 +383,13 @@ func _stickers() -> void:
 	var said: String = "".join(info)
 	_ok(said.contains("595.276 x 841.89 pts") or said.contains("595.28 x 841.89 pts"),
 		"the PDF is one A4 page: %s" % said.get_slice("Page size:", 1).get_slice("\n", 0).strip_edges())
+	# The label's size reads "×" as a reader shows it, not "?" (stickerx: the font had no encoding for it).
+	var text_out: Array = []
+	OS.execute("pdftotext", [pdf_path, "-"], text_out, true)
+	var label: String = (items[0] as StickerSheet.Item).label
+	var shown: String = "".join(text_out)
+	_ok(label.contains(" × ") and shown.contains(label.get_slice("  ", 1)) and not shown.contains("?"),
+		"the PDF's text reads \"%s\"" % " | ".join(shown.strip_edges().split("\n", false)))
 	var raster: String = ProjectSettings.globalize_path("res://shots/print_stickers_600")
 	var code: int = OS.execute("pdftoppm", ["-r", "600", "-png", "-singlefile", pdf_path, raster], [], true)
 	var rendered := Image.new()

@@ -120,7 +120,8 @@ static func pdf(items: Array, title: String) -> PackedByteArray:
 		+ "/Font << /F1 4 0 R >> /XObject << %s >> >> /Contents 5 0 R >>") % [_pt(page_w),
 		_pt(page_h), " ".join(images)]
 	objects.append(page.to_ascii_buffer())
-	objects.append("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>".to_ascii_buffer())
+	objects.append("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>"
+		.to_ascii_buffer())
 	var ops := PackedStringArray()
 	ops.append("BT /F1 11 Tf %s %s Td (%s) Tj ET" % [_pt(MARGIN_MM * POINTS_PER_MM),
 		_pt(page_h - (MARGIN_MM + 4.0) * POINTS_PER_MM),
@@ -195,16 +196,38 @@ static func _pt(value: float) -> String:
 	return String.num(value, 4)
 
 
+## A label as a PDF string in WinAnsiEncoding (the font's): ASCII as it is,
+## every other character the encoding has as an octal escape, so the
+## sizes' "×" and a name's "é" print (they printed "?": stickerx,
+## 2026-12-29). Only a character WinAnsi lacks becomes "?".
 static func _escape(text: String) -> String:
 	var out: String = ""
 	for character: String in text:
+		var code: int = character.unicode_at(0)
 		if character in ["(", ")", "\\"]:
 			out += "\\" + character
-		elif character.unicode_at(0) < 128:
+		elif code < 128:
 			out += character
 		else:
-			out += "-" if character in ["—", "–"] else "?"
+			var byte: int = _win_ansi(code)
+			out += "\\%o" % byte if byte >= 0 else "?"
 	return out
+
+
+## [param code]'s byte in WinAnsiEncoding, or -1 where it has none: Latin-1's
+## upper half as it is, and the 0x80-0x9F punctuation Windows put there.
+static func _win_ansi(code: int) -> int:
+	if code >= 0xA0 and code <= 0xFF:
+		return code
+	return WIN_ANSI_HIGH.get(code, -1)
+
+
+const WIN_ANSI_HIGH: Dictionary = {
+	0x20AC: 0x80, 0x201A: 0x82, 0x0192: 0x83, 0x201E: 0x84, 0x2026: 0x85, 0x2020: 0x86, 0x2021: 0x87,
+	0x02C6: 0x88, 0x2030: 0x89, 0x0160: 0x8A, 0x2039: 0x8B, 0x0152: 0x8C, 0x017D: 0x8E, 0x2018: 0x91,
+	0x2019: 0x92, 0x201C: 0x93, 0x201D: 0x94, 0x2022: 0x95, 0x2013: 0x96, 0x2014: 0x97, 0x02DC: 0x98,
+	0x2122: 0x99, 0x0161: 0x9A, 0x203A: 0x9B, 0x0153: 0x9C, 0x017E: 0x9E, 0x0178: 0x9F,
+}
 
 
 # -- the PNG -----------------------------------------------------------------------
