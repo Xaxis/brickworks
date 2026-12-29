@@ -11505,11 +11505,18 @@ seorender (2026-12-27, `bench/results/seorender-2026-12-27/CODE_DONE.md`):
   `threadAbout`): a board's purpose, its count and newest titles; a thread's
   first post, what it asks from the studio, who started it where and its
   replies.
+- **A date range said one way** (rangefix, 2026-12-29, `web/card.js
+  rangeSaid`): every formatRange of the site's (a challenge's days on its
+  page, its card and its description, the home's challenge and week) goes
+  through it, each run of spaces beside the dash one thin space (U+2009),
+  as Node's ICU writes it and Chromium's does not; before, the German week of
+  28 December to 3 January wrapped once the script said it again and the bar
+  under it moved.
 
 ```sh
 node --env-file=.env tools/web/relay_server.mjs 14250 &
 node --env-file=.env tools/web/challenge_drawn_check.mjs --url=http://127.0.0.1:14250 --out=/tmp/drawn   # preview_checks: challengedrawn
-python3 -B tools/minitest.py tests/test_seo_render.py
+python3 -B tools/minitest.py tests/test_seo_render.py tests/test_range_said.py
 curl -s http://127.0.0.1:14250/challenge/109.png -o /tmp/card.png   # look at it: 1200 x 630
 ```
 
