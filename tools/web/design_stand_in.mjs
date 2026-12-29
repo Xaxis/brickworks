@@ -79,6 +79,7 @@ import { featuredSaid } from "../../api/_featured.js";
 // The interest form on /plans, checked as the API checks it, and its words.
 import { GONE, KEPT, entryOf } from "../../api/plans.js";
 import { Refusal as BetaRefusal, applicationOf } from "../../api/_beta.js";
+import { sayBeta } from "../../api/_settings.js";
 import { EARLY, KNOWN, NEW } from "../../api/_early.js";
 // What a person earned (docs/SOCIAL.md U13), worked out as the server works it out.
 import { NAMED_MOST, achievementsOf, namedOf, peopleRanked } from "../../api/people.js";
@@ -3251,6 +3252,15 @@ export async function serveSite(context, { web, api, remote = "", headers = {}, 
         headers: { ...(policy ? { "content-security-policy": policy } : {}), ...(named ? { "content-disposition": named } : {}) } });
     }
     const file = staticFile(web, url.pathname);
-    return route.fulfill({ status: file.status, contentType: file.type, body: file.body });
+    // A page served as a file says the beta as the deploy wrote it into it
+    // (tools/web/beta_stamp.mjs): this stand-in's own (open unless a flow set
+    // it off), said an hour before the run, as by the deploy before the visits.
+    const body = file.type === TYPES[".html"]
+      ? sayBeta(String(file.body), (process.env.BRICKWORKS_BETA ?? "open") === "open" ? "open" : "off", FILES_STAMPED) : file.body;
+    return route.fulfill({ status: file.status, contentType: file.type, body });
   });
 }
+
+/// When the deploy wrote the beta into the file pages: an hour before the run
+/// (web/theme.js takes a page's word for a day).
+const FILES_STAMPED = Date.now() - 3600000;

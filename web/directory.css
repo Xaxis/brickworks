@@ -1335,6 +1335,32 @@ button.follow[aria-pressed="true"] { color: var(--ink-soft); }
    German page's awards took a second line, moving the whole page down. */
 @media (width >= 700px) { .profile-head .acts { min-width: calc(132px + 2 * var(--control-h) + 2 * var(--s-2)); } }
 .profile-head .cta.follow[aria-pressed="true"] { background: var(--panel); color: var(--ink); border-color: var(--accent-edge); box-shadow: var(--highlight), var(--shadow-1); }
+/* Settings on your own page: its word beside Edit profile; on a phone its
+   gear alone, a finger's 44 points, named for a screen reader and in its
+   tooltip. So Edit profile, Settings, Share and More sit in one row in every
+   language (pagefinish: German's "Profil bearbeiten" and "Einstellungen"
+   took the row, More the next). In that row the icons are one shape: Share
+   and More drawn as the gear is, Edit profile's square corners and ground,
+   not round beside it (the lead's look); this row only, a person's page
+   keeps its round ones beside Follow. */
+.profile-head .settings-act .icon { display: none; }
+@media (width < 700px) {
+	.profile-head .acts > .settings-act, .profile-head .acts:has(> .settings-act) > #share,
+	.profile-head .acts:has(> .settings-act) > .more-menu > summary {
+		flex: none; width: var(--control-h); min-width: var(--control-h); min-height: var(--control-h); padding: 0;
+		justify-content: center;
+	}
+	.profile-head .acts:has(> .settings-act) > #share, .profile-head .acts:has(> .settings-act) > .more-menu > summary {
+		border-radius: var(--control-radius); border-color: var(--line-strong); background: var(--panel);
+		box-shadow: var(--highlight), var(--shadow-1);
+	}
+	.profile-head .settings-act .icon { display: block; }
+	.profile-head .settings-act .label {
+		position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+	}
+}
+/* Your empty tabs: what to do and its way in, the line a person's page says. */
+.profile .tab-panel > .obj-empty > p { margin: 0; }
 @media (width < 700px) {
 	.person.profile { padding-top: var(--s-3); }
 	.profile .banner { aspect-ratio: 2 / 1; }
@@ -1362,8 +1388,12 @@ button.follow[aria-pressed="true"] { color: var(--ink-soft); }
 	.profile-head .acts .cta.follow, .profile-head .acts > .cta:first-child { flex: 1 1 auto; }
 	.profile-head .follow-line .said { text-align: start; }
 }
-/* The work, the page's width: the tabs, then the tab. */
+/* The work, the page's width: the tabs, then the tab. One section left on
+   somebody's page: its heading and count, as the page's other sections
+   (api/people.js work-head), where the tabs would stand. */
 .profile .work .obj-tabs, .profile .work > .tabs { margin: 0 0 var(--s-5); }
+.profile .work > .work-head { margin: 0 0 var(--s-3); }
+.profile .work > .work-head .n { color: var(--ink-faint); font-weight: 500; font-variant-numeric: tabular-nums; }
 /* On a phone the four tabs and their counts fit across, German's too
    (Modelle, Nachbauten, Listen, Likes): closer together rather than a row
    that scrolls with its last tab under the edge's fade. */
@@ -1401,6 +1431,10 @@ button.follow[aria-pressed="true"] { color: var(--ink-soft); }
    account keeps no picture of one, so each card is a tile: the build mark
    in a square at its start, its name and parts beside it. */
 .profile.yours { margin: 0 0 var(--s-6); }
+/* On a phone the head keeps 12 px under it for the tabs that are its own
+   page's; In your studio is a section of its own, the page's 32 px above it
+   as under it (pagefinish: 12 px, tighter than any other section's). */
+@media (width < 700px) { .profile.yours { margin-top: var(--s-6); } }
 .profile.yours h2 { margin: 0 0 var(--s-1); }
 .profile.yours .lead { margin: 0 0 var(--s-3); color: var(--ink-soft); }
 .profile.yours .model { flex-direction: row; }

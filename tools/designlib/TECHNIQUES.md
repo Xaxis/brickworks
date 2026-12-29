@@ -1004,3 +1004,107 @@ them moving.
 python3 tools/designlib/mill.py $OUT build      # both sail positions: parts, shapes, seams [], sweep [], turn []
 python3 tools/minitest.py tests/test_designlib_mill.py
 ```
+
+## A 1930s dairy lorry at a churn stand (`lorry.py`; showcase16, 2026-12-28)
+
+BrickManBill's first vehicle, for the house week "Wheels": a long-nosed lorry whose wheels roll on Technic axles and
+whose near dropside lowers on tilting hinges, its driver lifting a churn across from a timber stand on the verge.
+
+- **Wheels that roll** (`axle`): four Technic bricks 1 x 2 across the chassis, an axle through all their holes and
+  through the whole of each steel wheel's hub (55982 in a tall 30391 tyre) to a red half bush past it, the hub's cap.
+  An axle that stops mid-hub is no grip to the app: the wheel is a piece of its own and the motion moves nothing.
+  Axle 9 is made only in light grey and yellow; inside the hubs its colour does not show.
+- **A period front** (`front`): a tall radiator whose face is all grille (2877 stacked) inside a thin pearl shell,
+  a small round badge in its top band and a double curved slope (93273) across its top for the shell's crown; a
+  narrow bonnet of curved slopes in one profile to the scuttle; separate wings a stud outboard (6005 arches) and a
+  1 x 2 curved slope (11477) from each arch's tail down onto the running board in one line (a curved-top brick with
+  a plate's jog under it read as an S-hook from the side); a thin bumper on the dumb irons' side studs, a starting
+  handle (a bar in a horizontal clip plate) out under it. The core is dark grey: black read as a hole. A flat top
+  with tiles and a filler cap on a jumper read as "a flat slab" in every trial of two gate rounds; the crown ended it.
+- **Headlamps on the wings** (`front`): a headlight brick (4070) on each wing's crown beside the radiator, a pearl
+  round plate (6141) on its stud for the rim and a clear round tile (98138) on that. Drum lamps (two 2 x 2 rounds)
+  on a lamp bar on stays read as "oversized" in all six trials of gate round 1, small lamps on the bar as "a
+  disjointed stack of grey slabs" with the bumper in round 2; on the wings, a stud across, the front is one piece.
+  Clear 1 x 1 rounds on grey bricks read as eyes on stalks, and a black headlight brick behind a drum as a block.
+- **A radiator shell one stud deep** (`front`): its sides are 1 x 4 tiles (2431) stood up on the side studs of a
+  column of bricks and plates in the grille's own cells (a 2 x 2 tile on a mount read as a grey box), its head a
+  pearl 2 x 4 plate across the shell and back over the bonnet's front, which also binds the front across the line
+  where the shell meets the bonnet (with the shell a stud deep nothing else crossed it: a seam of 8 plates).
+  Pearl is made in no curved part, so the shell's top corners step in by a tile, not a curve.
+- **The split windscreen** (`_split_screen`): a 4863 plane frame (black only) with two 4862 panes 20 LDU either
+  side of its middle, as 10159 seats them: upright and period. A wraparound 4594 ran into the steering wheel.
+- **Mirrors on arms**: a round plate with a bar (32828) as a windscreen post's foot, its bar out past the cab's
+  side, a tile with a clip (15712) on the bar's end facing back: the clip's bar sits 6 over the tile's top.
+- **A curve's hollow row** (`cab`): 15068 holds by its thin row; its thick row is hollow a plate deeper and open at
+  the sides, so on plain studs a stud shows in a slot each side. A plate inside the hollow closes it (the audit
+  seats it there).
+- **A dropside that lowers clear** (`bed`, `turn_sweep`): 3937/3938 put the pin 10 under the board and 10 inside its
+  face, so the board's foot swings down through the 10 nearest the pin. The rave between the hinges stops a plate
+  under the board (the red line moved into the board). `turn_sweep` lays the board every 2 degrees against
+  everything that stays; the audit of stills every 15 degrees (and the wheels every 30) checks the exact meshes.
+- **A lowered side that tells the story** (`bed`, `stand`, `DROP`): flat at 90 degrees the board was a shelf that
+  bridged nothing. The churn stand stands against the bed's side at the deck's height with its front row bare, and
+  the board lowers 95 degrees (at 96 its foot meets the rave between its hinges, which the sweep finds) to lie on
+  that row a hair over the planks: the bridge the churns slide across. The driver lifts from the verge beyond the
+  stand: on the stand he read as a man standing on a table among his churns, and at minifig scale a platform at the
+  bed's height stands at his shoulders.
+- **A churn's outline** (`churn`): judged alone and in a lineup of five beside a photograph of a real one and the
+  figure. A round plate for the foot ring, a round brick, a round plate with tabs for the shoulder band with its
+  handles hugging it (2 LDU proud), a round tile for the lid: 48 tall, the photograph's 2.4 to 1, waist high to
+  the figure. A round plate with a handle at mid-body stood out like arms; a 1 x 1 cone over the body read as a
+  vase, then 72 tall as a bottle as tall as the figure's chest; a lid held a stud's height over the band (a 20482
+  turned over, its bar in the band's open stud: the audit seats it) showed its open underside, a ring that read as
+  a pipe fitting; a lid with a handle (77813) as a kettlebell. No grey 1 x 1 part closes over a neck.
+- **A figure lifting by a handle** (`lifting_driver`): the arm swung about its shoulder (-45 = forearm level), the
+  wrist turned until the hand's grip axis lies level, the churn placed so its handle's bar centre (26047, (0,2,-20)
+  in its own frame) is the grip's centre (3820, (0,-0.82,-9.89)). A 26047 turned two or three quarter turns is
+  placed by its box's low corner, which its handle moves: offset the cell (rot 2: z-1; rot 3: x-1).
+- **The seam rule reads the whole projection** (`ground`, `chassis_rear`): anything standing beside the model holds
+  columns in check_design's reading. Two grass stems (15279) side by side made a seam; so did the churn stand's post
+  moved beside the line where the cab's back and the bed meet, which nothing crossed from the rails to the deck (a
+  plate under the cab now does). The same clump stamped at even spacing read as a pattern, and tiles of two
+  heights as a stepped edge: the verge is one height, its edge one line.
+- **A verge under the knee** (`ground`, `VERGE_GROWTH`, `EARTH`, `TRACK`): low leafy tufts (32607) in two
+  greens and a few white flowers gathered round the stand's legs and one other place, each on a plate filling its
+  cell (in the tiles' hole it stood in a dark square), each tuft turned so its leaves reach away from its
+  neighbours and the posts (a tuft placed by its box's corner moves off its stud when turned: place it by its
+  origin). Grass stems (15279) a figure tall read as giant fiddleheads standing in front of the lorry's side; they
+  read badly on two builds before, and lib2's `MISREAD` now says so as a problem. A plain sheet of verge in front
+  left a third of the Hero empty: a worn patch of dark tan tiles where the driver works, and a farm track (two ruts
+  of dark tan tiles, grass between) from the road to the base's edge at the far end. The base ends a row past the
+  driver. A milestone read as an egg or a shark's fin (a white quarter dome), a quarter round in the grass (a 2 x 1
+  curved-top brick) or a headstone (a 1 x 2 curved top); the track says the same "a lane in the country" in tiles.
+  Its ruts bend a stud halfway out (straight, they read as two stripes). Round each clump the verge's cells are
+  plates, studs up, rough grass about the plants with mown tiles between, all one height: tiles everywhere read
+  as "a flat, shiny floor".
+- **A load being unloaded** (`bed`, `churn`): the near row's two churns by the stand are gone to it, bare planks in
+  their place, and every other churn's handled band turned 45 degrees on its stud. Fifteen churns alike in a grid
+  read as "repetitive posts" in four gate rounds.
+- **A closed near side** (`bed`): a dropside that swings down leaves a plate-high slot between the rave and the
+  board's foot, its swing; through it the churns showed and two critics read open pockets. A dark green kerb
+  inside the dropside at the pin's inner side (which the board never sweeps) closes it; the hinges are black, a
+  red row read as a row of holes.
+- **What the lorry failed on** (showcase16, parked: four critics and the gate, 0 of 30 trials above the official
+  sets 40586 and 40681): the nose read as parts, not one shape. A band of tiles on side-stud bricks stands 8 proud
+  of the grille and a badge on a jumper 16; with a curve on top and lamps on headlight bricks beside it, every
+  judge named "a flat slab", "a stack", "blocks". Plan a radiator as one flush frame from the start (its face, band
+  and crown in one plane, the badge sunk in it), and lamps on a slim bar or clip, never on a brick. The cab, a
+  brick box with one-stud pillars, read "boxy" in every trial whatever was added to it: thin pillars (bars, 1 x 1
+  panels) and a door line belong in the first build. A dropside on 3937/3938 tilting hinges shows them as pockets
+  in the side (they come in no green); hinge such a board under its floor line instead.
+- **A solid chassis channel** (`chassis_rear`): plain bricks for the rails under the bed; a row of Technic holes
+  along them read as unfinished in the three-quarter rear. Only the axle's own bricks have holes.
+- **Period trousers** (`lifting_driver`): dark bluish grey legs; classic blue read as 1980s Town.
+- **No false "Moves"** (`ground`, `cab`): the Share panel names what moves from the app's joints. A 1 x 1 part on
+  one stud turns there: the lorry on round 1 x 1 posts read as one body turning on a stud and carrying its wheels,
+  and the card said "Moves: steering" (a steering wheel's stand on a column of 1 x 1 bricks would too). Posts side
+  by side became one post two studs wide, the column 1 x 2 bricks. `godot --headless --path . --script
+  src/dev/moves_probe.gd -- dump FILE` tells each body it reads and the words; the dump said none after.
+- **The scene's things where the Hero sees past them** (`lorry`): the Hero looks from the front, so a thing nearer
+  the camera falls to the right of where it stands; the stand beside the bed's middle hid the rear wheel. It stands
+  by the bed's front.
+
+```sh
+python3 tools/designlib/lorry.py $OUT full     # lorry.ldr with both motions, stills, sweep/ stills; seams, turn_sweep
+python3 tools/minitest.py tests/test_designlib_lorry.py
+```

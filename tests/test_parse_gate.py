@@ -180,6 +180,20 @@ def test_a_removed_method_still_called_fails_at_the_call():
 
 
 @NO_GODOT
+def test_a_changed_signature_fails_the_stand_in_that_overrides_it():
+    """shared_models.gd's enter() took a challenge argument, and the stand-ins that override it
+    (pubbind's class FakeShared extends SharedModels, docs_shots' Answered), in probes the merge
+    never touched, stopped loading for two days of releases (12-27..12-29). Every script that
+    extends a changed class is read too."""
+    with tempfile.TemporaryDirectory() as t:
+        probe = "extends RefCounted\n\n\nclass Fake extends Foo:\n\tfunc bar() -> int:\n\t\treturn 7\n"
+        r, env = _yard(Path(t), {"src/foo.gd": FOO, "src/dev/probe.gd": probe})
+        out = _merge(r, env, {"src/foo.gd": FOO.replace("func bar() -> int:", "func bar(_x: int = 0) -> int:")})
+        assert out.returncode == 3 and "PARSE ERRORS:" in out.stdout, out.stdout + out.stderr
+        assert "src/dev/probe.gd:5: Parse Error:" in out.stdout, out.stdout
+
+
+@NO_GODOT
 def test_the_reader_in_its_own_list_reads_itself_and_does_not_crash():
     """Loaded again apart from the cache while it runs, Godot 4.7 crashed (SIGSEGV); a merge that
     changes the reader names it among the changed scripts."""

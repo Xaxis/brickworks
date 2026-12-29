@@ -147,7 +147,10 @@ import { collectionsList } from "/collections.js";
   /// the row always (/builds opened by its address, or by a link). The other
   /// asks its list's first page at the address the tab itself asks first,
   /// kept a moment by the CDN, and shows once the answer holds one. Hidden
-  /// in the page as served (gallery.html), so an empty shelf never flashes.
+  /// in gallery.html, so an empty shelf never flashes; the deploy serves the
+  /// page with each that held one at its build on the row already
+  /// (tools/web/home_shelf.mjs ROOMS), which is asked nothing here: one that
+  /// came after the first frame moved the tabs after it (pagefinish).
   /// <html data-rooms> is "ready" once every one asked has answered.
   const ROOMS = { builds: ["builds", "photos"], collections: ["collections", "collections"] };
   let roomsAsking = 0;

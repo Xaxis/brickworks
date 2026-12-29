@@ -79,7 +79,7 @@ class FakeShared extends SharedModels:
 	var published: Array[Dictionary] = []
 	var entry: Dictionary = {}
 
-	func _fetch(path: String, method: int, token: String, body: String) -> Dictionary:
+	func _fetch(path: String, method: int, token: String, body: String, _seconds: float = 90.0) -> Dictionary:
 		var tree: SceneTree = Engine.get_main_loop() as SceneTree
 		if path.begins_with("/api/people?op=prompt_of"):
 			prompt_asked.append(path)

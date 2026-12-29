@@ -104,7 +104,7 @@ class FakeShared extends SharedModels:
 			return {"code": ask_code, "body": {"error": "Talk is down"}}
 		return {"code": 201, "body": {"thread": {"id": 1}, "path": "/talk/t/1"}}
 
-	func enter(_token: String, model: String, way: String) -> Dictionary:
+	func enter(_token: String, model: String, way: String, _challenge: int = 0) -> Dictionary:
 		enters.append([model, way])
 		await _held("enter")
 		return {"code": 201, "body": {}}

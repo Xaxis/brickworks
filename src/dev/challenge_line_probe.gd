@@ -75,7 +75,7 @@ class FakeShared extends SharedModels:
 	var entered: Array[Dictionary] = []
 	var order: Array[String] = []
 
-	func _fetch(path: String, method: int, _token: String, body: String) -> Dictionary:
+	func _fetch(path: String, method: int, _token: String, body: String, _seconds: float = 90.0) -> Dictionary:
 		var tree: SceneTree = Engine.get_main_loop() as SceneTree
 		await tree.process_frame
 		if path.begins_with("/api/people?op=challenge_rules"):

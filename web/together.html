@@ -66,7 +66,10 @@
 .invite-said { position: absolute; left: var(--s-4); right: var(--s-4); bottom: var(--s-3); margin: 0; color: var(--ink-soft);
 	font-size: var(--t-small); pointer-events: none; }
 .invite-said:empty { display: none; }
-.invite-card { display: flex; flex-direction: column; justify-content: center; gap: var(--s-3); padding: var(--s-6) var(--s-5);
+/* Its words from the top: centred, the heading and its line moved up as the
+   invitation's own words came, longer than "An invitation to build"
+   (pagefinish: German's three lines, CLS 0.005 at 1280). */
+.invite-card { display: flex; flex-direction: column; justify-content: flex-start; gap: var(--s-3); padding: var(--s-6) var(--s-5);
 	border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); box-shadow: var(--shadow-1); }
 .invite-card .eyebrow { margin: 0; display: inline-flex; align-items: center; gap: var(--s-2); }
 .invite-card .eyebrow .icon { width: 16px; height: 16px; }

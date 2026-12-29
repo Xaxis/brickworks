@@ -36,7 +36,7 @@ var _signin: bool = false
 class ChallengeShared extends SharedModels:
 	var challenge: Variant = null
 
-	func _fetch(path: String, _method: int, _token: String, _body: String) -> Dictionary:
+	func _fetch(path: String, _method: int, _token: String, _body: String, _seconds: float = 90.0) -> Dictionary:
 		await (Engine.get_main_loop() as SceneTree).process_frame
 		if path.begins_with("/api/people?op=challenge_rules"):
 			return _wire(200, {"ready": true, "challenge": challenge})

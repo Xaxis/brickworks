@@ -420,6 +420,14 @@ timeout 300 node tools/web/home_shelf.mjs .vercel/output/static --from="$HOME_FR
 # the catalogue this deploy ships: what puts every set three clicks from the home.
 timeout 120 node tools/web/library_themes.mjs .vercel/output/static </dev/null | sed 's/^/deploy: /'
 [ "${PIPESTATUS[0]}" = 0 ] || { echo "deploy FAILED: could not write /library's themes (tools/web/library_themes.mjs)"; exit 1; }
+# The beta's state in every page served as a file, as the server's own pages
+# say it (pagefinish): the strip's room held or not from the first frame, so a
+# first visit to /profile or the home never jumps when the answer comes. The
+# live site's, whose pages these become when promoted; a unit's --beta-open
+# its own. Last of the page writers; a beta not read stamps nothing (said).
+if [ "$beta_open" = 1 ]; then beta_said=(--beta=open); else beta_said=(--from="$HOME_FROM"); fi
+timeout 60 node tools/web/beta_stamp.mjs .vercel/output/static "${beta_said[@]}" </dev/null | sed 's/^/deploy: /'
+[ "${PIPESTATUS[0]}" = 0 ] || { echo "deploy FAILED: could not write the beta into the pages (tools/web/beta_stamp.mjs)"; exit 1; }
 
 # The site's pages at addresses without .html: /download, not
 # /download.html. The owner, 2026-10-12: "do you realize how oldschool

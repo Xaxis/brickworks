@@ -133,7 +133,7 @@ class Answered extends SharedModels:
 		await (Engine.get_main_loop() as SceneTree).process_frame
 		return _wire(said.get("challenge_rules", {"code": 200, "body": {"ready": true, "challenge": null}}))
 
-	func enter(_token: String, _model: String, _way: String) -> Dictionary:
+	func enter(_token: String, _model: String, _way: String, _challenge: int = 0) -> Dictionary:
 		await (Engine.get_main_loop() as SceneTree).process_frame
 		return _wire(said.get("enter", {"code": 503, "body": {"error": "no answer given"}}))
 

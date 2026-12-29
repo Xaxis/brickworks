@@ -22,6 +22,18 @@ for f in $GONE; do
   [ -n "$class" ] || continue
   FILES=$(printf '%s\n%s\n' "$FILES" "$(git grep -lw "$class" -- '*.gd' 2>/dev/null)" | awk 'NF && !seen[$0]++')
 done
+# Each changed script's class, and every script that extends it: a probe's
+# stand-in (class FakeShared extends SharedModels) that overrides a method
+# stops parsing when that method's signature changes, in a script the merge
+# never touched. SharedModels' _fetch took seconds and enter a challenge,
+# Account took answer(), and nine probes could not load for days of releases
+# until a full parse found them (2026-12-29).
+for f in $(awk 'NF' <<< "$FILES"); do
+  class=$(sed -nE 's/^class_name[[:space:]]+([A-Za-z_][A-Za-z0-9_]*).*/\1/p' "$f" | head -1)
+  [ -n "$class" ] || continue
+  FILES=$(printf '%s\n%s\n' "$FILES" "$(git grep -lE "extends[[:space:]]+$class([^A-Za-z0-9_]|\$)" -- '*.gd' 2>/dev/null)" \
+    | awk 'NF && !seen[$0]++')
+done
 # PARSE_GATE_LIST=1: the scripts it would read, a line each; nothing runs.
 [ -n "${PARSE_GATE_LIST:-}" ] && { awk 'NF' <<< "$FILES"; exit 0; }
 # A call to a method that is not there parses: Godot's check passed

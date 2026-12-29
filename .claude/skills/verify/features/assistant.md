@@ -4047,6 +4047,24 @@ prints `AUDIT PASS` for both files, the app's play_motion says "clear all the wa
 check_design names no "Nothing bridges" line, and the Share panel body's Tested reads 4 of 4
 (bench/results/showcase15-2026-12-28/).
 
+The dairy lorry (showcase16, 12-28): `tools/designlib/lorry.py` lays a 1930s long-nosed lorry at a churn stand
+with two motions in its file. "Roll the wheels": four Technic bricks across the chassis at each axle, an axle through
+them and through the whole of each steel wheel's hub (`axle`; an axle that stops mid-hub is no grip to the app).
+"Lower the dropside": the near side on three tilting hinges lowers 95 degrees to lie on the stand's bare front row,
+a bridge (`bed`, `stand`, `DROP`); `turn_sweep` lays it every 2 degrees against everything that stays. The scene:
+road and verge one height each (`ground`: low tufts, never grass stems, which `lib2.MISREAD` reports), a milestone,
+the driver lifting a churn by its handle (`lifting_driver`).
+
+```sh
+python3 tools/minitest.py tests/test_designlib_lorry.py
+python3 tools/designlib/lorry.py $OUT full        # lorry.ldr with both motions, stills, sweep/: seams [], turn_sweep []
+```
+
+Proves it when: the tests pass, the build prints `seams []` and `turn_sweep []`, the audit prints `AUDIT PASS` for
+lorry.ldr and lorry_dropped.ldr, the app's play_motion says "clear all the way" for both motions (and backwards),
+check_design says "buildable", and the Share panel body's Tested reads 4 of 4 with moves none
+(bench/results/showcase16-2026-12-28/).
+
 ## Gotchas
 
 - **Four tests here once asserted against the thing under test** and passed with

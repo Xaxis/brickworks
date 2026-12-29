@@ -199,10 +199,10 @@
 					</div>
 					<div class="acts">
 						<button class="cta ghost" type="button" id="edit">Editar perfil</button>
-						<a class="cta ghost" href="/es/settings" id="to-settings">Ajustes</a>
-						<button type="button" class="icon-btn" id="share" aria-label="Compartir" data-share-page><svg class="icon" aria-hidden="true"><use href="/icons.svg#share"></use></svg></button>
+						<a class="cta ghost settings-act" href="/es/settings" id="to-settings" aria-label="Ajustes" title="Ajustes"><svg class="icon" aria-hidden="true"><use href="/icons.svg#gear"></use></svg><span class="label">Ajustes</span></a>
+						<button type="button" class="icon-btn" id="share" aria-label="Compartir" title="Compartir" data-share-page><svg class="icon" aria-hidden="true"><use href="/icons.svg#share"></use></svg></button>
 						<details class="more-menu end">
-							<summary class="icon-btn" aria-label="Más"><svg class="icon" aria-hidden="true"><use href="/icons.svg#more"></use></svg></summary>
+							<summary class="icon-btn" aria-label="Más" title="Más"><svg class="icon" aria-hidden="true"><use href="/icons.svg#more"></use></svg></summary>
 							<div class="menu-list">
 								<button type="button" class="share-item" data-share-page>Compartir tu página</button>
 								<a href="/es/gallery" id="view">Tu página tal como la ven los demás</a>
@@ -270,8 +270,11 @@
 				<div class="tab-panel" data-panel="models" hidden>
 					<div class="models" id="my-models"></div>
 					<p class="paging" id="models-paging" hidden><button class="cta ghost" type="button" id="models-more">Mostrar más</button></p>
-					<div class="state" id="no-models" hidden><p>Aún no hay nada en la galería. Comparte un modelo desde la aplicación (Compartir, en su barra), ponlo en la galería con tu nombre y aparecerá aquí y en tu página.</p>
-						<p class="first-act-go"><a class="cta small" href="/app?lang=es&amp;share">Compartir un modelo</a>
+					<!-- Your empty tabs stay (on somebody else's page an empty one is
+					     not offered: api/people.js), each one line of what to do and its
+					     way in, as a person's page says it (.obj-empty, pagefinish). -->
+					<div class="obj-empty" id="no-models" hidden><p>Aún no hay nada en la galería. Comparte un modelo desde la aplicación (Compartir, en su barra), ponlo en la galería con tu nombre y aparecerá aquí y en tu página.</p>
+						<p class="first-act-go"><a class="cta ghost small" href="/app?lang=es&amp;share">Compartir un modelo</a>
 							<a class="cta ghost small" href="/app?lang=es&amp;tour">Construir tu casa en el pueblo</a></p></div>
 				</div>
 
@@ -286,14 +289,15 @@
 						<p class="lead" id="builds-of-said"></p>
 						<div class="build-grid" id="builds-of-strip"></div>
 					</section>
-					<p class="state" id="builds-said" hidden>Aún no hay construcciones. ¿Has construido uno de verdad? Pulsa <b>Lo construí</b> en su página para añadir una foto; aquí también aparecen las fotos que otras personas publican de tus modelos.</p>
+					<div class="obj-empty" id="builds-said" hidden><p>Aún no hay construcciones. ¿Has construido uno de verdad? Pulsa <b>Lo construí</b> en su página para añadir una foto; aquí también aparecen las fotos que otras personas publican de tus modelos.</p>
+						<p><a class="cta ghost small" href="/es/gallery">Encontrar un modelo para construir</a></p></div>
 				</div>
 
 				<div class="tab-panel" data-panel="likes" hidden>
 					<p class="lead">Los modelos que te gustaron, primero los más recientes: tu perfil los muestra, como elegiste en <a href="/es/settings#privacy-part">Ajustes</a>.</p>
 					<div class="models" id="my-likes"></div>
 					<p class="paging" id="likes-paging" hidden><button class="cta ghost" type="button" id="likes-more">Mostrar más</button></p>
-					<p class="state" id="no-likes" hidden>Aún no hay me gusta. Pulsa el corazón en un modelo que te guste, en la galería o en su página, y aparecerá aquí.</p>
+					<p class="obj-empty" id="no-likes" hidden>Aún no hay me gusta. Pulsa el corazón en un modelo que te guste, en la galería o en su página, y aparecerá aquí.</p>
 				</div>
 
 				<div class="tab-panel" data-panel="saved" hidden>

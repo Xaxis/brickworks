@@ -189,9 +189,14 @@ kbd.keys, span.keys { display: inline-flex; flex-wrap: wrap; align-items: center
    hidden lazy picture is never fetched). */
 .shot { margin: 0 0 var(--s-5); }
 .shot img { width: 100%; border: 1px solid var(--line); border-radius: var(--r-3); background: var(--panel); }
+/* Its link has the picture's own width (tools/docs_site.py shot_figure, a
+   style of its own), never past the column, and the picture fills it at its
+   ratio (its width and height): the same box before it comes as after. Sized
+   by the picture alone, it was nothing until it came, then pushed the page
+   under it down 582 px at 1280 (pagefinish, CLS 0.073). */
 .shot-open { display: block; width: fit-content; max-width: 100%; border-radius: var(--r-3); }
 .shot-open:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.shot-open img { display: block; width: auto; max-width: 100%; height: auto; }
+.shot-open img { display: block; width: 100%; height: auto; }
 .shot .on-light { display: none; }
 :root[data-theme="light"] .shot .on-light { display: block; }
 :root[data-theme="light"] .shot .on-dark { display: none; }

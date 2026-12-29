@@ -225,10 +225,10 @@
 					</div>
 					<div class="acts">
 						<button class="cta ghost" type="button" id="edit">Edit profile</button>
-						<a class="cta ghost" href="/settings" id="to-settings">Settings</a>
-						<button type="button" class="icon-btn" id="share" aria-label="Share" data-share-page><svg class="icon" aria-hidden="true"><use href="/icons.svg#share"></use></svg></button>
+						<a class="cta ghost settings-act" href="/settings" id="to-settings" aria-label="Settings" title="Settings"><svg class="icon" aria-hidden="true"><use href="/icons.svg#gear"></use></svg><span class="label">Settings</span></a>
+						<button type="button" class="icon-btn" id="share" aria-label="Share" title="Share" data-share-page><svg class="icon" aria-hidden="true"><use href="/icons.svg#share"></use></svg></button>
 						<details class="more-menu end">
-							<summary class="icon-btn" aria-label="More"><svg class="icon" aria-hidden="true"><use href="/icons.svg#more"></use></svg></summary>
+							<summary class="icon-btn" aria-label="More" title="More"><svg class="icon" aria-hidden="true"><use href="/icons.svg#more"></use></svg></summary>
 							<div class="menu-list">
 								<button type="button" class="share-item" data-share-page>Share your page</button>
 								<a href="/gallery" id="view">Your page as others see it</a>
@@ -296,9 +296,12 @@
 				<div class="tab-panel" data-panel="models" hidden>
 					<div class="models" id="my-models"></div>
 					<p class="paging" id="models-paging" hidden><button class="cta ghost" type="button" id="models-more">Show more</button></p>
-					<div class="state" id="no-models" hidden><p>Nothing in the gallery yet. Share a model from the app (Share, on its bar),
+					<!-- Your empty tabs stay (on somebody else's page an empty one is
+					     not offered: api/people.js), each one line of what to do and its
+					     way in, as a person's page says it (.obj-empty, pagefinish). -->
+					<div class="obj-empty" id="no-models" hidden><p>Nothing in the gallery yet. Share a model from the app (Share, on its bar),
 						list it with your name, and it is here and on your page.</p>
-						<p class="first-act-go"><a class="cta small" href="/app?share">Share a model</a>
+						<p class="first-act-go"><a class="cta ghost small" href="/app?share">Share a model</a>
 							<a class="cta ghost small" href="/app?tour">Build your house in the village</a></p></div>
 				</div>
 
@@ -313,8 +316,9 @@
 						<p class="lead" id="builds-of-said"></p>
 						<div class="build-grid" id="builds-of-strip"></div>
 					</section>
-					<p class="state" id="builds-said" hidden>No builds yet. Built one for real? Press <b>I built it</b> on its page
+					<div class="obj-empty" id="builds-said" hidden><p>No builds yet. Built one for real? Press <b>I built it</b> on its page
 						to add a photo; photos other people post of your models show here too.</p>
+						<p><a class="cta ghost small" href="/gallery">Find a model to build</a></p></div>
 				</div>
 
 				<div class="tab-panel" data-panel="likes" hidden>
@@ -322,7 +326,7 @@
 						<a href="/settings#privacy-part">Settings</a>.</p>
 					<div class="models" id="my-likes"></div>
 					<p class="paging" id="likes-paging" hidden><button class="cta ghost" type="button" id="likes-more">Show more</button></p>
-					<p class="state" id="no-likes" hidden>No likes yet. Press the heart on a model you like, in the gallery
+					<p class="obj-empty" id="no-likes" hidden>No likes yet. Press the heart on a model you like, in the gallery
 						or on its page, and it shows here.</p>
 				</div>
 
