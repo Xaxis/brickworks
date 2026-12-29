@@ -210,6 +210,8 @@ def release(dirs: list[Path], tag: str, main_seen: dict[str, int]) -> dict | Non
         "staged": staged, "start": mtime(spec / "tip") if tip else None,
         "main": main_seen.get(tip) if tip else None, "live": live,
         "reships": out.count(": reships "), "held": bool(re.search(r": held before ", out)),
+        # When it ended, live or not: what a release staged after it waited for.
+        "ended": live or (mtime(spec / "result") if result else None),
     }
 
 
@@ -359,6 +361,18 @@ def main(argv: list[str] | None = None) -> int:
             if u["merge"] in first and rel["live"]:
                 u["at"]["staged"], u["at"]["start"] = first[u["merge"]]
             u["gaps"] = gaps(u["at"])
+    # Idle: a release staged after its first unit had merged and every train before it had ended, live or not,
+    # waited that long for a hand to stage it.
+    # One staged while a train before it still ran (--after it) is left out.
+    for i, rel in enumerate(rels):
+        merged = [u["merged"] for u in rel["units"] if u["kind"] == "unit" and u["merged"]]
+        rel["idle"] = None
+        if not merged or not rel["staged"]:
+            continue
+        before = [p for p in rels[:i] if p["staged"] and p["staged"] < rel["staged"]]
+        if any(not p["ended"] or p["ended"] > rel["staged"] + 60 for p in before) or not before:
+            continue
+        rel["idle"] = max(0, rel["staged"] - max(min(merged), max(p["ended"] for p in before))) / 3600
     edges = [int(dt.datetime.fromisoformat(d).replace(tzinfo=dt.timezone.utc).timestamp()) for d in a.weeks.split(",")]
     weeks = []
     for lo, hi in zip(edges, edges[1:]):
@@ -374,6 +388,7 @@ def main(argv: list[str] | None = None) -> int:
                "train_median": median(trains), "train_max": max(trains) if trains else None,
                "reshipped": sum(1 for r in rs if r["reships"]),
                "trains_over_3h": sum(1 for x in trains if x > 3),
+               "idle": [r["idle"] for r in rels if r["idle"] is not None and r["staged"] and lo <= r["staged"] < hi],
                "medians": {g: median([u["gaps"][g] for u in us]) for g in (*GAP_NAMES, "total")},
                "sums": {g: sum(u["gaps"][g] or 0 for u in us) for g in (*GAP_NAMES, "total")},
                "queued_known": sum(1 for u in us if u["queued"] is not None)}
@@ -412,6 +427,12 @@ def main(argv: list[str] | None = None) -> int:
         print("  %s..%s: %d releases, median %s h, longest %s h, %d over 3 h, %d reshipped" % (
             w["from"], w["to"], w["releases"], h(w["train_median"]), h(w["train_max"]), w["trains_over_3h"],
             w["reshipped"]))
+    print()
+    print("Unstaged: work merged, every train before it ended, and no release staged (each release staged in the week):")
+    for w in weeks:
+        xs = w["idle"]
+        print("  %s..%s: %d releases, median %s h, longest %s h, %s h in all" % (
+            w["from"], w["to"], len(xs), h(median(xs)), h(max(xs) if xs else None), h(sum(xs))))
     print()
     print("Unit-hours spent in each gap (sum over units), and its share of the units' known gaps:")
     for w in weeks:

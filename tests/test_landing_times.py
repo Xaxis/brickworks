@@ -196,5 +196,9 @@ def test_the_weeks_count_only_units_of_releases_live_in_them_never_a_mainback(tm
     assert (w1["releases"], w1["units"]) == (1, 1)
     assert (w2["releases"], w2["units"]) == (1, 1)
     assert round(w2["medians"]["merged>staged"], 2) == 5.0
+    # rel-m3's unit merged at +25 h, every train before it had ended (rel-m2, live at +3 h), and it was staged at
+    # +30 h: five hours with work merged and nothing staged or in flight.
+    rel3 = next(r for r in d["releases"] if r["tag"] == "rel-m3")
+    assert round(rel3["idle"], 2) == 5.0 and w2["idle"] == [rel3["idle"]]
     text = b.run("--from", "rel-m2", "--to", "rel-m3", "--weeks", "2026-12-20,2026-12-21,2026-12-22")
     assert "the biggest: merged>staged" in text.splitlines()[-1]

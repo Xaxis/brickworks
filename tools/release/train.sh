@@ -97,10 +97,10 @@
 # never takes an app file. One stopped after its merge is the lead's to
 # reship: next stages nothing past it (exit 3) unless told --past TAG; one
 # that stopped before its merge is staged again. --plan says what it would
-# do. Between two units merged and their release staged, the lead's hand
-# took a median of 46 minutes and up to 16 hours in the week to 12-29 (83
-# hours with work merged and no train staged), and units' median from
-# queued to live went from 2.9 to 8.5 hours (landing_times.py, landfast).
+# do. In the week to 12-29, with work merged and every train before it
+# ended, the next was staged by hand a median 48 minutes later and up to
+# 15.6 hours (74 hours in all), and units' median from queued to live went
+# from 2.9 to 8.5 hours (landing_times.py, landfast).
 #
 # This replaces the chain scripts the lead wrote by hand for each release,
 # rel-m214 to m218, and the promote job beside them that ship.sh now does.

@@ -2272,10 +2272,10 @@ def test_the_python_suites_failures_the_lead_judged_ship_from_the_spec(tmp_path)
 
 # --- train.sh next: a merged unit never sits unstaged (landfast, 2026-12-29) ---
 #
-# Between units merged and their release staged by hand the lead took a median
-# of 46 minutes and up to 16 hours in the week to 12-29; hoverclip and botcut,
-# merged at 13:46Z and 14:00Z, were staged at 14:44Z. The merge runner calls
-# next after each push.
+# With work merged and every train before it ended, the lead staged the next by
+# hand a median 48 minutes later and up to 15.6 hours in the week to 12-29;
+# hoverclip and botcut, merged at 13:46Z and 14:00Z, were staged at 14:44Z. The
+# merge runner calls next after each push.
 
 def _merged(y: Yard, unit: str, title: str, q: Path, item: str, checks: str | None, src: str = "pre") -> str:
     """UNIT merged into SRC (made from main the first time) as the merge runner merges it, its queue line
