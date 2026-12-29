@@ -1128,7 +1128,8 @@ the module's docstring; in short:
   1/3 or 1/2 wedge plates (only the 2 x 2 triangle, 35787), so the wedge ends stay bare. The bow panel's pairings
   are searched (`panel(tries=200)`): seed 7's starboard bow needs 114 tries, and at 80 a wedge and a tile were left
   unheld. The shield rack ends before the bow, where the sheer rises off its row (on the bow, shields stood in each
-  other).
+  other), and with the rack on, the bow's sheer strake butts at its joint too: its scarf ran back a stud into the
+  rack's last jumper and shield.
 - **The cutwater** (`stem`): 6 x 1 curved slopes (42022) stood on side studs, each a stud ahead of the one under it,
   one curve from the ground past the sheer. The 4 x 1 and 3 x 1 curves are hollow under their thick ends, and
   stood on a face that is a hole through the stem.
@@ -1171,7 +1172,9 @@ the module's docstring; in short:
   a search over all pairs whose neighbours meet with seams of 1.4 to 4.6 LDU and no overlap; a deeper belly (60 or 80
   more) opens 7 to 8 LDU. Chord turns (14, 14, 14, 14, 0...) gave flat facets. The arms are tiles on half-stud
   jumpers where a depth is odd. The yard sits on a turntable (3680 under, 3679 over) whose top turns with the brace
-  (BRACE, 6 degrees): turned only the yard, its seat stood 1.1 LDU in the turntable and the sail was "floating". A
+  (BRACE, 6 degrees): turned only the yard, its seat stood 1.1 LDU in the turntable and the sail was "floating".
+  Over the turntable the yard's middle piece is a 2 x 6 on all four studs (`YARD_SEAT_PLATE`): the 1 x 6 on two of
+  them was "held on 2 studs past where it lets go", the cloth hanging forward of the yard's line. A
   masthead stands over the yard with a side stud facing forward for the forestay. The catalogue's cloth sails
   (64991c01 and its kin) come in one colour, never striped, so the sail is built.
 - **The mast in its fish** (`fish`): the mast is 2 x 2 round bricks on a crossbeam over the keel, the fish a course
@@ -1189,11 +1192,17 @@ the module's docstring; in short:
   (53450), hoods (30381), a cowl (4505a), beards (93223, 15501) and wool colours; never horns. A plain head read as
   faceless: each figure has a printed face. A hood or cowl drapes over neck and shoulders, so a moulded beard passes
   into it and so does an arm raised past 90 degrees (`HOODS`). A cape at the neck lifts the head and beard 2 LDU
-  (`CAPE_LIFT`). Raised arms read as waving, so no arm is past 75 degrees and each figure holds its job: a two-hand
-  rope or tiller is one 3L bar (87994, tan or reddish brown) along the figure's width through both hands, each hand
-  turned on its wrist till its grip lies level along the bar (lorry's search, `GRIP_AT`, `GRIP_AXIS`); the bucket
-  (12884c01, no socket under it) hangs from one hand by its handle, whose bar crosses the bucket's origin. The figure
-  group is in LDraw's frame: lib2's GRIP_AT goes in with y and z turned, or the bar stands 20 LDU off the grips.
+  (`CAPE_LIFT`). Raised arms read as waving, so no arm is past 75 degrees and each figure holds its job, both arms
+  forward: a rope or the tiller is a 3L bar (87994, tan or reddish brown) in one hand, on the grip's own axis
+  (`BAR_INBOARD`), the hand turned on its wrist till the grip lies level (lorry's search, `GRIP_AT`, `GRIP_AXIS`).
+  **One bar cannot lie in both hands**: the audit joins a bar to a grip within 2.6 degrees and 1.5 LDU
+  (joints.gd's COAXIAL, ROUND_OFF_AXIS), and the arms hang canted 10 degrees out, so two levelled grips' axes stand
+  15 degrees apart; a search over both arms' raise and wrist found no pose with both on one line. Bars across both
+  hands (crew v4) fell in the audit ("held by nothing"). **A levelled grip is only 11 LDU ahead of the figure's
+  middle at any raise**, so a bar run inboard passes into the chest, and a bucket (12884c01) hung from the hand passed
+  6.6 LDU into the legs: the bar starts 4 LDU inboard of the grip, and the bucket is swung up ahead of him by its
+  handle, its body forward. The figure group is in LDraw's frame: lib2's GRIP_AT and GRIP_AXIS go in with y and z
+  turned, or the bar stands 20 LDU off the grip.
 ```sh
 python3 tools/designlib/longship.py $OUT       # hull, dragon_bricks, dragon_element, stern, gunwale, sail_red, sail_darkred, crew
 python3 tools/minitest.py tests/test_designlib_longship.py

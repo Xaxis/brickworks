@@ -711,10 +711,13 @@ def hull_end(m: Model, x0: float, rng: random.Random, sides=(1, -1), rack: set |
             floored = linked | ({0} if i == 0 else set())
             held = {(u, 2 * r) for u in feet for r in range(ribs.get(u, 0) + 1)}
             over = scarfs(i, len(frames) - 1)
-            if rack is not None and not last:
+            if rack is not None:
                 # the sheer strake butts at the joints (`_rack_row`); the strakes under it scarf. The rack ends at
-                # the bow, where the sheer rises off its row (on the bow, shields stood in each other)
-                over = dict(over, rack=(g0, set(rack)), aft=over['aft'] - {STRAKES}, cutL=over['cutL'] - {STRAKES})
+                # the bow, where the sheer rises off its row (on the bow, shields stood in each other); the bow's
+                # sheer strake butts too, or its scarf runs back into the rack's last jumper (gunwale v5's audit)
+                over = dict(over, aft=over['aft'] - {STRAKES}, cutL=over['cutL'] - {STRAKES})
+                if not last:
+                    over['rack'] = (g0, set(rack))
             pi = panel(m, fr, length, lines['laps'], lines['sheer'], ends, rng, note='strake', held=held,
                        over=over, tile_pairs=(None, 0, 1) if last else (None,))
             g0 += length
@@ -1122,6 +1125,7 @@ YARD = ((12, 6, 12, 1), (1, 10, 10, 10))                # its two layers, aft to
 SHROUD_Z = 180               # LDU out from the centre line: the chainplates (the hull's side is 140)
 PIVOT = (('3680', 0), ('3679', 71))   # the turntable's base and top (made in black, and light bluish grey)
 YARD_SEAT = (10.0, 0.0, 10.0)          # the yard's frame on the turntable: its forward row of studs
+YARD_SEAT_PLATE = (6, '3795')         # the yard's middle piece over the turntable, as a 2 x 6
 # a column's cloth, top down: (plates behind, tiles in front), studs each; the two kinds alternate, their joints
 # (plates 8 / tiles 6, 12, 18; plates 16 / tiles 2, 8, 14, 20) never level and the plates' joint under a whole tile
 CLOTH = (((8, 16), (6, 6, 6, 6)), ((16, 8), (2, 6, 6, 6, 4)))
@@ -1155,7 +1159,12 @@ def _yard_group(stripes: tuple, colour=HULL) -> tuple:
     for layer, pieces in enumerate(YARD):
         k = -15.5
         for n in pieces:
-            g.add(PLATE_ALONG[n], colour, -0.5, layer, k, 1, note='yard')
+            if layer == 0 and n == YARD_SEAT_PLATE[0]:
+                # over the turntable a 2-wide plate on all four of its studs: the yard's 1 x 6 on two of them was
+                # held "on 2 studs past where it lets go" (sail v6's audit)
+                g.add(YARD_SEAT_PLATE[1], colour, -1.5, layer, k, 1, note='yard')
+            else:
+                g.add(PLATE_ALONG[n], colour, -0.5, layer, k, 1, note='yard')
             k += n
     for k in (0, 3):
         g.add('3062b', colour, -0.5, 2 + k, -0.5, 0, note='masthead')
@@ -1295,27 +1304,35 @@ CREW = [
     # arm raised past 90 degrees (1.8-2.1; the audit, crew v2), so a hooded figure has a printed beard and low arms
     ('skipper', ('53450', 71), ('93223', 70), 320, 308, (20, 75), 320, '3626bp05'),
     ('lookout at the prow', ('53450', 0), None, 19, 28, (30, 30), None, '3626bp3e'),
-    ('helmsman', ('53450', 19), ('15501', 70), 28, 70, (45, 45), None, '3626bp0f'),
-    ('at the port brace', ('3901', 308), ('93223', 484), 330, 308, (60, 60), None, '3626bp0f'),
-    ('at the starboard brace', ('53450', 71), ('15501', 72), 379, 28, (60, 60), None, '3626bp05'),
-    ('at the sheet', ('30381', 320), None, 19, 72, (45, 45), None, '3626bp35'),
-    ('bailing', ('30381', 72), None, 308, 19, (45, 20), None, '3626bp39'),
-    ('coiling a line', ('4505a', 308), None, 70, 0, (40, 40), None, '3626bp42'),
+    ('helmsman', ('53450', 19), ('15501', 70), 28, 70, (70, 60), None, '3626bp0f'),
+    ('at the port brace', ('3901', 308), ('93223', 484), 330, 308, (70, 60), None, '3626bp0f'),
+    ('at the starboard brace', ('53450', 71), ('15501', 72), 379, 28, (70, 60), None, '3626bp05'),
+    ('at the sheet', ('30381', 320), None, 19, 72, (70, 60), None, '3626bp35'),
+    ('bailing', ('30381', 72), None, 308, 19, (70, 45), None, '3626bp39'),
+    ('coiling a line', ('4505a', 308), None, 70, 0, (70, 60), None, '3626bp42'),
     ('resting by the mast', ('53450', 71), ('93223', 71), 72, 0, (10, 35), None, '3626bp01'),
     ('at the halyard', ('3901', 28), None, 15, 70, (75, 75), None, '3626bp3r'),
 ]
 # What each holds (the lead's look at the crew: "two hands on a rope or a tiller, both arms forward, nobody
-# waving"): both hands on one bar (a 3L bar through both grips, each hand turned on its wrist till its grip lies
-# level across him, as the lorry's driver holds his churn), a rope tan, the tiller wood; the bailer's bucket hangs
-# from one hand by its handle (12884c01's handle bar runs across its origin). The skipper points ahead, a forearm
-# level; the lookout and the man resting hold nothing. (The coiled rope, 13783, has no LDraw file: the coiler's line
-# is a bar.)
+# waving"): a rope (tan) or the tiller (wood) is a 3L bar in his left hand, on its grip's axis, both arms forward;
+# the bailer's bucket is in his left hand by its handle (12884c01's handle bar runs across its origin), the handle
+# on the grip's axis and the bucket swung up ahead of him (hanging, it passed into his legs). The skipper points ahead; the lookout and the man resting hold nothing.
+# (The coiled rope, 13783, has no LDraw file: the coiler's line is a bar.) Both hands on one bar is not possible
+# within the audit's join: the arms hang canted 10 degrees out, so the two levelled grips' axes stand 15 degrees
+# apart, and a search over both arms' raise and wrist (scratch viking1/crew/twohand.py) found no pose with them on
+# one line within 2.6 degrees and 1.5 LDU.
+BAR_INBOARD = 4               # LDU of a held bar inboard of its grip
 ROPE, TILLER, BUCKET = ('87994', 19), ('87994', HULL), ('12884c01', 71)
 PROPS = {'helmsman': ('bar', TILLER), 'at the port brace': ('bar', ROPE), 'at the starboard brace': ('bar', ROPE),
          'at the sheet': ('bar', ROPE), 'coiling a line': ('bar', ROPE), 'at the halyard': ('bar', ROPE),
          'bailing': ('hang', BUCKET)}
 HOODS = ('30381', '4505a')
 CAPE_LIFT = 2.0              # LDU a cape at the neck lifts the head (OMR 6040, 6041: cape 2 over the torso's origin)
+
+
+def _unit(v: tuple) -> tuple:
+    n = math.sqrt(sum(c * c for c in v))
+    return tuple(c / n for c in v)
 
 
 def _rz(deg: float) -> tuple:
@@ -1348,7 +1365,7 @@ def crewman(m: Model, x: int, y: int, z: int, rot: int, spec: tuple, note: str =
         group.append(('4524', cape, (0, -72 - lift, 0), (1, 0, 0, 0, 1, 0, 0, 0, 1)))
     # (arm, its pin, its matrix, the hand's place and matrix): lib2.minifig's, the arm turned out 10 degrees
     prop = PROPS.get(job)
-    grips = []
+    held = None                                           # the holding hand's grip and its axis
     for part, sx, raise_ in (('3819', 1, al), ('3818', -1, ar)):
         pin = (15.5 * sx, -63.99, -0.1)
         Ma = ((0.99, 0.17 * sx, 0), (-0.17 * sx, 0.99, 0), (0, 0, 1))
@@ -1358,21 +1375,38 @@ def crewman(m: Model, x: int, y: int, z: int, rot: int, spec: tuple, note: str =
         off = lib2.apply(R, tuple(hand[i] - pin[i] for i in range(3)))
         at = tuple(pin[i] + off[i] for i in range(3))
         Mw = lib2.mul(R, Mh)
-        if prop and (prop[0] == 'bar' or sx == 1):
-            # the wrist turned till the grip's axis lies level across him (lorry.lifting_driver's search)
+        if prop and sx == 1:
+            # the wrist turned till the grip's axis lies level across him (lorry.lifting_driver's search). The
+            # group is in LDraw's frame, y and z turned: GRIP_AT and GRIP_AXIS are lib2's
+            ga, gx = (GRIP_AT[0], -GRIP_AT[1], -GRIP_AT[2]), (GRIP_AXIS[0], -GRIP_AXIS[1], -GRIP_AXIS[2])
             wrist = min((w * 0.5 for w in range(-360, 361)),
-                        key=lambda w: (lambda g: abs(g[1]) + abs(g[2]))(lib2.apply(lib2.mul(Mw, _rz(w)), GRIP_AXIS)))
+                        key=lambda w: (lambda g: abs(g[1]) + abs(g[2]))(lib2.apply(lib2.mul(Mw, _rz(w)), gx)))
             Mw = lib2.mul(Mw, _rz(wrist))
-            # (the group is in LDraw's frame, y and z turned: GRIP_AT is lib2's)
-            grips.append(tuple(at[i] + v for i, v in enumerate(lib2.apply(Mw, (GRIP_AT[0], -GRIP_AT[1], -GRIP_AT[2])))))
+            way = lib2.apply(Mw, gx)
+            n = math.sqrt(sum(v * v for v in way))
+            way = tuple(v / n * (1 if way[0] >= 0 else -1) for v in way)       # outward, his left
+            held = (tuple(at[i] + v for i, v in enumerate(lib2.apply(Mw, ga))), way)
         group.append((part, torso, pin, flat(lib2.mul(R, Ma))))
         group.append(('3820', SKIN, at, flat(Mw)))
-    if prop and prop[0] == 'bar':
-        # the bar along x through both grips, its middle between them (its own axis y, its origin an end)
-        mid = tuple((grips[0][i] + grips[1][i]) / 2 for i in range(3))
-        group.append((prop[1][0], prop[1][1], (mid[0] - 32, mid[1], mid[2]), (0, 1, 0, -1, 0, 0, 0, 0, 1)))
-    elif prop:
-        group.append((prop[1][0], prop[1][1], grips[0], (1, 0, 0, 0, 1, 0, 0, 0, 1)))
+    if held and prop:
+        grip, way = held
+        if prop[0] == 'bar':
+            # the rope or tiller in one hand, on the grip's own axis (the audit joins a bar to a grip within 2.6
+            # degrees; the arms' outward cant leaves the two grips 15 degrees apart, so one bar cannot lie in both),
+            # leading out from just inboard of the grip, clear of his chest (the levelled grip stands only 11 LDU
+            # ahead of his middle at any raise) and of the next man's hand
+            run = way
+            c0 = _unit(_cross(run, (0.0, 0.0, 1.0)))
+            cols = (c0, run, _cross(c0, run))
+            o = tuple(grip[i] - BAR_INBOARD * run[i] for i in range(3))
+        else:
+            # the bucket's handle bar (across its origin, along its x) on the grip's axis, the bucket swung up ahead
+            # of him, its body (LDraw's +y) forward: hung down from a grip 11 LDU ahead of his middle it passed 6.6
+            # LDU into his legs (crew v4's audit)
+            c1 = _unit(tuple((0.0, 0.0, -1.0)[i] - way[2] * way[i] for i in range(3)))
+            cols = (way, c1, _cross(way, c1))
+            o = grip
+        group.append((prop[1][0], prop[1][1], o, tuple(cols[j][i] for i in range(3) for j in range(3))))
     Ry = lib2.rot_y(rot)
     feet = ((x + 1) * STUD, y * PLATE, z * STUD + STUD / 2) if rot % 2 == 0 else \
         (x * STUD + STUD / 2, y * PLATE, (z + 1) * STUD)

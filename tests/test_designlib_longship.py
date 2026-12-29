@@ -531,7 +531,9 @@ def test_ten_crew_no_horns_each_posed_for_a_job() -> None:
             if raise_ > 100:
                 assert hands[0]["origin"][1] > a["origin"][1], (job, arm)
     # working, nobody waving (the lead's look at crew v3): no arm raised past level, both arms forward on each
-    # figure with a two-hand prop, and the prop in the hands: a bar through both grips, the bucket's handle in one
+    # figure with a prop, and the prop in a hand as the audit joins it: a bar's line through the grip and along
+    # its axis within 2.6 degrees (joints.COAXIAL 0.999), the bucket's handle (along its own x, across its origin)
+    # the same
     for job, head, beard, torso, legs, arms, cape, face in ls.CREW:
         assert max(arms) <= 90, job
         parts = figures[f"crew: {job}"] + [p for p in m.parts if p["note"] == f"crew: {job}"
@@ -541,24 +543,28 @@ def test_ten_crew_no_horns_each_posed_for_a_job() -> None:
         assert len(held) == (1 if prop else 0), job
         if not prop:
             continue
+        assert min(arms) >= 30, job
         hands = [p for p in parts if p["part"] == "3820"]
-        grips = [tuple(h["origin"][i] + v for i, v in enumerate(lib2.apply(h["M"], ls.GRIP_AT))) for h in hands]
-        axes = [lib2.apply(h["M"], ls.GRIP_AXIS) for h in hands]
+        grips = [(tuple(h["origin"][i] + v for i, v in enumerate(lib2.apply(h["M"], ls.GRIP_AT))),
+                  lib2.apply(h["M"], ls.GRIP_AXIS)) for h in hands]
         b = held[0]
+        run = lib2.apply(b["M"], (0, -1, 0) if prop[0] == "bar" else (1, 0, 0))
+        joined = []
+        for g, ax in grips:
+            gap = tuple(g[i] - b["origin"][i] for i in range(3))
+            along = sum(gap[i] * run[i] for i in range(3))
+            off = math.sqrt(max(0.0, sum(v * v for v in gap) - along * along))
+            n = math.sqrt(sum(v * v for v in ax))
+            if off < 1.0 and abs(sum(ax[i] * run[i] for i in range(3))) / n >= 0.999 and \
+                    (0 < along < 64 if prop[0] == "bar" else abs(along) < 1.0):
+                joined.append(g)
+        assert len(joined) == 1, job
         if prop[0] == "bar":
-            assert min(arms) >= 30, job
-            # the bar runs along x from its origin (its own -y), 64 long: each grip on its line, inside its length,
-            # each grip's axis along it
-            run = lib2.apply(b["M"], (0, -1, 0))
-            assert abs(run[0]) > 0.99, job
-            for g, ax in zip(grips, axes):
-                assert abs(g[1] - b["origin"][1]) < 1.0 and abs(g[2] - b["origin"][2]) < 1.0, job
-                assert 0 < (g[0] - b["origin"][0]) * run[0] < 64, job
-                assert abs(ax[0]) > 0.99, job
+            assert abs(run[1]) < 0.05, job                              # a rope or tiller lies level
         else:
-            # the bucket's handle bar crosses its own origin along x: one grip there, its axis along x
-            assert min(math.dist(g, b["origin"]) for g in grips) < 1.0, job
-            assert max(abs(ax[0]) for ax in axes) > 0.99, job
+            # swung up ahead of him (its body forward): hanging, it passed into his legs
+            body = lib2.apply(b["M"], (0, -1, 0))
+            assert body[2] > 0.99, job
     # what the audit taught (crew v2): a hood or cowl takes no moulded beard and no arm raised past 90 degrees (both
     # pass into its drape), and a cape lifts the head and beard 2 LDU off the torso (OMR's figures)
     for job, head, beard, torso, legs, arms, cape, face in ls.CREW:
