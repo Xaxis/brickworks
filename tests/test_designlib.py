@@ -62,6 +62,16 @@ def test_two_parts_in_one_place_are_said() -> None:
     assert any("not made in colour" in p for p in m3.problems)
 
 
+def test_a_part_that_reads_as_something_else_is_said() -> None:
+    # grass stems were judged fronds, dots and fiddleheads on three builds: a fourth build that reaches for one hears
+    m = lib2.Model("grass")
+    m.add("15279", lib2.GREEN, 0, 0, 0, note="verge")
+    assert [p for p in m.problems if "reads badly" in p and "32607" in p]
+    tuft = lib2.Model("tuft")
+    tuft.add("32607", lib2.GREEN, 0, 0, 0)
+    assert tuft.problems == []
+
+
 @pytest.mark.parametrize("style", ["thatch", "slate", "pantile"])
 def test_roof_courses_climb_the_pitch(style: str) -> None:
     m = lib2.Model(style)
