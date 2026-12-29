@@ -1308,20 +1308,20 @@ CREW = [
     ('at the port brace', ('3901', 308), ('93223', 484), 330, 308, (70, 60), None, '3626bp0f'),
     ('at the starboard brace', ('53450', 71), ('15501', 72), 379, 28, (70, 60), None, '3626bp05'),
     ('at the sheet', ('30381', 320), None, 19, 72, (70, 60), None, '3626bp35'),
-    ('bailing', ('30381', 72), None, 308, 19, (70, 45), None, '3626bp39'),
+    ('bailing', ('30381', 72), None, 308, 19, (50, 40), None, '3626bp39'),
     ('coiling a line', ('4505a', 308), None, 70, 0, (70, 60), None, '3626bp42'),
     ('resting by the mast', ('53450', 71), ('93223', 71), 72, 0, (10, 35), None, '3626bp01'),
     ('at the halyard', ('3901', 28), None, 15, 70, (75, 75), None, '3626bp3r'),
 ]
 # What each holds (the lead's look at the crew: "two hands on a rope or a tiller, both arms forward, nobody
 # waving"): a rope (tan) or the tiller (wood) is a 3L bar in his left hand, on its grip's axis, both arms forward;
-# the bailer's bucket is in his left hand by its handle (12884c01's handle bar runs across its origin), the handle
-# on the grip's axis and the bucket swung up ahead of him (hanging, it passed into his legs). The skipper points ahead; the lookout and the man resting hold nothing.
+# the bailer's bucket hangs from his left hand by its handle (12884c01's handle bar runs across its origin), the
+# handle on the grip's axis. The skipper points ahead; the lookout and the man resting hold nothing.
 # (The coiled rope, 13783, has no LDraw file: the coiler's line is a bar.) Both hands on one bar is not possible
 # within the audit's join: the arms hang canted 10 degrees out, so the two levelled grips' axes stand 15 degrees
 # apart, and a search over both arms' raise and wrist (scratch viking1/crew/twohand.py) found no pose with them on
 # one line within 2.6 degrees and 1.5 LDU.
-BAR_INBOARD = 4               # LDU of a held bar inboard of its grip
+BAR_INBOARD = 30              # LDU of a held bar inboard of its grip: 34 out, clear of the next man's hand
 ROPE, TILLER, BUCKET = ('87994', 19), ('87994', HULL), ('12884c01', 71)
 PROPS = {'helmsman': ('bar', TILLER), 'at the port brace': ('bar', ROPE), 'at the starboard brace': ('bar', ROPE),
          'at the sheet': ('bar', ROPE), 'coiling a line': ('bar', ROPE), 'at the halyard': ('bar', ROPE),
@@ -1377,8 +1377,9 @@ def crewman(m: Model, x: int, y: int, z: int, rot: int, spec: tuple, note: str =
         Mw = lib2.mul(R, Mh)
         if prop and sx == 1:
             # the wrist turned till the grip's axis lies level across him (lorry.lifting_driver's search). The
-            # group is in LDraw's frame, y and z turned: GRIP_AT and GRIP_AXIS are lib2's
-            ga, gx = (GRIP_AT[0], -GRIP_AT[1], -GRIP_AT[2]), (GRIP_AXIS[0], -GRIP_AXIS[1], -GRIP_AXIS[2])
+            # group is in LDraw's frame, as GRIP_AT and GRIP_AXIS are (3820's own; turned as lib2's, the grip
+            # stood 20 LDU off and crew v5's audit held no bar)
+            ga, gx = GRIP_AT, GRIP_AXIS
             wrist = min((w * 0.5 for w in range(-360, 361)),
                         key=lambda w: (lambda g: abs(g[1]) + abs(g[2]))(lib2.apply(lib2.mul(Mw, _rz(w)), gx)))
             Mw = lib2.mul(Mw, _rz(wrist))
@@ -1393,17 +1394,15 @@ def crewman(m: Model, x: int, y: int, z: int, rot: int, spec: tuple, note: str =
         if prop[0] == 'bar':
             # the rope or tiller in one hand, on the grip's own axis (the audit joins a bar to a grip within 2.6
             # degrees; the arms' outward cant leaves the two grips 15 degrees apart, so one bar cannot lie in both),
-            # leading out from just inboard of the grip, clear of his chest (the levelled grip stands only 11 LDU
-            # ahead of his middle at any raise) and of the next man's hand
+            # leading out to his side, clear of his other hand and of the next man's
             run = way
             c0 = _unit(_cross(run, (0.0, 0.0, 1.0)))
             cols = (c0, run, _cross(c0, run))
             o = tuple(grip[i] - BAR_INBOARD * run[i] for i in range(3))
         else:
-            # the bucket's handle bar (across its origin, along its x) on the grip's axis, the bucket swung up ahead
-            # of him, its body (LDraw's +y) forward: hung down from a grip 11 LDU ahead of his middle it passed 6.6
-            # LDU into his legs (crew v4's audit)
-            c1 = _unit(tuple((0.0, 0.0, -1.0)[i] - way[2] * way[i] for i in range(3)))
+            # the bucket's handle bar (across its origin, along its x) on the grip's axis, the bucket hanging
+            # upright from it, 29 LDU ahead of his middle: clear of his legs
+            c1 = _unit(tuple((0.0, 1.0, 0.0)[i] - way[1] * way[i] for i in range(3)))
             cols = (way, c1, _cross(way, c1))
             o = grip
         group.append((prop[1][0], prop[1][1], o, tuple(cols[j][i] for i in range(3) for j in range(3))))

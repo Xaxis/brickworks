@@ -1193,16 +1193,18 @@ the module's docstring; in short:
   faceless: each figure has a printed face. A hood or cowl drapes over neck and shoulders, so a moulded beard passes
   into it and so does an arm raised past 90 degrees (`HOODS`). A cape at the neck lifts the head and beard 2 LDU
   (`CAPE_LIFT`). Raised arms read as waving, so no arm is past 75 degrees and each figure holds its job, both arms
-  forward: a rope or the tiller is a 3L bar (87994, tan or reddish brown) in one hand, on the grip's own axis
-  (`BAR_INBOARD`), the hand turned on its wrist till the grip lies level (lorry's search, `GRIP_AT`, `GRIP_AXIS`).
-  **One bar cannot lie in both hands**: the audit joins a bar to a grip within 2.6 degrees and 1.5 LDU
-  (joints.gd's COAXIAL, ROUND_OFF_AXIS), and the arms hang canted 10 degrees out, so two levelled grips' axes stand
-  15 degrees apart; a search over both arms' raise and wrist found no pose with both on one line. Bars across both
-  hands (crew v4) fell in the audit ("held by nothing"). **A levelled grip is only 11 LDU ahead of the figure's
-  middle at any raise**, so a bar run inboard passes into the chest, and a bucket (12884c01) hung from the hand passed
-  6.6 LDU into the legs: the bar starts 4 LDU inboard of the grip, and the bucket is swung up ahead of him by its
-  handle, its body forward. The figure group is in LDraw's frame: lib2's GRIP_AT and GRIP_AXIS go in with y and z
-  turned, or the bar stands 20 LDU off the grip.
+  forward: a rope or the tiller is a 3L bar (87994, tan or reddish brown) in one hand, on the grip's own axis, the
+  hand turned on its wrist till the grip lies level (lorry's search), the bar 30 LDU inboard of the grip and 34 out
+  (`BAR_INBOARD`: longer, it met the next man's hand five studs on). **GRIP_AT and GRIP_AXIS are in 3820's own
+  LDraw frame**, as the figure group is: turned into lib2's by mistake, the grip stood 20 LDU off, every bar passed
+  6.5 LDU into its hand and none was held (crew v5's audit); a test reading the parts in lib2's frame turns them
+  (y and z) there. **One bar cannot lie in both hands**: the audit joins a bar to a grip within 2.6 degrees and 1.5
+  LDU (joints.gd's COAXIAL, ROUND_OFF_AXIS), and the arms hang canted 10 degrees out, so two levelled grips' axes
+  stand 15 degrees apart; a search over both arms' raise and wrist (bench scratch viking1/crew/twohand.py) found no
+  pose with both on one line. The bucket (12884c01, no socket under it) hangs upright from one hand by its handle,
+  whose bar crosses its origin; the arm at 50 degrees holds it clear ahead of the legs and below the hood (at 60 and
+  over it met the hood's drape).
+
 ```sh
 python3 tools/designlib/longship.py $OUT       # hull, dragon_bricks, dragon_element, stern, gunwale, sail_red, sail_darkred, crew
 python3 tools/minitest.py tests/test_designlib_longship.py

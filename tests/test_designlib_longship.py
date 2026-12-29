@@ -545,8 +545,11 @@ def test_ten_crew_no_horns_each_posed_for_a_job() -> None:
             continue
         assert min(arms) >= 30, job
         hands = [p for p in parts if p["part"] == "3820"]
-        grips = [(tuple(h["origin"][i] + v for i, v in enumerate(lib2.apply(h["M"], ls.GRIP_AT))),
-                  lib2.apply(h["M"], ls.GRIP_AXIS)) for h in hands]
+        # GRIP_AT and GRIP_AXIS are in the hand's LDraw frame: into lib2's, y and z turned
+        ga = (ls.GRIP_AT[0], -ls.GRIP_AT[1], -ls.GRIP_AT[2])
+        gx = (ls.GRIP_AXIS[0], -ls.GRIP_AXIS[1], -ls.GRIP_AXIS[2])
+        grips = [(tuple(h["origin"][i] + v for i, v in enumerate(lib2.apply(h["M"], ga))), lib2.apply(h["M"], gx))
+                 for h in hands]
         b = held[0]
         run = lib2.apply(b["M"], (0, -1, 0) if prop[0] == "bar" else (1, 0, 0))
         joined = []
@@ -562,9 +565,10 @@ def test_ten_crew_no_horns_each_posed_for_a_job() -> None:
         if prop[0] == "bar":
             assert abs(run[1]) < 0.05, job                              # a rope or tiller lies level
         else:
-            # swung up ahead of him (its body forward): hanging, it passed into his legs
-            body = lib2.apply(b["M"], (0, -1, 0))
-            assert body[2] > 0.99, job
+            # hanging upright, clear ahead of his legs (a grip in lib2's frame stood 20 LDU off, into them)
+            assert lib2.apply(b["M"], (0, 1, 0))[1] > 0.99, job
+            legs = [p for p in parts if p["part"].startswith("3817") or p["part"].startswith("3816")]
+            assert min(_box(b)[0][2] - _box(p)[1][2] for p in legs) > 0, job
     # what the audit taught (crew v2): a hood or cowl takes no moulded beard and no arm raised past 90 degrees (both
     # pass into its drape), and a cape lifts the head and beard 2 LDU off the torso (OMR's figures)
     for job, head, beard, torso, legs, arms, cape, face in ls.CREW:
