@@ -87,6 +87,11 @@ func _run() -> void:
 	print("Orthanc on the timeline, at its first step: Ctrl-A takes what it shows")
 	await _main.call("_toggle_steps")
 	await _quiet()
+	# Opened after an edit, the timeline shows its last step, the model as it
+	# was left (b760c3e0b, 12-13), and the mirrors above were edits: gone to
+	# step 1 as a person goes there.
+	(_main.get("_steps") as StepsBar).show_step(1)
+	await _quiet()
 	# Each from nothing selected, as Escape leaves it: since stepfix
 	# (a4b8f7567) Select all pressed again at a step, the selection as it
 	# left it, takes every step, and the second axis took 10101 parts.
@@ -586,9 +591,10 @@ func _differ(one: Array, other: Array, one_name: String, other_name: String) -> 
 		print("      only %s: %s" % [other_name, row])
 
 
+## A part's name as the app says it (PartWords, since 9cead6c29: "Tile 1×2").
 func _named(part: String) -> String:
 	var info: PartLibrary.PartInfo = (_main.get("_library") as PartLibrary).parts.get(part)
-	return " ".join(PackedStringArray(info.name.split(" ", false))) if info != null else part
+	return PartWords.english(info.name) if info != null else part
 
 
 func _model_ids() -> Array[int]:

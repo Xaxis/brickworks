@@ -12,7 +12,7 @@
 ## with a car a vehicle. Now the name's subject says what it is, the words
 ## before what it has, and figures and art come last. Here: a few
 ## names of each sort, and every model of the gallery's fixture
-## (tools/web/gallery_seeds, 49 models whose kinds their makers chose), each
+## (tools/web/gallery_seeds, 50 models whose kinds their makers chose), each
 ## guessed as the panel guesses it (ModelKinds.guess_from with its three
 ## boxes; on a build that has only ModelKinds.guess, the three as one text, as
 ## its panel did), against the kind chosen. --sets=FILE (a JSON list of
@@ -86,8 +86,10 @@ func _run() -> void:
 	# Hopper), a treehouse in an oak (a tree), a moon rover (a vehicle; no
 	# word of space), and a windmill, a mobile crane and the Robot Command
 	# Center, each a machine by its name, which their makers filed under
-	# Mechanisms, Vehicles and Space.
-	_check("at least 40 of the 49 guessed as chosen (%d)" % agreed, counted == 49 and agreed >= 40)
+	# Mechanisms, Vehicles and Space. The fiftieth, The Brickworks mark (art,
+	# afc353bb0, 11-23), is guessed as chosen: the same nine left.
+	_check("at least 41 of the 50 guessed as chosen (%d of %d)" % [agreed, counted],
+		counted == 50 and agreed >= 41)
 
 	var sets: String = ""
 	for argument: String in OS.get_cmdline_user_args():
