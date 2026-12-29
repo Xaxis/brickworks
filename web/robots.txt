@@ -42,6 +42,20 @@ Disallow: /*?q=
 Disallow: /*&q=
 Allow: /
 
+# Crawlers for SEO tools' link indexes: they feed a paid tool, send no one
+# here, and every model or library page they take is a function's run. On
+# 28-29 December SERankingBacklinksBot took 22,000 library pages a day,
+# over a quarter of all crawling, each a miss (botcut, 2026-12-29). Search engines
+# and AI assistants keep the group above.
+User-agent: SERankingBacklinksBot
+User-agent: AhrefsBot
+User-agent: SemrushBot
+User-agent: MJ12bot
+User-agent: DotBot
+User-agent: BLEXBot
+User-agent: DataForSeoBot
+Disallow: /
+
 Sitemap: https://brickworks.diy/sitemap.xml
 # And every set's page, a few files of them under one index (api/_sets.js).
 Sitemap: https://brickworks.diy/sitemaps/index.xml
