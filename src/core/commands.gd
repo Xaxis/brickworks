@@ -543,12 +543,13 @@ const PHONE_BAR: Array = [
 	["more", "", "more"],
 ]
 
-## More's first rows, above the menus' names, the most used as a menu leads
-## with them (phone.png, menu.png; phonelook2): Save, Open recent, Search
-## (Find a command), Fit, Simple mode, each two taps (More and the row).
-## Open recent and Search were missing at 820 and 390, so the walk's "hide"
-## by name did nothing and the newest save was reached only from the
-## studio's first screen (phonechrome, docs/APP_UX12.md, rough edge 11).
+## More's tiles of one command each, two taps (More and the tile): Save,
+## Search (Find a command), Fit, Parts list, Simple mode, Settings, Account.
+## Open recent is a row of the Open tile's sheet since More became a grid
+## (bd58e69a0): More, Open, Open recent and the save. Open recent and Search
+## were once missing at 820 and 390, so the walk's "hide" by name did nothing
+## and the newest save was reached only from the studio's first screen
+## (phonechrome, docs/APP_UX12.md, rough edge 11).
 ## The rest of what was here (Render, Instructions, Check stability, Cut
 ## away, Simulate…) is a row of its menu, one tap more; Share is the top
 ## bar's. Each is in its menu too, and one the window does not offer

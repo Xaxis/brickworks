@@ -10,9 +10,12 @@
 ## 2. find: a part tapped, then More, Find a command and its row for "hide"
 ##    (the words typed): three taps, and the part hidden.
 ## 3. show all: "Show everything · 1 hidden" a chip over the model while it
-##    is; with More open, a tap on it puts every part back and More away.
-## 4. recent: the model saved, the window emptied, then More, Open recent and
-##    its first save: three taps, and the save open, every part of it.
+##    is; with More open, a tap on it puts every part back and More away
+##    (under More's sheet, by More's Edit tile and its Show everything row).
+## 4. recent: the model saved, the window emptied, then More, Open, Open
+##    recent and its first save: four taps, and the save open, every part of
+##    it. More is a grid of features since bd58e69a0 (12-09): Open recent is
+##    a row of the Open tile's sheet, Show everything one of Edit's.
 ## 5. house (phone only): 346-2 opened, out of its steps; a tap on its house
 ##    takes the house's 149 parts, and a finger held there (the ring, then
 ##    its More, 12-06) offers Edit inside, which goes in.
@@ -330,8 +333,7 @@ func _find_and_show() -> void:
 	await _frames(15)
 	await _shot(_prefix + "more")
 	var tile: Control = _named_phone("phone_quick_palette")
-	var recent_tile: Control = _named_phone("phone_quick_recent")
-	_more_rows(tile, recent_tile)
+	_more_rows(tile, _named_phone("phone_tile_open"))
 	if not _ok("More has Find a command", tile != null):
 		return
 	await _tap(_centre(tile))
@@ -383,10 +385,10 @@ func _find_and_show() -> void:
 	var more_up: String = _phone_sheet()
 	chip = _named_phone("phone_show_all")
 	if chip != null and _covered_by_sheet(chip):
-		# Under the sheet, as More fills a phone: its own row, Edit › Show
-		# everything, is the way, and it puts More away as the chip does.
+		# Under the sheet, as More fills a phone: its own row, the Edit tile's
+		# Show everything, is the way, and it puts More away as the chip does.
 		print("phonechrome: the chip is under More (%s); Show everything by More's row" % more_up)
-		var edit: Control = _named_phone("phone_section_edit")
+		var edit: Control = _named_phone("phone_tile_edit")
 		if edit != null:
 			await _scroll_to(edit)
 			await _tap(_centre(edit))
@@ -440,19 +442,19 @@ func _covered_by_sheet(control: Control) -> bool:
 	return false
 
 
-## Find a command and Open recent among More's first rows, in sight as it
-## opens.
-func _more_rows(palette: Control, recent: Control) -> void:
+## Find a command, and Open (whose sheet has Open recent), among More's first
+## tiles, in sight as it opens.
+func _more_rows(palette: Control, open: Control) -> void:
 	var tiles: Array = []
 	var named: Dictionary = _phone.call("controls_by_name")
 	for key: String in named:
-		if key.begins_with("phone_quick_"):
+		if key.begins_with("phone_tile_"):
 			tiles.append([(named[key] as Control).get_global_rect().position.y,
-				(named[key] as Control).get_global_rect().position.x, key.trim_prefix("phone_quick_")])
+				(named[key] as Control).get_global_rect().position.x, key.trim_prefix("phone_tile_")])
 	tiles.sort()
 	var order: Array = tiles.map(func(t: Array) -> String: return str(t[2]))
-	print("phonechrome More's first rows: %s" % ", ".join(order))
-	for pair: Array in [["Find a command", palette, "palette"], ["Open recent", recent, "recent"]]:
+	print("phonechrome More's first tiles: %s" % ", ".join(order))
+	for pair: Array in [["Find a command", palette, "palette"], ["Open, where Open recent is", open, "open"]]:
 		var control: Control = pair[1]
 		_ok("%s among More's first four (at %d), in sight" % [pair[0], order.find(pair[2])],
 			control != null and order.find(pair[2]) in [0, 1, 2, 3]
@@ -479,14 +481,22 @@ func _recent() -> void:
 	await _tap(_centre(_named_phone("phone_more")))
 	taps += 1
 	await _frames(15)
-	var tile: Control = _named_phone("phone_quick_recent")
-	if not _ok("More has Open recent", tile != null):
+	# More's grid (bd58e69a0): Open's tile, and Open recent a row of its sheet.
+	var tile: Control = _named_phone("phone_tile_open")
+	if not _ok("More has Open", tile != null):
 		return
 	# More was scrolled down to Edit in step 3: opened again, it starts at
-	# its top, Open recent in sight where the finger goes.
-	_ok("opened again, More starts at its top: Open recent in sight (%s in %s)" % [
+	# its top, Open in sight where the finger goes.
+	_ok("opened again, More starts at its top: Open in sight (%s in %s)" % [
 		tile.get_global_rect(), _scroll_rect(tile)], _scroll_rect(tile).encloses(tile.get_global_rect()))
 	await _tap(_centre(tile))
+	taps += 1
+	await _frames(15)
+	var recent: Control = _named_phone("phone_row_recent")
+	if not _ok("Open's sheet has Open recent, in sight", recent != null
+			and _scroll_rect(recent).encloses(recent.get_global_rect())):
+		return
+	await _tap(_centre(recent))
 	taps += 1
 	await _frames(15)
 	await _shot(_prefix + "recent")
@@ -502,7 +512,7 @@ func _recent() -> void:
 	await _shot(_prefix + "recent_opened")
 	_ok("the newest save open from More in %d taps (\"%s\", %d parts of %d, sheet \"%s\")" % [taps,
 		_store.title, _model_parts(), parts, _phone_sheet()],
-		taps <= 3 and _store.title == SAVED and _model_parts() == parts and _phone_sheet().is_empty())
+		taps <= 4 and _store.title == SAVED and _model_parts() == parts and _phone_sheet().is_empty())
 
 
 # -- 5. the house of 346-2 -----------------------------------------------------------
