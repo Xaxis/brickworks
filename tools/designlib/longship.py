@@ -1204,7 +1204,7 @@ TAIL = 4                     # courses of the sternpost's tail over its foot
 def sternpost(m: Model, x0: int, rng: random.Random, colour=HULL, top: int = 32) -> dict:
     """The stern's post on its own (the stern comes with STAGE2): a column a stud thick from the ground to `top`
     plates (1 x 4s and 1 x 2s, the joints breaking), on a 2 x 6 plate, then TAIL courses leaning aft and the tail
-    curled over and down: an arch 1 x 4 x 2 on the top course, its far leg hanging aft. Returns {'parts', 'top'}."""
+    curled over and down: an arch 1 x 3 x 2 on the top course, its far leg hanging aft. Returns {'parts', 'top'}."""
     n0 = m.count()
     m.add('3666', colour, x0 - 1, 0, -0.5, 0, note='sternpost foot')
     y = 1
@@ -1226,7 +1226,8 @@ def sternpost(m: Model, x0: int, rng: random.Random, colour=HULL, top: int = 32)
     # the curl: an arch with a curved top on the top course's studs a and a+2, curling over, and in its eye a round
     # tile, the curl's turn
     m.add('6005', colour, a, yt, -0.5, 1, note='tail curl')
-    m.add('98138', DRAGON, a + 1, yt, -0.5, 0, note='tail curl')
+    # (inside the arch's box but under its opening: the box check would flag it; the audit seats it, stern_v2)
+    m.add('98138', DRAGON, a + 1, yt, -0.5, 0, note='tail curl', check=False)
     return {'parts': m.count() - n0, 'top': yt + 6}
 
 
@@ -1413,17 +1414,19 @@ def module_sail(stripes: str = 'red') -> tuple:
 # on the arm): hauling arms reach forward and up, the lookout's one arm high, the skipper's raised to point ahead.
 SKIN = 14
 CREW = [
-    # job, headgear (part, colour), beard, torso, legs, arms raised (left, right) degrees, cape
-    ('skipper', ('53450', 71), ('93223', 70), 320, 308, (20, 125), 320),
-    ('lookout at the prow', ('30381', 72), None, 19, 28, (0, 135), None),
-    ('helmsman', ('53450', 19), ('15501', 70), 28, 70, (75, 75), None),
-    ('at the port brace', ('30381', 70), ('93223', 484), 330, 308, (120, 100), None),
-    ('at the starboard brace', ('53450', 71), ('15501', 72), 379, 28, (100, 120), None),
-    ('at the sheet', ('30381', 320), None, 19, 72, (60, 30), None),
-    ('bailing', ('3901', 70), ('93223', 28), 308, 19, (45, 45), None),
-    ('coiling a line', ('4505a', 308), ('15501', 484), 70, 0, (55, 55), None),
-    ('resting by the mast', ('53450', 71), ('93223', 71), 72, 0, (10, 35), None),
-    ('at the halyard', ('3901', 28), None, 15, 70, (135, 125), None),
+    # job, headgear (part, colour), beard, torso, legs, arms raised (left, right) degrees, cape, face. A plain head
+    # read as faceless in the lineup's render; a bearded figure's face is brows or a grin (a printed beard under a
+    # moulded one doubles it), the hauling ones' a tense mouth
+    ('skipper', ('53450', 71), ('93223', 70), 320, 308, (20, 125), 320, '3626bp05'),
+    ('lookout at the prow', ('30381', 72), None, 19, 28, (0, 135), None, '3626bp3e'),
+    ('helmsman', ('53450', 19), ('15501', 70), 28, 70, (75, 75), None, '3626bp0f'),
+    ('at the port brace', ('30381', 70), ('93223', 484), 330, 308, (120, 100), None, '3626bp0f'),
+    ('at the starboard brace', ('53450', 71), ('15501', 72), 379, 28, (100, 120), None, '3626bp05'),
+    ('at the sheet', ('30381', 320), None, 19, 72, (60, 30), None, '3626bp35'),
+    ('bailing', ('3901', 70), ('93223', 28), 308, 19, (45, 45), None, '3626bp01'),
+    ('coiling a line', ('4505a', 308), ('15501', 484), 70, 0, (55, 55), None, '3626bp05'),
+    ('resting by the mast', ('53450', 71), ('93223', 71), 72, 0, (10, 35), None, '3626bp01'),
+    ('at the halyard', ('3901', 28), None, 15, 70, (135, 125), None, '3626bp3r'),
 ]
 
 
@@ -1436,13 +1439,13 @@ def _rx(deg: float) -> tuple:
 def crewman(m: Model, x: int, y: int, z: int, rot: int, spec: tuple, note: str = 'crew') -> list:
     """One of CREW standing on studs (x, x + 1 along x at row z) at y plates, facing +z turned rot quarter turns
     (as lib2.minifig, whose placings it shares), its arms raised about their pins."""
-    job, head, beard, torso, legs, (al, ar), cape = spec
+    job, head, beard, torso, legs, (al, ar), cape, face = spec
     flat = lambda M: tuple(v for row in M for v in row)
     group = [('3816c', legs, (0, -28, 1.25), (1, 0, 0, 0, 1, 0, 0, 0, 1)),
              ('3817c', legs, (0, -28, 1.25), (1, 0, 0, 0, 1, 0, 0, 0, 1)),
              ('3815b', legs, (0, -40, 0), (1, 0, 0, 0, 1, 0, 0, 0, 1)),
              ('973', torso, (0, -72, 0), (1, 0, 0, 0, 1, 0, 0, 0, 1)),
-             ('3626b', SKIN, (0, -96, 0), (1, 0, 0, 0, 1, 0, 0, 0, 1)),
+             (face, SKIN, (0, -96, 0), (1, 0, 0, 0, 1, 0, 0, 0, 1)),
              (head[0], head[1], (0, -96, 0), (1, 0, 0, 0, 1, 0, 0, 0, 1))]
     if beard:
         group.append((beard[0], beard[1], (0, -72, 0), (1, 0, 0, 0, 1, 0, 0, 0, 1)))
@@ -1477,9 +1480,10 @@ def module_crew() -> tuple:
         m.add('3832', HULL, x, 0, -1, 0, note='deck')
     for i, spec in enumerate(CREW):
         crewman(m, 3 * i, 1, 0, 0, spec)
+    # the bucket on the stud behind the bailer's right foot: its origin is at its handle's top, its foot 40 under
     bailer = [s[0] for s in CREW].index('bailing')
-    m.add_at('12884c01', 70, ((3 * bailer + 1.5) * STUD, PLATE, -STUD / 2), lib2.FACE['up'], 'crew: the bucket',
-             check=False)
+    sink = lib2.box_of('12884c01', lib2.FACE['up'], (0, 0, 0))[0][1]
+    m.add_at('12884c01', 70, ((3 * bailer + 1.5) * STUD, PLATE - sink, -STUD / 2), lib2.FACE['up'], 'crew: the bucket')
     return m, {'figures': len(CREW), 'problems': list(m.problems)}
 
 
@@ -1527,11 +1531,19 @@ def module_sternpost(seed: int = 7) -> tuple:
 
 
 if __name__ == '__main__':
-    out = Path(sys.argv[1] if len(sys.argv) > 1 else 'longship_hull.ldr')
-    m, info = module()
-    m.write_ldr(out)
-    print(out, m.count(), 'parts;', len(info['problems']), 'problems')
-    for p in info['problems'][:20]:
-        print('  ', p)
-    for p in info['panels']:
-        print('   panel', p['deg'], {k: v for k, v in p.items() if k not in ('problems', 'deg')})
+    # longship.py OUT_DIR: each technique's module as the LOOK showed it (hull, dragon, sternpost, gunwale, both
+    # sails, crew), with its parts, its problems and check_design's seams
+    import signalbox
+    out = Path(sys.argv[1] if len(sys.argv) > 1 else '.')
+    out.mkdir(parents=True, exist_ok=True)
+    builds = [('hull', lambda: module()), ('dragon', lambda: module(dragon_on=True)),
+              ('stern', module_sternpost), ('gunwale', lambda: module(dragon_on=True, gunwale=True))]
+    builds += [(f'sail_{k.replace(" ", "")}', lambda k=k: module_sail(k)) for k in SAIL_STRIPES]
+    builds.append(('crew', module_crew))
+    for name, make in builds:
+        m, info = make()
+        m.write_ldr(out / f'{name}.ldr')
+        print(f'{name}.ldr', m.count(), 'parts;', len(info['problems']), 'problems;', len(signalbox.seams(m)),
+              'seams')
+        for p in info['problems'][:5]:
+            print('  ', p)

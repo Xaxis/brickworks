@@ -411,9 +411,12 @@ def test_ten_crew_no_horns_each_posed_for_a_job() -> None:
     assert len(figures) == info["figures"] == len(ls.CREW) == 10
     names = {p["part"]: lib2.catalogue()[p["part"]]["name"] for p in m.parts}
     assert not [n for n in names.values() if "horn" in n.lower()], "no horned helmets"
-    for job, head, beard, torso, legs, arms, cape in ls.CREW:
+    for job, head, beard, torso, legs, arms, cape, face in ls.CREW:
         parts = figures[f"crew: {job}"]
-        assert sum(1 for p in parts if p["part"] == "3626b") == 1
+        # a printed face (a plain head reads as faceless), never a second beard under a moulded one
+        heads = [p for p in parts if p["part"].startswith("3626b")]
+        assert len(heads) == 1 and heads[0]["part"].startswith("3626bp"), job
+        assert not (beard and "beard" in names[heads[0]["part"]].lower()), job
         assert any(p["part"] == head[0] for p in parts)
         # an arm raised past level carries its hand over its shoulder pin
         for arm, raise_ in (("3819", arms[0]), ("3818", arms[1])):
@@ -422,4 +425,7 @@ def test_ten_crew_no_horns_each_posed_for_a_job() -> None:
                            key=lambda h: math.dist(h["origin"], a["origin"]))
             if raise_ > 100:
                 assert hands[0]["origin"][1] > a["origin"][1], (job, arm)
+    # the bailer's bucket stands on the deck's top, beside him
+    bucket = [p for p in m.parts if p["part"] == "12884c01"]
+    assert len(bucket) == 1 and abs(_box(bucket[0])[0][1] - lib2.PLATE) < 0.01
     assert all(lib2.made_in(p["part"], p["colour"]) for p in m.parts)
