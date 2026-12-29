@@ -2665,8 +2665,8 @@ func _lay_show_all(free: Rect2, drawer: bool) -> void:
 
 ## Open recent, from More's tile: the models saved last, newest first, each
 ## a row that opens it as File › Open recent's row does (Shell._open_recent,
-## which asks first over unsaved work). More, Open recent and the save are
-## three taps; at 820 and 390 More had no Open recent at all (appwalk2 P2).
+## which asks first over unsaved work). More, Open, Open recent and the save
+## are four taps; at 820 and 390 More had no Open recent at all (appwalk2 P2).
 func _show_recent() -> void:
 	_recent.clear()
 	var saves: Array[ModelStore.Entry] = shell.store.recent_saved(Shell.RECENT_ROWS)
@@ -2711,7 +2711,7 @@ func _keep_in_room(holder: Control, free: Rect2) -> void:
 	var left: float = maxf(free.position.x - across.position.x, 0.0)
 	var right: float = maxf(minf(across.end.x, get_viewport().get_visible_rect().size.x)
 		- free.end.x, 0.0)
-	# Its own copy of its role's box (FrameNotices, StatusBar), made again
+	# On its own copy of its role's box (FrameNotices, StatusBar), made again
 	# when the theme's is another (a turn of light and dark): the role's box
 	# is the theme's, shared, and a room set on it would be every theme's.
 	var role: StyleBoxFlat = null
@@ -2719,14 +2719,7 @@ func _keep_in_room(holder: Control, free: Rect2) -> void:
 		role = holder.theme.get_stylebox(&"panel", holder.theme_type_variation) as StyleBoxFlat
 	if role == null:
 		return
-	var face: StyleBoxFlat = holder.get_meta(&"own_face") as StyleBoxFlat \
-		if holder.has_meta(&"own_face") else null
-	if face == null or not face.has_meta(&"of") or face.get_meta(&"of") != role:
-		face = role.duplicate() as StyleBoxFlat
-		face.set_meta(&"of", role)
-		holder.set_meta(&"own_face", face)
-		holder.add_theme_stylebox_override(&"panel", face)
-	BwTheme.room(face, SIDE_LEFT, role.content_margin_left + left, SIDE_RIGHT,
+	BwTheme.own_room(holder, SIDE_LEFT, role.content_margin_left + left, SIDE_RIGHT,
 		role.content_margin_right + right)
 
 

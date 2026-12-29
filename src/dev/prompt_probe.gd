@@ -385,14 +385,16 @@ func _panel(fake: FakeShared) -> void:
 		and fake.prompt_asked[-1].ends_with("model=" + TEMPLATE))
 	_check("the quick build's box is there: \"%s\"" % box.text, box.is_visible_in_tree() and box.text == BOX
 		and panel.controls_by_name().has("share_prompt"))
-	# Directly under it: nothing between them but the listing's own note,
-	# "Listed without your name…", shown only while that is so (feedself).
+	# Directly under it: nothing between them but the listing's own lines,
+	# "Listed without your name…", shown only while that is so (feedself),
+	# and the ask at a member's first listing whether to hear of what comes
+	# back, sent with it (share_mail_ask, e12f636ff, 12-18).
 	var between: PackedStringArray = []
-	var unnamed: Control = panel.get("_unnamed")
+	var listing_own: Array = [panel.get("_unnamed"), panel.get("_mail_ask")]
 	if box.get_parent() == listing.get_parent():
 		for n: int in range(listing.get_index() + 1, box.get_index()):
 			var other: Node = box.get_parent().get_child(n)
-			if other != unnamed:
+			if not listing_own.has(other):
 				between.append(str(other.name) + ("" if other is Control and (other as Control).visible else " (hidden)"))
 	_check("...directly under List it in the gallery%s" % ("" if between.is_empty() else ", not under "
 		+ ", ".join(between)), box.get_parent() == listing.get_parent() and box.get_index() > listing.get_index()

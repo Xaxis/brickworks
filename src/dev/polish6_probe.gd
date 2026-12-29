@@ -8,8 +8,8 @@
 ##   each one short sentence;
 ## - a tablet's dock spreads its six buttons for the width, each with its word
 ##   (--tablet, a 1180 x 820 window);
-## - an import of a file a tab already holds is "House 2", as a second new
-##   model is "Untitled 2";
+## - an import of a file a tab already holds is "house 2", as a second new
+##   model is "Untitled 2" (a file goes by its file's name, c360f340f);
 ## - a change to the picture to build over alone shows the tab's dot, as the
 ##   close question counts it;
 ## - Help › Search the parts says /, the key that does it.
@@ -437,7 +437,7 @@ func _booklet_words() -> void:
 	await _shot("booklet_undid_dark")
 
 
-# -- 5. a second of the same file is "House 2" ----------------------------------------
+# -- 5. a second of the same file is "house 2" ----------------------------------------
 
 
 func _apart() -> void:
@@ -446,8 +446,12 @@ func _apart() -> void:
 	for n: int in 2:
 		await _import("house.ldr")
 		titles = _main.call("tabs_state")["titles"]
-	_check("two imports of house.ldr: tabs %s, the second \"House 2\"" % str(titles),
-		titles.size() >= 3 and str(titles[titles.size() - 2]) == "House" and str(titles[titles.size() - 1]) == "House 2")
+	# A file picked goes by its file's name, on the web as on the desktop
+	# (c360f340f, 12-25: "10283-1", never the "main" its first line says), so
+	# house.ldr is "house"; two tabs of one name are told apart in the tab's
+	# label alone, "house 2".
+	_check("two imports of house.ldr: tabs %s, the second \"house 2\"" % str(titles),
+		titles.size() >= 3 and str(titles[titles.size() - 2]) == "house" and str(titles[titles.size() - 1]) == "house 2")
 	# The number is the tab's words alone: the model, and what a Save writes,
 	# keep the file's name until the builder names it (the lead, slice 2).
 	var store: ModelStore = _main.get("_store")
@@ -455,21 +459,23 @@ func _apart() -> void:
 		if (_bar.tabs as Node).get("_name") != null else null
 	_check("...the model keeps the file's name (\"%s\"), the shown tab reads \"%s\", nothing of it unsaved (%s)" % [
 		store.title, shown_name.text if shown_name != null else "?", store.has_unsaved_work()],
-		store.title == "House" and shown_name != null and shown_name.text == "House 2"
+		store.title == "house" and shown_name != null and shown_name.text == "house 2"
 		and not store.has_unsaved_work())
-	_check("...and the name a Save writes is House, not House 2 (%s)" % _bar.model_name(),
-		_bar.model_name() == "House")
+	_check("...and the name a Save writes is house, not house 2 (%s)" % _bar.model_name(),
+		_bar.model_name() == "house")
 	await _shot("tabs_apart_dark")
-	# Saved as a person saves it (Save, over the House already kept if there
-	# is one): the file written names it House and says nothing of "House 2"
-	# (themefaces, polish6's (f)).
+	# Saved as a person saves it (Save, over the house already kept if there
+	# is one): the file written is house.ldr, its title the file's own
+	# ("0 House"), and nothing of it says "house 2" (themefaces, polish6's (f);
+	# c360f340f: a second of two never comes back with a line of ours).
 	var wrote: bool = await _bar.call("_on_save", -1, true)
 	await _settle()
 	var path: String = ModelStore.saved_path(_bar.model_name())
 	var text: String = FileAccess.get_file_as_string(path)
-	_check("...a Save of the untouched copy writes %s (%s), naming it House and never House 2 (first line \"%s\")" % [
+	_check("...a Save of the untouched copy writes %s (%s), its own title and never house 2 (first line \"%s\")" % [
 		path.get_file(), "written" if wrote else "NOT written", text.get_slice("\n", 0).strip_edges()],
-		wrote and path.get_file() == "House.ldr" and text.contains("House") and not text.contains("House 2"))
+		wrote and path.get_file() == "house.ldr" and text.begins_with("0 House")
+		and not text.to_lower().contains("house 2"))
 	ThemeChoice.choose("light")
 	await _settle()
 	await _shot("tabs_apart_light")

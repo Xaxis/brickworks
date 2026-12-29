@@ -3069,23 +3069,33 @@ const ABOUT_WIDE := 600
 
 ## The docs page of the panel open in front, as the docs' own heads name
 ## it (DocsPages, from their `panels:`), or the docs' start with none open.
-## The last one open in the window's tree is the one drawn over the others.
+## The last one open is the one drawn over the others: the app's own panels
+## first, then the dialogs up over them, the newest last. A panel held in a
+## dialog (BwPanel: Settings, Brickify, Share, Account...) stands in the
+## window, not under the app, so a walk of the app alone never found one, and
+## Help, Documentation over Settings opened the docs' start (docs_pages, since
+## e6d867789 moved Settings into a dialog on 12-06).
 func docs_page() -> String:
 	var found := "/docs"
 	if app == null:
 		return found
-	for node: Node in app.find_children("*", "", true, false):
-		var script: Script = node.get_script() as Script
-		var name: StringName = script.get_global_name() if script != null else &""
-		if not DocsPages.PANELS.has(name):
-			continue
-		var shown: bool = (node as CanvasItem).is_visible_in_tree() if node is CanvasItem \
-			else node is Window and (node as Window).visible
-		# A panel shown in a BwDialog says so itself (PageSetupDialog).
-		if not shown and node.has_method(&"showing"):
-			shown = bool(node.call(&"showing"))
-		if shown:
-			found = DocsPages.PANELS[name]
+	var over: Array[Node] = [app]
+	for dialog: BwDialog in BwDialog.open_now():
+		if not app.is_ancestor_of(dialog):
+			over.append(dialog)
+	for under: Node in over:
+		for node: Node in under.find_children("*", "", true, false):
+			var script: Script = node.get_script() as Script
+			var name: StringName = script.get_global_name() if script != null else &""
+			if not DocsPages.PANELS.has(name):
+				continue
+			var shown: bool = (node as CanvasItem).is_visible_in_tree() if node is CanvasItem \
+				else node is Window and (node as Window).visible
+			# A panel shown in a BwDialog says so itself (PageSetupDialog).
+			if not shown and node.has_method(&"showing"):
+				shown = bool(node.call(&"showing"))
+			if shown:
+				found = DocsPages.PANELS[name]
 	return found
 
 
