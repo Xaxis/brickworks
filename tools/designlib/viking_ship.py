@@ -8,15 +8,18 @@ holds the whole.
   x 0; the stern is the same end turned 180 degrees about the upright (a turn, never a mirror: the wedge plates are
   left- and right-handed). Where they meet the strakes scarf as at every other joint (`hull_end`'s cut): the even
   strakes of the bow reach a stud back over the stern's, the odd ones of the stern over the bow's, so no seam runs
-  two strakes deep; the sheer strake, under the shield rack, butts.
+  two strakes deep; the sheer strake, under the shield rack, butts. Strake 3 is dark brown (`rubbing_strake`).
 - **The keel** runs whole from stem to stem, its joints off the meeting; a keelson over it each end, a 1 x 10 plate
   across under each end's first footing bricks.
-- **The stems.** The bow's carries the dragon (`longship.dragon_board`); the stern's the tail, a carved board the
-  same way (`TAIL_BOARD`): the post leans out of the cutwater as the dragon's neck does, stands, and hooks over
-  inward, a crook.
+- **The stems** (viking3: `drakkar`). The strakes' last wedges run on up the stem as a sheer face
+  (`longship.hull_end(sheer_face=True)`) and a skin of plates and tiles on the stem's side studs covers the courses
+  ahead of them; the cutwater's heads stay bare (`longship.stem(caps=False)`). The bow's stem rises into the
+  dragon's neck and head (`drakkar.dragon`), the stern's into a post that rolls inward into a scroll
+  (`drakkar.tail`), both sculpted from curved slopes, never boarded.
 - **Deck, rig, crew and gear** (each in its section below): loose boards over beams on a sleeper; the mast, the
-  turntable at its head with the yard and sail on it, shrouds to the hounds; ten crew at their posts; the cargo
-  and the belaying points among them; the steering oar on its own turntable on the starboard quarter.
+  turntable at its head with the yard (bars in clips) and sail on it, braced 18 degrees, shrouds to the hounds and a
+  backstay from the mast head to the sternpost; ten crew at their posts; the cargo and the belaying points among
+  them; the steering oar on its own turntable on the starboard quarter.
 - **The sea**: a 76 x 30 oval, stepped at its edge, white water along the hull, the bow wave, eddies astern.
 - **Two motions** (`motion_lines`, written as mill.py writes them): Steer and Brace the yard. Strike the sail is not
   built: the yard and sail would have to slide down the mast on a bar or an axle under the Brace turntable, and the
@@ -35,8 +38,12 @@ sys.path.insert(0, str(HERE))
 import lib2  # noqa: E402
 from lib2 import Model, STUD, PLATE  # noqa: E402
 import longship as ls  # noqa: E402
+import drakkar  # noqa: E402
 
 HULL = ls.HULL
+# the sculpted dragon's frame on an end's own: its root studs (its x 0 and 1) are the stem top's last two, the root
+# board's (studs from the end's own midbody), its y 0 the stem's top
+DRAGON_AT = ((ls.BOARD_ROOT[0] - 1) * STUD, ls.MIDDLE)
 MID_HALF = 6                 # studs of midbody each end brings: 12 in all (STAGE2)
 # where the ends meet: (strakes reaching a stud back over the cut, strakes whose first stud is left for the other's)
 CUT_BOW = ({2, 4}, {1, 3})
@@ -58,7 +65,7 @@ def _end(rng: random.Random, stern: bool, rack: set | None) -> tuple:
     saved = ls.MID
     ls.MID = MID_HALF
     try:
-        info = ls.hull_end(m, 0.0, rng, rack=rack, cut=CUT_STERN if stern else CUT_BOW)
+        info = ls.hull_end(m, 0.0, rng, rack=rack, cut=CUT_STERN if stern else CUT_BOW, sheer_face=True)
     finally:
         ls.MID = saved
     return m, info
@@ -103,36 +110,17 @@ def hull(seed: int = 7, rack: set | None = None, heads: bool = True) -> tuple:
     for k, (part, pi) in ends.items():
         stern = k == 'stern'
         avoid = frozenset(-j if stern else j for j in info['keel']['joints'])
-        pi['stem'] = ls.stem(part, end, rng, avoid=avoid)
+        pi['stem'] = ls.stem(part, end, rng, avoid=avoid, side_studs=drakkar.SKIN_STUDS, caps=False)
+        pi['skin'] = drakkar.stem_skin(part)
         if heads:
-            pi['board'] = ls.dragon_board(part, spec=TAIL_BOARD if stern else None)
+            d, pi['board'] = (drakkar.tail if stern else drakkar.dragon)(seed)
+            place(part, d, 0.0, *DRAGON_AT)
             pi['problems'] += pi['board']['problems']
         place(m, part, 180.0 if stern else 0.0)
         info['ends'][k] = pi
         info['problems'] += [f'{k}: {p}' for p in pi['problems'] + part.problems]
     info['problems'] += m.problems
     return m, info
-
-
-# the stern's tail as a carved board (longship's dragon_board, its spec): its foot the dragon's (leaning out of the
-# cutwater, the root and the spine's two lowest bricks as the dragon's, its tiles paired as the dragon's there), then
-# a post two studs thick rising to row 8 and hooking over inward, a crook whose tip hangs a row (x studs from the
-# end's own midbody, rows from the board's foot). Above row 6 the tiles pair their own way: of the pairings by column
-# under and over row 6, a climb from the dragon's found this one whole (scratch dev/tailclimb3.py); a first outline
-# with its own foot (its back a slant from the root) never tied the root to the spine. Spine bricks stand on even
-# rows only: a row is a stud (20 LDU) and the middle's courses are plates (8), so an odd row's brick hovers 4 LDU
-# over the plate under it (the audit's hover at (32, 9), the crook's 15 parts held by nothing)
-# Critic round 1 (both): the post "a square hook like a tap", standing straight up off a lump at its foot. Now its
-# foot and post are the dragon's neck (one lean line each side, viking2's ship look), so bow and stern rise alike,
-# then stand and hook over (scratch dev/tailclimb4.py found the pairing at once; the far face, as the dragon's,
-# runs its low tiles a row at a time to bridge the neck's seam)
-TAIL_OUTLINE = [(32, 0), (34, 0), (35, 2), (36, 4), (36, 6), (35, 8), (35, 9), (33, 10), (31, 10), (29, 9), (29, 7),
-                (30, 7), (30, 8), (34, 8), (34, 6), (33, 4), (32, 2)]
-TAIL_HOOK = {(x, h): {29: 1, 31: 1, 32: 1, 34: 1}.get(x, 0) for x in range(29, 36) for h in range(6, 11)}
-TAIL_TILES = {33: 1, **TAIL_HOOK}
-TAIL_BOARD = {'name': 'tail', 'outline': TAIL_OUTLINE, 'root': ls.BOARD_ROOT,
-              'spine': [(33, 2), (35, 4), (34, 6), (32, 8)], 'eye': None, 'pairs': (({}, 0), (TAIL_TILES, None)),
-              'far': (({}, 0), (TAIL_HOOK, None))}
 
 
 # -- what stands where: cells clear of the hull ------------------------------------------------------------------
@@ -413,8 +401,25 @@ SHROUD_POST = (-1, 90.0)             # the posts' x (studs) and z (LDU out)
 HOUNDS = 19                          # the mast course (from the foot) with the shrouds' side studs
 SHROUD_DROP = 392                    # LDU from the hounds' side studs down to the posts'
 YARD_X = 80                          # LDU, the yard's middle in the yard group's frame: over the deepest columns
+# the yard braced 18 degrees (longship's 6 showed the broadside the sail's edge, "a dead vertical slab": viking2's
+# critics); a quarter of the way round, the side view shows the cloth's face and its belly
+SHIP_BRACE = 18.0
 VANE = lib2.DARK_RED                 # the pennant, the sail's red
-GULL = '12891p01'                    # a seagull, its wings printed grey and black, its foot's tube on a stud
+# the round yard: 4L bars along the yard, each held by the clips (on top, 6 over the tile's top) of 1 x 1 tiles on the
+# hangers (one a column, every 2 studs) and on the sling; the bars' joints fall 10 from the clips on each side
+YARD_CLIP = '44861'                  # a 1 x 2 plate, a clip on top of its +x end (2555's clip tile: no grip)
+YARD_BAR = '30374'
+YARD_AXIS = 2 * PLATE + 6.0                                    # the bars' axis over the yard group's origin (LDU)
+# each bar's aft end along the yard (LDU), 80 long: the yard reaches 34 past the cloth at each end (-296..276; it
+# ran 20 past one end and 54 past the other: "a bar pokes out of one end only", viking3's critics)
+YARD_BARS = tuple(-10 + 80 * k for k in range(-4, 4))
+# bars end to end hold nothing to each other, so a run of tiles on the clip plates' inboard studs (aft of the bar,
+# 2 under its top) ties the columns, each tile joint between two clips that no bar joint falls between: every tile
+# run shares a bar with the next. (start along the yard in LDU, studs long)
+YARD_TILES = ((-290, 8), (-130, 4), (-50, 3), (10, 6), (130, 4), (210, 3))
+SLING_CLIPS = (-1.5, -0.5)                                     # the sling's two clips (z, studs)
+TILE_ALONG = {3: '63864', 4: '2431', 6: '6636', 8: '4162'}
+ALONG_Z = ((1, 0, 0), (0, 0, 1), (0, -1, 0))                   # a bar's own -y (its length) laid along +z
 
 
 def yard_group(stripes: tuple, colour=HULL) -> tuple:
@@ -422,19 +427,20 @@ def yard_group(stripes: tuple, colour=HULL) -> tuple:
     `_yard_group`: origin at the turntable's top, x forward, z along the yard). Returns (model, columns)."""
     g = Model('yard')
     g.add('3795', colour, -1.5, 0, -1.5, 0, note='yard sling')
-    for layer, pieces in enumerate(ls.YARD):
-        k = -15.5
-        for n in pieces:
-            g.add(ls.PLATE_ALONG[n], colour, YARD_X / STUD - 0.5, 1 + layer, k, 1, note='yard')
-            k += n
+    # the yard: a round spar of bars end to end, each in the clips of the tiles on the hangers and the sling's
+    # forward pair of studs (viking2's two plate courses read as "a plank": its critics)
+    for z in SLING_CLIPS:
+        g.add(YARD_CLIP, colour, YARD_X / STUD - 1.5, 1, z, 0, note='yard clip')
+    for z in YARD_BARS:
+        g.add_at(YARD_BAR, colour, (float(YARD_X), YARD_AXIS, float(z)), ALONG_Z, note='yard', check=False)
+    for z, n in YARD_TILES:
+        g.add(TILE_ALONG[n], colour, YARD_X / STUD - 1.5, 2, z / STUD, 1, note='yard batten', check=False)
     for k in (0, 3):
         g.add('3062b', colour, -0.5, 1 + k, -0.5, 0, note='masthead')
     g.add('87087', colour, -0.5, 7, -0.5, 1, note='masthead forestay')
     a = g.add('3957a', colour, -0.5, 10, -0.5, 0, note='vane staff')
     top = g.parts[a]['origin'][1] + lib2.catalogue()['3957a']['bounds_max'][1] - 12
     g.add_at('2335', VANE, (0.0, top, 0.0), lib2.rot_y(3), note='vane')       # its clips on the staff, flying +x
-    # a gull riding the yard near its end, facing the wind (the yard's top studs: x 80, every 20 along z)
-    g.on_stud(GULL, lib2.WHITE, YARD_X / STUD - 0.5, 1 + len(ls.YARD), 11.5, 90, note='gull on the yard')
     half = len(ls.DEPTHS) // 2
     cols = []
     P = ((0, 1, 0), (1, 0, 0), (0, 0, -1))
@@ -442,6 +448,10 @@ def yard_group(stripes: tuple, colour=HULL) -> tuple:
         hx, hz, mid = float(d), STUD * (2 * i - 14 + (i >= half)), (10.0 if i < half else -10.0)
         cols.append(((hx, hz), float(ls.YAWS[i])))
         z = hz / STUD - 0.5
+        # each column's other stud of width closed under the yard (plates under the clip line's, held by the batten):
+        # no daylight between hangers ("a crenellated row of brown plate stacks", viking3's critics, both). All in
+        # the yard's colour: in the cloth's they read as "a ragged checker of misaligned blocks" (round 2, both;
+        # the straight line under the yard does not follow the cloth's belly)
         if (YARD_X - d) % STUD:
             g.add('3794b', colour, YARD_X / STUD - 1, 0, z, 0, note='sail hanger')    # its stud under the yard
             start = YARD_X - STUD / 2
@@ -450,6 +460,13 @@ def yard_group(stripes: tuple, colour=HULL) -> tuple:
             start = YARD_X
         n = int((start - d) // STUD) + 1
         g.add(ls.PLATE_ALONG[n], colour, (d - STUD / 2) / STUD, -1, z, 0, note='sail arm')
+        g.add(YARD_CLIP, colour, YARD_X / STUD - 1.5, 1, z, 0, note='yard clip')
+        zf = z + (1 if i < half else -1)                 # the cloth's other stud of width (mid's side)
+        if zf not in SLING_CLIPS:                        # under the sling its clips and plate are there
+            g.add('3024', colour, YARD_X / STUD - 1.5, 1, zf, 0, note='yard clip line')
+            g.add('3070b', colour, YARD_X / STUD - 0.5, 1, zf, 0, note='yard clip line', check=False)
+            g.add('3023b', colour, YARD_X / STUD - 1.5, 0, zf, 0, note='sail head')
+        g.add('3023b', colour, YARD_X / STUD - 1.5, -1, zf, 0, note='sail head')
         Y = lib2.yaw(ls.YAWS[i])
         top = -PLATE
 
@@ -470,7 +487,7 @@ def yard_group(stripes: tuple, colour=HULL) -> tuple:
 def ship_rig(m: Model, stripes: tuple) -> dict:
     g = Model('rig')
     info = ls.rig(g, stripes)
-    keep = {'fish', 'mast', 'mast head'}
+    keep = {'fish', 'mast'}
     n0 = m.count()
     courses = sorted(p['lo'][1] for p in g.parts if p['note'] == 'mast')
     hounds = courses[HOUNDS] + RIG_DY * PLATE                       # the hounds' foot (LDU)
@@ -483,10 +500,16 @@ def ship_rig(m: Model, stripes: tuple) -> dict:
     m.add('11211', HULL, -1, hounds / PLATE, -1, 3, note='mast hounds')
     m.add('3004', HULL, 0, hounds / PLATE, -1, 1, note='mast hounds')
     stud_y = hounds + SIDE_STUD
+    # the mast head under the turntable: two 1 x 2 bricks along the ship, the starboard one's side studs looking
+    # out, the backstay's (longship's looked aft, for its shrouds)
+    head = min(p['lo'][1] for p in g.parts if p['note'] == 'mast head') + RIG_DY * PLATE
+    m.add('11211', HULL, -1, head / PLATE, 0, 0, note='mast head')
+    m.add('3004', HULL, -1, head / PLATE, -1, 0, note='mast head')
+    info['backstay_off'] = backstay(m, head + SIDE_STUD)
     top = max(p['hi'][1] for p in g.parts if p['note'] == 'mast') + RIG_DY * PLATE
-    # the turntable on the mast head, turned BRACE with the yard, and the yard group on it
+    # the turntable on the mast head, turned SHIP_BRACE with the yard, and the yard group on it
     y = round((top + 3 * PLATE) / PLATE)
-    R = lib2.yaw(ls.BRACE)
+    R = lib2.yaw(SHIP_BRACE)
     b = m.add(ls.PIVOT[0][0], ls.PIVOT[0][1], -1, y, -1, 0, note='mast head pivot')
     info['pivot'] = m.add_at(ls.PIVOT[1][0], ls.PIVOT[1][1], m.parts[b]['origin'], lib2.mul(R, m.parts[b]['M']),
                              'mast head pivot', check=False)
@@ -526,19 +549,42 @@ def ship_rig(m: Model, stripes: tuple) -> dict:
     return info
 
 
+# The backstay: a 41L string from the mast head's starboard side stud aft and down to the side stud in the
+# sternpost's scroll (drakkar's `BACKSTAY_CELL`), clear of everything that turns. There is no forestay: one from the
+# mast under the turntable would cut through the sail, which hangs forward of the mast from the yard on the
+# turntable, and one from over the yard would turn with it (the Brace motion) and need a string longer than any made
+# (41L) to reach the stem from that high and clear the yard. The mast head's studs stand 20 out, the scroll's 10 (it
+# is a stud wide): the string leans 0.7 degrees across, which the seats allow (within 2.5).
+def backstay(m: Model, y: float) -> float | None:
+    """The backstay from the mast head's side stud at y (LDU) to the sternpost's, if the model has one yet (the rig
+    built alone, as the sail's module, has none). Returns how far the string is off (`string`), or None."""
+    p = next((p for p in m.parts if p['note'] == drakkar.BACKSTAY_NOTE), None)
+    if p is None:
+        return None
+    b =((p['lo'][0] + p['hi'][0]) / 2, p['lo'][1] + SIDE_STUD, p['hi'][2])
+    a = min(((x, y, float(STUD)) for x in (-10.0, 10.0)), key=lambda a: abs(math.dist(a, b) - 800))
+    return string(m, a, b, (0, 0, 1), 'backstay')
+
+
 # braided strings with end studs, by the spacing of their end studs (LDU), and the colours they come in
 STRINGS = {200: ('76384', 15), 400: ('75924', 0), 600: ('14225', 0), 800: ('71149', 0)}
+LEAN = math.sin(math.radians(2.0))       # how far a string may lean across its studs' faces (the seats allow 2.5 deg)
 
 
 def string(m: Model, a: tuple, b: tuple, n: tuple, note: str, colour=None) -> float:
     """A braided string from stud a to stud b, both side studs on faces looking along n (a unit axis at right angles
-    to a to b: each end lies on its stud, the string 8 LDU out along n). The string is the one whose end studs' spacing
-    is nearest; returns how far that spacing is off a to b (LDU: the audit seats each end within about 1)."""
+    to a to b, or within LEAN of it: each end lies on its stud, the string 8 LDU out along n squared to a to b). The
+    string is the one whose end studs' spacing is nearest; returns how far that spacing is off a to b (LDU: the audit
+    seats each end within about 1)."""
     u = tuple(b[i] - a[i] for i in range(3))
     L = math.sqrt(sum(c * c for c in u))
     u = tuple(c / L for c in u)
-    if abs(sum(u[i] * n[i] for i in range(3))) > 1e-6:
+    d = sum(u[i] * n[i] for i in range(3))
+    if abs(d) > LEAN:
         raise ValueError(f'{note}: the string is not at right angles to its studs\' faces')
+    n = tuple(n[i] - d * u[i] for i in range(3))
+    k = math.sqrt(sum(c * c for c in n))
+    n = tuple(c / k for c in n)
     w = (u[1] * n[2] - u[2] * n[1], u[2] * n[0] - u[0] * n[2], u[0] * n[1] - u[1] * n[0])     # u x n
     M = tuple((u[i], n[i], w[i]) for i in range(3))
     spacing = min(STRINGS, key=lambda s: abs(s - L))
@@ -682,6 +728,7 @@ STEER_BLADE = (1, 2, 3)        # (round 3, both: "a small square paddle": three 
 def ship(seed: int = 7, stripes: str = 'dark red') -> tuple:
     """The ship on the ground (y 0 its keel's foot): hull, deck, rig, gunwale, oars, chests, crew, steering oar."""
     m, info = hull(seed, rack=set())
+    rubbing_strake(m)
     rng = random.Random(seed)
     info['oars'] = oars(m)
     keep = crew_cells() | info['oars']['cells'] | {(x, z) for x in range(-5, 5) for z in range(-2, 2)}
@@ -709,6 +756,22 @@ def ship(seed: int = 7, stripes: str = 'dark red') -> tuple:
 
 
 STEER_X = -21
+# one strake dark brown, from stem to sternpost, under the shields: the hull was "one brown mass", its clinker lines
+# lost amidships (viking3's critics, both). Its pieces that are not made in dark brown (two 4 x 2 wings at each end)
+# stay reddish brown, where the strake rises into the posts
+RUBBING = 3
+DARK_BROWN = 308
+
+
+def rubbing_strake(m: Model, strake: int = RUBBING, colour: int = DARK_BROWN) -> int:
+    """The strake's pieces (its rows, its face, its laps) in colour where it is made in it. Returns how many."""
+    notes = {f'strake {strake}', f'strake {strake} face', f'strake {strake} lap'}
+    n = 0
+    for p in m.parts:
+        if p['note'] in notes and lib2.made_in(p['part'], colour):
+            p['colour'] = colour
+            n += 1
+    return n
 
 
 # -- the sea -------------------------------------------------------------------------------------------------------

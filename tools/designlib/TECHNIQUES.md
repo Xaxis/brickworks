@@ -1340,3 +1340,72 @@ deck, the rig, the crew at their jobs, deck gear, a steering oar and a thin sea.
 python3 tools/designlib/viking_ship.py $OUT    # ship.ldr (bow +x) and ship_hero.ldr (turned, with the motions)
 python3 tools/minitest.py tests/test_designlib_viking_ship.py
 ```
+
+## The carved ends sculpted, a round yard, a backstay (`drakkar.py`; viking3, 2026-12-29)
+
+viking2's ship ranked 7 of 8 among real 10K-supporter Ideas entries; every judge named "a blocky, stepped hull and a
+simple dragon head". The ends were boards of plates on edge, their outlines staircases. Each part below was built
+alone at full size and audited before the ship (`python3 tools/designlib/drakkar.py OUT`: dragon.ldr, end.ldr,
+tail.ldr).
+
+- **A neck as a leaning band of courses** (`NECK`, `_neck`): studs-up courses, each a stud or two further forward
+  than the one under it, every step capped so no corner shows: a 45 degree slope (3040b, turned to look back) on the
+  nape's step, a tile where a foot would show, an inverted 2 x 1 curve (24201) under the throat's step, its foot's
+  stud in the course and its lip reaching out. Cells under a lip stay open (the curve shows), and a plate laid
+  there floated. A stud under the inverted curve's foot runs 3.7 LDU into it: a tile goes under the foot.
+- **A head from curved slopes** (`_head`): a lower jaw (a 1 x 3 across, plates along), tan teeth (cheese slopes) and
+  a dark red tongue tile, cheeks, the upper jaw a plate course with fangs (15070) at its corners, and over it the
+  snout: three 4 x 1 curved slopes (61678) abreast, falling to the nose. The 61678's thick end is an arch (a hole
+  through it from side to side, 12 LDU tall): a 1 x 2 plate under it, its studs up in the arch (a tile left a 4 LDU
+  slot before the eye; a plate and a tile run 4 LDU into it). The skull is bricks (3004 with 3005s), the eye a gold
+  round tile on a side stud (87087), the crown a curved slope and cheese slopes, the horns curved horns (87747) on
+  open-studded round plates, the bar's origin 10 LDU up or it sinks 3. The snout ends where its curved slopes thin
+  out: a stud of flat plates and tiles past them read as "a duck's bill". Over the eyes the crown's course reaches a
+  stud out each side (a 1 x 2 across from each side column), a cheese slope falling outward on each end: a brow
+  ridge standing over the eye (without it the critics read the face as "startled rather than fierce").
+- **The throat stays curved** (24201): an inverted 45 degree slope (3665b) makes it one straight edge, but the line
+  between it and the course's one-stud run lies on the next course's line between its nape and run, 6 plates that
+  nothing crosses (the seam check_design reports); a curve neither holds nor bridges. A brick with a curved bottom
+  (5847) shows the studs inside it through square holes in its sides.
+- **Strakes that run on into the stem** (`longship.hull_end(sheer_face=True)`, `_panel_try`): the last wedge of
+  each strake laid again one layer out, a face over the stem's foot, but only where every cell is held by the layer
+  behind; a wedge the audit finds unheld (`unheld ... in layer n at [(u, ...`) is skipped on the panel's next pass
+  (`sheer_skip`). Ahead of the faces a skin covers the stem's courses: 47905 bricks in the stem (studs both sides,
+  `SKIN_STUDS`) carry plates on edge and tiles over them (`stem_skin`), so no brick course shows at the waterline.
+- **A sternpost that rolls inward** (`_scroll`): the post is the neck's first five courses; on its top a 1 x 8
+  plate reaching three studs in, a run of bricks on it, and the crown two 4 x 1 curved slopes back to back, peaking
+  two studs in from the post, the outer one falling to the post's outer face (a cheese slope and a 3 x 1 there stood
+  out past it as "a beak-like point"). Under the plate's inner end 1 x 1 bricks hang (each stud in the one over it)
+  down to an inverted curve whose underside rises back toward the post; in the curl's hollow a brick with a stud on
+  each side (47905) carries a gold 1 x 1 round tile on each face, the eye of the curl (a round plate under the arch
+  read as "a yellow speck"; a 2 x 2 round there as an animal's eye, "a second head"). A click hinge's audit treatment was unknown and the 1 x 6 curved-top arch (15967)
+  has its short leg off the plate lattice, so it stays studs-up.
+- **The stem's cutwater without caps** (`longship.stem(caps=False)`): the 1 x 2 tile on each curved slope's head
+  stands 8 proud of the curve, "two patches" to both critics; bare, its two studs stand 4.
+- **A round yard of bars** (`viking_ship.yard_group`, `YARD_BARS`): eight 4L bars end to end, each in the clips on
+  top of 1 x 2 clip plates (44861) on the columns' hangers and on the sling. A 1 x 1 clip tile (2555) has a bore and
+  no grip, and the audit held nothing with it. Bars end to end hold nothing to each other: a batten of tiles on the
+  clip plates' inboard studs ties the columns, each of its joints between two clips no bar joint falls between, so
+  each tile run shares a bar with the next (`YARD_TILES`; the test walks the chain, and a batten whose joint shared
+  a gap with a bar's let 73 parts fall in the audit). The bars reach 34 LDU past the cloth at both ends.
+- **No daylight under the yard** (`yard_group`): the hangers, one stud wide every two, left daylight between them,
+  "a crenellated row of brown plate stacks" to both critics. Each column's other stud of width is closed by two 1 x 2
+  plates under a 1 x 1 plate and tile in the clip line (held by the batten over it). All in the yard's colour: in
+  the cloth's, the straight line under the yard does not follow the cloth's belly and read as "a ragged checker of
+  misaligned blocks", and check_design called the small dark red parts speckle on a dark red wall.
+- **One dark brown strake** (`viking_ship.rubbing_strake`): strake 3's rows, face and laps in dark brown where made
+  in it (two 4 x 2 wings at each end are not), a band under the shields; the hull read as "one brown mass".
+- **Braced to show the sail** (`SHIP_BRACE`, 18 degrees): at longship's 6 the broadside saw the sail's edge. The
+  Hero file is turned 180 degrees (`write`) so the Hero looks at the bow quarter, the bellied sail's tiled face and
+  the dragon near.
+- **A string may lean a little** (`string`, `LEAN`): the seats allow a stud's way 2.5 degrees off (`Seats.FLAT`,
+  0.999) and an end 1 LDU across (`SEAT`). So a 41L string runs from the mast head's side studs (a course of two 1 x
+  2s along the ship under the turntable, studs 20 out) to the scroll's side stud (10 out), leaning 0.7 degrees,
+  1.5 LDU short, each end 0.77 off: the backstay (`backstay`). Still no forestay: from the fixed mast it cuts the
+  sail, which hangs forward of the mast, from the masthead it turns with the yard, and from above the yard no
+  string made (41L the longest) reaches the stem and clears the yard.
+
+```sh
+python3 tools/designlib/drakkar.py $OUT        # dragon.ldr, end.ldr, tail.ldr: each module alone
+python3 tools/minitest.py tests/test_designlib_drakkar.py tests/test_designlib_viking_ship.py
+```

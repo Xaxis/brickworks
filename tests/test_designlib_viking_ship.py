@@ -12,6 +12,7 @@ beams all held, both motions written and free to turn. The physical proof is src
 
 from __future__ import annotations
 
+import math
 import random
 import sys
 from pathlib import Path
@@ -19,6 +20,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools" / "designlib"))
 
+import drakkar  # noqa: E402
 import lib2  # noqa: E402
 import longship as ls  # noqa: E402
 import signalbox  # noqa: E402
@@ -57,14 +59,14 @@ def _points(name: str, depth: int = 0) -> list:
 
 
 def test_a_spine_brick_on_an_odd_row_is_refused():
-    spec = dict(vs.TAIL_BOARD, spine=[(35, 2), (35, 4), (34, 6), (32, 9)])
+    spec = dict(ls.DRAGON_BOARD, spine=[(35, 2), (35, 4), (34, 6), (32, 9)])
     try:
         ls.board_spine(lib2.Model("t"), spec=spec)
     except ValueError as e:
         assert "even rows" in str(e)
     else:
         raise AssertionError("a spine brick on row 9 was laid between the plate courses")
-    assert len(ls.board_spine(lib2.Model("t"), spec=vs.TAIL_BOARD)) == 5
+    assert len(ls.board_spine(lib2.Model("t"), spec=ls.DRAGON_BOARD)) == 6
 
 
 def test_a_lopsided_body_is_seated_on_its_own_studs():
@@ -326,3 +328,75 @@ def test_the_open_water_is_tiles_in_its_blues_not_glass_over_studs():
     assert glass == []
     assert len(tiles) > len(swell) / 2, (len(tiles), len(swell))
     assert {p["colour"] for p in tiles} == {lib2.BLUE, lib2.DARK_AZURE, lib2.DARK_BLUE}
+
+
+def test_the_yard_is_bars_in_clips_tied_into_one_piece():
+    # viking2's yard, two courses of plates, read as "a plank" (viking3's brief: a round yard of bars or axles).
+    # Bars end to end hold nothing to each other: each is held by clips, and the batten of tiles on the clip plates'
+    # inboard studs ties the columns, its joints where no bar's are, so bars, clips and tiles are one piece.
+    g, _ = vs.yard_group(ls.SAIL_STRIPES["dark red"])
+    assert {p["part"] for p in g.parts if p["note"] == "yard"} == {vs.YARD_BAR}
+    clips = [(p["lo"][2] + p["hi"][2]) / 2 for p in g.parts if p["note"] == "yard clip"]
+    bars = [(p["lo"][2], p["hi"][2]) for p in g.parts if p["note"] == "yard"]
+    tiles = [(p["lo"][2], p["hi"][2]) for p in g.parts if p["note"] == "yard batten"]
+    assert len(clips) == len(ls.DEPTHS) + 2                       # one a column, two on the sling
+    # each piece: the clips it holds or that hold it, by index
+    pieces = [{i for i, z in enumerate(clips) if lo < z < hi} for lo, hi in bars + tiles]
+    assert all(pieces)
+    joined = set(pieces[0])
+    grown = True
+    while grown:
+        grown = False
+        for held in pieces:
+            if held & joined and not held <= joined:
+                joined |= held
+                grown = True
+    assert joined == set(range(len(clips)))
+
+
+def test_the_yard_is_braced_enough_to_show_the_sail_s_face():
+    m, info = _ship()
+    bar = next(p for p in m.parts if p["note"] == "yard")
+    along = lib2.apply(bar["M"], (0.0, -1.0, 0.0))                 # a bar's length is its own -y
+    turned = abs(math.degrees(math.atan2(along[0], along[2])))
+    assert 15.0 <= min(turned, 180.0 - turned) <= 20.0
+
+
+def test_the_backstay_runs_from_the_mast_head_to_the_sternpost():
+    m, info = _ship()
+    stay = [p for p in m.parts if p["note"] == "backstay"]
+    assert len(stay) == 1 and stay[0]["part"] == "71149"
+    assert abs(info["rig"]["backstay_off"]) < 2.0                  # each end within the audit's 1 LDU seat
+    o, M = stay[0]["origin"], stay[0]["M"]
+    ends = [lib2.apply(M, (x, 0.0, 0.0)) for x in (-400.0, 400.0)]
+    ends = sorted((tuple(o[i] + e[i] for i in range(3)) for e in ends), key=lambda e: e[0])
+    scroll = next(p for p in m.parts if p["note"] == drakkar.BACKSTAY_NOTE)
+    head = next(p for p in m.parts if p["note"] == "mast head" and p["part"] == "11211")
+    assert scroll["lo"][0] - 1 <= ends[0][0] <= scroll["hi"][0] + 1          # aft end over the scroll's stud
+    assert head["lo"][0] - 1 <= ends[1][0] <= head["hi"][0] + 1              # fore end at the mast head
+    assert ends[1][1] > max(p["hi"][1] for p in m.parts if p["note"] == "mast hounds")
+
+
+def test_no_daylight_between_the_hangers_under_the_yard():
+    # viking2's hangers, one stud wide every two, read as "a crenellated row of brown plate stacks with daylight
+    # between them" (viking3's critics, both): every stud of the sail's width under the yard is filled at the
+    # hangers' two plates and at the clip line over them, all in the yard's colour (in the cloth's they read as
+    # "a ragged checker of misaligned blocks", round 2)
+    g, _ = vs.yard_group(ls.SAIL_STRIPES["dark red"])
+    clips = [p for p in g.parts if p["note"] == "yard clip"]
+    lo_z, hi_z = min(p["lo"][2] for p in clips), max(p["hi"][2] for p in clips)
+    for z in range(round(lo_z) + 10, round(hi_z), 20):              # each stud's middle along the yard
+        for y0, y1, notes in ((-8, 0, ("sail arm", "sail head")), (0, 8, ("sail hanger", "sail head", "yard sling")),
+                              (8, 16, ("yard clip", "yard clip line"))):
+            here = [p for p in g.parts if p["lo"][2] < z < p["hi"][2] and p["lo"][1] <= y0 and p["hi"][1] >= y1
+                    and p["note"] in notes]
+            assert here and {p["colour"] for p in here} == {vs.HULL}, (z, y0, notes)
+
+
+def test_one_strake_is_dark_brown_and_the_stem_shows_no_patches():
+    # the hull was "one brown mass" and two tiles stood proud of the stem's curve "like patches" (viking3's critics)
+    m, _ = _ship()
+    rub = [p for p in m.parts if p["note"] in (f"strake {vs.RUBBING}", f"strake {vs.RUBBING} face")]
+    assert rub and all(p["colour"] == vs.DARK_BROWN for p in rub)
+    assert all(p["colour"] == vs.HULL for p in m.parts if p["note"] in ("strake 2 face", "strake 4 face"))
+    assert not [p for p in m.parts if p["note"] == "stem cutwater cap"]
