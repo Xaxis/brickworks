@@ -1143,7 +1143,9 @@ function drawnAs(library, id, table = null) {
 /// Every part of the model in [text] the catalogue draws, through the
 /// sub-models, as the 3D view places it (sceneOf): {mesh, colour, hex, m},
 /// [m] its LDraw matrix (x y z, then the rows), turned as its stub turns it.
-/// What api/_flatlay.js drawModel draws a published model's picture from.
+/// [hex] as paletteOf says a colour ("rrggbbaa" for one you can see
+/// through). What api/_flatlay.js drawModel draws a published model's
+/// picture from.
 export function placedOf(text, given = partsTable(), table = sceneTable()) {
   if (!given || !table) return [];
   const library = makeLibrary(given);
@@ -1153,7 +1155,7 @@ export function placedOf(text, given = partsTable(), table = sceneTable()) {
     if (!drawn) continue;
     const direct = isDirect(one.colour) ? directOf(one.colour) : null;
     out.push({ mesh: drawn.info.mesh, colour: one.colour, part: drawn.part,
-      hex: direct ? direct.hex : given.colours[one.colour]?.[1] || "a0a5a9",
+      hex: direct ? direct.hex : paletteOf(given)[one.colour] || "a0a5a9",
       m: drawn.by ? compose(one.m, drawn.by) : one.m });
   }
   return out;

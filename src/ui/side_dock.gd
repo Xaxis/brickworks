@@ -367,7 +367,9 @@ func set_open(open: bool, animate: bool = true) -> void:
 	var target: float = _full_width if open else 0.0
 	if _tween and _tween.is_running():
 		_tween.kill()
-	if not animate or (fixed and ShellPrefs.reduce_motion()):
+	# Reduced motion (Settings', else the OS's: BwTheme.reduce_motion): the
+	# frame's column at its width at once, never slid (_slide_zone).
+	if not animate or (fixed and BwTheme.reduce_motion()):
 		_holder.custom_minimum_size.x = target
 		# A slide cut short leaves the page at its own width: filling again.
 		if fixed:
@@ -387,7 +389,7 @@ func set_open(open: bool, animate: bool = true) -> void:
 
 
 ## A zone of the frame folding to its rail or opening from it (panelfold):
-## ZONE_SECONDS, never with Settings, Reduce motion. It slides between its
+## ZONE_SECONDS, never under reduced motion (Settings', else the OS's). It slides between its
 ## width and its rail's ([member rail_room]), so the model's room never jumps
 ## by the rail as the rail takes the panel's place: folded, the rail shows
 ## as the panel goes (Main._show_rails, on [signal toggled]); opening, it

@@ -534,7 +534,15 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   their way framed with it (`ModelStore.awaited_box`, `Main._frame_opened`), its turn
   timed beside the car's: `bigshop_probe`, `PROBE_SIZE=390x844 ... -- --phone`). The model's
   zone: the view cube and the scene's gizmos only.
-  `the inspector` (`src/ui/studio/inspector_panel.gd`, 300, always there): the selection
+  `the inspector` (`src/ui/studio/inspector_panel.gd`, 300, always there; with Build
+  together docked or a tool open its head has tabs, Inspector | Together | the tool's
+  name and ×, in a room that asks for no width: short of room each gives way to its
+  picture alone, the rail's, Inspector first, then Together, then the tool, its name in
+  its tooltip and accessible name, but never the open tab (Inspector open in German
+  at 1280: Together and the tool give way), never past the window: uifit1229, `colfit_probe` at
+  1366, 1280 and 1024 in English and German, light and dark, 14 FAIL on 2d9d235b8,
+  307 wide at 1280 and 325 in German; the tool's words said in the language of the
+  moment, not the one it opened in): the selection
   card (`selection_card.gd`: picture, name, number, colour swatches, X Y Z Turn Tilt Roll,
   step, note; the colour named with its LDraw code, "4 Red", a file's own !COLOUR or an
   unknown code by its number alone, "500", a direct colour "0x2FF8000"
@@ -2110,8 +2118,12 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   (`Main.sized_factor`: 150% is 140% on a 1280 x 800 laptop); a phone's
   point-sized controls too (`Phone.per_point`; the row of tools shares its
   width and goes to pictures alone where its words do not fit,
-  `PhoneShell._share_row`). Settings, Reduce motion: no
-  build animation, no shimmer on a waiting picture, no camera easing.
+  `PhoneShell._share_row`). Settings, Reduce motion, or the OS asking for
+  less with Settings unset (`BwTheme.reduce_motion`, every caller since
+  uifit1229): no build animation, no shimmer on a waiting picture, no camera
+  easing or first house's turn, no column slide, no code boxes' shake, no
+  seat drop in Simple, a link's motion once, kept, and Buzz as you build off
+  unless chosen.
   Checks: `tools/probe.sh a11y_names_probe` (windowed, 1400x900 and
   `PROBE_SIZE=1280x720`, signed in as a throwaway account through the
   sign-in screen, needs .env: every operable control has a name in English
@@ -2132,7 +2144,10 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   is no preference and motion plays, its 1 and a browser's prefers-reduced-motion keep still, Settings' Reduce
   motion wins over all, a check's `reduce_override` stands in for the system, headless keeps still; on pre261 3
   FAIL: no answer by parts, Settings never reached the design system; run in a window it reads the engine's own
-  answer there),
+  answer there; (c), 18 checks more, each of the app's ten motions that read Settings alone, with the OS asking
+  for less and Settings unset, then with motion allowed: camera glide, turn_round, BuildPlayback play and
+  play_new, the frame's SideDock, CodeBoxes.shake, SimpleLayer's seat, FeelAudio.touch, Main's link motion; on
+  2d9d235b8 9 FAIL, the OS's ask unheard; playlink_probe's case 6 plays the link once, kept, by the OS's ask),
   `a11y_size_probe` (85% and 150% at 1280 x 800, nothing off the window,
   pictures in shots/a11y_size/), `a11y_modal_probe` (APP_UX7 #15,
   2026-11-08, `bench/results/a11ymodal-2026-11-08/`: windowed, 1280x720 and

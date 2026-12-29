@@ -160,12 +160,13 @@ static func set_wants(kind: String, want: bool) -> void:
 
 
 ## Settings, Sound and touch, Touch: on a device that can buzz, whether it
-## does. Chosen, as chosen; else on, unless motion is to be kept down.
+## does. Chosen, as chosen; else on, unless motion is to be kept down
+## (Settings' Reduce motion, else the OS's or the browser's: BwTheme).
 static func touch() -> bool:
 	var chosen: String = str(ShellPrefs.value("haptics"))
 	if not chosen.is_empty():
 		return chosen == "on"
-	return not ShellPrefs.reduce_motion() and BwTheme.page_reduces() != 1
+	return not BwTheme.reduce_motion()
 
 
 static func set_touch(want: bool) -> void:

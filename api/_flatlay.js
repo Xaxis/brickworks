@@ -39,10 +39,26 @@ const towards = (x, y) => {
 };
 const KEY = towards(-42, -38);
 const FILL = towards(-14, 132);
+/// Glass lit from behind too, as the studio's is (plastic_body.gdshaderinc,
+/// glass_backlight: its colour by 0.4): laid on at its alpha with no more
+/// than the light in front, trans orange over dark grey came out brown and
+/// a glass dome over the ground grey (the lead's look, uifit1229).
+const GLASS_BACKLIGHT = 0.4;
+/// How far what is behind a glass comes through in the glass's colour, and
+/// not as it is: 1 would be the whole colour (the studio's product glass
+/// takes a surface's square root of it, plastic_product_glass.gdshader),
+/// which a dark glass alone on the ground draws as solid; at 0.6 its facets
+/// still read.
+const GLASS_TINT = 0.6;
 
+/// "rrggbb" as [r, g, b]; "rrggbbaa", a colour you can see through
+/// (api/_parts.js paletteOf), as [r, g, b, a], drawn at its alpha (glaze).
 const rgbOf = (hex) => {
   const text = String(hex || "").padEnd(6, "0");
-  return [0, 2, 4].map((at) => Number.parseInt(text.slice(at, at + 2), 16) || 0);
+  const rgb = [0, 2, 4].map((at) => Number.parseInt(text.slice(at, at + 2), 16) || 0);
+  if (text.length < 8) return rgb;
+  const alpha = Number.parseInt(text.slice(6, 8), 16);
+  return Number.isFinite(alpha) && alpha < 255 ? [...rgb, alpha] : rgb;
 };
 
 /// Where each of [n] parts goes: a row of up to three, two rows past that.
@@ -75,14 +91,18 @@ function canvas(width, height) {
     const ground = GROUND_TOP.map((v, c) => v + ((GROUND_FOOT[c] - v) * Math.floor(y / OVER)) / Math.max(1, height - 1));
     for (let x = 0; x < W; x += 1) colour.set(ground, (y * W + x) * 3);
   }
-  return { W, H, width, height, colour, depth, owner };
+  // The triangles of parts you can see through, laid over the rest at the
+  // end (glaze); none in most pictures, which then draw as they always have.
+  return { W, H, width, height, colour, depth, owner, glass: [] };
 }
 
 /// One surface's triangles drawn into [into]: its points on the screen
 /// ([sx], [sy]) and towards the camera ([sz]), its normals [nor] (turned
-/// as the part is), its triangles [idx], in [base], as part [which].
+/// as the part is), its triangles [idx], in [base], as part [which]. A
+/// colour you can see through ([base] with an alpha) is kept for glaze.
 function paint(into, sx, sy, sz, nor, idx, base, which) {
   const { W, H, colour, depth, owner } = into;
+  const seeThrough = base.length > 3;
   for (let t = 0; t + 2 < idx.length; t += 3) {
     const a = idx[t];
     const b = idx[t + 1];
@@ -98,6 +118,19 @@ function paint(into, sx, sy, sz, nor, idx, base, which) {
     const [ax, ay, bx, by, qx, qy] = [sx[a], sy[a], sx[b], sy[b], sx[c], sy[c]];
     const area = (bx - ax) * (qy - ay) - (by - ay) * (qx - ax);
     if (Math.abs(area) < 1e-9) continue;
+    if (seeThrough) {
+      // Edge-on it lets less through, as the studio's glass does
+      // (plastic_body.gdshaderinc: its alpha and grazing), so its outline reads.
+      // Its own light at most white, so glass over nothing ([clear]) never
+      // comes out past it when its alpha is taken back out.
+      const own = base[3] / 255;
+      const grazing = 1 - Math.max(0, n[0] * EYE[0] + n[1] * EYE[1] + n[2] * EYE[2]);
+      into.glass.push({ at: [ax, ay, sz[a], bx, by, sz[b], qx, qy, sz[c]], area,
+        shade: [0, 1, 2].map((k) => Math.min(255, base[k] * (lit + GLASS_BACKLIGHT))),
+        through: [0, 1, 2].map((k) => 1 - GLASS_TINT + (GLASS_TINT * base[k]) / 255),
+        alpha: Math.min(1, own + grazing ** 3 * (1 - own) * 0.85), which, far: sz[a] + sz[b] + sz[c] });
+      continue;
+    }
     const minX = Math.max(0, Math.floor(Math.min(ax, bx, qx)));
     const maxX = Math.min(W - 1, Math.ceil(Math.max(ax, bx, qx)));
     const minY = Math.max(0, Math.floor(Math.min(ay, by, qy)));
@@ -123,6 +156,85 @@ function paint(into, sx, sy, sz, nor, idx, base, which) {
   }
 }
 
+/// The parts you can see through laid over [into] at their alpha, as the
+/// studio draws a transparent colour (src/render/plastic_trans.gdshader):
+/// what stands behind shows through, in the glass's colour (GLASS_TINT),
+/// with the glass's own light, lit from behind too (GLASS_BACKLIGHT), laid
+/// on it; and a part in front hides them. Of
+/// each part only its nearest face is laid on, once (the studio's depth
+/// prepass: never its own inside), the farthest part first, so a glass
+/// behind another glass shows through it too. Where nothing stands behind
+/// ([clear], no ground) the glass alone is kept, as much of the sample as
+/// its alpha covers. {cover: each sample's share drawn, front: the nearest
+/// glass's part, nearest: its depth}, or {} with no glass (the picture as
+/// it was).
+function glaze(into, clear) {
+  const { W, H, colour, depth, owner, glass } = into;
+  if (!glass.length) return {};
+  const cover = new Float32Array(W * H);
+  for (let at = 0; at < W * H; at += 1) cover[at] = !clear || owner[at] >= 0 ? 1 : 0;
+  const front = new Int32Array(W * H).fill(-1);
+  const nearest = new Float32Array(W * H).fill(-Infinity);
+  // Each part's triangles, the parts by how far their middle is, farthest first.
+  const byPart = new Map();
+  for (const one of glass) {
+    if (!byPart.has(one.which)) byPart.set(one.which, { which: one.which, far: 0, triangles: [] });
+    const part = byPart.get(one.which);
+    part.far += one.far;
+    part.triangles.push(one);
+  }
+  const parts = [...byPart.values()].sort((p, q) => p.far / p.triangles.length - q.far / q.triangles.length
+    || p.which - q.which);
+  // One part's nearest face at each sample it covers: depth, colour, what
+  // it lets through, alpha.
+  const z0 = new Float32Array(W * H).fill(-Infinity);
+  const shade0 = new Float32Array(W * H * 3);
+  const through0 = new Float32Array(W * H * 3);
+  const alpha0 = new Float32Array(W * H);
+  for (const { which, triangles } of parts) {
+    const touched = [];
+    for (const { at: [ax, ay, az, bx, by, bz, qx, qy, qz], area, shade, through, alpha } of triangles) {
+      const minX = Math.max(0, Math.floor(Math.min(ax, bx, qx)));
+      const maxX = Math.min(W - 1, Math.ceil(Math.max(ax, bx, qx)));
+      const minY = Math.max(0, Math.floor(Math.min(ay, by, qy)));
+      const maxY = Math.min(H - 1, Math.ceil(Math.max(ay, by, qy)));
+      for (let y = minY; y <= maxY; y += 1) {
+        const py = y + 0.5;
+        for (let x = minX; x <= maxX; x += 1) {
+          const px = x + 0.5;
+          const w0 = ((bx - px) * (qy - py) - (by - py) * (qx - px)) / area;
+          const w1 = ((qx - px) * (ay - py) - (qy - py) * (ax - px)) / area;
+          const w2 = 1 - w0 - w1;
+          if (w0 < 0 || w1 < 0 || w2 < 0) continue;
+          const z = w0 * az + w1 * bz + w2 * qz;
+          const at = y * W + x;
+          if (z <= depth[at] || z <= z0[at]) continue;
+          if (z0[at] === -Infinity) touched.push(at);
+          z0[at] = z;
+          shade0.set(shade, at * 3);
+          through0.set(through, at * 3);
+          alpha0[at] = alpha;
+        }
+      }
+    }
+    for (const at of touched) {
+      const alpha = alpha0[at];
+      // Over nothing, the glass is all there is: premultiplied from here.
+      if (cover[at] === 0) colour.fill(0, at * 3, at * 3 + 3);
+      for (let c = 0; c < 3; c += 1) {
+        colour[at * 3 + c] = colour[at * 3 + c] * (1 - alpha) * through0[at * 3 + c] + shade0[at * 3 + c] * alpha;
+      }
+      cover[at] += alpha * (1 - cover[at]);
+      if (z0[at] > nearest[at]) {
+        nearest[at] = z0[at];
+        front[at] = which;
+      }
+      z0[at] = -Infinity;
+    }
+  }
+  return { cover, front, nearest };
+}
+
 /// [into] made the picture: its lines, as the instructions draw a part's
 /// (where a part ends, and where one face steps back [gap] from the one in
 /// front of it), and halved [OVER] times to its size: {width, height, data}
@@ -131,13 +243,24 @@ function paint(into, sx, sy, sz, nor, idx, base, which) {
 /// is the theme's own ground (the village's, uxaudit14 #10).
 function finish(into, gap, { clear = false } = {}) {
   const { W, H, width, height, colour, depth, owner } = into;
+  const { cover, front, nearest } = glaze(into, clear);
   const edge = new Uint8Array(W * H);
   for (let y = 1; y < H - 1; y += 1) {
     for (let x = 1; x < W - 1; x += 1) {
       const at = y * W + x;
-      if (owner[at] < 0) continue;
+      if (owner[at] >= 0) {
+        for (const near of [at - 1, at + 1, at - W, at + W]) {
+          if (owner[near] !== owner[at] || depth[at] - depth[near] > gap) {
+            edge[at] = 1;
+            break;
+          }
+        }
+      }
+      // A part you can see through has its lines too, where it ends and
+      // where its nearest face steps back, over whatever shows through it.
+      if (edge[at] || !front || front[at] < 0) continue;
       for (const near of [at - 1, at + 1, at - W, at + W]) {
-        if (owner[near] !== owner[at] || depth[at] - depth[near] > gap) {
+        if (front[near] !== front[at] || nearest[at] - nearest[near] > gap) {
           edge[at] = 1;
           break;
         }
@@ -152,8 +275,11 @@ function finish(into, gap, { clear = false } = {}) {
       for (let dy = 0; dy < OVER; dy += 1) {
         for (let dx = 0; dx < OVER; dx += 1) {
           const at = (y * OVER + dy) * W + (x * OVER + dx);
-          if (clear && owner[at] < 0) continue;
-          covered += 1;
+          // How much of the sample is drawn: all of a part, as much of a
+          // glass over nothing as its alpha (its colour then premultiplied).
+          const share = cover ? cover[at] : owner[at] < 0 ? 0 : 1;
+          if (clear && share === 0) continue;
+          covered += clear ? share : 1;
           const dark = edge[at] ? 0.45 : 1;
           sum[0] += colour[at * 3] * dark;
           sum[1] += colour[at * 3 + 1] * dark;

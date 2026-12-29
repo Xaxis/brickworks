@@ -1317,10 +1317,11 @@ func upright() -> void:
 ## eased in and out, and left where it began: a first house finished
 ## (FirstBuild, yourhouse). The whole view turns about the pivot, so a model
 ## framed off the focus (beside a card) turns where it stands, never swinging
-## across the screen round the focus. Never under Settings' Reduce motion; a
-## drag or two fingers take over at once, the turn ended where it is.
+## across the screen round the focus. Never under reduced motion (Settings',
+## else the OS's: BwTheme.reduce_motion); a drag or two fingers take over at
+## once, the turn ended where it is.
 func turn_round(seconds: float, pivot: Vector3 = Vector3.INF) -> void:
-	if ShellPrefs.reduce_motion() or seconds <= 0.0:
+	if BwTheme.reduce_motion() or seconds <= 0.0:
 		return
 	_round_from = _target_yaw
 	_round_focus = _target_focus
@@ -1716,8 +1717,9 @@ func _process(delta: float) -> void:
 
 	# An exponential approach, framerate independent: the same fraction of
 	# the remaining distance per second whatever the frame time. Under
-	# Settings, Reduce motion, no approach: the view is where it was sent.
-	_apply(1.0 if ShellPrefs.reduce_motion() else 1.0 - exp(-smoothing * delta))
+	# reduced motion (Settings', else the OS's: BwTheme.reduce_motion), no
+	# approach: the view is where it was sent.
+	_apply(1.0 if BwTheme.reduce_motion() else 1.0 - exp(-smoothing * delta))
 	# At rest, asleep (Wake): nothing held, the pose where it was sent and
 	# put on the camera two frames ago, and the lens in the middle of the
 	# seen rect. A column folding is drawn, and a drawn frame wakes it.

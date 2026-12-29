@@ -4026,7 +4026,7 @@
       "kind": "lib",
       "label": "a set's picture drawn from its parts",
       "entry": "api/_flatlay.js",
-      "reach": "https://brickworks.diy/library/set/10497-1.jpg   (its most distinctive parts, tools/set_catalog.py picks, drawn from their own geometry in the store and written as a JPEG; tests/test_sets.py)",
+      "reach": "https://brickworks.diy/library/set/10497-1.jpg   (its most distinctive parts, tools/set_catalog.py picks, drawn from their own geometry in the store and written as a JPEG; LDraw's see-through colours drawn see-through as the studio draws them (uifit1229: each part's nearest face over what stands behind, the studio's alpha and its grazing edge, lit from behind as the studio's glass is, what is behind coming through in the glass's colour, so the volcano's lava is as strong an orange as the studio draws it), opaque pictures byte for byte as before; the same drawer draws the quick builds' and houses' pictures (drawModel); tests/test_sets.py, tests/test_flatlay.py)",
       "area": "web"
     },
     {
@@ -8268,7 +8268,7 @@
       "kind": "ui",
       "label": "the inspector",
       "entry": "src/ui/studio/inspector_panel.gd",
-      "reach": "godot --path .  (down the right, always there: nothing selected, the model's parts, size, weight and whether it stands, and a library or gallery model's Credit row with Its LDraw page (tools/probe.sh appbugs_probe); a part selected, its card, then Duplicate, Hide and Delete, then the model's facts)",
+      "reach": "godot --path .  (down the right, always there: nothing selected, the model's parts, size, weight and whether it stands, and a library or gallery model's Credit row with Its LDraw page (tools/probe.sh appbugs_probe); a part selected, its card, then Duplicate, Hide and Delete, then the model's facts; with Build together docked or a tool open, Inspector | Together | the tool's name and × as tabs in its head, which ask for no width: short of room each gives way to its picture alone (the rail's), Inspector first, then Together, then the tool, its name in its tooltip and accessible name, but never the open tab, so the column never passes the window (uifit1229, tools/probe.sh colfit_probe))",
       "area": "building"
     },
     {
