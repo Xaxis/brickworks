@@ -6975,7 +6975,7 @@ plan with Claude as the client.
   town, robots, nature, and figures and art last. Figures came before
   vehicles, so a car tagged "minifigure" was filed under Figures and
   characters (docs5). `tools/probe.sh model_kinds_probe [-- --sets=FILE]`:
-  phrases, the three boxes, and the gallery fixture (40 of 49 as their
+  phrases, the three boxes, and the gallery fixture (41 of 50 as their
   makers chose, none filed a figure or art its maker did not call one; 32
   before, smalls1).
 - `part facts` (`tools/web/part_facts.mjs`): writes the Technic parts and
@@ -12437,7 +12437,9 @@ moved to another page (a `"page#anchor"` in `docs-site/_moved.json`, sent on
 by `web/docs.js` from the old page's `data-moved`, since no fragment reaches
 the server) landing where it went from its old address. Pictures in
 `--out`. The app's way in is Help, Documentation (`src/ui/shell.gd`,
-command `docs`), which opens the page of the panel in front.
+command `docs`), which opens the page of the panel in front: the app's own
+panels, then the BwDialogs over it (Settings, Brickify, Share...), the newest
+last (`Shell.docs_page`; a dialog stands in the window, not under the app).
 
 #### The docs' pictures
 
