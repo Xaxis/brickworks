@@ -106,6 +106,10 @@ def test_the_chimney_tapers_once_and_keeps_air_from_the_verge() -> None:
     xs = [_box(p)[0][0] for p in puffs]
     assert len(puffs) >= 3 and xs[-1] < xs[0], "the plume leans downwind"
     assert not [p for p in puffs if p["colour"] == lib2.TRANS_CLEAR], "a clear plume reads as glass"
+    mids = [(_box(p)[0][0] + _box(p)[1][0]) / 2 for p in puffs]
+    assert all(b < a for a, b in zip(mids, mids[1:])), "each puff a step further downwind"
+    assert not [p for p in puffs if p["part"] in ("3960", "43898")], "dishes stud on stud read as a mushroom"
+    assert _noted(m, "chimney pot") and _box(_noted(m, "chimney pot")[0])[0][1] >= _box(cap)[1][1] - 1
 
 
 def _base(n=12):
@@ -153,6 +157,9 @@ def test_every_second_fir_tier_turns_on_a_jumper() -> None:
             assert skew == {0.707}, (N, skew)
         elif turned is False:
             assert skew <= {0.0, 1.0}, (N, skew)
+    corners = [p for p in m.parts if p["part"] == "25269"]
+    assert len(corners) == 12, "a tier turned over another leaves its snow's four corner studs bare"
+    assert not [p for p in m.parts if p["part"] == "4589"], "a cone's spike for a tip reads as a nozzle"
 
 
 def test_the_sled_stands_on_curled_runners_with_its_deck_raised() -> None:
@@ -161,12 +168,14 @@ def test_the_sled_stands_on_curled_runners_with_its_deck_raised() -> None:
     assert m.problems == [], m.problems
     runners = [p for p in m.parts if p["note"] == "sled runner"]
     tips = [p for p in m.parts if p["note"] == "sled runner tip"]
-    deck = [p for p in m.parts if p["note"] == "sled deck"][0]
     slats = [p for p in m.parts if p["note"] == "sled slat"]
-    assert len(runners) == 2 and len(tips) == 2 and len(slats) == 4
+    assert len(runners) == 2 and len(tips) == 2 and len(slats) == 2
+    assert not [p for p in m.parts if p["note"] == "sled deck"], "a deck under the slats read as a pallet"
     runner_top = max(_box(p)[1][1] for p in runners)
-    assert _box(deck)[0][1] >= runner_top + lib2.PLATE, "the deck lies on the runners: a box"
-    assert min(_box(p)[0][2] for p in tips) > _box(deck)[1][2] - 1, "the curled tips stand in front of the deck"
+    assert all(_box(p)[0][1] >= runner_top + lib2.PLATE for p in slats), "the slats lie on the runners: a box"
+    zs = sorted(_box(p)[0][2] for p in slats)
+    assert zs[1] - zs[0] >= 2 * lib2.STUD, "the slats touch: one slab"
+    assert min(_box(p)[0][2] for p in tips) > max(_box(p)[1][2] for p in slats) - 1, "the tips stand before the slats"
     assert out["parts"] == len(m.parts) - 144
 
 
@@ -206,7 +215,13 @@ def test_the_path_is_shovelled_with_banks_and_the_front_edge_rolls() -> None:
     assert len(roll) >= 6 and all(_box(p)[1][2] == front for p in roll), "the roll stops short of the edge"
     assert min(info["level"].values()) == 1, "a one-stud ledge along the front"
     mounds = _noted(m, "snow mound")
-    assert len(mounds) == 8 and {p["part"] for p in mounds} == {"15068"}
+    assert len(mounds) == 4 and {p["part"] for p in mounds} == {"15068"}
+    faces = {p["colour"] for p in _noted(m, "hill face")}
+    assert faces == {lib2.DBG, lib2.LBG}, "the cut face is two greys, no tan bed (a plinth's stripe)"
+    assert max(info["level"].values()) >= 4, "the slope rises behind the hut"
+    bank = _noted(m, "back wall drift")
+    assert len(bank) == hut.HUT_W // 2 and {p["part"] for p in bank} == {"15068"}
+    assert all(_box(p)[1][2] == 2 * lib2.STUD for p in bank), "the drift leans on the back wall"
 
 
 def test_a_face_course_is_laid_in_the_longest_bricks() -> None:
