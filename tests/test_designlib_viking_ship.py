@@ -113,6 +113,13 @@ def test_the_ship_builds_clean():
     assert info["crew"] == 2 and info["rowers"] == 14 and info["rower_seams"] == []
 
 
+def test_the_whole_is_a_lego_ideas_entry_s_size():
+    # LEGO Ideas takes 200 to 5,000 pieces (web/post-rules.js, LIMITS.ideasPieces): viking5's critic fixes came to
+    # 5,101, the sea's tiles cut short and its oar bursts six columns wide
+    m, _ = _ship()
+    assert 200 <= len(m.parts) <= 5000, len(m.parts)
+
+
 def test_the_bow_s_midbody_is_held_at_the_cut():
     # the cut leaves strake 1's first stud for the stern's face: the bow end's footing brick there holds nothing, so
     # a second rib brick holds the panel by the strake over it (the audit: 159 parts only resting on the base)

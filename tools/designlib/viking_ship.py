@@ -737,7 +737,8 @@ BURST = ((('6141', CLEAR), ('98138', CLEAR)), (('6141', CLEAR),), (('98138', CLE
          (('25269', lib2.WHITE),), (('25269', CLEAR),), (('6141', lib2.WHITE), ('25269', CLEAR)),
          (('6141', CLEAR), ('6141', CLEAR)), (('4589', CLEAR),))
 BURST_AROUND = ((-1, 0), (-1, 1), (-1, -1), (0, 1), (0, -1), (1, 0), (-2, 0), (-2, 1), (-2, -1), (-3, 0), (1, 1))
-BURST_CELLS = (3, 6)         # how many of BURST_AROUND a burst takes, at least and at most (the draw's)
+BURST_CELLS = (2, 4)         # how many of BURST_AROUND a burst takes, at least and at most (the draw's): (3 to 6 put
+#                              the whole over Ideas' 5,000 pieces; the critics: "each oar one small clear splash")
 SPRAY_REACH = 5.0            # LDU: a cell within this of the blade (3.2 from a foam slope's side: 1 LDU into it)
 CLAIM = 36.0                 # LDU: a cell the blade passes lower than this is the burst's (the sea's foam reaches 32)
 BURST_CLEAR = 1.0            # LDU a burst piece stays under the oar
@@ -1444,6 +1445,9 @@ CREST = {4: '61678', 3: '50950', 2: '11477'}
 BASE = sorted(lib2.PLATES_ALL + [(6, 14, '3456'), (8, 8, '41539')], key=lambda r: -r[0] * r[1])
 BAND = [r for r in lib2.PLATES_ALL if r[0] <= 2]                # the rim's band: 2-wide plates along it
 RIM = lib2.BLACK                                                # the base and its frame
+# how often a surface tile is drawn shorter than fits: at the rim's 0.35 the whole came to 5,101 pieces, over LEGO
+# Ideas' 5,000 (web/post-rules.js), and the critics asked for long bands along the hull, not chips
+SEA_SPLIT = 0.08
 # a corner-round piece's round corner at rot 0, (x, z) signs in lib2's frame (dev/corner.py on its geometry)
 ROUND = {'25269': (1, 1), '30565': (1, 1), '6003': (1, 1)}
 
@@ -1503,9 +1507,9 @@ def bow_wave(m: Model, hullc: set, free: set, bow: int, rng: random.Random) -> s
     return took
 
 
-def _tile_rows(m: Model, cells: set, y: int, colour_of, rng: random.Random, note: str) -> int:
+def _tile_rows(m: Model, cells: set, y: int, colour_of, rng: random.Random, note: str, split: float = 0.35) -> int:
     """Tiles along x over cells, row by row, each piece its own colour (colour_of(rng)), in the lengths made in it,
-    joints off the row beside's."""
+    joints off the row beside's; split: how often a tile is drawn a size shorter than fits."""
     n, prev, cells = 0, set(), set(cells)
     for z in sorted({c[1] for c in cells}):
         joints = set()
@@ -1515,7 +1519,7 @@ def _tile_rows(m: Model, cells: set, y: int, colour_of, rng: random.Random, note
                 c = colour_of(rng)
                 sizes = [k for k in (8, 6, 4, 3, 2, 1) if k <= left and lib2.made_in(lib2.TILE1[k], c)]
                 k = next((k for k in sizes if at + k not in prev or k == left), sizes[-1])
-                if k > 1 and rng.random() < 0.35:
+                if k > 1 and rng.random() < split:
                     k = next((s for s in sizes if s < k), k)
                 m.add(lib2.TILE1[k], c, at, y, z, 0, note=note)
                 at += k
@@ -1568,7 +1572,7 @@ def _surface(m: Model, colour: dict, y: int, rng: random.Random) -> dict:
                 rest.discard(c)
                 break
     for col in sorted({colour[c] for c in rest}):
-        _tile_rows(m, {c for c in rest if colour[c] == col}, y, lambda r, col=col: col, rng, 'sea')
+        _tile_rows(m, {c for c in rest if colour[c] == col}, y, lambda r, col=col: col, rng, 'sea', SEA_SPLIT)
     return under
 
 
