@@ -5050,8 +5050,9 @@ brickworksEngine.ready.then(function (chosen) {
 	// beat said visible (the page went while somebody had it on screen), put
 	// away when hidden (iOS frees a page in the background, which is no
 	// crash). Each is told once, as a stage of the counter's own
-	// (web/tally.js: studio_lost_<inuse|away>_<threads|nothreads>, how long it
-	// had run, and its Wasm memory), the counter loaded at once for it, as a
+	// (web/tally.js: studio_lost_<inuse|held|away>_<threads|nothreads>, how
+	// long it had run, its Wasm memory and how long ago its last beat was;
+	// held below), the counter loaded at once for it, as a
 	// phone that loses every start would never reach the studio's own load;
 	// let go once sent. Never the model, a name or an address. Only where this
 	// page may count (mayCount): elsewhere nothing is kept, and what was is
@@ -5060,12 +5061,50 @@ brickworksEngine.ready.then(function (chosen) {
 	// 15.4), a record whose beat is under LIVE_ALIVE_MS old may be another
 	// tab's and is left for the next start. window.brickworksLive is this
 	// page's; window.brickworksLost what this start found.
+	//
+	// A tab closed while its page's thread is held ends no more cleanly than
+	// a crash (lostuse, 2026-12-30): its pagehide waits behind the task, and
+	// Chromium ends the tab's process half a second after the close. The
+	// start holds the thread in one piece for seconds (Godot's main: 7.8 s
+	// and then its first frame 7.4 s on a SwiftShader desktop), a long open
+	// or build later, so somebody who gave up on a page that had stopped
+	// answering read as a session lost in use. So while the studio is shown a
+	// small worker (LIVE_HELD) hears from the page every LIVE_PING_MS; when it
+	// has heard nothing for LIVE_HELD_MS it keeps the page's id in IndexedDB
+	// (LIVE_DB, store held: when it last heard), let go as soon as it hears
+	// again. A lost record whose id is kept there went while its thread was
+	// held: studio_lost_held_<engine>, never in use. And each lost session
+	// says how long after its last beat this start found it (_gap): a page
+	// the browser loads again after a crash is found in seconds, a tab
+	// closed and the studio opened another day in hours.
 	const LIVE_KEY = "brickworks.live.";
 	const LIVE_LOCK = "brickworks-live-";
 	const LIVE_BEAT_MS = 5000;
 	const LIVE_ALIVE_MS = 3 * LIVE_BEAT_MS;
 	const LIVE_KEEP_MS = 7 * 86400000;
 	const LIVE_TOLD_MOST = 4;
+	const LIVE_PING_MS = 100;
+	const LIVE_HELD_MS = 400;
+	const LIVE_DB = "brickworks-live";
+	// The worker: told the page's id, then shown or not at every ping; shown
+	// and nothing heard for LIVE_HELD_MS, held[id] = when it last heard, let
+	// go at the next word. Its start lets go of what is a week old.
+	const LIVE_HELD = "var id = '', on = false, last = 0, held = 0, timer = 0, db = null, waiting = [];"
+		+ " function use(fn) { if (db === false) return; if (!db) { waiting.push(fn); return; }"
+		+ " try { fn(db.transaction('held', 'readwrite').objectStore('held')); } catch (e) {} }"
+		+ " try { var ask = indexedDB.open('" + LIVE_DB + "', 1);"
+		+ " ask.onerror = function () { db = false; waiting = []; };"
+		+ " ask.onupgradeneeded = function () { ask.result.createObjectStore('held'); };"
+		+ " ask.onsuccess = function () { db = ask.result; var old = Date.now() - " + LIVE_KEEP_MS + ";"
+		+ " use(function (store) { store.openCursor().onsuccess = function (event) { var at = event.target.result;"
+		+ " if (!at) return; if (!(at.value > old)) at.delete(); at.continue(); }; });"
+		+ " var had = waiting; waiting = []; had.forEach(use); }; } catch (e) { db = false; waiting = []; }"
+		+ " function mark() { timer = 0; if (!on || held || !id) return; held = last;"
+		+ " use(function (store) { store.put(held, id); }); }"
+		+ " onmessage = function (event) { var said = event.data || {}; if (said.id) id = said.id;"
+		+ " on = said.on === true; last = Date.now(); clearTimeout(timer); timer = 0;"
+		+ " if (held) { held = 0; use(function (store) { store.delete(id); }); }"
+		+ " if (on) timer = setTimeout(mark, " + LIVE_HELD_MS + "); };";
 	function liveWatch() {
 		let store = null;
 		try { store = window.localStorage; } catch (e) { return null; }
@@ -5104,15 +5143,73 @@ brickworksEngine.ready.then(function (chosen) {
 				store.setItem(key, JSON.stringify(record));
 			} catch (e) {}
 		}
+		// The worker that keeps this page's id while its thread is held
+		// (LIVE_HELD), told at every ping whether the page is shown: a hidden
+		// page's timers are slowed, which is no hold.
+		let watcher = null;
+		let pinging = 0;
+		function ping() {
+			try { if (watcher) watcher.postMessage({ on: Boolean(pinging) && document.visibilityState !== "hidden" }); } catch (e) {}
+		}
 		function beat() {
 			if (ended || beating) return;
 			beating = setInterval(write, LIVE_BEAT_MS);
 			write();
+			try {
+				if (!watcher) {
+					watcher = new Worker(URL.createObjectURL(new Blob([LIVE_HELD], { type: "text/javascript" })));
+					watcher.postMessage({ id: id, on: false });
+				}
+				pinging = setInterval(ping, LIVE_PING_MS);
+			} catch (e) {}
+			ping();
 		}
 		function letGo() {
 			if (beating) clearInterval(beating);
 			beating = 0;
+			if (pinging) clearInterval(pinging);
+			pinging = 0;
+			ping();
 			try { store.removeItem(key); } catch (e) {}
+		}
+		// [ids]' pages that went while their thread was held, as the workers
+		// kept them (LIVE_HELD), each let go as it is read. Nothing in time
+		// (no IndexedDB, or it does not answer): none.
+		function heldOf(ids) {
+			return new Promise(function (resolve) {
+				const held = new Set();
+				let done = false;
+				const finish = function () {
+					if (done) return;
+					done = true;
+					resolve(held);
+				};
+				setTimeout(finish, 2000);
+				try {
+					const ask = indexedDB.open(LIVE_DB, 1);
+					ask.onupgradeneeded = function () { ask.result.createObjectStore("held"); };
+					ask.onerror = finish;
+					ask.onsuccess = function () {
+						try {
+							const kept = ask.result.transaction("held", "readwrite");
+							ids.forEach(function (one) {
+								kept.objectStore("held").get(one).onsuccess = function (event) {
+									if (event.target.result) held.add(one);
+								};
+								kept.objectStore("held").delete(one);
+							});
+							kept.oncomplete = kept.onerror = kept.onabort = function () {
+								ask.result.close();
+								finish();
+							};
+						} catch (e) {
+							finish();
+						}
+					};
+				} catch (e) {
+					finish();
+				}
+			});
 		}
 		// The others' records, read once this page holds its own lock: one
 		// start at a time (the lock brickworks-live-judge), each lost record claimed by this
@@ -5150,25 +5247,29 @@ brickworksEngine.ready.then(function (chosen) {
 					had.claimed = id;
 					try { store.setItem(one, JSON.stringify(had)); } catch (e) {}
 				}
-				lost.push({ key: one, beat: Number(had.beat),
-					name: "studio_lost_" + (had.seen === "visible" ? "inuse" : "away") + "_" + (had.threads ? "threads" : "nothreads"),
+				lost.push({ key: one, id: String(had.id || ""), beat: Number(had.beat), shown: had.seen === "visible",
+					engine: had.threads ? "threads" : "nothreads",
 					ran: Math.max(0, Number(had.beat) - Number(had.began) || 0), mb: Math.max(0, Number(had.mb) || 0),
-					up: had.up === true, reached: String(had.reached || "").slice(0, 20) });
+					up: had.up === true, reached: String(had.reached || "").slice(0, 20), gap: Math.max(0, age) });
 			});
 			if (!lost.length) return;
 			lost.sort(function (a, b) { return b.beat - a.beat; });
 			lost.slice(LIVE_TOLD_MOST).forEach(function (one) { try { store.removeItem(one.key); } catch (e) {} });
 			const told = lost.slice(0, LIVE_TOLD_MOST);
-			window.brickworksLost = {
-				sessions: told.map(function (one) {
-					return { name: one.name, ran: one.ran, mb: one.mb, up: one.up, reached: one.reached };
-				}),
-				// The counter's, once it has sent them (or been told not to).
-				sent: function () {
-					told.forEach(function (one) { try { store.removeItem(one.key); } catch (e) {} });
-				},
-			};
-			import("/tally.js").catch(function () {});
+			heldOf(lost.map(function (one) { return one.id; })).then(function (held) {
+				window.brickworksLost = {
+					sessions: told.map(function (one) {
+						const how = !one.shown ? "away" : held.has(one.id) ? "held" : "inuse";
+						return { name: "studio_lost_" + how + "_" + one.engine, ran: one.ran, mb: one.mb, up: one.up,
+							reached: one.reached, gap: one.gap };
+					}),
+					// The counter's, once it has sent them (or been told not to).
+					sent: function () {
+						told.forEach(function (one) { try { store.removeItem(one.key); } catch (e) {} });
+					},
+				};
+				import("/tally.js").catch(function () {});
+			});
 		}
 		const live = window.brickworksLive = {
 			record: record,
@@ -5181,7 +5282,10 @@ brickworksEngine.ready.then(function (chosen) {
 				letGo();
 			},
 		};
-		document.addEventListener("visibilitychange", write);
+		document.addEventListener("visibilitychange", function () {
+			write();
+			ping();
+		});
 		window.addEventListener("pagehide", letGo);
 		window.addEventListener("pageshow", function (event) { if (event.persisted) beat(); });
 		const begin = function () {

@@ -13083,11 +13083,16 @@ for the page's life) from the start: a heartbeat every 5 s with the page's
 visibility, the Wasm memory's MB, the start's last mark and whether it came
 up; a clean end (pagehide, a reload the page asked for, `fail()`: a file that
 did not come, the memory refused, the stop screen) lets it go. The next start
-judges every other record whose lock is free: in use (last beat visible) or
-put away (hidden), handed over in `window.brickworksLost` with tally.js loaded
-at once, which sends `studio_lost_<inuse|away>_<threads|nothreads>` (time: how
-long it ran; ok: whether it had come up) and `..._mb` (time: its Wasm MB) in
-one beacon, then the records go. /admin › Analytics › Speed lists them in
+judges every other record whose lock is free: in use (last beat visible),
+held (visible, and its id kept in IndexedDB `brickworks-live` › `held` by the
+page's small worker, `LIVE_HELD`, which keeps it once it has heard no ping for
+0.4 s while the page is shown and lets it go at the next: a tab closed while
+its thread was held, whose pagehide never ran; lostuse, 12-30) or put away
+(hidden), handed over in `window.brickworksLost` with tally.js loaded at once,
+which sends `studio_lost_<inuse|held|away>_<threads|nothreads>` (time: how
+long it ran; ok: whether it had come up), `..._mb` (time: its Wasm MB) and
+`..._gap` (time: ms from its last beat to the start that told it) in one
+beacon, then the records go. /admin › Analytics › Speed lists them in
 "The studio's start" (the `_mb` rows in MB). Proved against a local export
 behind a relay, the beacons answered in the browser; the threaded export for
 Chromium (CDP `Page.crash`), the one without threads for WebKit as an iPhone
@@ -13111,6 +13116,14 @@ ok false; 6 a visit after tells nothing; 7 two tabs started together after a
 loss tell it once between them (each start claims what it tells under the
 lock `brickworks-live-judge`). WebKit's page process is Playwright's WPE
 port's `WPEWebProcess`, the largest of the run's (the studio's, over a GB).
+Every told session is three rows (its name, `_mb`, `_gap`). Chromium only
+(lostuse): 8 the studio up, its thread held 5 s from a timer, the tab closed
+1.2 s in (closed in about 0.5 s, its pagehide never run): told
+`studio_lost_held_<engine>` once, never in use, and the watch keeps nothing of
+it; 9 closed while the start's own first task (Godot's main) holds the thread,
+before the studio is up: held, ok false (run 0.15 s, 0 MB: the live in-use
+losses' shape); 10 a 1.5 s hold that ended, then `Page.crash`: in use, never
+held. On the page before lostuse, 8 and 9 FAIL as `studio_lost_inuse_*`.
 
 A return visit's Continue tile (startcut, APP_UX13 returnvisit), one
 throwaway account, a house of parts the web build does not carry kept with

@@ -705,13 +705,16 @@ function watchStudio() {
 // page that holds too much and loads it again, with no event at all. The
 // studio's page keeps a record while it runs and judges the others' at its
 // start (src/boot/shell.html liveWatch), handing over each it found lost in
-// window.brickworksLost: in use (its last heartbeat said visible) or put away
-// (hidden), and which engine. Each is two rows of their own, sent at once
-// (the next start may be lost too): studio_lost_<inuse|away>_<engine> with
-// how long it had run (ms) and whether it had come up (ok), and the same
-// name and _mb with its Wasm memory in MB. Then the page lets the records go.
-// tools/insights_names.py names them.
-const LOST = /^studio_lost_(inuse|away)_(threads|nothreads)$/;
+// window.brickworksLost: in use (its last heartbeat said visible), held (on
+// screen with its thread held, as a tab closed on a page that stopped
+// answering is: lostuse) or put away (hidden), and which engine. Each is
+// three rows of their own, sent at once (the next start may be lost too):
+// studio_lost_<inuse|held|away>_<engine> with how long it had run (ms) and
+// whether it had come up (ok), the same name and _mb with its Wasm memory in
+// MB, and _gap with how long before this start its last beat was (ms, a day
+// at most). Then the page lets the records go. tools/insights_names.py names
+// them.
+const LOST = /^studio_lost_(inuse|held|away)_(threads|nothreads)$/;
 function lostSessions() {
   const lost = window.brickworksLost;
   if (!lost || lost.told || !Array.isArray(lost.sessions)) return;
@@ -723,6 +726,7 @@ function lostSessions() {
     const up = session.up === true;
     one("load", session.name, Math.min(Number(session.ran) || 0, 86400000), up);
     one("load", `${session.name}_mb`, Math.min(Number(session.mb) || 0, 65536), up);
+    one("load", `${session.name}_gap`, Math.min(Number(session.gap) || 0, 86400000), up);
   }
   if (any) send(false);
   try {
