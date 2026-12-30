@@ -47,18 +47,20 @@ R = 4                                 # the bow's and stern's corner radius (stu
 Y_HULL = 3                            # the hull's two courses stand on its footing plates (the water's level)
 Y_DECK = 9                            # the deck's plate (white: its edge is the sheer line); tiles on it to 11
 Y_WALL = 11                           # the cabin's walls
-COURSES = 3                           # four made a house on a hull (close-up 1): a cabin sits low
-Y_BAND = Y_WALL + 3 * COURSES         # 20: the wall plate (and the hinges' bases)
-Y_ROOF = Y_BAND + 3                   # 23: the roof's plate
+LAYERS = 12                           # the walls' boards, a plate each (four courses made a house on a hull:
+                                      # close-up 1; three boards a brick each read as a log cabin: module 2's look;
+                                      # at ten the man on deck stood as tall as the walls, a box, not a home)
+Y_BAND = Y_WALL + LAYERS              # 23: the white wall plate, one tile
+Y_ROOF = Y_BAND + 2                   # 25: the roof's plate (its ceiling's inverted tiles on the wall plate)
+Y_HINGE = Y_ROOF - 3                  # 22: the hinges' bases, on corbels out of the back wall's top
+CORBELS = range(LAYERS - 4, LAYERS - 1)   # the back wall's boards the hinges' corbels take (the base on them)
 Z0, ZF = 1, W - 2                     # the cabin's back and front walls (rows)
-PIN = (Y_BAND * PLATE + 14, 10)       # the roof's hinge pin (y, z LDU): 14 over the bases' feet, row 0's middle
+PIN = (Y_HINGE * PLATE + 14, 10)      # the roof's hinge pin (y, z LDU): 14 over the bases' feet, row 0's middle
 # the roof lifted, degrees, as the app's hinge counts them (the app's -105 pressed the roof into the band: close-up
 # 2's play_motion); the stills turn the other sense about x (lorry.turned_about_x: STILL = -1). At 100 and 105 the
 # roof's plate behind the pin ran 1.9 and 2.9 LDU into the hinge's base (audit); at 85, 90 and 95 nothing meets.
 LIFT = 95.0
 STILL = -1
-SIDES = {4: '30414', 1: '87087'}      # sand green side-stud bricks (no 11211)
-BOARDS = {6: '6636', 4: '2431', 3: '63864', 2: '3069b', 1: '3070b'}   # sand green tiles (no 1 x 8)
 # a square corner-round part's round corner at rot 0, (x, z) signs in lib2's frame (viking_ship.ROUND)
 ROUND_DIR = {'30565': (1, 1), '25269': (1, 1)}
 
@@ -173,9 +175,7 @@ def deck(m: Model, L: int, cab: tuple, rng: random.Random, ends=('round', 'round
     lib2.fill(m, plain, Y_DECK, LINE, rng, kind='plate', along='x', note='deck plate')
     walls = ({(x, z) for x in range(x0, xr + 1) for z in (Z0, ZF)} |
              {(x, z) for x in (x0, xr) for z in range(Z0, ZF + 1)}) if cab is not None else set()
-    # the corner posts' sills: the three cells of each post's L round the wall's corner
-    posts = {(cx + a, cz + b) for (cx, sx) in ((x0, -1), (xr, 1)) for (cz, sz) in ((Z0, -1), (ZF, 1))
-             for (a, b) in ((sx, 0), (sx, sz), (0, sz))} if cab is not None else set()
+    posts = set()                     # (the corner posts stand in the walls' corner cells)
     inside = {(x, z) for x in range(x0 + 1, xr) for z in range(Z0 + 1, ZF)}
     rim = {c for c in plain if c[1] in (0, W - 1) or (c[0] in (0, L - 1))} - posts
     if ends[1] != 'round':
@@ -188,21 +188,18 @@ def deck(m: Model, L: int, cab: tuple, rng: random.Random, ends=('round', 'round
         col = sorted(c[1] for c in rim if c[0] == x and c[1] not in (0, W - 1))
         for seg in lib2._segments(col):
             lib2.run(m, lib2.TILE1, CAP, x, yt, seg[0], len(seg), 'z', rng, note='gunwale')
-    # the sills in runs (1 x 1s crossed no line in the deck's layer): the front and back rows from post to post,
-    # the ends' columns between them, a post's arm beyond the row a 1 x 1
-    sills = walls | posts
-    for z in (Z0, ZF):
-        row = sorted(c[0] for c in sills if c[1] == z)
-        for seg in lib2._segments(row):
-            lib2.run(m, lib2.PLATE1, WALL, seg[0], yt, z, len(seg), 'x', rng, note='sill plate')
-    for x in sorted({c[0] for c in sills}):
-        col = sorted(c[1] for c in sills if c[0] == x and c[1] not in (Z0, ZF))
-        for seg in lib2._segments(col):
-            lib2.run(m, lib2.PLATE1, WALL, x, yt, seg[0], len(seg), 'z', rng, note='sill plate')
+    # the sills in runs round the walls, a pinwheel: each owns one corner (the back row the bow's, the stern's column
+    # the back's, the front row the stern's, the bow's column the front's), so each line between a corner post and
+    # the boards beside it is crossed here, under the walls (1 x 1s crossed no line in the deck's layer)
+    if cab is not None:
+        lib2.run(m, lib2.PLATE1, WALL, x0, yt, Z0, xr - x0, 'x', rng, avoid={x0 + 1}, note='sill plate')
+        lib2.run(m, lib2.PLATE1, WALL, x0 + 1, yt, ZF, xr - x0, 'x', rng, avoid={xr}, note='sill plate')
+        lib2.run(m, lib2.PLATE1, WALL, xr, yt, Z0, ZF - Z0, 'z', rng, avoid={Z0 + 1}, note='sill plate')
+        lib2.run(m, lib2.PLATE1, WALL, x0, yt, Z0 + 1, ZF - Z0, 'z', rng, avoid={ZF}, note='sill plate')
     floor = inside - set(keep)
     lib2.fill(m, floor, yt, FLOOR, rng, kind='tile', along='x', note='floor',
               table=[(1, 6, '6636'), (1, 4, '2431'), (1, 3, '63864'), (1, 2, '3069b'), (1, 1, '3070b')])
-    decks = plain - rim - walls - posts - inside
+    decks = plain - rim - walls - posts - inside - set(keep)
     for z in sorted({c[1] for c in decks}):
         for seg in lib2._segments(sorted(c[0] for c in decks if c[1] == z)):
             lib2.run(m, lib2.TILE1, DECK, seg[0], yt, z, len(seg), 'x', rng, note='deck plank')
@@ -212,10 +209,6 @@ def deck(m: Model, L: int, cab: tuple, rng: random.Random, ends=('round', 'round
 # ---------------------------------------------------------------------------------------------------------------
 # The cabin
 
-OUT_TURN = mill.OUT_TURN              # a side-stud brick's turn with its studs out, by wall
-FACE_OF = mill.FACE_OF
-
-
 def wall_line(w: str, x0: int, xr: int) -> tuple:
     """A wall's cells along its length (lo, hi), its fixed row or column, and whether it runs along x."""
     if w in ('front', 'back'):
@@ -223,260 +216,120 @@ def wall_line(w: str, x0: int, xr: int) -> tuple:
     return Z0, ZF, (x0 if w == 'left' else xr), False
 
 
-def board_at(w: str, fixed: int, at: int, yy: int) -> tuple:
-    """Where a board starting at cell `at` in course yy lies on wall w (add_face's low corner): on the side studs,
-    the course's top 20 LDU (the 4 under it the shadow line)."""
-    y = yy * PLATE + 4
-    return {'front': (at * STUD, y, (fixed + 1) * STUD), 'back': (at * STUD, y, fixed * STUD - 8),
-            'left': (fixed * STUD - 8, y, at * STUD), 'right': ((fixed + 1) * STUD, y, at * STUD)}[w]
-
-
-def compose(n: int, sizes: list, rng: random.Random, ok, cost, tries: int = 80):
-    """n cells as pieces of the sizes: the cheapest that ok() takes (ties broken by rng), of every way when there
-    are few (up to 9 cells), else of `tries` random runs, longer pieces likelier; or None."""
-    if n <= 9:
-        ways, stack = [], [([], 0)]
-        while stack:
-            out, at = stack.pop()
-            if at == n:
-                ways.append(out)
-                continue
-            stack.extend((out + [k], at + k) for k in sizes if k <= n - at)
-    else:
-        ways = []
-        for t in range(tries):
-            out, at = [], 0
-            while at < n:
-                fits = [k for k in sizes if k <= n - at]
-                out.append(max(fits) if t == 0 else rng.choices(fits, weights=[k * k for k in fits])[0])
-                at += out[-1]
-            ways.append(out)
-    rng.shuffle(ways)
-    best, best_c = None, None
-    for out in ways:
-        if not ok(out):
-            continue
-        c = cost(out)
-        if best is None or c < best_c:
-            best, best_c = out, c
-    return best
-
-
-def starts_of(pieces: list, a: int) -> list:
-    return [a + sum(pieces[:i]) for i in range(len(pieces))]
-
-
-def studs_of(pieces: list, a: int) -> set:
-    """The cells a wall run's pieces give a side stud (the side-stud sizes; a 1 x 2 or 1 x 3 is plain)."""
-    return {s + i for s, k in zip(starts_of(pieces, a), pieces) if k in SIDES for i in range(k)}
-
-
-def brick_cost(pieces: list, a: int, under: set, need: set) -> float:
-    j = {a + x for x in lib2.joints_of(pieces)}
-    plain = sum(k for k in pieces if k not in SIDES)
-    return len(j & under) + 3 * len(j & need) + 0.15 * len(pieces) + 0.3 * plain
-
-
-def boardable(seg: list, studs: set) -> bool:
-    """Whether a run of board cells splits into boards each on a stud."""
-    n, can = len(seg), {0}
-    for p in range(n):
-        if p in can:
-            for k in BOARDS:
-                if p + k <= n and any(seg[p + i] in studs for i in range(k)):
-                    can.add(p + k)
-    return n in can
-
-
-def board_cost(pieces: list, a: int, under: set, bricks: set, need: set) -> float:
-    j = {a + x for x in lib2.joints_of(pieces)}
-    return len(j & under) + 2 * len(j & bricks) + 3 * len(j & need & bricks) + 0.3 * len(pieces)
+SILL = 2                              # a window's sill's board (from the wall's foot), its frame over it
+STUB_X, STUB_Z = (4, 9), (3, 8)       # the boards that turn in a stud at the inside corners (see cabin)
+# a window's frame and glass by wall: 2 wide and 3 high on the long sides, 2 high in the stern's end (module 2's
+# look: at 1 x 1 they were too small for a home)
+FRAME = {'front': ('60593', '60602', 9), 'back': ('60593', '60602', 9), 'left': ('60592', '60601', 6),
+         'right': ('60592', '60601', 6)}
 
 
 def cabin(m: Model, x0: int, xr: int, rng: random.Random, windows=(), doors=(), hinges=()) -> dict:
-    """Weatherboarded walls round x0..xr x Z0..ZF from Y_WALL, COURSES high (the lead's look at close-up 3: boards
-    stuck on at odd lengths with gaps, studs and ends showing). The wall a stud thick of side-stud bricks, bonded at
-    the corners (front and back own them one course, the ends the next) with every course's joints off the last's;
-    on it one board a course, a row of tiles 8 proud from corner to corner, its joints off the bricks' and off the
-    row below's, the 4 LDU under each row one even shadow line. At each corner, outside it, a white post (1 x 1 x 3)
-    the boards of both faces butt. The openings framed flush in the boarding, in white: a window's sill a 1 x 4
-    board under it, its jambs a 1 x 1 board each side, its frame and glass set back in the wall; a door's jambs
-    each side of it the walls' height. The back wall's top course corbelled out a stud under each hinge (x), on the
-    corbel a tilting hinge's base. Over the walls the white wall plate, a stud wide, a 2 x 2 at each corner over
-    the post (at the back a plate only: the lid's back strip dips over it as it lifts). Returns the parts by role."""
-    out = {'windows': [], 'doors': [], 'hinges': [], 'band': [], 'posts': []}
-    top = COURSES - 1
-    holes, white = {}, {}
-    # (white 1 x 1 jambs and 1 x 4 sills in the boarding, with white posts, made the walls a white and green
-    # checkerboard: module 2's first look. The boards now run to the openings, whose own white frames stand a
-    # board's depth, 8 LDU, behind the boards' face.)
+    """Weatherboarded walls round x0..xr x Z0..ZF from Y_WALL: LAYERS boards up the wall, a 1-wide sand green plate
+    each, every board's joints off the one under's, so each wall reads as fine lapped boarding with a shadow line
+    a plate apart (module 2's look: tiles a brick apart on side studs read as a log cabin, stood proud of the posts
+    and left the windows deep holes; log bricks run their logs upright, a palisade). The wall one stud thick and
+    flush, so its white trim stands clean in it: at each corner a white 1 x 1 post the walls' height the boards of
+    both faces finish against; each window a white 1 x 2 x 2 frame with its glass, on a white 1 x 4 sill board;
+    the door's frame. Nothing crosses the line between a post and the boards beside it, so check_design would read
+    it as a seam the walls' height: at the inside corners the boards next to each post turn in a stud (an end
+    wall's first board in layer STUB_X, a side wall's in STUB_Z), unseen inside, crossing it. The back wall
+    corbelled out a stud under each hinge (x) in its top three boards, the hinge's base on it. Over the walls the
+    white wall plate, one 1-wide plate. Returns the parts by role."""
+    out = {'windows': [], 'doors': [], 'hinges': [], 'band': [], 'posts': [], 'sills': [], 'open': {}}
+    holes, sills = {}, {}
     for (wall, a) in windows:
         for k in (0, 1):
-            holes.setdefault((wall, a + k), set()).update(range(1, COURSES))
+            holes.setdefault((wall, a + k), set()).update(range(SILL + 1, SILL + 1 + FRAME[wall][2]))
+        for k in range(-1, 3):
+            sills.setdefault((wall, a + k), set()).add(SILL)
     for (wall, a) in doors:
         for k in (0, 1):
-            holes.setdefault((wall, a + k), set()).update(range(COURSES))
+            holes.setdefault((wall, a + k), set()).update(range(9))
     for hx in hinges:
         for k in (0, 1):
-            holes.setdefault(('back', hx + k), set()).add(top)
-    # the lines each wall leaves open in a course (nothing of it spans them) are what the facing wall should span:
-    # check_design reads a line as a seam when nothing anywhere crosses it 6 plates on end, and a window's or door's
-    # edge is open in its own wall the opening's height
-    edges = {}
-    for (wall, cc), cs in holes.items():
-        for c in cs:
-            if c not in holes.get((wall, cc - 1), ()):
-                edges.setdefault((wall, c), set()).add(cc)
-            if c not in holes.get((wall, cc + 1), ()):
-                edges.setdefault((wall, c), set()).add(cc + 1)
+            holes.setdefault(('back', hx + k), set()).update(CORBELS)
     facing = {'front': 'back', 'back': 'front', 'left': 'right', 'right': 'left'}
     first = len(m.parts)
-    prev = {w: set() for w in OUT_TURN}
-    tprev = {w: set() for w in OUT_TURN}
-    out['open'] = {}
-    for c in range(COURSES):
-        yy = Y_WALL + 3 * c
-        left_open = {}
+    prev = {w: set() for w in facing}
+    for k in range(LAYERS):
+        yy = Y_WALL + k
+        laid = {}
         for w in ('front', 'back', 'left', 'right'):
             lo, hi, fixed, along_x = wall_line(w, x0, xr)
-            owns = (c % 2 == 0) == along_x
-            blo, bhi = (lo, hi) if owns else (lo + 1, hi - 1)
-            cells = [cc for cc in range(blo, bhi + 1) if c not in holes.get((w, cc), ())]
-            need = left_open.get(facing[w], edges.get((facing[w], c), set()))
-            row = [cc for cc in range(lo + 1, hi) if c not in holes.get((w, cc), ())]
-            frame = [cc for cc in row if c in white.get((w, cc), ())]
-            boards = [cc for cc in row if cc not in frame]
-
-            def lay(part, at, turn):
+            cells = [cc for cc in range(lo + 1, hi) if k not in holes.get((w, cc), ())
+                     and k not in sills.get((w, cc), ())]
+            stubs = []
+            if (k in STUB_X and not along_x) or (k in STUB_Z and along_x):
+                stubs = [lo + 1, hi - 1]
+                cells = [cc for cc in cells if cc not in stubs]
+            # joints off the board under's (the bond) and off the lines the facing wall left open in this layer
+            # (its joints and its openings' edges): what the facing wall spans, nothing here need
+            avoid = prev[w] | laid.get(facing[w], set())
+            joints = set()
+            for seg in lib2._segments(cells):
                 if along_x:
-                    m.add(part, WALL, at, yy, fixed, turn, note='wall')
+                    j = lib2.run(m, lib2.PLATE1, WALL, seg[0], yy, fixed, len(seg), 'x', rng, avoid=avoid,
+                                 note='board')
                 else:
-                    m.add(part, WALL, fixed, yy, at, turn, note='wall')
-
-            # where this wall owns a corner, a plain 1 x 2 over the corner and the next cell (the corner post's arm
-            # stands where a side stud would; a 1 x 1 there left the wall a panel of its own, a seam its height)
-            plain = {lo, lo + 1, hi - 1, hi} if owns else set()
-            segs = lib2._segments([cc for cc in cells if cc not in plain])
-            # the bricks and the boards on them chosen together: side-stud bricks where a frame tile is and under
-            # every board somewhere, plain 1 x 2s and 1 x 3s where nothing needs a stud; joints off the course
-            # under's (the bond), off the lines the facing wall leaves open, the boards' off the bricks'
-            best = None
-            for t in range(60):
-                bricks, studs = [], set()
-                for seg in segs:
-                    pieces = compose(len(seg), [4, 3, 2, 1], rng,
-                                     ok=lambda ps, a=seg[0]: all(
-                                         s in studs_of(ps, a) for s in frame if a <= s < a + sum(ps)),
-                                     cost=lambda ps, a=seg[0]: brick_cost(ps, a, prev[w], need)
-                                     + rng.random() * (2 + t / 2))     # (wider each try: the boards may need studs)
-                    if pieces is None:
-                        raise ValueError(f'no bricks for the {w} wall, course {c}, cells {seg}, frame {frame}')
-                    bricks.append((seg[0], pieces))
-                    studs |= studs_of(pieces, seg[0])
-                if not all(boardable(seg, studs) for seg in lib2._segments(boards)):
-                    continue                  # a run of boards that cannot all find a stud
-                bj = {lo, hi + 1} if not owns else {lo + 2, hi - 1}
-                for a, ps in bricks:
-                    bj |= {a + j for j in lib2.joints_of(ps)} | {a, a + sum(ps)}
-                planks, ok = [], True
-                for seg in lib2._segments(boards):
-                    a = seg[0]
-                    ps = compose(len(seg), sorted(BOARDS, reverse=True), rng,
-                                 ok=lambda ps, a=a: all(any(s + i in studs for i in range(k))
-                                                        for s, k in zip(starts_of(ps, a), ps)),
-                                 cost=lambda ps, a=a: board_cost(ps, a, tprev[w], bj, need))
-                    if ps is None:
-                        ok = False
-                        break
-                    planks.append((a, ps))
-                if not ok:
-                    continue
-                tj = set()
-                for a, ps in planks:
-                    tj |= {a + j for j in lib2.joints_of(ps)} | {a, a + sum(ps)}
-                cost = len(bj & tj & need) * 10 + len(bj & tj) + sum(len(ps) for _, ps in bricks + planks) * 0.1
-                if best is None or cost < best[0]:
-                    best = (cost, bricks, planks, bj, tj)
-            if best is None:
-                raise ValueError(f'no boarding for the {w} wall, course {c}')
-            _, bricks, planks, bj, tj = best
-            if owns:
-                lay('3004', lo, 0 if along_x else 1)
-                lay('3004', hi - 1, 0 if along_x else 1)
-            for a, ps in bricks:
-                at = a
-                for k in ps:
-                    if k in SIDES:
-                        lay(SIDES[k], at, OUT_TURN[w])
-                    else:
-                        lay(lib2.BRICK1[k], at, 0 if along_x else 1)
-                    at += k
-            for seg in lib2._segments(frame):
-                at = seg[0]
-                for k in lib2.split(len(seg), [4, 2, 1], rng, set()):
-                    m.add_face(lib2.TILE1[k], TRIM, FACE_OF[w], board_at(w, fixed, at, yy), 0 if along_x else 1,
-                               note='frame')
-                    at += k
-            for a, ps in planks:
-                at = a
-                for k in ps:
-                    m.add_face(BOARDS[k], WALL, FACE_OF[w], board_at(w, fixed, at, yy), 0 if along_x else 1,
-                               note='board')
-                    at += k
-            prev[w] = bj
-            tprev[w] = tj
-            # what this wall leaves open: a line its bricks and its boards (and its frame tiles, a window's frame
-            # across its middle line) all stop at
-            fj = set()
-            for seg in lib2._segments(frame):
-                fj |= {seg[0], seg[-1] + 1}
-            spans = {cc + 1 for (ww, cc) in holes if ww == w and c in holes[(ww, cc)]
-                     and c in holes.get((ww, cc + 1), ())}
-            left_open[w] = (bj & (tj | fj | set(frame) | {cc + 1 for cc in frame})) - spans
-            out['open'][(w, c)] = left_open[w]
+                    j = lib2.run(m, lib2.PLATE1, WALL, fixed, yy, seg[0], len(seg), 'z', rng, avoid=avoid,
+                                 note='board')
+                joints |= j | {seg[0], seg[-1] + 1}
+            for cc in stubs:
+                if along_x:
+                    m.add('3023b', WALL, cc, yy, min(fixed, fixed + (1 if w == 'back' else -1)), 1,
+                          note='board (turns in)')
+                else:
+                    m.add('3023b', WALL, min(fixed, fixed + (1 if w == 'left' else -1)), yy, cc, 0,
+                          note='board (turns in)')
+                joints |= {cc, cc + 1}
+            for seg in lib2._segments([cc for cc in range(lo + 1, hi) if k in sills.get((w, cc), ())]):
+                n0 = len(m.parts)
+                if along_x:
+                    j = lib2.run(m, lib2.PLATE1, TRIM, seg[0], yy, fixed, len(seg), 'x', rng, note='sill')
+                else:
+                    j = lib2.run(m, lib2.PLATE1, TRIM, fixed, yy, seg[0], len(seg), 'z', rng, note='sill')
+                out['sills'] += list(range(n0, len(m.parts)))
+                joints |= j | {seg[0], seg[-1] + 1}
+            prev[w] = joints
+            laid[w] = joints
+            out['open'][(w, k)] = joints
     out['walls'] = list(range(first, len(m.parts)))
-    # the corner posts: a white 2 x 2 corner brick each course round the wall's corner cell, the same L every
-    # course, its arms over the boards' first cells (the boards of both faces butt them), 12 LDU proud of the boards;
-    # its arms cross the lines between the wall and the boards' cells, so the boarding and the wall are one
-    for (cx, sx) in ((x0, -1), (xr, 1)):
-        for (cz, sz) in ((Z0, -1), (ZF, 1)):
-            lx, lz = min(cx, cx + sx), min(cz, cz + sz)
-            turn = {(1, 0): 0, (0, 0): 1, (0, 1): 2, (1, 1): 3}[(cx - lx, cz - lz)]     # the wall's cell left out
-            for c in range(COURSES):
-                out['posts'].append(m.add('2357', WALL, lx, Y_WALL + 3 * c, lz, turn, note='corner post',
-                                          check=False))
+    # the corner posts: white 1 x 1 bricks, a plate on top, at each corner cell the walls' height
+    for cx in (x0, xr):
+        for cz in (Z0, ZF):
+            for k in range(0, LAYERS - 1, 3):
+                out['posts'].append(m.add('3005', TRIM, cx, Y_WALL + k, cz, note='corner post'))
+            if LAYERS % 3:
+                out['posts'].append(m.add('3024', TRIM, cx, Y_WALL + LAYERS - 1, cz, note='corner post'))
     # the openings' frames and glass, the doors
     for (wall, a) in windows:
+        y = Y_WALL + SILL + 1
+        frame, glass, _ = FRAME[wall]
         if wall in ('front', 'back'):
-            w = m.add('60592', TRIM, a, Y_WALL + 3, ZF if wall == 'front' else Z0, 0 if wall == 'front' else 2,
+            w = m.add(frame, TRIM, a, y, ZF if wall == 'front' else Z0, 0 if wall == 'front' else 2,
                       note='window')
         else:
-            w = m.add('60592', TRIM, x0 if wall == 'left' else xr, Y_WALL + 3, a, 3 if wall == 'left' else 1,
+            w = m.add(frame, TRIM, x0 if wall == 'left' else xr, y, a, 3 if wall == 'left' else 1,
                       note='window')
-        detail.put(m, w, '60601', lib2.TRANS_CLEAR, (0, 0, 0), detail.ID, note='window glass')
+        detail.put(m, w, glass, lib2.TRANS_CLEAR, (0, 0, 0), detail.ID, note='window glass')
         out['windows'].append(w)
     for (wall, a) in doors:
         x = x0 if wall == 'left' else xr
         out['doors'].append(m.add('33cc01', DOOR, x, Y_WALL, a, 3 if wall == 'left' else 1, note='door'))
+    # the hinges' corbels: three 2 x 2 plates in the back wall's top boards, a stud out (boards on the outside too)
     for hx in hinges:
-        m.add('3003', WALL, hx, Y_BAND - 3, 0, note='hinge corbel')
-        out['hinges'].append(m.add('3937', ROOF, hx, Y_BAND, 0, 2, note='roof hinge'))
-    # the wall plate: a plate and a tile over the walls, a 2 x 2 at each corner over the post
+        for k in CORBELS:
+            m.add('3022', WALL, hx, Y_WALL + k, 0, note='hinge corbel')
+        # (in the walls' colour: dark red and black hinges read as loose bits at the back: close-up 3's look)
+        out['hinges'].append(m.add('3937', WALL, hx, Y_HINGE, 0, 2, note='roof hinge'))
+    # the wall plate: one white tile over the walls and the posts, a thin line (a plate's studs showed as a white
+    # rim of studs with the roof up, and read as a double slab under it: module 2's look)
     first = len(m.parts)
     for z in (Z0, ZF):
-        lib2.run(m, lib2.PLATE1, TRIM, x0 + 1, Y_BAND, z, xr - x0 - 1, 'x', rng, note='wall plate')
-        lib2.run(m, lib2.TILE1, TRIM, x0 + 1, Y_BAND + 1, z, xr - x0 - 1, 'x', rng, note='wall plate')
+        lib2.run(m, lib2.TILE1, TRIM, x0, Y_BAND, z, xr - x0 + 1, 'x', rng, note='wall plate')
     for x in (x0, xr):
-        lib2.run(m, lib2.PLATE1, TRIM, x, Y_BAND, Z0 + 1, ZF - Z0 - 1, 'z', rng, note='wall plate')
-        lib2.run(m, lib2.TILE1, TRIM, x, Y_BAND + 1, Z0 + 1, ZF - Z0 - 1, 'z', rng, note='wall plate')
-    for (cx, sx) in ((x0, -1), (xr, 1)):
-        for (cz, sz) in ((Z0, -1), (ZF, 1)):
-            lx, lz = min(cx, cx + sx), min(cz, cz + sz)
-            if sz > 0:
-                m.add('3022', TRIM, lx, Y_BAND, lz, note='post cap')
-                m.add('3068b', TRIM, lx, Y_BAND + 1, lz, note='post cap')
-            else:
-                m.add('3068b', TRIM, lx, Y_BAND, lz, note='post cap')
+        lib2.run(m, lib2.TILE1, TRIM, x, Y_BAND, Z0 + 1, ZF - Z0 - 1, 'z', rng, note='wall plate')
     out['band'] = list(range(first, len(m.parts)))
     return out
 
@@ -490,33 +343,46 @@ def roof(m: Model, x0: int, xr: int, rng: random.Random, hinges=(), chimney=None
     ends' studs the crown, four wide), the crown tiled, the stove's chimney through it (cell (x, z))."""
     first = len(m.parts)
     for hx in hinges:
-        m.add('3938', lib2.BLACK, hx, Y_BAND + 1, 0, 2, note='roof hinge top', check=False)
+        m.add('3938', WALL, hx, Y_HINGE + 1, 0, 2, note='roof hinge top', check=False)
     xa, xb = x0 - 1, xr + 1
     n = xb - xa + 1
     if n % 2:
         raise ValueError('the roof is laid in 2-wide slopes: its length must be even')
     slope_joints = {xa + 2 * k for k in range(n // 2 + 1)}
-    for z in range(0, W, 2):
+    # its plate in rows a stud off the ceiling's tiles' (1 wide at the eaves, 2 wide between), so each layer
+    # crosses the lines the other leaves (rows over the tiles' rows left a line the room's length: a seam)
+    lib2.run(m, lib2.PLATE1, ROOF, xa, Y_ROOF, 0, n, 'x', rng, avoid=slope_joints, note='roof plate')
+    for z in range(1, W - 1, 2):
         lib2.run(m, lib2.PLATE2, ROOF, xa, Y_ROOF, z, n, 'x', rng, avoid=slope_joints, note='roof plate')
+    lib2.run(m, lib2.PLATE1, ROOF, xa, Y_ROOF, W - 1, n, 'x', rng, avoid=slope_joints, note='roof plate')
     # its underside finished in inverted tiles: white over the room (the ceiling), dark red over the walls and eaves,
     # the rim resting on the wall plate (the lid lifted showed a field of tubes: close-up 1); none over a hinge's top
     for x in range(xa, xb + 1, 2):
         for z in range(0, W, 2):
-            if z == 0 and (any(hx in (x, x + 1) for hx in hinges) or x in (xa, xb - 1)):
+            if z == 0 and (any(hx + i in (x, x + 1) for hx in hinges for i in (0, 1)) or x in (xa, xb - 1)):
                 continue                  # a hinge's top; the back corner posts the lid's back edge dips to
             room = x0 < x and x + 1 < xr and Z0 < z and z + 1 < ZF
             m.add('11203', CEILING if room else ROOF, x, Y_ROOF - 1, z, note='ceiling' if room else 'eaves')
     for x in range(xa, xb + 1, 2):
         m.add('44126', ROOF, x, Y_ROOF + 1, 6, 0, note='roof slope')
         m.add('44126', ROOF, x, Y_ROOF + 1, 0, 2, note='roof slope')
+    # the crown: a 4 x 1 double curved slope across it each column, so the roof is one curve from eave to eave (tiles
+    # on the slopes' flat tops stood a plate proud of them, a step each side: close-up 3's look); at the chimney's
+    # column the curve's ends in cheese slopes, the pot in the middle on a 1 x 1 plate and tile beside it
     yc = Y_ROOF + 4
-    crown = {(x, z) for x in range(xa, xb + 1) for z in range(4, 8)}
     out = {}
-    if chimney is not None:
-        cx, cz = chimney
-        crown.discard((cx, cz))
+    cx, cz = chimney if chimney is not None else (None, None)
+    for x in range(xa, xb + 1):
+        if x != cx:
+            m.add('93273', ROOF, x, yc, 4, 0, note='roof crown')
+            continue
+        m.add('54200', ROOF, x, yc, 4, 2, note='roof crown')
+        m.add('54200', ROOF, x, yc, 7, 0, note='roof crown')
+        for z in (5, 6):
+            if z != cz:
+                m.add('3024', ROOF, x, yc, z, note='roof crown')
+                m.add('3070b', ROOF, x, yc + 1, z, note='roof crown')
         out['chimney'] = chimney_pot(m, cx, yc, cz)
-    lib2.fill(m, crown, yc, ROOF, rng, kind='tile', along='x', note='roof crown')
     out['parts'] = list(range(first, len(m.parts)))
     out['hinge_top'] = first if hinges else None
     return out
@@ -559,48 +425,236 @@ def stove(m: Model, x: int, z: int, flue: tuple) -> list:
 
 
 def log_store(m: Model, x: int, z: int) -> list:
-    """Split logs stacked by the stove: two log bricks along z, one on the other."""
+    """Split logs stacked by the stove: two log bricks along x, one on the other."""
     first = len(m.parts)
     y = Y_DECK + 1
-    m.add('3023b', DECK, x, y, z, 1, note='log store')
-    m.add('30136', lib2.REDDISH_BROWN, x, y + 1, z, 1, note='logs')
-    m.add('30136', lib2.DARK_BROWN, x, y + 4, z, 1, note='logs')
+    m.add('3023b', DECK, x, y, z, 0, note='log store')
+    m.add('30136', lib2.REDDISH_BROWN, x, y + 1, z, 0, note='logs')
+    m.add('30136', lib2.DARK_BROWN, x, y + 4, z, 0, note='logs')
     return list(range(first, len(m.parts)))
 
 
-def living(m: Model, x0: int) -> tuple:
-    """The bow end's sitting room inside the door: the stove against the end wall with logs beside it, an armchair
-    in the back corner facing the fire, a sand blue rug before it, a round table under the near window with a cup and
-    a stool, a low cupboard under the back window with a lamp and a pot plant on it, a mat inside the door. Returns
-    (part indices, the floor cells they stand on, the flue's cell)."""
+def interior(m: Model, x0: int, xr: int) -> tuple:
+    """The rooms inside, bow to stern, every piece standing on the deck plate's studs (the floor's tiles left out
+    under it). The sitting room inside the bow door: the stove against the end wall, its flue to the ceiling, logs
+    by it, an armchair facing the fire, a rug, a round table with a cup and a stool, a doormat. The galley along
+    the bank side: a white counter with a hob, a sink's grille and a kettle, a shelf of jars over it. A bench
+    under the near side between the windows, a lamp on it. The cabin at the stern: a bed against the end wall
+    (headboard, sheet, pillow, a quilt), a bedside table and its lamp, a chest under the window with a pot plant,
+    a rug. Clear of the boards that turn in at the inside corners (cabin's STUB_X and STUB_Z layers). Returns
+    (part indices, the cells they stand on, the flue's cell)."""
     first = len(m.parts)
     y = Y_DECK + 1
-    flue = (x0 + 1, 5)
-    stove(m, x0 + 1, 4, flue)
-    log_store(m, x0 + 1, 2)
-    # the armchair faces the fire, its back toward +x (rot 3 put its back 4 LDU into the back wall: close-up 2)
-    m.add('4079', lib2.DARK_RED, x0 + 4, y, 3, 2, note='armchair')
-    m.add('87079', SAND_BLUE, x0 + 2, y, 6, 0, note='rug')
-    # the table: a round top with one stud on a round leg, a cup on it; a round stool beside it
-    m.add('3062b', lib2.REDDISH_BROWN, x0 + 4, y, 8, note='table leg')
-    m.add('3062b', lib2.REDDISH_BROWN, x0 + 4, y + 3, 8, note='table leg')
-    m.on_stud('18674', DECK, x0 + 4, y + 6, 8, note='table top')
-    m.on_stud('3899', lib2.WHITE, x0 + 4, y + 7, 8, note='cup')
-    m.add('3062b', lib2.REDDISH_BROWN, x0 + 2, y, 8, note='stool')
-    m.on_stud('98138', DECK, x0 + 2, y + 3, 8, note='stool')
-    # the cupboard under the back window, a lamp and a plant on it
-    m.add('3004', lib2.REDDISH_BROWN, x0 + 3, y, 2, note='cupboard')
-    m.add('3023b', DECK, x0 + 3, y + 3, 2, note='cupboard top')
-    m.add('3062b', lib2.TRANS_YELLOW, x0 + 3, y + 4, 2, note='lamp')
-    # a flowering pot plant (6255's leaves reached 6 LDU into the wall behind it: close-up 2)
-    m.add('3062b', lib2.DARK_ORANGE, x0 + 4, y + 4, 2, note='plant pot')
-    m.on_stud('33291', lib2.YELLOW, x0 + 4, y + 7, 2, note='flower')
-    m.add('3069b', lib2.DARK_RED, x0 + 1, y, 6, 1, note='door mat')
-    cells = {(x0 + 1, 4), (x0 + 2, 4), (x0 + 1, 5), (x0 + 2, 5), (x0 + 1, 2), (x0 + 1, 3),
-             (x0 + 4, 3), (x0 + 5, 3), (x0 + 4, 4), (x0 + 5, 4),
-             (x0 + 2, 6), (x0 + 3, 6), (x0 + 4, 6), (x0 + 5, 6), (x0 + 2, 7), (x0 + 3, 7), (x0 + 4, 7), (x0 + 5, 7),
-             (x0 + 4, 8), (x0 + 2, 8), (x0 + 3, 2), (x0 + 4, 2), (x0 + 1, 6), (x0 + 1, 7)}
+    cells = set()
+
+    def at(part, colour, x, yy, z, rot=0, note='', foot=None):
+        i = m.add(part, colour, x, yy, z, rot, note=note)
+        if yy == y:
+            p = m.parts[i]
+            cells.update((cx, cz) for cx in range(round(p['lo'][0] / STUD), round(p['hi'][0] / STUD))
+                         for cz in range(round(p['lo'][2] / STUD), round(p['hi'][2] / STUD)))
+        return i
+
+    def cell(x, z):
+        cells.add((x, z))
+
+    # The rooms run bow to stern: the bedroom inside the bow door, the galley, the sitting room at the stern end,
+    # where the Hero looks in over the near wall with the roof up (module 2's look: the stove, chair and table at
+    # the bow end hid behind the near walls). The inside corners keep low: the boards turning in there (STUB_X,
+    # STUB_Z) take their cells at layers 3, 4 and 8.
+    # -- the bedroom: the bed along the far wall, its head to the bow; a cubby with its door for a bedside cabinet
+    # (on a jumper: its floor takes one stud in its middle) and a lamp; a chest of drawers between the near
+    # windows; a rug; the door mat inside the door
+    at('3004', lib2.REDDISH_BROWN, x0 + 1, y, 2, 1, note='headboard')
+    at('3001', lib2.REDDISH_BROWN, x0 + 2, y, 2, 0, note='bed')
+    m.add('3020', lib2.WHITE, x0 + 2, y + 3, 2, 0, note='sheet')
+    m.add('3069b', lib2.WHITE, x0 + 2, y + 4, 2, 1, note='pillow')
+    m.add('26603', lib2.DARK_RED, x0 + 3, y + 4, 2, 0, note='quilt')
+    at('87580', detail.col('87580', lib2.DARK_TAN, lib2.TAN), x0 + 1, y, 4, note='cabinet foot')
+    cab = m.add('4345b', detail.col('4345b', lib2.REDDISH_BROWN, lib2.WHITE), x0 + 1, y + 1, 4,
+                note='bedside cabinet')
+    detail.put(m, cab, '4346', lib2.TAN, (0, 0, 0), detail.ID, note='cabinet door')
+    cell(x0 + 2, 4)
+    m.add('3062b', lib2.TRANS_YELLOW, x0 + 2, y + 7, 4, note='bedside lamp')
+    m.on_stud('4073', lib2.WHITE, x0 + 2, y + 10, 4, note='lamp shade')
+    at('87079', SAND_BLUE, x0 + 3, y, 5, 0, note='rug')
+    at('3069b', lib2.DARK_RED, x0 + 1, y, 6, 1, note='door mat')
+    cells.update((x0 + 5 + i, 8 + k) for i in range(3) for k in range(2))
+    ch = m.add('92410', lib2.REDDISH_BROWN, x0 + 5, y, 8, 2, note='chest of drawers')
+    for pos in detail.DRAWERS:
+        detail.put(m, ch, '4536', lib2.TAN, pos, detail.ID, note='drawer')
+    m.add('3021', lib2.DARK_BROWN, x0 + 5, y + 6, 8, 0, note='chest top')
+    m.on_stud('95228', lib2.TRANS_CLEAR, x0 + 5, y + 7, 9, note='vase', check=False)
+    m.on_stud('37776', lib2.BLACK, x0 + 7, y + 7, 9, note='lantern', check=False)
+    # -- the galley along the far wall between its windows: a cupboard with two drawers under a white worktop, the
+    # hob and a kettle, the sink's grille, a pan and a bottle of oil
+    gx = x0 + 6
+    cells.update((gx + i, 2 + k) for i in range(3) for k in range(2))
+    gc = m.add('92410', lib2.WHITE, gx, y, 2, 0, note='galley cupboard')
+    for pos in detail.DRAWERS:
+        detail.put(m, gc, '4536', lib2.MEDIUM_NOUGAT, pos, detail.ID, note='galley drawer')
+    m.add('3021', lib2.WHITE, gx, y + 6, 2, 0, note='worktop')
+    m.add('6141', IRON, gx, y + 7, 2, note='hob')
+    m.add('3062b', lib2.DBG, gx, y + 8, 2, note='kettle')
+    m.on_stud('4073', lib2.BLACK, gx, y + 11, 2, note='kettle lid')
+    m.add('2412b', lib2.LBG, gx + 1, y + 7, 3, 0, note='sink')
+    m.add('4599b', lib2.PEARL_GOLD, gx + 1, y + 7, 2, 2, note='tap', check=False)   # (its spout over the sink)
+    m.on_stud('4528', lib2.BLACK, gx, y + 7, 3, 180, note='frying pan', check=False)
+    m.on_stud('95228', detail.col('95228', 34, lib2.TRANS_CLEAR), gx + 2, y + 7, 2, note='oil', check=False)
+    # -- the sitting room at the stern: the stove against the end wall, its flue up to the chimney under the crown,
+    # logs by it; an armchair facing the fire; a round table with the teapot; a rug and the cat on it
+    sx = xr - 2
+    flue = (sx + 1, 5)
+    stove(m, sx, 4, flue)
+    cells |= {(sx + i, 4 + k) for i in (0, 1) for k in (0, 1)}
+    log_store(m, sx - 1, 2)
+    cells |= {(sx - 1, 2), (sx, 2)}
+    at('4079', lib2.DARK_RED, sx - 3, y, 4, 1, note='armchair')
+    at('3062b', lib2.REDDISH_BROWN, sx - 3, y, 3, note='table leg')
+    m.add('3062b', lib2.REDDISH_BROWN, sx - 3, y + 3, 3, note='table leg')
+    m.on_stud('18674', DECK, sx - 3, y + 6, 3, note='table top')
+    m.on_stud('23986', lib2.WHITE, sx - 3, y + 7, 3, note='teapot', check=False)
+    at('87079', lib2.DARK_RED, sx - 2, y, 7, 0, note='rug')
+    m.on_stud('6251', lib2.MEDIUM_NOUGAT, sx - 3, y, 6, 90, note='cat', check=False)
+    cell(sx - 3, 6)
+    # a pot of flowers in the near corner by the stern window (a cell off the corner, whose boards turn in)
+    at('3062b', lib2.DARK_ORANGE, sx, y, 9, note='flower pot')
+    m.on_stud('3741ac05', lib2.GREEN, sx, y + 3, 9, note='flowers', check=False)
+    # a bench under the near windows' middle, a cushion, a lamp at its end
+    bx = x0 + 9
+    at('3622', lib2.REDDISH_BROWN, bx, y, 9, 0, note='bench')
+    m.add('63864', lib2.DARK_RED, bx, y + 3, 9, 0, note='cushion')
     return list(range(first, len(m.parts))), cells, flue
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Out on deck
+
+FISHER = (25, 7)                      # the fisherman's feet (x, x + 1 along x, row z) on the stern deck, facing +z
+L_STERN = 28                          # the tiller's post, the stern deck's last plain column
+ROD_UP = 35.0                         # the rod's rise over the water, degrees
+
+
+def fisher(m: Model, x: int, z: int, note: str = 'fisherman') -> list:
+    """The man who lives aboard, fishing off the stern on the near side: lib2's standing figure (10020's minifig
+    1) in a dark orange jumper and a flat cap, his right arm raised forward, the rod in his hand's grip rising
+    ROD_UP degrees out over the water. The arm's lift and the wrist's turn are the ones that lay the hand's grip
+    (lorry.GRIP_AXIS) closest along the rod's line; the rod's handle (its origin) in the grip's middle."""
+    skin = lib2.YELLOW
+    S, Ms = (15.5, -63.99, -0.1), ((0.99, 0.17, 0), (-0.17, 0.99, 0), (0, 0, 1))
+    H, Mh = (23.66, -46.13, -10.0), ((0.99, 0.12, -0.12), (-0.17, 0.7, -0.7), (0, 0.71, 0.71))
+    a = math.radians(ROD_UP)
+    want = (0.0, -math.sin(a), -math.cos(a))          # forward (LDraw -z) and up (LDraw -y)
+
+    def pose(lift, wrist):
+        Q = lorry._rx(lift)
+        d = tuple(H[i] - S[i] for i in range(3))
+        h = tuple(S[i] + v for i, v in enumerate(lib2.apply(Q, d)))
+        return Q, h, lib2.mul(lib2.mul(Q, Mh), lorry._rz(wrist))
+
+    def miss(lw):
+        _, _, M = pose(*lw)
+        g = lib2.apply(M, lorry.GRIP_AXIS)
+        return 1 - abs(sum(g[i] * want[i] for i in range(3)))
+    lift, wrist = min(((l * 1.0, w * 1.0) for l in range(-80, -29, 2) for w in range(-180, 181, 2)), key=miss)
+    Q, h, M = pose(lift, wrist)
+    g = lib2.apply(M, lorry.GRIP_AXIS)
+    if sum(g[i] * want[i] for i in range(3)) < 0:
+        g = tuple(-v for v in g)
+    grip = tuple(h[i] + v for i, v in enumerate(lib2.apply(M, lorry.GRIP_AT)))
+    # the rod's frame: its own -y along the line (with +y the full render showed the rod running down into the
+    # deck from the hand), its x kept level across the figure
+    yv = tuple(-v for v in g)
+    xv = (1.0 - yv[0] * yv[0], -yv[0] * yv[1], -yv[0] * yv[2])
+    n = math.sqrt(sum(v * v for v in xv))
+    xv = tuple(v / n for v in xv)
+    zv = (xv[1] * yv[2] - xv[2] * yv[1], xv[2] * yv[0] - xv[0] * yv[2], xv[0] * yv[1] - xv[1] * yv[0])
+    Mr = tuple(tuple((xv, yv, zv)[j][i] for j in range(3)) for i in range(3))
+    other = lorry._rx(-20.0)
+    So, Ho = (-15.5, -63.99, -0.1), (-23.66, -46.13, -10.0)
+    Mso = ((0.99, -0.17, 0), (0.17, 0.99, 0), (0, 0, 1))
+    Mho = ((0.99, -0.12, 0.12), (0.17, 0.7, -0.7), (0, 0.71, 0.71))
+    ho = tuple(So[i] + v for i, v in enumerate(lib2.apply(other, tuple(Ho[i] - So[i] for i in range(3)))))
+    group = [('3816c', SAND_BLUE, (0, -28, 1.25), None),
+             ('3817c', SAND_BLUE, (0, -28, 1.25), None),
+             ('3815b', SAND_BLUE, (0, -40, 0), None),
+             ('973', lib2.DARK_ORANGE, (0, -72, 0), None),
+             ('3819', lib2.DARK_ORANGE, S, lib2.mul(Q, Ms)),
+             ('3818', lib2.DARK_ORANGE, So, lib2.mul(other, Mso)),
+             ('3820', skin, h, M),
+             ('3820', skin, ho, lib2.mul(other, Mho)),
+             ('3626bp0c', skin, (0, -96, 0), None),
+             ('2514', lib2.DARK_GREEN, (0, -96, 0), None),
+             ('2614', lib2.BLACK, grip, Mr)]
+    I3 = ((1, 0, 0), (0, 1, 0), (0, 0, 1))
+    feet = ((x + 1) * STUD, (Y_DECK + 1) * PLATE, z * STUD + STUD / 2)
+    out = []
+    for (part, colour, pos, mat) in group:
+        o, Mm = lib2.from_ldraw(pos, lorry._flat(mat or I3))
+        out.append(m.add_at(part, colour, tuple(feet[i] + o[i] for i in range(3)), Mm,
+                            note='fishing rod' if part == '2614' else note, check=False))
+    return out
+
+
+def deck_life(m: Model, x0: int, xr: int) -> tuple:
+    """What stands out on deck, each piece on the deck plate's studs (the planks left out under it). The fore deck,
+    by the bow door: a tub of flowers, a little round table with a mug and two stools, a crate by the gangplank's
+    foot. The stern deck: the fisherman at the near side's rail with his rod over the water, his bucket
+    and tackle box, a chair, two pots of flowers. Returns (part indices, cells taken from the planks)."""
+    first = len(m.parts)
+    y = Y_DECK + 1
+    cells = set()
+
+    def foot(x, z, w=1, d=1):
+        cells.update((x + i, z + k) for i in range(w) for k in range(d))
+
+    # the fore deck
+    tx, tz = x0 - 3, 8
+    m.add('3941', lib2.REDDISH_BROWN, tx, y, tz, note='flower tub')
+    foot(tx, tz, 2, 2)
+    m.on_stud('6255', lib2.GREEN, tx, y + 3, tz, note='tub plant')
+    for (dx, dz), col in zip(((1, 0), (0, 1), (1, 1)), (lib2.RED, lib2.WHITE, lib2.YELLOW)):
+        m.on_stud('33291', col, tx + dx, y + 3, tz + dz, note='tub flower')
+    bx, bz = 2, 5
+    m.add('3062b', lib2.REDDISH_BROWN, bx, y, bz, note='deck table leg')
+    m.add('3062b', lib2.REDDISH_BROWN, bx, y + 3, bz, note='deck table leg')
+    m.on_stud('18674', lib2.WHITE, bx, y + 6, bz, note='deck table top')
+    m.on_stud('3899', lib2.RED, bx, y + 7, bz, note='mug')
+    foot(bx, bz)
+    for sz in (bz - 1, bz + 1):
+        m.add('3062b', lib2.REDDISH_BROWN, bx, y, sz, note='deck stool')
+        m.on_stud('98138', lib2.DARK_RED, bx, y + 3, sz, note='deck stool')
+        foot(bx, sz)
+    m.add('35700', lib2.MEDIUM_NOUGAT, x0 - 2, y, 1, note='crate')
+    foot(x0 - 2, 1, 2, 2)
+    # a coil of mooring line lying on the planks by the bow door (the coil stands upright in its own frame: turned
+    # to lie flat, its middle on the planks' top 4 LDU under its face)
+    m.add_at('13783', lib2.LBG, ((x0 - 2) * STUD, (y + 1) * PLATE + 4, 5 * STUD - 15.5), lib2.FACE['+z'],
+             note='mooring line', check=False)        # (made in black and light bluish grey only)
+    # the stern deck: nothing in the row against the end wall (a piece there and the wall with nothing across
+    # between read as a seam to check_design)
+    fx, fz = FISHER
+    fisher(m, fx, fz)
+    foot(fx, fz, 2, 1)
+    m.add('12884', lib2.LBG, fx - 1, y, fz + 2, note='bucket')
+    foot(fx - 1, fz + 2)
+    m.add('3004', lib2.DARK_GREEN, fx - 1, y, fz - 2, 1, note='tackle box')
+    m.add('3069b', lib2.DARK_GREEN, fx - 1, y + 3, fz - 2, 1, note='tackle box lid')
+    foot(fx - 1, fz - 2, 1, 2)
+    # the tiller: a black post at the stern, a clip on it holding the tiller bar along the deck toward the cabin
+    m.add('3062b', IRON, L_STERN, y, 5, note='rudder post')
+    clip = m.add('61252', IRON, L_STERN, y + 3, 5, 2, note='tiller clip')
+    # (a gold cone here read as a trophy on a stand, the joined look: the rudder head is a black cap)
+    m.add('98138', IRON, L_STERN, y + 4, 5, note='rudder head')
+    detail.put(m, clip, '30374', lib2.REDDISH_BROWN, *detail.BAR_IN_CLIP, note='tiller')
+    foot(L_STERN, 5)
+    for (px, pz), col in (((xr + 2, 2), lib2.RED), ((xr + 3, 2), lib2.WHITE)):
+        m.add('3062b', lib2.DARK_ORANGE, px, y, pz, note='flower pot')
+        m.on_stud('33291', col, px, y + 3, pz, note='flower')
+        foot(px, pz)
+    return list(range(first, len(m.parts))), cells
+
+
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -609,7 +663,6 @@ def living(m: Model, x0: int) -> tuple:
 TLB = lib2.TRANS_LIGHT_BLUE
 Y_WATER = Y_HULL - 1                  # the water's tiles and the hull's footing plates, on the base (its top)
 TLB_PLATES = [(1, 6, '3666'), (1, 4, '3710'), (1, 2, '3023b'), (1, 1, '3024')]   # made in trans light blue
-RIPPLE = '1126'                       # tile 1 x 2 with rounded ends
 
 
 def footing(L: int, ends: tuple) -> set:
@@ -627,41 +680,69 @@ def footing(L: int, ends: tuple) -> set:
 def water(m: Model, cells: set, L: int, ends: tuple, rng: random.Random) -> dict:
     """The lifeboat station's water (TECHNIQUES.md, "A lifeboat station": trans light blue tiles straight on a dark
     blue base, one colour) over cells, the hull's footing plates under its shell, and ripples where the water meets
-    the hull: white round tiles on the footing's studs the bow's and stern's rounds leave bare (a ring of foam on the
-    curve), and along the sides a broken line of rounded tiles a stud out, white and clear by turns, a gap between
-    each (calm water at a mooring: no surf)."""
+    the hull: white quarter tiles on the footing's studs the bow's and stern's rounds leave bare (foam on the
+    curve), and along the sides and across the ends broken lines of plain white tiles, staggered between the row
+    touching the hull and the next (calm water at a mooring: no surf)."""
     foot = footing(L, ends)
-    lib2.fill(m, foot, Y_WATER, TLB, rng, kind='plate', table=TLB_PLATES, note='footing')
+    lib2.fill(m, foot, Y_WATER, BASE, rng, kind='plate', note='footing')
     rings = curl_tiles(m, foot, L, ends)
     side = set()
+
+    def line(cells_of_run, along, colour=lib2.WHITE):
+        # one ripple: tiles end to end over the run's cells, in the lengths made in its colour (1 x 2 tiles with
+        # rounded ends read as pills floating on the water: the joined look)
+        at, left = cells_of_run[0], len(cells_of_run)
+        sizes = [k for k in (3, 2, 1) if lib2.made_in(lib2.TILE1[k], colour)]
+        for k in lib2.split(left, sizes, rng, set()):
+            m.add(lib2.TILE1[k], colour, at[0], Y_WATER, at[1], 0 if along == 'x' else 1, note='ripple')
+            at = (at[0] + k, at[1]) if along == 'x' else (at[0], at[1] + k)
+        side.update(cells_of_run)
+
+    def apart(c):
+        # no other ripple in the eight cells round c: each line stands alone, a stud of water round it
+        return all((c[0] + dx, c[1] + dz) not in side for dx in (-1, 0, 1) for dz in (-1, 0, 1))
+
+    # ripples where the water meets the hull, thin lines along it, broken and staggered; a broken line across each
+    # end; the rounds'
+    # footing studs capped in white quarter tiles following the curve (module 1's second look: round 2 x 2 tiles read
+    # as lily pads or stepping stones, the Viking ship's fault; a field of trans tiles over the base showed its studs;
+    # its third: lines in rows side by side made white blocks and steps)
     xa, xb = R, L - R - 1
-    # along each side a broken line of white ripples touching the hull: runs of two or three rounded and half-round
-    # tiles end to end, a gap of two to four studs between runs (module 1's first look: clear ripples vanished,
-    # one white chip read as litter)
-    for z in (W, -1):
-        x = xa + rng.randrange(2)
-        while x + 1 <= xb:
-            run = rng.choice((1, 1, 2))
-            k = 0
-            while k < run and x + 1 <= xb and (x, z) in cells and (x + 1, z) in cells:
-                m.add(rng.choice((RIPPLE, RIPPLE, '1748')), lib2.WHITE, x, Y_WATER, z, rng.choice((0, 2)),
-                      note='ripple')
-                side |= {(x, z), (x + 1, z)}
-                x += 2
-                k += 1
-            x += rng.choice((3, 4, 5, 6)) if k else 1
-    for x, zz in ((-1, range(R, W - R)), (L, range(R, W - R))):
-        for z in zz:
-            if (x, z) in cells and rng.random() < 0.5:
-                m.add('98138', lib2.WHITE, x, Y_WATER, z, note='ripple')
-                side.add((x, z))
-    # deeper water out from the hull in trans dark blue, its edge five or six studs off the near side (the
-    # lifeboat station's depth line), the shallows by the hull, the bank and the staithe trans light blue
-    edge = {x: W + 5 + (1 if math.sin(x / 3.1) > 0.3 else 0) for x in range(-10, L + 10)}
-    deep = {c for c in cells if c[1] >= edge.get(c[0], W + 5)}
-    n = lifeboat._long_tiles(m, cells - side - deep, Y_WATER, lambda r: TLB, rng, along='x', note='water')
-    n += lifeboat._long_tiles(m, deep, Y_WATER, lambda r: lifeboat.DEEP, rng, along='x', note='deep water')
-    return {'footing': foot, 'rings': rings, 'ripples': len(side), 'tiles': n}
+    # (the near line long and close-set, a foam line along the hull, each run on the row touching the hull or the
+    # next, staggered; two rows of even white dashes read as a road's markings and clear tiles showed the base's
+    # studs through them: the joined look)
+    def staggered(rows, along, runs, gaps, offset):
+        # every third run steps out to the next row (a draw per run once put five of five out there)
+        i, k = offset, 0
+        while i < len(rows[0]):
+            n = rng.choice(runs)
+            seg = rows[1 if k % 3 == 2 else 0][i:i + n]
+            if len(seg) >= 2 and all(c in cells and apart(c) for c in seg):
+                line(seg, along)
+            i += n + rng.choice(gaps)
+            k += 1
+
+    staggered([[(x, W) for x in range(xa, xb + 1)], [(x, W + 1) for x in range(xa, xb + 1)]], 'x',
+              (3, 4, 5, 6), (1, 2, 2, 3), rng.randrange(2))
+    staggered([[(x, -1) for x in range(xa, xb + 1)], [(x, -1) for x in range(xa, xb + 1)]], 'x',
+              (3, 4, 5), (1, 2, 3), 1)
+    for x, out in ((-1, -2), (L, L + 1)):
+        staggered([[(x, z) for z in range(R - 1, W - R + 1)], [(out, z) for z in range(R - 1, W - R + 1)]], 'z',
+                  (2, 3), (1, 2), 0)
+    # the water: opaque dark blue tiles (no stud showing), 1 wide along the hull so their joints run with it, and a
+    # few long streaks of sand blue out from the hull, where the light catches the surface (bright blue read as toy)
+    streak = set()
+    for z in (W + 4, W + 6, W + 8):
+        x = rng.randrange(-2, 4)
+        while x < L + 2:
+            n = rng.choice((4, 6, 6))
+            run = [(x + i, z) for i in range(n)]
+            if all(c in cells and c not in side for c in run) and rng.random() < 0.5:
+                streak |= set(run)
+            x += n + rng.choice((5, 7, 9))
+    n = lifeboat._long_tiles(m, streak, Y_WATER, lambda r: SAND_BLUE, rng, along='x', note='water streak')
+    n += lifeboat._long_tiles(m, cells - side - streak, Y_WATER, lambda r: BASE, rng, along='x', note='water')
+    return {'footing': foot, 'rings': rings, 'ripples': len(side), 'tiles': n, 'streaks': len(streak)}
 
 
 def _clear_of_round(points: list, centre: tuple) -> bool:
@@ -682,26 +763,21 @@ def curl_tiles(m: Model, foot: set, L: int, ends: tuple) -> int:
         stud = ((c[0] + 0.5) * STUD, (c[1] + 0.5) * STUD)
         if math.hypot(stud[0] - centre[0], stud[1] - centre[1]) < R * STUD + 6:
             continue                       # the arc's brick stands over its stud
-        disc = [(stud[0] + 10 * math.cos(a / 8 * math.pi), stud[1] + 10 * math.sin(a / 8 * math.pi))
-                for a in range(16)]
-        if _clear_of_round(disc, centre):
-            m.add('98138', lib2.WHITE, c[0], Y_HULL, c[1], note='ripple by the round')
-            n += 1
-            continue
-        # the quarter round: its arc's centre at the cell's corner away from the hull's round
+        # the quarter round, its curve following the hull's: its arc's centre at the cell's corner nearest the
+        # round's centre that keeps it clear of the hull (a round 1 x 1 tile read as a blob: module 1's look)
+        ways = []
         for sx in (-1, 1):
             for sz in (-1, 1):
                 corner = (c[0] * STUD + (STUD if sx < 0 else 0), c[1] * STUD + (STUD if sz < 0 else 0))
                 pts = [(corner[0] + sx * 20 * math.cos(a / 16 * math.pi / 2),
                         corner[1] + sz * 20 * math.sin(a / 16 * math.pi / 2)) for a in range(17)] + [corner]
                 if _clear_of_round(pts, centre):
-                    round_at(m, '25269', lib2.WHITE, ((corner[0]) / STUD, corner[1] / STUD), Y_HULL, (sx, sz),
-                             note='ripple by the round')
-                    n += 1
-                    break
-            else:
-                continue
-            break
+                    ways.append((math.hypot(corner[0] - centre[0], corner[1] - centre[1]), corner, (sx, sz)))
+        if ways:
+            _, corner, q = min(ways)
+            round_at(m, '25269', lib2.WHITE, (corner[0] / STUD, corner[1] / STUD), Y_HULL, q,
+                     note='ripple by the round')
+            n += 1
     return n
 
 
@@ -712,11 +788,31 @@ FULL_L = 30                           # the whole hull
 SCENE = (-3, -8, 36, 23)              # the base: x0, z0, width, depth (x -3..32, z -8..14)
 STAITHE = (3, 32, -5, -2)             # x0, x1, z0, z1: the staithe's timber deck, its face on row z1
 BANK_Z = (-8, -6)                     # the grass bank behind it, the whole width
-REED_X = (-3, 2)                      # the reed bed at the bow's end, in front of a low terrace
+REED_X = (-3, 2)                      # the reed bed at the bow's end, at the foot of an earth slope
+SLOPE_Z = -4                          # the slope's lowest tier's front row (its tiers step back a row each)
 TOP = Y_WATER + 9                     # 11: the staithe's bricks' top (its planks' top 12, a plate over the deck)
 PILES = (7, 13, 19, 25, 31)           # x of the fender piles between the staithe and the hull (row z1 + 1)
 BOLLARDS = ((8, -4), (26, -4))        # the timber bollards on the staithe (their low cell)
 PLANK_X = 4                           # the gangplank (2 wide) from the staithe to the fore deck
+# what stands on the staithe's back rows, each on studs the planks leave: the owner's bicycle (on its wheels, on the
+# planks), a bench, a water butt and a standpipe (low cells). (A lamp post, 723, read as a black lattice pylon.)
+BIKE_X = 13
+BENCH_X = 20
+BUTT = (28, -5)
+TAP = (31, -5)
+GULL = (24, -3)                       # a gull on the planks (on a fender pile beside the hull it held a column by
+                                      # the back wall with nothing across: a seam)
+SHORE_STUDS = ({TAP, GULL} | {(BENCH_X + i, -5 + k) for i in (0, 3) for k in (0, 1)} |
+               {(BUTT[0] + i, BUTT[1] + k) for i in (0, 1) for k in (0, 1)})
+# the lawn's planting (cells left studded in its turf): a shrub at the reeds' end, grass and wild flowers
+SHRUB = (4, -7)
+GRASS = ((9, -8), (16, -7), (24, -8), (30, -7))
+BELLS = ((13, -8), (27, -7))
+LAWN_KEEP = ({SHRUB, (6, -8), (3, -7), (5, -6), (3, -6)} | {(7 + i, -7 + k) for i in (0, 1) for k in (0, 1)} |
+             set(GRASS) | set(BELLS))
+# the water's life: three ducklings off the bow, a frog on a lily pad among the reeds
+DUCKLINGS = ((-2, 4), (-3, 2), (-2, 0))
+LILY = (-1, -2)
 
 
 def scene_zones(L: int, ends: tuple) -> dict:
@@ -730,12 +826,12 @@ def scene_zones(L: int, ends: tuple) -> dict:
         for z in range(z0, z0 + nz):
             if (x, z) in hull and not outside_round((x, z), L, ends):
                 out[(x, z)] = 'hull'
+            elif REED_X[0] <= x <= REED_X[1] and BANK_Z[0] < z < sz0 + 2:
+                out[(x, z)] = 'slope'
             elif BANK_Z[0] <= z <= BANK_Z[1]:
                 out[(x, z)] = 'bank'
             elif sx0 <= x <= sx1 and sz0 <= z <= sz1:
                 out[(x, z)] = 'staithe'
-            elif REED_X[0] <= x <= REED_X[1] and sz0 <= z <= sz0 + 1:
-                out[(x, z)] = 'terrace'
             elif REED_X[0] <= x <= REED_X[1] and sz0 + 2 <= z <= sz1:
                 out[(x, z)] = 'reeds'
             else:
@@ -757,7 +853,9 @@ def staithe(m: Model, zones: dict, rng: random.Random) -> dict:
     first = len(m.parts)
     beams = set(PILES)
     bank_cells = {c for c, k in zones.items() if k == 'bank'}
-    terrace = {c for c, k in zones.items() if k == 'terrace'}
+    slope = {c for c, k in zones.items() if k == 'slope'}
+    # the earth slope's core: each tier's 45 degree slopes stand on the tier under's back row and on this
+    under = {0: {c for c in slope if c[1] <= SLOPE_Z - 2}, 1: {c for c in slope if c[1] <= SLOPE_Z - 3}}
     for c in range(3):
         y = Y_WATER + 3 * c
         # the face: logs along x, each course's joints off the last's
@@ -782,13 +880,16 @@ def staithe(m: Model, zones: dict, rng: random.Random) -> dict:
         if c == 1:
             body -= {(b, z1 - 1) for b in beams}
         if c < 2:
-            body |= bank_cells
-        if c == 0:
-            body |= terrace
+            body |= bank_cells | under[c]
+            # a 1 x 4 across the line between the slope's core and the bank behind the staithe (the fill's bricks
+            # all stopped at it: a seam the bank's height)
+            tz = SLOPE_Z - 2 - c
+            m.add('3010', lib2.DARK_BROWN, REED_X[1] - 1, y, tz, 0, note='bank tie')
+            body -= {(REED_X[1] - 1 + i, tz) for i in range(4)}
         lib2.fill(m, body, y, lib2.DARK_BROWN, rng, kind='brick', along='z' if c % 2 == 0 else 'x',
                   note='staithe')
     # the top: planks across, a 1 x 4 tile a column; studs left where the bollards and the gangplank stand
-    studs = {(PLANK_X + i, z1 - k) for i in (0, 1) for k in (0, 1)}
+    studs = {(PLANK_X + i, z1 - k) for i in (0, 1) for k in (0, 1)} | SHORE_STUDS
     for (bx, bz) in BOLLARDS:
         studs |= {(bx + i, bz + k) for i in (0, 1) for k in (0, 1)}
     for x in range(x0, x1 + 1):
@@ -819,12 +920,9 @@ def gangplank(m: Model) -> list:
 
 def bank(m: Model, zones: dict, rng: random.Random) -> dict:
     """The grass behind the staithe, its top level with the staithe's planks (two dark brown courses, a plate, the
-    lawn's turf: lifeboat.turf) with low tufts in it; the terrace a course lower before it at the bow's end; the reed
-    bed in the shallows in front of that: reeds of a 4L bar in a round plate with an open stud, standing in the water
-    (the plate in place of a water tile), green and dry tan, a round plate or two under some so their heights vary,
-    never two in a cell's neighbourhood in one colour."""
+    lawn's turf: lifeboat.turf) with low tufts in it; at the bow's end an earth slope from the lawn down to the
+    water, stones and clusters of reeds at its foot. Returns the cells taken from the water."""
     cells = {c for c, k in zones.items() if k == 'bank'}
-    terrace = {c for c, k in zones.items() if k == 'terrace'}
     reeds = {c for c, k in zones.items() if k == 'reeds'}
 
     def spaced(cands, p):
@@ -838,53 +936,119 @@ def bank(m: Model, zones: dict, rng: random.Random) -> dict:
     # (its two brick courses are the staithe's: staithe())
     lib2.fill(m, cells, Y_WATER + 6, lib2.DARK_BROWN, rng, kind='plate', along='z', note='bank',
               table=[(1, 3, '3623')])           # across the bank's three rows: its lines crossed
-    tufts = spaced({c for c in cells if c[1] > BANK_Z[0]}, 0.1)
-    lifeboat.turf(m, cells, Y_WATER + 7, rng, keep=tufts)
+    near = {(x + dx, z + dz) for (x, z) in LAWN_KEEP for dx in (-1, 0, 1) for dz in (-1, 0, 1)}
+    tufts = spaced({c for c in cells if c[1] > BANK_Z[0]} - near, 0.1)
+    lifeboat.turf(m, cells, Y_WATER + 7, rng, keep=tufts | LAWN_KEEP)
     for (x, z) in sorted(tufts):
         m.on_stud('32607', rng.choice((lib2.OLIVE_GREEN, lib2.GREEN, lib2.SAND_GREEN)), x, TOP + 1, z,
                   note='tuft')
-    # the terrace: one dark brown course (the staithe's first) and the turf on it, a few tufts at its front
-    front = {c for c in terrace if c[1] == max(z for _, z in terrace)}
-    ttufts = set()                        # (its front tufts' leaves reached into the reeds' fans)
-    lifeboat.turf(m, terrace, Y_WATER + 3, rng, keep=ttufts)
-    for (x, z) in sorted(ttufts):
-        m.on_stud('32607', rng.choice((lib2.OLIVE_GREEN, lib2.SAND_GREEN)), x, Y_WATER + 6, z, note='tuft')
-    # the reeds: a dense bed, a stem in every cell, of three heights and three greens (4L and 3L bars in open-stud
-    # round plates, 4H antennas on round plates), the tallest at the back by the bank, a few dry tan stems among
-    # them; one leafy fan of sea grass (30093, dark green) low at the bed's foot. (Sparse 4L bars read as poles,
-    # module 1's first look; sea grass fans in dark tan read as coral, its second.)
+    # the earth slope down to the water at the bow's end, in place of a terrace (module 1's look: stacked green,
+    # brown and green plates read as a layered cake): three tiers of 45 degree slopes stepping back a row each, in
+    # dark tan, reddish brown and dark brown, the top tier green, the turf lipping over the edge; tiles over the
+    # top tier's studs level with the lawn; a few stones at its foot in the water
+    slope = {c for c, k in zones.items() if k == 'slope'}
+    xs = sorted({x for x, _ in slope})
+    earth = (lib2.DARK_TAN, lib2.REDDISH_BROWN, lib2.DARK_TAN, lib2.DARK_BROWN)
+    joints = set()
+    for t in range(3):
+        y = Y_WATER + 3 * t
+        z = SLOPE_Z - 1 - t
+        x = xs[0]
+        ks = lib2.split(len(xs), [2, 1], rng, joints)
+        joints = set(lib2.joints_of(ks))
+        for k in ks:
+            col = lib2.GREEN if t == 2 else rng.choice(earth)
+            part = '3039' if k == 2 and lib2.made_in('3039', col) else '3040b'
+            if part == '3040b' and k == 2:
+                m.add(part, col, x, y, z, 0, note='bank slope')
+                m.add(part, rng.choice(earth[:2]) if t < 2 else col, x + 1, y, z, 0, note='bank slope')
+            else:
+                m.add(part, col, x, y, z, 0, note='bank slope')
+            x += k
+    lib2.run(m, lib2.TILE1, lib2.GREEN, xs[0], Y_WATER + 9, SLOPE_Z - 3, len(xs), 'x', rng, note='lawn edge')
+    stones = [(xs[0] + 2, SLOPE_Z + 1), (xs[0] + 5, SLOPE_Z + 1)]
+    for c, col in zip(stones, (lib2.DBG, lib2.LBG)):
+        m.add('54200', col, c[0], Y_WATER, c[1], 0, note='stone')
+    # the reeds tight to the water's edge at the slope's foot: clusters of three to five thin stems of different
+    # heights (4L and 3L bars in open-stud round plates, some a plate up), olive and dark green, a few with a brown
+    # cattail's head (a lightsaber hilt slid down the bar's top); bare water between the clusters. (Sea grass fans
+    # read as cacti, module 1's look; sparse 4L bars as poles, its first; at the joined look clear feet read as glass
+    # tubes and telescopes as brown pipes: the feet are black now, a shadow in the water, and the heads plain.)
     stood = {}
-    zs = sorted({z for _, z in reeds})
-    xs = sorted({x for x, _ in reeds})
-    fans = {(xs[1], zs[-1]): 0}
-    span = {(x + k, z) for (x, z) in fans for k in range(-1, 3)}
-    for (x, z) in sorted(reeds):
-        cx, cz = x * STUD + 10, z * STUD + 10
-        foot = (Y_WATER + 1) * PLATE                  # the round plate's top: a bar's foot 4 LDU down its open stud
-        if (x, z) in fans:
-            m.add('85861', lib2.DARK_GREEN, x, Y_WATER, z, note='reed foot')
-            m.add_at('30093', lib2.DARK_GREEN, (cx, foot + 4, cz), lib2.yaw(fans[(x, z)]), note='reeds',
-                     check=False)
-            stood[(x, z)] = lib2.DARK_GREEN
-            continue
-        if (x, z) in span:
-            continue
-        r = rng.random()
-        back = z == zs[0]
-        if r < 0.15:
-            m.add('6141', lib2.OLIVE_GREEN, x, Y_WATER, z, note='reed foot')
-            m.on_stud('3957a', lib2.TAN, x, Y_WATER + 1, z, note='dry reed')
-            stood[(x, z)] = lib2.TAN
-        elif back or r < 0.55:
-            colour = lib2.DARK_GREEN if rng.random() < 0.6 else lib2.GREEN
-            m.add('85861', lib2.DARK_GREEN, x, Y_WATER, z, note='reed foot')
-            m.add_at('30374', colour, (cx, foot + 76, cz), lib2.FACE['up'], note='reed', check=False)
+    clusters = [[(xs[0], SLOPE_Z + 1), (xs[0] + 1, SLOPE_Z + 1), (xs[0], SLOPE_Z + 2), (xs[0] + 1, SLOPE_Z + 2)],
+                [(xs[0] + 3, SLOPE_Z + 1), (xs[0] + 4, SLOPE_Z + 1), (xs[0] + 4, SLOPE_Z + 2)]]
+    heads = {clusters[0][0], clusters[0][3], clusters[1][1]}
+    for cl in clusters:
+        for (x, z) in cl:
+            if (x, z) in stones or (x, z) not in reeds:
+                continue
+            cx, cz = x * STUD + 10, z * STUD + 10
+            up = 1 if rng.random() < 0.35 else 0
+            if up:
+                m.add('6141', IRON, x, Y_WATER, z, note='reed foot')
+            m.add('85861', IRON, x, Y_WATER + up, z, note='reed foot')    # (green read as feet, clear as glass)
+            foot = (Y_WATER + 1 + up) * PLATE        # the round plate's top: a bar's foot 4 LDU down its open stud
+            tall = (x, z) in heads or z == SLOPE_Z + 1 and rng.random() < 0.6
+            if tall:
+                colour = lib2.DARK_GREEN
+                m.add_at('30374', colour, (cx, foot + 76, cz), lib2.FACE['up'], note='reed', check=False)
+                top = foot + 76
+            else:
+                colour = rng.choice((lib2.OLIVE_GREEN, lib2.DARK_GREEN))
+                m.add_at('87994', colour, (cx, foot + 60, cz), lib2.FACE['up'], note='reed', check=False)
+                top = foot + 60
+            if (x, z) in heads:
+                # (the hilt hangs down from its origin as the telescope did: its foot 8 down the bar's top)
+                m.add_at('15556a', rng.choice((lib2.REDDISH_BROWN, lib2.DARK_BROWN)), (cx, top + 28, cz),
+                         lib2.yaw(0), note='cattail', check=False)
             stood[(x, z)] = colour
-        else:
-            m.add('85861', lib2.DARK_GREEN, x, Y_WATER, z, note='reed foot')
-            m.add_at('87994', lib2.OLIVE_GREEN, (cx, foot + 60, cz), lib2.FACE['up'], note='reed', check=False)
-            stood[(x, z)] = lib2.OLIVE_GREEN
-    return {'tufts': len(tufts) + len(ttufts), 'reeds': set(stood)}
+    return {'tufts': len(tufts), 'reeds': set(stood) | set(stones) | set(DUCKLINGS) | {LILY}}
+
+
+def shore_life(m: Model, rng: random.Random) -> list:
+    """What lives along the shore, each on studs left for it: on the staithe the bicycle, a bench of
+    a 2 x 4 seat on two legs with a lattice back, a water butt and a standpipe (a brass tap on a post); a gull on a
+    fender pile's cap; on the lawn a shrub (a 6 x 5 leaf high on a stem, a 4 x 3 leaf low, a bamboo-leaf brick,
+    flowers), grass clumps and white bell flowers; in the water three ducklings off the bow and a frog on a lily
+    pad by the reeds."""
+    first = len(m.parts)
+    t = TOP
+    # the bicycle along x, its wheels on the planks (its origin 26 over the tyres' feet)
+    m.add_at('4719c01', lib2.DARK_GREEN, ((BIKE_X + 3.25) * STUD, (t + 1) * PLATE + 26, -4.5 * STUD),
+             lib2.yaw(90), note='bicycle', check=False)
+    for i in (0, 3):
+        m.add('3004', lib2.DARK_BROWN, BENCH_X + i, t, -5, 1, note='bench leg')
+    m.add('3020', lib2.REDDISH_BROWN, BENCH_X, t + 3, -5, 0, note='bench seat')
+    m.add('3633', lib2.REDDISH_BROWN, BENCH_X, t + 4, -5, 0, note='bench back')
+    m.add('2489', lib2.BLACK, BUTT[0], t, BUTT[1], note='water butt')
+    m.add('3062b', lib2.DBG, TAP[0], t, TAP[1], note='standpipe')
+    m.add('3062b', lib2.DBG, TAP[0], t + 3, TAP[1], note='standpipe')
+    m.add('4599b', lib2.PEARL_GOLD, TAP[0], t + 6, TAP[1], 2, note='tap')
+    m.on_stud('12891', lib2.WHITE, GULL[0], t, GULL[1], 60, note='gull', check=False)
+    # the lawn's planting
+    lt = t + 1
+    sx, sz = SHRUB
+    m.add('3062b', lib2.REDDISH_BROWN, sx, lt, sz, note='shrub stem')
+    m.add('3062b', lib2.REDDISH_BROWN, sx, lt + 3, sz, note='shrub stem')
+    m.on_stud('2417', lib2.DARK_GREEN, sx, lt + 6, sz, 200, note='shrub canopy', check=False)
+    m.add('3062b', lib2.REDDISH_BROWN, sx + 2, lt, sz - 1, note='shrub stem')
+    m.on_stud('2423', lib2.GREEN, sx + 2, lt + 3, sz - 1, 45, note='shrub leaf', check=False)
+    m.add('30176', lib2.GREEN, sx - 1, lt, sz, note='shrub bamboo')
+    for (fx, fz), c in (((sx + 1, sz + 1), lib2.YELLOW), ((sx - 1, sz + 1), lib2.WHITE)):
+        m.on_stud('24866', c, fx, lt, fz, rng.uniform(0, 360), note='shrub flower', check=False)
+    m.add('4728', detail.col('4728', lib2.RED, lib2.WHITE), sx + 3, lt, sz, note='shrub flower')
+    for (gx, gz) in GRASS:
+        m.on_stud('8098', detail.col('8098', lib2.BRIGHT_GREEN), gx, lt, gz, rng.uniform(0, 360), note='grass',
+                  check=False)
+    for (bx, bz) in BELLS:
+        m.on_stud('6017', lib2.WHITE, bx, lt, bz, note='bell flower', check=False)
+    # the water's life
+    for (dx, dz) in DUCKLINGS:
+        m.on_stud('49661', lib2.YELLOW, dx, Y_WATER, dz, 200, note='duckling', check=False)
+    m.on_stud('32607', lib2.GREEN, LILY[0], Y_WATER, LILY[1], 135, note='lily pad', check=False)
+    # (turned side-on to the hero: face-on from it the frog read as an olive vase, the joined look)
+    m.on_stud('33320', lib2.OLIVE_GREEN, LILY[0], Y_WATER + 1, LILY[1], 250, note='frog', check=False)
+    return list(range(first, len(m.parts)))
 
 
 def module1(seed: int = 5) -> tuple:
@@ -908,14 +1072,13 @@ def module1(seed: int = 5) -> tuple:
 
 
 CAB = (7, 22)                         # the whole cabin, 16 long: the fore deck before it, the stern deck after
-# Where the openings go. A jamb's 1 x 1 board needs a stud, and the two cells at a wall's corner are a plain 1 x 2
-# every other course, so a jamb stands three cells in from a corner at least, and an opening's edges must fall where
-# the facing wall's bricks run on (check_design: a line nothing crosses 6 plates is a seam). So: two windows on the
-# near side, one on the bank side between them, the hinges' corbels clear of it; one door, at the bow end, onto the
-# fore deck and the gangplank (a stern door in line with it left two lines open the walls' height)
-WINDOWS = [('front', 11), ('front', 17), ('back', 14)]
-DOORS = [('left', 5)]
-HINGES = [10, 18]
+# Where the openings go (each window's low cell): two windows a side, 2 wide and 2 high, their 1 x 4 sills apart,
+# none square across the cabin from another, where the two would leave a line open (check_design: a line nothing
+# crosses 6 plates is a seam); one at the stern end; the hinges' corbels clear of the back windows; one door, at the
+# bow end, onto the fore deck and the gangplank (a stern door in line with it left two lines open the walls' height)
+WINDOWS = [('front', 10), ('front', 17), ('back', 11), ('back', 16), ('right', 7)]
+DOORS = [('left', 6)]                 # (the bow's door into the cabin's bedroom end, off the fore deck)
+HINGES = [9, 19]
 
 
 def module2(seed: int = 7) -> tuple:
@@ -962,31 +1125,34 @@ def without(m: Model, idx) -> Model:
 # ---------------------------------------------------------------------------------------------------------------
 # The technique close-up: the bow half
 
-CLOSE_L = 16                          # the close-up's hull: the bow and a length of side, cut square
-CLOSE_CAB = (7, 14)                   # its cabin: the fore end wall with the door, one window each side
-
-
-def closeup(seed: int = 3) -> tuple:
-    rng = random.Random(seed)
-    m = Model('houseboat close-up')
-    L, ends = CLOSE_L, ('round', 'cut')
-    x0, xr = CLOSE_CAB
-    hcells = hull_cells(L, ends)
-    import gallery
-    gallery.big_slab(m, -4, -2, L + 6, W + 6, 0, BASE, rng, note='base')
-    scene = {(x, z) for x in range(-4, L + 2) for z in range(-2, W + 4)}
-    water(m, scene - hcells - footing(L, ends), L, ends, rng)
-    hull(m, L, rng, ends)
-    inside, furniture, flue = living(m, x0)
-    d = deck(m, L, (x0, xr), rng, ends, keep=furniture)
-    # one hinge here (the whole has three); the windows a stud apart front and back (in line, their jambs made a
-    # line nothing crossed the walls' height)
-    hinges = [x0 + 2]
-    c = cabin(m, x0, xr, rng, windows=[('front', x0 + 3), ('back', x0 + 4)], doors=[('left', 5)], hinges=hinges)
-    roof_at = len(m.parts)
-    r = roof(m, x0, xr, rng, hinges=hinges, chimney=flue)
-    info = {'deck': d, 'cabin': c, 'roof': r, 'roof_at': roof_at, 'inside': inside}
-    return m, info
+def full(seed: int = 7) -> tuple:
+    """The whole: module 1 (the base, the staithe and bank, the water, the hull and its deck), the rooms inside
+    and the life on deck, module 2's walls, the roof on its hinges. The walls' bond tried seed by seed until no line
+    stays open."""
+    for s in range(seed, seed + 40):
+        rng = random.Random(s)
+        m = Model('houseboat')
+        L, ends = FULL_L, ('round', 'round')
+        zones = scene_zones(L, ends)
+        x0, z0, nx, nz = SCENE
+        import gallery
+        gallery.big_slab(m, x0, z0, nx, nz, 0, BASE, rng, note='base')
+        st = staithe(m, zones, rng)
+        b = bank(m, zones, rng)
+        shore = shore_life(m, rng)
+        wet = {c for c, k in zones.items() if k in ('water', 'reeds')} - b['reeds']
+        w = water(m, wet, L, ends, rng)
+        hull(m, L, rng, ends)
+        inside, icells, flue = interior(m, *CAB)
+        life, dcells = deck_life(m, *CAB)
+        d = deck(m, L, CAB, rng, ends, keep=icells | dcells)
+        g = gangplank(m)
+        c = cabin(m, CAB[0], CAB[1], rng, windows=WINDOWS, doors=DOORS, hinges=HINGES)
+        r = roof(m, CAB[0], CAB[1], rng, hinges=HINGES, chimney=flue)
+        if not signalbox.seams(m):
+            break
+    return m, {'zones': zones, 'staithe': st, 'bank': b, 'water': w, 'deck': d, 'gangplank': g, 'cabin': c,
+               'roof': r, 'inside': inside, 'life': life, 'seed': s}
 
 
 def report(m: Model, info: dict, name: str) -> None:
@@ -1000,7 +1166,7 @@ def report(m: Model, info: dict, name: str) -> None:
 def main(argv: list[str]) -> int:
     out = Path(argv[1]) if len(argv) > 1 else Path('.')
     out.mkdir(parents=True, exist_ok=True)
-    what = argv[2] if len(argv) > 2 else 'closeup'
+    what = argv[2] if len(argv) > 2 else 'full'
     if what == 'module1':
         m, info = module1()
         report(m, info, 'module1')
@@ -1013,16 +1179,17 @@ def main(argv: list[str]) -> int:
         print('  shapes', len({p['part'] for p in m.parts}))
         write(m, out / 'module2.ldr', 'Houseboat: the walls', [])
         return 0
-    m, info = closeup()
-    report(m, info, 'closeup')
+    m, info = full()
+    report(m, info, f"houseboat (seed {info['seed']})")
+    print('  shapes', len({p['part'] for p in m.parts}))
     roof_parts = info['roof']['parts']
     lines = lift_lines(m, info['roof']['hinge_top'])
-    write(m, out / 'closeup.ldr', 'Houseboat close-up', lines)
-    write(lorry.turned_about_x(m, roof_parts, PIN, STILL * LIFT), out / 'closeup_open.ldr',
-          'Houseboat close-up, the roof lifted', [])
-    write(lorry.turned_about_x(m, roof_parts, PIN, STILL * LIFT / 2), out / 'closeup_half.ldr',
-          'Houseboat close-up, the roof half lifted', [])
-    write(without(m, roof_parts), out / 'closeup_off.ldr', 'Houseboat close-up, the roof off', [])
+    write(m, out / 'houseboat.ldr', 'Houseboat', lines)
+    write(lorry.turned_about_x(m, roof_parts, PIN, STILL * LIFT), out / 'houseboat_open.ldr',
+          'Houseboat, the roof lifted', [])
+    write(lorry.turned_about_x(m, roof_parts, PIN, STILL * LIFT / 2), out / 'houseboat_half.ldr',
+          'Houseboat, the roof half lifted', [])
+    write(without(m, roof_parts), out / 'houseboat_off.ldr', 'Houseboat, the roof off', [])
     print('turn_sweep', lorry.turn_sweep(m, roof_parts, PIN, STILL * LIFT)[:6])
     return 0
 

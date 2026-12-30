@@ -1464,3 +1464,44 @@ full size and audited before the ship (`bench/results/viking4-2026-12-29/neck`, 
 python3 tools/designlib/drakkar.py $OUT        # dragon.ldr, end.ldr, tail.ldr: each module alone
 python3 tools/minitest.py tests/test_designlib_drakkar.py tests/test_designlib_viking_ship.py
 ```
+
+## A houseboat whose roof lifts (`houseboat.py`; showcase17, 2026-12-30)
+
+- **A barge's rounded ends as one line**: at each corner the 4 x 4 corner-round bricks (48092), the deck's 30565
+  (its white edge is the sheer line), and the gunwale's and deck's nested quarter tiles (27507, 79393, 27925, 25269)
+  all share their arc's centre, so the sides, the sheer and the gunwale run round the bow with no step. The deck
+  plate covers every hull cell. The small dark slots on the curve are the parts' own pry notches.
+- **Water meets a hull**: the hull's shell stands on footing plates flush with the water's tiles, so no base shows at
+  the waterline. Where a round only partly covers a footing cell, a white quarter tile on its stud follows the curve.
+  Ripples are broken lines of plain white 1 x 2 to 1 x 4 tiles along each side and across each end, with every third
+  run stepped one row out. Rows of even dashes read as a road's markings, clear tiles over a studded base show its
+  studs, and round 1 x 2 tiles read as pills.
+- **Weatherboard square on**: 1-wide plates in the wall colour, one plate per board, twelve courses up the wall, each
+  board's joints off the joints of the one below. They give the finest line square on, with no studs on the face,
+  and the white trim (1 x 1 corner posts, window frames, 1 x 4 sills, one tile course for the wall plate) sits flush
+  in the boards. Board tiles on side-stud bricks, a brick apart, read as three log rows and stood proud of the posts.
+  At an inside corner, nothing crosses the line between a post and its boards, so the wall's first board turns in a
+  stud in two layers per wall direction (`STUB_X`, `STUB_Z`). The turn-in is unseen and keeps check_design's seam rule.
+- **A lid roof on hinges**: 6 x 2 curved slopes back to back over a plate layer, with the crown tiled and inverted
+  tiles underneath, so the lifted lid shows a ceiling. It sits on three tilting hinges on corbels in the back wall's
+  top boards. The motion "Lift the roof" turns it 95 degrees, played clear both ways. Everything over the walls is in
+  the lid, and the flue meets the chimney's cell.
+- **A furnished inside at minifig scale**, from bow to stern:
+  - a bed with headboard, sheet, pillow and quilt, a jumper-topped bedside cabinet with a lamp, and a chest of drawers
+    (92410 with 4536 drawers);
+  - a galley: drawers, a worktop, a hob with a kettle, a sink with a tap, and a pan;
+  - a sitting room: a stove with its flue, a log store, an armchair, a table with a teapot, a rug and a cat.
+  The sitting room is placed in the far half at the hero's end, so the open hero sees the stove, chair and table over
+  the near wall.
+- **Reeds**: clusters of 3L and 4L bars in olive and dark green, on black open-stud round plates (a shadow in the
+  water), with dark brown lightsaber hilts (15556a) slid down a few as cattail heads. Each of these read as something
+  else: sea grass fans as cacti, clear feet as glass tubes, telescopes as pipes, grass stems (15279) as fiddleheads.
+- **Misreads at this scale**:
+  - a lamp post (723) read as a lattice pylon;
+  - a gold cone on a tiller post read as a trophy;
+  - a frog face-on read as a vase.
+
+```sh
+python3 tools/designlib/houseboat.py $OUT     # houseboat.ldr and _open, _half, _off (the roof lifted, half, off)
+python3 tools/minitest.py tests/test_designlib_houseboat.py
+```
