@@ -1182,9 +1182,10 @@ func _placed_twice() -> Array:
 		(by_kind[kind] as Array).append(path)
 	var kinds: Array = by_kind.keys()
 	kinds.sort()
+	var plan: Array = _plan()
 	for kind: String in kinds:
 		var paths: Array = by_kind[kind]
-		if paths.size() >= 2 and _parts_at(paths[0], 1).size() > 0:
+		if paths.size() >= 2 and _parts_at(paths[0], 1, plan).size() > 0:
 			paths.sort_custom(func(a: String, b: String) -> bool: return a.naturalnocasecmp_to(b) < 0)
 			return paths.slice(0, 2)
 	return []
@@ -1209,9 +1210,11 @@ func _placed_once() -> String:
 func _smallest() -> String:
 	var best: String = ""
 	var fewest: int = 1 << 30
+	var plan: Array = _plan()
 	for path: String in _shell.assemblies.paths():
 		var count: int = _shell.assemblies.ids_under(path).size()
-		if count > 0 and count < fewest and _parts_at(path, 1).size() > 0 and not _flexible(path):
+		if count > 0 and count < fewest and _parts_at(path, 1, plan).size() > 0 \
+				and not _flexible(path, plan):
 			fewest = count
 			best = path
 	return best
@@ -1220,12 +1223,12 @@ func _smallest() -> String:
 ## Whether the copy at [param path] is a flexible part's (LDCad's rope):
 ## its parts drawn from its sub-model, no line of their own to edit or
 ## take out of it (SourceFile keeps such a copy placed by its line).
-func _flexible(path: String) -> bool:
+func _flexible(path: String, plan: Array = []) -> bool:
 	var source: Variant = _store.get("_source")
 	if source == null:
 		return false
 	var lines: PackedStringArray = (source as Object).get("lines")
-	for brick_id: int in _parts_at(path, 1 << 20):
+	for brick_id: int in _parts_at(path, 1 << 20, plan):
 		# Read by name: the same probe runs on a build before origins (red).
 		var got: Variant = _world.get_brick(brick_id).get("origin")
 		if got == null:
@@ -1242,21 +1245,32 @@ func _flexible(path: String) -> bool:
 func _biggest_once() -> String:
 	var best: String = ""
 	var most: int = 0
+	var plan: Array = _plan()
 	for path: String in _shell.assemblies.paths():
 		if not _shell.assemblies.copies_of(path).is_empty():
 			continue
-		var count: int = _parts_at(path, 100000).size()
+		var count: int = _parts_at(path, 100000, plan).size()
 		if count > most:
 			most = count
 			best = path
 	return best
 
 
+## The model's steps as the timeline shows them, worked out for a model
+## with none. Asked once a sub-model path, the pickers took 24 s an edit
+## on the castle with no steps (0.6 s with its steps), the edits 8 of the
+## probe's 18 minutes, which the nightly's 1,200 s cut off (nightred1230).
+## Asked once a pick now.
+func _plan() -> Array:
+	return Instructions.plan(_world, _library, _store.scenery, {}, true)
+
+
 ## Up to [param most] parts of the copy at [param level] (the model's own
-## for "") of its own, in a middle step of the plan, one after another.
-func _parts_at(level: String, most: int) -> Array:
+## for "") of its own, in a middle step of [param plan] (the model's now,
+## [method _plan], when none is given), one after another.
+func _parts_at(level: String, most: int, plan: Array = []) -> Array:
 	var own: Array = []
-	for step: Instructions.Step in Instructions.plan(_world, _library, _store.scenery, {}, true):
+	for step: Instructions.Step in plan if not plan.is_empty() else _plan():
 		for brick_id: int in step.brick_ids:
 			if _path_of(brick_id) == level:
 				own.append(brick_id)
