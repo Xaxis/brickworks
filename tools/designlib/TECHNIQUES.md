@@ -1478,7 +1478,8 @@ a log store, a sled, two firs, and a figure sweeping the stoop.
 - **Snow pillowed over a bare ridge** (`snow_dress`, `_cap`): the ridge cap is dark timber tiles (the wind took
   the snow off), and the course under it on both sides is curved slopes rising to it, so the ridge reads round.
   The field below steps down in long horizontal courses (`FIELD_TOP`, `THICK`); a thick run ends in a curved lump
-  (a square end read as a loose board). No lip hangs over the door and window (`EAVE_CLEAR`): the critics twice
+  (a square end read as a loose board), and a thin run in the front's thick course gets a plate under it (a white
+  dip there read as a lost part, brown shingles in it as a hatch). No lip hangs over the door and window (`EAVE_CLEAR`): the critics twice
   said the eave hid the best part.
 - **Spaced bargeboard brackets** (`lifeboat.boards(bracket_step=3)`): a bracket every third row, but every
   backing piece keeps its last row and the top three rows keep theirs. Spacing them alone opened a 6-7 plate seam
@@ -1496,8 +1497,12 @@ a log store, a sled, two firs, and a figure sweeping the stoop.
   curved slope bank either side, the front's last two rows rolled over the edge in curved slopes (a one-stud
   ledge along the front read as a stand's stepped plates), and a pinwheel mound of four 2 x 2 curved slopes, each
   falling a quarter turn on from the last (a 4 x 4 dome read as a snowball).
-- **A sled** (`sled`): 1 x 6 runners, their front two studs curled up in a 1 x 2 curved slope each, two slats on
-  round plates with the snow showing between (a deck under the slats read as a pallet).
+- **A sled** (`sled`): 1 x 6 runners, their front two studs curled up in a 1 x 2 curved slope each, two slats a
+  brick up on black round bricks with the snow showing between (a deck under the slats read as a pallet; slats a
+  plate over runners flush with the snow's tiles read as railway track).
+- **Door lamps, not icicles** (`beam_end`, `LAMP_COLOUR`): a cone hung point down under each beam's end by the
+  door. Clear, then light blue, all four critics took them for lamps, and cold ones; trans orange makes them
+  lamps. A studded 4 x 4 cap round the chimney pot read as a tray: tiles round the pot.
 - **A chimney pot and a leaning plume** (`PUFFS`): a dark 2 x 2 round brick as the pot on the snowy cap, then
   round plates and bricks a stud further downwind each course. Not dishes: a 3 x 3 and a 4 x 4 inverted dish
   seated stud on stud read as a mushroom (v16), and a dish's socket is a plate up inside its dome, so one set on

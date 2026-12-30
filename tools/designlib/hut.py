@@ -179,6 +179,11 @@ def snow_dress(m: Model, x0: int, L: int, y: int, r: int, side: int, rng: random
             # a lump of snow, its downhill edge rounding off (a square-ended slab read as a loose board, critic 1)
             m.add(lib2.PLATE2[s_], SNOW, x0 + at, y, lo, 0, note='snow drift layer')
             _curves(m, x0 + at, s_, y + 1, lo, rot_out, 'snow lump')
+        elif side == 1 and p_thick > 0.5:
+            # a thin run in the front's mostly thick course: a plate under its tiles, so the course's top runs on
+            # (a white dip there read as a lost part, critics 2-3; shingles showing in it as a hatch, critic 4)
+            m.add(lib2.PLATE2[s_], SNOW, x0 + at, y, lo, 0, note='snow drift layer')
+            m.add(TILE2[s_], SNOW, x0 + at, y + 1, lo, 0, note=f'snow {k}')
         else:
             m.add(TILE2[s_], SNOW, x0 + at, y, lo, 0, note=f'snow {k}')
         at += s_
@@ -569,17 +574,18 @@ def post(m: Model, cell: tuple, lo: float, hi: float, slots: dict, taken: list, 
 
 
 BEAM_END = ((0, 10, -34), (1, 0, 0, 0, 0, -1, 0, 1, 0))          # a 1 x 1 brick on 87087's side stud, out
-ICICLE = ((0, 44, -24), (1, 0, 0, 0, -1, 0, 0, 0, -1))          # a cone hung point down from its side stud
+LAMP = ((0, 44, -24), (1, 0, 0, 0, -1, 0, 0, 0, -1))            # a cone hung point down from its side stud
+LAMP_COLOUR = 57                  # trans orange
 
 
-def beam_end(m: Model, stud_brick: int, rng: random.Random, icicle: bool = True) -> list:
+def beam_end(m: Model, stud_brick: int, rng: random.Random, lamp: bool = True) -> list:
     """A beam's end out of a post: a side-stud brick on the post's outward stud, its own side stud turned down, a
-    sawn end (round tile) on its face and an icicle (a trans-clear cone, point down) under it."""
+    sawn end (round tile) on its face and a lamp under it, a trans orange cone hung point down by the door (as
+    icicles, clear and then light blue, all four critics took them for lamps, cold ones)."""
     b = detail.put(m, stud_brick, '87087', TIMBER, BEAM_END[0], BEAM_END[1], note='beam end')
     out = [b, detail.put(m, b, '98138', LOG_END, (0, -8, 0), detail.ID, note='beam end, sawn')]
-    if icicle:                                      # placed in the post brick's frame, as BEAM_END is
-        cone = '59900' if rng.random() < 0.5 else '4589'      # a long icicle and a short one
-        out.append(detail.put(m, stud_brick, cone, lib2.TRANS_CLEAR, ICICLE[0], ICICLE[1], note='icicle'))
+    if lamp:                                        # placed in the post brick's frame, as BEAM_END is
+        out.append(detail.put(m, stud_brick, '59900', LAMP_COLOUR, LAMP[0], LAMP[1], note='door lamp'))
     return out
 
 
@@ -588,7 +594,7 @@ def log_walls(m: Model, x0: int, z0: int, W: int, D: int, y: int, rng: random.Ra
     plan[wall] = {'posts': [places], 'open': {place: band set}, 'span': [(lo place, hi place, lo LDU, hi LDU)],
     'beams': [places]}: the posts hold the runs (each run from the post at its near end); a place open in a band
     has no logs there (a door, a window: laid by the caller); a span crosses the posts at its ends (a sill or a
-    lintel, laid by the caller), which the posts leave room for; beams are posts with a beam's end and an icicle
+    lintel, laid by the caller), which the posts leave room for; beams are posts with a beam's end and a lamp
     at the band's top. Returns {'runs', 'logs', 'ends', 'posts': {wall: {place: {bottom: index}}}, 'top'}."""
     Y = y * PLATE
     bands = (Y, Y + BAND)
@@ -751,6 +757,9 @@ def stone_chimney(m: Model, x0: int, z0: int, y: int, wall_top: int, top: int, r
     m.add('3031', SNOW, x0 - 6, yy, z0 + 2, note=note + ' cap')        # snow lies on it (a bare slab, critic 1)
     yy += 1
     m.add('3941', lib2.DBG, x0 - 5, yy, z0 + 3, note=note + ' pot')
+    for (part, x, z, rot) in (('2431', x0 - 6, z0 + 2, 0), ('2431', x0 - 6, z0 + 5, 0),
+                              ('3069b', x0 - 6, z0 + 3, 1), ('3069b', x0 - 3, z0 + 3, 1)):
+        m.add(part, SNOW, x, yy, z, rot, note=note + ' cap snow')
     yy += 3
     out['smoke'] = 0
     for (part, colour, dx, h) in PUFFS:
@@ -1139,7 +1148,7 @@ def hut(m: Model, x0: int, z0: int, yb: int, rng: random.Random, seed: int = 5, 
         roof: bool = True, measure: bool = True, chimney_y: int | None = None) -> dict:
     """The refuge: a rubble base five courses high (tops: the hill's, as rubble_ring takes them), a timber sill and
     floor, walls of logs laid flat (log_walls) with a plank door and a four-pane window with shutters in the
-    front (posts at each side, beams' ends with icicles over the door), a small window in the right gable wall,
+    front (posts at each side, beams' ends with lamps over the door), a small window in the right gable wall,
     the lamp-lit rooms behind the glass, a wall plate, the snow roof (roof) and a stone chimney outside the left
     gable. Returns what each part reports."""
     W, D = HUT_W, HUT_D
@@ -1310,7 +1319,7 @@ SLATS = (0, 2)          # the sled's slat rows from its back
 
 def sled(m: Model, x: int, z: int, y: int) -> dict:
     """A wooden sled on the snow's studs at y, pointing +z (the lead's look at module 3: v10's read as a box): two
-    1 x 6 runners four studs apart, their front two studs curling up in a curved slope each; on round plates over
+    1 x 6 runners four studs apart, their front two studs curling up in a curved slope each; on round bricks over
     the runners at the SLATS rows, slats of 1 x 4 tiles across, the snow showing between them. Cells x..x+3,
     z..z+5. Returns {'parts': n}."""
     n0 = m.count()
@@ -1318,11 +1327,12 @@ def sled(m: Model, x: int, z: int, y: int) -> dict:
         m.add('3666', lib2.BLACK, rx, y, z, 1, note='sled runner')
         m.add('11477', lib2.BLACK, rx, y + 1, z + 4, 2, note='sled runner tip')     # high at the front
         for dz in SLATS:
-            m.add('4073', lib2.BLACK, rx, y + 1, z + dz, note='sled stanchion')
-    # brown slats across, each on two round plates, the snow showing between them (a deck under the slats read as
-    # a pallet, critic 2; all brown as one slab, critic 1)
+            m.add('3062b', lib2.BLACK, rx, y + 1, z + dz, note='sled stanchion')
+    # brown slats across, each on two round bricks a brick over the runners, the snow showing between them (a deck
+    # under the slats read as a pallet, critic 2; all brown as one slab, critic 1; slats a plate over runners flush
+    # with the snow's tiles read as railway track, critic 4)
     for dz in SLATS:
-        m.add('2431', lib2.REDDISH_BROWN, x, y + 2, z + dz, note='sled slat')
+        m.add('2431', lib2.REDDISH_BROWN, x, y + 4, z + dz, note='sled slat')
     return {'parts': m.count() - n0}
 
 

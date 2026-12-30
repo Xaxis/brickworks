@@ -110,6 +110,9 @@ def test_the_chimney_tapers_once_and_keeps_air_from_the_verge() -> None:
     assert all(b < a for a, b in zip(mids, mids[1:])), "each puff a step further downwind"
     assert not [p for p in puffs if p["part"] in ("3960", "43898")], "dishes stud on stud read as a mushroom"
     assert _noted(m, "chimney pot") and _box(_noted(m, "chimney pot")[0])[0][1] >= _box(cap)[1][1] - 1
+    assert len(_noted(m, "chimney cap snow")) == 4, "the cap's studs bare round the pot read as a tray"
+    lamps = _noted(m, "door lamp")
+    assert lamps and {p["colour"] for p in lamps} == {hut.LAMP_COLOUR}, "clear and blue cones read as cold lamps"
 
 
 def _base(n=12):
