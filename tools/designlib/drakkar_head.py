@@ -91,11 +91,12 @@ def horn(m: Model, x: float, y: float, z: float, colour, deg: float = 180.0, not
              note=note, check=False)
 
 
-def side_tile(m: Model, part: str, colour, plus: bool, x: float, y: float, n: int, note: str) -> int:
-    """A tile n studs long on the side studs of a brick in the side column (+z if plus, else -z): its low corner at
-    x studs, y LDU (a side stud is 14 over its brick's foot, the tile 10 under it), on the column's outer face."""
+def side_tile(m: Model, part: str, colour, plus: bool, x: float, y: float, n: int, note: str, out: int = 0) -> int:
+    """A plate or tile n studs long on the side studs of a brick in the side column (+z if plus, else -z): its low
+    corner at x studs, y LDU (a side stud is 14 over its brick's foot, the tile 10 under it), on the column's outer
+    face, or out plates beyond it (on a plate there)."""
     face = '+z' if plus else '-z'
-    z = 1.5 * STUD if plus else -1.5 * STUD - PLATE
+    z = 1.5 * STUD + out * PLATE if plus else -1.5 * STUD - PLATE - out * PLATE
     for spin in range(4):
         M = lib2.mul(lib2._spin(face, spin), lib2.FACE[face])
         lo, hi = lib2.box_of(part, M, (0, 0, 0))
@@ -155,9 +156,15 @@ def segment(dress: str, i: int) -> Model:
                     m.add('54200', HULL, 0, 3, z, 1, note='neck flank')
             # beside the hinge plates and the throat plate, a brick with two studs on its outer side (hung by its
             # studs in the plate across), a scale tile on them: the segment is solid three studs across from throat
-            # to nape and its side one smooth face, not a stack of plate edges
+            # to nape and its side one smooth face, not a stack of plate edges. Between segments the sides stood
+            # apart and light showed through; on the odd segment a plate lifts a tile four studs long a layer out,
+            # over both joints and the even segments' tiles: the hinge turns about z, so layers never meet
             m.add('11211', HULL, -1, -2, z, 0 if z > 0 else 2, note='neck side')
-            side_tile(m, '3069b', SCALE if i % 2 == 0 else HULL, z > 0, -1, -2 * PLATE + 4, 2, 'neck side scale')
+            if i % 2:
+                side_tile(m, '3023b', HULL, z > 0, -1, -2 * PLATE + 4, 2, 'neck side plate')
+                side_tile(m, '2431', SCALE, z > 0, -2, -2 * PLATE + 4, 4, 'neck side scale', out=1)
+            else:
+                side_tile(m, '3069b', SCALE, z > 0, -1, -2 * PLATE + 4, 2, 'neck side scale')
         # the throat: a plate under the finger plate, inverted curves under it and under the side bricks
         m.add('3023b', BELLY, -1, -2, -0.5, 0, note='throat')
         for z in COLS if dress == 'WIDE' else (-0.5,):
@@ -201,11 +208,15 @@ SIDES = ((-1.5, 2), (0.5, 0))     # the side columns and the turn that faces a p
 
 def jaw(open_deg: float) -> Model:
     """The lower jaw in its own frame: its ball plate (22890, the ball at -x) at the origin, studs up; on it three
-    1 x 5 plates tied under by two plates across, white tooth tiles along both edges, a red tongue between."""
+    1 x 5 plates tied under by two plates across, under the back one inverted curves, white tooth tiles along both
+    edges, a red tongue between."""
     m = Model('jaw')
     m.add_at(BALL_PLATE, lib2.DBG, (0.0, 0.0, 0.0), lib2.rot_y(2), note='jaw ball', check=False)
     for x in (1, 3):
         lay(m, '3021', BELLY, x, -1, -1.5, 2, 3, 'jaw tie')
+    # under the back tie inverted curves, deep at the joint and thinning toward the chin: a jaw, not a plank
+    for z in COLS:
+        m.add('24201', BELLY, 1, -3, z, 1, note='jaw', check=False)
     lay(m, '3666', HULL, -1, 0, -0.5, 6, 1, 'jaw')
     for z, _ in SIDES:
         lay(m, '3710', HULL, 1, 0, z, 4, 1, 'jaw')
