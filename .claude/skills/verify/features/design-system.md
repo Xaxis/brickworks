@@ -19,7 +19,14 @@ BwToast.
   the app shows by `tools/web/inter_subset.py` from the whole faces in
   `tools/fonts/inter/` (speed4: `--check` and tests/test_inter_subset.py fail
   a word with a letter outside them; rerun the tool with fontTools to cut
-  again). Change a token, run
+  again). Each face's import renders BwTheme's everyday glyphs
+  (`Warmer.GLYPHS`) into its own cache (`preload` in
+  `ui/theme/fonts/InterText-N.ttf.import`, `compress=false` so the pack's
+  brotli shrinks the pictures): the web start reads them with the font
+  instead of making each distance field as a label is first sized, a quarter
+  of the window's build (startnext 12-30). A change to the faces or their
+  distance-field settings reimports them; `glyph_preload_probe` fails a face
+  without them or with pictures the engine would not make. Change a token, run
   `make_themes.gd`, commit the three files together. The one line role,
   the size scale (`HEIGHTS`) and every rounded box drawn smooth at the
   window's density (`BwTheme.follow`, `smooth`, `lined`) since lookrules
@@ -95,6 +102,7 @@ BwToast.
 | the themes are the tokens' | `godot --headless --path . --script res://ui/theme/make_themes.gd -- --check` | exit 0: both .tres are what the tokens make now; a theme edited by hand or a token changed without a run says what differs |
 | roles, contrast, components | `tools/probe.sh app_theme_probe` | every role in both themes with every state and a focus ring; every words colour 4.5:1, every control's edge the line role and the focus ring 3:1, measured off the themes; the type MSDF in three weights; each component driven (answers, Escape, a click beside, focus in and back, a sheet on a phone, a toast's act, a dock's fold and width kept, a toolbar's More, a field's error, a segmented choice by the arrows) |
 | pictures and timing | `tools/probe.sh ui_gallery_probe -- --pictures=DIR` | DIR/sheet.png and index.html: every picture at 1280 x 800, 1920 x 1080 and 390 x 844 in light and dark; a dialog shows in the next frame drawn after `ask()`, settles in its 180 ms and closes in 120 with no frame over 33 ms (after `BwTheme.warm`; `--cold` without) |
+| the type's glyphs come made | `tools/probe.sh glyph_preload_probe` | each of the three faces holds every `BwTheme.Warmer.GLYPHS` glyph in its imported cache at the distance field's size, each the same box, offset, advance and pixels as the engine makes on the spot from the .ttf with the face's settings |
 | the Python side | `python3 tools/minitest.py tests/test_app_theme.py tests/test_pck_split.py` | the roles, states and contrast read from the .tres files; ui/ sent with the web's data pack |
 | the panels on BwPanel | `PROBE_SIZE=1280x800 tools/probe.sh panels_probe --pictures=DIR` (and `--light`; `PROBE_SIZE=390x844 ... --phone`) | each panel opened by its command 6 s after the model is up, drawn within 300 ms (Share, Settings), one close control, at most one primary, Escape closes it; DIR has a picture of each (Share's More options too) |
 | panels no wider than a phone's sheet | `tools/probe.sh sheet_fit_probe -- --pictures=DIR` (390 x 844) | My collection (What I own, What do I need?, a set and loose parts in it), the Library, Render, the parts list, Settings, the figure builder, the part maker, Account and Share, each in its sheet with every control drawn inside the sheet's face; What I own's file buttons and Rebrickable fields a fingertip tall; DIR has a picture of each |

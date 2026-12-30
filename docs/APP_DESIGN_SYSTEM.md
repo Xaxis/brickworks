@@ -270,11 +270,20 @@ does, by whether the first screen compiles it (tools/web/pck_split.py,
 start_closure.py `first_reads`; tests/test_pck_split.py holds every preload
 of the first screen to the engine's pack).
 
-A glyph of a distance-field font is made the first time it is drawn. The
-first dialog ever opened made a dozen in the frame it opened in (70 ms; a
-later one 2 ms), so `BwTheme.warm(node)` draws the everyday glyphs of each
-weight off the screen and loads the floating surfaces' scenes, one step a
-frame, once the app is up. The migration wires it in at the first idle frame.
+A glyph of a distance-field font is made the first time it is drawn, 3 to
+10 ms each. The studio's window made a hundred-odd as its labels were first
+sized, a quarter of the web start's window build (startnext, 2026-12-30), and
+the first dialog ever opened made a dozen in the frame it opened in (70 ms; a
+later one 2 ms). So each face's import renders the everyday glyphs
+(`BwTheme.Warmer.GLYPHS`: ASCII and × · — – ’ “ ” …) into the font's own
+cache (`preload` in the `.import`), the same pictures the engine would make,
+and keeps the font's data uncompressed for the pack's brotli to shrink (0.16
+MB more a face over the wire). `glyph_preload_probe` holds both. Any other
+letter (a language's accents, a name's) is still made when first drawn, and
+`BwTheme.warm(node)` still draws the everyday glyphs of each weight off the
+screen and loads the floating surfaces' scenes, one step a frame, once the
+app is up. A change to the faces or their distance-field settings reimports
+them with their glyphs.
 
 ## Roles
 
