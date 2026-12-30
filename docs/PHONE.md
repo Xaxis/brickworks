@@ -856,6 +856,35 @@ while the tab is on screen (a desktop's power cut) reads as in use too; and
 a browser without Web Locks (Safari before 15.4) leaves a record under 15 s
 old for the next start, since it may be another tab's.
 
+**A tab closed while the page's thread is held (lostuse, 2026-12-30).** The
+first four days' rows (12-26 to 12-29: 23 in use of 183 opens) read as one
+session in eight lost on screen, but a page closed while a task holds its
+thread ends no more cleanly than a crash: its pagehide waits behind the task,
+and Chromium ends the tab's process half a second after the close
+(bench/results/lostuse-2026-12-30: a tab closed 0.4 s into a 1.5 s or an 8 s
+hold, and one closed in the start, each told as lost in use). The start holds
+the thread in one piece for seconds: Godot's main (its setup, the shaders'
+compiles waited on) 7.8 s, then its first frame, which builds the studio's
+screen, 7.4 s, on a SwiftShader desktop here. Ten of the 28 in-use losses
+told 12-25 to 12-30 had not come up, and seven of them had run 16 ms to 1 s
+with no Wasm memory yet: the last beat before Godot's main, then nothing
+(the reproduction, closed in the start: 148 ms, 0 MB, not up). The other
+threaded ones had all come up at exactly 768 MB, the size the shared memory
+is made at: their memory never grew. So the record now tells a third case:
+a small worker beside the page hears from it every 0.1 s while it is shown,
+and keeps its id in IndexedDB once it has heard nothing for 0.4 s (let go at
+the next word). A lost record with its id kept is `studio_lost_held_*`: on
+screen with its thread held, a page given up on or ended for a hang; in use
+is now a page ended while it answered (a crash, a memory kill). A crash or
+a kill inside a task of 0.4 s or more reads as held too (its thread was held
+when it went), so each also says how long before the next start its last
+beat was, and where that start was: `_back` in the lost page's own tab (its
+sessionStorage kept: the browser or the person loaded it again there, as
+iOS does after its kill and Chromium's Reload does after a crash), `_gap`
+in another (its tab was closed).
+Put away (hidden) was never a crash and still is not: a tab closed from a
+phone's tab switcher, a page discarded or ended in the background.
+
 **Fixed where it is:** the threaded engine's script is mended at export
 (`tools/web/engine_js_fix.py reserve`) to make the shared memory at 768 MB,
 past anything a phone's walk grew it to, so a visit like these never grows

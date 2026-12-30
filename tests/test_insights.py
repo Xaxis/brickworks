@@ -652,22 +652,26 @@ def test_a_field_sent_false_or_null_is_taken_as_absent() -> None:
 
 
 def test_a_studio_session_lost_without_a_word_is_kept_as_its_own_stage() -> None:
-    # lostpage: the two rows web/tally.js sends for each session the studio's shell found lost (in use or
-    # put away, which engine), kept with their time (how long it ran / its Wasm MB) and ok (it had come up),
-    # and nothing like them the code does not make.
+    # lostpage: the three rows web/tally.js sends for each session the studio's shell found lost (in use, held
+    # with its thread held: lostuse, or put away; which engine), kept with their time (how long it ran / its
+    # Wasm MB / how long before the next start it went, as _back in its own tab or _gap in another) and ok (it
+    # had come up), and nothing like them the code does not make.
     got = _run("tests/fixtures/insights/lost_check.mjs", None, timeout=60)
-    names = [f"studio_lost_{how}_{engine}{mb}" for how in ("inuse", "away") for engine in ("threads", "nothreads")
-             for mb in ("", "_mb")]
+    names = [f"studio_lost_{how}_{engine}{also}" for how in ("inuse", "held", "away") for engine in ("threads", "nothreads")
+             for also in ("", "_mb", "_gap", "_back")]
     assert [row[2] for row in got["kept"]] == names
-    assert all(row[4] == (1432 if row[2].endswith("_mb") else 251234.5) for row in got["kept"])
-    assert [row[5] for row in got["kept"]] == [True] * 4 + [False] * 4
+    assert all(row[4] == (1432 if row[2].endswith("_mb") else 4200 if row[2].endswith(("_gap", "_back")) else 251234.5)
+               for row in got["kept"])
+    assert [row[5] for row in got["kept"]] == [True] * 16 + [False] * 8
     assert got["refused"] == []
-    assert [row[4] for row in got["day"]] == [86400000, None]
+    assert [row[4] for row in got["day"]] == [86400000, None, None]
     # The shell names them as the counter and the server do.
     shell = (ROOT / "src/boot/shell.html").read_text()
-    assert '"studio_lost_" + (had.seen === "visible" ? "inuse" : "away") + "_" + (had.threads ? "threads" : "nothreads")' in shell
-    assert "const LOST = /^studio_lost_(inuse|away)_(threads|nothreads)$/;" in TALLY
-    assert '`${session.name}_mb`' in TALLY
+    assert 'const how = !one.shown ? "away" : held.has(one.id) ? "held" : "inuse";' in shell
+    assert 'name: "studio_lost_" + how + "_" + one.engine' in shell
+    assert "const LOST = /^studio_lost_(inuse|held|away)_(threads|nothreads)$/;" in TALLY
+    assert '`${session.name}_mb`' in TALLY and '`${session.name}${session.back === true ? "_back" : "_gap"}`' in TALLY
+    assert "back: Boolean(before) && had.id === before" in shell
 
 
 def test_the_first_builds_guide_is_counted_step_by_step() -> None:
