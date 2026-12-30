@@ -1520,11 +1520,12 @@ python3 tools/minitest.py tests/test_designlib_drakkar.py tests/test_designlib_v
 - **A barge's bow** (`deck(bulwark=True)`): both ends the same round with a level sheer read as a bathtub. The bow's
   round is carried a brick over the deck (4 x 4 macaroni brick, capped), a brick across between the rounds with
   two black bitts on it.
-- **Fenders on SNOT** (`fenders`): a black 2 x 2 round tile with a bottom stud holder (14769) on the side stud
-  of a 1 x 1 brick (87087) set into the hull's top course is an old tyre fender. 87087's side stud stands 10 LDU
-  under the brick's top, not at its middle (at the middle the tile missed it by 2 and Tested read it as falling).
-  The round tile with a hole (15535) looked more like a tyre or a life ring, but Tested reads it as holding to no
-  stud. A life ring between the windows was dropped with it: a white disc without a hole reads as no ring.
+- **Fenders and a life ring on SNOT** (`fenders`, `side_tile`, LIFE_RING): a 2 x 2 round tile with a hole (15535)
+  on the side stud of a 1 x 1 brick (87087) is an old tyre fender in black on the hull's top course, and a life
+  ring in white between the windows. 87087's side stud stands 10 LDU under the brick's top, not at its middle. The
+  tile must be turned with its top looking out (lib2.FACE['+z'], its origin a plate out from the brick's face).
+  Turned FACE['-z'], its top lay on the brick and Tested read it as falling; 14769 at the middle missed the stud
+  by 2. A white disc without a hole reads as no ring.
 - **The part cap pays for detail**: at 1100 the base's tie layer of 2-wide strips (50-odd plates) became 6-wide
   bands whose lines are kept off the lower layer's (`slab`): 75 plates to 43.
 
@@ -1549,3 +1550,15 @@ python3 tools/minitest.py tests/test_designlib_houseboat.py
   on the water is opaque and none is white, and every stud at or under the water's top outside the hull has a part
   over it. Trans tiles over a studded layer show its studs. White dashes at even gaps read as a road's markings.
   The test reads each part's box against the catalogue's stud count, so a removed tile fails it.
+- **For the next build: what the gate and the critics still found** (PASS FEATURED, 0.583 vs a bar of 0.222, but
+  every one of 6 trials gave the same faults):
+  - "A tub-like hull": both ends the same round on a level deck read as a bathtub for four critic rounds. A curved
+    slope rising to the bow is not enough. A barge's bow wants its own shape from the first module: a raked stem
+    (wedge plates or bows meeting at a point), a sheer that rises over its last third, and a stern unlike the bow.
+    Plan the hull's plan and side line before the cabin, and judge it alone in a side view.
+  - "A plain tree and bank": leaf plates on a round-brick trunk read as a pole with discs. A bank of one stone run
+    and a grass top reads thin. A tree wants a branched trunk (bars and clips, or bricks turned out) with leaves
+    in clumps at their ends. A bank wants layers: stone, then soil, then turf over its edge, with plants in it.
+  - Shapes 110 by vocab.py against a bar of 152: 42 short at 1075 parts, near the 1100 cap. The cap is spent on
+    plain area (base, water, walls). Plan the shape count with the part count. Use bigger plain parts (6 x 16
+    plates, 1 x 8 tiles) to buy room for detail, and count shapes per module from the first look, not at the end.
