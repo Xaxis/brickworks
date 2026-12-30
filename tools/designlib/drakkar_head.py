@@ -4,12 +4,13 @@ Four rounds of judges named the dragon first: "blocky dragon head". viking4's ne
 sideways with a square-cut head on top. Here the neck is a chain of short segments, each on a click hinge pair
 (44301a under 44302a), every finger in the fork of the segment under it, so the S curve is a chain of small turns
 about the dragon's own side line, one click (22.5 degrees) at a time, as a strong fan build's serpent neck is. Each
-segment is dressed in curved slopes reaching back over the joint below like scales, thick end toward the stem, with
-a gold fin on its back, a dark scale tile on each side and dark red inverted curves under its throat; the segments
-narrow from three studs at the stem to one under the skull. The head rides the last fork on its own finger plate: a
-long snout of curved slopes, a brow ridge over gold eyes, horns and cheek spikes swept back, nostrils, white fangs
-above and below, and a lower jaw that hangs 30 degrees open on a ball joint (22890 in 14418, hidden between the
-cheeks) with a red tongue in it. A collar in the stem's colour seats the neck on the stem.
+segment is dressed in curved slopes reaching back over the joint below like scales, thick end toward the stem, dark
+brown on the back, a gold crest tip behind them, the sides and throat the body's reddish brown; the segments narrow
+from three studs at the stem to one from the third. The head, the dragon's biggest mass, rides the last fork on its
+own finger plate: a long snout of curved slopes, gold eyes, horns over them and cheek spikes swept back, a crown of
+curved slopes falling away behind, nostrils, white fangs above and below, and a lower jaw that hangs 30 degrees open
+on a ball joint (22890 in 14418, hidden between the cheeks) with a red tongue in it, the only red. A collar in the
+stem's colour seats the neck on the stem.
 
 Frame: the dragon's (drakkar's): x studs along the ship, bow +x; y plates up from the stem's top; z across. The root
 stands on the stem top's two studs (x 0 and 1); the cutwater's head stands ahead of them, x 2 to 3.6 studs, to y 5.
@@ -32,7 +33,18 @@ HULL = lib2.REDDISH_BROWN
 SCALE = lib2.DARK_BROWN
 GOLD = lib2.PEARL_GOLD
 EYE = lib2.PEARL_GOLD             # trans-yellow over the socket brick rendered a dull brown: gold reads
-BELLY = lib2.DARK_RED             # the throat and the chin: painted as the sail is, the scutes of a serpent
+# the throat and the chin in the body's colour (the lead's look at viking5h: "the red patches on the neck's sides and
+# the gold claws pointing out sideways read as noise: one body colour, dark brown scales on the back, gold only on
+# the crest tips in ONE row along the top, red only in the mouth")
+BELLY = HULL
+# a crest tip: a 1 x 1 cheese slope, its tall side aft, so it leans back as a spine does (15070's tooth hangs below
+# its plate, as the upper fangs use it: on the nape it left the plate 16 LDU over its stud)
+CREST = '54200'
+
+
+def crest(m: Model, x: float, y: float, z: float) -> None:
+    """A gold crest tip on the stud at cell (x, z), y plates."""
+    m.add(CREST, GOLD, x, y, z, 1, note='crest tip')
 FANG = lib2.WHITE
 TONGUE = lib2.RED
 FRILL = lib2.TAN
@@ -118,7 +130,10 @@ def hinge_pair(m: Model, colour=HULL) -> None:
 # leans back over the ship, then sweeps forward into the head, and with the stem's own forward sweep under it the
 # whole stem and neck is an S. Bending toward the throat opens each joint on the nape side, so each segment's scales
 # reach back a stud over the joint below, thick end down, as shingles do: the nape is one scaled line, no gaps.
-NECK = [(5 * CLICK, 'WIDE'), (4 * CLICK, 'WIDE'), (3 * CLICK, 'MID'), (2 * CLICK, 'NARROW')]
+# (WIDE, WIDE, MID, NARROW stood wider than the head, a scale tile out a plate on the odd ones: the lead, "the head
+# should be the dragon's biggest mass": a MID second segment, its side tiles a plate out, stood 92 LDU across to the
+# head's 60): one stud from the second segment on, the root on the collar as wide as the head with its eyes
+NECK = [(5 * CLICK, 'WIDE'), (4 * CLICK, 'NARROW'), (3 * CLICK, 'NARROW'), (2 * CLICK, 'NARROW')]
 HEAD_TURN = 0.0                # the head's line (degrees): straight forward, two clicks on from the last segment
 COLLAR_Y = 6                   # plates: the collar's fork lies on its plates here
 
@@ -131,7 +146,7 @@ def segment(dress: str, i: int) -> Model:
     the throat. WIDE is three studs across, MID three with the flanks lower, NARROW one."""
     m = Model(f'segment {i}')
     hinge_pair(m)
-    scale = SCALE if i % 2 else HULL
+    scale = SCALE                       # (every other one the body's colour stepped the neck segment by segment)
     # the first segment reaches back over nothing: the collar is under its joint
     x0, n = (-2, 3) if i else (-1, 2)
     long_scale = '50950' if i else '11477'
@@ -140,13 +155,15 @@ def segment(dress: str, i: int) -> Model:
         # LDU of the fork below at the bend, which the audit reads as a gambrel's open break
         lay(m, '3023b', HULL, -1, 1, -0.5, 2, 1, 'neck plate')
         lay(m, '3623' if i else '3023b', HULL, x0, 2, -0.5, n, 1, 'neck plate')
-        m.add(long_scale, scale, x0, 3, -0.5, 1, note='neck scale')
+        m.add('11477', scale, -1, 3, -0.5, 1, note='neck scale')
+        if i:
+            crest(m, x0, 3, -0.5)
     else:
         lay(m, '3021', HULL, -1, 1, -1.5, 2, 3, 'neck plate')
         lay(m, '11212' if i else '3021', HULL, x0, 2, -1.5, n, 3, 'neck plate')
         m.add('11477', scale, -1, 3, -0.5, 1, note='neck scale')
         if i:
-            horn(m, x0, 3, -0.5, GOLD, note='crest fin')
+            crest(m, x0, 3, -0.5)
         for z in (-1.5, 0.5):
             if dress == 'WIDE':
                 m.add(long_scale, scale, x0, 3, z, 1, note='neck scale')
@@ -162,9 +179,9 @@ def segment(dress: str, i: int) -> Model:
             m.add('11211', HULL, -1, -2, z, 0 if z > 0 else 2, note='neck side')
             if i % 2:
                 side_tile(m, '3023b', HULL, z > 0, -1, -2 * PLATE + 4, 2, 'neck side plate')
-                side_tile(m, '2431', SCALE, z > 0, -2, -2 * PLATE + 4, 4, 'neck side scale', out=1)
+                side_tile(m, '2431', HULL, z > 0, -2, -2 * PLATE + 4, 4, 'neck side scale', out=1)
             else:
-                side_tile(m, '3069b', SCALE, z > 0, -1, -2 * PLATE + 4, 2, 'neck side scale')
+                side_tile(m, '3069b', HULL, z > 0, -1, -2 * PLATE + 4, 2, 'neck side scale')
         # the throat: a plate under the finger plate, inverted curves under it and under the side bricks
         m.add('3023b', BELLY, -1, -2, -0.5, 0, note='throat')
         for z in COLS if dress == 'WIDE' else (-0.5,):
@@ -267,14 +284,16 @@ def head(open_deg: float = 30.0) -> Model:
         # (a dark round tile there read as a second eye): a tooth plate whose tooth sweeps back along the cheek
         m.add_face('49668', FRILL, face, (-STUD, 2 * PLATE + 4, zf), 3 if face == '+z' else 1, note='cheek spike',
                    check=False)
-    # the crown: plates across, a curved slope rounding the back, the brow ridge over the eyes
+    # the crown: plates across, curved slopes across all three columns rounding the back (the lead: "the skull's back
+    # is boxy": one curved slope in the middle between the horns' plates left a square corner each side), the horns
+    # over the eyes, between them the crest's first tip
     for x in (-1, 0, 1):
         lay(m, '3623', HULL, x, 5, -1.5, 1, 3, 'crown')
     for z, rot in SIDES:
-        m.add('54200', SCALE, 1, 6, z, 1, note='brow')
-        horn(m, -1, 6, z, HORN, note='horn')
-        m.add('54200', HULL, 0, 6, z, rot, note='crown')      # falling outward: the crown domed, not a lid
+        horn(m, 1, 6, z, HORN, note='horn')
+        m.add('11477', HULL, -1, 6, z, 3, note='crown')
     m.add('11477', SCALE, -1, 6, -0.5, 3, note='crown ridge')
+    crest(m, 1, 6, -0.5)
     # the upper fangs along the palate's sides, hanging outside the jaw from x 3 to 6
     for z, rot in SIDES:
         for x in (3, 5):

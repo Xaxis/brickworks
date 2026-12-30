@@ -21,6 +21,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools" / "designlib"))
 
 import drakkar  # noqa: E402
+import drakkar_head  # noqa: E402
 import lib2  # noqa: E402
 import longship as ls  # noqa: E402
 import signalbox  # noqa: E402
@@ -557,6 +558,24 @@ def _way(p: dict) -> float:
     M = p["M"]
     assert abs(M[2][2]) > 0.999, f"{p['part']} [{p['note']}] is not turned about the side line"
     return math.degrees(math.atan2(M[1][0], M[0][0])) % 360.0
+
+
+def test_the_dragon_is_one_body_with_gold_only_on_its_crest_and_red_only_in_its_mouth():
+    # the lead's look at viking5h: red patches on the neck's sides and gold claws out sideways read as noise
+    d, info = drakkar_head.dragon()
+    assert info["problems"] == []
+    red = {p["note"] for p in d.parts if p["colour"] in (lib2.RED, lib2.DARK_RED)}
+    assert red and red <= {"tongue", "tongue tip"}, red
+    gold = [p for p in d.parts if p["colour"] == drakkar_head.GOLD]
+    assert {p["note"] for p in gold} == {"crest tip", "eye"}
+    tips = [p for p in gold if p["note"] == "crest tip"]
+    # one row along the top: every tip on the dragon's middle line, from the neck to the head
+    assert len(tips) >= 3 and all(abs(p["lo"][2] + p["hi"][2]) < 1 for p in tips)
+    # the head the biggest mass: no neck segment wider than it (a MID segment's side tiles a plate out made 92 to 60)
+    head = [p for p in d.parts if p["note"] in ("palate", "skull", "crown", "eye", "cheek", "eye socket")]
+    neck = [p for p in d.parts if p["note"].startswith(("neck", "throat"))]
+    width = lambda ps: max(p["hi"][2] for p in ps) - min(p["lo"][2] for p in ps)  # noqa: E731
+    assert width(head) >= width(neck), (width(head), width(neck))
 
 
 def test_the_dragon_s_neck_bends_on_click_hinges_and_its_jaw_hangs_open():
