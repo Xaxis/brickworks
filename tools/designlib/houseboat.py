@@ -173,7 +173,10 @@ def deck(m: Model, L: int, cab: tuple, rng: random.Random, ends=('round', 'round
     lib2.fill(m, plain, Y_DECK, LINE, rng, kind='plate', along='x', note='deck plate')
     walls = {(x, z) for x in range(x0, xr + 1) for z in (Z0, ZF)} | \
             {(x, z) for x in (x0, xr) for z in range(Z0, ZF + 1)}
-    posts = mill.post_cells(x0, Z0, xr - x0 + 1, ZF - Z0 + 1)
+    # the corner posts' sills: the two cells under each first-course post (its third cell is the front's or
+    # back's board plane, a plank: a sill there showed a white stud at every post's foot, close-up 3)
+    posts = {(cx + sx, cz + k) for (cx, sx) in ((x0, -1), (xr, 1)) for (cz, sz) in ((Z0, -1), (ZF, 1))
+             for k in (0, sz)}
     inside = {(x, z) for x in range(x0 + 1, xr) for z in range(Z0 + 1, ZF)}
     rim = {c for c in plain if c[1] in (0, W - 1) or (c[0] in (0, L - 1))} - posts
     if ends[1] != 'round':
@@ -189,7 +192,7 @@ def deck(m: Model, L: int, cab: tuple, rng: random.Random, ends=('round', 'round
     for c in sorted(walls):
         m.add('3024', WALL, c[0], yt, c[1], note='sill plate')
     for c in sorted(posts):
-        m.add('3024', TRIM, c[0], yt, c[1], note='post sill')
+        m.add('3024', WALL, c[0], yt, c[1], note='post sill')
     floor = inside - set(keep)
     lib2.fill(m, floor, yt, FLOOR, rng, kind='tile', along='x', note='floor',
               table=[(1, 6, '6636'), (1, 4, '2431'), (1, 3, '63864'), (1, 2, '3069b'), (1, 1, '3070b')])
@@ -265,6 +268,18 @@ def cabin(m: Model, x0: int, xr: int, rng: random.Random, windows=(), door=None,
     for x in (x0, xr):
         lib2.run(m, lib2.PLATE1, TRIM, x, Y_BAND, Z0 + 1, ZF - Z0 - 1, 'z', rng, note='wall plate')
         lib2.run(m, lib2.TILE1, TRIM, x, Y_BAND + 1, Z0, ZF - Z0 + 1, 'z', rng, note='wall plate')
+    # the top course's corner posts (across the ends' lines: mill.clapboard) capped white, the wall plate carried
+    # round the corner (their studs stood bare under the eaves: close-up 3); at the back a tile only, under the
+    # lid's back strip as it dips
+    assert COURSES % 2 == 1
+    for (cx, sx) in ((x0, -1), (xr, 1)):
+        for (cz, sz) in ((Z0, -1), (ZF, 1)):
+            z = min(cz, cz + sz)
+            if sz > 0:
+                m.add('3023b', TRIM, cx + sx, Y_BAND, z, 1, note='post cap')
+                m.add('3069b', TRIM, cx + sx, Y_BAND + 1, z, 1, note='post cap')
+            else:
+                m.add('3069b', TRIM, cx + sx, Y_BAND, z, 1, note='post cap')
     out['band'] = list(range(first, len(m.parts)))
     return out
 
