@@ -815,17 +815,15 @@ def deck_life(m: Model, x0: int, xr: int) -> tuple:
 # ---------------------------------------------------------------------------------------------------------------
 # Water
 
-TLB = lib2.TRANS_LIGHT_BLUE
 AZURE = 322                           # medium azure: the ripples' glints
 SHALLOW = 73                          # medium blue: the shallows round the hull
 Y_WATER = Y_HULL - 1                  # the water's tiles and the hull's footing plates, on the base (its top)
-TLB_PLATES = [(1, 6, '3666'), (1, 4, '3710'), (1, 2, '3023b'), (1, 1, '3024')]   # made in trans light blue
 
 
 def footing(L: int, ends: tuple) -> set:
     """The cells the hull's shell stands on: its outline's rows and ends and its corner squares, less the cells
-    wholly outside a round. Each gets a trans light blue plate flush with the water round it, so where the round
-    only partly covers a cell the water runs in under it (bare base there showed as a dark gap: close-up 3)."""
+    wholly outside a round. Each gets a plate flush with the water round it, so where the round only partly covers
+    a cell the water runs in under it (bare base there showed as a dark gap: close-up 3)."""
     out = set()
     for (x, z) in hull_cells(L, ends):
         edge = x in (0, L - 1) or z in (0, W - 1) or in_corner((x, z), L, ends) is not None
@@ -835,11 +833,13 @@ def footing(L: int, ends: tuple) -> set:
 
 
 def water(m: Model, cells: set, L: int, ends: tuple, rng: random.Random) -> dict:
-    """The lifeboat station's water (TECHNIQUES.md, "A lifeboat station": trans light blue tiles straight on a dark
-    blue base, one colour) over cells, the hull's footing plates under its shell, and ripples where the water meets
-    the hull: white quarter tiles on the footing's studs the bow's and stern's rounds leave bare (foam on the
-    curve), and along the sides and across the ends broken lines of plain white tiles, staggered between the row
-    touching the hull and the next (calm water at a mooring: no surf)."""
+    """The water over cells, every part of it opaque and smooth, so no stud shows through: dark blue tiles, a band of
+    medium blue shallows two studs out round the hull, the hull's footing plates under its shell, and ripples where
+    the water meets the hull: medium blue quarter tiles on the footing's studs the bow's and stern's rounds leave
+    bare (following the curve), and along the sides and across the ends broken lines of medium azure tiles at
+    uneven gaps, staggered between the row touching the hull and the next (calm water at a mooring: no surf, no
+    white). Trans light blue tiles showed the base's studs as a grid (critic r1) and white dashes at even gaps read
+    as a road's markings (the lead's look)."""
     foot = footing(L, ends)
     lib2.fill(m, foot, Y_WATER, BASE, rng, kind='plate', note='footing')
     rings = curl_tiles(m, foot, L, ends)

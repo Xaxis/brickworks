@@ -120,6 +120,35 @@ def test_the_water_meets_the_hull_all_round_and_white_ripples_touch_its_sides() 
     assert {p["part"] for p in _parts(m, "ripple")} <= set(lib2.TILE1.values()) | {"98138", "25269"}
 
 
+TRANS = set(range(33, 58)) | {182, 230, 231, 234, 236}     # LDraw's trans colours
+
+
+def test_no_stud_shows_in_the_water_and_nothing_on_it_is_trans_or_white() -> None:
+    # the lead, 12-30: trans ripples and bands showed the base's studs through them, and solid white dashes at even
+    # gaps read as road markings. Every part on the water is opaque and not white, and every stud at or under the
+    # water's top, outside the hull, has something over it
+    m, _ = _module(3)
+    hull = houseboat.hull_cells(houseboat.FULL_L, ("round", "round"))
+    level, top = houseboat.Y_WATER * lib2.PLATE, (houseboat.Y_WATER + 1) * lib2.PLATE
+    boxes = [lib2.box_of(p["part"], p["M"], p["origin"]) for p in m.parts]
+    on_water = [p for p, (lo, hi) in zip(m.parts, boxes) if abs(lo[1] - level) < 0.01 and hi[1] <= top + 0.01]
+    assert len(on_water) > 100
+    assert not [p["note"] for p in on_water if p["colour"] in TRANS]
+    assert not [p["note"] for p in on_water if p["colour"] == lib2.WHITE]
+
+    def covered(pt):
+        return any(all(lo[k] - 0.01 <= pt[k] <= hi[k] + 0.01 for k in range(3)) for lo, hi in boxes)
+
+    bare = []
+    for p, (lo, hi) in zip(m.parts, boxes):
+        if hi[1] > top + 0.01 or not lib2.catalogue().get(p["part"], {}).get("stud_count"):
+            continue
+        for (x, z) in _cells(p) - hull:
+            if not covered(((x + 0.5) * lib2.STUD, hi[1] + 2, (z + 0.5) * lib2.STUD)):
+                bare.append((p["note"], x, z))
+    assert not bare, bare[:5]
+
+
 def test_every_wall_cell_is_closed_by_a_board_post_frame_sill_or_door() -> None:
     m, _ = _module(2)
     x0, xr = houseboat.CAB

@@ -1545,3 +1545,7 @@ python3 tools/minitest.py tests/test_designlib_houseboat.py
   as each grey. One colour read as a cut section; but long 1 x 4 masonry still reads as stripes.
 - **Water without confetti**: single round glints only in the rows by the hull, the outer rows in 2 and 3 long
   runs. Dots scattered across the water read as confetti, and quarter tiles leave a dark hole in their cell.
+- **No stud under the water** (`test_no_stud_shows_in_the_water_and_nothing_on_it_is_trans_or_white`): every part
+  on the water is opaque and none is white, and every stud at or under the water's top outside the hull has a part
+  over it. Trans tiles over a studded layer show its studs. White dashes at even gaps read as a road's markings.
+  The test reads each part's box against the catalogue's stud count, so a removed tile fails it.
