@@ -12,7 +12,9 @@ the way strong fan builds carve them, each a module built alone (`python3 tools/
   (`sideways_neck`): a core of side-stud bricks, and on each side a skin of plates and tiles on edge whose outline
   is the parts' own curves (a quarter disc of nested round tiles at the nape, a plate with a quarter circle cut
   from it at the throat). The skull's back is rounded the same way (`_skull`). The old courses (`NECK`, `_neck`)
-  now build only the sternpost (`TAIL_POST`).
+  now build only the sternpost (`TAIL_POST`). Judges still read viking4's as "a slab" under "a blocky head": the
+  ship now carries viking5h's (`drakkar_head`): a neck of segments on click hinges and an open-jawed head;
+  viking4's stays as `dragon4`.
 
 Frame: lib2's (x studs along the ship, bow +x; y plates up; z studs across), each module drawn in its own frame
 with its root at the origin and placed on the hull by `viking_ship`.
@@ -29,6 +31,7 @@ sys.path.insert(0, str(HERE))
 
 import lib2  # noqa: E402
 from lib2 import Model, STUD, PLATE  # noqa: E402
+from drakkar_head import dragon  # noqa: E402  (the dragon the ship carries: viking5h's)
 
 HULL = lib2.REDDISH_BROWN
 GOLD = lib2.PEARL_GOLD
@@ -354,8 +357,8 @@ def sideways_neck(s: Sculpt) -> dict:
     return {'top': NECK_TOP, 'hx': NECK_HX}
 
 
-def dragon(seed: int = 7, colour=HULL) -> tuple:
-    """The dragon's neck (built sideways) and head in its own frame (module docstring). Returns (model, info)."""
+def dragon4(seed: int = 7, colour=HULL) -> tuple:
+    """viking4's dragon: the neck built sideways and the head, in its own frame. Returns (model, info)."""
     s = Sculpt('dragon', random.Random(seed), colour)
     info = sideways_neck(s)
     info.update(_head(s, info['top'], info['hx']))
