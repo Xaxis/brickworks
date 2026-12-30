@@ -142,8 +142,10 @@ def test_stopped_by_a_signal_it_erases_its_links_account_before_it_exits() -> No
     started = subprocess.Popen(["node", str(RELAY), str(port), "--live-db"], cwd=ROOT, env=env,
                                stdout=log.open("w"), stderr=subprocess.STDOUT, start_new_session=True)
     try:
+        # The relay prints its ready line and then, in a second write, the links account's address: wait for the
+        # second, or a loaded box reads between the two, as relay() above already knows (picguess's merge, 12-30).
         for _ in range(200):
-            if "functions on" in log.read_text(errors="replace"):
+            if "writing to the live database" in log.read_text(errors="replace"):
                 break
             time.sleep(0.1)
         said = log.read_text()
