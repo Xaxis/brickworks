@@ -491,9 +491,13 @@ RAIL = (1.0, 14.0)
 # and a tile, so its face is 26 LDU out as each strake's is at its end, and its tile rows are the strakes' rows:
 # each strake runs on, flush, to the cutwater. (part, x studs, row, studs long, rows): rows of 20 LDU from the
 # ground's row (-1), as the panels'; a plate's studs on the stem's (rows 0 and 2) or held by the tile over it.
+# It starts at row 0, the waterline's row bare: a skin down to the ground stood on the sea's tiles, so the share's
+# worked-out steps put it on before the stem's course 0, and two of that course's side-stud bricks went in behind
+# it, hidden from every view (Tested's steps test refused the publish, viking5 b20). Hung on the side studs alone,
+# it goes on after them. The stem's foot shows under it, 16 LDU in: the cutwater narrowing into the water.
 SKIN_STUDS = {0: {28, 29, 30}, 1: {29, 30}}         # course: x (the stem's courses' side studs at rows 0 and 2)
-SKIN_PLATES = [('3020', 28, -1, 4, 2), ('3710', 28, 1, 4, 1), ('3024', 29, 2, 1, 1), ('3022', 30, 2, 2, 2)]
-SKIN_TILES = [('2431', 28, -1, 4, 1), ('87079', 28, 0, 4, 2), ('63864', 29, 2, 3, 1), ('3069b', 30, 3, 2, 1)]
+SKIN_PLATES = [('3020', 28, 0, 4, 2), ('3024', 29, 2, 1, 1), ('3022', 30, 2, 2, 2)]
+SKIN_TILES = [('87079', 28, 0, 4, 2), ('63864', 29, 2, 3, 1), ('3069b', 30, 3, 2, 1)]
 
 
 def _face(m: Model, part: str, colour, face: str, x: int, row: int, z: float, n: int, rows: int, note: str) -> None:

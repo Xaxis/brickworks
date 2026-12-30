@@ -155,6 +155,16 @@ def test_the_skin_covers_every_side_stud_on_the_stem():
             assert over, (cx, y, side)
 
 
+def test_the_stem_skin_hangs_on_the_side_studs_clear_of_the_ground():
+    # viking5 b20: a skin down to the ground's row stood on the sea's tiles, so the share's worked-out steps put it
+    # on before the stem's course 0, and two of that course's side-stud bricks went in behind it, hidden from every
+    # view: Tested's steps test refused the publish. Clear of the ground, only the side studs hold it.
+    m, info = drakkar.module_end()
+    skin = [p for p in m.parts if p["note"] == "stem skin"]
+    assert skin
+    assert min(p["lo"][1] for p in skin) >= drakkar.ROW0 - 0.5
+
+
 def test_the_bow_s_sheer_is_a_rail_of_long_runs_bending_up_into_the_stem():
     # viking4: the sheer strake's wedges left bare studs and a stair at the stem. Over it a rail: tiles two rows
     # deep turned in the panel's plane, each on one pivot, each run starting where the last ended and steeper
