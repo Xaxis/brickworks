@@ -1878,9 +1878,18 @@ async function seat(request, me) {
   return { seq, who };
 }
 
+// A show's picture, from its model's row (shared_models: id, has_image,
+// has_thumb, updated_at), as web/card.js pictureOf names a card's: its
+// .webp at its version, else its page's .png, else null for none.
+function pictureOfShow(card) {
+  if (!card || !MODEL_ID.test(String(card.id || ""))) return null;
+  if (card.has_thumb === true) return `/m/${card.id}.webp?v=${(Date.parse(card.updated_at || "") || 0).toString(36)}`;
+  return card.has_image === true ? `/m/${card.id}.png` : null;
+}
+
 // The shows open now, the newest first, as the home feed and a profile list
-// them: {live: [{watch, link, title, model, designer: {name, handle},
-// watchers, since}]}.
+// them: {live: [{watch, link, title, model, picture (its model's, or null:
+// pictureOfShow), designer: {name, handle}, watchers, since}]}.
 async function live(request, response) {
   const query = request.query || {};
   const tests = String(query.tests || "") === "1";
@@ -1901,14 +1910,21 @@ async function live(request, response) {
   if (rows.length === 0) return { live: [] };
   const ids = rows.map((row) => row.session);
   const owners = [...new Set(rows.map((row) => row.owner))];
-  const [sessions, owning, profiles] = await Promise.all([
+  const models = [...new Set(rows.map((row) => row.model).filter((id) => MODEL_ID.test(String(id || ""))))];
+  const [sessions, owning, profiles, cards] = await Promise.all([
     db(`together_sessions?id=in.(${ids.join(",")})&ended_at=is.null&select=id,title`),
     db(`together_people?session=in.(${ids.join(",")})&account=in.(${owners.join(",")})&select=session,account,seen_at,left_at`),
     db(`people?account=in.(${owners.join(",")})&select=account,handle,name`),
+    // Which pictures each show's model has, as /m/ serves them (a published
+    // link's): a card guessed /m/<model>.webp, a 404 for a model shared
+    // from the site, which has none (picguess). Beside the rest, no wait.
+    models.length ? db(`shared_models?id=in.(${models.join(",")})&published=is.true&select=id,has_image,has_thumb,updated_at`)
+      .catch(() => []) : [],
   ]);
   const open = new Map((sessions || []).map((one) => [one.id, one]));
   const heard = new Map((owning || []).filter((one) => !one.left_at).map((one) => [`${one.session}:${one.account}`, Date.parse(one.seen_at)]));
   const named = new Map((profiles || []).map((one) => [one.account, one]));
+  const pictured = new Map((cards || []).map((one) => [one.id, one]));
   const out = [];
   for (const row of rows) {
     if (!open.has(row.session) || Date.now() - (heard.get(`${row.session}:${row.owner}`) || 0) > OWNER_HEARD_MS) continue;
@@ -1916,7 +1932,8 @@ async function live(request, response) {
     // Shown only by a name a visitor may be shown (watch_open asks it).
     if (!person?.handle || !(await shownPublicly(row.owner).catch(() => false))) continue;
     out.push({ watch: row.watch, link: `/live/${row.watch}`, title: open.get(row.session).title || row.title || "",
-      model: row.model || null, designer: { name: String(person.name || person.handle), handle: person.handle },
+      model: row.model || null, picture: pictureOfShow(pictured.get(row.model)),
+      designer: { name: String(person.name || person.handle), handle: person.handle },
       session: row.session, since: row.opened_at });
     if (out.length >= LIVE_MOST) break;
   }

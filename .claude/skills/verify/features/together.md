@@ -366,7 +366,14 @@ app, joined by a link (docs/TOGETHER.md).
   rest of their row (`web/landing.js` `even`), so no card under "What
   builders are making" is another size and no row has a hole
   (`tools/web/feedsize_check.mjs` measures one, two and five); a profile
-  keeps its row of small cards (`.live-card`).
+  keeps its row of small cards (`.live-card`). Each show's `picture` is its
+  model's as `/m/` serves it (`pictureOfShow`: `.webp?v=`, else `.png`, else
+  null, read from `shared_models` beside the rest, published only); a card or
+  post asks only that, and wears the build mark (`.none`) in a box of the
+  same size where it is null (leftover1230: it guessed `/m/<model>.webp`, a
+  404 for a model shared from the site). `tests/test_live_pictures.py` runs
+  the handler; `tools/web/live_pictures_flow.mjs` counts the page's /m/ 404s
+  and measures both boxes.
 
 ## How to reach it
 
