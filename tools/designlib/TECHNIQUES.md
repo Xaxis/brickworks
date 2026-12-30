@@ -1506,9 +1506,42 @@ python3 tools/minitest.py tests/test_designlib_drakkar.py tests/test_designlib_v
 - **Misreads at this scale**:
   - a lamp post (723) read as a lattice pylon;
   - a gold cone on a tiller post read as a trophy;
-  - a frog face-on read as a vase.
+  - a frog face-on read as a vase;
+  - white 1 x 4 dashes at even gaps on opaque dark blue read as a road's lane line, and medium azure 1 x 3s there as
+    cyan markings;
+  - 1 x 1 red round bricks under a dome read as a fire hydrant (a pillar box is 2 x 2 round under a dish);
+  - the oval tree part (3470) has its own green stem and disc: "a ball on a stick, a toy topiary".
+- **Water with depth** (`water`, `long_tiles`): trans light blue tiles straight on a dark blue base show its studs
+  as a grid, "a studded tray". The shallows are opaque medium blue tiles in a clean band two studs round the hull
+  (a ragged edge of single cells made the water a pixel mosaic), dark blue beyond; the ripples are medium azure on
+  the shallows, a step lighter, one to three studs, singles as round and quarter-round tiles, and the quarter tiles
+  on the rounds' footing azure too (white there read as loose blocks). Water rows start with a 4, 6 or 8 so their
+  joints stagger in fewer parts.
+- **A barge's bow** (`deck(bulwark=True)`): both ends the same round with a level sheer read as a bathtub. The bow's
+  round is carried a brick over the deck (4 x 4 macaroni brick, capped), a brick across between the rounds with
+  two black bitts on it.
+- **Fenders on SNOT** (`fenders`): a black 2 x 2 round tile with a bottom stud holder (14769) on the side stud
+  of a 1 x 1 brick (87087) set into the hull's top course is an old tyre fender. 87087's side stud stands 10 LDU
+  under the brick's top, not at its middle (at the middle the tile missed it by 2 and Tested read it as falling).
+  The round tile with a hole (15535) looked more like a tyre or a life ring, but Tested reads it as holding to no
+  stud. A life ring between the windows was dropped with it: a white disc without a hole reads as no ring.
+- **The part cap pays for detail**: at 1100 the base's tie layer of 2-wide strips (50-odd plates) became 6-wide
+  bands whose lines are kept off the lower layer's (`slab`): 75 plates to 43.
 
 ```sh
 python3 tools/designlib/houseboat.py $OUT     # houseboat.ldr and _open, _half, _off (the roof lifted, half, off)
 python3 tools/minitest.py tests/test_designlib_houseboat.py
 ```
+- **A tree in tiers** (`bank`, CROWN): leaf plates threaded on a round-brick trunk, a brick between each and the
+  next, broad leaves low and small high, each turned off the one under. All on top of a bare trunk read as a palm;
+  two leaf plates stacked straight on each other ran 1.1 LDU into each other (Tested).
+- **A sheer that rises to the bow** (`deck(bulwark=True)`): a 4 x 1 curved slope (61678) on a 1 x 4 plate, its
+  high end against the bow's raised bulwark, its low end at the gunwale: the bulwark no longer starts with a square
+  step. Turned 1, its high end is to -x.
+- **Window boxes** (`deck_life`, TROUGHS): a 1 x 4 log brick on the gunwale under each window, leaf plates at its
+  ends turned off the box's ends (a stud aside they run into the flowers), flowers between. Round bricks as
+  stems under the flowers read as bottles.
+- **A stone bank in tones** (`staithe`, STONES): masonry bricks recoloured after the run, dark tan twice as often
+  as each grey. One colour read as a cut section; but long 1 x 4 masonry still reads as stripes.
+- **Water without confetti**: single round glints only in the rows by the hull, the outer rows in 2 and 3 long
+  runs. Dots scattered across the water read as confetti, and quarter tiles leave a dark hole in their cell.

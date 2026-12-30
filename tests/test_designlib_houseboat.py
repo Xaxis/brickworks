@@ -96,20 +96,28 @@ def test_the_water_meets_the_hull_all_round_and_white_ripples_touch_its_sides() 
     assert ring <= at_level, sorted(ring - at_level)[:5]
     ripples = _parts(m, "ripple")
     assert len(ripples) >= 12
-    # medium azure and clear, no solid white (white dashes read as a road's lane line: the lead's look)
-    assert {p["colour"] for p in ripples} <= {houseboat.AZURE, lib2.TRANS_CLEAR}
+    # medium azure on the shallows, no solid white (white dashes read as a road's lane line: the lead's look), no
+    # clear tile over the base (its studs showed as a grid: round 1), none longer than 3, no quarter tiles (a dark
+    # hole beside each: critic r2), mostly short lines: a few round glints, all by the hull (dots scattered out in the
+    # water read as confetti: critic r3)
+    assert {p["colour"] for p in ripples} == {houseboat.AZURE}
+    assert all(p["part"] in ("98138", "3070b", "3069b", "63864") for p in ripples)
+    glints = [p for p in ripples if p["part"] == "98138"]
+    assert 1 <= len(glints) <= len(ripples) // 3
+    assert all(any((x + dx, z + dz) in hull for (x, z) in _cells(p) for dx in (-1, 0, 1) for dz in (-1, 0, 1))
+               for p in glints)
     # each on the row touching the hull or the next one out, most touching it
     near = range(-2, 3)
     for p in ripples:
         assert any((x + dx, z + dz) in hull for (x, z) in _cells(p) for dx in near for dz in near), p["origin"]
     assert sum(1 for p in ripples if any((x + dx, z + dz) in hull for (x, z) in _cells(p)
                                          for dx in (-1, 0, 1) for dz in (-1, 0, 1))) >= len(ripples) // 2
-    # the shallows: trans light blue round the hull, dark blue beyond
+    # the shallows: opaque medium blue round the hull (trans showed the base's studs), dark blue beyond
     shallows = _parts(m, "water shallows")
-    assert shallows and all(p["colour"] == houseboat.TLB for p in shallows)
+    assert shallows and all(p["colour"] == houseboat.SHALLOW for p in shallows)
     assert all(p["colour"] == houseboat.BASE for p in _parts(m, "water"))
-    # no ripple is a round blob: every ripple is a plain straight tile
-    assert {p["part"] for p in _parts(m, "ripple")} <= set(lib2.TILE1.values())
+    # no ripple is a round blob: every ripple is a plain straight tile or a single round glint
+    assert {p["part"] for p in _parts(m, "ripple")} <= set(lib2.TILE1.values()) | {"98138", "25269"}
 
 
 def test_every_wall_cell_is_closed_by_a_board_post_frame_sill_or_door() -> None:
@@ -181,3 +189,37 @@ def test_the_shore_and_decks_are_lived_in() -> None:
     for note in ("fisherman", "fishing rod", "tiller", "mooring line", "bench seat", "water butt",
                  "duckling", "frog", "gull", "teapot", "kettle", "bed", "chest of drawers"):
         assert _parts(m, note), note
+
+
+def test_the_water_side_carries_fenders_a_life_ring_window_boxes_and_a_rising_bow() -> None:
+    # critic rounds 1-3: about 28 studs of blank dark green, no life ring, the windows dark slots over a long plain
+    # wall, the bow's bulwark a square step on a level sheer
+    m, _ = _module(3)
+    w = houseboat.W
+    # the tyres and the ring: a round tile with a hole each, its top looking out (+z) and its underside on the
+    # side stud of a 1 x 1 brick, 10 LDU under the brick's top (at its middle, or face in, Tested read it falling)
+    bricks = _parts(m, "fender brick") + _parts(m, "life ring brick")
+    tiles = _parts(m, "fender") + _parts(m, "life ring")
+    assert len(bricks) == len(tiles) == len(houseboat.FENDER_X) + 1
+    for b, t in zip(sorted(bricks, key=lambda p: p["origin"]), sorted(tiles, key=lambda p: p["origin"])):
+        assert b["part"] == "87087" and t["part"] == "15535"
+        assert tuple(map(tuple, t["M"])) == lib2.FACE["+z"]          # its top out (the same box either way)
+        blo, bhi = lib2.box_of(b["part"], b["M"], b["origin"])
+        tlo, thi = lib2.box_of(t["part"], t["M"], t["origin"])
+        assert abs(tlo[2] - bhi[2]) < 0.01 and abs(thi[2] - tlo[2] - lib2.PLATE) < 0.01
+        assert abs((tlo[1] + thi[1]) / 2 - (bhi[1] - 10)) < 0.01
+        assert abs((tlo[0] + thi[0]) / 2 - (blo[0] + bhi[0]) / 2) < 0.01
+    # the window boxes stand on the gunwale's row under the near windows, flowers and leaves on them
+    near = [a for wall, a in houseboat.WINDOWS if wall == "front"]
+    boxes = _parts(m, "window box")
+    assert len(boxes) == len(near)
+    for p, a in zip(sorted(boxes, key=lambda p: p["origin"]), sorted(near)):
+        cells = _cells(p)
+        assert {z for _x, z in cells} == {w - 1} and {a, a + 1} <= {x for x, _z in cells}
+    assert len(_parts(m, "window box flower")) == 2 * len(near)
+    # the sheer rises from the gunwale to the bow bulwark's cap on the water side
+    cap_top = max(lib2.box_of(p["part"], p["M"], p["origin"])[1][1] for p in _parts(m, "bow bulwark cap"))
+    rise = [p for p in _parts(m, "sheer rise") if p["part"] == "61678"]
+    assert len(rise) == 1
+    lo, hi = lib2.box_of(rise[0]["part"], rise[0]["M"], rise[0]["origin"])
+    assert abs(hi[1] - cap_top) < 0.01 and lo[0] == houseboat.R * lib2.STUD and lo[2] == (w - 1) * lib2.STUD
