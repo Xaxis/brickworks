@@ -4167,7 +4167,9 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
   a prerendered studio) it and Check stability weigh a slice a frame on the main thread instead
   (`Stability.check_stepped`, `Stability.Weighing`, 8 ms slices; since paceweigh 2026-12-10: in one
   frame the shop's 797 parts held it ~0.1 s and Orthanc's 2.3 s after every edit), a change before it
-  is done giving null and a weigh again; `tools/probe.sh paceweigh_probe` (headless, about 2 min) holds
+  is done giving null and a weigh again; `tools/probe.sh paceweigh_probe` (headless, about 1 min:
+  section 4's smallest slices run unslept, `OS.low_processor_usage_mode_sleep_usec` 0, as a run with
+  no screen sleeps each frame 6.9 ms and Orthanc's ~210,000 slept 25 min, nightred1230) holds
   pre261's Stability (`src/dev/fixtures/stability_before.gd.txt`), the new one in one go and in
   slices as small as they go to one report on 20 models and three that do not stand, and no 8 ms
   slice past 20 ms on Orthanc. GrabDrag's reading ahead of the joints (Bodies, Balance, gear trains),

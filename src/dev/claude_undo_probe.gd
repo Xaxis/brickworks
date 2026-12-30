@@ -131,6 +131,11 @@ func _run() -> void:
 	# went on going up for 2.5 s (BuildPlayback): 150 frames on a graphics
 	# card of a model that was not yet what the answer said.
 	print("\nwhat a session puts down is on show, whole, as its call answers")
+	# The build goes up only where motion is allowed (BwTheme.reduce_motion,
+	# since d87f27c08), and a run with no screen keeps still: held on, as a
+	# person's screen would, or neither the session's whole design nor the
+	# app's own going up says anything.
+	BwTheme.reduce_override = 0
 	var design: Dictionary = {"name": "A wall", "description": "a black wall", "bricks": wall}
 	# On the bare ground again, as above: clear_model laid a baseplate.
 	_world.clear()
@@ -152,6 +157,7 @@ func _run() -> void:
 		"...and the same design put down by the app itself goes up a step at a time (%d hidden)"
 		% _hidden())
 	playback.stop()
+	BwTheme.reduce_override = -1
 
 	print("")
 	if _failures > 0:

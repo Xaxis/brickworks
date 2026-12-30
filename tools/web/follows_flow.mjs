@@ -428,10 +428,18 @@ try {
   check(`the count cleared: ${cleared.body.count}`, cleared.body.count === 0);
   // Older, as the page asks for it: strictly before the last row shown,
   // at that row's own time to the microsecond.
+  // Since 0fc7e4c6b (11-26) his own shares are in his feed too, said as
+  // his (mine: true, supabase/feed_self.sql): his barn, shared first, is
+  // after Ada's two. A held relay's stand-in may have none of his own.
   const whole = (await api("/api/people?op=feed", { token: bob.access_token })).body.rows || [];
   const older = await api(`/api/people?op=feed&before=${encodeURIComponent(whole[1]?.at || "")}`, { token: bob.access_token });
-  check(`older than the second row: ${(older.body.rows || []).map((one) => one.kind).join(", ")}`,
-    whole.length === (split ? 2 : 4) && JSON.stringify((older.body.rows || []).map((one) => one.link)) === JSON.stringify(whole.slice(2).map((one) => one.link)));
+  const ownRows = whole.filter((one) => one.mine === true);
+  const said = (rows) => rows.map((one) => `${one.kind}${one.mine === true ? " (his own)" : ""}`).join(", ");
+  check(`older than the second row: ${said(older.body.rows || []) || "none"}, of ${said(whole)}`,
+    whole.length - ownRows.length === (split ? 2 : 4)
+      && (held && ownRows.length === 0 || ownRows.length === 1 && String(ownRows[0].link).endsWith(`/m/${barn.body.id}`)
+        && whole.at(-1) === ownRows[0])
+      && JSON.stringify((older.body.rows || []).map((one) => one.link)) === JSON.stringify(whole.slice(2).map((one) => one.link)));
   const badly = await api("/api/people?op=feed&before=yesterday", { token: bob.access_token });
   check(`a time that is not one: ${badly.status}`, badly.status === 400);
   await bobPage.goto(`${site}/gallery`, { waitUntil: "load" });
