@@ -7,6 +7,9 @@ slopes and inverted curves on studs-up courses); a snout of curved slopes over a
 whose tip hangs inboard of the post, under its crown, rolling in; the stem's side studs all covered by the skin; the
 strakes' sheer face laid only where the layer behind holds it. The physical proof of each module is the strict
 audit (src/dev/roof_audit.gd --gate), in bench/results/viking3-2026-12-29/FINDINGS.txt.
+
+viking5h: the ship's dragon is now drakkar_head's (a neck of segments on click hinges, tests/test_designlib_viking_ship
+holds its joints); viking4's, which these tests describe, is drakkar.dragon4.
 """
 
 from __future__ import annotations
@@ -35,13 +38,22 @@ SIDEWAYS = {"neck skin", "neck skin tile", "neck curve", "neck scale", "skull sk
             "scroll rim", "scroll eye", "scroll boss", "scroll skin tile", drakkar.BACKSTAY_NOTE}
 
 
+# viking5h's dragon: its neck segments turn on click hinges and its jaw on a ball, all about the dragon's side axis
+# (z), and their plates turn with them; past those, only the skins on side studs face sideways
+TURNED = {"neck plate", "throat", "jaw", "tongue"}
+SIDE_SKINS = {"neck side scale", "neck side plate"}
+
+
 def test_no_plate_or_tile_stands_on_edge_but_the_sideways_skins():
-    for build in (drakkar.dragon, drakkar.tail):
+    for build in (drakkar.dragon4, drakkar.tail, drakkar.dragon):
         m, info = build()
         assert info["problems"] == [], (build.__name__, info["problems"][:3])
-        on_edge = [(p["part"], p["note"]) for p in m.parts if p["part"] in FLAT and not _up(p)
-                   and p["note"] not in SIDEWAYS]
-        assert on_edge == [], (build.__name__, on_edge)
+        on_edge = [p for p in m.parts if p["part"] in FLAT and not _up(p) and p["note"] not in SIDEWAYS]
+        if build is drakkar.dragon:
+            # turned about z only (its up still square to z), or a skin facing straight out to a side
+            on_edge = [p for p in on_edge if not (p["note"] in TURNED and abs(p["M"][2][1]) < 1e-6)
+                       and not (p["note"] in SIDE_SKINS and abs(abs(p["M"][2][1]) - 1.0) < 1e-6)]
+        assert on_edge == [], (build.__name__, [(p["part"], p["note"]) for p in on_edge])
 
 
 def _centre(p: dict) -> tuple:
@@ -55,7 +67,7 @@ def test_the_neck_is_built_sideways_its_outline_the_parts_own_curves():
     # viking4: viking3's studs-up neck read as a stair in every judging ("a zigzag, not an S"). The neck's two
     # sides are skins on edge on a core of side-stud bricks; its nape is one quarter disc of three round tiles one in
     # another, its throat a plate with a quarter circle cut from it, on both sides
-    m, info = drakkar.dragon()
+    m, info = drakkar.dragon4()
     assert info["problems"] == []
     assert sum(p["part"] == "47905" and p["note"] == "neck core" for p in m.parts) >= 8
     for side in (1, -1):
@@ -79,7 +91,7 @@ def test_the_neck_is_built_sideways_its_outline_the_parts_own_curves():
 
 
 def test_the_skull_s_back_is_rounded_the_same_way():
-    m, _ = drakkar.dragon()
+    m, _ = drakkar.dragon4()
     for side in (1, -1):
         curve = [p for p in m.parts if p["note"] == "skull curve" and (p["lo"][2] > 0) == (side > 0)]
         assert sorted(p["part"] for p in curve) == ["25269", "27925"] and len({_centre(p) for p in curve}) == 1
@@ -87,7 +99,7 @@ def test_the_skull_s_back_is_rounded_the_same_way():
 
 
 def test_the_snout_is_curved_slopes_over_an_open_jaw_with_teeth():
-    m, _ = drakkar.dragon()
+    m, _ = drakkar.dragon4()
     snout = [p for p in m.parts if p["note"] == "snout"]
     assert len(snout) == 3 and {p["part"] for p in snout} == {"61678"}       # 4 x 1 curved slopes, three abreast
     jaw_top = max(p["hi"][1] for p in m.parts if p["note"] == "jaw")
@@ -141,6 +153,16 @@ def test_the_skin_covers_every_side_stud_on_the_stem():
             over = [s for s in skin if s["lo"][0] < cx < s["hi"][0] and s["lo"][1] < y < s["hi"][1]
                     and abs((s["lo"][2] if side > 0 else s["hi"][2]) - face) < 0.5]
             assert over, (cx, y, side)
+
+
+def test_the_stem_skin_hangs_on_the_side_studs_clear_of_the_ground():
+    # viking5 b20: a skin down to the ground's row stood on the sea's tiles, so the share's worked-out steps put it
+    # on before the stem's course 0, and two of that course's side-stud bricks went in behind it, hidden from every
+    # view: Tested's steps test refused the publish. Clear of the ground, only the side studs hold it.
+    m, info = drakkar.module_end()
+    skin = [p for p in m.parts if p["note"] == "stem skin"]
+    assert skin
+    assert min(p["lo"][1] for p in skin) >= drakkar.ROW0 - 0.5
 
 
 def test_the_bow_s_sheer_is_a_rail_of_long_runs_bending_up_into_the_stem():

@@ -12,7 +12,9 @@ the way strong fan builds carve them, each a module built alone (`python3 tools/
   (`sideways_neck`): a core of side-stud bricks, and on each side a skin of plates and tiles on edge whose outline
   is the parts' own curves (a quarter disc of nested round tiles at the nape, a plate with a quarter circle cut
   from it at the throat). The skull's back is rounded the same way (`_skull`). The old courses (`NECK`, `_neck`)
-  now build only the sternpost (`TAIL_POST`).
+  now build only the sternpost (`TAIL_POST`). Judges still read viking4's as "a slab" under "a blocky head": the
+  ship now carries viking5h's (`drakkar_head`): a neck of segments on click hinges and an open-jawed head;
+  viking4's stays as `dragon4`.
 
 Frame: lib2's (x studs along the ship, bow +x; y plates up; z studs across), each module drawn in its own frame
 with its root at the origin and placed on the hull by `viking_ship`.
@@ -29,6 +31,7 @@ sys.path.insert(0, str(HERE))
 
 import lib2  # noqa: E402
 from lib2 import Model, STUD, PLATE  # noqa: E402
+from drakkar_head import dragon  # noqa: E402  (the dragon the ship carries: viking5h's)
 
 HULL = lib2.REDDISH_BROWN
 GOLD = lib2.PEARL_GOLD
@@ -354,8 +357,8 @@ def sideways_neck(s: Sculpt) -> dict:
     return {'top': NECK_TOP, 'hx': NECK_HX}
 
 
-def dragon(seed: int = 7, colour=HULL) -> tuple:
-    """The dragon's neck (built sideways) and head in its own frame (module docstring). Returns (model, info)."""
+def dragon4(seed: int = 7, colour=HULL) -> tuple:
+    """viking4's dragon: the neck built sideways and the head, in its own frame. Returns (model, info)."""
     s = Sculpt('dragon', random.Random(seed), colour)
     info = sideways_neck(s)
     info.update(_head(s, info['top'], info['hx']))
@@ -488,9 +491,13 @@ RAIL = (1.0, 14.0)
 # and a tile, so its face is 26 LDU out as each strake's is at its end, and its tile rows are the strakes' rows:
 # each strake runs on, flush, to the cutwater. (part, x studs, row, studs long, rows): rows of 20 LDU from the
 # ground's row (-1), as the panels'; a plate's studs on the stem's (rows 0 and 2) or held by the tile over it.
+# It starts at row 0, the waterline's row bare: a skin down to the ground stood on the sea's tiles, so the share's
+# worked-out steps put it on before the stem's course 0, and two of that course's side-stud bricks went in behind
+# it, hidden from every view (Tested's steps test refused the publish, viking5 b20). Hung on the side studs alone,
+# it goes on after them. The stem's foot shows under it, 16 LDU in: the cutwater narrowing into the water.
 SKIN_STUDS = {0: {28, 29, 30}, 1: {29, 30}}         # course: x (the stem's courses' side studs at rows 0 and 2)
-SKIN_PLATES = [('3020', 28, -1, 4, 2), ('3710', 28, 1, 4, 1), ('3024', 29, 2, 1, 1), ('3022', 30, 2, 2, 2)]
-SKIN_TILES = [('2431', 28, -1, 4, 1), ('87079', 28, 0, 4, 2), ('63864', 29, 2, 3, 1), ('3069b', 30, 3, 2, 1)]
+SKIN_PLATES = [('3020', 28, 0, 4, 2), ('3024', 29, 2, 1, 1), ('3022', 30, 2, 2, 2)]
+SKIN_TILES = [('87079', 28, 0, 4, 2), ('63864', 29, 2, 3, 1), ('3069b', 30, 3, 2, 1)]
 
 
 def _face(m: Model, part: str, colour, face: str, x: int, row: int, z: float, n: int, rows: int, note: str) -> None:
