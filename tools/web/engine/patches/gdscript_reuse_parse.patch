@@ -1,0 +1,234 @@
+--- a/modules/gdscript/gdscript.cpp
++++ b/modules/gdscript/gdscript.cpp
+@@ -734,6 +734,35 @@ void GDScript::_restore_old_static_data() {
+ 
+ #endif
+ 
++// brickworks (scriptcut): the cache's parse of the script at p_path, made when another script named it,
++// raised to fully solved: what GDScript::reload would otherwise parse and analyse again from the same
++// tokens. Only one of these tokens (p_hash, checked by reload's caller block), that has been parsed,
++// whose own raise is not under way higher on this stack (its status is set before each step runs, so
++// a cycle reaching this reload mid-step would find it half solved), and that solves without an error;
++// else null, and reload parses its own as Godot does. Never a tree solved fully already (parsekeep):
++// a reload compiled from it once and let go of what its body named (GDScriptParserRef::let_go_of_body),
++// so a second reload of the script parses its own.
++static Ref<GDScriptParserRef> _brickworks_parsed(const String &p_path, uint32_t p_hash) {
++	if (p_path.is_empty() || !GDScriptCache::has_parser(p_path)) {
++		return Ref<GDScriptParserRef>();
++	}
++	Error err = OK;
++	Ref<GDScriptParserRef> ref = GDScriptCache::get_parser(p_path, GDScriptParserRef::EMPTY, err);
++	if (ref.is_null() || err != OK || ref->get_status() == GDScriptParserRef::EMPTY || ref->get_status() == GDScriptParserRef::FULLY_SOLVED || ref->is_raising() || ref->get_source_hash() != p_hash) {
++		return Ref<GDScriptParserRef>();
++	}
++	if (ref->raise_status(GDScriptParserRef::FULLY_SOLVED) != OK || !ref->get_parser()->get_errors().is_empty()) {
++		// Its body is not compiled from: let go of what it named now. Said, since Godot's own parse below
++		// would report a real error itself and a lookup that fails only in the shared tree would be hidden.
++		ref->let_go_of_body();
++		if (!ref->get_parser()->get_errors().is_empty()) {
++			WARN_PRINT(vformat("brickworks: the cache's parse of %s solved with an error, parsed again: %s", p_path, ref->get_parser()->get_errors().front()->get().message));
++		}
++		return Ref<GDScriptParserRef>();
++	}
++	return ref;
++}
++
+ Error GDScript::reload(bool p_keep_state) {
+ 	if (reloading) {
+ 		return OK;
+@@ -772,6 +801,9 @@ Error GDScript::reload(bool p_keep_state) {
+ 	}
+ #endif
+ 
++	// brickworks (scriptcut): where the cache's parse of this script is, and its tokens' hash.
++	String reuse_path;
++	uint32_t reuse_hash = 0;
+ 	{
+ 		String source_path = path;
+ 		if (source_path.is_empty()) {
+@@ -794,6 +826,9 @@ Error GDScript::reload(bool p_keep_state) {
+ 					}
+ 					if (parser_ref->get_source_hash() != source_hash) {
+ 						GDScriptCache::remove_parser(source_path);
++					} else {
++						reuse_path = source_path;
++						reuse_hash = source_hash;
+ 					}
+ 				}
+ 			}
+@@ -809,12 +844,34 @@ Error GDScript::reload(bool p_keep_state) {
+ #endif
+ 
+ 	valid = false;
+-	GDScriptParser parser;
+-	Error err;
+-	if (!binary_tokens.is_empty()) {
+-		err = parser.parse_binary(binary_tokens, path);
+-	} else {
+-		err = parser.parse(source, path, false);
++	// brickworks (scriptcut): the cache already holds this script's parse when another script named it
++	// before its own load did (every script of a load but the first): compiled from that, raised to
++	// fully solved, rather than parsed and analysed a second time from the same tokens. On the studio's
++	// web start that second parse and its tree freed were a fifth of the first screen's compile
++	// (bench/results/scriptcut-2026-12-30). A parse of other tokens, one with errors, or one whose
++	// raise is still under way higher on this stack is not reused: then a parse of its own, as before.
++	Ref<GDScriptParserRef> parsed = _brickworks_parsed(reuse_path, reuse_hash);
++	GDScriptParser own_parser;
++	GDScriptParser &parser = parsed.is_valid() ? *parsed->get_parser() : own_parser;
++	// brickworks (parsekeep): what the reused tree's body named is let go once the compile is done (now()
++	// below), or on any earlier way out of reload, as Godot lets go of its own tree when reload ends.
++	struct BodyLetGo {
++		Ref<GDScriptParserRef> ref;
++		void now() {
++			if (ref.is_valid()) {
++				ref->let_go_of_body();
++				ref.unref();
++			}
++		}
++		~BodyLetGo() { now(); }
++	} body_let_go{ parsed };
++	Error err = OK;
++	if (parsed.is_null()) {
++		if (!binary_tokens.is_empty()) {
++			err = parser.parse_binary(binary_tokens, path);
++		} else {
++			err = parser.parse(source, path, false);
++		}
+ 	}
+ 	if (err) {
+ 		if (EngineDebugger::is_active()) {
+@@ -826,8 +883,9 @@ Error GDScript::reload(bool p_keep_state) {
+ 		return ERR_PARSE_ERROR;
+ 	}
+ 
+-	GDScriptAnalyzer analyzer(&parser);
+-	err = analyzer.analyze();
++	// The reused parse is solved already; what analyze() does after its three steps is left.
++	GDScriptAnalyzer analyzer(&own_parser);
++	err = parsed.is_valid() ? parsed->get_analyzer()->resolve_dependencies() : analyzer.analyze();
+ 
+ 	if (err) {
+ 		if (EngineDebugger::is_active()) {
+@@ -847,6 +905,7 @@ Error GDScript::reload(bool p_keep_state) {
+ 
+ 	GDScriptCompiler compiler;
+ 	err = compiler.compile(&parser, this, p_keep_state);
++	body_let_go.now();
+ 
+ 	if (err) {
+ 		// TODO: Provide the script function as the first argument.
+--- a/modules/gdscript/gdscript_analyzer.h
++++ b/modules/gdscript/gdscript_analyzer.h
+@@ -53,6 +53,8 @@ class GDScriptAnalyzer {
+ 	const GDScriptParser::EnumNode *current_enum = nullptr;
+ 	GDScriptParser::LambdaNode *current_lambda = nullptr;
+ 	List<GDScriptParser::LambdaNode *> pending_body_resolution_lambdas;
++	// brickworks (parsekeep): GDScriptParserRef lets go of what a body's analysis added here.
++	friend class GDScriptParserRef;
+ 	HashMap<const GDScriptParser::ClassNode *, Ref<GDScriptParserRef>> external_class_parser_cache;
+ 	bool static_context = false;
+ 
+--- a/modules/gdscript/gdscript_cache.cpp
++++ b/modules/gdscript/gdscript_cache.cpp
+@@ -73,6 +73,8 @@ Error GDScriptParserRef::raise_status(Status p_new_status) {
+ 		return OK;
+ 	}
+ 
++	// brickworks (scriptcut): counted while a step runs (is_raising), for GDScript::reload.
++	raising++;
+ 	while (result == OK && p_new_status > status) {
+ 		switch (status) {
+ 			case EMPTY: {
+@@ -101,17 +103,56 @@ Error GDScriptParserRef::raise_status(Status p_new_status) {
+ 			} break;
+ 			case INTERFACE_SOLVED: {
+ 				status = FULLY_SOLVED;
++				// brickworks (parsekeep): what the body's analysis adds to the two maps comes after these.
++				body_parsers_from = get_parser()->depended_parsers.size();
++				body_classes_from = get_analyzer()->external_class_parser_cache.size();
+ 				result = get_analyzer()->resolve_body();
+ 			} break;
+ 			case FULLY_SOLVED: {
++				raising--;
+ 				return result;
+ 			}
+ 		}
+ 	}
++	raising--;
+ 
+ 	return result;
+ }
+ 
++// brickworks (parsekeep): GDScript::reload compiles from this tree, raised to fully solved, in place of a
++// throwaway tree of its own (scriptcut). Godot lets that throwaway go when reload ends, and with it every
++// tree its body named; here the body was analysed in a tree other trees keep alive, so once the compile is
++// done this drops what the body's analysis added to the two maps, and only that: the depended_parsers and
++// external_class_parser_cache entries made after the interface was solved. Every member's type, the base
++// and the outer classes were resolved by then (resolve_interface resolves every member of every class of
++// the tree), so the entries another analyzer's lookups through this tree need
++// (ensure_cached_external_parser_for_class) stay. The body's nodes keep pointers into trees no longer held:
++// nothing reads another tree's bodies, and GDScript::reload never compiles from a fully solved tree again.
++void GDScriptParserRef::let_go_of_body() {
++	Vector<Ref<GDScriptParserRef>> let_go;
++	if (parser != nullptr && body_parsers_from >= 0) {
++		HashMap<String, Ref<GDScriptParserRef>> &parsers = parser->depended_parsers;
++		while ((int)parsers.size() > body_parsers_from) {
++			HashMap<String, Ref<GDScriptParserRef>>::Iterator last = parsers.last();
++			let_go.push_back(last->value);
++			const String key = last->key;
++			parsers.erase(key);
++		}
++	}
++	if (analyzer != nullptr && body_classes_from >= 0) {
++		HashMap<const GDScriptParser::ClassNode *, Ref<GDScriptParserRef>> &classes = analyzer->external_class_parser_cache;
++		while ((int)classes.size() > body_classes_from) {
++			HashMap<const GDScriptParser::ClassNode *, Ref<GDScriptParserRef>>::Iterator last = classes.last();
++			let_go.push_back(last->value);
++			const GDScriptParser::ClassNode *key = last->key;
++			classes.erase(key);
++		}
++	}
++	body_parsers_from = -1;
++	body_classes_from = -1;
++	// The trees are let go here, with both maps already trimmed: freeing one can free the trees it holds.
++}
++
+ void GDScriptParserRef::clear() {
+ 	if (clearing) {
+ 		return;
+@@ -126,6 +167,8 @@ void GDScriptParserRef::clear() {
+ 	status = EMPTY;
+ 	result = OK;
+ 	source_hash = 0;
++	body_parsers_from = -1;
++	body_classes_from = -1;
+ 
+ 	clearing = false;
+ 
+--- a/modules/gdscript/gdscript_cache.h
++++ b/modules/gdscript/gdscript_cache.h
+@@ -61,6 +61,15 @@ private:
+ 	uint32_t source_hash = 0;
+ 	bool clearing = false;
+ 	bool abandoned = false;
++	// brickworks (scriptcut): how many raise_status() calls of this ref are under way on the stack. Its
++	// status is set before each step runs, so a reload that reuses this ref's parse must know whether
++	// a step is still being solved higher up (a cycle that reaches the reload mid-way through it).
++	int raising = 0;
++	// brickworks (parsekeep): how many entries the parser's depended_parsers and the analyzer's
++	// external_class_parser_cache held when the body's analysis began (-1: none begun, or let go). What
++	// the body added comes after them (a HashMap keeps insertion order); let_go_of_body() drops it.
++	int body_parsers_from = -1;
++	int body_classes_from = -1;
+ 
+ 	friend class GDScriptCache;
+ 	friend class GDScript;
+@@ -72,6 +81,8 @@ public:
+ 	GDScriptParser *get_parser();
+ 	GDScriptAnalyzer *get_analyzer();
+ 	Error raise_status(Status p_new_status);
++	bool is_raising() const { return raising > 0; }
++	void let_go_of_body();
+ 	void clear();
+ 
+ 	GDScriptParserRef() {}

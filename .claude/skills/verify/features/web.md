@@ -107,12 +107,26 @@ plan with Claude as the client.
   compiler takes a global class whose path the script cache holds for a
   GDScript without asking every loader (the importer's `.import` file
   first). The same results; the first screen's compile, most of the start's
-  main-thread wait, is shorter (bench/results/scriptcut-2026-12-30). Not
-  shipped: reusing the cache's parse in `GDScript::reload` (Godot parses each
-  first-screen script twice) cut more, but kept every parse tree alive,
-  +111 MB of heap after the start. Proves it: a local web export reaching
-  the studio (load_check, first_build_flow, latecode_flow, console clean).
-  Proves both: `tests/test_engine_profile.py` (each patch
+  main-thread wait, is shorter (bench/results/scriptcut-2026-12-30).
+  `gdscript_reuse_parse.patch` (scriptcut, parsekeep, 2026-12-30):
+  `GDScript::reload` compiles from the parse the script cache already made
+  when another script named it (raised to fully solved), not from a second
+  parse and analysis of the same tokens (Godot parses each first-screen
+  script twice); a parse with errors, of other tokens, solved fully already
+  or whose raise is under way higher on the stack is not reused. Once the
+  compile is done it lets go of what the body's analysis added to that tree
+  (`GDScriptParserRef::let_go_of_body`: the depended_parsers and
+  external_class_parser_cache entries made after the interface was solved),
+  as Godot lets go of its own throwaway tree; without that the start kept
+  every parse tree alive, +111 MB of heap (bench/results/parsekeep-2026-12-30).
+  A cached solve that fails is said in the console (`brickworks: the cache's
+  parse of ... solved with an error`) and the script parses its own. Proves
+  them: a local web export reaching the studio (load_check,
+  first_build_flow, latecode_flow, console with no `Parser bug`, `Parse
+  Error` or `brickworks:` line), and the nothreads heap 20 s after the
+  window against the base engine's
+  (bench/results/parsekeep-2026-12-30/tools/mem_nt.mjs).
+  Proves all: `tests/test_engine_profile.py` (each patch
   applies to the pinned source, and is in the key), and load_check's line
   `shaders before the bin usable: N programs linked` (the patched engine
   links fewer before the studio is usable; see
