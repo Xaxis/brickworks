@@ -571,11 +571,6 @@ def test_the_dragon_is_one_body_with_gold_only_on_its_crest_and_red_only_in_its_
     tips = [p for p in gold if p["note"] == "crest tip"]
     # one row along the top: every tip on the dragon's middle line, from the neck to the head
     assert len(tips) >= 3 and all(abs(p["lo"][2] + p["hi"][2]) < 1 for p in tips)
-    # the head the biggest mass: no neck segment wider than it (a MID segment's side tiles a plate out made 92 to 60)
-    head = [p for p in d.parts if p["note"] in ("palate", "skull", "crown", "eye", "cheek", "eye socket")]
-    neck = [p for p in d.parts if p["note"].startswith(("neck", "throat"))]
-    width = lambda ps: max(p["hi"][2] for p in ps) - min(p["lo"][2] for p in ps)  # noqa: E731
-    assert width(head) >= width(neck), (width(head), width(neck))
 
 
 def test_the_dragon_s_neck_bends_on_click_hinges_and_its_jaw_hangs_open():

@@ -5,9 +5,9 @@ sideways with a square-cut head on top. Here the neck is a chain of short segmen
 (44301a under 44302a), every finger in the fork of the segment under it, so the S curve is a chain of small turns
 about the dragon's own side line, one click (22.5 degrees) at a time, as a strong fan build's serpent neck is. Each
 segment is dressed in curved slopes reaching back over the joint below like scales, thick end toward the stem, dark
-brown on the back, a gold crest tip behind them, the sides and throat the body's reddish brown; the segments narrow
-from three studs at the stem to one from the third. The head, the dragon's biggest mass, rides the last fork on its
-own finger plate: a long snout of curved slopes, gold eyes, horns over them and cheek spikes swept back, a crown of
+brown on the back, a gold crest tip behind them on the middle two, the sides and throat the body's reddish brown;
+the segments narrow from three studs at the stem to one under the skull. The head rides the last fork on its own
+finger plate: a long snout of curved slopes, gold eyes, horns over them and cheek spikes swept back, a crown of
 curved slopes falling away behind, nostrils, white fangs above and below, and a lower jaw that hangs 30 degrees open
 on a ball joint (22890 in 14418, hidden between the cheeks) with a red tongue in it, the only red. A collar in the
 stem's colour seats the neck on the stem.
@@ -130,10 +130,9 @@ def hinge_pair(m: Model, colour=HULL) -> None:
 # leans back over the ship, then sweeps forward into the head, and with the stem's own forward sweep under it the
 # whole stem and neck is an S. Bending toward the throat opens each joint on the nape side, so each segment's scales
 # reach back a stud over the joint below, thick end down, as shingles do: the nape is one scaled line, no gaps.
-# (WIDE, WIDE, MID, NARROW stood wider than the head, a scale tile out a plate on the odd ones: the lead, "the head
-# should be the dragon's biggest mass": a MID second segment, its side tiles a plate out, stood 92 LDU across to the
-# head's 60): one stud from the second segment on, the root on the collar as wide as the head with its eyes
-NECK = [(5 * CLICK, 'WIDE'), (4 * CLICK, 'NARROW'), (3 * CLICK, 'NARROW'), (2 * CLICK, 'NARROW')]
+# (one stud wide from the second segment, to make the head the biggest mass, read in the Hero as "a chain of loose
+# blocks with daylight between every one, a broken spine": the lead had these widths back, the ranked shape)
+NECK = [(5 * CLICK, 'WIDE'), (4 * CLICK, 'WIDE'), (3 * CLICK, 'MID'), (2 * CLICK, 'NARROW')]
 HEAD_TURN = 0.0                # the head's line (degrees): straight forward, two clicks on from the last segment
 COLLAR_Y = 6                   # plates: the collar's fork lies on its plates here
 
@@ -155,9 +154,7 @@ def segment(dress: str, i: int) -> Model:
         # LDU of the fork below at the bend, which the audit reads as a gambrel's open break
         lay(m, '3023b', HULL, -1, 1, -0.5, 2, 1, 'neck plate')
         lay(m, '3623' if i else '3023b', HULL, x0, 2, -0.5, n, 1, 'neck plate')
-        m.add('11477', scale, -1, 3, -0.5, 1, note='neck scale')
-        if i:
-            crest(m, x0, 3, -0.5)
+        m.add(long_scale, scale, x0, 3, -0.5, 1, note='neck scale')        # reaching back over the joint below
     else:
         lay(m, '3021', HULL, -1, 1, -1.5, 2, 3, 'neck plate')
         lay(m, '11212' if i else '3021', HULL, x0, 2, -1.5, n, 3, 'neck plate')
@@ -180,6 +177,12 @@ def segment(dress: str, i: int) -> Model:
             if i % 2:
                 side_tile(m, '3023b', HULL, z > 0, -1, -2 * PLATE + 4, 2, 'neck side plate')
                 side_tile(m, '2431', HULL, z > 0, -2, -2 * PLATE + 4, 4, 'neck side scale', out=1)
+            elif dress == 'MID':
+                # the same skin reaching forward over the next joint, which no odd segment's tile covers (the lead:
+                # "close the throat-side daylight"): the segment above is one stud wide, so it meets nothing there.
+                # From x 0, not -1: there the odd segment's tile below, reaching over this joint, met it by 4 LDU
+                side_tile(m, '3023b', HULL, z > 0, -1, -2 * PLATE + 4, 2, 'neck side plate')
+                side_tile(m, '63864', HULL, z > 0, 0, -2 * PLATE + 4, 3, 'neck side scale', out=1)
             else:
                 side_tile(m, '3069b', HULL, z > 0, -1, -2 * PLATE + 4, 2, 'neck side scale')
         # the throat: a plate under the finger plate, inverted curves under it and under the side bricks
