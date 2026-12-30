@@ -100,7 +100,15 @@ plan with Claude as the client.
   with changes of its own, and takes them out again when it ends).
   `gles3_lazy_variants.patch` (startfast, 2026-12-30): a GLES3 shader
   compiles only the variants a draw binds, not every variant at the default
-  specialization first. Proves it: `tests/test_engine_profile.py` (each patch
+  specialization first. `gdscript_reuse_parse.patch` (scriptcut, 2026-12-30):
+  `GDScript::reload` compiles from the parse the script cache already made
+  when another script named it (raised to fully solved), not from a second
+  parse and analysis of the same tokens; a parse with errors, of other
+  tokens, or whose raise is under way higher on the stack is not reused.
+  The first screen's compile is most of the start's main-thread wait, and
+  that second parse was a fifth of it (bench/results/scriptcut-2026-12-30).
+  Proves it: a local web export reaching the studio (load_check, first_build_flow,
+  console clean). Proves both: `tests/test_engine_profile.py` (each patch
   applies to the pinned source, and is in the key), and load_check's line
   `shaders before the bin usable: N programs linked` (the patched engine
   links fewer before the studio is usable; see

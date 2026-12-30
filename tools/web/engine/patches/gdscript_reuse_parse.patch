@@ -1,0 +1,136 @@
+--- a/modules/gdscript/gdscript.cpp
++++ b/modules/gdscript/gdscript.cpp
+@@ -734,6 +734,27 @@
+ 
+ #endif
+ 
++// brickworks (scriptcut): the cache's parse of the script at p_path, made when another script named it,
++// raised to fully solved: what GDScript::reload would otherwise parse and analyse again from the same
++// tokens. Only one of these tokens (p_hash, checked by reload's caller block), that has been parsed,
++// whose own raise is not under way higher on this stack (its status is set before each step runs, so
++// a cycle reaching this reload mid-step would find it half solved), and that solves without an error;
++// else null, and reload parses its own as Godot does.
++static Ref<GDScriptParserRef> _brickworks_parsed(const String &p_path, uint32_t p_hash) {
++	if (p_path.is_empty() || !GDScriptCache::has_parser(p_path)) {
++		return Ref<GDScriptParserRef>();
++	}
++	Error err = OK;
++	Ref<GDScriptParserRef> ref = GDScriptCache::get_parser(p_path, GDScriptParserRef::EMPTY, err);
++	if (ref.is_null() || err != OK || ref->get_status() == GDScriptParserRef::EMPTY || ref->is_raising() || ref->get_source_hash() != p_hash) {
++		return Ref<GDScriptParserRef>();
++	}
++	if (ref->raise_status(GDScriptParserRef::FULLY_SOLVED) != OK || !ref->get_parser()->get_errors().is_empty()) {
++		return Ref<GDScriptParserRef>();
++	}
++	return ref;
++}
++
+ Error GDScript::reload(bool p_keep_state) {
+ 	if (reloading) {
+ 		return OK;
+@@ -772,6 +793,9 @@
+ 	}
+ #endif
+ 
++	// brickworks (scriptcut): where the cache's parse of this script is, and its tokens' hash.
++	String reuse_path;
++	uint32_t reuse_hash = 0;
+ 	{
+ 		String source_path = path;
+ 		if (source_path.is_empty()) {
+@@ -794,6 +818,9 @@
+ 					}
+ 					if (parser_ref->get_source_hash() != source_hash) {
+ 						GDScriptCache::remove_parser(source_path);
++					} else {
++						reuse_path = source_path;
++						reuse_hash = source_hash;
+ 					}
+ 				}
+ 			}
+@@ -809,12 +836,22 @@
+ #endif
+ 
+ 	valid = false;
+-	GDScriptParser parser;
+-	Error err;
+-	if (!binary_tokens.is_empty()) {
+-		err = parser.parse_binary(binary_tokens, path);
+-	} else {
+-		err = parser.parse(source, path, false);
++	// brickworks (scriptcut): the cache already holds this script's parse when another script named it
++	// before its own load did (every script of a load but the first): compiled from that, raised to
++	// fully solved, rather than parsed and analysed a second time from the same tokens. On the studio's
++	// web start that second parse and its tree freed were a fifth of the first screen's compile
++	// (bench/results/scriptcut-2026-12-30). A parse of other tokens, one with errors, or one whose
++	// raise is still under way higher on this stack is not reused: then a parse of its own, as before.
++	Ref<GDScriptParserRef> parsed = _brickworks_parsed(reuse_path, reuse_hash);
++	GDScriptParser own_parser;
++	GDScriptParser &parser = parsed.is_valid() ? *parsed->get_parser() : own_parser;
++	Error err = OK;
++	if (parsed.is_null()) {
++		if (!binary_tokens.is_empty()) {
++			err = parser.parse_binary(binary_tokens, path);
++		} else {
++			err = parser.parse(source, path, false);
++		}
+ 	}
+ 	if (err) {
+ 		if (EngineDebugger::is_active()) {
+@@ -826,8 +863,9 @@
+ 		return ERR_PARSE_ERROR;
+ 	}
+ 
+-	GDScriptAnalyzer analyzer(&parser);
+-	err = analyzer.analyze();
++	// The reused parse is solved already; what analyze() does after its three steps is left.
++	GDScriptAnalyzer analyzer(&own_parser);
++	err = parsed.is_valid() ? parsed->get_analyzer()->resolve_dependencies() : analyzer.analyze();
+ 
+ 	if (err) {
+ 		if (EngineDebugger::is_active()) {
+--- a/modules/gdscript/gdscript_cache.cpp
++++ b/modules/gdscript/gdscript_cache.cpp
+@@ -73,6 +73,8 @@
+ 		return OK;
+ 	}
+ 
++	// brickworks (scriptcut): counted while a step runs (is_raising), for GDScript::reload.
++	raising++;
+ 	while (result == OK && p_new_status > status) {
+ 		switch (status) {
+ 			case EMPTY: {
+@@ -104,10 +106,12 @@
+ 				result = get_analyzer()->resolve_body();
+ 			} break;
+ 			case FULLY_SOLVED: {
++				raising--;
+ 				return result;
+ 			}
+ 		}
+ 	}
++	raising--;
+ 
+ 	return result;
+ }
+--- a/modules/gdscript/gdscript_cache.h
++++ b/modules/gdscript/gdscript_cache.h
+@@ -61,6 +61,10 @@
+ 	uint32_t source_hash = 0;
+ 	bool clearing = false;
+ 	bool abandoned = false;
++	// brickworks (scriptcut): how many raise_status() calls of this ref are under way on the stack. Its
++	// status is set before each step runs, so a reload that reuses this ref's parse must know whether
++	// a step is still being solved higher up (a cycle that reaches the reload mid-way through it).
++	int raising = 0;
+ 
+ 	friend class GDScriptCache;
+ 	friend class GDScript;
+@@ -72,6 +76,7 @@
+ 	GDScriptParser *get_parser();
+ 	GDScriptAnalyzer *get_analyzer();
+ 	Error raise_status(Status p_new_status);
++	bool is_raising() const { return raising > 0; }
+ 	void clear();
+ 
+ 	GDScriptParserRef() {}
