@@ -776,6 +776,15 @@ func _showcase() -> void:
 		var said: String = _argument("--" + key)
 		if not said.is_empty():
 			settings.set(key, said.to_float())
+	# Over the Hero, a view and a backdrop asked for: a build's turn and its
+	# references drawn on one stage (showcase18, a light grey-blue paper).
+	if not hero.is_empty():
+		var view: String = _argument("--view")
+		if not view.is_empty():
+			settings.view = view
+		if not backdrop.is_empty():
+			settings.backdrop = Color.html(backdrop)
+			settings.backdrop_gradient = _argument("--gradient") == "1"
 	var seed: String = _argument("--seed")
 	if not seed.is_empty():
 		settings.seed = seed.to_int()

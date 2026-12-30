@@ -899,8 +899,12 @@ def hinged_roof(m: Model, x: int, y: int, z: int, length: int, depth: int, style
                     _verge(local, boards, vx, yp + 5, r, verge_plates, style)
                 continue
             _dress(local, st, style, x0, L, yp + 5, r, 1 if front else 0, rng, topmix, k)
-        # a style's verge trim as one run of plates under one of tiles down each verge (ginger.py's thin icing)
+        # a style's verge trim as one run of plates under one of tiles down each verge (ginger.py's thin icing); a
+        # style's verge_dress may lay a verge its own way, returning True (hut.py's snow rolling over one board)
         for vx in (x0, x0 + L - 1):
+            hook = st.get('verge_dress')
+            if callable(hook) and hook(local, vx, 1 if vx > x0 else -1, yp + 5, sorted(verge_rows), front, rng):
+                continue
             for seg in _segments(sorted(verge_rows)):
                 seams = set()
                 for q in range(verge_plates):

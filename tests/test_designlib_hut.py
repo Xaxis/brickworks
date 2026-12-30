@@ -67,17 +67,24 @@ def test_the_logs_run_level_between_posts() -> None:
     assert _noted(m, "post stud") and _noted(m, "post tie")
 
 
-def test_the_roof_snow_is_a_load_with_a_varied_lip_and_scoured_patches() -> None:
+def test_the_roof_snow_is_a_load_rounded_over_a_bare_ridge_and_stepping_down() -> None:
+    # the lead's look at module 3: square scoured patches read as holes; the ridge bare and dark between pillows of
+    # snow, the field stepping down in long lines, one verge's snow rolling over its board
     m, _ = _scene()
-    roof = [p for p in m.parts if (p.get("note") or "").startswith("snow") and p["colour"] == hut.SNOW]
     assert not [p for p in m.parts if p["part"] == "93273"], "4 x 1 double curves read as pills"
+    assert not _noted(m, "roof scoured bare")
     assert len(_noted(m, "snow lip")) >= 4, "no run of the eave hangs further over"
     assert len(_noted(m, "snow hanging")) >= 4 and len(_noted(m, "snow cornice under")) >= 8
-    bare = _noted(m, "roof scoured bare")
-    assert len(bare) >= 2 and {p["colour"] for p in bare} == {hut.TIMBER}
-    assert _noted(m, "snow drift layer"), "the field is one even sheet"
-    field = [p for p in roof if p["part"] in hut.TILE2.values()]
-    assert len(field) >= 10, "the field is not laid two courses at a time"
+    ridge = _noted(m, "ridge bare")
+    assert ridge and {p["colour"] for p in ridge} == {hut.TIMBER}
+    pillows = _noted(m, "snow pillow")
+    assert len(pillows) >= 12 and {p["part"] for p in pillows} <= {"15068", "11477"}
+    assert len(_noted(m, "snow drift layer")) >= 4, "the field is one even sheet"
+    cornice = _noted(m, "verge cornice")
+    plates = _noted(m, "verge cornice plate")
+    assert len(cornice) >= 6 and len(plates) == len([p for p in cornice if p["note"] == "verge cornice"])
+    panel_end = max(_box(p)[1][0] for p in _noted(m, "hut_snow panel"))
+    assert max(_box(p)[1][0] for p in cornice) > panel_end + 10, "the snow does not reach past the verge"
 
 
 def test_the_chimney_tapers_once_and_keeps_air_from_the_verge() -> None:
@@ -101,14 +108,19 @@ def test_the_chimney_tapers_once_and_keeps_air_from_the_verge() -> None:
     assert not [p for p in puffs if p["colour"] == lib2.TRANS_CLEAR], "a clear plume reads as glass"
 
 
-def test_a_fir_tapers_with_its_snow_inset_on_every_ring() -> None:
+def _base(n=12):
     m = lib2.Model("fir")
-    for i in range(12):
-        for k in range(12):
+    for i in range(n):
+        for k in range(n):
             m.add("3024", lib2.DBG, i, 0, k)
-    out = hut.fir(m, 5, 1, 5, tiers=(8, 6, 4), note="fir")
+    return m
+
+
+def test_a_fir_tapers_with_its_snow_inset_on_every_ring() -> None:
+    m = _base()
+    out = hut.fir(m, 5, 1, 5, tiers=(8, 6, 4), note="fir", turns=(False, False, False))
     assert m.problems == [], m.problems
-    assert out["width"] == 8
+    assert out["width"] == 8 and out["turned"] == 0
     snow = [p for p in m.parts if p["note"].startswith("snow on fir")]
     rings = {N: [p for p in m.parts if p["note"] == f"fir bough {N}"] for N in (8, 6, 4)}
     widths = []
@@ -117,9 +129,45 @@ def test_a_fir_tapers_with_its_snow_inset_on_every_ring() -> None:
         hi = max(_box(p)[1][0] for p in ring)
         widths.append(hi - lo)
         clo, chi = _box(cap)
-        assert clo[0] == lo + lib2.STUD and chi[0] == hi - lib2.STUD, ("the snow overhangs the ring", N)
+        assert round(clo[0]) == round(lo) + lib2.STUD and round(chi[0]) == round(hi) - lib2.STUD, ("overhangs", N)
         assert cap["colour"] == hut.SNOW
     assert widths == sorted(widths, reverse=True) and widths[0] > widths[-1]
+
+
+def test_every_second_fir_tier_turns_on_a_jumper() -> None:
+    # the lead's look at module 3: square tiers read square from every side; a turned tier stands on its own plate,
+    # held at its middle tube by a 2 x 2 jumper's one stud on the snow below
+    m = _base()
+    out = hut.fir(m, 5, 1, 5, tiers=(8, 6, 6, 4), note="fir")
+    assert m.problems == [], m.problems
+    assert out["turned"] == 2
+    jumpers = [p for p in m.parts if p["part"] == "87580"]
+    assert len(jumpers) == 3, "a jumper under every tier turned from the one below"
+    axis = (6 * lib2.STUD, 6 * lib2.STUD)
+    for p in jumpers:
+        assert (round(p["origin"][0]), round(p["origin"][2])) == axis, "the jumper's stud is off the trunk's line"
+    for N, turned in ((8, False), (6, None), (4, True)):
+        ring = [p for p in m.parts if p["note"] == f"fir bough {N}"]
+        skew = {abs(round(p["M"][0][0], 3)) for p in ring}
+        if turned is True:
+            assert skew == {0.707}, (N, skew)
+        elif turned is False:
+            assert skew <= {0.0, 1.0}, (N, skew)
+
+
+def test_the_sled_stands_on_curled_runners_with_its_deck_raised() -> None:
+    m = _base()
+    out = hut.sled(m, 2, 2, 1)
+    assert m.problems == [], m.problems
+    runners = [p for p in m.parts if p["note"] == "sled runner"]
+    tips = [p for p in m.parts if p["note"] == "sled runner tip"]
+    deck = [p for p in m.parts if p["note"] == "sled deck"][0]
+    slats = [p for p in m.parts if p["note"] == "sled slat"]
+    assert len(runners) == 2 and len(tips) == 2 and len(slats) == 4
+    runner_top = max(_box(p)[1][1] for p in runners)
+    assert _box(deck)[0][1] >= runner_top + lib2.PLATE, "the deck lies on the runners: a box"
+    assert min(_box(p)[0][2] for p in tips) > _box(deck)[1][2] - 1, "the curled tips stand in front of the deck"
+    assert out["parts"] == len(m.parts) - 144
 
 
 def test_the_skis_stand_upright_in_the_rack_clear_of_the_rail() -> None:
@@ -144,6 +192,21 @@ def test_the_broom_lies_on_the_stoop_and_the_log_ends_face_out() -> None:
     assert ends and store
     face = min(_box(p)[0][0] for p in store)
     assert all(_box(p)[1][0] <= face + 1 for p in ends), "the sawn ends face the hero, out of the stack"
+
+
+def test_the_path_is_shovelled_with_banks_and_the_front_edge_rolls() -> None:
+    # the lead's look at module 3: an empty flat white foreground with stepped plate edges; the figure clears snow
+    m, info = _scene()
+    path = _noted(m, "shovelled path")
+    assert path and {p["colour"] for p in path} == {lib2.LBG}
+    banks = _noted(m, "snow bank")
+    assert len(banks) >= 6 and {p["part"] for p in banks} == {"11477"}
+    roll = _noted(m, "snow rolling over the edge")
+    front = max(_box(p)[1][2] for p in m.parts if p["note"] == "base")
+    assert len(roll) >= 6 and all(_box(p)[1][2] == front for p in roll), "the roll stops short of the edge"
+    assert min(info["level"].values()) == 1, "a one-stud ledge along the front"
+    mounds = _noted(m, "snow mound")
+    assert len(mounds) == 8 and {p["part"] for p in mounds} == {"15068"}
 
 
 def test_a_face_course_is_laid_in_the_longest_bricks() -> None:
@@ -210,3 +273,50 @@ def test_a_hinged_roof_takes_its_hinge_spacing_and_its_own_panel() -> None:
         counts[step] = len([p for p in m.parts if "hinge" in (p.get("note") or "")])
     assert seen and all(h > 0 for _, h in seen)
     assert counts[7] < counts[3], counts
+
+
+def test_spaced_bargeboard_brackets_still_hold_every_backing_piece() -> None:
+    # 30 brackets under the verges no picture shows: every second or third row, each backing piece keeping its
+    # first and last and the top three rows theirs (spaced alone, a top one that did not clear left a seam)
+    counts = {}
+    for step in (1, 3):
+        old = hut.lifeboat.boards
+
+        def spaced(*a, step=step, **k):
+            k["bracket_step"] = step
+            return old(*a, **k)
+        hut.lifeboat.boards = spaced
+        try:
+            m, _ = hut.module_hut(measure=False)
+        finally:
+            hut.lifeboat.boards = old
+        brackets = [p for p in m.parts if p["note"] == "bargeboard bracket"]
+        backing = [p for p in m.parts if p["note"] == "bargeboard backing"]
+        counts[step] = len(brackets)
+        for b in backing:
+            lo, hi = _box(b)
+            assert any(all(_box(k)[0][i] <= hi[i] + 6 and _box(k)[1][i] >= lo[i] - 6 for i in range(3))
+                       for k in brackets), ("a backing piece with no bracket", b["origin"])
+    assert counts[3] < counts[1] * 0.7, counts
+
+
+def test_a_roof_style_lays_its_own_verge_through_the_hook() -> None:
+    laid = []
+
+    def hook(local, vx, side, y, rows, front, rng):
+        laid.append((vx, side, front, len(rows)))
+        return side > 0                                   # the +x verge its own, the -x lib2's tiles
+
+    style = dict(lib2.ROOF_STYLES["hut_snow"], verge_dress=hook)
+    lib2.ROOF_STYLES["hook_test"] = style
+    try:
+        m = lib2.Model("roof")
+        lib2.hinged_roof(m, 0, 0, 0, 10, 8, style="hook_test", seed=1, closed=True, boards=hut.SNOW, gable=None,
+                         mitre=True, verge_plates=0, overhang=2)
+    finally:
+        del lib2.ROOF_STYLES["hook_test"]
+    assert {(s, f) for (_, s, f, _) in laid} == {(-1, True), (1, True), (-1, False), (1, False)}
+    # the runs down each verge (the cap rows' end studs are lib2's either way: a plate and a tile at the top)
+    runs = [p for p in m.parts if p["note"] == "hook_test verge" and p["part"] not in ("3024", "3070b")]
+    xs = {round(_box(p)[0][0]) for p in runs}
+    assert runs and max(xs) < 5 * lib2.STUD, ("lib2 laid the verge the hook took", xs)
