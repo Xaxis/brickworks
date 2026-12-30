@@ -236,7 +236,7 @@ Round eleven's were read on 20 November 2026 (copies in
   2026-10: 129 new parts) and Update 2026-11's notes,
   https://library.ldraw.org/library/official/models/Note2611CA.txt
   (`ldraw_Note2611CA.txt`: 250 new parts)
-- [sc-ld] https://www.melkert.net/LDCad/features and its download page
+- [sc-ld] https://web.archive.org/web/20260702193708/https://www.melkert.net/LDCad/features and its download page
   (`ldcad_download.html`)
 - [sc-sw] https://github.com/nathaneltitane/studworx/blob/main/SITE.md
   (`studworx_SITE.md`) and
@@ -1613,21 +1613,21 @@ by hand.
 [lc-download]: https://www.leocad.org/download.html
 [lc-docs]: https://www.leocad.org/docs/start.html
 [collision-2016]: https://www.eurobricks.com/forum/forums/topic/143937-detection-of-colision
-[ld-download]: http://www.melkert.net/LDCad/download
-[ld-features]: http://www.melkert.net/LDCad/features
-[ld-advedit]: http://www.melkert.net/LDCad/docs/advEdit
-[ld-meta]: http://www.melkert.net/LDCad/tech/meta
-[ld-keys]: http://www.melkert.net/LDCad/docs/keys
-[ld-script]: http://www.melkert.net/LDCad/docs/scriptAPI
-[ld-gui]: http://www.melkert.net/LDCad/docs/gui
+[ld-download]: https://arquivo.pt/wayback/20251001001305/http://www.melkert.net/LDCad/download
+[ld-features]: https://web.archive.org/web/20260702193708/https://www.melkert.net/LDCad/features
+[ld-advedit]: https://web.archive.org/web/20260704113748/https://www.melkert.net/LDCad/docs/advEdit
+[ld-meta]: https://web.archive.org/web/20260706122538/https://www.melkert.net/LDCad/tech/meta
+[ld-keys]: https://web.archive.org/web/20260703065313/https://www.melkert.net/LDCad/docs/keys
+[ld-script]: https://web.archive.org/web/20260702193704/https://www.melkert.net/LDCad/docs/scriptAPI
+[ld-gui]: https://web.archive.org/web/20260705203206/https://www.melkert.net/LDCad/docs/gui
 [ld-17b1]: https://forums.ldraw.org/post-51059.html
 [ld-snap]: https://forums.ldraw.org/post-54435.html
-[ld-faq]: http://www.melkert.net/LDCad/faq
+[ld-faq]: https://web.archive.org/web/20260703230207/https://www.melkert.net/LDCad/faq
 [ld-steps]: https://forums.ldraw.org/post-24178.html
 [ld-rb]: https://forums.ldraw.org/post-36851.html
 [ld-collide]: https://forums.ldraw.org/post-44312.html
 [ld-mac]: https://forums.ldraw.org/post-40896.html
-[ld-docs]: http://www.melkert.net/LDCad/docs
+[ld-docs]: https://arquivo.pt/wayback/20251001001233/http://www.melkert.net/LDCad/docs
 [bs-home]: https://bricksmith.sourceforge.io/
 [bs-history]: https://bricksmith.sourceforge.io/VersionHistory.html
 [bs-lsynth]: https://bricksmith.sourceforge.io/LSynth.html

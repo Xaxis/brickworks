@@ -28,6 +28,22 @@
 //   6. a normal visit after: nothing told, one record (its own) kept.
 //   7. two tabs started together after a loss: told once between them (each
 //      start claims what it tells under one lock).
+//   8. closed while its thread is held (lostuse, 2026-12-30): the studio up,
+//      its thread held 5 s as a long open or build holds it, the tab closed
+//      1.2 s in. Chromium ends the tab's process half a second after the
+//      close and its pagehide never runs: told studio_lost_held_<engine>
+//      (with _mb and _gap), never in use; the held watch keeps nothing of it.
+//   9. closed while the start holds its thread (Godot's main, seconds in one
+//      task), before the studio is up: held, ok false, never in use (the
+//      shape of most of the live in-use losses: 0.1 s run, 0 MB, not up).
+//  10. a hold that ended, then the page process ended: in use, not held (the
+//      watch lets the page's id go once its thread is free); its tab loaded
+//      again (a new page carrying the tab's sessionStorage), which tells it as
+//      found in its own tab (_back).
+//   Every lost session's rows: the name (ran), _mb, and the ms from its last
+//   beat to the start that told it: _gap from another tab, _back from its
+//   own. A page's process is ended in a quiet moment (no 0.3 s task for 3 s):
+//   one ended inside a task that long went while held. 8-10 in Chromium only.
 //
 // Against a local export behind a relay (memory brickworks-web-flows), the
 // threaded export for Chromium and the export without threads for WebKit as
@@ -51,7 +67,7 @@ const engine = args.engine === "webkit" ? "webkit" : "chromium";
 const threads = engine === "webkit" ? "nothreads" : "threads";
 const out = path.resolve(String(args.out || `shots/lostpage_${engine}`));
 mkdirSync(out, { recursive: true });
-const cases = new Set(String(args.cases || "1,2,3,4,5,6,7").split(",").map(Number));
+const cases = new Set(String(args.cases || "1,2,3,4,5,6,7,8,9,10").split(",").map(Number));
 const t0 = Date.now();
 
 let failed = 0;
@@ -80,10 +96,11 @@ await context.route("**/api/plans?op=tally", async (route) => {
 const errors = [];
 
 /// The studio opened in a new page of this one profile.
-async function open(label) {
+async function open(label, before = null) {
   const page = await context.newPage();
   page.on("pageerror", (e) => errors.push(`${label}: ${String(e).slice(0, 200)}`));
   page.on("crash", () => console.log(`  (${label}: its page process ended)`));
+  if (before) await before(page);
   await page.goto(`${site}/app`, { waitUntil: "domcontentloaded", timeout: 120000 });
   return page;
 }
@@ -169,8 +186,27 @@ function webkitPageProcess() {
   return { pid: best, rssMb: Math.round(most / 1024) };
 }
 
-/// The page's process ended as iOS ends it: no pagehide, nothing run.
+/// Once the page has run no task of 0.3 s or more for 3 s: a page ended inside
+/// a task that long went while its thread was held (case 8), and the studio
+/// here writes its late files in tasks of a second some moments after it is up.
+async function quiet(page) {
+  await page.evaluate(() => {
+    if (window.lostpageQuiet !== undefined) return;
+    window.lostpageQuiet = performance.now();
+    try {
+      new PerformanceObserver((list) => {
+        for (const e of list.getEntries()) if (e.duration >= 300) window.lostpageQuiet = Math.max(window.lostpageQuiet, e.startTime + e.duration);
+      }).observe({ type: "longtask", buffered: true });
+    } catch { /* none */ }
+  }).catch(() => {});
+  await page.waitForFunction(() => performance.now() - window.lostpageQuiet > 3000, null, { timeout: 120000, polling: 250 })
+    .catch(() => {});
+}
+
+/// The page's process ended as iOS ends it: no pagehide, nothing run; in a quiet
+/// moment, so it went while it answered.
 async function endProcess(page, label) {
+  await quiet(page);
   const gone = page.waitForEvent("crash", { timeout: 60000 }).then(() => true, () => false);
   if (engine === "chromium") {
     const cdp = await context.newCDPSession(page);
@@ -221,12 +257,16 @@ if (cases.has(1)) {
     const rows = await rowsWithin(since, 120000);
     const main = rows.filter((row) => row[2] === `studio_lost_inuse_${threads}`);
     const mb = rows.filter((row) => row[2] === `studio_lost_inuse_${threads}_mb`);
+    const gap = rows.filter((row) => row[2] === `studio_lost_inuse_${threads}_gap`);
     summary.cases[1] = rows;
-    check(`1b: the next start tells studio_lost_inuse_${threads} once`, main.length === 1 && mb.length === 1 && rows.length === 2,
-      JSON.stringify(rows));
+    check(`1b: the next start tells studio_lost_inuse_${threads} once`,
+      main.length === 1 && mb.length === 1 && gap.length === 1 && rows.length === 3, JSON.stringify(rows));
     check("1b: with how long it ran, that it had come up, and its Wasm memory",
       main.length === 1 && main[0][4] > 5000 && main[0][5] === true && mb.length === 1 && mb[0][4] > 0 && mb[0][5] === true,
       main.length ? `ran ${main[0][4]} ms, ok ${main[0][5]}, ${mb[0]?.[4]} MB (the record said ${mine?.mb} a beat before)` : "");
+    // Its last beat at most a beat before the crash, the next start opened at once.
+    check("1b: and how long before this start its last beat was (_gap: the moments the next start took)",
+      gap.length === 1 && gap[0][4] > 0 && gap[0][4] < Date.now() - since + 6000, gap.length ? `${gap[0][4]} ms` : "");
     await pause(2000);
     const seen = await records(page);
     check("1b: the lost record is let go once told; only its own is kept",
@@ -286,7 +326,7 @@ if (cases.has(4)) {
   summary.cases[4] = rows;
   check(`4b: the next start tells studio_lost_away_${threads} once, never in use`,
     rows.filter((row) => row[2] === `studio_lost_away_${threads}`).length === 1
-      && rows.filter((row) => row[2] === `studio_lost_away_${threads}_mb`).length === 1 && rows.length === 2,
+      && rows.filter((row) => row[2] === `studio_lost_away_${threads}_mb`).length === 1 && rows.length === 3,
     JSON.stringify(rows));
 }
 
@@ -295,7 +335,13 @@ if (cases.has(5)) {
   if (!page) page = await open("5a");
   await up(page, "5a");
   await page.close();
-  page = await open("5b");
+  // The engine's wasm held back, so the start waits on the network with its
+  // thread free when its process ends (ended inside the engine's own start,
+  // which holds the thread for seconds, it is held: case 9).
+  page = await open("5b", (fresh) => fresh.route("**/*.wasm*", async (route) => {
+    await pause(90000);
+    await route.continue().catch(() => {});
+  }));
   // Its record written, and the studio not up yet.
   const written = await page.waitForFunction(() => {
     const id = window.brickworksLive && window.brickworksLive.record.id;
@@ -309,7 +355,7 @@ if (cases.has(5)) {
   summary.cases[5] = rows;
   const main = rows.filter((row) => row[2] === `studio_lost_inuse_${threads}`);
   check(`5c: told as studio_lost_inuse_${threads}, ok false (it had not come up)`,
-    main.length === 1 && main[0][5] === false && rows.length === 2, JSON.stringify(rows));
+    main.length === 1 && main[0][5] === false && rows.length === 3, JSON.stringify(rows));
 }
 
 if (cases.has(6)) {
@@ -342,9 +388,122 @@ if (cases.has(7)) {
   const all = lostRows(since);
   summary.cases[7] = all;
   check(`7: told once between them (studio_lost_inuse_${threads} and its _mb), never twice`,
-    all.filter((row) => row[2] === `studio_lost_inuse_${threads}`).length === 1 && all.length === 2, JSON.stringify(all));
+    all.filter((row) => row[2] === `studio_lost_inuse_${threads}`).length === 1 && all.length === 3, JSON.stringify(all));
+  // Closed once up: closed in its start, whose first task holds the thread for
+  // seconds, it is itself a session lost while held (case 9), told by the next.
+  await up(right, "7c");
   await right.close();
   page = left;
+}
+
+// The page's thread held for [ms] from a timer, as a long open or build holds
+// it (evaluate itself returns at once).
+const hold = (page, ms) => page.evaluate((ms) => {
+  setTimeout(() => {
+    const at = performance.now();
+    while (performance.now() - at < ms) { /* held */ }
+  }, 20);
+}, ms);
+/// This profile's ids the held watch keeps (shell.html LIVE_HELD), as a page of it reads them.
+const heldIds = (page) => page.evaluate(() => new Promise((resolve) => {
+  const ask = indexedDB.open("brickworks-live", 1);
+  ask.onupgradeneeded = () => ask.result.createObjectStore("held");
+  ask.onerror = () => resolve(null);
+  ask.onsuccess = () => {
+    const all = ask.result.transaction("held").objectStore("held").getAllKeys();
+    all.onsuccess = () => { ask.result.close(); resolve(all.result); };
+    all.onerror = () => resolve(null);
+  };
+}));
+/// The told rows of one lost session named [name], and nothing else told.
+function toldOnce(rows, name) {
+  return ["", "_mb", "_gap"].every((also) => rows.filter((row) => row[2] === `${name}${also}`).length === 1) && rows.length === 3;
+}
+
+// 8-10 close a tab, which a headless WebKit here does not end the way a
+// person's close does: Chromium's alone (lostuse).
+if (cases.has(8) && engine === "chromium") {
+  console.log("8. closed while its thread is held (a page that stopped answering, given up on)");
+  if (!page) page = await open("8a");
+  await up(page, "8a");
+  const gone = await ownRecord(page, "8a", "visible");
+  await hold(page, 5000);
+  // The worker keeps the page's id once it has heard nothing for 0.4 s.
+  await pause(1200);
+  const closing = Date.now();
+  await page.close({ runBeforeUnload: false });
+  const took = Date.now() - closing;
+  const since = Date.now();
+  page = await open("8b");
+  const rows = await rowsWithin(since, 120000);
+  summary.cases[8] = rows;
+  check("8a: the tab closed before its thread was free (its pagehide never ran)", took < 4000, `${took} ms`);
+  check(`8b: told as studio_lost_held_${threads} once (with _mb and _gap), never in use`,
+    toldOnce(rows, `studio_lost_held_${threads}`) && rows[0][5] === true, JSON.stringify(rows));
+  // (The new page's own start may hold its thread meanwhile, and keep its own id until its next ping.)
+  const kept = await heldIds(page);
+  check("8b: the held watch keeps nothing of the told session", Array.isArray(kept) && Boolean(gone?.id)
+    && !kept.includes(gone.id), `${gone?.id} among ${JSON.stringify(kept)}`);
+}
+
+if (cases.has(9) && engine === "chromium") {
+  console.log("9. closed while the start holds its thread (Godot's main), before the studio is up");
+  await page?.close();
+  page = await open("9a");
+  let closed = false;
+  let last = null;
+  for (let i = 0; i < 2000 && !closed; i += 1) {
+    // The page answers at once unless a task holds its thread.
+    const answer = await Promise.race([page.evaluate(() => ({ beat: window.brickworksLive ? window.brickworksLive.record.beat : 0,
+      up: window.brickworksStudioUp === true })).catch(() => null), pause(1500).then(() => "held")]);
+    if (answer === "held" && last && last.beat > 0 && !last.up) {
+      await page.close({ runBeforeUnload: false });
+      closed = true;
+    } else if (answer && answer !== "held") {
+      last = answer;
+      if (answer.up) break;
+      await pause(100);
+    }
+  }
+  check("9a: the start held its thread for 1.5 s once its record was written, and the tab was closed then", closed,
+    JSON.stringify(last));
+  const since = Date.now();
+  page = await open("9b");
+  const rows = await rowsWithin(since, 120000);
+  summary.cases[9] = rows;
+  check(`9b: told as studio_lost_held_${threads} once, ok false (it had not come up), never in use`,
+    toldOnce(rows, `studio_lost_held_${threads}`) && rows[0][5] === false, JSON.stringify(rows));
+}
+
+if (cases.has(10) && engine === "chromium") {
+  console.log("10. a hold that ended, then the page process ended: in use, not held");
+  if (!page) page = await open("10a");
+  await up(page, "10a");
+  const mine = await ownRecord(page, "10a", "visible");
+  const tab = await page.evaluate(() => sessionStorage.getItem("brickworks.live")).catch(() => null);
+  check("10a: the tab keeps its page's id (sessionStorage brickworks.live)", Boolean(mine) && tab === mine.id, String(tab));
+  await hold(page, 1500);
+  await pause(4000);
+  const after = await heldIds(page);
+  // Only its own: case 9 closes the page before it inside its start's hold,
+  // whose telling page was closed in its own hold before the mark's delete
+  // could commit, so that mark is kept, never told (its record is gone), until
+  // a worker's start lets it go a week on.
+  check("10a: the held watch let the page's id go once its thread was free",
+    Boolean(mine) && Array.isArray(after) && !after.includes(mine.id), `${mine?.id} among ${JSON.stringify(after)}`);
+  await endProcess(page, "10a");
+  // Loaded again in the same tab, as the browser does after a crash (iOS by
+  // itself, Chromium's Reload): Playwright gives up a crashed page, so a new
+  // one carries the tab's sessionStorage, which the browser keeps with the tab.
+  const since = Date.now();
+  page = await open("10b", (fresh) => fresh.addInitScript((id) => {
+    try { if (!sessionStorage.getItem("brickworks.live")) sessionStorage.setItem("brickworks.live", id); } catch { /* none */ }
+  }, String(tab)));
+  const rows = await rowsWithin(since, 120000);
+  summary.cases[10] = rows;
+  check(`10b: told as studio_lost_inuse_${threads} once, never held, found again in its own tab (_back, not _gap)`,
+    ["", "_mb", "_back"].every((also) => rows.filter((row) => row[2] === `studio_lost_inuse_${threads}${also}`).length === 1)
+      && rows.length === 3, JSON.stringify(rows));
 }
 
 if (page) await page.screenshot({ path: path.join(out, `last_${engine}.png`) }).catch(() => {});

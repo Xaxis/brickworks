@@ -1009,7 +1009,7 @@ this round are in `bench/results/uxplan11-2026-11-20/sources/`.
 - [lc-rel] https://github.com/leozide/leocad/releases and
   https://www.leocad.org/docs/history.html
 - [ldraw] LDraw's library updates, https://library.ldraw.org/updates
-- [ld] https://www.melkert.net/LDCad/features
+- [ld] https://web.archive.org/web/20260702193708/https://www.melkert.net/LDCad/features
 - [bc3d] https://apps.apple.com/us/app/brick-creator-3d/id6818529262
 - [tumbly] https://tumbly.ai/blocks/
 - [stackable] https://apps.apple.com/us/app/stackable-studio-scan-build/id6770308503

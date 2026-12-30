@@ -498,7 +498,10 @@ above. 41 in all on 2026-10-13, with `job`, `brickify`, `print_part` and `make_u
   from, then from its file (`LdrModel.parse`, `flatten` against the
   catalogue) its sub-assemblies and steps, its size in studs and bricks, its
   parts by catalogue kind and the ten most used by part and colour — and its
-  small picture (or the big one when it has none) as an image block;
+  small picture (or the big one when it has none) as an image block, each
+  asked only where the viewer's JSON says it is there (`has_thumb`,
+  `has_image`; picguess: it asked the .webp first, a 404 for a model shared
+  from the site; check `picguess_probe` (f));
   `picture=false` leaves it out. Nothing on the baseplate changes, and it is
   answered in a tab showing a shared model too (`_while_looking`). In
   `AppTools.GUIDE`. The viewer's JSON carries `description`, `tags` and

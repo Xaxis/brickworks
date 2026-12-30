@@ -333,7 +333,7 @@ All fetched on 2026-10-13. None of them has LEGO in its name or domain.
 | LeoCAD, https://www.leocad.org/ | "LEGO® is a trademark of the LEGO Group of companies which does not sponsor, authorize or endorse this software." |
 | Mecabricks, https://www.mecabricks.com/en/ | "LEGO®, the LEGO logo, the Minifigure, and the Brick and Knob configurations are trademarks of the LEGO Group of Companies which does not sponsor, authorize, or endorse this site." |
 | LDraw.org, https://www.ldraw.org/legal-info | "LEGO® is a registered trademark of the LEGO Group, which does not sponsor, endorse, or authorize this site." |
-| LDCad, https://www.melkert.net/LDCad (Bricksmith the same) | "LEGO® is a registered trademark of the LEGO Group, which does not sponsor, endorse, or authorize this site." |
+| LDCad, https://www.melkert.net/LDCad (offline since 2026-12-20, "being moved"; as it was: https://arquivo.pt/wayback/20251215154931/http://www.melkert.net/LDCad) (Bricksmith the same) | "LEGO® is a registered trademark of the LEGO Group, which does not sponsor, endorse, or authorize this site." |
 | Brickset, https://brickset.com/ | "LEGO, the LEGO logo, the Minifigure, and the Brick and Knob configurations are trademarks of the LEGO Group of Companies. ©2026 The LEGO Group." |
 | Rebrickable, https://rebrickable.com/ | "LEGO® is a trademark of the LEGO Group of companies." |
 | Brick Owl, https://www.brickowl.com/ | "LEGO, the LEGO logo are trademarks of The LEGO Group of companies which is not associated with Brick Owl" |

@@ -324,3 +324,15 @@ AUDIT PASS 72f41b22cbe224249b27f96676097b3bc4c7f740ac58cd34a842108c417f54f7 BS9W
 # failed the gate below, the two official sets first and second in every trial. Parked unpublished: no PASS line.
 FAIL ac2758ae9b8ae9057a06de2ed9b5b93f3232dbe61715d490563cfd5fb22d3eda lorry_final "Cowslip Lane Dairy Lorry" (brickmanbill): share 0.04 vs bar 0.38 (refs 0.62 - A/A 0.25), front page 2/6, score 6.33 vs 8.06; places 4,5,5,5,5,5 of 5, above the official sets (40586, 40681) in 0/6; judge: "the flat slab grille, boxy narrow cab and sparse base are less refined than the others"
 AUDIT PASS ac2758ae9b8ae9057a06de2ed9b5b93f3232dbe61715d490563cfd5fb22d3eda lorry_final: 0 faults, 713 parts, stands, one piece
+# viking5 (2026-12-30): the owner's Viking ship as BrickManBill, a LEGO Ideas concept (the owner posts it there, not
+# us). Judged as its pack's hero (bench/results/viking5-2026-12-30/pack/01-hero.png, b20) in a lineup of four fan
+# Viking longship MOCs (Kramm, Massey, Trach, Elderon) and the official sets 31132 and 7018
+# (bench/results/viking5-2026-12-30/gate_refs). The body's file is b22: b20 with the stem skins' waterline row taken
+# off (it stood on the sea's tiles, so the share's steps hid two side-stud bricks behind it) and the share's own
+# worked-out steps kept in it as its author's, two hull parts each moved into the step of the panel in front of it;
+# 6 parts fewer (8 skin parts off; the base's covered top layer under the hull refilled), Tested 4/4. The lead's go
+# after its look at b20's hero and dragon.
+PASS FEATURED 8c0df81c9af72c5d25dc424ecf6115bba70b28d965825cb0373160eb94e8bbae viking5_b22 "Running Home on the Wind: A Viking Longship" (brickmanbill): share 1.000 vs bar 0.282 (refs 0.425 - A/A 0.143), front page 6/6, score 9 vs 7.06; places 1,1,1,1,1,1 of 8, above both official sets (31132, 7018) in 6/6; tier FEATURED; judge: "A long sweeping plank-textured hull, a snarling arched dragon neck and a bold striped sail sit in a flowing tiled sea with a rocky shore"
+AUDIT PASS 8c0df81c9af72c5d25dc424ecf6115bba70b28d965825cb0373160eb94e8bbae viking5_b22: 0 faults, 4967 parts, stands, one piece
+PASS FEATURED 8c0df81c9af72c5d25dc424ecf6115bba70b28d965825cb0373160eb94e8bbae gtWZi6jTBf "Running Home on the Wind: A Viking Longship" (brickmanbill): published 10:03Z 12-30 from the Share body of viking5_b22; share 1.000 vs bar 0.282, front page 6/6, places 1,1,1,1,1,1 of 8, above both official sets (31132, 7018) in 6/6; Tested 4/4; the lead's go after its look (FEATURED, as the gate earned it)
+AUDIT PASS 8c0df81c9af72c5d25dc424ecf6115bba70b28d965825cb0373160eb94e8bbae gtWZi6jTBf: 0 faults, 4967 parts, stands, one piece

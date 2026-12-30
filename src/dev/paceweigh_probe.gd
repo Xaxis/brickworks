@@ -249,6 +249,13 @@ func _joints_read() -> void:
 		var floor: Dictionary = _baseplates(world)
 		var whole: Array = GrabDrag._read_all(world, _library, builder.lattice, floor, {})
 		FramePace.slice_us_for_probe = 1
+		# With no screen Godot sleeps each frame out (a window that cannot
+		# draw waits OS.low_processor_usage_mode_sleep_usec, 6,900 us):
+		# Orthanc's 218,196 slices slept 25 minutes, past the nightly's
+		# 1,200 s, at 7 % of a core (nightred1230). The same slices and
+		# frames, unslept.
+		var slept: int = OS.low_processor_usage_mode_sleep_usec
+		OS.low_processor_usage_mode_sleep_usec = 0
 		var frames: Array[int] = [0]
 		var counting: Callable = func() -> void: frames[0] += 1
 		process_frame.connect(counting)
@@ -256,6 +263,7 @@ func _joints_read() -> void:
 		var sliced: Array = await GrabDrag._read_all_paced(world, _library, builder.lattice, floor, {},
 			stop, ModelPace.new(world, builder.lattice, stop, &"grab.read"))
 		process_frame.disconnect(counting)
+		OS.low_processor_usage_mode_sleep_usec = slept
 		FramePace.slice_us_for_probe = 0
 		var said: String = _read_said(whole)
 		_say(sliced[0] != null and said == _read_said(sliced) and frames[0] > 2,

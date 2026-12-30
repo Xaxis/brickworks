@@ -516,8 +516,8 @@ All read on 2026-10-14.
 [mb-farm]: https://www.mecabricks.com/en/forum/topic/76310
 [lc-2609]: https://github.com/leozide/leocad/releases/tag/v26.09
 [lc-2509]: https://github.com/leozide/leocad/releases/tag/v25.09
-[ld-dl]: http://www.melkert.net/LDCad/download
-[ld-features]: http://www.melkert.net/LDCad/features
+[ld-dl]: https://arquivo.pt/wayback/20251001001305/http://www.melkert.net/LDCad/download
+[ld-features]: https://web.archive.org/web/20260702193708/https://www.melkert.net/LDCad/features
 [ld-b2]: https://forums.ldraw.org/post-59566.html
 [bs-vh]: https://bricksmith.sourceforge.io/VersionHistory.html
 [lpub]: https://github.com/trevorsandy/lpub3d/releases

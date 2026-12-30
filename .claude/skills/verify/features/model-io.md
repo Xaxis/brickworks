@@ -1696,7 +1696,12 @@ Whether what you built is still there tomorrow, and still means the same thing.
   Its sub-models, part files and pictures named as the host has a name are
   named anew (`Names.free_name`, against `Assemblies.names_in`, which takes
   every section, carried part file and held part's file of the host, a
-  sub-model file's name without its extension too); its author's steps come
+  sub-model file's name without its extension too); a section titled as the
+  brought model itself is named anew as well (a tower whose top is called
+  Tower: "Tower 2", its file name kept), since the model becomes a path's
+  first name and would hold itself (`Assemblies.held_twice`), refused as "no
+  room there" from 3e431f654 to nightred1230 (`tools/probe.sh ic3_probe
+  selfclash`); its author's steps come
   with it, its root in the step it was put down in where the host has steps;
   into a host nobody gave steps, the host first keeps the steps it was shown,
   the baseplate (scenery) planned as no part of them, and the floor's step
@@ -2816,8 +2821,9 @@ Whether what you built is still there tomorrow, and still means the same thing.
   saved models newest first then the examples, each its picture (an
   example's shipped at `assets/ui/models/<name>.png`, made once by
   `heavy python3 tools/model_pictures.py`, `--check` in the suite through
-  tests/test_model_pictures.py; a saved model's its gallery picture or
-  drawn by StudioStart.picture_into, the start screen's drawer and cache,
+  tests/test_model_pictures.py; a saved model's its file drawn by
+  StudioStart.picture_into, the start screen's drawer and cache, never its
+  link's picture guessed (picguess),
   its place breathing (BwSkeleton) until it comes; a saved model with no
   parts the theme's empty look at once, `BwStateRow.empty_picture`: an
   outline of a model and "Empty", never a blank card, counted as `empty` in

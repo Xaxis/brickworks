@@ -147,12 +147,15 @@ function fullWorld(building = 2) {
       thumb: "/m/FeedHouse7.webp?v=h7" },
     { plot: 6, model: "FeedHouse6", name: "My first house", at: at(23), by: null, founder: null, thumb: "" },
   ];
+  // Each show's picture as op=live names it (api/together.js pictureOfShow):
+  // a .webp, its page's .png, or none, whose post wears the mark.
   const live = [
-    { watch: "FeedWatch001", model: builds[5].id, title: "A Victorian railway station with a glass roof over four platforms", designer: LONGNAME, watchers: 0 },
-    { watch: "FeedWatch002", model: builds[6].id, title: "Mill", designer: JO, watchers: 12 },
-    { watch: "FeedWatch003", model: builds[7].id, title: "Ein Leuchtturm", designer: PRIYA, watchers: 1 },
-    { watch: "FeedWatch004", model: builds[8].id, title: "Covered bridge", designer: ROBIN, watchers: 3 },
-    { watch: "FeedWatch005", model: builds[9].id, title: "Trading post on the dusty road", designer: JO, watchers: 0 },
+    { watch: "FeedWatch001", model: builds[5].id, picture: `/m/${builds[5].id}.webp?v=s1`,
+      title: "A Victorian railway station with a glass roof over four platforms", designer: LONGNAME, watchers: 0 },
+    { watch: "FeedWatch002", model: builds[6].id, picture: null, title: "Mill", designer: JO, watchers: 12 },
+    { watch: "FeedWatch003", model: builds[7].id, picture: `/m/${builds[7].id}.png`, title: "Ein Leuchtturm", designer: PRIYA, watchers: 1 },
+    { watch: "FeedWatch004", model: builds[8].id, picture: `/m/${builds[8].id}.webp?v=s4`, title: "Covered bridge", designer: ROBIN, watchers: 3 },
+    { watch: "FeedWatch005", model: builds[9].id, picture: null, title: "Trading post on the dusty road", designer: JO, watchers: 0 },
   ].slice(0, building);
   return { builds, more: model("Page two, a long title that wraps onto a second line and a third", PRIYA), pick, pickNote:
     "Every wagon couples and the water tower's arm swings out: the cleanest small engine shared this month, and its steps build it in an evening.",

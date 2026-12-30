@@ -436,11 +436,21 @@ func _open(id: String, with_picture: bool) -> Variant:
 	var text: String = "\n".join(lines)
 	if not with_picture:
 		return text
-	var picture: Dictionary = await _ask("/m/%s.webp" % id, MOST_PICTURE)
-	var kind: String = "image/webp"
-	if int(picture["code"]) != 200:
-		picture = await _ask("/m/%s.png" % id, 700 * 1024)
-		kind = "image/png"
+	# The pictures its answer says it has (api/share.js has_thumb, has_image):
+	# its card's, else its page's. It asked for the .webp first, guessed, a
+	# 404 for a model shared from the site (picguess).
+	var asks: Array = []
+	if shared.get("has_thumb") == true:
+		asks.append(["/m/%s.webp" % id, MOST_PICTURE, "image/webp"])
+	if shared.get("has_image") == true:
+		asks.append(["/m/%s.png" % id, 700 * 1024, "image/png"])
+	var picture: Dictionary = {"code": 0, "bytes": PackedByteArray()}
+	var kind: String = ""
+	for ask: Array in asks:
+		picture = await _ask(str(ask[0]), int(ask[1]))
+		kind = str(ask[2])
+		if int(picture["code"]) == 200:
+			break
 	if int(picture["code"]) != 200 or (picture["bytes"] as PackedByteArray).is_empty():
 		return text + "\nIt has no picture."
 	var bytes: PackedByteArray = picture["bytes"]

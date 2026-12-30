@@ -95,7 +95,42 @@ plan with Claude as the client.
   under heavy, into `~/.cache/brickworks/engine/templates/<key>/`, the key the
   pins, the options and `tools/web/engine/profile.json` (Godot's build
   profile: 21 modules and 7 options off, the scene and resource classes no
-  shipped file names). `tools/export.sh web` first runs `engine_template.sh
+  shipped file names) and our engine patches, `tools/web/engine/patches/*.patch`,
+  applied to the cached source for the build alone (it refuses a source
+  with changes of its own, and takes them out again when it ends).
+  `gles3_lazy_variants.patch` (startfast, 2026-12-30): a GLES3 shader
+  compiles only the variants a draw binds, not every variant at the default
+  specialization first. `gdscript_compile_lookups.patch` (scriptcut,
+  2026-12-30): the analyzer finds a builtin type's method by its name, not
+  by making the type's whole method list and searching it; the parser makes
+  an error message only when it says one, not before every `consume()`; the
+  compiler takes a global class whose path the script cache holds for a
+  GDScript without asking every loader (the importer's `.import` file
+  first). The same results; the first screen's compile, most of the start's
+  main-thread wait, is shorter (bench/results/scriptcut-2026-12-30).
+  `gdscript_reuse_parse.patch` (scriptcut, parsekeep, 2026-12-30):
+  `GDScript::reload` compiles from the parse the script cache already made
+  when another script named it (raised to fully solved), not from a second
+  parse and analysis of the same tokens (Godot parses each first-screen
+  script twice); a parse with errors, of other tokens, solved fully already
+  or whose raise is under way higher on the stack is not reused. Once the
+  compile is done it lets go of what the body's analysis added to that tree
+  (`GDScriptParserRef::let_go_of_body`: the depended_parsers and
+  external_class_parser_cache entries made after the interface was solved),
+  as Godot lets go of its own throwaway tree; without that the start kept
+  every parse tree alive, +111 MB of heap (bench/results/parsekeep-2026-12-30).
+  A cached solve that fails is said in the console (`brickworks: the cache's
+  parse of ... solved with an error`) and the script parses its own. Proves
+  them: a local web export reaching the studio (load_check,
+  first_build_flow, latecode_flow, console with no `Parser bug`, `Parse
+  Error` or `brickworks:` line), and the nothreads heap 20 s after the
+  window against the base engine's
+  (bench/results/parsekeep-2026-12-30/tools/mem_nt.mjs).
+  Proves all: `tests/test_engine_profile.py` (each patch
+  applies to the pinned source, and is in the key), and load_check's line
+  `shaders before the bin usable: N programs linked` (the patched engine
+  links fewer before the studio is usable; see
+  bench/results/startfast-2026-12-30/FINDINGS.txt). `tools/export.sh web` first runs `engine_template.sh
   ensure`, which copies them to `build/engine/`, where both web presets'
   `custom_template/release` point; with no cached build for the recipe the
   export fails, naming `build`. A class the web engine is without, named
@@ -383,7 +418,9 @@ plan with Claude as the client.
   start's parts (banner, scripts to `Main._ready`, of which the engine's
   own start to its last line, "Build configuration", and the compile from
   there to Main's "compiled", data, catalogue, interface, model, first
-  frames; data is the wait for index.data.pck once the scripts are made,
+  frames) and by the shaders before the goal (programs linked, shaders
+  compiled, and the ms the page waited on their status, startfast: a count
+  the box's load cannot move); data is the wait for index.data.pck once the scripts are made,
   and each run says when that pack and the rest of the parts were asked,
   came and were written). Locally, serve the export with `serve.py
   --accounts --compressed --cached` (the header's form): `--cached` sends
@@ -9810,7 +9847,10 @@ from the knock; Cy under
 13 told why beside Follow and refused 422 (`7_under_13.png`); his profile
 listing Ada only once he ticks Show (`8_profile_choices.png`), hers still
 only counting; letting her go; and Older, strictly before a row to the
-microsecond, a time that is not one 400. 52 checks, all ok, on the live
+microsecond, with his own barn after Ada's two (his own shares are in
+his feed since 0fc7e4c6b, `mine: true`; the check asked for Ada's rows
+alone and failed every run from then to nightred1230), a time that is
+not one 400. 52 checks, all ok, on the live
 project through a relay with nothing held and `BW_BYPASS` set, and 53
 (the knock) against the held relay, 2026-10-18, about 4 minutes each with
 the app.
@@ -12780,7 +12820,7 @@ the model saved last opens under it once the account answers), Continue,
 this week's quick build, what came back on their models
 (`GET /api/people?op=studio_start`, nothing marked read) and the gallery.
 What came back leads with **their house in the village** when they have one
-(studio_start's `village` `{plot, founder, neighbours, page}`,
+(studio_start's `village` `{plot, model, picture, founder, neighbours, page}`,
 `api/_notifications.js houseOf`; `StudioStart._village_row`, control
 `start_village`, page state `studio_start.village`; villagefixA, uxaudit13 #4):
 "Your house is no. N in the village", the founding mark, the builders who moved
@@ -12812,6 +12852,16 @@ stranger's studio asked Benny's S2rNeEU8c4.webp, a 404 that failed rel-m540's de
 (`tools/web/check.mjs`). The Library's gallery cards and Shared by you take it the same way. Check:
 studio_start_probe's (a) "no maker has two" (four by one maker first in its list), "with fewer
 makers it fills" and "asks each card's own picture".
+**No picture on the start is guessed from a link** (picguess, 12-30): a signed-out link row
+(`start_link_N`) asks the one its count says (`linksCounted`'s `has_thumb`, `has_image`, through
+`card_picture`), else wears the brick mark asking nothing; the house in the village asks its answer's
+`village.picture` (`houseOf`, pictureOf's .webp, else .png, else null and the roof's mark); Continue's
+tiles and File › Open's cards (`StudioStart.picture_into`) draw the saved file, asking nothing.
+Make your own version's wait (`src/boot/shell.html`, `?copy=`) and a session's `gallery open=` ask
+the one the link's answer (`?id=`'s `has_thumb`, `has_image`) says it has, else none.
+Check: `tools/probe.sh picguess_probe` (headless: 0 picture 404s, every row and tile showing one;
+11 404s on the code before), `tests/test_start_pictures.py` (the answer's fields) and
+`tests/test_copy_wait_picture.py` (the wait's own code in node).
 `welcomeback_probe -- --signed-in` (windowed; `--signed-in` makes the window
 read the session kept, a file of the probe's own, as a person's does; the
 face kept for it, FakeShared's `mine`; PROBE_SIZE 1440x900, 390x844
@@ -13083,11 +13133,18 @@ for the page's life) from the start: a heartbeat every 5 s with the page's
 visibility, the Wasm memory's MB, the start's last mark and whether it came
 up; a clean end (pagehide, a reload the page asked for, `fail()`: a file that
 did not come, the memory refused, the stop screen) lets it go. The next start
-judges every other record whose lock is free: in use (last beat visible) or
-put away (hidden), handed over in `window.brickworksLost` with tally.js loaded
-at once, which sends `studio_lost_<inuse|away>_<threads|nothreads>` (time: how
-long it ran; ok: whether it had come up) and `..._mb` (time: its Wasm MB) in
-one beacon, then the records go. /admin › Analytics › Speed lists them in
+judges every other record whose lock is free: in use (last beat visible),
+held (visible, and its id kept in IndexedDB `brickworks-live` › `held` by the
+page's small worker, `LIVE_HELD`, which keeps it once it has heard no ping for
+0.4 s while the page is shown and lets it go at the next: a tab closed while
+its thread was held, whose pagehide never ran; lostuse, 12-30) or put away
+(hidden), handed over in `window.brickworksLost` with tally.js loaded at once,
+which sends `studio_lost_<inuse|held|away>_<threads|nothreads>` (time: how
+long it ran; ok: whether it had come up), `..._mb` (time: its Wasm MB) and
+the ms from its last beat to the start that told it, as `..._back` when that
+start is in the lost page's own tab (sessionStorage `brickworks.live` held
+its id: loaded again there) or `..._gap` from another, in one beacon, then
+the records go. /admin › Analytics › Speed lists them in
 "The studio's start" (the `_mb` rows in MB). Proved against a local export
 behind a relay, the beacons answered in the browser; the threaded export for
 Chromium (CDP `Page.crash`), the one without threads for WebKit as an iPhone
@@ -13111,6 +13168,18 @@ ok false; 6 a visit after tells nothing; 7 two tabs started together after a
 loss tell it once between them (each start claims what it tells under the
 lock `brickworks-live-judge`). WebKit's page process is Playwright's WPE
 port's `WPEWebProcess`, the largest of the run's (the studio's, over a GB).
+Every told session is three rows (its name, `_mb`, `_gap` or `_back`), and
+a page's process is ended in a quiet moment (no task of 0.3 s for 3 s: ended
+inside one, it went while held). Chromium only (lostuse): 8 the studio up,
+its thread held 5 s from a timer, the tab closed 1.2 s in (closed in about
+0.5 s, its pagehide never run): told `studio_lost_held_<engine>` once, never
+in use, and the watch keeps nothing of it; 9 closed while the start's own
+first task (Godot's main) holds the thread, before the studio is up: held,
+ok false (run 0.15 s, 0 MB: the live in-use losses' shape); 10 a 1.5 s hold
+that ended, then `Page.crash` and the same tab loaded again (Playwright gives
+up a crashed page, so a new one carries the tab's sessionStorage): in use,
+never held, with `_back`. On the page before lostuse, 8 and 9 FAIL as
+`studio_lost_inuse_*`.
 
 A return visit's Continue tile (startcut, APP_UX13 returnvisit), one
 throwaway account, a house of parts the web build does not carry kept with

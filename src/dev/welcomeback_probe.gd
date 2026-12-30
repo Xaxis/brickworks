@@ -39,20 +39,22 @@ var _tag: String = ""
 
 
 ## SharedModels as api/share.js answers the account's own links: one with its
-## pictures (has_image, its card's .webp and its page's .png), one published
-## with none, and one that says it has a picture none of whose addresses
-## answers.
+## pictures (has_thumb and has_image, its card's .webp and its page's .png),
+## one published with none, and one that says it has both, none of whose
+## addresses answers. Each names its page's .png whatever it has (links()),
+## as the real answer does; has_thumb is in its row (PUBLIC), and the start
+## asks no .webp a row does not say (picguess, card_picture).
 class MineShared extends FakeShared:
 	func mine(_token: String) -> Dictionary:
 		await (Engine.get_main_loop() as SceneTree).process_frame
 		var at: String = Deployment.api_base()
 		return {"code": 200, "body": {"shared": [
 			{"id": MINE_ONE, "name": "Harbour Crane", "parts": 212, "published": true, "has_image": true,
-				"image": "%s/m/%s.png" % [at, MINE_ONE], "updated_at": "2026-12-08T10:00:00Z"},
+				"has_thumb": true, "image": "%s/m/%s.png" % [at, MINE_ONE], "updated_at": "2026-12-08T10:00:00Z"},
 			{"id": MINE_TWO, "name": "Tiny Lighthouse", "parts": 64, "published": true, "has_image": false,
-				"image": "%s/m/%s.png" % [at, MINE_TWO], "updated_at": "2026-12-01T10:00:00Z"},
+				"has_thumb": false, "image": "%s/m/%s.png" % [at, MINE_TWO], "updated_at": "2026-12-01T10:00:00Z"},
 			{"id": MINE_THREE, "name": "Canal Barge", "parts": 120, "published": true, "has_image": true,
-				"image": "%s/m/%s.png" % [at, MINE_THREE], "updated_at": "2026-11-20T10:00:00Z"}]}}
+				"has_thumb": true, "image": "%s/m/%s.png" % [at, MINE_THREE], "updated_at": "2026-11-20T10:00:00Z"}]}}
 
 	# A link of theirs as api/share.js ?op=fetch answers it, named as listed.
 	func fetch(id: String, _version: int = 0) -> Dictionary:

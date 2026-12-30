@@ -407,8 +407,8 @@ The CADs:
 - [mb-home] https://www.mecabricks.com/
 - [mb-model] https://mecabricks.com/en/models/1w2rOpE0j8W
 - [mb-forum] https://www.mecabricks.com/en/forum/topic/70739
-- [ld-adv] http://www.melkert.net/LDCad/docs/advEdit
-- [ld-script] http://www.melkert.net/LDCad/docs/scriptAPI2
+- [ld-adv] https://web.archive.org/web/20260704113748/https://www.melkert.net/LDCad/docs/advEdit
+- [ld-script] https://web.archive.org/web/20260702193704/https://www.melkert.net/LDCad/docs/scriptAPI2
 - [lc-2609] https://github.com/leozide/leocad/releases/tag/v26.09
 - [kb-030] https://github.com/fhareide/kinebrick-studio-releases/releases/tag/v0.3.0
 - [kb-040] https://github.com/fhareide/kinebrick-studio-releases/releases/tag/v0.4.0

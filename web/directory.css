@@ -300,6 +300,14 @@ dialog.bases-dialog .actions { margin-top: 16px; }
    Instructions, the rest in its row's More (api/_sets.js keepBarHtml;
    uxaudit7: seven buttons of one weight). */
 .model-page .side .actions > .cta { flex: 1 1 100%; min-width: 0; white-space: normal; text-align: center; }
+/* On a phone the ways after the first, Build it and Step by step in 3D,
+   share a row under it, half each, their words wrapping in a long
+   language: each a row of its own, a name of two lines put the action bar
+   under the first screen, at 870 of 844 px under a square picture
+   (redfix558: "Running Home on the Wind: A Viking Longship"). The picture
+   stays square; a name is two lines at most (.obj-title). One alone still
+   takes the row. model_page_flow holds a long name on the first screen. */
+@media (width < 600px) { .model-page .side .actions > .cta.ghost { flex: 1 1 0; padding-inline: 12px; } }
 /* What should it change, Copy for Claude and the way to connect it, from
    More's Change it with your Claude: under the buttons, as Save's lists
    are, pushing the page down. */

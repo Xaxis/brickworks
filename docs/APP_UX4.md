@@ -811,7 +811,7 @@ beyond APP_UX2's and APP_UX3's Sources:
 - LeoCAD, the place in the status bar: <https://github.com/leozide/leocad/commit/359824a>
 - LeoCAD, What's This: <https://github.com/leozide/leocad/commit/7829c6f>
 - StudWorx features and first release: <https://github.com/nathaneltitane/studworx/blob/main/FEATURES.md>, <https://github.com/nathaneltitane/studworx/releases>
-- LDCad: <http://www.melkert.net/LDCad/download>
+- LDCad: <https://arquivo.pt/wayback/20251001001305/http://www.melkert.net/LDCad/download>
 - Bricksmith: <https://bricksmith.sourceforge.io/VersionHistory.html>
 - Kinebrick Studio: <https://github.com/fhareide/kinebrick-studio-releases/releases>
 - Kinebrick Play, its URL parameters: <https://github.com/erik-larsen/kinebrick>
