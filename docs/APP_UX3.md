@@ -605,7 +605,7 @@ field's, beyond APP_UX2's Sources:
 - Studio, Part Designer import: <https://studiohelp.bricklink.com/hc/en-us/articles/5877891573911>
 - Mecabricks render farm: <https://brickset.com/article/52611/mecabricks-the-render-farm>
 - Mecabricks, VR and AI in testing: <https://www.schieb.de/755442/virtueller-baukasten-fuer-lego-fans>
-- LDCad features: <http://www.melkert.net/LDCad/features>, <http://www.melkert.net/LDCad/download>
+- LDCad features: <https://web.archive.org/web/20260702193708/https://www.melkert.net/LDCad/features>, <https://arquivo.pt/wayback/20251001001305/http://www.melkert.net/LDCad/download>
 - LeoCAD: <https://github.com/leozide/leocad/releases>, <https://www.leocad.org/docs/history.html>
 - Kinebrick Studio: <https://github.com/fhareide/kinebrick-studio-releases/releases>
 - BricksChat: <https://www.eurobricks.com/forum/forums/topic/214312-software-brickschat-generate-buildable-mocs-from-your-own-parts-and-download-instructions/>

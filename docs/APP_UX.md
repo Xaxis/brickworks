@@ -1246,8 +1246,8 @@ Brickworks' own figures are from the runs above. The field's:
 - Studio, no hinge align: <https://www.eurobricks.com/forum/forums/topic/178843-hinge-align-in-studio>
 - Studio, snapping by view angle: <https://www.eurobricks.com/forum/forums/topic/188574-studio-how-is-the-technic-building-experience>
 - Mecabricks' tools: <https://brickset.com/article/52336/let-s-build-in-mecabricks>
-- LDCad's keys: <http://www.melkert.net/LDCad/docs/keys>
-- LDCad, nested editing: <http://www.melkert.net/LDCad/docs/advEdit>
+- LDCad's keys: <https://web.archive.org/web/20260703065313/https://www.melkert.net/LDCad/docs/keys>
+- LDCad, nested editing: <https://web.archive.org/web/20260704113748/https://www.melkert.net/LDCad/docs/advEdit>
 - LeoCAD 26.09: <https://github.com/leozide/leocad/releases/tag/v26.09>
 - LeoCAD's tutorial: <https://www.leocad.org/docs/tutorial1.html>
 - Figma, quick actions: <https://help.figma.com/hc/en-us/articles/23570416033943-Use-quick-actions>

@@ -1035,5 +1035,5 @@ The field's sources, beyond APP_UX2's to APP_UX8's:
 - The week's small repositories: dsh-lego-forge, brickbot, LLMtoL, pocchi-kobo, klocki, lego-builder-agents, cuteLilCatCAD, LEGO-Studio-to-CAD-App, brickprint (`sources/github/`)
 - Studio: the download page and release data, `sources/studio/`; the help centre's article list, `articles_p1.json` and `p2.json`; Flip indicator: <https://studiohelp.bricklink.com/hc/en-us/articles/5680966099607-Flip-indicator>
 - BrickLink offline: <https://www.bbc.com/news/articles/c6rmgw8zynr4o>; <https://www.brickfanatics.com/lego-bricklink-outage-summarised-what-happens-next>
-- LeoCAD: <https://github.com/leozide/leocad/releases>; LDCad: <http://www.melkert.net/LDCad>; Mecabricks' forum and workshop, `sources/mecabricks/`
+- LeoCAD: <https://github.com/leozide/leocad/releases>; LDCad: <https://arquivo.pt/wayback/20251215154931/http://www.melkert.net/LDCad>; Mecabricks' forum and workshop, `sources/mecabricks/`
 - BrickBench: <https://brickben.ch/>; BrickAgent and BrickNet on PyPI, `sources/brickbench/`

@@ -958,7 +958,7 @@ in `bench/results/uxplan10-2026-11-19/sources/`, by tool.
   `workshop.js` headers and the forum's categories).
 - **LeoCAD:** https://github.com/leozide/leocad/releases (26.09 and the
   continuous build of 19 November) and its commits since 15 November.
-- **LDCad:** http://www.melkert.net/LDCad (home, download, features and
+- **LDCad:** https://arquivo.pt/wayback/20251215154931/http://www.melkert.net/LDCad (home, download, features and
   next version).
 - **StudWorx:** https://github.com/nathaneltitane/studworx/releases/tag/2026-11-18,
   its `FEATURES.md`, `NOTICE.md` and `RELEASES.md`.

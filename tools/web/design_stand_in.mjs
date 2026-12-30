@@ -778,6 +778,15 @@ export function addModel(row) {
   return made;
 }
 
+/// A fixture's name changed for a while (tools/web/model_page_flow.mjs: a
+/// long one wraps its title to two lines); gives back the name it had.
+export function renameModel(id, name) {
+  const row = MODELS.find((one) => one.id === id);
+  const was = row.name;
+  row.name = name;
+  return was;
+}
+
 /// What a remix changed, as kept here (a flow reads it back).
 export const remixChangesOf = (id) => REMIX_CHANGES.find((one) => one.model === id) || null;
 
