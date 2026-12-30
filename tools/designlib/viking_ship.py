@@ -816,7 +816,8 @@ def oars(m: Model) -> dict:
     kept (none: no oars lie on deck), 'oars', 'blades': [(lowest point, splash's middle)], 'grips', 'drops'}."""
     info = {'cells': set(), 'oars': 0, 'blades': [], 'grips': [], 'drops': 0}
     spray = []
-    sea_cells = oval()
+    pl = fjord.plan()
+    sea_cells = pl['cells'] - set(pl['H']) - pl['posts']                  # the base's water (the oval's, before fjord)
     sea_cells -= set().union(*lib2.edge_rings(sea_cells))
     ports = [i for i, p in enumerate(m.parts) if p['note'] == 'oar port' and p['part'] == '98138']
     for i in ports:
