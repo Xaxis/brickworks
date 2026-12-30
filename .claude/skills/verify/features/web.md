@@ -9810,7 +9810,10 @@ from the knock; Cy under
 13 told why beside Follow and refused 422 (`7_under_13.png`); his profile
 listing Ada only once he ticks Show (`8_profile_choices.png`), hers still
 only counting; letting her go; and Older, strictly before a row to the
-microsecond, a time that is not one 400. 52 checks, all ok, on the live
+microsecond, with his own barn after Ada's two (his own shares are in
+his feed since 0fc7e4c6b, `mine: true`; the check asked for Ada's rows
+alone and failed every run from then to nightred1230), a time that is
+not one 400. 52 checks, all ok, on the live
 project through a relay with nothing held and `BW_BYPASS` set, and 53
 (the knock) against the held relay, 2026-10-18, about 4 minutes each with
 the app.
