@@ -152,7 +152,8 @@ def test_the_ship_builds_clean():
     m, info = _ship()
     assert info["problems"] == []
     assert signalbox.seams(m) == []
-    assert 2200 <= m.count() <= 3000      # (2,377 since the open water is one layer of tiles, critic round 4)
+    # (2,377 since the open water is one layer of tiles, critic round 4; 3,102 with the oars out in bursts, viking5o)
+    assert 2200 <= m.count() <= 3300
     assert len(info["rig"]["shroud_off"]) == 2 and all(abs(v) < 0.5 for v in info["rig"]["shroud_off"])
     assert info["deck"]["loose"] == []
     assert info["crew"] == 10
@@ -312,12 +313,14 @@ def test_the_base_is_black_and_the_foam_lies_in_streaks():
 
 def test_every_oar_blade_reaches_the_sea():
     # viking5o: a ship with its oars stowed sat still ("nothing says alive"); the oars are out, ten a side between
-    # the shields, all at one stroke, and every blade's lowest point lies on the white water at its tip (within the
-    # audit's 1 LDU) over the sea's base, not past the sea's edge or in the air
+    # the shields (but the starboard aft port, over the steering oar's place: bare), all at one stroke, and every
+    # blade's lowest point lies on the burst at its tip (within the audit's 1 LDU) over the sea's base, not past the
+    # sea's edge or in the air
     m, info = _ship()
     oars = [p for p in m.parts if p["note"] == "oar" and p["part"] == "2542"]
-    assert len(oars) == info["oars"]["oars"] == 20
-    assert sum(1 for p in oars if p["origin"][2] > 0) == 10
+    assert len(oars) == info["oars"]["oars"] == 19 and info["oars"]["bare"] == 1
+    assert sum(1 for p in oars if p["origin"][2] > 0) == 9
+    assert [p["origin"][2] > 0 for p in m.parts if p["note"] == "oar port"] == [True]
     blade = [(x, -y, -z) for x, y, z in _points("2542.dat") if y > 80.0]       # past the shaft, in lib2's frame
     angles = set()
     for p in oars:
@@ -333,6 +336,22 @@ def test_every_oar_blade_reaches_the_sea():
         angles.add((round(math.degrees(math.asin(-d[1])), 1), round(math.degrees(math.atan2(-d[0], abs(d[2]))), 1)))
     assert angles == {(vs.OAR_DOWN, vs.OAR_AFT)}
     assert sum(1 for p in m.parts if p["note"] == "shield") == 16
+
+
+def test_each_blade_lifts_its_own_burst_of_water():
+    # the lead's look at the first splashes: one flat white disc per blade, all alike, "lily pads". Each blade now
+    # stands in a raised burst over the water's top (16 LDU), mostly trans-clear, and no two bursts are alike
+    m, info = _ship()
+    splash = [p for p in m.parts if p["note"] == "oar splash" and p["lo"][1] >= 16.0]
+    shapes = []
+    for _low, (cx, cz) in info["oars"]["blades"]:
+        mine = [p for p in splash
+                if abs(math.floor(p["lo"][0] / 20) - cx) <= 3 and abs(math.floor(p["lo"][2] / 20) - cz) <= 3]
+        assert max(p["hi"][1] for p in mine) >= 32.0
+        shapes.append(frozenset((math.floor(p["lo"][0] / 20) - cx, abs(math.floor(p["lo"][2] / 20) - cz), p["lo"][1],
+                                 p["part"], p["colour"]) for p in mine))
+    assert len(set(shapes)) == len(shapes)
+    assert sum(1 for p in splash if p["colour"] == 47) > len(splash) / 2
 
 
 def test_the_open_water_is_tiles_in_its_blues_not_glass_over_studs():
