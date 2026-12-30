@@ -73,10 +73,11 @@ def _tip_point(p: tuple, a: float, pin: tuple) -> tuple:
 
 
 def boards(m: Model, sv: dict, y: int, colour, rng: random.Random, apex: float, lower: str = 'tiles',
-           backing=None) -> dict:
+           backing=None, upper=None) -> dict:
     """Bargeboards down both verges of both halves (module docstring), tipped with each half. lower: the board's
     lower lane, 'tiles' (a plain board) or 'scallop' (lobes of quarter-round tiles, the backing showing between
-    them: in a darker colour they read as a fretted board's cut-outs). Returns {'brackets', 'plates', 'tiles',
+    them: in a darker colour they read as a fretted board's cut-outs). upper: the upper lane's colour where it is
+    not the board's (hut.py's snow lying on the verge, white over a dark board). Returns {'brackets', 'plates', 'tiles',
     'bosses': [(world centre, side)], 'rows': {'front -x': rows, ...}}."""
     out = {'brackets': 0, 'plates': 0, 'tiles': 0, 'bosses': [], 'rows': {}}
     backing = colour if backing is None else backing
@@ -96,9 +97,9 @@ def boards(m: Model, sv: dict, y: int, colour, rng: random.Random, apex: float, 
             def z_of(rs):
                 return min(rs) * STUD
 
-            def tipped(part, lowx, ylo, rs, spin, note):
+            def tipped(part, lowx, ylo, rs, spin, note, c=None):
                 local = Model('board')
-                c = backing if 'backing' in note else colour
+                c = c if c is not None else backing if 'backing' in note else colour
                 local.add_face(part, c, face, (lowx, ylo, z_of(rs)), spin, note=note, check=False)
                 return gable._tip(local, tip_a, pin)[0]
 
@@ -179,7 +180,8 @@ def boards(m: Model, sv: dict, y: int, colour, rng: random.Random, apex: float, 
                 kk = 2
                 for ln in _split(lane_end[lane] - 2, tuple(TILE1_ALONG), first=first):
                     rs = eave_first[kk:kk + ln]
-                    t = tipped(TILE1_ALONG[ln], tx, ylo, rs, 0 if ln == 1 else 1, 'bargeboard')
+                    t = tipped(TILE1_ALONG[ln], tx, ylo, rs, 0 if ln == 1 else 1, 'bargeboard',
+                               upper if lane == 'upper' else None)
                     m.add_at(*t[:4], note=t[4], check=False)
                     out['tiles'] += 1
                     kk += ln
