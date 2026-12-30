@@ -485,8 +485,12 @@ if (cases.has(10) && engine === "chromium") {
   await hold(page, 1500);
   await pause(4000);
   const after = await heldIds(page);
-  check("10a: the held watch let the page's id go once its thread was free", Array.isArray(after) && after.length === 0,
-    JSON.stringify(after));
+  // Only its own: case 9 closes the page before it inside its start's hold,
+  // whose telling page was closed in its own hold before the mark's delete
+  // could commit, so that mark is kept, never told (its record is gone), until
+  // a worker's start lets it go a week on.
+  check("10a: the held watch let the page's id go once its thread was free",
+    Boolean(mine) && Array.isArray(after) && !after.includes(mine.id), `${mine?.id} among ${JSON.stringify(after)}`);
   await endProcess(page, "10a");
   // Loaded again in the same tab, as the browser does after a crash (iOS by
   // itself, Chromium's Reload): Playwright gives up a crashed page, so a new
