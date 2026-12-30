@@ -1,0 +1,22 @@
+diff --git a/drivers/gles3/shader_gles3.cpp b/drivers/gles3/shader_gles3.cpp
+index 4fe333e..747ced0 100644
+--- a/drivers/gles3/shader_gles3.cpp
++++ b/drivers/gles3/shader_gles3.cpp
+@@ -707,6 +707,17 @@ void ShaderGLES3::_initialize_version(Version *p_version) {
+ 		return;
+ 	}
+ 	p_version->variants.reserve(variant_count);
++#ifdef WEB_ENABLED
++	// Brickworks (startfast): WebGL keeps no shader cache (_load_from_cache and _save_to_cache do nothing on
++	// the web), so no variant is compiled before it is bound. Each version compiled every variant at the
++	// default specialization the first time any was bound (a material's colour, colour instanced, depth and
++	// depth instanced, the copy shader's 13), and a draw then compiled the specialization it uses on the
++	// spot, rarely the default one. Now only that one (_version_bind_shader's "compile on the spot").
++	for (int i = 0; i < variant_count; i++) {
++		p_version->variants.push_back(AHashMap<uint64_t, Version::Specialization>());
++	}
++	return;
++#endif
+ 	for (int i = 0; i < variant_count; i++) {
+ 		p_version->variants.push_back(AHashMap<uint64_t, Version::Specialization>());
+ 		Version::Specialization spec;

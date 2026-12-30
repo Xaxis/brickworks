@@ -95,7 +95,16 @@ plan with Claude as the client.
   under heavy, into `~/.cache/brickworks/engine/templates/<key>/`, the key the
   pins, the options and `tools/web/engine/profile.json` (Godot's build
   profile: 21 modules and 7 options off, the scene and resource classes no
-  shipped file names). `tools/export.sh web` first runs `engine_template.sh
+  shipped file names) and our engine patches, `tools/web/engine/patches/*.patch`,
+  applied to the cached source for the build alone (it refuses a source
+  with changes of its own, and takes them out again when it ends).
+  `gles3_lazy_variants.patch` (startfast, 2026-12-30): a GLES3 shader
+  compiles only the variants a draw binds, not every variant at the default
+  specialization first. Proves it: `tests/test_engine_profile.py` (each patch
+  applies to the pinned source, and is in the key), and load_check's line
+  `shaders before the bin usable: N programs linked` (the patched engine
+  links fewer before the studio is usable; see
+  bench/results/startfast-2026-12-30/FINDINGS.txt). `tools/export.sh web` first runs `engine_template.sh
   ensure`, which copies them to `build/engine/`, where both web presets'
   `custom_template/release` point; with no cached build for the recipe the
   export fails, naming `build`. A class the web engine is without, named
@@ -383,7 +392,9 @@ plan with Claude as the client.
   start's parts (banner, scripts to `Main._ready`, of which the engine's
   own start to its last line, "Build configuration", and the compile from
   there to Main's "compiled", data, catalogue, interface, model, first
-  frames; data is the wait for index.data.pck once the scripts are made,
+  frames) and by the shaders before the goal (programs linked, shaders
+  compiled, and the ms the page waited on their status, startfast: a count
+  the box's load cannot move); data is the wait for index.data.pck once the scripts are made,
   and each run says when that pack and the rest of the parts were asked,
   came and were written). Locally, serve the export with `serve.py
   --accounts --compressed --cached` (the header's form): `--cached` sends
