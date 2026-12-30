@@ -169,8 +169,10 @@ def plan(end: str | None = None, seed: int = 11) -> dict:
 
 
 # -- the pieces ------------------------------------------------------------------------------------------------------
-STONE = lib2.LBG
-RUNES = lib2.DARK_RED
+STONE = lib2.DBG            # (light grey with dark red square tiles read as a red and white striped post)
+RUNES = lib2.RED
+# each band's two marks: a rounded-end tile and a corner-round tile, turned apart, the stone showing between
+GLYPHS = {(1, 0): ('24246', 1), (1, 1): ('25269', 0), (3, 0): ('25269', 3), (3, 1): ('24246', 3)}
 EMBERS = lib2.TRANS_YELLOW
 FLAME = 57                  # trans orange
 FLAME2 = 38                 # trans neon orange
@@ -178,12 +180,16 @@ POST, BEAM, PLANK = lib2.DARK_BROWN, lib2.REDDISH_BROWN, lib2.DARK_TAN
 STAGE_DECK_Y = 6            # plates: the posts two bricks from the base's top (y 0), the water's top at 3
 WATCHMAN = ('watchman', ('53450', 71), ('93223', 70), 308, 28, (135, 25), None, '3626bp05')
 HORN = ('87747', lib2.TAN)
+# the rock's shades, darker than lib2.ROCK's (its light grey, a third of the rock, lit near white in the Hero: with
+# the surf at its foot it read as snow)
+ROCK = ((lib2.DBG, 7), (lib2.LBG, 2), (lib2.DARK_TAN, 1))
 
 
 def fir(m: Model, x: int, y: int, z: int, seed: int) -> None:
     """lib2.conifer's fir with its 2 x 2 trunk on cells (x, z) to (x + 1, z + 1) at y plates, without the root
     slopes (they would run over the rock's lower faces). The roots tied the trunk's foot, four 1 x 1 bricks; without
-    them one 2 x 2 brick stands for those four (else nothing crosses the trunk's middle for its first two courses)."""
+    them one 2 x 2 brick stands for those four (else nothing crosses the trunk's middle for its first two courses).
+    Its leaves all dark green: conifer's bright green tiers read as a toy's beside the pool's deep firs."""
     g = Model('fir')
     lib2.conifer(g, -3, 0, -3, seed=seed)
     m.add('3003', lib2.REDDISH_BROWN, x, y, z, 0, note='trunk')
@@ -191,7 +197,8 @@ def fir(m: Model, x: int, y: int, z: int, seed: int) -> None:
         if p['note'] == 'roots' or (p['note'] == 'trunk' and p['part'] == '3005'):
             continue
         o = p['origin']
-        m.add_at(p['part'], p['colour'], (o[0] + x * STUD, o[1] + y * PLATE, o[2] + z * STUD), p['M'], p['note'])
+        c = lib2.DARK_GREEN if p['colour'] == lib2.GREEN and lib2.made_in(p['part'], lib2.DARK_GREEN) else p['colour']
+        m.add_at(p['part'], c, (o[0] + x * STUD, o[1] + y * PLATE, o[2] + z * STUD), p['M'], p['note'])
 
 
 def rune_stone(m: Model, x: int, y: int, z: int) -> None:
@@ -206,9 +213,8 @@ def rune_stone(m: Model, x: int, y: int, z: int) -> None:
         m.add('11211', STONE, x, y + 3 * k, z, 2, note='rune stone')        # its studs -z (at rot 0, +z)
         m.add('3004', STONE, x, y + 3 * k, z + 1, 0, note='rune stone')
         for j in (0, 1):
-            part = '3070b' if (j + k // 2) % 2 else '24246'
-            lib2.on_side(m, part, RUNES, '-z', x + j, z, y + 3 * k, spin=1 if part == '24246' else 0,
-                         note='rune stone runes')
+            part, spin = GLYPHS[(k, j)]
+            lib2.on_side(m, part, RUNES, '-z', x + j, z, y + 3 * k, spin=spin, note='rune stone runes')
     for k in (0, 1):
         m.add('6091', STONE, x, y + 12, z + k, 1, note='rune stone')
 
@@ -266,7 +272,7 @@ def watchman(m: Model, x: int, y: int, z: int, rot: int) -> list:
 
 
 def stage(m: Model, pl: dict) -> None:
-    """The landing stage: posts (two round bricks each) from the base's top, a beam across each row of posts, the
+    """The landing stage: posts (two round bricks each) from the base's top, a beam across each row of posts, tile
     planks across the beams."""
     posts = sorted(pl['posts'])
     for (x, z) in posts:
@@ -281,8 +287,8 @@ def stage(m: Model, pl: dict) -> None:
     x0, x1 = min(c[0] for c in pl['deck']), max(c[0] for c in pl['deck'])
     for z in range(zs[0], zs[-1] + 1):
         n = x1 - x0 + 1
-        m.add(lib2.PLATE1[n] if n in lib2.PLATE1 else '3666', PLANK, x0, STAGE_DECK_Y + 1, z, 0,
-              note='landing stage planks')
+        m.add(lib2.TILE1[n] if n in lib2.TILE1 else '6636', PLANK, x0, STAGE_DECK_Y + 1, z, 0,
+              note='landing stage planks')     # tiles: a deck of plates showed its studs
 
 
 def _cells(p: dict) -> set:
@@ -304,14 +310,14 @@ def rock(pl: dict) -> tuple:
     header across every line between two of its cells, then the biggest bricks that fit. Its slopes, corners and
     moss are rockwork's own (`tie` mends the lines they leave open)."""
     g = Model('rock')
-    out = lib2.rockwork(g, 0, 0, 0, 0, 0, seed=pl['seed'], heights=pl['H'], bare=pl['bare'])
+    out = lib2.rockwork(g, 0, 0, 0, 0, 0, seed=pl['seed'], colours=ROCK, heights=pl['H'], bare=pl['bare'])
     rng = random.Random(pl['seed'])
     plain = lambda p: _course(p) is not None and p['note'].endswith((' core', ' block'))   # noqa: E731
     cores = {}
     for p in g.parts:
         if plain(p):
             cores.setdefault(_course(p), set()).update(_cells(p))
-    shade = lib2.mix(*lib2.ROCK)
+    shade = lib2.mix(*ROCK)
     h = Model('rock core')
     for L, cells in sorted(cores.items()):
         left = set(cells)

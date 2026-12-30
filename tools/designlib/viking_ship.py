@@ -1076,14 +1076,13 @@ def sea(m: Model, rng: random.Random, keep: frozenset | set = frozenset()) -> di
                 if abs(c[1] + 0.5) < w:
                     colour[c] = LEE if abs(c[1] + 0.5) < w - 1.0 else CAP if drawn(('wake', c[0] // 3, c[1] > 0),
                                                                                     0.7) else FACE
-    # surf where the water meets the headland's rock and the stage's posts
+    # surf round the stage's posts; shallows (the light blue) along the rock's foot: white there, in patches or a
+    # ring, read as scattered squares or as snow with the grey rock
     rock = set(pl['H'])
     for c in sorted(top):
         if any((c[0] + a, c[1] + b) in pl['posts'] for a, b in lib2.NB4):
             colour[c] = CAP
         elif any((c[0] + a, c[1] + b) in rock for a, b in lib2.NB4):
-            colour[c] = CAP                     # (drawn in patches it read as white squares scattered at the foot)
-        elif any((c[0] + a, c[1] + b) in rock for a in (-1, 0, 1) for b in (-1, 0, 1)) and colour[c] == TROUGH:
             colour[c] = LEE
     out['white'] = sum(1 for v in colour.values() if v == CAP)
     under = _surface(m, colour, 2, rng)
