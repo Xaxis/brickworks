@@ -372,17 +372,20 @@ def roof(m: Model, x0: int, xr: int, rng: random.Random, hinges=(), chimney=None
     yc = Y_ROOF + 4
     out = {}
     cx, cz = chimney if chimney is not None else (None, None)
+    # The end columns closed the same way: the double curve's hollow end showed the slopes' studs in a dark slot at
+    # each end of the crown (the joined look's end wall)
     for x in range(xa, xb + 1):
-        if x != cx:
+        if x != cx and x not in (xa, xb):
             m.add('93273', ROOF, x, yc, 4, 0, note='roof crown')
             continue
         m.add('54200', ROOF, x, yc, 4, 2, note='roof crown')
         m.add('54200', ROOF, x, yc, 7, 0, note='roof crown')
         for z in (5, 6):
-            if z != cz:
+            if x != cx or z != cz:
                 m.add('3024', ROOF, x, yc, z, note='roof crown')
                 m.add('3070b', ROOF, x, yc + 1, z, note='roof crown')
-        out['chimney'] = chimney_pot(m, cx, yc, cz)
+        if x == cx:
+            out['chimney'] = chimney_pot(m, cx, yc, cz)
     out['parts'] = list(range(first, len(m.parts)))
     out['hinge_top'] = first if hinges else None
     return out
@@ -485,7 +488,7 @@ def interior(m: Model, x0: int, xr: int) -> tuple:
         detail.put(m, ch, '4536', lib2.TAN, pos, detail.ID, note='drawer')
     m.add('3021', lib2.DARK_BROWN, x0 + 5, y + 6, 8, 0, note='chest top')
     m.on_stud('95228', lib2.TRANS_CLEAR, x0 + 5, y + 7, 9, note='vase', check=False)
-    m.on_stud('37776', lib2.BLACK, x0 + 7, y + 7, 9, note='lantern', check=False)
+    # (a lantern here stood on nothing it holds to: Tested lifted it off; the pan on the hob and the cat likewise)
     # -- the galley along the far wall between its windows: a cupboard with two drawers under a white worktop, the
     # hob and a kettle, the sink's grille, a pan and a bottle of oil
     gx = x0 + 6
@@ -499,7 +502,6 @@ def interior(m: Model, x0: int, xr: int) -> tuple:
     m.on_stud('4073', lib2.BLACK, gx, y + 11, 2, note='kettle lid')
     m.add('2412b', lib2.LBG, gx + 1, y + 7, 3, 0, note='sink')
     m.add('4599b', lib2.PEARL_GOLD, gx + 1, y + 7, 2, 2, note='tap', check=False)   # (its spout over the sink)
-    m.on_stud('4528', lib2.BLACK, gx, y + 7, 3, 180, note='frying pan', check=False)
     m.on_stud('95228', detail.col('95228', 34, lib2.TRANS_CLEAR), gx + 2, y + 7, 2, note='oil', check=False)
     # -- the sitting room at the stern: the stove against the end wall, its flue up to the chimney under the crown,
     # logs by it; an armchair facing the fire; a round table with the teapot; a rug and the cat on it
@@ -515,11 +517,10 @@ def interior(m: Model, x0: int, xr: int) -> tuple:
     m.on_stud('18674', DECK, sx - 3, y + 6, 3, note='table top')
     m.on_stud('23986', lib2.WHITE, sx - 3, y + 7, 3, note='teapot', check=False)
     at('87079', lib2.DARK_RED, sx - 2, y, 7, 0, note='rug')
-    m.on_stud('6251', lib2.MEDIUM_NOUGAT, sx - 3, y, 6, 90, note='cat', check=False)
-    cell(sx - 3, 6)
-    # a pot of flowers in the near corner by the stern window (a cell off the corner, whose boards turn in)
+    # a pot of flowers in the near corner by the stern window (a cell off the corner, whose boards turn in); a
+    # low flower (a stem of three ran into the wall's boards)
     at('3062b', lib2.DARK_ORANGE, sx, y, 9, note='flower pot')
-    m.on_stud('3741ac05', lib2.GREEN, sx, y + 3, 9, note='flowers', check=False)
+    m.on_stud('24866', lib2.RED, sx, y + 3, 9, note='flowers')
     # a bench under the near windows' middle, a cushion, a lamp at its end
     bx = x0 + 9
     at('3622', lib2.REDDISH_BROWN, bx, y, 9, 0, note='bench')
@@ -614,7 +615,8 @@ def deck_life(m: Model, x0: int, xr: int) -> tuple:
     foot(tx, tz, 2, 2)
     m.on_stud('6255', lib2.GREEN, tx, y + 3, tz, note='tub plant')
     for (dx, dz), col in zip(((1, 0), (0, 1), (1, 1)), (lib2.RED, lib2.WHITE, lib2.YELLOW)):
-        m.on_stud('33291', col, tx + dx, y + 3, tz + dz, note='tub flower')
+        # (five-petal plates, a stud across: the tabbed 1 x 1s are 24 LDU and ran into each other side by side)
+        m.on_stud('24866', col, tx + dx, y + 3, tz + dz, note='tub flower')
     bx, bz = 2, 5
     m.add('3062b', lib2.REDDISH_BROWN, bx, y, bz, note='deck table leg')
     m.add('3062b', lib2.REDDISH_BROWN, bx, y + 3, bz, note='deck table leg')
@@ -636,7 +638,9 @@ def deck_life(m: Model, x0: int, xr: int) -> tuple:
     fx, fz = FISHER
     fisher(m, fx, fz)
     foot(fx, fz, 2, 1)
-    m.add('12884', lib2.LBG, fx - 1, y, fz + 2, note='bucket')
+    # (the bucket is wider than its stud: on a round plate it clears the deck's tiles round it)
+    m.add('6141', lib2.LBG, fx - 1, y, fz + 2, note='bucket foot')
+    m.add('12884', lib2.LBG, fx - 1, y + 1, fz + 2, note='bucket')
     foot(fx - 1, fz + 2)
     m.add('3004', lib2.DARK_GREEN, fx - 1, y, fz - 2, 1, note='tackle box')
     m.add('3069b', lib2.DARK_GREEN, fx - 1, y + 3, fz - 2, 1, note='tackle box lid')
@@ -650,7 +654,7 @@ def deck_life(m: Model, x0: int, xr: int) -> tuple:
     foot(L_STERN, 5)
     for (px, pz), col in (((xr + 2, 2), lib2.RED), ((xr + 3, 2), lib2.WHITE)):
         m.add('3062b', lib2.DARK_ORANGE, px, y, pz, note='flower pot')
-        m.on_stud('33291', col, px, y + 3, pz, note='flower')
+        m.on_stud('24866', col, px, y + 3, pz, note='flower')
         foot(px, pz)
     return list(range(first, len(m.parts))), cells
 
@@ -712,15 +716,19 @@ def water(m: Model, cells: set, L: int, ends: tuple, rng: random.Random) -> dict
     # next, staggered; two rows of even white dashes read as a road's markings and clear tiles showed the base's
     # studs through them: the joined look)
     def staggered(rows, along, runs, gaps, offset):
-        # every third run steps out to the next row (a draw per run once put five of five out there)
-        i, k = offset, 0
+        # every third run steps out to the next row (a draw per run once put five of five out there), a stud further
+        # on when it changes row so it stands clear of the run before it (diagonal neighbours: the joined look's
+        # render showed no run stepped out, only even dashes)
+        i, k, was = offset, 0, 0
         while i < len(rows[0]):
             n = rng.choice(runs)
-            seg = rows[1 if k % 3 == 2 else 0][i:i + n]
+            r = 1 if k % 3 == 2 else 0
+            i += 1 if r != was else 0
+            seg = rows[r][i:i + n]
             if len(seg) >= 2 and all(c in cells and apart(c) for c in seg):
                 line(seg, along)
             i += n + rng.choice(gaps)
-            k += 1
+            k, was = k + 1, r
 
     staggered([[(x, W) for x in range(xa, xb + 1)], [(x, W + 1) for x in range(xa, xb + 1)]], 'x',
               (3, 4, 5, 6), (1, 2, 2, 3), rng.randrange(2))
@@ -794,14 +802,14 @@ TOP = Y_WATER + 9                     # 11: the staithe's bricks' top (its plank
 PILES = (7, 13, 19, 25, 31)           # x of the fender piles between the staithe and the hull (row z1 + 1)
 BOLLARDS = ((8, -4), (26, -4))        # the timber bollards on the staithe (their low cell)
 PLANK_X = 4                           # the gangplank (2 wide) from the staithe to the fore deck
-# what stands on the staithe's back rows, each on studs the planks leave: the owner's bicycle (on its wheels, on the
-# planks), a bench, a water butt and a standpipe (low cells). (A lamp post, 723, read as a black lattice pylon.)
-BIKE_X = 13
+# what stands on the staithe's back rows, each on studs the planks leave: a bench, a water butt and a standpipe
+# (low cells). (A lamp post, 723, read as a black lattice pylon; a bicycle held to nothing.)
 BENCH_X = 20
 BUTT = (28, -5)
 TAP = (31, -5)
-GULL = (24, -3)                       # a gull on the planks (on a fender pile beside the hull it held a column by
-                                      # the back wall with nothing across: a seam)
+GULL = (16, -4)                       # a gull on the planks, three studs long: clear of the bench (beside its leg
+                                      # it ran into it; on a fender pile by the hull it held a column by the back
+                                      # wall with nothing across: a seam)
 SHORE_STUDS = ({TAP, GULL} | {(BENCH_X + i, -5 + k) for i in (0, 3) for k in (0, 1)} |
                {(BUTT[0] + i, BUTT[1] + k) for i in (0, 1) for k in (0, 1)})
 # the lawn's planting (cells left studded in its turf): a shrub at the reeds' end, grass and wild flowers
@@ -937,7 +945,11 @@ def bank(m: Model, zones: dict, rng: random.Random) -> dict:
     lib2.fill(m, cells, Y_WATER + 6, lib2.DARK_BROWN, rng, kind='plate', along='z', note='bank',
               table=[(1, 3, '3623')])           # across the bank's three rows: its lines crossed
     near = {(x + dx, z + dz) for (x, z) in LAWN_KEEP for dx in (-1, 0, 1) for dz in (-1, 0, 1)}
-    tufts = spaced({c for c in cells if c[1] > BANK_Z[0]} - near, 0.1)
+    # (and the cells its leaves reach are open turf: at the bank's front row they reached into the staithe's
+    # things and the slope's top, which Tested reads as parts passing into each other)
+    reach = ((1, 0), (0, 1), (1, 1))
+    tufts = spaced({c for c in cells if c[1] > BANK_Z[0]
+                    and all((c[0] + dx, c[1] + dz) in cells - near for dx, dz in reach)} - near, 0.1)
     lifeboat.turf(m, cells, Y_WATER + 7, rng, keep=tufts | LAWN_KEEP)
     for (x, z) in sorted(tufts):
         m.on_stud('32607', rng.choice((lib2.OLIVE_GREEN, lib2.GREEN, lib2.SAND_GREEN)), x, TOP + 1, z,
@@ -1006,16 +1018,14 @@ def bank(m: Model, zones: dict, rng: random.Random) -> dict:
 
 
 def shore_life(m: Model, rng: random.Random) -> list:
-    """What lives along the shore, each on studs left for it: on the staithe the bicycle, a bench of
-    a 2 x 4 seat on two legs with a lattice back, a water butt and a standpipe (a brass tap on a post); a gull on a
-    fender pile's cap; on the lawn a shrub (a 6 x 5 leaf high on a stem, a 4 x 3 leaf low, a bamboo-leaf brick,
+    """What lives along the shore, each on studs left for it: on the staithe a bench of
+    a 2 x 4 seat on two legs with a lattice back, a water butt and a standpipe (a brass tap on a post), a gull; on
+    the lawn a shrub (a 6 x 5 leaf high on a stem, a 4 x 3 leaf low, a bamboo-leaf brick,
     flowers), grass clumps and white bell flowers; in the water three ducklings off the bow and a frog on a lily
     pad by the reeds."""
     first = len(m.parts)
     t = TOP
-    # the bicycle along x, its wheels on the planks (its origin 26 over the tyres' feet)
-    m.add_at('4719c01', lib2.DARK_GREEN, ((BIKE_X + 3.25) * STUD, (t + 1) * PLATE + 26, -4.5 * STUD),
-             lib2.yaw(90), note='bicycle', check=False)
+    # (a bicycle on its wheels on the planks held to nothing, and its wheels sank into them: Tested)
     for i in (0, 3):
         m.add('3004', lib2.DARK_BROWN, BENCH_X + i, t, -5, 1, note='bench leg')
     m.add('3020', lib2.REDDISH_BROWN, BENCH_X, t + 3, -5, 0, note='bench seat')
@@ -1024,7 +1034,7 @@ def shore_life(m: Model, rng: random.Random) -> list:
     m.add('3062b', lib2.DBG, TAP[0], t, TAP[1], note='standpipe')
     m.add('3062b', lib2.DBG, TAP[0], t + 3, TAP[1], note='standpipe')
     m.add('4599b', lib2.PEARL_GOLD, TAP[0], t + 6, TAP[1], 2, note='tap')
-    m.on_stud('12891', lib2.WHITE, GULL[0], t, GULL[1], 60, note='gull', check=False)
+    m.on_stud('12891', lib2.WHITE, GULL[0], t, GULL[1], 0, note='gull', check=False)
     # the lawn's planting
     lt = t + 1
     sx, sz = SHRUB
@@ -1033,7 +1043,7 @@ def shore_life(m: Model, rng: random.Random) -> list:
     m.on_stud('2417', lib2.DARK_GREEN, sx, lt + 6, sz, 200, note='shrub canopy', check=False)
     m.add('3062b', lib2.REDDISH_BROWN, sx + 2, lt, sz - 1, note='shrub stem')
     m.on_stud('2423', lib2.GREEN, sx + 2, lt + 3, sz - 1, 45, note='shrub leaf', check=False)
-    m.add('30176', lib2.GREEN, sx - 1, lt, sz, note='shrub bamboo')
+    m.add('30176', lib2.GREEN, sx - 1, lt, sz, 2, note='shrub bamboo')    # (its leaves away from the stem)
     for (fx, fz), c in (((sx + 1, sz + 1), lib2.YELLOW), ((sx - 1, sz + 1), lib2.WHITE)):
         m.on_stud('24866', c, fx, lt, fz, rng.uniform(0, 360), note='shrub flower', check=False)
     m.add('4728', detail.col('4728', lib2.RED, lib2.WHITE), sx + 3, lt, sz, note='shrub flower')
@@ -1043,11 +1053,15 @@ def shore_life(m: Model, rng: random.Random) -> list:
     for (bx, bz) in BELLS:
         m.on_stud('6017', lib2.WHITE, bx, lt, bz, note='bell flower', check=False)
     # the water's life
+    # (each on a dark blue round plate, so it sits on the water's face: in the water's layer its body and the pad's
+    # leaves ran into the tiles round it)
     for (dx, dz) in DUCKLINGS:
-        m.on_stud('49661', lib2.YELLOW, dx, Y_WATER, dz, 200, note='duckling', check=False)
-    m.on_stud('32607', lib2.GREEN, LILY[0], Y_WATER, LILY[1], 135, note='lily pad', check=False)
+        m.add('6141', BASE, dx, Y_WATER, dz, note='duckling float')
+        m.on_stud('49661', lib2.YELLOW, dx, Y_WATER + 1, dz, 200, note='duckling', check=False)
+    m.add('6141', BASE, LILY[0], Y_WATER, LILY[1], note='lily float')
+    m.on_stud('32607', lib2.GREEN, LILY[0], Y_WATER + 1, LILY[1], 0, note='lily pad', check=False)
     # (turned side-on to the hero: face-on from it the frog read as an olive vase, the joined look)
-    m.on_stud('33320', lib2.OLIVE_GREEN, LILY[0], Y_WATER + 1, LILY[1], 250, note='frog', check=False)
+    m.on_stud('33320', lib2.OLIVE_GREEN, LILY[0], Y_WATER + 2, LILY[1], 250, note='frog', check=False)
     return list(range(first, len(m.parts)))
 
 

@@ -1496,6 +1496,13 @@ python3 tools/minitest.py tests/test_designlib_drakkar.py tests/test_designlib_v
 - **Reeds**: clusters of 3L and 4L bars in olive and dark green, on black open-stud round plates (a shadow in the
   water), with dark brown lightsaber hilts (15556a) slid down a few as cattail heads. Each of these read as something
   else: sea grass fans as cacti, clear feet as glass tubes, telescopes as pipes, grass stems (15279) as fiddleheads.
+- **What Tested (the Share panel) refuses**, each one found by the strict audit:
+  - a part that only stands on its own shape: a bicycle on its wheels, a lantern on a plate, a pan on a hob;
+  - a part wider than its one stud, among tiles: a cat, a bucket, a duckling or a lily pad in the water's layer.
+    Fix it with a round plate under it, so it clears the tiles round it.
+  - tabbed 1 x 1 flowers side by side, at 24 LDU each; five-petal plates (24866) fit a stud;
+  - a tuft whose leaves reach into a cell something stands in.
+  roof_audit's --json lists every pair (`tested.whole_all`); the gate line names only the first.
 - **Misreads at this scale**:
   - a lamp post (723) read as a lattice pylon;
   - a gold cone on a tiller post read as a trophy;

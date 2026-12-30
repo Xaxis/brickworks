@@ -174,6 +174,6 @@ def test_the_roof_lifts_on_its_hinges_and_everything_over_the_walls_is_in_it() -
 
 def test_the_shore_and_decks_are_lived_in() -> None:
     m, _ = _module(3)
-    for note in ("fisherman", "fishing rod", "tiller", "mooring line", "bicycle", "bench seat", "water butt",
-                 "duckling", "frog", "gull", "teapot", "cat", "kettle", "bed", "chest of drawers"):
+    for note in ("fisherman", "fishing rod", "tiller", "mooring line", "bench seat", "water butt",
+                 "duckling", "frog", "gull", "teapot", "kettle", "bed", "chest of drawers"):
         assert _parts(m, note), note
