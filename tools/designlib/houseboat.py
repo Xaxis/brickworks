@@ -662,7 +662,9 @@ def interior(m: Model, x0: int, xr: int) -> tuple:
 FISHER = (24, 9)                      # the fisherman's feet (x, x + 1 along x, row z) on the stern deck, facing +z
                                       # (at z 7 the cabin hid him from the Hero: critic r1)
 L_STERN = 28                          # the tiller's post, the stern deck's last plain column
-MATE = (5, 5)                         # the second figure's feet (x, rows z and z + 1), facing the bow
+# the second figure's feet (x, rows z and z + 1), facing the bow, at the table (a stud further off, the sky between
+# the table's top and his arm under the tree's crown was a slit check_design calls a crack)
+MATE = (4, 5)
 ROD_UP = 35.0                         # the rod's rise over the water, degrees
 
 
@@ -743,8 +745,10 @@ def deck_life(m: Model, x0: int, xr: int) -> tuple:
     tx, tz = x0 - 3, 8
     m.add('3941', lib2.REDDISH_BROWN, tx, y, tz, note='flower tub')
     foot(tx, tz, 2, 2)
-    # (its long leaves outboard, on the stud furthest from the second figure: they ran into his torso, then his arm)
-    m.on_stud('6255', lib2.GREEN, tx, y + 3, tz + 1, 180, note='tub plant')
+    # (on the stud furthest from the second figure: the big three-leaf plant ran into his torso, then his arm; and its
+    # leaves reached within a stud and a half of the bow wall under the eave, a slit of sky check_design calls a
+    # crack. A small leaf plate turned off the wall and off him)
+    m.on_stud('32607', lib2.GREEN, tx, y + 3, tz + 1, 270, note='tub plant')     # (its leaves to -x and +z)
     for (dx, dz), col in zip(((1, 0), (0, 0), (1, 1)), (lib2.RED, lib2.WHITE, lib2.YELLOW)):
         # (five-petal plates, a stud across: the tabbed 1 x 1s are 24 LDU and ran into each other side by side)
         m.on_stud('24866', col, tx + dx, y + 3, tz + dz, note='tub flower')
