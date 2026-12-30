@@ -720,11 +720,13 @@ async function houseOf(asker) {
     if (!house || (house.hidden_by !== null && house.reports?.resolution !== "dismissed")) return null;
     const test = house.test === true;
     const model = typeof house.model === "string" ? house.model : null;
-    // Its link's pictures beside the rest, at no wait; none known, none shown.
+    // Its link's pictures beside the rest, at no wait: those /m/ serves, a
+    // published link's (api/share.js publishedRow); none known, none shown.
     const [founders, later, cards] = await Promise.all([
       db(`founders?account=eq.${asker}&select=no`).catch(() => []),
       db(`village_houses?test=is.${test}&placed_at=gt.${encodeURIComponent(house.placed_at)}&select=plot`).catch(() => []),
-      ID.test(model || "") ? db(`shared_models?id=eq.${model}&select=has_image,has_thumb,updated_at`).catch(() => [])
+      ID.test(model || "")
+        ? db(`shared_models?id=eq.${model}&published=is.true&select=has_image,has_thumb,updated_at`).catch(() => [])
         : [],
     ]);
     const plot = Number(house.plot) || 0;
