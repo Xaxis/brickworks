@@ -706,25 +706,39 @@ def crew(m: Model) -> int:
 #   ship above the shields' tops and is out past their faces before it drops to them (the shields stand 12 LDU off
 #   the sheer strake's face).
 # - **One angle** (OAR_DOWN, OAR_AFT): every oar the same; each is slid in its clip till its blade's lowest point
-#   stands BLADE_OVER over the splash's top (the turned panels bring the ends' ports in and down a little).
-# - **The splash** at each blade: a white 2 x 2 round tile on two 2 x 2 plates standing on the sea's base, its middle
-#   the lattice point nearest the blade's lowest point (always within its round); white round tiles on 1 x 1 plates
-#   where the blade's low edge passes over the next cells (the sea's foam beside a hull cell rises to 32 LDU: the
-#   audit found a blade 1 LDU into a foam slope); and aft of it the stroke's wake, two trans-clear round tiles (DROPS),
-#   each where the sea is open, inside its rim. To the sea all of it is hull (its cells are not free), so the sea
-#   builds its base under it and its water round it.
+#   stands BLADE_OVER over its burst's top (the turned panels bring the ends' ports in and down a little). The blade
+#   is turned OAR_FEATHER on its shaft from square (a bar turns freely in its clip): squared, it stood edge-on to
+#   the broadside and the Hero and "barely read" (the lead's look); turned, its face shows.
+# - **The burst** at each blade (the lead's look: one flat white disc per blade, all alike, read as lily pads):
+#   water lifting round the blade, 1 x 1 columns on the sea's base, one to three plates over the water's top (16
+#   LDU). Under the blade's lowest point a round plate and a trans-clear tile (top BURST_TOP) the blade rests on; in
+#   the cells round it, from its own draw (no two alike), trans-clear round plates, tiles and cones, and white round
+#   and quarter tiles spraying aft, each lower than the blade over its cell. Every cell the blade passes lower than
+#   CLAIM is the burst's (the sea's foam beside a hull cell rises to 32 LDU: the audit found a blade 1 LDU into a
+#   foam slope 3.2 LDU off). To the sea all of it is hull (its cells are not free), so the sea builds its base under
+#   it and its water round it.
 OAR_PORTS = frozenset(g for g in range(40) if (g // 2) % 2 == 0)   # studs from the middle (`longship._rack_row`)
 OAR_DOWN = 42.0              # degrees under level (38: no shaft left inboard of the clip; 36: blades on the rim)
 OAR_AFT = 18.0               # degrees aft of square out
 THOLE = ('61252', '3484')
 OAR = '2542'
 THOLE_G = 14.0               # LDU along the thole's bar from the plate's clip to the bar's own (12: 1.1 LDU into it)
-SPLASH = (('3022', lib2.DARK_BLUE), ('3022', lib2.DARK_AZURE), ('14769', lib2.WHITE))
-DROPS = ((-2, 0), (-2, -1))                                    # (x, z) cells from the splash's middle, aft
-DROP = (('3024', lib2.DARK_BLUE), ('3024', lib2.DARK_AZURE), ('98138', 47))   # 47: trans-clear
-SPRAY_CLEAR = 33.0           # LDU: a cell the blade passes over lower than this (foam rises to 32) is spray, white
-SPRAY_REACH = 5.0            # LDU: or within this of it (3.2 from a foam slope's side: the audit found 1 LDU into it)
-SPLASH_TOP = 3 * PLATE       # LDU: the white tile's top
+OAR_FEATHER = 60.0           # degrees the blade turns on its shaft from square, its face toward the side
+CLEAR = 47                   # trans-clear
+UNDER = (('3024', lib2.DARK_BLUE), ('3024', lib2.DARK_AZURE))   # each burst column's first two plates (y 0, 1)
+BURST_MIDDLE = ((('6141', CLEAR), ('3070b', CLEAR)), (('6141', lib2.WHITE), ('3070b', CLEAR)))   # under the blade
+# the stacks round it over the water (from y 2 up, each (part, colour)); the draw picks one a cell, the tallest the
+# oar over the cell leaves room for, and turns a quarter tile its own way
+BURST = ((('6141', CLEAR), ('98138', CLEAR)), (('6141', CLEAR),), (('98138', CLEAR),), (('98138', lib2.WHITE),),
+         (('25269', lib2.WHITE),), (('25269', CLEAR),), (('6141', lib2.WHITE), ('25269', CLEAR)),
+         (('6141', CLEAR), ('6141', CLEAR)), (('4589', CLEAR),))
+BURST_AROUND = ((-1, 0), (-1, 1), (-1, -1), (0, 1), (0, -1), (1, 0), (-2, 0), (-2, 1), (-2, -1), (-3, 0), (1, 1))
+BURST_CELLS = (3, 6)         # how many of BURST_AROUND a burst takes, at least and at most (the draw's)
+SPRAY_REACH = 5.0            # LDU: a cell within this of the blade (3.2 from a foam slope's side: 1 LDU into it)
+CLAIM = 36.0                 # LDU: a cell the blade passes lower than this is the burst's (the sea's foam reaches 32)
+BURST_CLEAR = 1.0            # LDU a burst piece stays under the oar
+WATER_TOP = 2 * PLATE        # LDU: the water's top
+SPLASH_TOP = 4 * PLATE       # LDU: the burst's top under the blade (BURST_MIDDLE's tile)
 BLADE_OVER = 0.3             # LDU the blade's lowest point stands over it
 OAR_GRIP_MIN = 4.0           # LDU of shaft inboard of the thole's clip at least (the handle's ball is 4 more)
 _OAR_BLADE: list = []
@@ -793,10 +807,15 @@ def thole(stud: tuple, n: tuple, d: tuple) -> dict:
 
 
 def _oar_turn(d: tuple) -> tuple:
-    """The oar's turn: its shaft (its own -y) along d, its blade squared (its plane upright, through d)."""
+    """The oar's turn: its shaft (its own -y) along d, its blade (thin along its own z) turned OAR_FEATHER on the
+    shaft from square (its plane upright, through d), the way its face looks most to the side (out of the ship)."""
     zo = _unit(ls._cross(d, (0.0, 1.0, 0.0)))
     nd = tuple(-c for c in d)
-    return ls._cols(ls._cross(nd, zo), nd, zo)
+    xo = ls._cross(nd, zo)
+    c, s = math.cos(math.radians(OAR_FEATHER)), math.sin(math.radians(OAR_FEATHER))
+    turns = [(_v((c, xo), (-t * s, zo)), _v((t * s, xo), (c, zo))) for t in (1, -1)]
+    x, z = max(turns, key=lambda xz: abs(xz[1][2]))
+    return ls._cols(x, nd, z)
 
 
 def oar_at(p: tuple, d: tuple) -> tuple:
@@ -810,15 +829,52 @@ def oar_at(p: tuple, d: tuple) -> tuple:
     return grip, origin, M, _v(origin, lib2.apply(M, low))
 
 
+def _stack_top(stack: tuple) -> float:
+    """LDU over the water a burst's stack stands, its top piece's stud counted."""
+    cat = lib2.catalogue()
+    return sum(-cat[p]['bounds_min'][1] for p, _ in stack) + max(cat[stack[-1][0]]['bounds_max'][1], 0.0)
+
+
+def _oar_points(origin: tuple, turn: tuple) -> list:
+    """An oar's points in the world for what may stand under it: its blade's vertices and its shaft's line every 4
+    LDU, each shaft point lowered by the shaft's radius."""
+    pts = [_v(origin, lib2.apply(turn, q)) for q in oar_blade()]
+    for k in range(0, 84, 4):
+        q = _v(origin, lib2.apply(turn, (0.0, -float(k), 0.0)))
+        pts.append((q[0], q[1] - 4.0, q[2]))
+    return pts
+
+
+def _burst_column(m: Model, c: tuple, stack: tuple, rng: random.Random) -> None:
+    """One burst column on the sea's base at cell c: UNDER, then the stack (a quarter tile turned by the draw), or
+    with no stack a round tile at the water's top."""
+    if not stack:
+        m.add(UNDER[0][0], UNDER[0][1], c[0], 0, c[1], 0, note='oar splash')
+        m.add('98138', lib2.DARK_AZURE, c[0], 1, c[1], 0, note='oar splash')
+        return
+    for k, (part, colour) in enumerate(UNDER):
+        m.add(part, colour, c[0], k, c[1], 0, note='oar splash')
+    y = len(UNDER)
+    for part, colour in stack:
+        m.add(part, colour, c[0], y, c[1], rng.randrange(4) if part == '25269' else 0, note='oar splash')
+        y += round(-lib2.catalogue()[part]['bounds_min'][1] / PLATE)
+
+
 def oars(m: Model) -> dict:
     """The oars out (above): on each oar port of the rack (longship's black round tile, which the thole's plate takes
-    the place of, so no index moves), the thole, the oar, and the splash under its blade. Returns {'cells': deck cells
-    kept (none: no oars lie on deck), 'oars', 'blades': [(lowest point, splash's middle)], 'grips', 'drops'}."""
-    info = {'cells': set(), 'oars': 0, 'blades': [], 'grips': [], 'drops': 0}
-    spray = []
+    the place of, so no index moves), the thole, the oar, and the burst under its blade. Returns {'cells': deck cells
+    kept (none: no oars lie on deck), 'oars', 'blades': [(lowest point, the burst's middle cell)], 'grips', 'burst':
+    columns}."""
+    info = {'cells': set(), 'oars': 0, 'blades': [], 'grips': [], 'burst': 0, 'bare': 0}
     pl = fjord.plan()
     sea_cells = pl['cells'] - set(pl['H']) - pl['posts']                  # the base's water (the oval's, before fjord)
     sea_cells -= set().union(*lib2.edge_rings(sea_cells))
+    under = {}                                  # cell: the lowest any oar passes over it, SPRAY_REACH round (LDU)
+    # the steering oar's cells, as ship() finds them after the oars (the first free by the hull on the starboard
+    # quarter): an oar over them would move it out off the hull, so that port stays bare, and no burst stands there
+    def steer_at(z: int) -> set:
+        return {(STEER_X + a, z + b) for a in (0, 1) for b in (0, 1)}
+    zq = min(z for z in range(0, 12) if free_cells(m, steer_at(z), 0.5, 200.0) == steer_at(z))
     ports = [i for i, p in enumerate(m.parts) if p['note'] == 'oar port' and p['part'] == '98138']
     for i in ports:
         p = m.parts[i]
@@ -827,34 +883,49 @@ def oars(m: Model) -> dict:
         stud = _v(p['origin'], (-PLATE, n))              # the jumper's top under the tile
         d = oar_dir(1 if n[2] > 0 else -1)
         t = thole(stud, n, d)
+        grip, origin, turn, low = oar_at(t['pivot'], d)
+        probe = Model('oar')
+        probe.add_at(OAR, HULL, origin, turn, 'oar', check=False)
+        if free_cells(probe, steer_at(zq), 0.5, 200.0) != steer_at(zq):
+            info['bare'] += 1
+            continue
         lo, hi = lib2.box_of(THOLE[0], t['plate'], p['origin'])
         p.update(part=THOLE[0], colour=HULL, M=t['plate'], note='oar thole', lo=lo, hi=hi)
         m.add_at(THOLE[1], HULL, t['pivot'], t['bar'], 'oar thole', check=False)
-        grip, origin, turn, low = oar_at(t['pivot'], d)
         if grip < OAR_GRIP_MIN:
             m.problems.append(f'oar at {p["origin"]}: its grip {grip:.1f} under {OAR_GRIP_MIN}')
         m.add_at(OAR, HULL, origin, turn, 'oar', check=False)
-        cx, cz = round(low[0] / STUD), round(low[2] / STUD)
-        for k, (part, colour) in enumerate(SPLASH):
-            m.add(part, colour, cx - 1, k, cz - 1, 0, note='oar splash')
-        pts = [_v(origin, lib2.apply(turn, q)) for q in oar_blade()]
-        over = {(math.floor((q[0] + a) / STUD), math.floor((q[2] + b) / STUD)) for q in pts if q[1] < SPRAY_CLEAR
-                for a in (-SPRAY_REACH, SPRAY_REACH) for b in (-SPRAY_REACH, SPRAY_REACH)}
-        spray.append(over - {(cx + a, cz + b) for a in (-1, 0) for b in (-1, 0)})
+        for q in _oar_points(origin, turn):
+            for a in (-SPRAY_REACH, SPRAY_REACH):
+                for b in (-SPRAY_REACH, SPRAY_REACH):
+                    c = (math.floor((q[0] + a) / STUD), math.floor((q[2] + b) / STUD))
+                    under[c] = min(under.get(c, 1e9), q[1])
         info['oars'] += 1
-        info['blades'].append((low, (cx * STUD, cz * STUD)))
+        info['blades'].append((low, (math.floor(low[0] / STUD), math.floor(low[2] / STUD))))
         info['grips'].append(round(grip, 2))
-    # once every splash stands (two ports meet amidships): the spray under each blade's low edge (the sea's foam there
-    # rises to 32 LDU, into the blade), then the wakes
-    drops = [(c, lib2.WHITE) for cells in spray for c in sorted(cells)]
-    for _low, (sx, sz) in info['blades']:
-        cx, cz = round(sx / STUD), round(sz / STUD)
-        drops += [((cx + dx, cz + (dz if cz > 0 else -1 - dz)), DROP[-1][1]) for dx, dz in DROPS]
-    for c, colour in drops:
-        if c in sea_cells and c in free_cells(m, {c}, 0.5, 23.5):
-            for k, (part, col) in enumerate(DROP):
-                m.add(part, colour if k == len(DROP) - 1 else col, c[0], k, c[1], 0, note='oar splash')
-            info['drops'] += 1
+    # the bursts, once every oar is out (two ports meet amidships, their bursts side by side): every middle first
+    taken = {(STEER_X + a, zq + b) for a in (-2, -1, 0, 1) for b in (0, 1)}
+    draws = [random.Random(f'oar burst {k}') for k in range(len(info['blades']))]
+    for (low, c0), rng in zip(info['blades'], draws):
+        if c0 not in sea_cells or c0 in taken or c0 not in free_cells(m, {c0}, 0.5, 23.5):
+            m.problems.append(f'oar burst at {c0}: no open water under the blade')
+            continue
+        _burst_column(m, c0, rng.choice(BURST_MIDDLE), rng)
+        taken.add(c0)
+        info['burst'] += 1
+    for (low, c0), rng in zip(info['blades'], draws):
+        side = 1 if low[2] > 0 else -1
+        around = [(c0[0] + dx, c0[1] + side * dz) for dx, dz in BURST_AROUND]
+        picked = set(rng.sample(around, rng.randint(*BURST_CELLS)))
+        claim = sorted(c for c, h in under.items() if h < CLAIM and max(abs(c[0] - c0[0]), abs(c[1] - c0[1])) <= 3)
+        for c in [c for c in around if c in picked] + claim:
+            if c in taken or c not in sea_cells or c not in free_cells(m, {c}, 0.5, 23.5):
+                continue
+            room = under.get(c, 1e9) - BURST_CLEAR - WATER_TOP
+            fits = [s for s in BURST if _stack_top(s) <= room]
+            _burst_column(m, c, rng.choice(fits) if fits else (), rng)
+            taken.add(c)
+            info['burst'] += 1
     return info
 
 
