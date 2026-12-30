@@ -30,6 +30,8 @@ the release only when the preview is worse than brickworks.diy by more than
 the noise: its mean past live's by more than the wider of the two sides'
 spreads (their runs' max - min), and by at least 2% of the bar (of live's
 mean, with no bar), so that two sides failing alike by a hair are alike
+(and a line failed in every run here and passed in every turn there holds
+whatever the spreads: a slow preview's spread is not noise)
 (a size in MB has no such floor: no load swings it, and with one each
 release could take the start's bytes 2% further past their ceiling); a
 counted line, failed in more of the preview's runs than live's, where a
@@ -308,7 +310,10 @@ def judge(battery: list[Line], runs: list[tuple]) -> tuple[bool, list[str]]:
             bar = bars.get(key)
             floor = 0 if units.get(key) in SIZES else 0.02 * (bar if bar is not None else ml)
             noise = max(max(pv) - min(pv), max(lv) - min(lv), floor)
-            bad = mp > ml + noise
+            # Failed in every run here and passed in every turn there: worse, whatever the spreads. The
+            # preview's own spread is noise for a spike (one slow run of two), never for a preview slow in
+            # every run, which widened it until it shipped past a live that passed each turn (timenoise).
+            bad = mp > ml + noise or (failed(key, "P") == p.runs and failed(key, "L") == 0)
             if bad:
                 worse.append(key)
             out.append("%s: here %s (mean %s), there %s (mean %s)%s; noise %s; %s: %s" % (
