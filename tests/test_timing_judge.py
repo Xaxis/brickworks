@@ -100,6 +100,17 @@ def test_a_preview_clearly_worse_holds_and_one_over_the_bar_alike_ships():
     assert ships and lines[1].endswith("failed 2 of 2, 2 of 2: no worse"), lines
 
 
+def test_a_preview_slow_in_every_run_holds_whatever_its_own_spread():
+    # The preview failed in each run and live passed each turn. Its own spread (2990) once
+    # counted as noise and shipped it (holdfix's review4, 2026-12-29).
+    battery = tj.read_log(_log(_opens(9000)), 1)
+    held, lines = tj.judge(battery, [_run("P", 6000), _run("L", 2000), _run("L", 2050), _run("P", 3010)])
+    assert not held and lines[1].endswith("noise 2990; failed 2 of 2, 0 of 2: worse"), lines
+    # A spike in one run of two, the other as fast as live, is still the load's (rel-m295's play).
+    ships, lines = tj.judge(battery, [_run("P", 5245), _run("L", 2235), _run("L", 2079), _run("P", 1543)])
+    assert ships and lines[1].endswith("failed 1 of 2, 0 of 2: no worse"), lines
+
+
 def test_what_cannot_be_compared_holds():
     battery = tj.read_log(_log(_opens(3324)), 1)
     # brickworks.diy never printed the measure (its build lacks what the check does).
