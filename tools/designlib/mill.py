@@ -272,7 +272,7 @@ OUT_TURN = {'front': 0, 'back': 2, 'right': 1, 'left': 3}
 
 
 def clapboard(m: Model, x0: int, z0: int, W: int, D: int, y: int, courses: int, colour, trim, rng: random.Random,
-              holes=(), special=None, bare_top=(), post_courses=None) -> int:
+              holes=(), special=None, bare_top=(), post_courses=None, side_studs=None, board_tiles=None) -> int:
     """Weatherboarded walls round x0..x0+W-1, z0..z0+D-1 from y plates up (the lead's look at the module: grille bricks
     read as plain white at the Hero's distance): every course a run of bricks with studs on their outer side and
     tiles on those studs, each tile 8 proud and 4 short of the course above, so every board throws a shadow line
@@ -281,7 +281,10 @@ def clapboard(m: Model, x0: int, z0: int, W: int, D: int, y: int, courses: int, 
     next), each corner two studs of plain bricks in `trim` on both faces: a corner board, flush with the walls,
     the boards butting it. holes: lifeboat.Hole openings; special(wall, cell, course) -> (part, colour, length) a
     piece of its own (a bearing); bare_top: walls whose top course carries no boards (a roof's eave over it).
-    Returns the top (plates)."""
+    side_studs, board_tiles: the side-stud bricks and the tiles by length, for a colour some are not made in
+    (sand green has no 11211 and no 1 x 8 tile). Returns the top (plates)."""
+    sides = SIDE_STUD if side_studs is None else side_studs
+    tiles = lib2.TILE1 if board_tiles is None else board_tiles
     zf, xr = z0 + D - 1, x0 + W - 1
     prev = {w: set() for w in OUT_TURN}
     for c in range(courses):
@@ -301,10 +304,11 @@ def clapboard(m: Model, x0: int, z0: int, W: int, D: int, y: int, courses: int, 
             rot = OUT_TURN[w]
 
             def lay(part, col, cell):
+                stud = part in SIDE_STUD.values() or part in sides.values()
                 if along_x:
-                    m.add(part, col, cell, yy, fixed, rot if part in SIDE_STUD.values() else 0, note='wall')
+                    m.add(part, col, cell, yy, fixed, rot if stud else 0, note='wall')
                 else:
-                    m.add(part, col, fixed, yy, cell, rot if part in SIDE_STUD.values() else 1, note='wall')
+                    m.add(part, col, fixed, yy, cell, rot if stud else 1, note='wall')
 
             fixed_pieces = {}                      # first cell -> (part, colour, length)
             if special is not None:
@@ -321,10 +325,10 @@ def clapboard(m: Model, x0: int, z0: int, W: int, D: int, y: int, courses: int, 
             for seg in lib2._segments([cc for cc in cells if cc not in taken]):
                 a, b = seg[0], seg[-1]
                 n = b - a + 1
-                pieces = lib2.split(n, [4, 2, 1], rng, {j - a for j in prev[w]})
+                pieces = lib2.split(n, sorted(sides) if boards else [4, 2, 1], rng, {j - a for j in prev[w]})
                 at, bj = a, set()
                 for k in pieces:
-                    lay(SIDE_STUD[k] if boards else lib2.BRICK1[k], colour, at)
+                    lay(sides[k] if boards else lib2.BRICK1[k], colour, at)
                     at += k
                     bj.add(at)
                 joints |= {a + j for j in lib2.joints_of(pieces)} | {a, b + 1}
@@ -333,14 +337,14 @@ def clapboard(m: Model, x0: int, z0: int, W: int, D: int, y: int, courses: int, 
                 # the wall that owns a corner boards its corner cell too: the corner post lies across the other
                 # face that course (left bare, every corner showed a column of hollow side studs: v12)
                 at = a
-                for k in lib2.split(n, [8, 6, 4, 3, 2, 1], rng, {j - a for j in bj}):
+                for k in lib2.split(n, sorted(tiles, reverse=True), rng, {j - a for j in bj}):
                     if along_x:
                         zf_ = (fixed + 1) * STUD if w == 'front' else fixed * STUD - 8
-                        m.add_face(lib2.TILE1[k], colour, FACE_OF[w], (at * STUD, yy * PLATE + 4, zf_), 0,
+                        m.add_face(tiles[k], colour, FACE_OF[w], (at * STUD, yy * PLATE + 4, zf_), 0,
                                    note='weatherboard')
                     else:
                         xf_ = (fixed + 1) * STUD if w == 'right' else fixed * STUD - 8
-                        m.add_face(lib2.TILE1[k], colour, FACE_OF[w], (xf_, yy * PLATE + 4, at * STUD), 1,
+                        m.add_face(tiles[k], colour, FACE_OF[w], (xf_, yy * PLATE + 4, at * STUD), 1,
                                    note='weatherboard')
                     at += k
             prev[w] = joints
