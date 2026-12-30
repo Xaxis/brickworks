@@ -12780,7 +12780,7 @@ the model saved last opens under it once the account answers), Continue,
 this week's quick build, what came back on their models
 (`GET /api/people?op=studio_start`, nothing marked read) and the gallery.
 What came back leads with **their house in the village** when they have one
-(studio_start's `village` `{plot, founder, neighbours, page}`,
+(studio_start's `village` `{plot, model, picture, founder, neighbours, page}`,
 `api/_notifications.js houseOf`; `StudioStart._village_row`, control
 `start_village`, page state `studio_start.village`; villagefixA, uxaudit13 #4):
 "Your house is no. N in the village", the founding mark, the builders who moved
@@ -12812,6 +12812,16 @@ stranger's studio asked Benny's S2rNeEU8c4.webp, a 404 that failed rel-m540's de
 (`tools/web/check.mjs`). The Library's gallery cards and Shared by you take it the same way. Check:
 studio_start_probe's (a) "no maker has two" (four by one maker first in its list), "with fewer
 makers it fills" and "asks each card's own picture".
+**No picture on the start is guessed from a link** (picguess, 12-30): a signed-out link row
+(`start_link_N`) asks the one its count says (`linksCounted`'s `has_thumb`, `has_image`, through
+`card_picture`), else wears the brick mark asking nothing; the house in the village asks its answer's
+`village.picture` (`houseOf`, pictureOf's .webp, else .png, else null and the roof's mark); Continue's
+tiles and File › Open's cards (`StudioStart.picture_into`) draw the saved file, asking nothing.
+Make your own version's wait (`src/boot/shell.html`, `?copy=`) and a session's `gallery open=` ask
+the one the link's answer (`?id=`'s `has_thumb`, `has_image`) says it has, else none.
+Check: `tools/probe.sh picguess_probe` (headless: 0 picture 404s, every row and tile showing one;
+11 404s on the code before), `tests/test_start_pictures.py` (the answer's fields) and
+`tests/test_copy_wait_picture.py` (the wait's own code in node).
 `welcomeback_probe -- --signed-in` (windowed; `--signed-in` makes the window
 read the session kept, a file of the probe's own, as a person's does; the
 face kept for it, FakeShared's `mine`; PROBE_SIZE 1440x900, 390x844

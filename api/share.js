@@ -3297,6 +3297,13 @@ async function read(request, response) {
     // work elsewhere; a set's href its page here. null when that could not
     // be read, or before model_bases.sql: unknown, not "nothing".
     based_on: based && based.map((one) => ({ ...one, href: one.set ? `${origin}${one.href}` : one.href })),
+    // Which of its pictures there are (its card's /m/<id>.webp, its page's
+    // /m/<id>.png; the image beside names the page's either way), so the
+    // studio's copy wait and the gallery tool ask for one it has: each asked
+    // for the .webp first, guessed, a 404 for a model shared from the site
+    // (picguess).
+    has_image: row.has_image === true,
+    has_thumb: row.has_thumb === true,
     ...links(origin, id),
     model: model.toString("utf8"),
   });

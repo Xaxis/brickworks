@@ -569,12 +569,13 @@ func _shared_picture(shown: TextureRect, one: Dictionary) -> void:
 		return
 	# The one its row says it has (card_picture): a link with no .webp was asked
 	# for one first, a 404, before its page's picture.
-	var picture: String = card_picture(one) if one.get("has_image") != false else ""
+	var picture: String = card_picture(one)
 	if picture.is_empty():
 		_mark_into(shown)
 		return
 	BwSkeleton.cover(shown.get_parent() as Control, 6.0)
-	var page: String = _address_of(one.get("image"))
+	# Its page's, where its row says it has one: the row names it either way.
+	var page: String = _address_of(one.get("image")) if one.get("has_image") != false else ""
 	_picture_into(shown, picture, func() -> void:
 		if not page.is_empty() and page != picture:
 			_picture_into(shown, page, _mark_into.bind(shown))
@@ -623,12 +624,12 @@ func set_listed(listed: Array) -> void:
 		models.append({"name": name, "path": ModelStore.saved_path(name),
 			"bricks": int(parts) if parts is float or parts is int else 0,
 			"modified": int(Time.get_unix_time_from_datetime_string(str((one as Dictionary).get("saved_at", "")).left(19))),
-			"link": "", "coming": true})
+			"coming": true})
 	_fill_continue("listed")
 
 
 ## Continue's models: [param saved] as ModelStore lists them, its first
-## few, each with its link where it has one (its picture is its card's).
+## few, each tile its file drawn ([method _continue_shown]).
 ## [param why]: what asked, a look at the account by default (Main, on
 ## CloudModels.looked, two to four times a return visit).
 func set_models(saved: Array, why: String = "looked") -> void:
@@ -644,8 +645,7 @@ func set_models(saved: Array, why: String = "looked") -> void:
 		_made_models += 1
 		_made_parts += maxi(0, one.bricks)
 		if models.size() < CONTINUE_MOST:
-			models.append({"name": one.name, "path": one.path, "bricks": one.bricks, "modified": one.modified,
-				"link": link_of(one.path)})
+			models.append({"name": one.name, "path": one.path, "bricks": one.bricks, "modified": one.modified})
 	_fill_continue(why)
 	_fill_lead()
 
@@ -889,7 +889,7 @@ func _fill_continue(why: String = "") -> void:
 			_continue.add_child(tile)
 			n += 1
 			continue
-		tile = _tile(str(one["name"]), str(shown[0]), str(shown[1]), PICTURE, str(shown[2]))
+		tile = _tile(str(one["name"]), str(shown[0]), "", PICTURE, str(shown[1]))
 		tile.set_meta(&"shows", wanted[n])
 		tile.pressed.connect(func() -> void:
 			_chose({"what": "continue", "path": path})
@@ -903,29 +903,30 @@ func _fill_continue(why: String = "") -> void:
 	_counted()
 
 
-## What [param one] of Continue's models shows, [facts, picture, drawn]: its
-## parts and when it was saved, the gallery's picture where it has a link, and
-## the file drawn where it has none. Open with work its file has not got: as it
-## was left, drawn from its autosave, never its link's picture of an older save.
+## What [param one] of Continue's models shows, [facts, drawn]: its parts and
+## when it was saved, and the file its tile draws. Open with work its file has
+## not got: as it was left, drawn from its autosave. Never its link's picture:
+## the file is what the tile opens, and whether its link has a picture is the
+## account's to say (Shared by you), which answers after Continue is filled.
+## It asked for /m/<link>.webp, guessed, and a model shared from the site has
+## none: a 404 a tile a visit, then the file drawn after all (picguess).
 func _continue_shown(one: Dictionary) -> Array:
 	var path: String = str(one["path"])
 	var left: Dictionary = left_as[path] if left_as.get(path) is Dictionary else {}
 	if not left.is_empty():
-		return ["%s · %s" % [_parts_words(int(left.get("bricks", 0))), tr("not saved")], "",
+		return ["%s · %s" % [_parts_words(int(left.get("bricks", 0))), tr("not saved")],
 			str(left.get("work", path))]
-	return ["%s · %s" % [_parts_words(int(one["bricks"])), _ago_unix(int(one["modified"]))],
-		_picture_of(str(one["link"])) if not str(one["link"]).is_empty() else "", path]
+	return ["%s · %s" % [_parts_words(int(one["bricks"])), _ago_unix(int(one["modified"]))], path]
 
 
 ## What a Continue tile of [param one] shows, as one string: the model's file,
-## its picture's address, and the file drawn with the sum of its bytes now
-## ("" while it is still on its way). Two tiles that say the same show the
-## same picture. Its name and facts are not in it: those are said again on a
-## tile kept ([method _said_again]), "just now" turning to "2 min ago".
+## and the file drawn with the sum of its bytes now ("" while it is still on
+## its way). Two tiles that say the same show the same picture. Its name and
+## facts are not in it: those are said again on a tile kept
+## ([method _said_again]), "just now" turning to "2 min ago".
 func _shows(one: Dictionary) -> String:
-	var shown: Array = _continue_shown(one)
-	var drawn: String = str(shown[2])
-	return "%s|%s|%s|%s" % [str(one["path"]), str(shown[1]), drawn,
+	var drawn: String = str(_continue_shown(one)[1])
+	return "%s|%s|%s" % [str(one["path"]), drawn,
 		FileAccess.get_md5(drawn) if FileAccess.file_exists(drawn) else ""]
 
 
@@ -1129,8 +1130,7 @@ func _fill_came() -> void:
 ## moved in after them under it; pressed, the street with their house
 ## ringed (See the street).
 func _village_row(house: Dictionary) -> Button:
-	var model: String = str(house.get("model", "")) if house.get("model") is String else ""
-	var lead: Control = _house_lead(model)
+	var lead: Control = _house_lead(_address_of(house.get("picture")))
 	var made: Array = _row_of("StartVillage", lead)
 	var row: Button = made[0]
 	var words: VBoxContainer = made[1]
@@ -1161,14 +1161,17 @@ func _village_row(house: Dictionary) -> Button:
 
 
 ## The village rows' picture: the person's own house, drawn from the file
-## this device's guide saved (FirstBuild's first_house), else the picture of
-## [param model], its link in the village, else the roof's mark (yourhouse:
-## every house's row wore the same mark, as every house was the same).
-func _house_lead(model: String) -> Control:
+## this device's guide saved (FirstBuild's first_house), else [param picture],
+## the one its link in the village has as the answer says (api/
+## _notifications.js houseOf), else the roof's mark (yourhouse: every house's
+## row wore the same mark, as every house was the same). It asked for the
+## link's /m/<link>.webp, guessed: a 404 for a house with none, and an empty
+## box (picguess).
+func _house_lead(picture: String) -> Control:
 	var side: float = roundf(FACE * text_k)
 	var path: String = str(ShellPrefs.value("first_house"))
 	var own: bool = not path.is_empty() and FileAccess.file_exists(path)
-	if not own and not SharedModels.is_id(model):
+	if not own and picture.is_empty():
 		var mark := TextureRect.new()
 		mark.texture = StudioLook.icon("roof", roundf(side * 0.7), self)
 		mark.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
@@ -1192,7 +1195,7 @@ func _house_lead(model: String) -> Control:
 	if own:
 		_drawn_into(shown, path)
 	else:
-		_picture_into(shown, _picture_of(model))
+		_picture_into(shown, picture, _mark_into.bind(shown))
 	return frame
 
 
@@ -1509,8 +1512,11 @@ func _fill_links(from_skeleton: bool) -> void:
 				else str(one.get("of", ""))
 			if name.is_empty():
 				name = str(count.get("name", one.get("name", "")))
+			# Its picture as its count says it has one (has_thumb, has_image);
+			# none with no count.
 			links.append({"id": id, "name": name, "how": pair[0], "counted": not count.is_empty(),
-				"views": int(count.get("views", 0)), "remixes": int(count.get("remixes", 0))})
+				"views": int(count.get("views", 0)), "remixes": int(count.get("remixes", 0)),
+				"picture": card_picture(count)})
 	BwSkeleton.hold(_came_list, from_skeleton and not links.is_empty())
 	_clear(_came_list)
 	# Signed out, a first house saved here and not in the village: the
@@ -1550,7 +1556,13 @@ func _link_row(item: Dictionary, n: int) -> Button:
 	var row: Button = made[0]
 	var words: VBoxContainer = made[1]
 	var id: String = str(item["id"])
-	_picture_into(shown, _picture_of(id), _mark_into.bind(shown))
+	# The picture its count says it has, else the mark with nothing asked: it
+	# asked for /m/<id>.webp of every link, a 404 for one with none (picguess).
+	var picture: String = str(item.get("picture", ""))
+	if picture.is_empty():
+		_mark_into(shown)
+	else:
+		_picture_into(shown, picture, _mark_into.bind(shown))
 	var name: String = str(item["name"])
 	Language.keep_name(name)
 	var head := _label(name if not name.is_empty() else "Untitled", 13)
@@ -2084,17 +2096,14 @@ func _faces() -> int:
 
 # -- pictures, links and words ---------------------------------------------------------
 
-## The gallery's picture of a model by its link.
-static func _picture_of(link: String) -> String:
-	return "%s/m/%s.webp" % [Deployment.api_base(), link]
-
-
 ## The picture a gallery card or one of the account's links ([param one]) says
 ## the model has, as web/card.js pictureOf takes it: its small one (thumb, or
 ## has_thumb), else its page's (image, or has_image), else none (""). Never one
 ## guessed from its link: a model shared from the site has no .webp, and New in
 ## the gallery asked /m/S2rNeEU8c4.webp of every stranger's studio, a 404 that
-## failed rel-m540's deploy check.
+## failed rel-m540's deploy check. An account's link (api/share.js ?op=mine)
+## names its page's picture whether it has one or not, so an image beside
+## has_image false is none.
 static func card_picture(one: Dictionary) -> String:
 	var id: String = str(one.get("id", ""))
 	var known: bool = SharedModels.is_id(id)
@@ -2103,7 +2112,7 @@ static func card_picture(one: Dictionary) -> String:
 		return thumb
 	if known and one.get("has_thumb") == true:
 		return "%s/m/%s.webp" % [Deployment.api_base(), id]
-	var image: String = _address_of(one.get("image"))
+	var image: String = _address_of(one.get("image")) if one.get("has_image") != false else ""
 	if not image.is_empty():
 		return image
 	if known and one.get("has_image") == true:
@@ -2142,16 +2151,13 @@ func _picture_into(rect: TextureRect, address: String, otherwise: Callable = Cal
 
 
 ## [param rect] given the picture of the saved model at [param path], as a
-## Continue tile gets it, for File › Open's cards (OpenDialog): its gallery
-## picture when the file has a link, else drawn by this screen's drawer and
-## kept in its cache, so a model drawn for one shows at once in the other.
-## [param rect]'s parent breathes until it comes (BwSkeleton).
+## Continue tile gets it, for File › Open's cards (OpenDialog): drawn by this
+## screen's drawer and kept in its cache, so a model drawn for one shows at
+## once in the other. It asked for its link's /m/<link>.webp first, guessed: a
+## 404 for a model shared with none (picguess). [param rect]'s parent breathes
+## until it comes (BwSkeleton).
 func picture_into(rect: TextureRect, path: String) -> void:
-	var link: String = link_of(path)
-	if link.is_empty():
-		_drawn_into(rect, path)
-		return
-	_picture_into(rect, _picture_of(link), func() -> void: _drawn_into(rect, path))
+	_drawn_into(rect, path)
 
 
 ## [param rect] given the picture of the model file at [param path], drawn

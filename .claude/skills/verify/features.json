@@ -104,6 +104,7 @@
         "src/dev/mybricks_probe.gd",
         "src/dev/part_choice_probe.gd",
         "src/dev/part_counts_probe.gd",
+        "src/dev/picguess_probe.gd",
         "src/dev/picker_folder_probe.gd",
         "src/dev/provider_apis_probe.gd",
         "src/dev/rfrev_probe.gd",
@@ -242,6 +243,7 @@
         "tests/test_name_marks.py",
         "tests/test_oauth_clients.py",
         "tests/test_push.py",
+        "tests/test_start_pictures.py",
         "tests/test_together_guest.py"
       ]
     },
@@ -402,6 +404,7 @@
         "src/dev/challenge_line_probe.gd",
         "src/dev/gallery_tool_probe.gd",
         "src/dev/loading_probe.gd",
+        "src/dev/picguess_probe.gd",
         "src/dev/prompt_probe.gd",
         "tests/test_flows_for.py",
         "tests/test_gallery_builds.py",
@@ -581,6 +584,7 @@
         "tests/test_oauth_clients.py",
         "tests/test_push.py",
         "tests/test_relay_live_db.py",
+        "tests/test_start_pictures.py",
         "tests/test_together_guest.py"
       ]
     },
@@ -861,6 +865,7 @@
         "tests/test_oauth_clients.py",
         "tests/test_push.py",
         "tests/test_relay_live_db.py",
+        "tests/test_start_pictures.py",
         "tests/test_together_guest.py"
       ]
     },
@@ -880,12 +885,14 @@
         "src/dev/mcpreach_probe.gd",
         "src/dev/modelinfo_probe.gd",
         "src/dev/narrowfit_probe.gd",
+        "src/dev/picguess_probe.gd",
         "src/dev/subexport_probe.gd",
         "tests/test_gallery_builds.py",
         "src/dev/share_play_probe.gd",
         "src/dev/share_view_probe.gd",
         "src/dev/sharesimple_probe.gd",
         "tests/test_share_model_files.py",
+        "tests/test_start_pictures.py",
         "src/dev/a11y_names_probe.gd",
         "src/dev/app_link_probe.gd",
         "src/dev/app_tools_probe.gd",
@@ -1309,6 +1316,7 @@
         "tests/test_oauth_clients.py",
         "tests/test_push.py",
         "tests/test_relay_live_db.py",
+        "tests/test_start_pictures.py",
         "tests/test_together_guest.py"
       ]
     },
@@ -7596,6 +7604,7 @@
         "tests/test_oauth_clients.py",
         "tests/test_push.py",
         "tests/test_relay_live_db.py",
+        "tests/test_start_pictures.py",
         "tests/test_together_guest.py",
         "tests/test_weekly.py"
       ]
@@ -8703,6 +8712,7 @@
         "src/dev/partsdock_probe.gd",
         "src/dev/phone_signin_settle_probe.gd",
         "src/dev/phonepanels_probe.gd",
+        "src/dev/picguess_probe.gd",
         "src/dev/playlink_probe.gd",
         "src/dev/prompt_probe.gd",
         "src/dev/quiet_probe.gd",
@@ -9457,6 +9467,7 @@
         "tests/test_push.py",
         "tests/test_relay_live_db.py",
         "tests/test_site_lang.py",
+        "tests/test_start_pictures.py",
         "tests/test_together_guest.py"
       ]
     },
@@ -14451,6 +14462,7 @@
         "src/dev/turned_tips_probe.gd",
         "tests/test_app_crashes.py",
         "tests/test_console3.py",
+        "tests/test_copy_wait_picture.py",
         "tests/test_designlib_lorry.py",
         "tests/test_insights.py",
         "tests/test_insights_page.py",
@@ -14727,6 +14739,7 @@
       "reach": "godot --path .  (File, Export, then Picture of the model)",
       "area": "model-io",
       "tests": [
+        "tests/test_start_pictures.py",
         "src/dev/app_tools_probe.gd",
         "src/dev/avatar_probe.gd",
         "src/dev/bigshop_probe.gd",
@@ -14777,6 +14790,7 @@
         "src/dev/padding_probe.gd",
         "src/dev/pagesetup_probe.gd",
         "src/dev/picdrop_probe.gd",
+        "src/dev/picguess_probe.gd",
         "src/dev/picrev_probe.gd",
         "src/dev/ptreview_probe.gd",
         "src/dev/pullkept_probe.gd",
@@ -15666,6 +15680,7 @@
         "tests/test_push.py",
         "tests/test_relay_live_db.py",
         "tests/test_site_lang.py",
+        "tests/test_start_pictures.py",
         "tests/test_together_guest.py"
       ]
     },
@@ -16420,6 +16435,7 @@
         "src/dev/turned_tips_probe.gd",
         "tests/test_app_crashes.py",
         "tests/test_console3.py",
+        "tests/test_copy_wait_picture.py",
         "tests/test_designlib_lorry.py",
         "tests/test_insights.py",
         "tests/test_insights_page.py",
@@ -16498,6 +16514,7 @@
         "src/dev/makes_probe.gd",
         "src/dev/partbypart_probe.gd",
         "src/dev/partstep_probe.gd",
+        "src/dev/picguess_probe.gd",
         "src/dev/playlink_probe.gd",
         "src/dev/share_play_probe.gd",
         "src/dev/share_view_probe.gd",
@@ -16681,6 +16698,7 @@
         "src/dev/turned_tips_probe.gd",
         "tests/test_app_crashes.py",
         "tests/test_console3.py",
+        "tests/test_copy_wait_picture.py",
         "tests/test_designlib_lorry.py",
         "tests/test_insights.py",
         "tests/test_insights_page.py",
@@ -16708,6 +16726,7 @@
         "src/dev/turned_tips_probe.gd",
         "tests/test_app_crashes.py",
         "tests/test_console3.py",
+        "tests/test_copy_wait_picture.py",
         "tests/test_designlib_lorry.py",
         "tests/test_insights.py",
         "tests/test_insights_page.py",
@@ -16735,6 +16754,7 @@
         "src/dev/turned_tips_probe.gd",
         "tests/test_app_crashes.py",
         "tests/test_console3.py",
+        "tests/test_copy_wait_picture.py",
         "tests/test_designlib_lorry.py",
         "tests/test_insights.py",
         "tests/test_insights_page.py",
@@ -16762,6 +16782,7 @@
         "src/dev/turned_tips_probe.gd",
         "tests/test_app_crashes.py",
         "tests/test_console3.py",
+        "tests/test_copy_wait_picture.py",
         "tests/test_designlib_lorry.py",
         "tests/test_insights.py",
         "tests/test_insights_page.py",
@@ -17867,6 +17888,7 @@
       "reach": "https://brickworks.diy/profile, Edit profile, Choose a picture   (a JPEG, PNG or WebP up to 8 MB, cropped to a circle in the page: dragged, zoomed by the buttons, wheel or two fingers; Use this picture sends the square to POST /api/people?op=avatar, api/_avatars.js makes its own JPEG; Remove the picture; shown wherever the person is by api/_faces.js; taken out on /admin from a report about the profile)",
       "area": "web",
       "tests": [
+        "tests/test_start_pictures.py",
         "src/dev/app_tools_probe.gd",
         "src/dev/avatar_probe.gd",
         "src/dev/bigshop_probe.gd",
@@ -17917,6 +17939,7 @@
         "src/dev/padding_probe.gd",
         "src/dev/pagesetup_probe.gd",
         "src/dev/picdrop_probe.gd",
+        "src/dev/picguess_probe.gd",
         "src/dev/picrev_probe.gd",
         "src/dev/ptreview_probe.gd",
         "src/dev/pullkept_probe.gd",

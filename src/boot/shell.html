@@ -2460,8 +2460,8 @@ const bootTips = (function () {
 // or a version of it before, and the studio opens that one (localStorage
 // brickworks.shared and brickworks.copied, src/net/asked_copy.gd, as the
 // link's page reads them: web/model-page.js), else the link's, from its
-// answer asked for above; the picture is its page's. window.brickworksCopying
-// is what it said, for a check.
+// answer asked for above; the picture the one that answer says it has.
+// window.brickworksCopying is what it said, for a check.
 (function () {
 	let id = "";
 	try {
@@ -2514,22 +2514,20 @@ const bootTips = (function () {
 	const state = window.brickworksCopying = { id: id, how: how, name: name, words: "", picture: "" };
 	bootTips.stop();
 	box.classList.add("copying");
+	// Its picture once the link's answer says which it has (has_thumb: its
+	// card's .webp; has_image: its page's .png), else none: it asked for the
+	// .webp first, guessed, a 404 for a model shared from the site (picguess).
 	const picture = document.createElement("img");
 	picture.className = "copy-picture";
 	picture.alt = "";
 	picture.decoding = "async";
-	const tried = ["/m/" + id + ".webp", "/m/" + id + ".png"];
-	let at = 0;
 	picture.onload = function () {
 		picture.classList.add("shown");
-		state.picture = tried[at];
+		state.picture = picture.getAttribute("src") || "";
 	};
 	picture.onerror = function () {
-		at += 1;
-		if (at < tried.length) picture.src = tried[at];
-		else picture.classList.add("none");
+		picture.classList.add("none");
 	};
-	picture.src = tried[0];
 	box.insertBefore(picture, line);
 	function tell() {
 		const quoted = name ? "“" + name + "”" : "";
@@ -2543,25 +2541,34 @@ const bootTips = (function () {
 		line.replaceChildren(words);
 	}
 	tell();
-	if (name) return;
-	// The link's own name, once its answer is here (the app takes the answer
-	// off window.brickworksSharePrefetch, so it is held here as asked).
+	// The link's picture, and its own name where none is known here, once its
+	// answer is here (the app takes the answer off
+	// window.brickworksSharePrefetch, so it is held here as asked).
 	const early = window.brickworksSharePrefetch;
-	if (!early || early.id !== id) return;
+	if (!early || early.id !== id) {
+		picture.classList.add("none");
+		return;
+	}
 	let looks = 0;
 	(function look() {
 		if (!early.done) {
 			looks += 1;
 			if (looks < 600) setTimeout(look, 100);
+			else picture.classList.add("none");
 			return;
 		}
+		let said = null;
 		try {
-			const said = early.status === 200 ? JSON.parse(early.text) : null;
-			if (said && typeof said.name === "string" && said.name.trim()) {
-				name = said.name.trim();
-				tell();
-			}
+			said = early.status === 200 ? JSON.parse(early.text) : null;
 		} catch (e) {}
+		const src = !said ? "" : said.has_thumb === true ? "/m/" + id + ".webp"
+			: said.has_image === true ? "/m/" + id + ".png" : "";
+		if (src) picture.src = src;
+		else picture.classList.add("none");
+		if (!name && said && typeof said.name === "string" && said.name.trim()) {
+			name = said.name.trim();
+			tell();
+		}
 	})();
 })();
 
