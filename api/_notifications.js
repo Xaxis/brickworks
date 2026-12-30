@@ -707,6 +707,8 @@ export async function studioStart(request, response, { origin }) {
 /// The asker's house in the village (api/_village.js), for the head of
 /// Welcome back's What came back (uxaudit13 #4: the return said nothing of
 /// it): {plot, model (its link, whose picture the row shows: yourhouse),
+/// picture (that link's, as pictureOf names it, or null for none: the studio
+/// asked for /m/<link>.webp, guessed, a 404 for a house with none: picguess),
 /// founder (their founding builder number, or null), neighbours (the houses
 /// placed after theirs, in their village), page (its street, their house
 /// ringed)}, or null for none, a house taken down, or a site with no village
@@ -717,12 +719,20 @@ async function houseOf(asker) {
     const house = rows?.[0];
     if (!house || (house.hidden_by !== null && house.reports?.resolution !== "dismissed")) return null;
     const test = house.test === true;
-    const [founders, later] = await Promise.all([
+    const model = typeof house.model === "string" ? house.model : null;
+    // Its link's pictures beside the rest, at no wait; none known, none shown.
+    const [founders, later, cards] = await Promise.all([
       db(`founders?account=eq.${asker}&select=no`).catch(() => []),
       db(`village_houses?test=is.${test}&placed_at=gt.${encodeURIComponent(house.placed_at)}&select=plot`).catch(() => []),
+      ID.test(model || "") ? db(`shared_models?id=eq.${model}&select=has_image,has_thumb,updated_at`).catch(() => [])
+        : [],
     ]);
     const plot = Number(house.plot) || 0;
-    return { plot, model: typeof house.model === "string" ? house.model : null,
+    const card = cards?.[0] || {};
+    const version = Date.parse(card.updated_at || "") || 0;
+    const picture = model ? pictureOf({ id: model, image: card.has_image === true,
+      thumb: card.has_thumb === true ? `/m/${model}.webp?v=${version.toString(36)}` : null }) : "";
+    return { plot, model, picture: picture || null,
       founder: Number(founders?.[0]?.no) || null, neighbours: (later || []).length,
       page: `/village?house=${plot}${test ? "&tests=1" : ""}` };
   } catch {
@@ -735,16 +745,18 @@ const LINKS_MOST = 8;
 
 /// The links [asked] names (A,B,C, as a browser's record has them), each
 /// still shared, in the order asked: {id, name, parts, views, remixes,
-/// builds, has_image}. A link is its own key: whoever has it opens its page,
-/// which shows these counts to anybody, so the browser that made it is told
-/// them with no account. A link taken down, barred or never made is left
-/// out; nothing is said of who made it.
+/// builds, has_image, has_thumb}. A link is its own key: whoever has it opens
+/// its page, which shows these counts to anybody, so the browser that made it
+/// is told them with no account. A link taken down, barred or never made is
+/// left out; nothing is said of who made it. Its pictures say which the studio
+/// asks for: it asked every link's /m/<id>.webp, a 404 for one with none
+/// (picguess).
 async function linksCounted(asked) {
   const ids = [...new Set(String(asked || "").split(",").filter((id) => ID.test(id)))].slice(0, LINKS_MOST);
   if (ids.length === 0) return [];
   const list = ids.join(",");
   const [rows, stats, remixes] = await Promise.all([
-    db(`shared_models?id=in.(${list})&published=is.true&select=id,name,parts,has_image,barred`),
+    db(`shared_models?id=in.(${list})&published=is.true&select=id,name,parts,has_image,has_thumb,barred`),
     db(`model_stats?model=in.(${list})&select=model,views,builds`),
     db(`shared_models?remixed_from=in.(${list})&published=is.true&select=remixed_from`),
   ]);
@@ -755,8 +767,8 @@ async function linksCounted(asked) {
   return ids.filter((id) => shown.has(id)).map((id) => {
     const row = shown.get(id);
     return { id, name: String(row.name || ""), parts: Number(row.parts) || 0, has_image: row.has_image === true,
-      views: Number(statOf.get(id)?.views) || 0, builds: Number(statOf.get(id)?.builds) || 0,
-      remixes: remixed.get(id) || 0 };
+      has_thumb: row.has_thumb === true, views: Number(statOf.get(id)?.views) || 0,
+      builds: Number(statOf.get(id)?.builds) || 0, remixes: remixed.get(id) || 0 };
   });
 }
 

@@ -2816,8 +2816,9 @@ Whether what you built is still there tomorrow, and still means the same thing.
   saved models newest first then the examples, each its picture (an
   example's shipped at `assets/ui/models/<name>.png`, made once by
   `heavy python3 tools/model_pictures.py`, `--check` in the suite through
-  tests/test_model_pictures.py; a saved model's its gallery picture or
-  drawn by StudioStart.picture_into, the start screen's drawer and cache,
+  tests/test_model_pictures.py; a saved model's its file drawn by
+  StudioStart.picture_into, the start screen's drawer and cache, never its
+  link's picture guessed (picguess),
   its place breathing (BwSkeleton) until it comes; a saved model with no
   parts the theme's empty look at once, `BwStateRow.empty_picture`: an
   outline of a model and "Empty", never a blank card, counted as `empty` in
