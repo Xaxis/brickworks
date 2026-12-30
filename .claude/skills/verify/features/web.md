@@ -100,7 +100,19 @@ plan with Claude as the client.
   with changes of its own, and takes them out again when it ends).
   `gles3_lazy_variants.patch` (startfast, 2026-12-30): a GLES3 shader
   compiles only the variants a draw binds, not every variant at the default
-  specialization first. Proves it: `tests/test_engine_profile.py` (each patch
+  specialization first. `gdscript_compile_lookups.patch` (scriptcut,
+  2026-12-30): the analyzer finds a builtin type's method by its name, not
+  by making the type's whole method list and searching it; the parser makes
+  an error message only when it says one, not before every `consume()`; the
+  compiler takes a global class whose path the script cache holds for a
+  GDScript without asking every loader (the importer's `.import` file
+  first). The same results; the first screen's compile, most of the start's
+  main-thread wait, is shorter (bench/results/scriptcut-2026-12-30). Not
+  shipped: reusing the cache's parse in `GDScript::reload` (Godot parses each
+  first-screen script twice) cut more, but kept every parse tree alive,
+  +111 MB of heap after the start. Proves it: a local web export reaching
+  the studio (load_check, first_build_flow, latecode_flow, console clean).
+  Proves both: `tests/test_engine_profile.py` (each patch
   applies to the pinned source, and is in the key), and load_check's line
   `shaders before the bin usable: N programs linked` (the patched engine
   links fewer before the studio is usable; see
