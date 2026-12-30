@@ -65,7 +65,7 @@ def _end(rng: random.Random, stern: bool, rack: set | None) -> tuple:
     saved = ls.MID
     ls.MID = MID_HALF
     try:
-        info = ls.hull_end(m, 0.0, rng, rack=rack, cut=CUT_STERN if stern else CUT_BOW, sheer_face=True)
+        info = ls.hull_end(m, 0.0, rng, rack=rack, cut=CUT_STERN if stern else CUT_BOW, rail=drakkar.RAIL)
     finally:
         ls.MID = saved
     return m, info
@@ -273,9 +273,10 @@ def stud_cells(part: str, rot: int, ox: float, oz: float) -> set:
 # figure stands, a chest or the fish sits, the plates' studs are left bare. Critic round 1 (both): reddish brown
 # boards among the dark tan made the deck a jumble the cargo vanished into, so every plank is dark tan; the draw
 # stays (a fifth of the short boards are hatches, reddish brown: 2432 is not made in dark tan), so the layout is
-# as before
+# as before. viking4's critics (both): still "brown on brown, the cargo merges": "lay the deck in tan and dark
+# tan". Two boards in five are tan, from the same draw, so the layout is as before.
 DECK_Y = 5
-PLANK = (28, 28, 28, 28, 70)          # the draw: 70 marks a board that may be a hatch
+PLANK = (28, 19, 28, 19, 70)          # the draw: 70 marks a board that may be a hatch, 19 a tan board
 DECK = 28
 
 
@@ -355,7 +356,8 @@ def deck(m: Model, end: int, rng: random.Random, keep: set) -> dict:
             for n in lib2.split(len(seg), [2, 3, 4, 6, 8], rng, avoid={j - seg[0] for j in prevj}):
                 c = rng.choice(PLANK)       # a short board so drawn has a grip: a hatch lifted to bail
                 hatch = n == 2 and c == 70 and not {(at, z), (at + 1, z)} & near
-                m.add('2432' if hatch else lib2.TILE1[n], 70 if hatch else DECK, at, DECK_Y + 1, z, 0, note='deck plank')
+                colour = 70 if hatch else lib2.TAN if c == lib2.TAN else DECK
+                m.add('2432' if hatch else lib2.TILE1[n], colour, at, DECK_Y + 1, z, 0, note='deck plank')
                 ties.append({beam_at[(x, z)] for x in range(at, at + n)})
                 at += n
                 joints.add(at)
@@ -553,15 +555,17 @@ def ship_rig(m: Model, stripes: tuple) -> dict:
 # sternpost's scroll (drakkar's `BACKSTAY_CELL`), clear of everything that turns. There is no forestay: one from the
 # mast under the turntable would cut through the sail, which hangs forward of the mast from the yard on the
 # turntable, and one from over the yard would turn with it (the Brace motion) and need a string longer than any made
-# (41L) to reach the stem from that high and clear the yard. The mast head's studs stand 20 out, the scroll's 10 (it
-# is a stud wide): the string leans 0.7 degrees across, which the seats allow (within 2.5).
+# (41L) to reach the stem from that high and clear the yard. The mast head's studs stand 20 out, the scroll's 26 (a
+# plate on its skin, viking4): the string leans 0.4 degrees across, which the seats allow (within 2.5).
 def backstay(m: Model, y: float) -> float | None:
     """The backstay from the mast head's side stud at y (LDU) to the sternpost's, if the model has one yet (the rig
     built alone, as the sail's module, has none). Returns how far the string is off (`string`), or None."""
-    p = next((p for p in m.parts if p['note'] == drakkar.BACKSTAY_NOTE), None)
-    if p is None:
+    ps = [p for p in m.parts if p['note'] == drakkar.BACKSTAY_NOTE]
+    if not ps:
         return None
-    b =((p['lo'][0] + p['hi'][0]) / 2, p['lo'][1] + SIDE_STUD, p['hi'][2])
+    # the scroll's 1 x 1 plate on edge on the starboard skin (viking4): its stud at the middle of its face
+    p = max(ps, key=lambda p: p['hi'][2])
+    b = ((p['lo'][0] + p['hi'][0]) / 2, (p['lo'][1] + p['hi'][1]) / 2, p['hi'][2])
     a = min(((x, y, float(STUD)) for x in (-10.0, 10.0)), key=lambda a: abs(math.dist(a, b) - 800))
     return string(m, a, b, (0, 0, 1), 'backstay')
 
