@@ -187,8 +187,8 @@ def neck(d: Model, line: tuple, segs: list) -> tuple:
 
 def collar(d: Model) -> tuple:
     """The collar on the stem's top two studs: two bricks, plates three studs across, and on top the root fork
-    (44302a) facing back over the ship, round tiles either side of it, all the stem's colour. Returns the fork's
-    hinge line (LDU)."""
+    (44302a) facing back over the ship, a curved slope either side of it rising aft, all the stem's colour. Returns
+    the fork's hinge line (LDU)."""
     d.add('3004', HULL, 0, 0, -0.5, 0, note='collar')
     d.add('3004', HULL, 0, 3, -0.5, 0, note='collar')
     # in the stem's own colour (viking5's two critics, both first: "the stem stops at a flat gold plate with bare
