@@ -12817,8 +12817,11 @@ makers it fills" and "asks each card's own picture".
 `card_picture`), else wears the brick mark asking nothing; the house in the village asks its answer's
 `village.picture` (`houseOf`, pictureOf's .webp, else .png, else null and the roof's mark); Continue's
 tiles and File › Open's cards (`StudioStart.picture_into`) draw the saved file, asking nothing.
+Make your own version's wait (`src/boot/shell.html`, `?copy=`) and a session's `gallery open=` ask
+the one the link's answer (`?id=`'s `has_thumb`, `has_image`) says it has, else none.
 Check: `tools/probe.sh picguess_probe` (headless: 0 picture 404s, every row and tile showing one;
-8 404s on the code before) and `tests/test_start_pictures.py` (the answer's fields).
+11 404s on the code before), `tests/test_start_pictures.py` (the answer's fields) and
+`tests/test_copy_wait_picture.py` (the wait's own code in node).
 `welcomeback_probe -- --signed-in` (windowed; `--signed-in` makes the window
 read the session kept, a file of the probe's own, as a person's does; the
 face kept for it, FakeShared's `mine`; PROBE_SIZE 1440x900, 390x844

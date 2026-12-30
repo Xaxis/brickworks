@@ -22,6 +22,9 @@
 ##     asked for it; its file drawn.
 ## (d) File › Open's card of the same model (StudioStart.picture_into): no
 ##     picture asked; its file drawn.
+## (f) A session's gallery open= (GalleryTool): the picture its link's
+##     answer says it has (has_thumb, has_image), as an image; none asked
+##     for a model with none.
 ## (e) Over all of it: not one picture asked that is not there, and every
 ##     tile and row shows one (its own, or the model drawn, or the mark).
 ##
@@ -57,6 +60,32 @@ class PicShared extends SharedModels:
 	func gallery(_words: String, _token: String = "") -> Dictionary:
 		await (Engine.get_main_loop() as SceneTree).process_frame
 		return {"code": 200, "body": {"models": [], "more": false}}
+
+
+## The gallery tool (a session's gallery open=), its link's answer as
+## api/share.js ?id= gives it, with which pictures it has, and the site's
+## /m/ as PicPictures answers it; every /m/ address asked kept.
+class PicGallery extends GalleryTool:
+	var asked := PackedStringArray()
+	var missing := PackedStringArray()
+	const HAS := {BOTH: [true, true], PAGE_ONLY: [false, true], BARE: [false, false]}
+
+	func _ask(path: String, _most: int, _token: String = "") -> Dictionary:
+		await (Engine.get_main_loop() as SceneTree).process_frame
+		if path.begins_with("/api/share?id="):
+			var id: String = path.get_slice("=", 1).get_slice("&", 0)
+			var has: Array = HAS.get(id, [false, false])
+			return {"code": 200, "bytes": JSON.stringify({"id": id, "name": "Probe " + id, "author": "Probe",
+				"parts": 2, "licence": "cc-by-4.0", "url": "https://brickworks.diy/m/" + id,
+				"has_thumb": has[0], "has_image": has[1],
+				"model": "0 Probe\n1 4 0 0 0 1 0 0 0 1 0 0 0 1 3001.dat\n"}).to_utf8_buffer()}
+		if not path.begins_with("/m/"):
+			return {"code": 404, "bytes": PackedByteArray()}
+		asked.append(path)
+		if not THERE.has(path):
+			missing.append(path)
+			return {"code": 404, "bytes": PackedByteArray()}
+		return {"code": 200, "bytes": FileAccess.get_file_as_bytes("res://tests/fixtures/photos/3001.jpg")}
 
 
 ## The site's /m/ pictures: what is there at 200 (a fixture's photo), the
@@ -274,10 +303,26 @@ func _run() -> void:
 		"File › Open's card asks no .webp of a saved model's link")
 	_check(rect.texture != null, "...and shows the model")
 
+	print("\n(f) a session's gallery open=, with its picture")
+	var gallery := PicGallery.new()
+	var opened: Dictionary = {}
+	for id: String in [BOTH, PAGE_ONLY, BARE]:
+		var from_at: int = gallery.asked.size()
+		var said: Variant = await gallery.run({"open": id})
+		var image: bool = said is Array and (said as Array).any(func(block: Variant) -> bool:
+			return block is Dictionary and (block as Dictionary).get("type") == "image")
+		opened[id] = [Array(gallery.asked.slice(from_at)), image]
+	print("    %s" % [opened])
+	_check(opened[BOTH] == [["/m/%s.webp" % BOTH], true], "a model with both: its card's .webp, as an image")
+	_check(opened[PAGE_ONLY] == [["/m/%s.png" % PAGE_ONLY], true],
+		"a model with its page's picture alone: that .png, never a .webp first")
+	_check(opened[BARE] == [[], false], "a model with none: none asked, and the words say it has none")
+
 	print("\n(e) over it all")
-	print("    every address asked: %s" % [Array(pictures.asked)])
-	_check(pictures.missing.is_empty(), "no picture asked that is not there (%d 404s: %s)" % [
-		pictures.missing.size(), Array(pictures.missing)])
+	print("    every address asked: %s" % [Array(pictures.asked) + Array(gallery.asked)])
+	var all_missing: Array = Array(pictures.missing) + Array(gallery.missing)
+	_check(all_missing.is_empty(), "no picture asked that is not there (%d 404s: %s)" % [
+		all_missing.size(), all_missing])
 	DirAccess.remove_absolute(path)
 	AskedCopy.forget()
 	print("\n%s: %d FAIL" % ["picguess probe", _failures])
