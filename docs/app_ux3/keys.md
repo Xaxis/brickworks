@@ -60,7 +60,7 @@ delete): 114 before this.
 The field's keys are from their own lists: Studio's shortcut page
 (<https://studiohelp.bricklink.com/hc/en-us/articles/5706320095255>), LeoCAD's command
 table (`common/lc_commands.cpp`, <https://github.com/leozide/leocad>) and LDCad's keys page
-(<http://www.melkert.net/LDCad/docs/keys>), all read 2026-11-05. "—" is none.
+(<https://web.archive.org/web/20260703065313/https://www.melkert.net/LDCad/docs/keys>), all read 2026-11-05. "—" is none.
 
 ## Given a key
 

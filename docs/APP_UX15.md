@@ -660,19 +660,19 @@ LDraw line view beside the 3D, its selection shared with the model.
 
 Read on 2026-12-25. Each claim above cites one of these:
 
-- [ldcad-basic] https://www.melkert.net/LDCad/docs/basicEdit: "notice LDraw
+- [ldcad-basic] https://web.archive.org/web/20260705203206/https://www.melkert.net/LDCad/docs/basicEdit: "notice LDraw
   uses a negative up", "15 DEG" default rotation step, "ctrl+ins, append a
   new step".
-- [ldcad-adv] https://www.melkert.net/LDCad/docs/advEdit: the rotate
+- [ldcad-adv] https://web.archive.org/web/20260704113748/https://www.melkert.net/LDCad/docs/advEdit: the rotate
   dialog's "rotation matrix", grid "10;8;10 again (or simply press '3'",
   fine 1;1;1, the models group "displays all the models contained in the
   current file".
-- [ldcad-faq] https://www.melkert.net/LDCad/faq: "To also search on part
+- [ldcad-faq] https://web.archive.org/web/20260703230207/https://www.melkert.net/LDCad/faq: "To also search on part
   number you need to change the part bin filter configuration."
-- [ldcad-start] https://www.melkert.net/LDCad/docs/start and
-  https://www.melkert.net/LDCad/docs/gui: the licence, the library path,
+- [ldcad-start] https://arquivo.pt/wayback/20251001001316/http://www.melkert.net/LDCad/docs/start and
+  https://web.archive.org/web/20260705203206/https://www.melkert.net/LDCad/docs/gui: the licence, the library path,
   then "getting started".
-- [ldcad-meta] https://www.melkert.net/LDCad/tech/meta: a generated
+- [ldcad-meta] https://web.archive.org/web/20260706122538/https://www.melkert.net/LDCad/tech/meta: a generated
   "whole section of LDraw code might be replaced / removed when saving".
 - [leocad-history] https://www.leocad.org/docs/history.html: 0.76 "Changed
   position units to match LDraw" and "Insert placeholder pieces…", 0.82
