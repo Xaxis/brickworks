@@ -13126,8 +13126,9 @@ its thread held 5 s from a timer, the tab closed 1.2 s in (closed in about
 in use, and the watch keeps nothing of it; 9 closed while the start's own
 first task (Godot's main) holds the thread, before the studio is up: held,
 ok false (run 0.15 s, 0 MB: the live in-use losses' shape); 10 a 1.5 s hold
-that ended, then `Page.crash` and the same tab loaded again: in use, never
-held, with `_back`. On the page before lostuse, 8 and 9 FAIL as
+that ended, then `Page.crash` and the same tab loaded again (Playwright gives
+up a crashed page, so a new one carries the tab's sessionStorage): in use,
+never held, with `_back`. On the page before lostuse, 8 and 9 FAIL as
 `studio_lost_inuse_*`.
 
 A return visit's Continue tile (startcut, APP_UX13 returnvisit), one

@@ -38,7 +38,8 @@
 //      shape of most of the live in-use losses: 0.1 s run, 0 MB, not up).
 //  10. a hold that ended, then the page process ended: in use, not held (the
 //      watch lets the page's id go once its thread is free); its tab loaded
-//      again, which tells it as found in its own tab (_back).
+//      again (a new page carrying the tab's sessionStorage), which tells it as
+//      found in its own tab (_back).
 //   Every lost session's rows: the name (ran), _mb, and the ms from its last
 //   beat to the start that told it: _gap from another tab, _back from its
 //   own. A page's process is ended in a quiet moment (no 0.3 s task for 3 s):
@@ -203,8 +204,8 @@ async function quiet(page) {
 }
 
 /// The page's process ended as iOS ends it: no pagehide, nothing run; in a quiet
-/// moment, so it went while it answered. [keep]: its tab kept, to load again.
-async function endProcess(page, label, keep = false) {
+/// moment, so it went while it answered.
+async function endProcess(page, label) {
   await quiet(page);
   const gone = page.waitForEvent("crash", { timeout: 60000 }).then(() => true, () => false);
   if (engine === "chromium") {
@@ -217,7 +218,7 @@ async function endProcess(page, label, keep = false) {
     if (pid) process.kill(pid, "SIGKILL");
   }
   check(`${label}: its page process ended`, await gone);
-  if (!keep) await page.close().catch(() => {});
+  await page.close().catch(() => {});
 }
 
 /// The tab hidden: another brought in front; where that hides nothing (a
@@ -478,19 +479,22 @@ if (cases.has(10) && engine === "chromium") {
   console.log("10. a hold that ended, then the page process ended: in use, not held");
   if (!page) page = await open("10a");
   await up(page, "10a");
-  await ownRecord(page, "10a", "visible");
+  const mine = await ownRecord(page, "10a", "visible");
+  const tab = await page.evaluate(() => sessionStorage.getItem("brickworks.live")).catch(() => null);
+  check("10a: the tab keeps its page's id (sessionStorage brickworks.live)", Boolean(mine) && tab === mine.id, String(tab));
   await hold(page, 1500);
   await pause(4000);
   const after = await heldIds(page);
   check("10a: the held watch let the page's id go once its thread was free", Array.isArray(after) && after.length === 0,
     JSON.stringify(after));
-  await endProcess(page, "10a", true);
-  // Loaded again in the same tab, as the browser or the person does after a
-  // crash: its sessionStorage kept, so the next start knows its own tab.
+  await endProcess(page, "10a");
+  // Loaded again in the same tab, as the browser does after a crash (iOS by
+  // itself, Chromium's Reload): Playwright gives up a crashed page, so a new
+  // one carries the tab's sessionStorage, which the browser keeps with the tab.
   const since = Date.now();
-  const again = await page.goto(`${site}/app`, { waitUntil: "domcontentloaded", timeout: 120000 })
-    .then(() => "", (trouble) => String(trouble).slice(0, 200));
-  check("10b: the crashed tab loaded the studio again", !again, again);
+  page = await open("10b", (fresh) => fresh.addInitScript((id) => {
+    try { if (!sessionStorage.getItem("brickworks.live")) sessionStorage.setItem("brickworks.live", id); } catch { /* none */ }
+  }, String(tab)));
   const rows = await rowsWithin(since, 120000);
   summary.cases[10] = rows;
   check(`10b: told as studio_lost_inuse_${threads} once, never held, found again in its own tab (_back, not _gap)`,
