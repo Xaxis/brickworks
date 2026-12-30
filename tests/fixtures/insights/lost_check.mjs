@@ -9,15 +9,18 @@ import { eventsOf, namesKnown } from "../../../api/_analytics.js";
 
 const sets = await namesKnown();
 const out = {};
-const told = [];
+// One beacon a kind of loss (a beacon keeps 20 load rows; a start tells 4 sessions, 12 rows, at most).
+out.kept = [];
 for (const how of ["inuse", "held", "away"]) {
+  const told = [];
   for (const engine of ["threads", "nothreads"]) {
     told.push(["studio", "load", `studio_lost_${how}_${engine}`, 1, 251234.5, how !== "away"]);
     told.push(["studio", "load", `studio_lost_${how}_${engine}_mb`, 1, 1432, how !== "away"]);
     told.push(["studio", "load", `studio_lost_${how}_${engine}_gap`, 1, 4200, how !== "away"]);
+    told.push(["studio", "load", `studio_lost_${how}_${engine}_back`, 1, 4200, how !== "away"]);
   }
+  out.kept.push(...eventsOf(told, sets));
 }
-out.kept = eventsOf(told, sets);
 // Never a name the code does not make, nor one said on the site's surface.
 out.refused = eventsOf([["studio", "load", "studio_lost_crash_threads", 1, 10, null],
   ["studio", "load", "studio_lost_inuse_threads_gb", 1, 10, null],

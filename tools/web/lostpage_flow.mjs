@@ -37,9 +37,12 @@
 //      task), before the studio is up: held, ok false, never in use (the
 //      shape of most of the live in-use losses: 0.1 s run, 0 MB, not up).
 //  10. a hold that ended, then the page process ended: in use, not held (the
-//      watch lets the page's id go once its thread is free).
-//   Every lost session's rows: the name (ran), _mb and _gap (ms from its last
-//   beat to the start that told it). 8-10 in Chromium only.
+//      watch lets the page's id go once its thread is free); its tab loaded
+//      again, which tells it as found in its own tab (_back).
+//   Every lost session's rows: the name (ran), _mb, and the ms from its last
+//   beat to the start that told it: _gap from another tab, _back from its
+//   own. A page's process is ended in a quiet moment (no 0.3 s task for 3 s):
+//   one ended inside a task that long went while held. 8-10 in Chromium only.
 //
 // Against a local export behind a relay (memory brickworks-web-flows), the
 // threaded export for Chromium and the export without threads for WebKit as
@@ -182,8 +185,27 @@ function webkitPageProcess() {
   return { pid: best, rssMb: Math.round(most / 1024) };
 }
 
-/// The page's process ended as iOS ends it: no pagehide, nothing run.
-async function endProcess(page, label) {
+/// Once the page has run no task of 0.3 s or more for 3 s: a page ended inside
+/// a task that long went while its thread was held (case 8), and the studio
+/// here writes its late files in tasks of a second some moments after it is up.
+async function quiet(page) {
+  await page.evaluate(() => {
+    if (window.lostpageQuiet !== undefined) return;
+    window.lostpageQuiet = performance.now();
+    try {
+      new PerformanceObserver((list) => {
+        for (const e of list.getEntries()) if (e.duration >= 300) window.lostpageQuiet = Math.max(window.lostpageQuiet, e.startTime + e.duration);
+      }).observe({ type: "longtask", buffered: true });
+    } catch { /* none */ }
+  }).catch(() => {});
+  await page.waitForFunction(() => performance.now() - window.lostpageQuiet > 3000, null, { timeout: 120000, polling: 250 })
+    .catch(() => {});
+}
+
+/// The page's process ended as iOS ends it: no pagehide, nothing run; in a quiet
+/// moment, so it went while it answered. [keep]: its tab kept, to load again.
+async function endProcess(page, label, keep = false) {
+  await quiet(page);
   const gone = page.waitForEvent("crash", { timeout: 60000 }).then(() => true, () => false);
   if (engine === "chromium") {
     const cdp = await context.newCDPSession(page);
@@ -195,7 +217,7 @@ async function endProcess(page, label) {
     if (pid) process.kill(pid, "SIGKILL");
   }
   check(`${label}: its page process ended`, await gone);
-  await page.close().catch(() => {});
+  if (!keep) await page.close().catch(() => {});
 }
 
 /// The tab hidden: another brought in front; where that hides nothing (a
@@ -462,13 +484,18 @@ if (cases.has(10) && engine === "chromium") {
   const after = await heldIds(page);
   check("10a: the held watch let the page's id go once its thread was free", Array.isArray(after) && after.length === 0,
     JSON.stringify(after));
-  await endProcess(page, "10a");
+  await endProcess(page, "10a", true);
+  // Loaded again in the same tab, as the browser or the person does after a
+  // crash: its sessionStorage kept, so the next start knows its own tab.
   const since = Date.now();
-  page = await open("10b");
+  const again = await page.goto(`${site}/app`, { waitUntil: "domcontentloaded", timeout: 120000 })
+    .then(() => "", (trouble) => String(trouble).slice(0, 200));
+  check("10b: the crashed tab loaded the studio again", !again, again);
   const rows = await rowsWithin(since, 120000);
   summary.cases[10] = rows;
-  check(`10b: told as studio_lost_inuse_${threads} once, never held`, toldOnce(rows, `studio_lost_inuse_${threads}`),
-    JSON.stringify(rows));
+  check(`10b: told as studio_lost_inuse_${threads} once, never held, found again in its own tab (_back, not _gap)`,
+    ["", "_mb", "_back"].every((also) => rows.filter((row) => row[2] === `studio_lost_inuse_${threads}${also}`).length === 1)
+      && rows.length === 3, JSON.stringify(rows));
 }
 
 if (page) await page.screenshot({ path: path.join(out, `last_${engine}.png`) }).catch(() => {});

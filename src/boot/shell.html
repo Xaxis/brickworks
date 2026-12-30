@@ -5073,10 +5073,12 @@ brickworksEngine.ready.then(function (chosen) {
 	// has heard nothing for LIVE_HELD_MS it keeps the page's id in IndexedDB
 	// (LIVE_DB, store held: when it last heard), let go as soon as it hears
 	// again. A lost record whose id is kept there went while its thread was
-	// held: studio_lost_held_<engine>, never in use. And each lost session
-	// says how long after its last beat this start found it (_gap): a page
-	// the browser loads again after a crash is found in seconds, a tab
-	// closed and the studio opened another day in hours.
+	// held: studio_lost_held_<engine>, never in use (a crash inside a task
+	// that long reads as held too: its thread was held when it went). And
+	// each lost session says how long after its last beat this start found
+	// it, as _back when this start is in the lost page's own tab (the
+	// browser, or the person, loaded it again there: a crash, a kill, a
+	// frozen page reloaded), as _gap when in another (its tab was closed).
 	const LIVE_KEY = "brickworks.live.";
 	const LIVE_LOCK = "brickworks-live-";
 	const LIVE_BEAT_MS = 5000;
@@ -5086,6 +5088,7 @@ brickworksEngine.ready.then(function (chosen) {
 	const LIVE_PING_MS = 100;
 	const LIVE_HELD_MS = 400;
 	const LIVE_DB = "brickworks-live";
+	const LIVE_TAB = "brickworks.live";
 	// The worker: told the page's id, then shown or not at every ping; shown
 	// and nothing heard for LIVE_HELD_MS, held[id] = when it last heard, let
 	// go at the next word. Its start lets go of what is a week old.
@@ -5125,6 +5128,14 @@ brickworksEngine.ready.then(function (chosen) {
 		}
 		const id = Array.from(crypto.getRandomValues(new Uint8Array(10)), function (b) { return (b % 36).toString(36); }).join("");
 		const key = LIVE_KEY + id;
+		// The record this tab's last studio page kept (sessionStorage: a tab's
+		// own, kept when the browser loads the page again after a crash, gone
+		// with the tab): a lost one found here was found again in its own tab.
+		let before = "";
+		try {
+			before = sessionStorage.getItem(LIVE_TAB) || "";
+			sessionStorage.setItem(LIVE_TAB, id);
+		} catch (e) {}
 		const record = { v: 1, id: id, build: "", threads: Boolean(chosen.threads), began: Date.now(), beat: 0,
 			seen: "visible", mb: 0, reached: "", up: false };
 		try { record.build = (/\/b\/([0-9a-f]{7,40})\//.exec(new URL(GODOT_CONFIG.executable, location.href).pathname) || [])[1] || ""; } catch (e) {}
@@ -5254,7 +5265,8 @@ brickworksEngine.ready.then(function (chosen) {
 				lost.push({ key: one, id: String(had.id || ""), beat: Number(had.beat), shown: had.seen === "visible",
 					engine: had.threads ? "threads" : "nothreads",
 					ran: Math.max(0, Number(had.beat) - Number(had.began) || 0), mb: Math.max(0, Number(had.mb) || 0),
-					up: had.up === true, reached: String(had.reached || "").slice(0, 20), gap: Math.max(0, age) });
+					up: had.up === true, reached: String(had.reached || "").slice(0, 20), gap: Math.max(0, age),
+					back: Boolean(before) && had.id === before });
 			});
 			if (!lost.length) return;
 			lost.sort(function (a, b) { return b.beat - a.beat; });
@@ -5266,7 +5278,7 @@ brickworksEngine.ready.then(function (chosen) {
 					sessions: told.map(function (one) {
 						const how = !one.shown ? "away" : held.has(one.id) ? "held" : "inuse";
 						return { name: "studio_lost_" + how + "_" + one.engine, ran: one.ran, mb: one.mb, up: one.up,
-							reached: one.reached, gap: one.gap };
+							reached: one.reached, gap: one.gap, back: one.back };
 					}),
 					// The counter's, once it has sent them (or been told not to).
 					sent: function () {

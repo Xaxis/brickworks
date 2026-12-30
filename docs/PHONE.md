@@ -875,10 +875,13 @@ a small worker beside the page hears from it every 0.1 s while it is shown,
 and keeps its id in IndexedDB once it has heard nothing for 0.4 s (let go at
 the next word). A lost record with its id kept is `studio_lost_held_*`: on
 screen with its thread held, a page given up on or ended for a hang; in use
-is now a page ended while it answered (a crash, a memory kill). And each
-says, as `_gap`, how long before the next start its last beat was: a page
-the browser loads again after a crash (iOS's kill, Chromium's reload) is
-found in seconds, a tab closed and the studio opened another day in hours.
+is now a page ended while it answered (a crash, a memory kill). A crash or
+a kill inside a task of 0.4 s or more reads as held too (its thread was held
+when it went), so each also says how long before the next start its last
+beat was, and where that start was: `_back` in the lost page's own tab (its
+sessionStorage kept: the browser or the person loaded it again there, as
+iOS does after its kill and Chromium's Reload does after a crash), `_gap`
+in another (its tab was closed).
 Put away (hidden) was never a crash and still is not: a tab closed from a
 phone's tab switcher, a page discarded or ended in the background.
 

@@ -711,9 +711,10 @@ function watchStudio() {
 // three rows of their own, sent at once (the next start may be lost too):
 // studio_lost_<inuse|held|away>_<engine> with how long it had run (ms) and
 // whether it had come up (ok), the same name and _mb with its Wasm memory in
-// MB, and _gap with how long before this start its last beat was (ms, a day
-// at most). Then the page lets the records go. tools/insights_names.py names
-// them.
+// MB, and how long before this start its last beat was (ms, a day at most):
+// _back where this start is in the lost page's own tab (loaded again there),
+// _gap where it is in another. Then the page lets the records go.
+// tools/insights_names.py names them.
 const LOST = /^studio_lost_(inuse|held|away)_(threads|nothreads)$/;
 function lostSessions() {
   const lost = window.brickworksLost;
@@ -726,7 +727,7 @@ function lostSessions() {
     const up = session.up === true;
     one("load", session.name, Math.min(Number(session.ran) || 0, 86400000), up);
     one("load", `${session.name}_mb`, Math.min(Number(session.mb) || 0, 65536), up);
-    one("load", `${session.name}_gap`, Math.min(Number(session.gap) || 0, 86400000), up);
+    one("load", `${session.name}${session.back === true ? "_back" : "_gap"}`, Math.min(Number(session.gap) || 0, 86400000), up);
   }
   if (any) send(false);
   try {
