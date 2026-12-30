@@ -921,16 +921,13 @@ def _bare_cells(m: Model, cells) -> set:
     return out
 
 
-def _surface(m: Model, colour: dict, y: int, rng: random.Random, square: frozenset = frozenset()) -> dict:
+def _surface(m: Model, colour: dict, y: int, rng: random.Random) -> dict:
     """The water's top over colour's cells (cell -> colour): each convex corner of a patch a quarter round tile
     turned out (the plate under its cut shows: it takes the neighbour's colour), a lone cell a round tile, the rest
-    tiles in rows; square: cells left square (the plate under them is not the water's). Returns the colour the plate
-    under each cell should be."""
+    tiles in rows. Returns the colour the plate under each cell should be."""
     under = dict(colour)
     rest = set(colour)
     for c in sorted(colour):
-        if c in square:
-            continue
         a = colour[c]
         near = {d: colour.get((c[0] + d[0], c[1] + d[1])) for d in lib2.NB4}
         if all(v is not None and v != a for v in near.values()):
@@ -955,8 +952,8 @@ def _swells(rng: random.Random, top: set, dist, x0: int, x1: int) -> dict:
     on one side goes on along the same line on the other; each a gentle curve (its slant and bend its own), medium
     azure with a white cap on one or two short stretches, dark azure and then blue behind it (astern: the swell runs
     with the wind, toward the bow), on the dark blue troughs. Each stops three studs from the hull. (The first
-    draw, a sine across each side, read as zigzag lightning, and white along every crest as stripes: the lead's
-    first look, 12-30.) Returns cell -> colour."""
+    draw, a sine across each side, read as zigzag lightning, and white along every crest as stripes: viking5s's
+    first small render, 12-30.) Returns cell -> colour."""
     out = {}
     X = x0 + rng.randrange(0, 6)
     while X < x1 + 8:
@@ -1001,7 +998,7 @@ def sea(m: Model, rng: random.Random, keep: frozenset | set = frozenset()) -> di
     # beside it, so each ties the layer under it; where the corner is all water, a 4 x 4 at each of the water's two
     # layers and on top four nested quarter rings, the outer one the frame's
     rounds = pl['rounds']
-    under4 = set().union(set(), *(r[0] - {r[3]} for r in rounds))
+    under4 = set().union(*(r[0] - {r[3]} for r in rounds))
     under6 = set()
     wet4 = set()
     for r in rounds:

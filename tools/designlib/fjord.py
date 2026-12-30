@@ -98,7 +98,7 @@ def plan(end: str | None = None, seed: int = 11) -> dict:
         cells.discard(r[3])
     rng = random.Random(seed)
     W = lambda u: world_x(u, end)                     # noqa: E731
-    # three lumps in (u, z): (u, z, radius, layers)
+    # lumps in (u, z): (u, z, radius, layers): the peak, the beacon's shoulder, the small fir's, two knolls in front
     lumps = [(7.0, 19.0, 7.2, 11.4), (2.5, 13.8, 4.8, 7.8), (12.5, 11.0, 4.2, 6.4), (7.5, 8.5, 3.0, 3.4),
              (10.0, 4.8, 3.4, 4.4)]
     H = {}
