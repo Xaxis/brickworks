@@ -199,17 +199,23 @@ func _run() -> void:
 ## The next file opened at once, while the last is weighed on a worker
 ## (Main._weigh, 600 parts or more), as a person opens one file after
 ## another: 8202-1, whose hose is a part new to the library, after 42082-1.
-## The library adds no part while a worker reads it, and until 2026-10-17
-## the open waited out the weighing, 10.7 s of its 15.4 s. The weighing
-## gives way (PartLibrary.reading_in's stop), and so does the reading of the
-## model's joints ahead (GrabDrag), which until 2026-10-31 held it 7 to 9 s
-## more. Both are under way when it opens, or that fails. The open is judged
-## against its own over the same model with nothing weighed or read, in this
-## run at this load: under twice that, and under the whole weighing, which an
-## open that waits outlasts. Its bar until
-## 2026-10-31 was a third of the weighing alone, which asked an open that
-## waits for nothing to grow quicker as the weighing did. The model it opened
-## is weighed after.
+## Until 2026-10-17 the open waited out the weighing, 10.7 s of its 15.4 s,
+## and until 2026-10-31 the reading of the model's joints ahead (GrabDrag)
+## held it 7 to 9 s more; each reads a version of the library of its own now
+## (PartLibrary.begin_reading), and the open adds its parts meanwhile. Both
+## are under way when it opens, or that fails. Judged: that the open waited
+## for no reader, and its time. A third reader, held by the probe until the
+## open has returned (_held_reader), is still reading when it returns: the
+## library knows the weighing only as one of its readers (reading_in), so an
+## open that waits for the weighing waits for that one too, and this holds
+## however quick the weighing is. And the open takes under twice its own over
+## the same model with nothing weighed or read, in this run at this load.
+## Until 2026-12-30 it was held under the whole weighing too, which an open
+## that waits outlasts only where the weighing is the slower: on a calm box
+## 42082-1 was weighed in 1.7 s and the open, waiting for nothing, took 2.0 s,
+## and failed (nightred1230). Its bar until 2026-10-31 was a third of the
+## weighing alone, which asked an open that waits for nothing to grow quicker
+## as the weighing did. The model it opened is weighed after.
 func _open_mid_weigh() -> void:
 	const NEXT := "res://vendor/omr/files/8202-1.mpd"
 	if not FileAccess.file_exists(NEXT) or _world.brick_count() < 600:
@@ -260,14 +266,18 @@ func _open_mid_weigh() -> void:
 		_check("%s was weighed (%s) and its joints read (%d readers) when 8202-1 opened"
 			% [weighed, _main.get("_weighing"), reading], false)
 		return
+	var held: Array = _held_reader(library)
 	began = Time.get_ticks_msec()
 	result = _store.open_text(next, "8202-1")
 	bar.opened.emit(int(result["placed"]))
 	var took: int = Time.get_ticks_msec() - began
-	_check("8202-1 opened while %s was weighed and its joints read (%d readers), in %d ms: not "
-		% [weighed, reading, took] + "waiting, against %d ms with nothing weighed or read "
-		% quiet + "(load %s), %d ms the whole weighing" % [load, whole],
-		took < 2 * quiet and took < whole)
+	var waited_for_none: bool = not WorkerThreadPool.is_task_completed(int(held[0]))
+	await _let_go_held(library, held)
+	_check(("8202-1 opened while %s was weighed and its joints read (%d readers), in %d ms: %s "
+		+ "when it returned; against %d ms with nothing weighed or read (load %s), %d ms the "
+		+ "whole weighing") % [weighed, reading, took, "not waiting, a reader held past it still "
+		+ "reading" if waited_for_none else "WAITED, the reader held past it done", quiet, load,
+		whole], waited_for_none and took < 2 * quiet)
 	# Weighed after, within the two minutes _unread gives any weighing. Up to
 	# trainreds this waited 300 frames, a second or two headless: 8202-1's own
 	# weighing waits out 42082-1's, then its 900 ms turn (Main._weigh), then
@@ -349,6 +359,31 @@ func _unread(model: String) -> bool:
 		_check("%s was left unweighed and unread in 120 s" % model, false)
 		return false
 	return true
+
+
+## A reader of [param library] on a worker, begun as the weighing's is
+## (begin_reading, reading_in), that reads nothing and stays until [method
+## _let_go_held] lets it go, or two minutes on, so an open that waits for it
+## still ends: [its task, the Semaphore it is let go by].
+func _held_reader(library: PartLibrary) -> Array:
+	library.begin_reading()
+	var go := Semaphore.new()
+	var until: int = Time.get_ticks_msec() + 120000
+	var stay := func() -> void:
+		while not go.try_wait() and Time.get_ticks_msec() < until:
+			OS.delay_msec(5)
+	var task: int = WorkerTasks.add(stay, false, "a reader the probe holds")
+	library.reading_in(task)
+	return [task, go]
+
+
+## The reader [method _held_reader] made let go, waited for and ended.
+func _let_go_held(library: PartLibrary, held: Array) -> void:
+	(held[1] as Semaphore).post()
+	while not WorkerThreadPool.is_task_completed(int(held[0])):
+		await process_frame
+	WorkerTasks.collect(int(held[0]))
+	library.end_reading(int(held[0]))
 
 
 ## Microseconds of the main thread's own: the clock less the time the
