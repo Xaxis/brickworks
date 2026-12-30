@@ -94,16 +94,20 @@ def test_the_water_meets_the_hull_all_round_and_white_ripples_touch_its_sides() 
     ring = {(x + dx, z + dz) for (x, z) in hull for dx in (-1, 0, 1) for dz in (-1, 0, 1)} - hull
     ring -= set(houseboat.DUCKLINGS)
     assert ring <= at_level, sorted(ring - at_level)[:5]
-    white = [p for p in _parts(m, "ripple") if p["colour"] == lib2.WHITE]
-    assert len(white) >= 8
-    # no clear tile over the base: its studs showed through (the joined look)
-    assert all(p["colour"] == lib2.WHITE for p in _parts(m, "ripple"))
-    # each on the row touching the hull or the next one out (staggered)
+    ripples = _parts(m, "ripple")
+    assert len(ripples) >= 12
+    # medium azure and clear, no solid white (white dashes read as a road's lane line: the lead's look)
+    assert {p["colour"] for p in ripples} <= {houseboat.AZURE, lib2.TRANS_CLEAR}
+    # each on the row touching the hull or the next one out, most touching it
     near = range(-2, 3)
-    for p in white:
+    for p in ripples:
         assert any((x + dx, z + dz) in hull for (x, z) in _cells(p) for dx in near for dz in near), p["origin"]
-    assert sum(1 for p in white if any((x + dx, z + dz) in hull for (x, z) in _cells(p)
-                                       for dx in (-1, 0, 1) for dz in (-1, 0, 1))) >= len(white) // 2
+    assert sum(1 for p in ripples if any((x + dx, z + dz) in hull for (x, z) in _cells(p)
+                                         for dx in (-1, 0, 1) for dz in (-1, 0, 1))) >= len(ripples) // 2
+    # the shallows: trans light blue round the hull, dark blue beyond
+    shallows = _parts(m, "water shallows")
+    assert shallows and all(p["colour"] == houseboat.TLB for p in shallows)
+    assert all(p["colour"] == houseboat.BASE for p in _parts(m, "water"))
     # no ripple is a round blob: every ripple is a plain straight tile
     assert {p["part"] for p in _parts(m, "ripple")} <= set(lib2.TILE1.values())
 
