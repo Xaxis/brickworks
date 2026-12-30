@@ -288,9 +288,9 @@ def head(open_deg: float = 30.0) -> Model:
     return m
 
 
-def dragon(seed: int = 7, colour=HULL) -> tuple:
-    """The collar, the jointed neck and the head in the dragon's frame. Returns (model, info). (seed and colour are
-    drakkar.dragon's call; nothing here is drawn at random, and the colours are the module's own.)"""
+def dragon(seed: int = 7) -> tuple:
+    """The collar, the jointed neck and the head in the dragon's frame. Returns (model, info). (seed is the ship's
+    call, as for the tail; nothing here is drawn at random.)"""
     d = Model('dragon')
     line = collar(d)
     line, last = neck(d, line, NECK)

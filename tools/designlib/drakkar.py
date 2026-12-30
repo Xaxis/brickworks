@@ -31,6 +31,7 @@ sys.path.insert(0, str(HERE))
 
 import lib2  # noqa: E402
 from lib2 import Model, STUD, PLATE  # noqa: E402
+from drakkar_head import dragon  # noqa: E402  (the dragon the ship carries: viking5h's)
 
 HULL = lib2.REDDISH_BROWN
 GOLD = lib2.PEARL_GOLD
@@ -363,13 +364,6 @@ def dragon4(seed: int = 7, colour=HULL) -> tuple:
     info.update(_head(s, info['top'], info['hx']))
     info['problems'] = list(s.m.problems)
     return s.m, info
-
-
-def dragon(seed: int = 7, colour=HULL) -> tuple:
-    """The dragon the ship carries (viking5h): a neck of segments on click hinges and a sculpted head with its jaw
-    open on a ball joint (`drakkar_head`), in this frame. Returns (model, info)."""
-    import drakkar_head
-    return drakkar_head.dragon(seed, colour)
 
 
 # -- the tail -----------------------------------------------------------------------------------------------------
