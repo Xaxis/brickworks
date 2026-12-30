@@ -9,7 +9,7 @@ a gold fin on its back, a dark scale tile on each side and dark red inverted cur
 narrow from three studs at the stem to one under the skull. The head rides the last fork on its own finger plate: a
 long snout of curved slopes, a brow ridge over gold eyes, horns and cheek spikes swept back, nostrils, white fangs
 above and below, and a lower jaw that hangs 30 degrees open on a ball joint (22890 in 14418, hidden between the
-cheeks) with a red tongue in it. A gilded collar seats the neck on the stem.
+cheeks) with a red tongue in it. A collar in the stem's colour seats the neck on the stem.
 
 Frame: the dragon's (drakkar's): x studs along the ship, bow +x; y plates up from the stem's top; z across. The root
 stands on the stem top's two studs (x 0 and 1); the cutwater's head stands ahead of them, x 2 to 3.6 studs, to y 5.
@@ -186,16 +186,19 @@ def neck(d: Model, line: tuple, segs: list) -> tuple:
 
 
 def collar(d: Model) -> tuple:
-    """The gilded collar on the stem's top two studs: two bricks, plates three studs across banded in gold, and on
-    top the root fork (44302a) facing back over the ship, gold round tiles either side of it. Returns the
-    fork's hinge line (LDU)."""
+    """The collar on the stem's top two studs: two bricks, plates three studs across, and on top the root fork
+    (44302a) facing back over the ship, round tiles either side of it, all the stem's colour. Returns the fork's
+    hinge line (LDU)."""
     d.add('3004', HULL, 0, 0, -0.5, 0, note='collar')
     d.add('3004', HULL, 0, 3, -0.5, 0, note='collar')
-    lay(d, '3021', GOLD, 0, COLLAR_Y, -1.5, 2, 3, 'collar gilt')
+    # in the stem's own colour (viking5's two critics, both first: "the stem stops at a flat gold plate with bare
+    # studs ... remove the gold plate as a break"): the stem runs on into the neck
+    lay(d, '3021', HULL, 0, COLLAR_Y, -1.5, 2, 3, 'collar gilt')
     i = d.add_at(FORK, HULL, (STUD, (COLLAR_Y + 2) * PLATE, 0.0), lib2.rot_y(2), note='collar fork', check=False)
+    # either side of the fork a curved slope rising aft into the neck, which leans back off it (round tiles there
+    # left "a thin joint" between stem and neck, the critics)
     for z in (-1.5, 0.5):
-        for x in (0, 1):
-            d.add('98138', GOLD, x, COLLAR_Y + 1, z, 0, note='collar gilt')
+        d.add('11477', HULL, 0, COLLAR_Y + 1, z, 1, note='collar gilt')
     return _add(d.parts[i]['origin'], (-30.0, -2.0, 0.0))
 
 

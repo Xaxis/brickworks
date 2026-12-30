@@ -221,7 +221,8 @@ def fir(m: Model, x: int, y: int, z: int, seed: int, tiers=FIR) -> int:
     rng = random.Random(seed)
     h = y
     for _ in range(FIR_FOOT):
-        m.add('3003', lib2.REDDISH_BROWN, x, h, z, 0, note='trunk')
+        # round (viking5's critics: square 2 x 2 bricks read as "square brown boxes wider than their trunks")
+        m.add('3941', lib2.REDDISH_BROWN, x, h, z, 0, note='trunk')
         h += 3
     m.add('87580', lib2.REDDISH_BROWN, x, h, z, 0, note='fir collar')
     h += 1

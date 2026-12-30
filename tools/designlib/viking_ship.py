@@ -988,6 +988,11 @@ def oars(m: Model, skip: set | frozenset = frozenset()) -> dict:
             _burst_column(m, c, rng.choice(fits) if fits else (), rng)
             taken.add(c)
             info['burst'] += 1
+    # a port with no oar keeps its round tile, in the hull's colour: black, between the shields, they read as
+    # "leftover pegs" and "portholes" (viking5's two critics)
+    for i in ports:
+        if m.parts[i]['note'] == 'oar port' and m.parts[i]['part'] == '98138':
+            m.parts[i]['colour'] = HULL
     info['shields_off'] = clear_shields(m)
     return info
 
@@ -1008,7 +1013,8 @@ ROW_SEATS = (12, 13, 14)     # plates: the seat's top, tried (the deck beams' st
 #                              shoulders, under his face
 ROWER_Z = (60, 40)           # LDU: the rower's middle (a lattice line: his thighs on the studs either side) off the
 #                              centre line, tried in turn (the hull is 160 LDU inside amidships, the fish 80)
-ROWER_REACH = (12.0, 15.0)   # LDU from the outboard hand's grip to the loom's axis (at 7.5 the bar 3.6 into the hand)
+ROWER_REACH = (9.0, 11.0)    # LDU from the outboard hand's grip to the loom's axis (at 7.5 the bar 3.6 into the hand;
+#                              at 12 to 15 both of viking5's critics saw "hands open in the air beside the looms")
 ROWER_UNDER = 13.0           # LDU the grip is aimed under the loom
 SEAT_FWD = 16.75             # LDU a seated figure's thigh studs lie ahead of his middle (3816c's back hole, turned)
 SEAT_DROP = 19.25            # LDU from the seat's top down to where a standing figure's feet would be
@@ -1364,7 +1370,11 @@ def ship(seed: int = 7, stripes: str = 'dark red') -> tuple:
     zq = min(z for z in range(0, 12) if {(xq, z), (xq + 1, z), (xq, z + 1), (xq + 1, z + 1)} <=
              free_cells(m, {(xq + a, z + b) for a in (0, 1) for b in (0, 1)}, 0.5, 200.0))
     info['steer'] = steering_oar(m, xq, zq)
-    info['sea'] = sea(m, rng, keep={(xq + a, zq + b) for a in (0, 1) for b in (0, 1)})
+    # the oars' bursts are kept too, not read as hull: the white streaks and the light blue the sea lays along a hull
+    # ringed each one ("square-cornered rings round the oar splashes", "road markings": viking5's two critics)
+    splash = {(math.floor(p['lo'][0] / STUD + 0.01), math.floor(p['lo'][2] / STUD + 0.01)) for p in m.parts
+              if p['note'] == 'oar splash'}
+    info['sea'] = sea(m, rng, keep={(xq + a, zq + b) for a in (0, 1) for b in (0, 1)} | splash)
     info['problems'] += m.problems
     return m, info
 
@@ -1583,7 +1593,7 @@ def _swells(rng: random.Random, top: set, dist, x0: int, x1: int) -> dict:
                     break
                 line.append(c)
             for t, (x, z) in enumerate(line):
-                out[(x, z)] = CAP if any(0 <= t - k < 3 for k in caps) else LEE
+                out[(x, z)] = CAP if any(0 <= t - k < 2 for k in caps) else LEE     # (3 long: viking5's critics)
                 for k, col in ((1, FACE), (2, SWELL), (3, SWELL)):
                     q = (x - k, z)
                     if q in top and dist(q) >= 3 and q not in out:
@@ -1669,17 +1679,19 @@ def sea(m: Model, rng: random.Random, keep: frozenset | set = frozenset()) -> di
         span = max(1, bow - stern)
         for c in sorted(top):
             t = (c[0] - stern) / span
-            if by[c] == 1 and drawn(('hull', c[0] // 3, c[1] > 0), 0.5 + 0.5 * t):
+            # (about half the white of viking5s's draw: both of viking5's critics, "cut the white by half or more:
+            # a clean V at the bow, a thin line along the hull, a tapering wake")
+            if by[c] == 1 and drawn(('hull', c[0] // 3, c[1] > 0), 0.25 + 0.45 * t):
                 colour[c] = CAP
             elif by[c] == 2 and t > 0.6 and drawn(('lee', c[0] // 3, c[1] > 0), 0.8):
                 colour[c] = LEE
             d = bow + 0.5 - (c[0] + 0.5)
             if d < 0:
-                if abs(c[1] + 0.5) < 1.5 + 0.5 * -d and drawn(('ahead', c[0], c[1]), 0.6):
+                if abs(c[1] + 0.5) < 1.5 + 0.5 * -d and drawn(('ahead', c[0], c[1]), 0.35):
                     colour[c] = CAP                                     # the bow's own spray, ahead of the stem
                 continue
             off = abs(c[1] + 0.5) - (1.0 + KELVIN * d)
-            if abs(off) < 0.75 and by[c] >= 1 and drawn(('kelvin', c[0] // 3, c[1] > 0), max(0.3, 0.9 - 0.02 * d)):
+            if abs(off) < 0.75 and by[c] >= 1 and drawn(('kelvin', c[0] // 3, c[1] > 0), max(0.15, 0.8 - 0.04 * d)):
                 colour[c] = CAP
             elif 0.75 <= off < 1.75 and drawn(('arm', c[0] // 3, c[1] > 0), max(0.3, 0.9 - 0.02 * d)):
                 colour[c] = LEE
