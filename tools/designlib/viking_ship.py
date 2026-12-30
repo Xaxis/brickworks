@@ -602,7 +602,6 @@ SIDE_STUD = ls.SIDE_STUD
 
 
 # -- on the deck: the oars, the chests, the crew, the steering oar ---------------------------------------------------
-CRUTCH_X = 9                         # the oar bundle's aft crutch (studs)
 # sea chests (x, z low corner, colour), 2 x 3 along the ship: a brick, a 2 x 2 tile and an iron band across
 CHESTS = [(-14, -3, 308), (-11, -3, 70), (-14, 1, 70), (12, -3, 308), (13, 1, 308), (-9, 1, 84)]
 # where each of the crew stands: (x, z, rot) as longship.crewman reads it (rot 1 faces the bow, 3 the stern, 0
@@ -692,13 +691,167 @@ def crew(m: Model) -> int:
     return n
 
 
+# -- the oars out (viking5o) ---------------------------------------------------------------------------------------
+# The judges (viking4's rank, 7 7 6): "plainer hull", and the ship sat still on the sea. A longship under oars, the
+# blades biting the water, is the picture everyone carries of one. Each oar runs out between two shields from a port
+# of the rack (OAR_PORTS: every other jumper from the middle out, the rack's bare studs, so five ports and four
+# shields an end, ten oars and eight shields a side), all at one angle, down and a little aft, the blades squared in
+# the water, each in a ring of white water.
+# - **The thole** (two parts, two turns, so any angle holds): on the port jumper's stud a 1 x 1 plate with a
+#   horizontal clip (61252), turned on its stud so the clip stands over the gunwale; in the clip a 1.5L bar with a
+#   clip on its end (3484), lying along the gunwale and turned on its own bar till its clip lies on the oar's line;
+#   in that clip the oar (2542) itself. Its clip stands 20 LDU from its stud, over the sheer, so the oar leaves the
+#   ship above the shields' tops and is out past their faces before it drops to them (the shields stand 12 LDU off
+#   the sheer strake's face).
+# - **One angle** (OAR_DOWN, OAR_AFT): every oar the same; each is slid in its clip till its blade's lowest point
+#   stands BLADE_OVER over the splash's top (the turned panels bring the ends' ports in and down a little).
+# - **The splash** at each blade: a white 2 x 2 round tile on two 2 x 2 plates standing on the sea's base, its middle
+#   the lattice point nearest the blade's lowest point (always within its round); white round tiles on 1 x 1 plates
+#   where the blade's low edge passes over the next cells (the sea's foam beside a hull cell rises to 32 LDU: the
+#   audit found a blade 1 LDU into a foam slope); and aft of it the stroke's wake, two trans-clear round tiles (DROPS),
+#   each where the sea is open, inside its rim. To the sea all of it is hull (its cells are not free), so the sea
+#   builds its base under it and its water round it.
+OAR_PORTS = frozenset(g for g in range(40) if (g // 2) % 2 == 0)   # studs from the middle (`longship._rack_row`)
+OAR_DOWN = 42.0              # degrees under level (38: no shaft left inboard of the clip; 36: blades on the rim)
+OAR_AFT = 18.0               # degrees aft of square out
+THOLE = ('61252', '3484')
+OAR = '2542'
+THOLE_G = 14.0               # LDU along the thole's bar from the plate's clip to the bar's own (12: 1.1 LDU into it)
+SPLASH = (('3022', lib2.DARK_BLUE), ('3022', lib2.DARK_AZURE), ('14769', lib2.WHITE))
+DROPS = ((-2, 0), (-2, -1))                                    # (x, z) cells from the splash's middle, aft
+DROP = (('3024', lib2.DARK_BLUE), ('3024', lib2.DARK_AZURE), ('98138', 47))   # 47: trans-clear
+SPRAY_CLEAR = 33.0           # LDU: a cell the blade passes over lower than this (foam rises to 32) is spray, white
+SPRAY_REACH = 5.0            # LDU: or within this of it (3.2 from a foam slope's side: the audit found 1 LDU into it)
+SPLASH_TOP = 3 * PLATE       # LDU: the white tile's top
+BLADE_OVER = 0.3             # LDU the blade's lowest point stands over it
+OAR_GRIP_MIN = 4.0           # LDU of shaft inboard of the thole's clip at least (the handle's ball is 4 more)
+_OAR_BLADE: list = []
+
+
+def _ld_vertices(name: str, depth: int = 0) -> list:
+    """Every vertex of an LDraw file's shape (its lines, triangles and quads: a conditional line's last two points
+    only steer it and may lie off the part, which set the blades 23 LDU too high) with its subfiles resolved, in its
+    own frame."""
+    name = name.replace('\\', '/').lower()
+    f = next((d / name for d in (LDRAW / 'parts', LDRAW / 'parts' / 's', LDRAW / 'p') if (d / name).exists()), None)
+    if f is None or depth > 12:
+        return []
+    out = []
+    for line in f.read_text(errors='replace').splitlines():
+        t = line.split()
+        if t and t[0] == '1' and len(t) >= 15:
+            x, y, z, a, b, c, d, e, g, h, i, j = (float(v) for v in t[2:14])
+            for px, py, pz in _ld_vertices(' '.join(t[14:]), depth + 1):
+                out.append((x + a * px + b * py + c * pz, y + d * px + e * py + g * pz, z + h * px + i * py + j * pz))
+        elif t and t[0] in ('2', '3', '4'):
+            v = [float(s) for s in t[2:]]
+            out += [tuple(v[k:k + 3]) for k in range(0, len(v) - 2, 3)]
+    return out
+
+
+def oar_blade() -> list:
+    """The oar's blade (2542 past its shaft's 80 LDU), its vertices in lib2's frame of the part."""
+    if not _OAR_BLADE:
+        _OAR_BLADE.extend((x, -y, -z) for x, y, z in _ld_vertices(OAR + '.dat') if y > 80.0)
+    return _OAR_BLADE
+
+
+def _v(*vs) -> tuple:
+    """The sum of vectors, each (vector) or (scale, vector)."""
+    out = [0.0, 0.0, 0.0]
+    for v in vs:
+        s, w = (v if isinstance(v[0], (int, float)) and len(v) == 2 else (1.0, v))
+        for i in range(3):
+            out[i] += s * w[i]
+    return tuple(out)
+
+
+def _unit(v: tuple) -> tuple:
+    n = math.sqrt(sum(c * c for c in v))
+    return tuple(c / n for c in v)
+
+
+def oar_dir(side: int) -> tuple:
+    """The oars' line, out of the hull on side (+1 starboard, +z) and down and aft (the bow toward +x)."""
+    dn, af = math.radians(OAR_DOWN), math.radians(OAR_AFT)
+    return (-math.cos(dn) * math.sin(af), -math.sin(dn), side * math.cos(dn) * math.cos(af))
+
+
+def thole(stud: tuple, n: tuple, d: tuple) -> dict:
+    """The thole on a port's stud (its foot's middle, LDU) facing n, for an oar along d: the plate's turn and its
+    clip's middle (C1), the bar's turn and its clip's middle (P, the oar's pivot)."""
+    a = _unit(ls._cross(n, d))
+    o = ls._cross(a, n)
+    if o[1] < 0:                                  # the clip over the stud: over the sheer, clear of the shields
+        a, o = tuple(-c for c in a), tuple(-c for c in o)
+    c1 = _v(stud, (6.0, n), (20.0, o))            # 61252's clip: 2 under its top, 20 out along its z
+    y34 = a if a[0] < 0 else tuple(-c for c in a)     # the bar's clip aft of the plate's
+    p = _v(c1, (THOLE_G, y34))
+    return {'plate': ls._cols(a, n, o), 'c1': c1, 'bar': ls._cols(ls._cross(y34, d), y34, d), 'pivot': p}
+
+
+def _oar_turn(d: tuple) -> tuple:
+    """The oar's turn: its shaft (its own -y) along d, its blade squared (its plane upright, through d)."""
+    zo = _unit(ls._cross(d, (0.0, 1.0, 0.0)))
+    nd = tuple(-c for c in d)
+    return ls._cols(ls._cross(nd, zo), nd, zo)
+
+
+def oar_at(p: tuple, d: tuple) -> tuple:
+    """(grip, origin, turn, lowest): the oar on pivot p along d, slid so its blade's lowest point stands BLADE_OVER
+    over the splash (grip: LDU of shaft from its handle end to the pivot)."""
+    M = _oar_turn(d)
+    low = min(oar_blade(), key=lambda q: lib2.apply(M, q)[1])
+    m0 = lib2.apply(M, low)[1]
+    grip = (SPLASH_TOP + BLADE_OVER - p[1] - m0) / -d[1]
+    origin = _v(p, (-grip, d))
+    return grip, origin, M, _v(origin, lib2.apply(M, low))
+
+
 def oars(m: Model) -> dict:
-    g = Model('oars')
-    info = ls.oar_bundle(g, CRUTCH_X)
-    for p in g.parts:
-        o = p['origin']
-        m.add_at(p['part'], p['colour'], (o[0], o[1] + (DECK_Y + 1 - 2) * PLATE, o[2]), p['M'], p['note'], check=False)
-    info['cells'] = {(x, z) for x in (CRUTCH_X, CRUTCH_X + ls.CRUTCH_GAP) for z in (-1, 0)}
+    """The oars out (above): on each oar port of the rack (longship's black round tile, which the thole's plate takes
+    the place of, so no index moves), the thole, the oar, and the splash under its blade. Returns {'cells': deck cells
+    kept (none: no oars lie on deck), 'oars', 'blades': [(lowest point, splash's middle)], 'grips', 'drops'}."""
+    info = {'cells': set(), 'oars': 0, 'blades': [], 'grips': [], 'drops': 0}
+    spray = []
+    sea_cells = oval()
+    sea_cells -= set().union(*lib2.edge_rings(sea_cells))
+    ports = [i for i, p in enumerate(m.parts) if p['note'] == 'oar port' and p['part'] == '98138']
+    for i in ports:
+        p = m.parts[i]
+        M = p['M']
+        n = (M[0][1], M[1][1], M[2][1])
+        stud = _v(p['origin'], (-PLATE, n))              # the jumper's top under the tile
+        d = oar_dir(1 if n[2] > 0 else -1)
+        t = thole(stud, n, d)
+        lo, hi = lib2.box_of(THOLE[0], t['plate'], p['origin'])
+        p.update(part=THOLE[0], colour=HULL, M=t['plate'], note='oar thole', lo=lo, hi=hi)
+        m.add_at(THOLE[1], HULL, t['pivot'], t['bar'], 'oar thole', check=False)
+        grip, origin, turn, low = oar_at(t['pivot'], d)
+        if grip < OAR_GRIP_MIN:
+            m.problems.append(f'oar at {p["origin"]}: its grip {grip:.1f} under {OAR_GRIP_MIN}')
+        m.add_at(OAR, HULL, origin, turn, 'oar', check=False)
+        cx, cz = round(low[0] / STUD), round(low[2] / STUD)
+        for k, (part, colour) in enumerate(SPLASH):
+            m.add(part, colour, cx - 1, k, cz - 1, 0, note='oar splash')
+        pts = [_v(origin, lib2.apply(turn, q)) for q in oar_blade()]
+        over = {(math.floor((q[0] + a) / STUD), math.floor((q[2] + b) / STUD)) for q in pts if q[1] < SPRAY_CLEAR
+                for a in (-SPRAY_REACH, SPRAY_REACH) for b in (-SPRAY_REACH, SPRAY_REACH)}
+        spray.append(over - {(cx + a, cz + b) for a in (-1, 0) for b in (-1, 0)})
+        info['oars'] += 1
+        info['blades'].append((low, (cx * STUD, cz * STUD)))
+        info['grips'].append(round(grip, 2))
+    # once every splash stands (two ports meet amidships): the spray under each blade's low edge (the sea's foam there
+    # rises to 32 LDU, into the blade), then the wakes
+    drops = [(c, lib2.WHITE) for cells in spray for c in sorted(cells)]
+    for _low, (sx, sz) in info['blades']:
+        cx, cz = round(sx / STUD), round(sz / STUD)
+        drops += [((cx + dx, cz + (dz if cz > 0 else -1 - dz)), DROP[-1][1]) for dx, dz in DROPS]
+    for c, colour in drops:
+        if c in sea_cells and c in free_cells(m, {c}, 0.5, 23.5):
+            for k, (part, col) in enumerate(DROP):
+                m.add(part, colour if k == len(DROP) - 1 else col, c[0], k, c[1], 0, note='oar splash')
+            info['drops'] += 1
     return info
 
 
@@ -731,7 +884,7 @@ STEER_BLADE = (1, 2, 3)        # (round 3, both: "a small square paddle": three 
 
 def ship(seed: int = 7, stripes: str = 'dark red') -> tuple:
     """The ship on the ground (y 0 its keel's foot): hull, deck, rig, gunwale, oars, chests, crew, steering oar."""
-    m, info = hull(seed, rack=set())
+    m, info = hull(seed, rack=OAR_PORTS)
     rubbing_strake(m)
     rng = random.Random(seed)
     info['oars'] = oars(m)
@@ -760,21 +913,28 @@ def ship(seed: int = 7, stripes: str = 'dark red') -> tuple:
 
 
 STEER_X = -21
-# one strake dark brown, from stem to sternpost, under the shields: the hull was "one brown mass", its clinker lines
-# lost amidships (viking3's critics, both). Its pieces that are not made in dark brown (two 4 x 2 wings at each end)
-# stay reddish brown, where the strake rises into the posts
-RUBBING = 3
+# The strakes in bands, stem to sternpost: the hull was "one brown mass" (viking3's critics) and still "plainer hull"
+# with one dark strake under the shields, where they hid it (viking4's rank). Each strake laps 8 LDU proud of the one
+# under it; in turns of colour the laps read as long lines sweeping up into the posts. From the water up: strake 1
+# reddish brown, strake 2 dark brown (RUBBING), strake 3 dark tan (CARVED: the carved band under the shield rack, seen
+# between the shields where the oars run out and the whole way up the bow and the stern), the sheer strake reddish
+# brown. A piece not made in its strake's colour (two 4 x 2 wedge wings and the 2-wide plates behind the faces, in
+# dark brown) stays reddish brown.
+RUBBING = 2
 DARK_BROWN = 308
+BAND_STRAKE, CARVED = 3, lib2.DARK_TAN
 
 
 def rubbing_strake(m: Model, strake: int = RUBBING, colour: int = DARK_BROWN) -> int:
-    """The strake's pieces (its rows, its face, its laps) in colour where it is made in it. Returns how many."""
-    notes = {f'strake {strake}', f'strake {strake} face', f'strake {strake} lap'}
+    """The strake's pieces (its rows, its face, its laps) in colour where it is made in it, and with the defaults the
+    band's (BAND_STRAKE) in CARVED. Returns how many."""
     n = 0
-    for p in m.parts:
-        if p['note'] in notes and lib2.made_in(p['part'], colour):
-            p['colour'] = colour
-            n += 1
+    for s, c in [(strake, colour)] + ([(BAND_STRAKE, CARVED)] if (strake, colour) == (RUBBING, DARK_BROWN) else []):
+        notes = {f'strake {s}', f'strake {s} face', f'strake {s} lap'}
+        for p in m.parts:
+            if p['note'] in notes and lib2.made_in(p['part'], c):
+                p['colour'] = c
+                n += 1
     return n
 
 

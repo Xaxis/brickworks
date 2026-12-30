@@ -310,12 +310,29 @@ def test_the_base_is_black_and_the_foam_lies_in_streaks():
     assert len(alone) < len(foam) / 4, (len(alone), len(foam))
 
 
-def test_the_oar_bundle_lies_about_the_gunwale_s_height():
-    # critic round 4 (both): the crutches "the tallest thing forward", "a table"; lower the rack to the gunwale
+def test_every_oar_blade_reaches_the_sea():
+    # viking5o: a ship with its oars stowed sat still ("nothing says alive"); the oars are out, ten a side between
+    # the shields, all at one stroke, and every blade's lowest point lies on the white water at its tip (within the
+    # audit's 1 LDU) over the sea's base, not past the sea's edge or in the air
     m, info = _ship()
-    bundle = max(p["hi"][1] for p in m.parts if p["note"] in ("oar", "oar clip", "oar crutch"))
-    rail = max(p["hi"][1] for p in m.parts if p["note"] == "shield")
-    assert bundle <= rail + lib2.STUD, (bundle, rail)
+    oars = [p for p in m.parts if p["note"] == "oar" and p["part"] == "2542"]
+    assert len(oars) == info["oars"]["oars"] == 20
+    assert sum(1 for p in oars if p["origin"][2] > 0) == 10
+    blade = [(x, -y, -z) for x, y, z in _points("2542.dat") if y > 80.0]       # past the shaft, in lib2's frame
+    angles = set()
+    for p in oars:
+        pts = [tuple(p["origin"][i] + lib2.apply(p["M"], q)[i] for i in range(3)) for q in blade]
+        low = min(pts, key=lambda q: q[1])
+        under = [s for s in m.parts if s is not p and s["lo"][0] <= low[0] <= s["hi"][0]
+                 and s["lo"][2] <= low[2] <= s["hi"][2] and s["hi"][1] <= low[1] + 0.01]
+        top = max(under, key=lambda s: s["hi"][1])
+        assert top["note"] in ("oar splash", "foam", "sea", "sea swell") and 0.0 <= low[1] - top["hi"][1] <= 1.0, (
+            low, top["note"], top["hi"])
+        assert any(s["hi"][1] <= 0.01 for s in under), low                         # the sea's base under it
+        d = lib2.apply(p["M"], (0.0, -1.0, 0.0))                                  # the shaft, outboard
+        angles.add((round(math.degrees(math.asin(-d[1])), 1), round(math.degrees(math.atan2(-d[0], abs(d[2]))), 1)))
+    assert angles == {(vs.OAR_DOWN, vs.OAR_AFT)}
+    assert sum(1 for p in m.parts if p["note"] == "shield") == 16
 
 
 def test_the_open_water_is_tiles_in_its_blues_not_glass_over_studs():
@@ -393,12 +410,16 @@ def test_no_daylight_between_the_hangers_under_the_yard():
             assert here and {p["colour"] for p in here} == {vs.HULL}, (z, y0, notes)
 
 
-def test_one_strake_is_dark_brown_and_the_stem_shows_no_patches():
-    # the hull was "one brown mass" and two tiles stood proud of the stem's curve "like patches" (viking3's critics)
+def test_the_strakes_lie_in_bands_and_the_stem_shows_no_patches():
+    # the hull was "one brown mass" and two tiles stood proud of the stem's curve "like patches" (viking3's critics);
+    # one dark strake under the shields still read "plainer hull" (viking4's rank): from the water up the strakes'
+    # faces turn reddish brown, dark brown, dark tan (the band under the rack), reddish brown
     m, _ = _ship()
-    rub = [p for p in m.parts if p["note"] in (f"strake {vs.RUBBING}", f"strake {vs.RUBBING} face")]
-    assert rub and all(p["colour"] == vs.DARK_BROWN for p in rub)
-    assert all(p["colour"] == vs.HULL for p in m.parts if p["note"] in ("strake 2 face", "strake 4 face"))
+    for s, colour in ((1, vs.HULL), (2, vs.DARK_BROWN), (3, vs.CARVED), (4, vs.HULL)):
+        face = [p for p in m.parts if p["note"] == f"strake {s} face"]
+        made = [p for p in face if lib2.made_in(p["part"], colour)]
+        assert made and all(p["colour"] == colour for p in made), s
+        assert all(p["colour"] in (colour, vs.HULL) for p in face), s
     assert not [p for p in m.parts if p["note"] == "stem cutwater cap"]
 
 
