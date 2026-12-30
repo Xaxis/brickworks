@@ -5,9 +5,10 @@ mossed, with a fir or two, rising over the water lower than the masthead. On it 
 fire (trans orange flames over trans yellow embers in a ring of stones) with a watchman beside it, his horn raised,
 welcoming the ship. A small timber landing stage stands at the waterline below the point.
 
-- **The outline** (`plan`): two rectangles, the sea's and the point's lobe on the far side (+z) of one end, joined;
-  every convex corner of the union rounded at 4 studs (`CORNER_R`), never a staircase. `viking_ship.sea` lays the
-  base and the water on it; this module says where the land, the stage's posts and the corners are.
+- **The outline** (`plan`): one rectangle, the sea's run on past one end to the point's (viking5: a lobe of its own
+  on the far side read as "an L-shaped spur", an add-on), its four corners rounded at 4 studs (`CORNER_R`), never a
+  staircase. `viking_ship.sea` lays the base and the water on it; this module says where the land, the stage's
+  posts and the corners are.
   It lies ahead of the bow (`END`): from the Hero the ship runs toward it and it stands clear of the hull; behind
   the stern the stern scroll hid it and the beacon did not show (viking5s's two small renders).
 - **The rock** (`rock`, `tie`): `lib2.rockwork` over a heightmap of lumps (the peak at the back, a shoulder toward
@@ -15,10 +16,11 @@ welcoming the ship. A small timber landing stage stands at the waterline below t
   slopes, its top mossed; each spot something stands on is a flat pad, its own cells left as studs (`bare`). Its
   courses' middles are laid again bonded, and each line still left open for two courses is tied by a brick across
   it in place of two edge pieces, until the app's seam rule (`signalbox.seams`) finds none.
-- **The firs**: `lib2.conifer`'s leaf-built fir without its root slopes (they run over the rock's lower faces),
-  its trunk's foot one 2 x 2 brick.
-- **The rune stone**: light bluish grey, two studs deep, two bands of side-stud bricks carrying dark red tiles (the
-  painted runes) between plain courses, under curved tops.
+- **The firs** (`fir`): dark green, full (viking5: "fuller, tiers every two plates"): a trunk, then a tier every two
+  plates of three or four leaf plates fanned round it, narrowing to a cone's tip.
+- **The rune stone** (viking5: "red bars on grey"): a tall slab of dark bluish grey, four studs wide and two deep,
+  its top an arch of two curved bricks; on its face side-stud bricks carry a band of small dark tan round and
+  quarter round tiles, the carved runes running up, over and down it.
 - **The beacon**: a ring of round dark grey plates round trans yellow round bricks (the embers), each with a trans
   orange triple flame in its hollow stud.
 - **The watchman**: `longship.crewman`'s figure, his left arm raised high with a tan horn in his hand.
@@ -39,25 +41,31 @@ import lib2  # noqa: E402
 from lib2 import Model, STUD, PLATE  # noqa: E402
 import longship as ls  # noqa: E402
 
-# the sea's rectangle (cells x0 <= x < x1, z0 <= z < z1) round the ship (its hull x -34..33, z -6..5; the dragon's
-# head reaches x 42, the stern scroll x -38)
-MAIN = (-40, 43, -15, 15)
+# the sea round the ship (cells x0 <= x < x1, z0 <= z < z1; its hull x -34..33, z -6..5; the dragon's head reaches
+# x 42, the stern scroll x -38), before the headland's end
+SEA = (-40, 43, -16, 19)
 CORNER_R = 4
-# the point's lobe, in (u, z): u studs outward from the sea's end (u 0 the first cell past it), z across
+# the headland, in (u, z): u studs outward from the sea's end (u 0 the first cell past it), z across. (viking5s laid
+# it on a lobe of its own past the far corner, z 0..24: an L-shaped spur the lead read as an add-on. The base is now
+# one rectangle, the sea's run on to the headland's end, every corner rounded: the rock stands in the far corner of
+# that end, DZ studs nearer the ship than the lobe had it, and meets the outline on two sides)
 LOBE_U = (-4, 14)
-LOBE_Z = (0, 24)
+DZ = -5
 END = 'bow'                  # ahead of the bow: the ship runs toward it (viking5s's two small renders)
 
 
 def world_x(u: int, end: str) -> int:
-    """The cell's x for u studs out from the end (u 0: the first cell past the sea's rectangle)."""
-    return MAIN[0] - 1 - u if end == 'stern' else MAIN[1] + u
+    """The cell's x for u studs out from the end (u 0: the first cell past the sea's)."""
+    return SEA[0] - 1 - u if end == 'stern' else SEA[1] + u
 
 
 def _rects(end: str) -> list:
-    xs = [world_x(u, end) for u in (LOBE_U[0], LOBE_U[1] - 1)]
-    lobe = (min(xs), max(xs) + 1, LOBE_Z[0], LOBE_Z[1])
-    return [MAIN, lobe]
+    """The base: one rectangle, the sea's and the headland's end."""
+    xs = [world_x(u, end) for u in (LOBE_U[0], LOBE_U[1] - 1)] + [SEA[0], SEA[1] - 1]
+    return [(min(xs), max(xs) + 1, SEA[2], SEA[3])]
+
+
+MAIN = _rects(END)[0]
 
 
 def corners(cells: set) -> list:
@@ -85,10 +93,11 @@ def corners(cells: set) -> list:
     return out
 
 
-def plan(end: str | None = None, seed: int = 11) -> dict:
+def plan(end: str | None = None, seed: int = 23) -> dict:
     """The base's cells, its rounded corners, the headland's heightmap (cell -> layers of rock), the cells left as
     studs for what stands on the rock, the landing stage's posts, and where each piece goes. end: 'stern' or
-    'bow' (END when None)."""
+    'bow' (END when None). seed: the rock's noise (with the sea a row wider, 19's rock kept a line at the rune
+    stone's back open six plates that no tie could close; 23's ties close every one)."""
     end = end or END
     cells = set()
     for (x0, x1, z0, z1) in _rects(end):
@@ -99,11 +108,12 @@ def plan(end: str | None = None, seed: int = 11) -> dict:
     rng = random.Random(seed)
     W = lambda u: world_x(u, end)                     # noqa: E731
     # lumps in (u, z): (u, z, radius, layers): the peak, the beacon's shoulder, the small fir's, two knolls in front
-    lumps = [(7.0, 19.0, 7.2, 11.4), (2.5, 13.8, 4.8, 7.8), (12.5, 11.0, 4.2, 6.4), (7.5, 8.5, 3.0, 3.4),
-             (10.0, 4.8, 3.4, 4.4)]
+    lumps = [(u, z + DZ, r, h) for (u, z, r, h) in ((7.0, 19.0, 7.2, 11.4), (2.5, 13.8, 4.8, 7.8),
+                                                    (12.5, 13.0, 4.2, 6.4), (7.5, 8.5, 3.0, 3.4),
+                                                    (10.0, 4.8, 3.4, 2.6))]
     H = {}
     for u in range(LOBE_U[0], LOBE_U[1]):
-        for z in range(LOBE_Z[0], LOBE_Z[1]):
+        for z in range(SEA[2], SEA[3]):
             c = (W(u), z)
             if c not in cells:
                 continue
@@ -115,14 +125,17 @@ def plan(end: str | None = None, seed: int = 11) -> dict:
             n = int(round(v))
             if n > 0:
                 H[c] = n
-    # what stands on the rock, each on a flat top of its own (studs, no moss): (u, z) low corner, size, layers
-    spots = {'fir': ((6, 19), (2, 2), 11), 'fir2': ((12, 12), (2, 2), 6),
-             'beacon': ((2, 12), (2, 2), 7), 'watchman': ((2, 15), (1, 2), 7),
-             'rune stone': ((7, 10), (2, 2), 3)}
+    # what stands on the rock, each on a flat top of its own (studs, no moss): (u, z) low corner, size, layers. The
+    # beacon and the watchman a stud further back than viking5s set them: its flames leaned out over the stud column
+    # the ship's starboard shroud ends in, and held a line between the two that nothing crossed for six plates
+    # (check_design's seam); the watchman a stud clear of the flames still (beside them, one passed 1.3 into his arm)
+    spots = {'fir': ((6, 19), (2, 2), 11), 'fir2': ((12, 14), (2, 2), 6),
+             'beacon': ((2, 13), (2, 2), 7), 'watchman': ((2, 16), (1, 2), 7),
+             'rune stone': ((7, 7), STONE_FOOT, 3)}       # by the stage's end, its face to the sea
     place = {}
     bare = set()
     for name, ((u0, z0), (wu, wz), h) in spots.items():
-        cs = {(W(u0 + i), z0 + k) for i in range(wu) for k in range(wz)}
+        cs = {(W(u0 + i), z0 + DZ + k) for i in range(wu) for k in range(wz)}
         # a pad a stud round it at its height: rockwork lays a course only on studs the course below left, and a
         # slope's low end under a spot's edge left the rune stone's course out (it stood on a slope, the audit)
         pad = {(x + a, z + b) for (x, z) in cs for a in (-1, 0, 1) for b in (-1, 0, 1)} & cells
@@ -137,17 +150,18 @@ def plan(end: str | None = None, seed: int = 11) -> dict:
             # trunk's first courses with nothing across (a seam)
             bare |= {c for c in pad if H[c] == h}
         place[name] = (min(c[0] for c in cs), min(c[1] for c in cs), h)
-    # nothing on a spot's rim rises over it within the fir's reach (its lowest fronds 10 plates over its foot)
+    # nothing on a spot's rim rises over it within the fir's reach (its lowest fronds 9 plates over its foot, a
+    # 6 x 5 leaf turned an eighth reaching 4.1 studs from the stem: the peak's slopes met the small fir's at 4.5)
     for name in ('fir', 'fir2'):
         x, z, h = place[name]
         for c in list(H):
-            if max(abs(c[0] - x - 0.5), abs(c[1] - z - 0.5)) <= 4.5 and c not in bare:
+            if max(abs(c[0] - x - 0.5), abs(c[1] - z - 0.5)) <= 5.5 and c not in bare:
                 H[c] = min(H[c], h + 2)
     # the landing stage: posts in two rows along the shore, out from the foot (u, z)
-    stage = [(W(u), z) for u in (2, 5) for z in (2, 5)]
+    stage = [(W(u), z) for u in (2, 5) for z in (1, 4)]
     for c in stage:
         H.pop(c, None)
-    deck = {(W(u), z) for u in range(1, 7) for z in range(2, 6)}
+    deck = {(W(u), z) for u in range(1, 7) for z in range(1, 5)}
     for r in rounds:                                     # a rounded corner is water: square rock would stand out
         for c in r[0]:
             H.pop(c, None)
@@ -170,9 +184,15 @@ def plan(end: str | None = None, seed: int = 11) -> dict:
 
 # -- the pieces ------------------------------------------------------------------------------------------------------
 STONE = lib2.DBG            # (light grey with dark red square tiles read as a red and white striped post)
-RUNES = lib2.RED
-# each band's two marks: a rounded-end tile and a corner-round tile, turned apart, the stone showing between
-GLYPHS = {(1, 0): ('24246', 1), (1, 1): ('25269', 0), (3, 0): ('25269', 3), (3, 1): ('24246', 3)}
+# The stone, four studs wide, two deep (viking5: the lead read viking5s's two-stud post, its bright red tiles in two
+# rows of two, as "red bars on grey"): six courses, every other one a row of side studs on the face, under an arch
+# of curved slopes; on the side studs a band of small dark tan marks running up one edge, over the top and down the
+# other, as a carved serpent band runs round a runestone's face (dark red round tiles read as red buttons on grey:
+# viking5's first look). (col, course): (part, spin)
+STONE_FOOT = (4, 2)
+RUNES = lib2.DARK_TAN
+GLYPHS = {(0, 1): ('98138', 0), (0, 3): ('98138', 0), (0, 5): ('25269', 1), (1, 5): ('98138', 0),
+          (2, 5): ('98138', 0), (3, 5): ('25269', 2), (3, 3): ('98138', 0), (3, 1): ('98138', 0)}
 EMBERS = lib2.TRANS_YELLOW
 FLAME = 57                  # trans orange
 FLAME2 = 38                 # trans neon orange
@@ -182,41 +202,60 @@ WATCHMAN = ('watchman', ('53450', 71), ('93223', 70), 308, 28, (135, 25), None, 
 HORN = ('87747', lib2.TAN)
 # the rock's shades, darker than lib2.ROCK's (its light grey, a third of the rock, lit near white in the Hero: with
 # the surf at its foot it read as snow)
-ROCK = ((lib2.DBG, 7), (lib2.LBG, 2), (lib2.DARK_TAN, 1))
+ROCK = ((lib2.DBG, 8), (lib2.LBG, 1), (lib2.DARK_TAN, 1))     # (viking5: 7/2/1 still read pale in the Hero)
 
 
-def fir(m: Model, x: int, y: int, z: int, seed: int) -> None:
-    """lib2.conifer's fir with its 2 x 2 trunk on cells (x, z) to (x + 1, z + 1) at y plates, without the root
-    slopes (they would run over the rock's lower faces). The roots tied the trunk's foot, four 1 x 1 bricks; without
-    them one 2 x 2 brick stands for those four (else nothing crosses the trunk's middle for its first two courses).
-    Its leaves all dark green: conifer's bright green tiers read as a toy's beside the pool's deep firs."""
-    g = Model('fir')
-    lib2.conifer(g, -3, 0, -3, seed=seed)
-    m.add('3003', lib2.REDDISH_BROWN, x, y, z, 0, note='trunk')
-    for p in g.parts:
-        if p['note'] == 'roots' or (p['note'] == 'trunk' and p['part'] == '3005'):
-            continue
-        o = p['origin']
-        c = lib2.DARK_GREEN if p['colour'] == lib2.GREEN and lib2.made_in(p['part'], lib2.DARK_GREEN) else p['colour']
-        m.add_at(p['part'], c, (o[0] + x * STUD, o[1] + y * PLATE, o[2] + z * STUD), p['M'], p['note'])
+# The firs' tiers, foot to top: (leaf, leaves a tier). viking5s used lib2.conifer's fir (a round brick of stem
+# between tiers of one or two leaves): the lead read it as sparse. Now a tier every two plates of stem, three or
+# four leaves a tier turned a quarter apart and the whole tier an eighth from the one under it, so the fronds
+# interleave; the big leaves low, the 4 x 3s over them, the three-leaf plates near the top: a narrowing cone.
+FIR = (('2417', 4), ('2417', 4), ('2417', 3), ('2423', 4), ('2423', 3), ('2423', 3), ('32607', 3), ('32607', 2))
+FIR_SMALL = (('2417', 4), ('2417', 3), ('2423', 4), ('2423', 3), ('32607', 3), ('32607', 2))
+FIR_FOOT = 2                # bricks of trunk under the jumper: the lowest fronds clear the rock round the foot
+
+
+def fir(m: Model, x: int, y: int, z: int, seed: int, tiers=FIR) -> int:
+    """A fir with its 2 x 2 trunk on cells (x, z) to (x + 1, z + 1) at y plates: FIR_FOOT 2 x 2 bricks, a jumper
+    (its centre stud the stem's axis), then each tier two round plates of stem and its leaves stacked on the stem's
+    stud, all dark green, a cone at the tip. Returns the top (plates)."""
+    rng = random.Random(seed)
+    h = y
+    for _ in range(FIR_FOOT):
+        m.add('3003', lib2.REDDISH_BROWN, x, h, z, 0, note='trunk')
+        h += 3
+    m.add('87580', lib2.REDDISH_BROWN, x, h, z, 0, note='fir collar')
+    h += 1
+    turn = rng.randrange(8)
+    for n, (leaf, k) in enumerate(tiers):
+        for _ in range(2):
+            m.on_stud('6141', lib2.REDDISH_BROWN, x + 0.5, h, z + 0.5, note='fir stem')
+            h += 1
+        turn = (turn + rng.choice((1, 3))) % 8
+        for j in range(k):
+            m.on_stud(leaf, lib2.DARK_GREEN, x + 0.5, h, z + 0.5, 45 * ((turn + 2 * j) % 8), note=f'fir branch {n}')
+            h += 1
+    m.add('59900', lib2.DARK_GREEN, x + 0.5, h, z + 0.5, note='fir tip')     # (4589 is not made in dark green)
+    return h + 3
 
 
 def rune_stone(m: Model, x: int, y: int, z: int) -> None:
-    """A rune stone two studs wide and two deep on cells (x, z) to (x + 1, z + 1) at y, its runes on the -z face:
-    a 2 x 2 brick, a course of a brick with side studs carrying two dark red tiles and a plain brick behind it, a
-    2 x 2 again, another band of runes, then two curved tops. (One stud deep, its rune tiles held the next cell for
-    two courses with nothing across: a seam the app reports.)"""
-    for k in range(4):
+    """The rune stone on cells (x, z) to (x + 3, z + 1) at y, its face -z: 2 x 4 bricks, and between them courses of
+    a 1 x 4 brick with side studs on the face and a 1 x 4 behind it (so the line between its two rows is crossed
+    every other course: no seam), the marks (GLYPHS) on the face's side studs; on top an arch of four curved slopes,
+    each pair rising to the middle."""
+    for k in range(6):
         if k % 2 == 0:
-            m.add('3003', STONE, x, y + 3 * k, z, 0, note='rune stone')
+            m.add('3001', STONE, x, y + 3 * k, z, 0, note='rune stone')
             continue
-        m.add('11211', STONE, x, y + 3 * k, z, 2, note='rune stone')        # its studs -z (at rot 0, +z)
-        m.add('3004', STONE, x, y + 3 * k, z + 1, 0, note='rune stone')
-        for j in (0, 1):
-            part, spin = GLYPHS[(k, j)]
-            lib2.on_side(m, part, RUNES, '-z', x + j, z, y + 3 * k, spin=spin, note='rune stone runes')
+        m.add('30414', STONE, x, y + 3 * k, z, 2, note='rune stone')        # its studs -z (at rot 0, +z)
+        m.add('3010', STONE, x, y + 3 * k, z + 1, 0, note='rune stone')
+        for j in range(STONE_FOOT[0]):
+            if (j, k) in GLYPHS:
+                part, spin = GLYPHS[(j, k)]
+                lib2.on_side(m, part, RUNES, '-z', x + j, z, y + 3 * k, spin=spin, note='rune stone runes')
     for k in (0, 1):
-        m.add('6091', STONE, x, y + 12, z + k, 1, note='rune stone')
+        m.add('11477', STONE, x, y + 18, z + k, 3, note='rune stone top')    # high end +x: the middle
+        m.add('11477', STONE, x + 2, y + 18, z + k, 1, note='rune stone top')
 
 
 def beacon(m: Model, x: int, y: int, z: int) -> None:
@@ -427,7 +466,7 @@ def features(m: Model, pl: dict) -> None:
     x, z, h = place['fir']
     fir(m, x, 3 * h, z, pl['seed'])
     x, z, h = place['fir2']
-    fir(m, x, 3 * h, z, pl['seed'] + 3)
+    fir(m, x, 3 * h, z, pl['seed'] + 3, FIR_SMALL)
     x, z, h = place['rune stone']
     rune_stone(m, x, 3 * h, z)
     x, z, h = place['beacon']

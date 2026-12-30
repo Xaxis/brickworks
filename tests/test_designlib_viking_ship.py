@@ -110,7 +110,7 @@ def test_the_ship_builds_clean():
     assert 3800 <= m.count() <= 6200
     assert len(info["rig"]["shroud_off"]) == 2 and all(abs(v) < 0.5 for v in info["rig"]["shroud_off"])
     assert info["deck"]["loose"] == []
-    assert info["crew"] == 10
+    assert info["crew"] == 2 and info["rowers"] == 14 and info["rower_seams"] == []
 
 
 def test_the_bow_s_midbody_is_held_at_the_cut():
@@ -172,9 +172,10 @@ def test_no_crewman_stands_in_what_is_on_deck():
     m, _ = _ship()
     deck_top = (vs.DECK_Y + 1) * 8
     body = [p for p in m.parts if p["note"].startswith("crew") and p["part"] in ("3815b", "3816c", "3817c", "973")]
-    assert len(body) == 40
+    assert len(body) == 8
+    # (the steersman's step is what he stands on: its studs in his feet, as the deck's planks in the lookout's)
     rest = [q for q in m.parts if not q["note"].startswith("crew") and q["lo"][1] >= deck_top
-            and q["note"] not in ("deck plank", "deck beam", "shroud")]
+            and q["note"] not in ("deck plank", "deck beam", "shroud", "steersman step")]
     for p in body:
         for q in rest:
             ov = [min(p["hi"][k], q["hi"][k]) - max(p["lo"][k], q["lo"][k]) for k in range(3)]
@@ -265,15 +266,16 @@ def test_the_base_is_black_and_the_white_water_lies_in_streaks():
 
 
 def test_every_oar_blade_reaches_the_sea():
-    # viking5o: a ship with its oars stowed sat still ("nothing says alive"); the oars are out, ten a side between
-    # the shields (but the starboard aft port, over the steering oar's place: bare), all at one stroke, and every
+    # viking5o: a ship with its oars stowed sat still ("nothing says alive"); the oars are out between the shields,
+    # seven a side (viking5: a rower at each; the bow's narrow end, the port beside the mast, 40 LDU from the next,
+    # and the one at the shrouds whose rower sat a seam beside them have none: bare), all at one stroke, and every
     # blade's lowest point lies on the burst at its tip (within the audit's 1 LDU) over the sea's base, not past the
     # sea's edge or in the air
     m, info = _ship()
     oars = [p for p in m.parts if p["note"] == "oar" and p["part"] == "2542"]
-    assert len(oars) == info["oars"]["oars"] == 19 and info["oars"]["bare"] == 1
-    assert sum(1 for p in oars if p["origin"][2] > 0) == 9
-    assert [p["origin"][2] > 0 for p in m.parts if p["note"] == "oar port"] == [True]
+    assert len(oars) == info["oars"]["oars"] == 14 and info["oars"]["bare"] == 6
+    assert sum(1 for p in oars if p["origin"][2] > 0) == 7
+    assert sorted(p["origin"][2] > 0 for p in m.parts if p["note"] == "oar port") == [False] * 3 + [True] * 3
     blade = [(x, -y, -z) for x, y, z in _points("2542.dat") if y > 80.0]       # past the shaft, in lib2's frame
     angles = set()
     for p in oars:
@@ -288,7 +290,54 @@ def test_every_oar_blade_reaches_the_sea():
         d = lib2.apply(p["M"], (0.0, -1.0, 0.0))                                  # the shaft, outboard
         angles.add((round(math.degrees(math.asin(-d[1])), 1), round(math.degrees(math.atan2(-d[0], abs(d[2]))), 1)))
     assert angles == {(vs.OAR_DOWN, vs.OAR_AFT)}
-    assert sum(1 for p in m.parts if p["note"] == "shield") == 16
+    # two a side lifted off for the thole bars beside them (the audit: 2.3 and 1.5 LDU into their rims), each with
+    # its boss; no thole bar's corner left within SHIELD_R of a shield's axis
+    shields = [p for p in m.parts if p["note"] == "shield"]
+    assert len(shields) == 12 == 16 - info["oars"]["shields_off"]
+    assert sum(1 for p in m.parts if p["note"] == "shield boss") == 12
+    bar = [(x, -y, -z) for x, y, z in _points("3484.dat")]
+    for b in [p for p in m.parts if p["note"] == "oar thole" and p["part"] == "3484"]:
+        for v in bar:
+            q = tuple(b["origin"][i] + lib2.apply(b["M"], v)[i] for i in range(3))
+            for s in shields:
+                w = tuple(q[i] - s["origin"][i] for i in range(3))
+                u = tuple(sum(s["M"][r][c] * w[r] for r in range(3)) for c in range(3))
+                assert not (math.hypot(u[0], u[2]) <= vs.SHIELD_R and -8.5 <= u[1] <= 4.5), (b["origin"], s["origin"])
+
+
+def test_each_oar_out_is_pulled_by_a_seated_rower():
+    # the lead's look at the three modules together: "the crew stand about while the oars row themselves". Each oar
+    # runs on inboard of its thole (a hilt and a 4L bar on its handle: the loom); at each loom a rower sits on his
+    # chest facing aft, his outboard hand's grip just under it; standing, only the lookout and the steersman
+    m, info = _ship()
+    looms = [p for p in m.parts if p["note"] == "oar loom" and p["part"] == "30374"]
+    n = info["rowers"]
+    assert len(looms) == info["oars"]["oars"] == n == 14
+    axes = []
+    for p in looms:
+        d = lib2.apply(p["M"], (0.0, -1.0, 0.0))
+        axes.append((p["origin"], tuple(p["origin"][i] + 80.0 * d[i] for i in range(3))))
+    deck_top = (vs.DECK_Y + 1) * lib2.PLATE
+    held = set()
+    for k in range(n):
+        fig = [p for p in m.parts if p["note"] == f"rower {k}"]
+        legs = [p for p in fig if p["part"] in ("3816c", "3817c")]
+        assert len(legs) == 2 and all(abs(lib2.apply(p["M"], (0, 1, 0))[1]) < 0.01 for p in legs)    # seated
+        torso = [p for p in fig if p["part"] == "973"][0]
+        assert lib2.apply(torso["M"], (0, 0, 1))[0] < -0.99                    # facing aft (the bow is +x)
+        seat = [c for c in m.parts if c["note"] == "rower chest" and abs(c["hi"][1] - legs[0]["lo"][1]) < 12
+                and c["lo"][0] < torso["origin"][0] < c["hi"][0] + 20]
+        assert seat, k
+        grips = [tuple(h["origin"][i] + lib2.apply(h["M"], (0.0, 0.8229, 9.8948))[i] for i in range(3))
+                 for h in fig if h["part"] == "3820"]
+        near = [(vs._off_line(g, a, b), j) for g in grips for j, (a, b) in enumerate(axes)]
+        off, j = min(near)
+        assert vs.ROWER_REACH[0] - 0.01 <= off <= vs.ROWER_REACH[1] + 0.01, (k, off)
+        held.add(j)
+    assert held == set(range(n))                                                # one rower at every loom
+    assert all(c["lo"][1] >= deck_top - 0.01 for c in m.parts if c["note"] == "rower chest")
+    assert {p["note"] for p in m.parts if p["note"].startswith("crew")} == {"crew: lookout at the prow",
+                                                                             "crew: steersman"}
 
 
 def test_each_blade_lifts_its_own_burst_of_water():
@@ -368,6 +417,19 @@ def test_the_base_s_outline_is_rounded_and_framed():
     assert len(rounds) >= 2 * len(pl["rounds"]) and len(rings) >= 4 * 4
     frame = [p for p in m.parts if p["note"] == "sea rim" and p["lo"][1] == 2 * lib2.PLATE]
     assert frame and {p["colour"] for p in frame} == {lib2.BLACK}
+
+
+def test_the_base_is_one_rounded_slab_with_no_spur():
+    # the lead's look: the headland on its own lobe past the sea's corner, "an L-shaped spur" read as an add-on. The
+    # base is one rectangle, sea and headland end alike, short only of its four rounded corners
+    import fjord
+    cells = fjord.plan()["cells"]
+    xs, zs = [c[0] for c in cells], [c[1] for c in cells]
+    x0, x1, z0, z1 = min(xs), max(xs), min(zs), max(zs)
+    r = fjord.CORNER_R
+    missing = {(x, z) for x in range(x0, x1 + 1) for z in range(z0, z1 + 1)} - cells
+    assert all(min(x - x0, x1 - x) < r and min(z - z0, z1 - z) < r for x, z in missing), sorted(missing)[:8]
+    assert len(missing) <= 4 * r * r
 
 
 def test_the_headland_frames_the_ship_and_welcomes_her_home():

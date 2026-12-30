@@ -1,8 +1,8 @@
 """viking_ship: BrickManBill's longship under full sail on a calm sea (viking2), built from longship's techniques.
 
-"Running home on the wind": a trading longship, ten crew at their jobs, the dragon at the bow, the sail bellied
-and braced, on a thin sea with a bow wave and a wake. Every part sits on studs; the audit (src/dev/roof_audit.gd)
-holds the whole.
+"Running home on the wind": a longship under sail and oars, fourteen rowers on their sea chests, the lookout calling
+at the prow, the steersman at the steering oar, the dragon at the bow, the sail bellied and braced, on a thin sea
+with a bow wave and a wake. Every part sits on studs; the audit (src/dev/roof_audit.gd) holds the whole.
 
 - **The two ends.** Each end is longship's (`longship.hull_end`) with six studs of midbody, its midbody's aft end at
   x 0; the stern is the same end turned 180 degrees about the upright (a turn, never a mirror: the wedge plates are
@@ -18,8 +18,9 @@ holds the whole.
   (`drakkar.tail`), both sculpted from curved slopes, never boarded.
 - **Deck, rig, crew and gear** (each in its section below): loose boards over beams on a sleeper; the mast, the
   turntable at its head with the yard (bars in clips) and sail on it, braced 18 degrees, shrouds to the hounds and a
-  backstay from the mast head to the sternpost; ten crew at their posts; the cargo and the belaying points among
-  them; the steering oar on its own turntable on the starboard quarter.
+  backstay from the mast head to the sternpost; the oars out, each with its loom and its rower (viking5); the
+  lookout and the helmsman standing; the cargo and the belaying points among them; the steering oar on its own
+  turntable on the starboard quarter.
 - **The sea** (viking5s): a base of rounded corners and a black frame, swells in curving bands, white water along
   the hull, the bow wave's arms and the wake; ahead of the bow the headland the ship is running home to (`fjord`).
 - **Two motions** (`motion_lines`, written as mill.py writes them): Steer and Brace the yard. Strike the sail is not
@@ -28,6 +29,7 @@ holds the whole.
 """
 from __future__ import annotations
 
+import copy
 import math
 import random
 import sys
@@ -347,9 +349,6 @@ def deck(m: Model, end: int, rng: random.Random, keep: set) -> dict:
             prev.add(k)
     over = free_cells(m, cells, (DECK_Y + 1) * PLATE + 0.5, (DECK_Y + 2) * PLATE)    # the planks: where clear
     planks, prevj, ties = 0, set(), []
-    # no hatch within two studs of the bailer: its grip ran 1 LDU into his bucket (Tested)
-    bx, bz, _ = POSTS['bailing']
-    near = {(bx + a, bz + b) for a in range(-2, 4) for b in range(-2, 4)}
     for z in sorted({c[1] for c in cells}):
         xs = sorted(c[0] for c in cells if c[1] == z and c not in keep and c in over)
         joints = set()
@@ -357,7 +356,7 @@ def deck(m: Model, end: int, rng: random.Random, keep: set) -> dict:
             at = seg[0]
             for n in lib2.split(len(seg), [2, 3, 4, 6, 8], rng, avoid={j - seg[0] for j in prevj}):
                 c = rng.choice(PLANK)       # a short board so drawn has a grip: a hatch lifted to bail
-                hatch = n == 2 and c == 70 and not {(at, z), (at + 1, z)} & near
+                hatch = n == 2 and c == 70
                 colour = 70 if hatch else lib2.TAN if c == lib2.TAN else DECK
                 m.add('2432' if hatch else lib2.TILE1[n], colour, at, DECK_Y + 1, z, 0, note='deck plank')
                 ties.append({beam_at[(x, z)] for x in range(at, at + n)})
@@ -603,19 +602,17 @@ def string(m: Model, a: tuple, b: tuple, n: tuple, note: str, colour=None) -> fl
 SIDE_STUD = ls.SIDE_STUD
 
 
-# -- on the deck: the oars, the chests, the crew, the steering oar ---------------------------------------------------
-# sea chests (x, z low corner, colour), 2 x 3 along the ship: a brick, a 2 x 2 tile and an iron band across
-CHESTS = [(-14, -3, 308), (-11, -3, 70), (-14, 1, 70), (12, -3, 308), (13, 1, 308), (-9, 1, 84)]
-# where each of the crew stands: (x, z, rot) as longship.crewman reads it (rot 1 faces the bow, 3 the stern, 0
-# starboard, 2 port; odd rots stand on (x, z) and (x, z + 1), even on (x, z) and (x + 1, z))
-POSTS = {'skipper': (-20, -1, 1), 'lookout at the prow': (19, -1, 1), 'helmsman': (-16, 1, 1),
-         'at the port brace': (-4, -3, 2), 'at the starboard brace': (-6, 2, 0), 'at the sheet': (-8, -2, 1),
-         'bailing': (2, 2, 0), 'coiling a line': (-11, 2, 0), 'resting by the mast': (2, -4, 2),
-         'at the halyard': (6, -1, 3)}
-# (a brace's rope, a 3L bar in his hand, reaches a stud and a half ahead of him, and a hand a stud to his side: each
-# clear of the shrouds, whose strings and log-brick cleats stand at x -1..0 and fall to the sheer: Tested found
-# the rope 2.5 LDU into the string where it runs low, outboard, and a hand 2.1 into the cleat. The starboard man
-# stands a stud aft, the chest behind him a stud further; inboard he stood in the mast's fish, 7.9 LDU)
+# -- on the deck: the oars, the crew, the steering oar ---------------------------------------------------------------
+# Who stands (viking5: the rest are the rowers, each on his sea chest; the six loose chests and the eight standing
+# at ropes went, "the crew stand about while the oars row themselves", the lead's look): (x, z, rot) as
+# longship.crewman reads it (rot 1 faces the bow, 3 the stern, 0 starboard, 2 port; odd rots stand on (x, z) and
+# (x, z + 1), even on (x, z) and (x + 1, z)). The lookout calls the stroke from the prow, an arm up and ahead; the
+# steersman stands aft on a step (STEP plates: his hand under the tiller), facing the steering oar, his right hand
+# raised to the tiller's inboard end (no bar in it: longship's helmsman held a 3L bar for one).
+POSTS = {'lookout at the prow': (19, -1, 1), 'steersman': (-20, 0, 0)}
+STEP = 1                     # (on two his hand met the tiller's end, and the Steer motion swept it at 2 degrees)
+CREW = [c[:5] + ((30, 125),) + c[6:] for c in ls.CREW if c[0] == 'lookout at the prow'] + \
+    [('steersman',) + c[1:5] + ((35, 60),) + c[6:] for c in ls.CREW if c[0] == 'helmsman']
 
 
 def crew_cells() -> set:
@@ -625,19 +622,8 @@ def crew_cells() -> set:
     return out
 
 
-def chests(m: Model) -> set:
-    cells = set()
-    for x, z, c in CHESTS:
-        m.add('3002', c, x, DECK_Y + 1, z, 0, note='sea chest')
-        m.add('3068b', c, x, DECK_Y + 4, z, 0, note='sea chest')
-        # (critic round 2, both: grey tiles on the deck read as stone paving; the band is dark brown)
-        m.add('3069b', 308, x + 2, DECK_Y + 4, z, 1, note='sea chest band')
-        cells |= {(x + a, z + b) for a in range(3) for b in range(2)}
-    return cells
-
-
 # What a trading ship carries on deck and works her ropes with, each on the beams' bare studs (no plank over it): the
-# cargo (crates, barrels, a basket, a hinged sea chest, a cask), the crew's own things (a cup, a goblet, the bailer's
+# cargo (crates, barrels, a basket, a hinged sea chest), the crew's own things (a cup, a goblet, the bailer's
 # grille over the bilge) and the belaying points the ropes are made fast to (cleats with clips on top). (part,
 # colour, job); each is laid where every cell its bounds reach and its height are clear of the hull and a stud from
 # the crew. The biggest first: the small ones fill the gaps.
@@ -651,7 +637,8 @@ def chests(m: Model) -> set:
 GEAR = [('35700', 84, 'crate of goods'), ('2821', 84, 'crate of goods'), ('2489', 308, 'water barrel'),
         ('2489', 70, 'ale barrel'), ('92947', 19, 'basket'), ('3937', 70, 'sea chest, hinged'),
         ('3899', 19, 'cup'), ('2343', 297, 'goblet'), ('2412b', 70, 'bilge grating'),
-        ('30236', 320, 'cask with a handle'), ('92280', 72, 'cleat'), ('15712', 72, 'cleat'), ('2555', 72, 'cleat')]
+        ('92280', 72, 'cleat'), ('15712', 72, 'cleat'), ('2555', 72, 'cleat')]
+# (viking5: the cask with a handle, 30236, went: the rowers' chests took the deck it stood on)
 
 
 def gear_spots(m: Model, deck_cells: set, taken: set, rng: random.Random) -> list:
@@ -686,9 +673,14 @@ def gear(m: Model, spots: list) -> int:
 
 def crew(m: Model) -> int:
     n = 0
-    for spec in ls.CREW:
+    for spec in CREW:
         x, z, rot = POSTS[spec[0]]
-        ls.crewman(m, x, DECK_Y + 1, z, rot, spec)
+        y = DECK_Y + 1
+        if spec[0] == 'steersman':
+            for k in range(STEP):
+                m.add('3023', lib2.DARK_BROWN, x, y + k, z, 0, note='steersman step')
+            y += STEP
+        ls.crewman(m, x, y, z, rot, spec)
         n += 1
     return n
 
@@ -718,7 +710,19 @@ def crew(m: Model) -> int:
 #   foam slope 3.2 LDU off). To the sea all of it is hull (its cells are not free), so the sea builds its base under
 #   it and its water round it.
 OAR_PORTS = frozenset(g for g in range(40) if (g // 2) % 2 == 0)   # studs from the middle (`longship._rack_row`)
-OAR_DOWN = 42.0              # degrees under level (38: no shaft left inboard of the clip; 36: blades on the rim)
+# - **The loom** (viking5: the lead's look, "the crew stand about while the oars row themselves"): an oar 2542 is too
+#   short to reach from the water over the sheer to a seated rower's hands (at 42 degrees 20 LDU of it lay inboard
+#   of the thole, its handle over the shields). Each oar's handle now goes into a lightsaber hilt (64567a, a bar hole
+#   at each end) and a 4L bar into the hilt's other end: the loom, 110 LDU more of oar inboard, over the chests (with
+#   a 3L bar the rowers' hands met its very end, their heads under it). At 32 degrees the thole's clip holds the
+#   hilt's grip and the blade still lies in its burst inside the base's rim.
+OAR_DOWN = 31.0              # degrees under level (42 before the loom; 35 and over: the loom too high for the hands;
+#                              33: the clip on the end ports' hilts' bottom rings; 32: the aft port's thole clip 2.2
+#                              LDU into the shield aft of it)
+LOOM = (('64567a', lib2.DARK_BROWN, 33.0), ('30374', HULL, 113.0))  # (part, colour, LDU its origin lies inboard of
+#                              the oar's handle end): the hilt's bottom hole round the handle's knob, the bar 4 LDU
+#                              into the hilt's top hole (7: sunk 3, the audit)
+LOOM_GRIP = (-20.5, -5.0)    # LDU (as grip): where the hilt's 3.2 mm shaft is, for the thole's clip
 OAR_AFT = 18.0               # degrees aft of square out
 THOLE = ('61252', '3484')
 OAR = '2542'
@@ -741,7 +745,55 @@ WATER_TOP = 2 * PLATE        # LDU: the water's top
 SPLASH_TOP = 4 * PLATE       # LDU: the burst's top under the blade (BURST_MIDDLE's tile)
 BLADE_OVER = 0.3             # LDU the blade's lowest point stands over it
 OAR_GRIP_MIN = 4.0           # LDU of shaft inboard of the thole's clip at least (the handle's ball is 4 more)
+SHIELD_R = 19.0             # LDU: a thole bar's corner this near a shield's (4740's) axis, within its depth, lifts it
+#                              off: at 15.2 and 17.4 the audit found 2.3 and 1.5 LDU of overlap, at 19.6 (the
+#                              shield fore of the port by the mast) none
 _OAR_BLADE: list = []
+_SHAPES: dict = {}
+
+
+def _shape(part: str) -> list:
+    """A part's vertices in lib2's frame of the part (cached)."""
+    if part not in _SHAPES:
+        _SHAPES[part] = [(x, -y, -z) for x, y, z in _ld_vertices(part + '.dat')]
+    return _SHAPES[part]
+
+
+def _drop(m: Model, gone: set) -> None:
+    """Take the parts at indices gone out of m, its index of placed parts renumbered."""
+    new = {old: k for k, old in enumerate(i for i in range(len(m.parts)) if i not in gone)}
+    for key in list(m._grid):
+        m._grid[key] = [new[i] for i in m._grid[key] if i in new]
+    m.parts = [p for i, p in enumerate(m.parts) if i not in gone]
+
+
+def clear_shields(m: Model) -> int:
+    """At 31 degrees two ports' thole bars pass into the shield fore of them (the audit: 2.3 LDU at the foremost oar,
+    1.5 at the next): a shield a bar's corner lies inside (SHIELD_R of its axis, within its depth) is lifted off its
+    jumper, its boss with it, and the jumper's stud is left bare, as a shield unshipped to clear the oar. Returns
+    how many."""
+    bars = [p for p in m.parts if p['note'] == 'oar thole' and p['part'] == THOLE[1]]
+    pts = [tuple(b['origin'][k] + lib2.apply(b['M'], v)[k] for k in range(3)) for b in bars for v in _shape(THOLE[1])]
+    disc = _shape('4740')
+    ys = [v[1] for v in disc]
+    gone = set()
+    for i, s in enumerate(m.parts):
+        if s['note'] != 'shield' or s['part'] != '4740':
+            continue
+        o, M = s['origin'], s['M']
+        for q in pts:
+            w = tuple(q[k] - o[k] for k in range(3))
+            if math.dist(w, (0.0, 0.0, 0.0)) > 40.0:
+                continue
+            u = tuple(sum(M[r][c] * w[r] for r in range(3)) for c in range(3))      # into the shield's frame
+            if math.hypot(u[0], u[2]) <= SHIELD_R and min(ys) - 0.5 <= u[1] <= max(ys) + 0.5:
+                gone.add(i)
+                boss = min((j for j, b in enumerate(m.parts) if b['note'] == 'shield boss'),
+                           key=lambda j: math.dist(m.parts[j]['origin'], o))
+                gone.add(boss)
+                break
+    _drop(m, gone)
+    return len(gone) // 2
 
 
 def _ld_vertices(name: str, depth: int = 0) -> list:
@@ -860,12 +912,14 @@ def _burst_column(m: Model, c: tuple, stack: tuple, rng: random.Random) -> None:
         y += round(-lib2.catalogue()[part]['bounds_min'][1] / PLATE)
 
 
-def oars(m: Model) -> dict:
+def oars(m: Model, skip: set | frozenset = frozenset()) -> dict:
     """The oars out (above): on each oar port of the rack (longship's black round tile, which the thole's plate takes
-    the place of, so no index moves), the thole, the oar, and the burst under its blade. Returns {'cells': deck cells
-    kept (none: no oars lie on deck), 'oars', 'blades': [(lowest point, the burst's middle cell)], 'grips', 'burst':
-    columns}."""
-    info = {'cells': set(), 'oars': 0, 'blades': [], 'grips': [], 'burst': 0, 'bare': 0}
+    the place of, so no index moves) but those in skip (their tiles' origins, rounded: no rower reaches them), the
+    thole, the oar, its loom, and the burst under its blade; last the shields a thole's bar reaches into are lifted
+    (`clear_shields`: the parts after them renumbered, so call it before anything keeps an index into m). Returns
+    {'cells': deck cells kept (none: no oars lie on deck), 'oars', 'blades': [(lowest point, the burst's middle
+    cell)], 'grips', 'burst': columns, 'looms': [{'port', 'pivot', 'd', 'end', 'side'}], 'shields_off'}."""
+    info = {'cells': set(), 'oars': 0, 'blades': [], 'grips': [], 'burst': 0, 'bare': 0, 'looms': []}
     pl = fjord.plan()
     sea_cells = pl['cells'] - set(pl['H']) - pl['posts']                  # the base's water (the oval's, before fjord)
     sea_cells -= set().union(*lib2.edge_rings(sea_cells))
@@ -878,6 +932,10 @@ def oars(m: Model) -> dict:
     ports = [i for i, p in enumerate(m.parts) if p['note'] == 'oar port' and p['part'] == '98138']
     for i in ports:
         p = m.parts[i]
+        port = tuple(round(v, 1) for v in p['origin'])
+        if port in skip:
+            info['bare'] += 1
+            continue
         M = p['M']
         n = (M[0][1], M[1][1], M[2][1])
         stud = _v(p['origin'], (-PLATE, n))              # the jumper's top under the tile
@@ -892,9 +950,13 @@ def oars(m: Model) -> dict:
         lo, hi = lib2.box_of(THOLE[0], t['plate'], p['origin'])
         p.update(part=THOLE[0], colour=HULL, M=t['plate'], note='oar thole', lo=lo, hi=hi)
         m.add_at(THOLE[1], HULL, t['pivot'], t['bar'], 'oar thole', check=False)
-        if grip < OAR_GRIP_MIN:
-            m.problems.append(f'oar at {p["origin"]}: its grip {grip:.1f} under {OAR_GRIP_MIN}')
+        if not (grip >= OAR_GRIP_MIN or LOOM_GRIP[0] <= grip <= LOOM_GRIP[1]):
+            m.problems.append(f'oar at {p["origin"]}: its grip {grip:.1f} on neither the oar nor the hilt')
         m.add_at(OAR, HULL, origin, turn, 'oar', check=False)
+        for part, colour, back in LOOM:
+            m.add_at(part, colour, _v(origin, (-back, d)), turn, 'oar loom', check=False)
+        info['looms'].append({'port': port, 'pivot': t['pivot'], 'd': d, 'end': _v(origin, (-LOOM[-1][2], d)),
+                              'side': 1 if n[2] > 0 else -1})
         for q in _oar_points(origin, turn):
             for a in (-SPRAY_REACH, SPRAY_REACH):
                 for b in (-SPRAY_REACH, SPRAY_REACH):
@@ -926,7 +988,301 @@ def oars(m: Model) -> dict:
             _burst_column(m, c, rng.choice(fits) if fits else (), rng)
             taken.add(c)
             info['burst'] += 1
+    info['shields_off'] = clear_shields(m)
     return info
+
+
+# -- the rowers (viking5) ------------------------------------------------------------------------------------------
+# The lead's look at the three modules together: "the crew stand about while the oars row themselves". Each oar has
+# its rower, seated on his sea chest as rowers sat, facing aft, his outboard hand up under the loom (the arm raised
+# about its pin till the hand's grip lies ROWER_REACH off the loom's axis: on it, not through it; a hand round a bar
+# the audit joins only within 2.6 degrees, longship.CREW), the other arm reaching toward it. The chest: under his
+# thighs' two studs (across the ship), on the deck beams' bare studs (the planks left off there), a column of
+# bricks under each stud on the deck, a 1 x 2 plate across both on top; a stud off the deck's edge overhangs.
+# Where none fits (the mast's fish, the shrouds, the hull's side) the oar has no rower: the count is in info. A seat
+# is a stud's middle, or half a stud aft on two jumpers (15573) along the ship. Where a rower's seat leaves a line
+# beside him that nothing crosses for six plates (check_design's seam rule: a row of heads at one height, each a
+# stud or so from the next one's hands or the shroud posts), he takes his next seat; with none (the pair at the
+# shrouds, whose looms put their horned helmets a stud from the posts) both ship their oars.
+ROW_SEATS = (12, 13, 14)     # plates: the seat's top, tried (the deck beams' studs at DECK_Y + 1): the loom at his
+#                              shoulders, under his face
+ROWER_Z = (60, 40)           # LDU: the rower's middle (a lattice line: his thighs on the studs either side) off the
+#                              centre line, tried in turn (the hull is 160 LDU inside amidships, the fish 80)
+ROWER_REACH = (12.0, 15.0)   # LDU from the outboard hand's grip to the loom's axis (at 7.5 the bar 3.6 into the hand)
+ROWER_UNDER = 13.0           # LDU the grip is aimed under the loom
+SEAT_FWD = 16.75             # LDU a seated figure's thigh studs lie ahead of his middle (3816c's back hole, turned)
+SEAT_DROP = 19.25            # LDU from the seat's top down to where a standing figure's feet would be
+ROWERS = [
+    # (headgear, beard, torso, legs, face): wool colours, helmets and hair (a hood takes no arm raised past 90
+    # degrees, longship.CREW)
+    (('53450', 71), ('93223', 70), 70, 308, '3626bp05'), (('3901', 70), None, 19, 72, '3626bp35'),
+    (('53450', 0), ('15501', 70), 308, 28, '3626bp0f'), (('3901', 308), None, 330, 0, '3626bp3e'),
+    (('53450', 71), ('93223', 484), 72, 308, '3626bp01'), (('3901', 0), None, 320, 19, '3626bp42'),
+    (('53450', 19), ('15501', 72), 379, 70, '3626bp39'), (('3901', 28), None, 28, 308, '3626bp3r'),
+]
+ROWER_CHESTS = (lib2.DARK_BROWN, HULL, 84)     # the sea chests' woods, in turn
+
+
+def _seated(spec: tuple, raises: tuple, rot: int, feet: tuple) -> list:
+    """One seated figure, as longship.crewman lays a standing one (its feet at feet, LDU, facing rot), its legs turned
+    up level, its arms (its own left, +x, then right) raised raises degrees: [(part, colour, origin, M)] and, last,
+    each hand's grip (LDU), left then right."""
+    head, beard, torso, legs, face = spec
+    flat = lambda M: tuple(v for row in M for v in row)          # noqa: E731
+    up = flat(ls._rx(-90.0))
+    group = [('3816c', legs, (0, -28, 1.25), up), ('3817c', legs, (0, -28, 1.25), up),
+             ('3815b', legs, (0, -40, 0), (1, 0, 0, 0, 1, 0, 0, 0, 1)),
+             ('973', torso, (0, -72, 0), (1, 0, 0, 0, 1, 0, 0, 0, 1)),
+             (face, ls.SKIN, (0, -96, 0), (1, 0, 0, 0, 1, 0, 0, 0, 1)),
+             (head[0], head[1], (0, -96, 0), (1, 0, 0, 0, 1, 0, 0, 0, 1))]
+    if beard:
+        group.append((beard[0], beard[1], (0, -72, 0), (1, 0, 0, 0, 1, 0, 0, 0, 1)))
+    import lorry
+    grips = []
+    for (part, sx), raise_ in zip((('3819', 1), ('3818', -1)), raises):
+        pin = (15.5 * sx, -63.99, -0.1)
+        Ma = ((0.99, 0.17 * sx, 0), (-0.17 * sx, 0.99, 0), (0, 0, 1))
+        hand = (23.66 * sx, -46.13, -10.0)
+        Mh = ((0.99, 0.12 * sx, -0.12 * sx), (-0.17 * sx, 0.7, -0.7), (0, 0.71, 0.71))
+        R = ls._rx(-raise_)
+        off = lib2.apply(R, tuple(hand[i] - pin[i] for i in range(3)))
+        at = tuple(pin[i] + off[i] for i in range(3))
+        Mw = lib2.mul(R, Mh)
+        group.append((part, torso, pin, flat(lib2.mul(R, Ma))))
+        group.append(('3820', ls.SKIN, at, flat(Mw)))
+        grips.append(tuple(at[i] + v for i, v in enumerate(lib2.apply(Mw, lorry.GRIP_AT))))
+    Ry = lib2.rot_y(rot)
+    out = []
+    for (part, colour, pos, mat) in group:
+        o, M = lib2.from_ldraw(pos, mat)
+        w = lib2.apply(Ry, o)
+        out.append((part, colour, tuple(feet[i] + w[i] for i in range(3)), lib2.mul(Ry, M)))
+    for g in grips:
+        o, _ = lib2.from_ldraw(g, (1, 0, 0, 0, 1, 0, 0, 0, 1))
+        w = lib2.apply(Ry, o)
+        out.append(tuple(feet[i] + w[i] for i in range(3)))
+    return out
+
+
+def _off_line(q: tuple, a: tuple, b: tuple) -> float:
+    """LDU from point q to the segment a..b."""
+    ab = _v(b, (-1.0, a))
+    t = max(0.0, min(1.0, sum((q[i] - a[i]) * ab[i] for i in range(3)) / sum(v * v for v in ab)))
+    return math.dist(q, _v(a, (t, ab)))
+
+
+def _under(g: tuple, a: tuple, b: tuple) -> float:
+    """LDU from grip g to where it is aimed: ROWER_UNDER from the loom a..b (where it crosses g's z, its nearer end
+    past that), under it and on the rower's side of it (+x, he faces aft), so the loom passes clear of his face."""
+    t = max(0.0, min(1.0, (g[2] - a[2]) / (b[2] - a[2])))
+    q = _v(a, (t, _v(b, (-1.0, a))))
+    s = ROWER_UNDER / math.sqrt(2.0)
+    return math.dist(g, (q[0] + s, q[1] - s, q[2]))
+
+
+def _boxes_meet(lo: tuple, hi: tuple, lo2: tuple, hi2: tuple, margin: float = 1.0) -> bool:
+    return all(min(hi[i], hi2[i]) - max(lo[i], lo2[i]) > margin for i in range(3))
+
+
+def _chest(studs: list, deck: set, seat: int, colour: int, half: int = 0) -> list:
+    """The rower's chest under his two seat studs (cells across the ship): [(part, colour, x, y, z, rot)], a column
+    from the deck beams' studs under each stud on deck (a 1 x 2 brick across both where both are), a 1 x 2 plate on
+    top; [] with neither on deck. (deck: the deck's cells less the mast's fish, which a seat at ROW_SEATS[-1] clears
+    by its top: a stud over the fish overhangs it.) half: the top two jumpers along the ship instead, their studs
+    half a stud aft of the cells' (he sits half a stud further aft: more places, for the reach and the seams)."""
+    on = [c for c in studs if c in deck]
+    if not on:
+        return []
+    if half:
+        if len(on) < 2:                                     # a jumper over a cell off deck would float
+            return []
+        top = [('15573', colour, c[0] - 1, seat - 1, c[1], 0) for c in studs]
+    else:
+        top = [('3023', colour, min(studs)[0], seat - 1, min(studs)[1], 1)]
+    y, out = DECK_Y + 1, []
+    lo = min(studs)
+    while y + 3 <= seat - 1:
+        out += [('3004', colour, lo[0], y, lo[1], 1)] if len(on) == 2 else \
+            [('3005', colour, c[0], y, c[1], 0) for c in on]
+        y += 3
+    while y < seat - 1:
+        out += [('3023', colour, lo[0], y, lo[1], 1)] if len(on) == 2 else \
+            [('3024', colour, c[0], y, c[1], 0) for c in on]
+        y += 1
+    return out + top
+
+
+def _boxes_of(pieces: list) -> list:
+    """[(part, lo, hi)] of a chest's pieces and a figure's parts."""
+    out = []
+    for q in pieces:
+        if len(q) == 6:
+            part, _, x, y, z, rot = q
+            M = lib2.rot_y(rot)
+            lo, _ = lib2.box_of(part, M, (0, 0, 0))
+            q = (part, None, (x * STUD - lo[0], y * PLATE - lo[1], z * STUD - lo[2]), M)
+        out.append((q[0],) + lib2.box_of(q[0], q[3], q[2]))
+    return out
+
+
+_GRIPS: dict = {}
+
+
+def _raise_to(rot: int, feet: tuple, arm: int, target, lo: int = 10, hi: int = 135) -> tuple:
+    """(target's value, raise) for one arm (0 his left, 1 his right): the raise (every degree from lo to hi) whose
+    hand's grip gives the least target(grip) (a function of the grip's place, LDU). The grips are the figure's own,
+    the same for every spec: kept per turn. (hi: an arm raised past about 150 degrees comes off its pin: six fell at
+    160, the audit.)"""
+    if rot not in _GRIPS:
+        spec = ROWERS[0]
+        _GRIPS[rot] = [[_seated(spec, (r, r), rot, (0.0, 0.0, 0.0))[-2 + a] for r in range(0, 181)] for a in (0, 1)]
+    best = (math.inf, float(lo))
+    for r in range(lo, hi + 1):
+        g = _GRIPS[rot][arm][r]
+        off = target((g[0] + feet[0], g[1] + feet[1], g[2] + feet[2]))
+        if off < best[0]:
+            best = (off, float(r))
+    return best
+
+
+def rowers(m: Model, looms: list, blocked: list, deck: set, avoid: dict | None = None) -> dict:
+    """Where a rower sits at each loom (oars()'s): clear of the hull, the oars and the rig in m, of blocked (boxes:
+    where the crew stand) and of each other, his chest on deck cells, never a seat avoid names ({port: {(zc, seat,
+    sx)}}). Lays nothing (`lay_rowers` does, once the deck is down with these cells bare): {'plan': [(chest pieces,
+    figure parts, loom, its seat (zc, seat, sx))], 'cells': the chests' cells, 'figures': [cells under each],
+    'missed': pivots of looms with none}."""
+    avoid = avoid or {}
+    info = {'plan': [], 'cells': set(), 'figures': [], 'missed': []}
+    placed = [(lo, hi) for lo, hi in blocked]
+    # every part of m by its boxes (Model's own index holds only what was added checked: not the rig), but the oars
+    # (their looms are tested by their axes, below; outboard nobody sits)
+    grid = lib2.Model('index')
+    for p in m.parts:
+        if p['note'] in ('oar', 'oar loom', 'oar thole'):
+            continue
+        for key in grid._keys(p['lo'], p['hi']):
+            grid._grid[key].append(len(grid.parts))
+        grid.parts.append(p)
+    rot = 3                                                  # facing aft (the bow toward +x): his left is +z
+    for k, loom in enumerate(sorted(looms, key=lambda lm: (-lm['side'], -lm['pivot'][0]))):
+        P, d, E, side = loom['pivot'], loom['d'], loom['end'], loom['side']
+        spec = ROWERS[k % len(ROWERS)]
+        out_arm = 0 if side > 0 else 1                      # the arm on the ship's side
+        best = None
+        for zc in ROWER_Z if NO_SEAT not in avoid.get(loom['port'], ()) else ():
+            # the loom where his outboard hand reaches (24 LDU out from his middle): the seat a stud or so ahead of it
+            q = _v(P, ((abs(P[2]) - zc - 24.0) / abs(d[2]), (-d[0], -d[1], -d[2])))
+            for seat in ROW_SEATS:
+                S = seat * PLATE
+                for sx, half in ((x, h) for x in range(math.floor(q[0] / STUD) - 1, math.floor(q[0] / STUD) + 3)
+                                 for h in (0, 1)):
+                    if (zc, seat, sx, half) in avoid.get(loom['port'], ()):
+                        continue
+                    studs = [(sx, (zc - STUD) // STUD), (sx, zc // STUD)] if side > 0 else \
+                        [(sx, -zc // STUD), (sx, -zc // STUD - 1)]
+                    feet = ((sx + 0.5 - 0.5 * half) * STUD + SEAT_FWD, S - SEAT_DROP, side * zc)
+                    # the outboard hand under the loom, ROWER_REACH off its axis; the other reaching toward its end
+                    miss, r_out = _raise_to(rot, feet, out_arm, lambda g: _under(g, E, P))
+                    g = _GRIPS[rot][out_arm][int(r_out)]
+                    off = _off_line((g[0] + feet[0], g[1] + feet[1], g[2] + feet[2]), E, P)
+                    if not ROWER_REACH[0] <= off <= ROWER_REACH[1]:
+                        continue
+                    far, r_in = _raise_to(rot, feet, 1 - out_arm, lambda g: _under(g, E, P), 10, 120)
+                    raises = (r_out, r_in) if out_arm == 0 else (r_in, r_out)
+                    chest = _chest(studs, deck, seat, ROWER_CHESTS[k % len(ROWER_CHESTS)], half)
+                    if not chest:
+                        continue
+                    # his own clothes, or bare-chinned under a cap of hair where a beard or helmet meets the loom
+                    for who in [spec] + [s for s in ROWERS if s[1] is None and s[0][0] != '53450' and s != spec]:
+                        parts = _seated(who, raises, rot, feet)[:-2]
+                        cand = (miss + far * 0.02 + (seat - ROW_SEATS[0]) * 0.5 + (who != spec), chest, parts,
+                                studs, (zc, seat, sx, half))
+                        if (best is None or cand[0] < best[0]) and _rower_fits(grid, chest, parts, placed, loom,
+                                                                                 looms):
+                            best = cand
+                            break
+            if best is not None:
+                break
+        if best is None:
+            info['missed'].append(tuple(round(v) for v in P))
+            continue
+        _, chest, parts, studs, key = best
+        boxes = _boxes_of(chest) + _boxes_of(parts)
+        placed += [(lo, hi) for _, lo, hi in boxes]
+        info['plan'].append((chest, parts, loom, key))
+        info['cells'] |= set(studs)
+        info['figures'].append({(math.floor(x / STUD), math.floor(z / STUD)) for _, lo, hi in boxes
+                                for x in (lo[0] + 1, hi[0] - 1) for z in (lo[2] + 1, hi[2] - 1)})
+    return info
+
+
+def lay_rowers(m: Model, plan: list) -> int:
+    for k, (chest, parts, _, _) in enumerate(plan):
+        for part, colour, x, y, z, rot in chest:
+            m.add(part, colour, x, y, z, rot, note='rower chest', check=False)
+        for part, colour, origin, M in parts:
+            m.add_at(part, colour, origin, M, f'rower {k}', check=False)
+    return len(plan)
+
+
+ROWER_SEAM_TRIES = 10         # rounds of moving the rowers off seams (two did it at viking5's build)
+NO_SEAT = '*'                 # in rowers()'s avoid: no seat at all at this port (its oar is shipped)
+
+
+def rower_seams(m: Model, plan: list) -> list:
+    """The planned rowers beside a seam (check_design's: `signalbox.seams`, over m's parts from the deck's studs up
+    and the rowers'): [(port, seat)] of each whose chest or figure holds a stud column at the line. A row of heads
+    at one height, each a stud or so from the next one's hands or a shroud, stood 6 to 9 plate seams between them."""
+    import signalbox
+    t = Model('seams')
+    floor = (DECK_Y + 1) * PLATE
+    t.parts = [p for p in m.parts if p['hi'][1] > floor]
+    owners = []
+    for chest, parts, loom, key in plan:
+        n0 = len(t.parts)
+        for part, colour, x, y, z, rot in chest:
+            t.add(part, colour, x, y, z, rot, note='rower chest', check=False)
+        for part, colour, origin, M in parts:
+            t.add_at(part, colour, origin, M, 'rower', check=False)
+        owners.append((loom['port'], key, t.parts[n0:]))
+    bad = []
+    for plates, ax, line, began in signalbox.seams(t):
+        i = 0 if ax == 'x' else 2
+        for port, key, ps in owners:          # the first rower beside it (moving him moves the line's one side)
+            near = False
+            for p in ps:
+                lo, hi = signalbox.whole_box(p)
+                a, b = int(lo[i] // STUD), int((hi[i] - 0.5) // STUD)
+                l0, l1 = int(lo[1] // PLATE), int((hi[1] - 0.5) // PLATE)
+                near |= (a <= line - 1 <= b or a <= line <= b) and l0 < began + plates and l1 >= began
+            if near:
+                if (port, key) not in bad:
+                    bad.append((port, key))
+                break
+    return bad
+
+
+def _rower_fits(m: Model, chest: list, parts: list, placed: list, loom: dict, looms: list) -> bool:
+    """The figure and its chest clear of the hull and oars in m (by boxes, a LDU's grace), of placed, and of every
+    loom (its axis, 4 LDU round) but his own at his arms and hands."""
+    boxes = _boxes_of(chest) + _boxes_of(parts)
+    for part, lo, hi in boxes:
+        for i in m._near(lo, hi):
+            o = m.parts[i]
+            if _boxes_meet(lo, hi, o['lo'], o['hi']):
+                return False
+        if any(_boxes_meet(lo, hi, a, b) for a, b in placed):
+            return False
+    for lm in looms:
+        span = _v(lm['pivot'], (-1.0, lm['end']))
+        for t in range(0, 101, 3):
+            q = _v(lm['end'], (t / 100.0, span))
+            for part, lo, hi in boxes:
+                if part in ('3818', '3819', '3820') and lm is loom:
+                    continue
+                if all(lo[i] - 4.0 < q[i] < hi[i] + 4.0 for i in range(3)):
+                    return False
+    return True
 
 
 def steering_oar(m: Model, x: int, z: int) -> dict:
@@ -946,7 +1302,8 @@ def steering_oar(m: Model, x: int, z: int) -> dict:
         else:
             m.add('3062b', HULL, x + 0.5, y, z + 0.5, 0, note='steering oar')
         y += 3
-    m.add('3710', HULL, x + 0.5, y, z + 0.5 - 3, 1, note='steering oar tiller')
+    # (a 1 x 6, viking5: inboard to the steersman's hand, "the steersman at the steering oar", the lead's look)
+    m.add('3666', HULL, x + 0.5, y, z + 0.5 - 5, 1, note='steering oar tiller')
     return {'turntable': t, 'shaft': ((x + 1) * STUD, (z + 1) * STUD), 'top': (y + 1) * PLATE,
             'moving': list(range(t, m.count()))}
 
@@ -961,19 +1318,45 @@ def ship(seed: int = 7, stripes: str = 'dark red') -> tuple:
     m, info = hull(seed, rack=OAR_PORTS)
     rubbing_strake(m)
     rng = random.Random(seed)
-    info['oars'] = oars(m)
-    keep = crew_cells() | info['oars']['cells'] | {(x, z) for x in range(-5, 5) for z in range(-2, 2)}
-    keep |= {(x + a, z + b) for x, z, _ in CHESTS for a in range(3) for b in range(2)}
+    # the rowers, placed on a copy with every oar out and the rig up; an oar no rower can reach stays in (its port
+    # bare); they are laid once the deck is down with their chests' cells bare
+    cells = deck_cells(m, info['keel_end'])
+    fish = {(x, z) for x in range(-5, 5) for z in range(-2, 2)}
+    g = copy.deepcopy(m)
+    looms = oars(g)['looms']
+    ship_rig(g, ls.SAIL_STRIPES[stripes])
+    stand = [((x * STUD, (DECK_Y + 1) * PLATE, z * STUD), ((x + 1) * STUD, (DECK_Y + 16) * PLATE, (z + 1) * STUD))
+             for x, z in crew_cells()]                     # where the lookout and the helmsman stand, to a head over
+    # A seat beside a seam is tried no more: the rower takes his next best. One with no other seat ships his oar,
+    # and so does his twin across the ship (the two sides row alike). The two at the shrouds (x -100) sit where
+    # their loom puts them, a horned helmet's width from the shroud posts, with nothing between at their height.
+    avoid: dict = {}
+    row, bad = rowers(g, looms, stand, cells - fish, avoid), []
+    for _ in range(ROWER_SEAM_TRIES):
+        bad = rower_seams(g, row['plan'])
+        if not bad:
+            break
+        for port, key in bad:
+            avoid.setdefault(port, set()).add(key)
+        trial = rowers(g, looms, stand, cells - fish, avoid)
+        had = {lm['port'] for _, _, lm, _ in row['plan']}
+        for port in had - {lm['port'] for _, _, lm, _ in trial['plan']}:
+            for twin in (port, (port[0], port[1], -port[2])):
+                avoid.setdefault(twin, set()).add(NO_SEAT)
+        row = rowers(g, looms, stand, cells - fish, avoid)
+    info['rower_seams'] = bad
+    info['oars'] = oars(m, skip={lm['port'] for lm in looms} - {lm['port'] for _, _, lm, _ in row['plan']})
+    keep = crew_cells() | info['oars']['cells'] | fish | row['cells']
     posts = {(SHROUD_POST[0], s * round(SHROUD_POST[1] / STUD - 0.5)) for s in (1, -1)} | {(SHROUD_POST[0], -5)}
-    tall = crew_cells() | posts | info['oars']['cells']        # what rises: gear a stud clear of it (no seam)
+    tall = crew_cells() | posts | info['oars']['cells'] | row['cells']     # what rises: gear a stud clear (no seam)
     taken = keep | {(x + a, z + b) for x, z in tall for a in (-1, 0, 1) for b in (-1, 0, 1)}
-    bx, bz, _ = POSTS['bailing']                 # the bucket hangs a stud ahead of him (the hinged chest's lid, 1 LDU)
-    taken |= {(bx + a, bz + b) for a in range(-1, 3) for b in range(-2, 3)}
-    spots = gear_spots(m, deck_cells(m, info['keel_end']), taken, rng)
+    taken |= set().union(set(), *row['figures'])
+    spots = gear_spots(m, cells, taken, rng)
     keep |= {c for s in spots for c in s[6]}
     info['deck'] = deck(m, info['keel_end'], rng, keep)
     info['rig'] = ship_rig(m, ls.SAIL_STRIPES[stripes])
-    info['chests'] = chests(m)
+    info['rowers'] = lay_rowers(m, row['plan'])
+    info['rowers_missed'] = row['missed']
     info['crew'] = crew(m)
     info['gear'] = gear(m, spots)
     # the steering oar: on the starboard quarter, the first cells clear of the hull at the waterline
