@@ -366,6 +366,9 @@ if (cases.has(7)) {
   summary.cases[7] = all;
   check(`7: told once between them (studio_lost_inuse_${threads} and its _mb), never twice`,
     all.filter((row) => row[2] === `studio_lost_inuse_${threads}`).length === 1 && all.length === 3, JSON.stringify(all));
+  // Closed once up: closed in its start, whose first task holds the thread for
+  // seconds, it is itself a session lost while held (case 9), told by the next.
+  await up(right, "7c");
   await right.close();
   page = left;
 }

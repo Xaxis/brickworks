@@ -5172,17 +5172,17 @@ brickworksEngine.ready.then(function (chosen) {
 			ping();
 			try { store.removeItem(key); } catch (e) {}
 		}
-		// [ids]' pages that went while their thread was held, as the workers
-		// kept them (LIVE_HELD), each let go as it is read. Nothing in time
-		// (no IndexedDB, or it does not answer): none.
-		function heldOf(ids) {
+		// The pages' ids the workers kept while their thread was held
+		// (LIVE_HELD): [use](store) in one transaction, then the ids it [found].
+		// Nothing in time (no IndexedDB, or it does not answer): none.
+		function heldStore(use) {
 			return new Promise(function (resolve) {
-				const held = new Set();
+				const found = new Set();
 				let done = false;
 				const finish = function () {
 					if (done) return;
 					done = true;
-					resolve(held);
+					resolve(found);
 				};
 				setTimeout(finish, 2000);
 				try {
@@ -5192,12 +5192,7 @@ brickworksEngine.ready.then(function (chosen) {
 					ask.onsuccess = function () {
 						try {
 							const kept = ask.result.transaction("held", "readwrite");
-							ids.forEach(function (one) {
-								kept.objectStore("held").get(one).onsuccess = function (event) {
-									if (event.target.result) held.add(one);
-								};
-								kept.objectStore("held").delete(one);
-							});
+							use(kept.objectStore("held"), found);
 							kept.oncomplete = kept.onerror = kept.onabort = function () {
 								ask.result.close();
 								finish();
@@ -5209,6 +5204,15 @@ brickworksEngine.ready.then(function (chosen) {
 				} catch (e) {
 					finish();
 				}
+			});
+		}
+		// [read]'s ids that went while held, and [drop]'s let go.
+		function heldOf(read, drop) {
+			return heldStore(function (kept, found) {
+				read.forEach(function (one) {
+					kept.get(one).onsuccess = function (event) { if (event.target.result) found.add(one); };
+				});
+				drop.forEach(function (one) { kept.delete(one); });
 			});
 		}
 		// The others' records, read once this page holds its own lock: one
@@ -5256,7 +5260,8 @@ brickworksEngine.ready.then(function (chosen) {
 			lost.sort(function (a, b) { return b.beat - a.beat; });
 			lost.slice(LIVE_TOLD_MOST).forEach(function (one) { try { store.removeItem(one.key); } catch (e) {} });
 			const told = lost.slice(0, LIVE_TOLD_MOST);
-			heldOf(lost.map(function (one) { return one.id; })).then(function (held) {
+			const ids = function (some) { return some.map(function (one) { return one.id; }); };
+			heldOf(ids(told), ids(lost.slice(LIVE_TOLD_MOST))).then(function (held) {
 				window.brickworksLost = {
 					sessions: told.map(function (one) {
 						const how = !one.shown ? "away" : held.has(one.id) ? "held" : "inuse";
@@ -5266,6 +5271,7 @@ brickworksEngine.ready.then(function (chosen) {
 					// The counter's, once it has sent them (or been told not to).
 					sent: function () {
 						told.forEach(function (one) { try { store.removeItem(one.key); } catch (e) {} });
+						heldOf([], ids(told));
 					},
 				};
 				import("/tally.js").catch(function () {});
