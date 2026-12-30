@@ -131,6 +131,21 @@ static func renamed(text: String, file_name: String, taken: Dictionary, called: 
 		titled[block] = pair[0]
 		if LdrModel._key(pair[1]) != LdrModel._key(name):
 			files[LdrModel._key(name)] = pair[1]
+	# Put in, its model is a copy of its own here, a path's first name: one
+	# of its sections titled as the model is (a tower whose top is called
+	# Tower too) would make the copy hold itself (Assemblies.held_twice), and
+	# the bring was refused as "no room there" since 3e431f654. An open never
+	# makes the model a path, so LdrModel._assembly_names keeps its sections
+	# apart from each other only: here the section gets a name of its own
+	# ("Tower 2"), its file name kept.
+	var own: String = Names.key(str(defs.get("", own_title)))
+	for entry: Array in wanted:
+		var block: Block = entry[0]
+		var def: String = entry[1]
+		if block != main_block and not def.is_empty() and Names.key(str(defs.get(def, def))) == own:
+			var fresh: String = Names.free_name(def, taken)
+			defs[def] = fresh
+			titled[block] = fresh
 	out["defs"] = defs
 	out["files"] = files
 	out["def"] = defs.get("", own_title)
