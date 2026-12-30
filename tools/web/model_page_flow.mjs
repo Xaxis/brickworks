@@ -147,7 +147,7 @@
 import { launch } from "./browser.mjs";
 import * as stand from "./design_stand_in.mjs";
 import { PICK_A_BRICK_LINES, PICK_A_BRICK_MOST, pickABrick } from "../../api/_parts.js";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -1591,6 +1591,55 @@ try {
       } finally {
         await context.close();
       }
+    }
+  }
+
+  // 1 again, for a name that wraps (redfix558): the watchtower named as
+  // BrickManBill's longship was, with its strip and Step by step in 3D, at
+  // 390 x 844. A deployment's newest model is the remote run's own case.
+  if (!remote) {
+    const was = stand.renameModel(stand.MODEL_ID, "Running Home on the Wind: A Viking Longship");
+    stand.useFileOf(stand.MODEL_ID, readFileSync(path.join(root, "tests/fixtures/flow_models/versions_v1.ldr"), "utf8"));
+    try {
+      for (const theme of themes) {
+        const label = `long name 390 ${theme}`;
+        console.log(label);
+        const context = await browser.newContext({ viewport: { width: 390, height: 844 }, colorScheme: theme,
+          deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+        await stand.serveSite(context, { web: path.join(root, "web"), api: path.join(root, "api") });
+        const page = await context.newPage();
+        page.on("pageerror", (e) => errors.push(`${label}: ${String(e).slice(0, 200)}`));
+        try {
+          await page.goto(`${base}/m/${stand.MODEL_ID}`, { waitUntil: "load", timeout: 60000 });
+          await page.waitForTimeout(400);
+          if (out) await page.screenshot({ path: path.join(out, `long_390_${theme}-fold.png`) });
+          const seen = await page.evaluate(() => {
+            const box = (el) => {
+              const r = el?.getBoundingClientRect();
+              return r ? { top: r.top, bottom: r.bottom, width: r.width, height: r.height } : null;
+            };
+            const title = document.querySelector(".model-page h1");
+            return { picture: box(document.querySelector(".model-page .picture")), title: box(title),
+              lines: Math.round(title.getBoundingClientRect().height / parseFloat(getComputedStyle(title).lineHeight)),
+              designer: box(document.querySelector(".shared-by")), bar: box(document.getElementById("marks")),
+              strip: !document.getElementById("pictures")?.hidden, ways: document.querySelectorAll(".model-page .side .actions > .cta").length,
+              vh: innerHeight };
+          });
+          const on = (b) => Boolean(b) && b.top >= 0 && b.bottom <= seen.vh + 0.5;
+          check(`${label}: a name of ${seen.lines} lines over its designer, ${seen.ways} ways in and the bar, the strip ${seen.strip ? "shown" : "hidden"}: `
+            + `the picture (${Math.round(seen.picture?.height)} px tall), name, designer and action bar on the first screen (bar ends at ${Math.round(seen.bar?.bottom)} of ${seen.vh})`,
+          seen.lines === 2 && seen.strip && seen.ways === 3 && on(seen.picture) && on(seen.title) && on(seen.designer) && on(seen.bar));
+          check(`${label}: the picture gives way no further than the shape it was published at (${Math.round(seen.picture?.width)} x ${Math.round(seen.picture?.height)})`,
+            Boolean(seen.picture) && seen.picture.height >= (seen.picture.width * 630) / 1200 - 1 && seen.picture.height <= seen.picture.width + 1);
+        } catch (trouble) {
+          check(`${label}: visited (${String(trouble).split("\n")[0]})`, false);
+        } finally {
+          await context.close();
+        }
+      }
+    } finally {
+      stand.renameModel(stand.MODEL_ID, was);
+      stand.useFileOf(stand.MODEL_ID, stand.BRICKS);
     }
   }
 } finally {
