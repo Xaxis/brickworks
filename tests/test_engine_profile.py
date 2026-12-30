@@ -8,7 +8,9 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import os
 import re
+import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -85,3 +87,39 @@ def test_the_presets_use_the_built_engine():
     builder = (ROOT / "tools/web/engine_template.sh").read_text(encoding="utf-8")
     assert '"$dir/web_release.zip"' in builder and '"$dir/web_nothreads_release.zip"' in builder
     assert "engine_template.sh ensure" in (ROOT / "tools/export.sh").read_text(encoding="utf-8")
+
+
+def _key(patches: Path) -> str:
+    said = subprocess.run(["bash", str(ROOT / "tools/web/engine_template.sh"), "key"], cwd=ROOT, capture_output=True,
+                          text=True, timeout=60, env={**os.environ, "BRICKWORKS_ENGINE_PATCHES": str(patches)})
+    assert said.returncode == 0, said.stderr
+    return said.stdout.strip()
+
+
+def test_each_engine_patch_is_in_the_recipe_key(tmp_path):
+    # A tree with a patch must use only a template built with it (startfast): the key is the patches' too,
+    # and a recipe with none keys as it did before there were patches.
+    none = tmp_path / "none"
+    none.mkdir()
+    ours = ROOT / "tools/web/engine/patches"
+    assert sorted(p.name for p in ours.glob("*.patch")), "no engine patches"
+    assert _key(none) != _key(ours)
+    changed = tmp_path / "changed"
+    changed.mkdir()
+    for p in ours.glob("*.patch"):
+        (changed / p.name).write_text(p.read_text(encoding="utf-8") + "\n", encoding="utf-8")
+    assert _key(changed) not in (_key(none), _key(ours))
+
+
+def test_each_engine_patch_applies_to_the_pinned_engine():
+    # Against the index of the cached source (the commit as tagged): a build may have its patches in the
+    # working tree at this moment. Skipped where the source was never fetched (tools/web/engine_template.sh).
+    cache = Path(os.environ.get("BRICKWORKS_ENGINE_CACHE", Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache"))
+                                / "brickworks/engine"))
+    src = cache / "godot-4.7.2-stable"
+    if not (src / ".git").exists():
+        return
+    for p in sorted((ROOT / "tools/web/engine/patches").glob("*.patch")):
+        said = subprocess.run(["git", "-C", str(src), "apply", "--check", "--cached", str(p)], capture_output=True,
+                              text=True, timeout=60)
+        assert said.returncode == 0, f"{p.name}: {said.stderr}"

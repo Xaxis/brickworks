@@ -257,6 +257,24 @@ function instrument([watching, asPerson]) {
       return was(...a);
     };
   }
+  // Each shader the page compiles and each program it links, and how long it waited on their answers
+  // (startfast, 2026-12-30): Godot's GLES3 builds a program the first time a draw binds one, and the page's
+  // thread waits for the GPU process at each status asked. A count the box's load cannot move.
+  at.gl = { compiles: 0, links: 0, wait: 0 };
+  try {
+    const gl = WebGL2RenderingContext.prototype;
+    for (const [name, count] of [["compileShader", "compiles"], ["linkProgram", "links"]]) {
+      const real = gl[name];
+      gl[name] = function (...a) { at.gl[count] += 1; return real.apply(this, a); };
+    }
+    for (const name of ["getShaderParameter", "getProgramParameter"]) {
+      const real = gl[name];
+      gl[name] = function (...a) {
+        const t = performance.now();
+        try { return real.apply(this, a); } finally { at.gl.wait += performance.now() - t; }
+      };
+    }
+  } catch {}
   console.timeStamp(`load_check zero ${performance.now()}`);
   try {
     new PerformanceObserver((list) => {
@@ -784,6 +802,9 @@ for (const profile of profiles) {
       bytes: median(these.map((r) => r.bytes)),
       pick: pickId ? Math.max(...these.map((r) => r.picked?.ms ?? NaN)) : NaN,
       runs: these.length,
+      // The shaders before the goal (instrument's at.gl): programs linked, shaders compiled, ms waited.
+      gl: { links: median(these.map((r) => r.marks?.gl?.links)), compiles: median(these.map((r) => r.marks?.gl?.compiles)),
+        wait: median(these.map((r) => r.marks?.gl?.wait)) },
     };
     // What the start waited for (startAccount), as medians.
     const of = (f) => median(these.map((r) => (r.start ? f(r.start) : NaN)));
@@ -823,6 +844,10 @@ for (const profile of profiles) {
       console.log(`  ${"".padEnd(15)} the start: banner at ${sec(sp.banner)}, scripts +${sec(sp.scripts)}`
         + `${Number.isFinite(sp.compile) ? ` (the engine's own +${sec(sp.engine)}, the compile +${sec(sp.compile)})` : ""}, data +${sec(sp.data)}, catalogue +${sec(sp.catalogue)}, `
         + `interface +${sec(sp.interface)}, model +${sec(sp.model)}, first frames +${sec(sp.frames)}`);
+    }
+    if (Number.isFinite(row.gl.links)) {
+      console.log(`  ${"".padEnd(15)} shaders before ${goalSaid}: ${row.gl.links} programs linked (${row.gl.compiles} shaders), `
+        + `${Math.round(row.gl.wait)} ms waited on their answers`);
     }
   }
 }
