@@ -4,7 +4,7 @@ These hold the ship to what its audits taught: a spine brick on an odd row hover
 so it is refused; a part with a half stud more body on one side (a cup's handle, a hinged lid's lip) or a splat's
 lobes past its four studs is seated on its own studs' grid, and the cells its clip or handle reaches are its own; a
 part half a stud off the lattice on the base (the stem's foot) stands on tiles, not on studs it cannot take; a
-corner-round tile's round corner looks out of the oval (read from the part's own geometry); the bow wave's crests
+corner-round tile's round corner looks out of its patch (read from the part's own geometry); the bow wave's crests
 rise against the hull; and the whole ship builds with nothing flagged, no seam, its shrouds on their studs, its deck
 beams all held, both motions written and free to turn. The physical proof is src/dev/roof_audit.gd --gate
 (bench/results/viking2-2026-12-29/FINDINGS.txt).
@@ -102,57 +102,11 @@ def test_the_corner_round_tile_looks_out_of_the_oval():
         assert bare == [(outs[0][0] + outs[1][0], outs[0][1] + outs[1][1])], (outs, r, bare)
 
 
-def test_a_tile_over_a_corner_plate_s_open_quarter_rides_a_stud():
-    assert vs.stud_cells("2420", 0, *vs.seat("2420", 0, 0, 0)[:2]) == {(0, 0), (0, 1), (1, 1)}   # its LDraw studs
-    for rot in range(4):
-        ox, oz, foot = vs.seat("2450", rot, 0, 0)                 # a 3 x 3 cut corner: 6 studs, 3 cells open
-        assert len(foot) == 9 and len(foot - vs.stud_cells("2450", rot, ox, oz)) == 3
-    clear = frozenset((x, z) for x in range(3) for z in range(3))
-    m, hollow = lib2.Model("t"), {}
-    for c in clear:
-        m.add("3024", 1, c[0], 0, c[1], 0)
-    rng = random.Random(3)
-    left = vs._pieces(m, {(0, 0), (1, 0), (0, 1), (1, 1)}, (("2420", 15),), rng, 1.0, "swirl", y=1,
-                      hollow=hollow, room=clear)
-    assert len(hollow) == 1 and not left
-    rest = vs._ride(m, set(clear), hollow, 2, 47, "sea")
-    rides = [p for p in m.parts if p["note"] == "sea"]
-    assert len(rides) == 1 and m.problems == []
-    cells = {(x, z) for x in range(round(rides[0]["lo"][0] / 20), round(rides[0]["hi"][0] / 20))
-             for z in range(round(rides[0]["lo"][2] / 20), round(rides[0]["hi"][2] / 20))}
-    assert len(cells) == 2 and set(hollow) < cells and cells - set(hollow) <= clear and not cells & rest
-    n = vs._tile_rows(m, {(0, 0)}, 2, lambda r: 47, rng, "row", over=frozenset({(0, 0)}))
-    assert n == 1                                              # alone, it is laid (and sea() says the problem)
-
-
-def test_an_open_cell_s_neighbour_is_held_for_it():
-    # two corner plates whose open cells' only free neighbour is the same cell: the second is refused (it left
-    # "over no stud, and no neighbour over one" in 1 build in 4 when a neighbour was only checked free)
-    room = frozenset((x, z) for x in range(4) for z in range(3))
-    refused = 0
-    for seed in range(12):
-        m, hollow = lib2.Model("t"), {}
-        first = {(0, 0), (1, 0), (0, 1), (1, 1)}
-        vs._pieces(m, set(first), (("2420", 15),), random.Random(seed), 1.0, "a", y=1, hollow=hollow, room=room)
-        assert len(hollow) == 1
-        before = dict(hollow)
-        n = len(m.parts)
-        vs._pieces(m, set(room - first), (("2420", 15),), random.Random(seed + 50), 1.0, "b", y=1, hollow=hollow,
-                   room=room)
-        assert {k: hollow[k] for k in before} == before            # the first's partner kept
-        assert not set(hollow) & set(hollow.values())              # no open cell on a held one
-        assert len(set(hollow.values())) == len(hollow)            # each open cell its own partner
-        refused += len(m.parts) == n
-        rest = vs._ride(m, set(room), hollow, 2, 47, "sea")
-        assert m.problems == [] and len(rest) == len(room) - 2 * len(hollow)
-    assert refused < 12
-
-
 def test_the_ship_builds_clean():
     m, info = _ship()
     assert info["problems"] == []
     assert signalbox.seams(m) == []
-    assert 2200 <= m.count() <= 3000      # (2,377 since the open water is one layer of tiles, critic round 4)
+    assert 3800 <= m.count() <= 5600      # (4,4xx with viking5s's sea and headland: curved tiles, rock, firs)
     assert len(info["rig"]["shroud_off"]) == 2 and all(abs(v) < 0.5 for v in info["rig"]["shroud_off"])
     assert info["deck"]["loose"] == []
     assert info["crew"] == 10
@@ -295,18 +249,17 @@ def test_the_steering_oar_has_a_blade_aft_of_its_shaft_that_turns_with_it():
         assert hi[2] - lo[2] == lib2.STUD and lo[0] <= sx - 2 * lib2.STUD and abs(hi[0] - (sx + lib2.STUD / 2)) < 0.5
 
 
-def test_the_base_is_black_and_the_foam_lies_in_streaks():
+def test_the_base_is_black_and_the_white_water_lies_in_streaks():
     # critic round 2 (both): the dark tan rim under clear tiles "a sandy beach"; white "an even scatter of chips"
     m, info = _ship()
     bottom = [p for p in m.parts if p["note"] == "sea base" and p["lo"][1] < -8.5]
     rim = [p for p in m.parts if p["note"] == "sea rim" and p["lo"][1] < 0]
     assert bottom and rim and {p["colour"] for p in bottom + rim} == {lib2.BLACK}
-    foam = {(x, z) for p in m.parts if p["note"] == "foam"
-            for x in range(round(p["lo"][0] / lib2.STUD), round(p["hi"][0] / lib2.STUD))
-            for z in range(round(p["lo"][2] / lib2.STUD), round(p["hi"][2] / lib2.STUD))}
+    top = _water_top(m)
+    foam = {c for c, (part, colour) in top.items() if colour == lib2.WHITE}
     assert foam
-    # most foam has foam beside it along the ship: streaks, not chips
-    alone = [c for c in foam if (c[0] - 1, c[1]) not in foam and (c[0] + 1, c[1]) not in foam]
+    # most white has white beside it: streaks and caps, not chips
+    alone = [c for c in foam if not any((c[0] + a, c[1] + b) in foam for a, b in lib2.NB4)]
     assert len(alone) < len(foam) / 4, (len(alone), len(foam))
 
 
@@ -320,14 +273,91 @@ def test_the_oar_bundle_lies_about_the_gunwale_s_height():
 
 def test_the_open_water_is_tiles_in_its_blues_not_glass_over_studs():
     # critic round 4 (both): trans light blue tiles over the swell's plates read as "an even grid of studs seen
-    # through tiles"; the open water's top is the swell itself, tiles in its three blues
+    # through tiles"; the open water's top is tiles in its blues, white where the ship or the swell breaks it
     m, info = _ship()
-    glass = [p for p in m.parts if p["colour"] == 43 and p["note"] in ("sea", "sea swell")]
-    swell = [p for p in m.parts if p["note"] == "sea swell"]
-    tiles = [p for p in swell if p["part"] in lib2.TILE1.values() or p["part"].startswith(("3069", "3070", "2431", "6636", "63864", "4162", "87079"))]
-    assert glass == []
-    assert len(tiles) > len(swell) / 2, (len(tiles), len(swell))
-    assert {p["colour"] for p in tiles} == {lib2.BLUE, lib2.DARK_AZURE, lib2.DARK_BLUE}
+    top = _water_top(m)
+    assert len(top) > 1000
+    assert all(lib2.catalogue()[part]["stud_count"] == 0 for part, _ in top.values())
+    assert {colour for _, colour in top.values()} == {lib2.BLUE, lib2.DARK_AZURE, lib2.DARK_BLUE, lib2.MEDIUM_AZURE,
+                                                     lib2.WHITE}
+
+
+def _water_top(m) -> dict:
+    """cell -> (part, colour) of the water's top layer: the highest water piece over each cell, leaving out the
+    cells under the bow wave (its spray rides on the swell's plates)."""
+    def cells(p):
+        return {(x, z) for x in range(math.floor((p["lo"][0] + 1) / 20), math.floor((p["hi"][0] - 1) / 20) + 1)
+                for z in range(math.floor((p["lo"][2] + 1) / 20), math.floor((p["hi"][2] - 1) / 20) + 1)}
+    wave = set().union(*(cells(p) for p in m.parts if p["note"].startswith("bow wave")))
+    best = {}
+    for p in m.parts:
+        if p["note"] not in ("sea", "sea swell", "foam") or p["hi"][1] > 4 * lib2.PLATE:
+            continue
+        for c in cells(p) - wave:
+            if c not in best or p["hi"][1] > best[c][0]:
+                best[c] = (p["hi"][1], p["part"], p["colour"])
+    return {c: v[1:] for c, v in best.items()}
+
+
+def test_no_patch_of_the_sea_ends_in_a_square_corner():
+    # viking5s: the judges read the sea as "pixel stairs". Every convex corner of a patch of one colour on the
+    # water's top, between two blues or a blue and white, is a quarter round tile (or a round one, a lone cell)
+    m, info = _ship()
+    top = _water_top(m)
+    round_ = ("25269", "98138", "27925", "79393", "27507")       # quarter round, round, the corners' quarter rings
+    square = []
+    for c, (part, colour) in top.items():
+        for dx, dz in ((1, 1), (1, -1), (-1, 1), (-1, -1)):
+            q = [top.get((c[0] + dx, c[1])), top.get((c[0], c[1] + dz)), top.get((c[0] + dx, c[1] + dz))]
+            if all(v is not None and v[1] != colour for v in q) and part not in round_:
+                square.append((c, part, colour))
+                break
+    assert len(square) <= len(top) // 200, (len(square), square[:6])
+
+
+def test_the_base_s_outline_is_rounded_and_framed():
+    # viking5s: the oval's edge was "a staircase of black plates". Every convex corner of the base's outline is a
+    # round-corner plate in each layer and, at the water, four nested quarter rings under a black frame of tiles
+    m, info = _ship()
+    import fjord
+    pl = fjord.plan()
+    cells = pl["cells"]
+    ring0, _ = lib2.edge_rings(cells)
+    stairs = [c for c in ring0 if sum((c[0] + a, c[1] + b) not in cells for a, b in lib2.NB4) >= 2
+              and not any(c in r[0] for r in pl["rounds"])]
+    assert stairs == []                                                  # no square convex corner
+    assert len(pl["rounds"]) >= 4
+    rounds = [p for p in m.parts if p["part"] in ("30565", "6003") and p["colour"] == lib2.BLACK]
+    rings = [p for p in m.parts if p["part"] in vs.RINGS and p["lo"][1] == 2 * lib2.PLATE]
+    assert len(rounds) >= 2 * len(pl["rounds"]) and len(rings) >= 4 * 4
+    frame = [p for p in m.parts if p["note"] == "sea rim" and p["lo"][1] == 2 * lib2.PLATE]
+    assert frame and {p["colour"] for p in frame} == {lib2.BLACK}
+
+
+def test_the_headland_frames_the_ship_and_welcomes_her_home():
+    # viking5s: "a lone ship with no story". At one end, past the hull, a rocky point lower than the masthead with
+    # a fir, a rune stone, a beacon's flames on its embers, a watchman with his horn raised, a landing stage
+    m, info = _ship()
+    hull_x = [c[0] for c in info["sea"]["hull"]]
+    land = info["sea"]["land"]
+    assert land and all(c[0] < min(hull_x) - 2 or c[0] > max(hull_x) + 2 for c in land)
+    notes = {}
+    for p in m.parts:
+        notes.setdefault(p["note"].split(":")[0], []).append(p)
+    for need in ("fir branch 0", "rune stone", "rune stone runes", "beacon embers", "beacon flame", "watchman",
+                 "landing stage post", "landing stage planks"):
+        assert need in notes, need
+    mast = max(p["hi"][1] for p in m.parts if p["note"].startswith(("mast", "vane", "pennant")))
+    rock = [p for p in m.parts if p["note"].startswith("rock")]
+    assert 15 * lib2.PLATE < max(p["hi"][1] for p in rock) < mast
+    assert max(p["hi"][1] for k, ps in notes.items() if k.startswith("fir") for p in ps) < mast
+    horn = [p for p in m.parts if p["note"] == "watchman: horn"]
+    assert len(horn) == 1 and horn[0]["part"] == "87747"
+    head = [p for p in notes["watchman"] if p["part"].startswith("3626")][0]
+    assert horn[0]["hi"][1] > head["hi"][1] + lib2.PLATE         # his horn raised over his head
+    for f in notes["beacon flame"]:                               # each flame's bar in an ember's hollow stud
+        assert any(e["part"] == "3062b" and abs(e["hi"][1] - f["origin"][1]) < 0.5
+                   and abs((e["lo"][0] + e["hi"][0]) / 2 - f["origin"][0]) < 0.5 for e in notes["beacon embers"])
 
 
 def test_the_yard_is_bars_in_clips_tied_into_one_piece():

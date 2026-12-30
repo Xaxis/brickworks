@@ -20,7 +20,8 @@ holds the whole.
   turntable at its head with the yard (bars in clips) and sail on it, braced 18 degrees, shrouds to the hounds and a
   backstay from the mast head to the sternpost; ten crew at their posts; the cargo and the belaying points among
   them; the steering oar on its own turntable on the starboard quarter.
-- **The sea**: a 76 x 30 oval, stepped at its edge, white water along the hull, the bow wave, eddies astern.
+- **The sea** (viking5s): a base of rounded corners and a black frame, swells in curving bands, white water along
+  the hull, the bow wave's arms and the wake; ahead of the bow the headland the ship is running home to (`fjord`).
 - **Two motions** (`motion_lines`, written as mill.py writes them): Steer and Brace the yard. Strike the sail is not
   built: the yard and sail would have to slide down the mast on a bar or an axle under the Brace turntable, and the
   lowered sail would sweep through the crew and the shrouds.
@@ -39,6 +40,7 @@ import lib2  # noqa: E402
 from lib2 import Model, STUD, PLATE  # noqa: E402
 import longship as ls  # noqa: E402
 import drakkar  # noqa: E402
+import fjord  # noqa: E402
 
 HULL = ls.HULL
 # the sculpted dragon's frame on an end's own: its root studs (its x 0 and 1) are the stem top's last two, the root
@@ -779,118 +781,32 @@ def rubbing_strake(m: Model, strake: int = RUBBING, colour: int = DARK_BROWN) ->
 
 
 # -- the sea -------------------------------------------------------------------------------------------------------
-# A thin calm sea on an oval 76 x 30 (showcase14's lessons, TECHNIQUES.md "A lifeboat station"): the ship stands on
-# the base (two layers of big plates crossing, dark tan at the rim, dark blue under the water) to its waterline row,
-# the water three plates deep round it: dark blue plates, a patchy layer of blues (so the sea is not one flat colour
-# under the tiles), and trans tiles laid along the ship's course, trans light blue with patches of trans clear. The
-# edge steps down a plate at a time: the ring inside the rim a plate lower (trans light blue on dark blue), the rim
-# itself two (trans clear over the dark tan base, a shallow), its convex corners rounded. White water: one broken line
-# of foam along the hull, the bow wave spreading from the cutwater in two lines at the Kelvin angle (19.5 degrees),
-# and the wake astern, trans clear with flecks of white.
-SEA_W, SEA_D = 76, 30
-WATER = (43, 43, 43, 47)             # trans light blue, now and then trans clear
-FOAM_1 = ('98138', '25269', '24246', '3070b')
+# viking5s: the setting. The judges read the old sea as "a sea of pixel stairs" round "a lone ship", and the base's
+# oval as a staircase of black plates. Now (`fjord`): the base is two rectangles (the sea's and, at one end, the
+# headland's lobe), every convex corner rounded at 4 studs by round-corner plates (30565, 6003, alternating so each
+# ties the layer under it) and, on top, four nested quarter rings (25269, 27925, 79393 and the black frame's 27507);
+# a flush black frame of tiles all round. The water's top is tiles whose every patch has its convex corners rounded
+# (a quarter round tile turned out, the plate under its cut the neighbour's colour: `_surface`), so no edge between
+# two blues steps in squares. Swells cross the sea from the rim toward the hull (`_swells`): long curving bands, a
+# white cap over medium azure on the lee, dark azure and blue behind, on dark blue troughs. The ship's own white
+# water follows her line: foam along the hull, thickest at the bow, the bow wave's two arms spreading at the Kelvin
+# angle (19.5 degrees), and the wake astern; white surf round the headland's foot and the stage's posts.
 KELVIN = math.tan(math.radians(19.5))
+TROUGH, SWELL, FACE, LEE, CAP = lib2.DARK_BLUE, lib2.BLUE, lib2.DARK_AZURE, lib2.MEDIUM_AZURE, lib2.WHITE
+# quarter rings, inner radius 0 to 3 studs, and each one's centre from its origin at rot 0 (lib2's frame; each lies
+# in the +x +z quadrant from its centre: their LDraw geometry, viking4's nape)
+RINGS = ('25269', '27925', '79393', '27507')
+RING_CENTRE = {'25269': (-10.0, -10.0), '27925': (-10.0, -10.0), '79393': (0.0, 0.0), '27507': (0.0, 0.0)}
+CORNER_RINGS = (TROUGH, TROUGH, SWELL, None)           # None: the frame's colour (RIM)
 
 
-def oval() -> set:
-    a, b = SEA_W / 2, SEA_D / 2
-    return {(x, z) for x in range(-SEA_W // 2, SEA_W // 2) for z in range(-SEA_D // 2, SEA_D // 2)
-            if ((x + 0.5) / a) ** 2 + ((z + 0.5) / b) ** 2 <= 1.0}
-
-
-def _patches(rng: random.Random, cells: set, n: int, r: tuple, stretch: float = 1.8) -> set:
-    """n blobs of cells (radius r[0] to r[1] studs, stretched along x) scattered over cells."""
-    out = set()
-    pool = sorted(cells)
-    for _ in range(n):
-        cx, cz = rng.choice(pool)
-        rx, rz = rng.uniform(*r) * stretch, rng.uniform(*r)
-        out |= {c for c in cells if ((c[0] - cx) / rx) ** 2 + ((c[1] - cz) / rz) ** 2 <= 1}
-    return out
-
-
-# the water's top, beyond its tiles in rows: white water as foam patches (round, splashed and corner-round 2 x 2
-# tiles), streaks (round-ended plates, half rounds, cut tiles along the bow wave's slant) and flecks; eddies in the
-# clear patches (round 2 x 2 tiles); in the blue, now and then a crest standing proud (a curved slope, a cheese
-# slope) or a splash. Each (part, colour); a piece goes where its whole footprint is in its kind of water.
-FOAM_BLOCKS = (('80677', 15), ('14769', 15), ('15535', 15), ('27925', 15), ('4150', 15), ('14719', 15),
-               ('27263', 15), ('26603', 15))
-FOAM_PAIRS = (('35480', 15), ('1748', 15), ('5091', 15), ('5092', 15), ('11477', 15), ('85984', 15))
-CALM_BLOCKS = (('14769', 47), ('4150', 47), ('5520', 47), ('3068b', 47), ('22385', 47), ('4032a', 47))
-# swirls where the water runs clear: white quarter rounds and cut corners under the clear tiles (the biggest first),
-# and on the top trans clear curls and a whirl (an inverted dish)
-CURLS = (('30565', 15), ('30503', 15), ('30357', 15), ('2450', 15))          # the big ones: two of each where room
-SWIRLS = (('79491', 15), ('26601', 15), ('2420', 15))
-# (Not the inverted 4 x 4 dish: it stands on its one middle stud, and the studs round it ran 3.6 LDU into its bowl,
-# the audit; a 6 x 6 round corner found no clear patch wide enough.)
-BIG_SWIRLS = (('27507', 47),)
-
-
-def _pieces(m: Model, cells: set, kinds: tuple, rng: random.Random, p: float, note: str, y: int = 2,
-            each: int | None = None, hollow: dict | None = None, over: frozenset = frozenset(),
-            room: frozenset = frozenset()) -> set:
-    """Lays pieces of kinds over cells, each where its whole footprint is still free, a cell taken now and then
-    (p), every kind tried in turn so each is used (at most `each` of a kind); returns the cells left.
-    hollow, when given, gathers the cells a laid piece reaches with no stud of its own over them (a corner plate's
-    open quarter, a cut corner), each with the neighbour its `_ride` 1 x 2 will join it to: nothing laid on such a
-    cell alone is held, so a piece is laid only where each has a neighbour in room with a stud that no other holds,
-    and none of its own cells is held for another (a neighbour merely free when chosen was made open by a later
-    curl, or taken by another's ride: "over no stud", 1 build in 4). over: such cells under this layer; a piece is
-    laid only where at least two of its cells (one, a 1 x n's) have studs under them (a round tile's one tube grips
-    two studs or none, the audit's rule)."""
-    left = set(cells)
-    order = sorted(cells)
-    rng.shuffle(order)
-    k, laid = 0, [0] * len(kinds)
-    for c in order:
-        if c not in left or rng.random() > p:
-            continue
-        for j in range(len(kinds)):                 # the next kind in turn that fits here (a big one waits)
-            i = (k + j) % len(kinds)
-            if each is not None and laid[i] >= each:
-                continue
-            part, colour = kinds[i]
-            rot = rng.randrange(4)
-            ox, oz, foot = seat(part, rot, c[0], c[1])
-            if not (foot <= left and len(foot - over) >= min(2, len(foot))):
-                continue
-            if hollow is not None:
-                hol = foot - stud_cells(part, rot, ox, oz)
-                held = set(hollow.values())
-                if hol & held:
-                    continue
-                pick = {}
-                for h in sorted(hol):
-                    to = [n for n in ((h[0] + a, h[1] + b) for a, b in lib2.NB4)
-                          if n in room and n not in hollow and n not in hol and n not in held]
-                    if not to:
-                        break
-                    pick[h] = to[0]
-                    held.add(to[0])
-                if len(pick) < len(hol):
-                    continue
-                hollow.update(pick)
-            lay(m, part, colour, ox, y, oz, rot, note)
-            left -= foot
-            laid[i] += 1
-            k += j + 1
-            break
-    return left
-
-
-def _ride(m: Model, cells: set, hollow: dict, y: int, colour: int, note: str) -> set:
-    """A 1 x 2 tile over each cell with no stud under it (hollow's keys) and the neighbour with one held for it
-    (its value); returns the cells left. A pair no longer free is a problem."""
-    left = set(cells)
-    for h, n in sorted(hollow.items()):
-        if not {h, n} <= left:
-            m.problems.append(f'sea cell {h}: over no stud, and its neighbour {n} taken')
-            continue
-        lo = min(h, n)
-        m.add(lib2.TILE1[2], colour, lo[0], y, lo[1], 0 if n[1] == h[1] else 1, note=note)
-        left -= {h, n}
-    return left
+def ring(m: Model, part: str, colour: int, centre: tuple, quad: tuple, y: int, note: str) -> int:
+    """A quarter ring of RINGS round centre (x, z in LDU, a lattice point), lying in quadrant quad (dx, dz) from
+    it, its foot on the top at y plates. (Nested rings' boxes overlap by design: the audit judges their shapes.)"""
+    r = next(r for r in range(4) if tuple(round(v) for v in lib2.apply(lib2.rot_y(r), (1, 0, 1))[::2]) == quad)
+    c = lib2.apply(lib2.rot_y(r), (RING_CENTRE[part][0], 0.0, RING_CENTRE[part][1]))
+    return m.add_at(part, colour, (centre[0] - c[0], y * PLATE - lib2.body(part)[1], centre[1] - c[2]),
+                    lib2.rot_y(r), note, check=False)
 
 
 # The bow wave: where the stem cuts the water it piles against the strakes and falls away, a crest of white curved
@@ -902,9 +818,9 @@ CREST = {4: '61678', 3: '50950', 2: '11477'}
 # the base's bottom layer: lib2's plates and the big ones it lacks (6 x 14, 8 x 8), biggest first
 BASE = sorted(lib2.PLATES_ALL + [(6, 14, '3456'), (8, 8, '41539')], key=lambda r: -r[0] * r[1])
 BAND = [r for r in lib2.PLATES_ALL if r[0] <= 2]                # the rim's band: 2-wide plates along it
-RIM = lib2.BLACK                                                # the base and its rim (critic round 2: not a beach)
+RIM = lib2.BLACK                                                # the base and its frame
 # a corner-round piece's round corner at rot 0, (x, z) signs in lib2's frame (dev/corner.py on its geometry)
-ROUND = {'25269': (1, 1)}
+ROUND = {'25269': (1, 1), '30565': (1, 1), '6003': (1, 1)}
 
 
 def round_rot(part: str, outs: list) -> int:
@@ -962,26 +878,10 @@ def bow_wave(m: Model, hullc: set, free: set, bow: int, rng: random.Random) -> s
     return took
 
 
-def _tile_rows(m: Model, cells: set, y: int, colour_of, rng: random.Random, note: str,
-               over: frozenset = frozenset()) -> int:
+def _tile_rows(m: Model, cells: set, y: int, colour_of, rng: random.Random, note: str) -> int:
     """Tiles along x over cells, row by row, each piece its own colour (colour_of(rng)), in the lengths made in it,
-    joints off the row beside's; over: cells with no stud under them, which no tile covers alone nor leaves alone
-    at a row's end (where a row's run is all such cells, a 1 x 2 across the rows joins one to a held cell)."""
+    joints off the row beside's."""
     n, prev, cells = 0, set(), set(cells)
-    for c in sorted(over & cells):
-        x, z = c
-        run = {c}
-        for d in (-1, 1):
-            k = x + d
-            while (k, z) in cells:
-                run.add((k, z))
-                k += d
-        if run <= over:
-            to = next(((x, z + d) for d in (1, -1) if (x, z + d) in cells and (x, z + d) not in over), None)
-            if to is not None:
-                m.add(lib2.TILE1[2], colour_of(rng), x, y, min(z, to[1]), 1, note=note)
-                cells -= {c, to}
-                n += 1
     for z in sorted({c[1] for c in cells}):
         joints = set()
         for seg in lib2._segments(sorted(c[0] for c in cells if c[1] == z)):
@@ -989,8 +889,6 @@ def _tile_rows(m: Model, cells: set, y: int, colour_of, rng: random.Random, note
             while left:
                 c = colour_of(rng)
                 sizes = [k for k in (8, 6, 4, 3, 2, 1) if k <= left and lib2.made_in(lib2.TILE1[k], c)]
-                sizes = [k for k in sizes if any((at + i, z) not in over for i in range(k))
-                         and not (left - k == 1 and (at + k, z) in over)] or sizes
                 k = next((k for k in sizes if at + k not in prev or k == left), sizes[-1])
                 if k > 1 and rng.random() < 0.35:
                     k = next((s for s in sizes if s < k), k)
@@ -1023,12 +921,73 @@ def _bare_cells(m: Model, cells) -> set:
     return out
 
 
+def _surface(m: Model, colour: dict, y: int, rng: random.Random, square: frozenset = frozenset()) -> dict:
+    """The water's top over colour's cells (cell -> colour): each convex corner of a patch a quarter round tile
+    turned out (the plate under its cut shows: it takes the neighbour's colour), a lone cell a round tile, the rest
+    tiles in rows; square: cells left square (the plate under them is not the water's). Returns the colour the plate
+    under each cell should be."""
+    under = dict(colour)
+    rest = set(colour)
+    for c in sorted(colour):
+        if c in square:
+            continue
+        a = colour[c]
+        near = {d: colour.get((c[0] + d[0], c[1] + d[1])) for d in lib2.NB4}
+        if all(v is not None and v != a for v in near.values()):
+            m.add('98138', a, c[0], y, c[1], 0, note='sea')                  # a lone cell: a round tile
+            under[c] = near[(1, 0)]
+            rest.discard(c)
+            continue
+        for dx, dz in ((1, 1), (1, -1), (-1, 1), (-1, -1)):
+            q = [(c[0] + dx, c[1]), (c[0], c[1] + dz), (c[0] + dx, c[1] + dz)]
+            if all(colour.get(n) not in (None, a) for n in q):
+                m.add('25269', a, c[0], y, c[1], round_rot('25269', [(dx, 0), (0, dz)]), note='sea')
+                under[c] = colour[q[0]]
+                rest.discard(c)
+                break
+    for col in sorted({colour[c] for c in rest}):
+        _tile_rows(m, {c for c in rest if colour[c] == col}, y, lambda r, col=col: col, rng, 'sea')
+    return under
+
+
+def _swells(rng: random.Random, top: set, dist, x0: int, x1: int) -> dict:
+    """Swell crests crossing the sea on a slant, every 10 to 14 studs: one swell running under the ship, so a crest
+    on one side goes on along the same line on the other; each a gentle curve (its slant and bend its own), medium
+    azure with a white cap on one or two short stretches, dark azure and then blue behind it (astern: the swell runs
+    with the wind, toward the bow), on the dark blue troughs. Each stops three studs from the hull. (The first
+    draw, a sine across each side, read as zigzag lightning, and white along every crest as stripes: the lead's
+    first look, 12-30.) Returns cell -> colour."""
+    out = {}
+    X = x0 + rng.randrange(0, 6)
+    while X < x1 + 8:
+        slant, bend = rng.uniform(0.15, 0.35), rng.uniform(-0.02, 0.02)
+        for s in (1, -1):
+            caps = {rng.randrange(0, 5), rng.randrange(6, 11)}       # where the white stretches start
+            line = []
+            for t in range(18):
+                z = (13 if s > 0 else -14) - s * t
+                c = (X + round(slant * z + bend * z * z), z)
+                if c not in top or dist(c) < 3:
+                    break
+                line.append(c)
+            for t, (x, z) in enumerate(line):
+                out[(x, z)] = CAP if any(0 <= t - k < 3 for k in caps) else LEE
+                for k, col in ((1, FACE), (2, SWELL), (3, SWELL)):
+                    q = (x - k, z)
+                    if q in top and dist(q) >= 3 and q not in out:
+                        out[q] = col
+        X += rng.randrange(10, 15)
+    return out
+
+
 def sea(m: Model, rng: random.Random, keep: frozenset | set = frozenset()) -> dict:
     """The base and the water round what stands on it (cells clear of m from the ground to the water's top, less
-    keep). Returns counts and the cell sets."""
-    cells = oval()
+    keep), and the headland at its end (fjord). Returns counts and the cell sets."""
+    pl = fjord.plan()
+    cells = pl['cells']
+    land = set(pl['H']) | pl['posts']
     ring0, ring1 = lib2.edge_rings(cells)
-    free = free_cells(m, cells, 0.5, 3 * PLATE - 0.5) - set(keep)
+    free = free_cells(m, cells, 0.5, 3 * PLATE - 0.5) - set(keep) - land
     water, todo = set(), [c for c in ring0 if c in free]         # reached from the rim: not the bilge in the hull
     while todo:
         c = todo.pop()
@@ -1036,131 +995,105 @@ def sea(m: Model, rng: random.Random, keep: frozenset | set = frozenset()) -> di
             continue
         water.add(c)
         todo += [(c[0] + a, c[1] + b) for a, b in lib2.NB4]
-    hullc = cells - water - set(keep)
-    out = {'cells': len(cells), 'hull': hullc, 'bilge': len(free - water)}
-    # the base: two layers of plates, crossing; dark tan at the rim, dark blue under the water. Where the hull's foot
+    hullc = cells - water - set(keep) - land
+    out = {'cells': len(cells), 'hull': hullc, 'bilge': len(free - water), 'land': land}
+    # the rounded corners: a 4 x 4 round-corner plate, then a 6 x 6 (its round the same) over it and the plates
+    # beside it, so each ties the layer under it; where the corner is all water, a 4 x 4 at each of the water's two
+    # layers and on top four nested quarter rings, the outer one the frame's
+    rounds = pl['rounds']
+    under4 = set().union(set(), *(r[0] - {r[3]} for r in rounds))
+    under6 = set()
+    wet4 = set()
+    for r in rounds:
+        (x, z), (dx, dz) = r[3], r[2]
+        rot = round_rot('30565', [(dx, 0), (0, dz)])
+        m.add('30565', RIM, min(x, x - dx * 3), -2, min(z, z - dz * 3), rot, note='sea base')
+        m.add('6003', RIM, min(x, x - dx * 5), -1, min(z, z - dz * 5), rot, note='sea base')
+        under6 |= {(x - dx * i, z - dz * k) for i in range(6) for k in range(6)} - {r[3]}
+        if r[0] - {r[3]} <= water:
+            for y in (0, 1):
+                m.add('30565', RIM, min(x, x - dx * 3), y, min(z, z - dz * 3), rot, note='sea rim')
+            for part, col in zip(RINGS, CORNER_RINGS):
+                ring(m, part, RIM if col is None else col, r[1], r[2], 2, 'sea rim' if col is None else 'sea')
+            wet4 |= r[0] - {r[3]}
+    # the base: two layers of plates, crossing; black at the rim, dark blue under the water. Where the hull's foot
     # stands on the base with no hole for a stud (a strake on its edge, a turned joint link, a tile on its side) the
-    # top layer is tiles: a stud there ran 4 LDU into it, or seated a turned plate 2.9 LDU off (the audit).
-    # Each layer is filled whole, rim and all, the top layer's rim a band two studs deep (the rim and the ring inside
-    # it, under the bed) of 2-wide plates laid along it: so each rim plate runs on under the water and holds the
-    # big plates under it to their neighbours. Filled apart, the rim's two layers were a ring of their own, 57 short
-    # stacks Tested lifted away ("stands against" the base). The bottom layer's colour shows only at the rim's foot.
-    # At each tip the fills (each piece reaching +x, +z from its first cell) lay every column a 1 x n of its own in
-    # every layer, so a plate along x across the last four columns, row by row, stitches them.
+    # top layer is tiles: a stud there ran 4 LDU into it, or seated a turned plate 2.9 LDU off (the audit). The top
+    # layer's rim is a band two studs deep of 2-wide plates laid along it, so each runs on under the water and holds
+    # the big plates under it to their neighbours.
     bare = _bare_cells(m, cells)
-    rim = band = (ring0 | ring1) - bare
-    lib2.fill(m, cells, -2, RIM, rng, kind='plate', note='sea base', along='x', table=BASE)
-    xs = [c[0] for c in cells]
-    for cols in (range(max(xs) - 3, max(xs) + 1), range(min(xs), min(xs) + 4)):
-        for z in sorted({c[1] for c in band if c[0] in cols}):
-            run = [x for x in cols if (x, z) in band]
-            if len(run) >= 2 and run == list(range(run[0], run[0] + len(run))):
-                m.add(lib2.PLATE1[len(run)], RIM, run[0], -1, z, 0, note='sea rim')
-                band = band - {(x, z) for x in run}          # (not -=: rim is the same set)
+    band = (ring0 | ring1) - bare - under6
+    lib2.fill(m, cells - under4, -2, RIM, rng, kind='plate', note='sea base', along='z', table=BASE)
     lib2.fill(m, band, -1, RIM, rng, kind='plate', note='sea rim', along='x', table=BAND)
-    lib2.fill(m, cells - rim - bare, -1, lib2.DARK_BLUE, rng, kind='plate', note='sea base', along='z',
+    lib2.fill(m, cells - band - bare - under6, -1, lib2.DARK_BLUE, rng, kind='plate', note='sea base', along='x',
               table=BASE)
     lib2.fill(m, bare - ring0, -1, lib2.DARK_BLUE, rng, kind='tile', note='sea base under the hull', along='x')
     out['bare'] = bare
-    inner = water - ring0 - ring1
-    lib2.fill(m, water - ring0, 0, lib2.DARK_BLUE, rng, kind='plate', note='sea bed', along='x')
-    # critic round 2 (both): the rim's clear tiles over dark tan plates, stepping down from the water, read as a
-    # sandy beach with clear studs. The base and the rim are black (RIM), so the rim's clear tiles read as dark water
-    # white water
+    frame = (ring0 & water) - wet4
+    inner = water - ring0 - wet4
+    lib2.fill(m, frame, 0, RIM, rng, kind='plate', note='sea rim', along='x')
+    lib2.fill(m, inner, 0, lib2.DARK_BLUE, rng, kind='plate', note='sea bed', along='z')
+    # white water: the bow wave's crests and spray first, against the hull at the cutwater
     xs_h = [c[0] for c in hullc]
-    bow, stern = max(xs_h), min(xs_h)
-    crest = bow_wave(m, hullc, inner, bow, rng)
-    under = set(inner)                                           # the patchy layer's cells (crests stand on it)
-    inner -= crest
-    near = {c for c in water if any((c[0] + a, c[1] + b) in hullc for a in (-1, 0, 1) for b in (-1, 0, 1))}
-    white = set()
-    # critic round 2 (both): white cell by cell along the hull read as scattered chips. It comes in streaks three
-    # studs long, one draw each, likelier toward the bow
-    xs_n = [c[0] for c in near]
-    streak: dict = {}
-    for c in sorted(near):
-        k = (c[0] // 3, c[1] > 0)
-        if k not in streak:
-            streak[k] = rng.random() < 0.45 + 0.5 * (c[0] - min(xs_n)) / max(1, max(xs_n) - min(xs_n))
-        if streak[k]:
-            white.add(c)
-    for c in sorted(inner):
-        d = bow + 0.5 - (c[0] + 0.5)
-        if d < 0:
-            if abs(c[1] + 0.5) < 1.5 + 0.5 * -d and rng.random() < 0.5:
-                white.add(c)                                     # the bow's own spray, ahead of the cutwater
-            continue
-        # (round 3, both: lone white squares offshore "like dropped tiles": the wake's lines in streaks too)
-        line = 1.0 + KELVIN * d
-        if abs(abs(c[1] + 0.5) - line) < 0.75:
-            k = ('kelvin', c[0] // 3, c[1] > 0)
-            if k not in streak:
-                streak[k] = rng.random() < max(0.15, 0.85 - 0.025 * d)
-            if streak[k]:
-                white.add(c)
-        if c[0] < stern and abs(c[1] + 0.5) < 1.0 + 0.4 * (stern - c[0]):
-            k = ('wake', c[0] // 3, c[1] // 2)
-            if k not in streak:
-                streak[k] = rng.random() < 0.3
-            if streak[k]:
-                white.add(c)                                     # the wake astern
-    white &= inner
-    wake = {c for c in inner if c[0] < stern + 3 and abs(c[1] + 0.5) < 2.0 + 0.4 * max(0, stern - c[0])}
-    out['white'] = len(white)
-    # critic round 1 (both): clear patches over white curls out in open water read as ice floes, and blobs of blue
-    # and azure as a quilt. So white only where the ship makes it (along the hull, the bow wave, the wake: the wake
-    # alone is clear tiles over churned white), and the swell graded: a band of dark azure by the hull, blue beyond
-    # it, dark blue to the rim, with a few long thin streaks of blue running with the hull.
-    clear = wake & inner - white
-    pairs: dict = {}                # cells a curl reaches with no stud of its own, each with the neighbour it rides
-    curled = _pieces(m, clear, CURLS, rng, 1.0, 'sea swirl', y=1, each=2, hollow=pairs, room=frozenset(clear))
-    under -= clear - _pieces(m, curled, SWIRLS, rng, 0.45, 'sea swirl', y=1, hollow=pairs, room=frozenset(clear))
+    bow, stern = (max(xs_h), min(xs_h)) if xs_h else (None, None)
+    crest = bow_wave(m, hullc, inner, bow, rng) if xs_h else set()
+    top = inner - crest
 
     def dist(c):                    # studs to the nearest hull cell (Chebyshev), from 0 inside to 8 and over
         return next((r for r in range(9) if any((c[0] + a, c[1] + b) in hullc for a in range(-r, r + 1)
                                                 for b in range(-r, r + 1))), 9)
-    # critic round 2 (both): graded by distance alone the blues ran in bands parallel to the hull. The bands are
-    # blended by patches that draw each a stud nearer or further. Round 3 (both): the edge stepped down in terraces
-    # (the water, the ring inside the rim a plate lower, the rim's clear tiles two lower over black), "unfinished":
-    # the water runs at full height to the rim, and the rim is a black border of tiles
-    edge = (ring1 & water) - bare
-    under |= edge
-    by = {c: dist(c) for c in under}
-    nearer = _patches(rng, under, 12, (1.0, 2.5), stretch=3.0) & under
-    further = _patches(rng, under - nearer, 12, (1.0, 2.5), stretch=3.0) & under
-    by = {c: d - (c in nearer) + (c in further) for c, d in by.items()}
-    azure = {c for c in under if by[c] <= 2}
-    blue = {c for c in under if 3 <= by[c] <= 4} | (_patches(rng, under, 7, (0.5, 0.9), stretch=6.0) & under)
-    blue -= azure
-    # round 4 (both): the swell's studs under trans light blue tiles made "an even grid of studs seen through tiles".
-    # The open water is the swell itself, tiles in its three blues; plates only where something stands on it (the
-    # white water, the bow wave, the wake's curls and clear tiles)
-    top = (inner | edge) - white - clear
-    for colour, cs in ((lib2.BLUE, blue), (lib2.DARK_AZURE, azure), (lib2.DARK_BLUE, under - blue - azure)):
-        lib2.fill(m, cs - top, 1, colour, rng, kind='plate', note='sea swell', along='x')
-        lib2.fill(m, cs & top, 1, colour, rng, kind='tile', note='sea swell', along='x')
-    left = _pieces(m, white, FOAM_BLOCKS, rng, 0.7, 'foam')                  # the white water first
-    left = _pieces(m, left, FOAM_PAIRS, rng, 0.5, 'foam')
-    for c in sorted(left):
-        m.add(rng.choice(FOAM_1), lib2.WHITE, c[0], 2, c[1], rng.randrange(4), note='foam')
-    hollow = frozenset(pairs)
-    left = _ride(m, clear, pairs, 2, 47, 'sea')
-    left = _pieces(m, left, BIG_SWIRLS, rng, 1.0, 'sea swirl', each=1, over=hollow)     # eddies in the clear
-    left = _pieces(m, left, CALM_BLOCKS, rng, 0.3, 'sea', over=hollow)
-    n0 = len(m.parts)
-    out['tiles'] = _tile_rows(m, left, 2, lambda r: 47, rng, 'sea', over=hollow)
-    out['hollow'] = hollow
-    for p in m.parts[n0:]:
-        cells = {(x, z) for x in range(math.floor((p['lo'][0] + 1) / STUD), math.floor((p['hi'][0] - 1) / STUD) + 1)
-                 for z in range(math.floor((p['lo'][2] + 1) / STUD), math.floor((p['hi'][2] - 1) / STUD) + 1)}
-        if cells <= hollow:
-            m.problems.append(f"sea tile {p['part']} at {p['lo']}: over no stud")
-    # the rim: a black border a plate under the water, its outer corners rounded
-    corners = {c for c in ring0 if sum((c[0] + a, c[1] + b) not in cells for a, b in lib2.NB4) >= 2}
-    for c in sorted(corners & water):
-        outs = [(a, b) for a, b in lib2.NB4 if (c[0] + a, c[1] + b) not in cells]
-        m.add('25269', RIM, c[0], 0, c[1], round_rot('25269', outs[:2]), note='sea rim')
-    out['tiles'] += _tile_rows(m, (ring0 & water) - corners, 0, lambda r: RIM, rng, 'sea rim')
+    by = {c: dist(c) for c in top}
+    colour = {c: SWELL if by[c] <= 2 else TROUGH for c in top}
+    colour.update(_swells(rng, top, lambda c: by.get(c, 0), fjord.MAIN[0], fjord.MAIN[1]))
+    # the ship's white water, in streaks three studs long (one draw each): along the hull, likelier toward the bow;
+    # the bow wave's arms at the Kelvin angle; the wake astern, its middle medium azure
+    streak: dict = {}
+
+    def drawn(key, p):
+        if key not in streak:
+            streak[key] = rng.random() < p
+        return streak[key]
+    if xs_h:
+        span = max(1, bow - stern)
+        for c in sorted(top):
+            t = (c[0] - stern) / span
+            if by[c] == 1 and drawn(('hull', c[0] // 3, c[1] > 0), 0.5 + 0.5 * t):
+                colour[c] = CAP
+            elif by[c] == 2 and t > 0.6 and drawn(('lee', c[0] // 3, c[1] > 0), 0.8):
+                colour[c] = LEE
+            d = bow + 0.5 - (c[0] + 0.5)
+            if d < 0:
+                if abs(c[1] + 0.5) < 1.5 + 0.5 * -d and drawn(('ahead', c[0], c[1]), 0.6):
+                    colour[c] = CAP                                     # the bow's own spray, ahead of the stem
+                continue
+            off = abs(c[1] + 0.5) - (1.0 + KELVIN * d)
+            if abs(off) < 0.75 and by[c] >= 1 and drawn(('kelvin', c[0] // 3, c[1] > 0), max(0.3, 0.9 - 0.02 * d)):
+                colour[c] = CAP
+            elif 0.75 <= off < 1.75 and drawn(('arm', c[0] // 3, c[1] > 0), max(0.3, 0.9 - 0.02 * d)):
+                colour[c] = LEE
+            if c[0] < stern:
+                w = 1.0 + 0.4 * (stern - c[0])
+                if abs(c[1] + 0.5) < w:
+                    colour[c] = LEE if abs(c[1] + 0.5) < w - 1.0 else CAP if drawn(('wake', c[0] // 3, c[1] > 0),
+                                                                                    0.7) else FACE
+    # surf where the water meets the headland's rock and the stage's posts
+    rock = set(pl['H'])
+    for c in sorted(top):
+        if any((c[0] + a, c[1] + b) in pl['posts'] for a, b in lib2.NB4):
+            colour[c] = CAP
+        elif any((c[0] + a, c[1] + b) in rock for a, b in lib2.NB4):
+            colour[c] = CAP                     # (drawn in patches it read as white squares scattered at the foot)
+        elif any((c[0] + a, c[1] + b) in rock for a in (-1, 0, 1) for b in (-1, 0, 1)) and colour[c] == TROUGH:
+            colour[c] = LEE
+    out['white'] = sum(1 for v in colour.values() if v == CAP)
+    under = _surface(m, colour, 2, rng)
+    for col in sorted(set(under.values()) | {TROUGH}):
+        lib2.fill(m, {c for c in inner if under.get(c, TROUGH) == col}, 1, col, rng, kind='plate',
+                  note='sea swell', along='x')
+    lib2.fill(m, frame, 1, RIM, rng, kind='plate', note='sea rim', along='z')
+    out['tiles'] = _tile_rows(m, frame, 2, lambda r: RIM, rng, 'sea rim')
+    # the headland on its lobe
+    out['headland'] = fjord.build(m, pl)
     return out
 
 
