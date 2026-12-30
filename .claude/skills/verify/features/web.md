@@ -107,8 +107,15 @@ plan with Claude as the client.
   tokens, or whose raise is under way higher on the stack is not reused.
   The first screen's compile is most of the start's main-thread wait, and
   that second parse was a fifth of it (bench/results/scriptcut-2026-12-30).
-  Proves it: a local web export reaching the studio (load_check, first_build_flow,
-  console clean). Proves both: `tests/test_engine_profile.py` (each patch
+  `gdscript_compile_lookups.patch` (scriptcut, 2026-12-30): the analyzer
+  finds a builtin type's method by its name, not by making the type's whole
+  method list and searching it; the parser makes an error message only when
+  it says one, not before every `consume()`; the compiler takes a global
+  class whose path the script cache holds for a GDScript without asking
+  every loader (the importer's `.import` file first). The same results, a
+  tenth of the first screen's compile less. Proves the two scriptcut
+  patches: a local web export reaching the studio (load_check,
+  first_build_flow, latecode_flow, console clean). Proves all: `tests/test_engine_profile.py` (each patch
   applies to the pinned source, and is in the key), and load_check's line
   `shaders before the bin usable: N programs linked` (the patched engine
   links fewer before the studio is usable; see

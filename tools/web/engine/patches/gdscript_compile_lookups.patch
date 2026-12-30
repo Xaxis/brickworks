@@ -1,0 +1,116 @@
+--- a/modules/gdscript/gdscript_analyzer.cpp
++++ b/modules/gdscript/gdscript_analyzer.cpp
+@@ -5919,21 +5919,20 @@
+ 		if (err.error != Callable::CallError::CALL_OK) {
+ 			ERR_FAIL_V_MSG(false, "Could not construct base Variant type.");
+ 		}
+-		List<MethodInfo> methods;
+-		dummy.get_method_list(&methods);
+-
+-		for (const MethodInfo &E : methods) {
+-			if (E.name == p_function) {
+-				function_signature_from_info(E, r_return_type, r_par_types, r_default_arg_count, r_method_flags);
+-				// Cannot use non-const methods on enums.
+-				if (!r_method_flags.has_flag(METHOD_FLAG_STATIC) && was_enum && !(E.flags & METHOD_FLAG_CONST)) {
+-					push_error(vformat(R"*(Cannot call non-const Dictionary function "%s()" on enum "%s".)*", p_function, p_base_type.enum_type), p_source);
+-				}
+-				return true;
+-			}
++		// brickworks (scriptcut): the one method asked for, not every method of the type made (a MethodInfo
++		// each, its arguments named) and searched by name: get_method_list makes each of a builtin type's
++		// methods with this same get_builtin_method_info, so the method found is the same. About a sixth
++		// of the first screen's analysis on the web start (bench/results/scriptcut-2026-12-30).
++		if (!Variant::has_builtin_method(p_base_type.builtin_type, p_function)) {
++			return false;
+ 		}
+-
+-		return false;
++		const MethodInfo E = Variant::get_builtin_method_info(p_base_type.builtin_type, p_function);
++		function_signature_from_info(E, r_return_type, r_par_types, r_default_arg_count, r_method_flags);
++		// Cannot use non-const methods on enums.
++		if (!r_method_flags.has_flag(METHOD_FLAG_STATIC) && was_enum && !(E.flags & METHOD_FLAG_CONST)) {
++			push_error(vformat(R"*(Cannot call non-const Dictionary function "%s()" on enum "%s".)*", p_function, p_base_type.enum_type), p_source);
++		}
++		return true;
+ 	}
+ 
+ 	StringName base_native = p_base_type.native_type;
+--- a/modules/gdscript/gdscript_compiler.cpp
++++ b/modules/gdscript/gdscript_compiler.cpp
+@@ -445,7 +445,11 @@
+ 							res = Ref<GDScript>(main_script);
+ 						} else {
+ 							String global_class_path = ScriptServer::get_global_class_path(identifier);
+-							if (ResourceLoader::get_resource_type(global_class_path) == "GDScript") {
++							// brickworks (scriptcut): a path the script cache holds is a GDScript's (the cache
++							// keeps nothing else), as the loaders would say after asking every one of them, the
++							// importer's .import file first: a twentieth of the first screen's compile on the web
++							// start, where a class is named over and over (bench/results/scriptcut-2026-12-30).
++							if (GDScriptCache::get_cached_script(global_class_path).is_valid() || ResourceLoader::get_resource_type(global_class_path) == "GDScript") {
+ 								Error err = OK;
+ 								// Should not need to pass p_owner since analyzer will already have done it.
+ 								res = GDScriptCache::get_shallow_script(global_class_path, err);
+--- a/modules/gdscript/gdscript_parser.cpp
++++ b/modules/gdscript/gdscript_parser.cpp
+@@ -1738,7 +1738,10 @@
+ 	}
+ 
+ 	pop_multiline();
+-	consume(GDScriptTokenizer::Token::PARENTHESIS_CLOSE, vformat(R"*(Expected closing ")" after %s parameters.)*", p_type));
++	// brickworks (scriptcut): the message made only when it is said (consume() made it every time).
++	if (!match(GDScriptTokenizer::Token::PARENTHESIS_CLOSE)) {
++		push_error(vformat(R"*(Expected closing ")" after %s parameters.)*", p_type));
++	}
+ 
+ 	if (match(GDScriptTokenizer::Token::FORWARD_ARROW)) {
+ 		make_completion_context(COMPLETION_TYPE_NAME_OR_VOID, p_function);
+@@ -1953,7 +1956,10 @@
+ 	}
+ 
+ 	if (multiline) {
+-		if (!consume(GDScriptTokenizer::Token::INDENT, vformat(R"(Expected indented block after %s.)", p_context))) {
++		// brickworks (scriptcut): the suite's messages made only when said (consume() made them every time:
++		// most of the parse's own string work on the web start, bench/results/scriptcut-2026-12-30).
++		if (!match(GDScriptTokenizer::Token::INDENT)) {
++			push_error(vformat(R"(Expected indented block after %s.)", p_context));
+ 			current_suite = suite->parent_block;
+ 			complete_extents(suite);
+ 			return suite;
+@@ -2013,13 +2019,17 @@
+ 
+ 	if (multiline) {
+ 		if (!lambda_ended) {
+-			consume(GDScriptTokenizer::Token::DEDENT, vformat(R"(Missing unindent at the end of %s.)", p_context));
++			if (!match(GDScriptTokenizer::Token::DEDENT)) {
++				push_error(vformat(R"(Missing unindent at the end of %s.)", p_context));
++			}
+ 
+ 		} else {
+ 			match(GDScriptTokenizer::Token::DEDENT);
+ 		}
+ 	} else if (previous.type == GDScriptTokenizer::Token::SEMICOLON) {
+-		consume(GDScriptTokenizer::Token::NEWLINE, vformat(R"(Expected newline after ";" at the end of %s.)", p_context));
++		if (!match(GDScriptTokenizer::Token::NEWLINE)) {
++			push_error(vformat(R"(Expected newline after ";" at the end of %s.)", p_context));
++		}
+ 	}
+ 
+ 	if (p_for_lambda) {
+@@ -2368,9 +2378,15 @@
+ 		push_error(vformat(R"(Expected conditional expression after "%s".)", p_token));
+ 	}
+ 
+-	consume(GDScriptTokenizer::Token::COLON, vformat(R"(Expected ":" after "%s" condition.)", p_token));
++	// brickworks (scriptcut): the message made only when said, and the block's name for the two words it
++	// is ever made from kept (a copy of a String is a count, vformat a format each time).
++	if (!match(GDScriptTokenizer::Token::COLON)) {
++		push_error(vformat(R"(Expected ":" after "%s" condition.)", p_token));
++	}
+ 
+-	n_if->true_block = parse_suite(vformat(R"("%s" block)", p_token));
++	static const String if_block = R"("if" block)";
++	static const String elif_block = R"("elif" block)";
++	n_if->true_block = parse_suite(p_token == "if" ? if_block : (p_token == "elif" ? elif_block : vformat(R"("%s" block)", p_token)));
+ 	n_if->true_block->parent_if = n_if;
+ 
+ 	if (n_if->true_block->has_continue) {
