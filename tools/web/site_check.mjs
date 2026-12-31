@@ -68,6 +68,18 @@ async function get(path, method = "GET") {
   }
 }
 
+// The answer to [path] by [method], asked once a run however many pages name
+// it: every page names theme.js, the icons, the stylesheet and the card's
+// picture, and each was asked again for each of 36 pages, 572 HEADs and 31
+// GETs of /share.png a run (owncut, 2026-12-31). A deployment's file answers
+// the same all run, so each page's line still says what it answered.
+const answers = new Map();
+function once(path, method = "GET") {
+  const key = `${method} ${path}`;
+  if (!answers.has(key)) answers.set(key, get(path, method));
+  return answers.get(key);
+}
+
 function meta(html, attr, name) {
   const tag = html.match(new RegExp(`<meta[^>]*${attr}="${name}"[^>]*>`, "i"));
   const content = tag && tag[0].match(/content="([^"]*)"/i);
@@ -151,7 +163,7 @@ for (const page of PAGES) {
     if (!card["og:image"].startsWith(`${home}/`) && !card["og:image"].startsWith(`${SITE}/`)) {
       fail(`${page.path} og:image is not absolute: ${card["og:image"]}`);
     }
-    const picture = await get(card["og:image"].replace(SITE, "").replace(base, ""));
+    const picture = await once(card["og:image"].replace(SITE, "").replace(base, ""));
     const kind = picture.headers.get("content-type") || "";
     if (picture.status !== 200 || !kind.startsWith("image/")) fail(`${page.path} og:image answers ${picture.status} ${kind}`);
   }
@@ -474,10 +486,10 @@ async function resolves(href, from) {
   if (checked.get(key) !== 200) fail(`${from} links to ${key}, which answers ${checked.get(key)}`);
   if (url.hash && url.hash.length > 1) {
     const id = url.hash.slice(1);
-    const target = url.pathname === "/" ? pageHtml["/"] : (pageHtml[url.pathname] || (await get(url.pathname)).body);
+    const target = url.pathname === "/" ? pageHtml["/"] : (pageHtml[url.pathname] || (await once(url.pathname)).body);
     const made = MADE_BY[`${url.pathname.replace(COPY, "")}#${id}`];
     const there = new RegExp(`id="${id}"`).test(target || "")
-      || (made && new RegExp(`\\.id = "${id}";`).test((await get(made)).body || ""))
+      || (made && new RegExp(`\\.id = "${id}";`).test((await once(made)).body || ""))
       || routedTo(url.pathname, id, target || "");
     if (!there) fail(`${from} links to ${url.pathname}${url.hash}, and there is no such id`);
   }
@@ -520,7 +532,7 @@ for (const page of [...PAGES.map((p) => p.path), "/no-such-page"]) {
   for (const href of new Set(alternates)) {
     const key = new URL(href.replace(/&amp;/g, "&"), base + page);
     if (key.origin !== new URL(base).origin && key.origin !== SITE) continue;
-    const r = await get(key.pathname + key.search);
+    const r = await once(key.pathname + key.search);
     if (r.status !== 200) fail(`${page} names ${key.pathname}${key.search}, which answers ${r.status}`);
     count += 1;
   }
@@ -541,7 +553,7 @@ for (const page of [...PAGES.map((p) => p.path), "/no-such-page"]) {
     // With its query: a person's own picture is /api/people?op=avatar&id=...,
     // and asked without it the API answers 400 (the home's feed, nightreds
     // unit preview 3, 2026-11-24).
-    const r = await get(`${key.pathname}${key.search}`, "HEAD");
+    const r = await once(`${key.pathname}${key.search}`, "HEAD");
     if (r.status !== 200) fail(`${page} loads ${key.pathname}${key.search}, which answers ${r.status}`);
     count += 1;
   }

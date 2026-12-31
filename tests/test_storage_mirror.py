@@ -392,3 +392,162 @@ def test_every_browser_reads_the_sites_files_from_the_copy_but_a_held_line(tmp_p
     # A held line, and a browser told to read the site itself, ask it: here
     # an address that leads nowhere.
     assert said["heldLine"] == said["realStore"] == ["failed", ""], said
+
+
+# A deployment's own files (owncut, 2026-12-31): the site's scripts, icons,
+# pictures and offline page, which every fresh context asked again on every
+# page (1.64M of this machine's 2.19M requests to Vercel in a week). At a
+# preview's own address, one deployment for good, each is asked once for every
+# run; at an address that names the newest (a branch's alias, the live site
+# with --live), once a run with its ETag; only a whole 200 of a static path is
+# kept, and a function's answer, a query, a Range or anything but a 200 is the
+# browser's to ask.
+OWN_OBJECTS = r"""
+import http from "node:http";
+import { gzipSync } from "node:zlib";
+import { ownObject } from "./storage_mirror.mjs";
+
+const ONE = "https://brickworks-ab12cd34e-xaxis-projects.vercel.app";
+const NEWEST = "https://brickworks-git-pre261-xaxis-projects.vercel.app";
+const script = Buffer.from("document.documentElement.dataset.theme = 'dark';\n".repeat(40));
+const asked = [];
+const deployment = http.createServer((request, response) => {
+  asked.push(`${request.url}${request.headers["if-none-match"] ? " if-none-match" : ""}`);
+  if (request.url === "/missing.js") {
+    response.writeHead(404, { "content-type": "text/html" });
+    return response.end("<h1>404</h1>");
+  }
+  if (request.headers["if-none-match"] === '"t1"') {
+    response.writeHead(304, { etag: '"t1"' });
+    return response.end();
+  }
+  const body = gzipSync(script);
+  response.writeHead(200, { "content-type": "application/javascript; charset=utf-8", "content-encoding": "gzip",
+    "content-length": body.length, etag: '"t1"', "cache-control": "public, max-age=0, must-revalidate",
+    "cross-origin-resource-policy": "same-origin", "x-vercel-cache": "HIT", age: "9" });
+  return response.end(body);
+});
+await new Promise((ready) => deployment.listen(0, "127.0.0.1", ready));
+const base = `http://127.0.0.1:${deployment.address().port}`;
+const get = async (at, path, headers = {}) => {
+  const got = await ownObject(at + path, headers, base + path.replace(/\?.*/, ""));
+  return got && [got.status, got.headers["x-brickworks-mirror"], got.body.equals(script), got.headers["content-type"],
+    got.headers["cross-origin-resource-policy"], got.headers["content-encoding"] || "", got.headers["x-vercel-cache"] || "",
+    got.headers.age || ""];
+};
+const said = {};
+said.first = await get(ONE, "/theme.js");
+said.again = await get(ONE, "/theme.js");
+said.newest = await get(NEWEST, "/theme.js");
+said.newestAgain = await get(NEWEST, "/theme.js");
+if (process.argv[1] !== "again") {
+  said.missing = await get(ONE, "/missing.js");
+  said.ranged = await get(ONE, "/img/hero/loop.webp", { Range: "bytes=0-9" });
+  said.query = await get(ONE, "/theme.js?v=2");
+  said.picture = await get(ONE, "/m/abcdefghij.webp");
+  said.village = await get(ONE, "/village.png");
+  said.api = await get(ONE, "/api/plans.js");
+}
+said.asked = asked;
+deployment.close();
+console.log(JSON.stringify(said));
+"""
+
+
+@pytest.mark.skipif(not PLAYWRIGHT.exists(), reason="no Playwright in tools/web/node_modules")
+def test_a_deployments_own_file_is_asked_once_for_every_run(tmp_path: Path) -> None:
+    mirror = tmp_path / "mirror"
+    said = node(OWN_OBJECTS, mirror=mirror)
+    served = [200, "site", True, "application/javascript; charset=utf-8", "same-origin", "", "", ""]
+    assert said["first"] == said["newest"] == served, said
+    assert said["again"] == said["newestAgain"] == [200, "cache", *served[2:]], said
+    # A 404 is asked and left to the browser; a Range, a query and what a
+    # function draws are never asked here at all.
+    assert all(said[one] is None for one in ("missing", "ranged", "query", "picture", "village", "api")), said
+    assert said["asked"] == ["/theme.js", "/theme.js", "/missing.js"], said["asked"]
+    kept = sorted(p.relative_to(mirror).as_posix() for p in mirror.rglob("*") if p.is_file())
+    assert kept == ["_own/brickworks-ab12cd34e-xaxis-projects.vercel.app/theme.js",
+                    "_own/brickworks-git-pre261-xaxis-projects.vercel.app/theme.js"], kept
+    # The next run: the deployment for good is not asked again; the alias is,
+    # once, with its ETag.
+    again = node(OWN_OBJECTS, "again", mirror=mirror)
+    assert again["first"] == again["again"] == again["newest"] == again["newestAgain"] == [200, "cache", *served[2:]], again
+    assert again["asked"] == ["/theme.js if-none-match"], again["asked"]
+
+
+OWN_KEYS = r"""
+import { ownKey } from "./storage_mirror.mjs";
+const P = "https://brickworks-cxg6sagop-xaxis-projects.vercel.app";
+console.log(JSON.stringify(Object.fromEntries([
+  "/theme.js", "/icons.svg", "/favicon-32.png", "/site.webmanifest", "/sw.js", "/offline", "/de/offline", "/site.css",
+  "/img/hero/mark-turn.webp", "/minifig/128/legs-2.webp", "/docs/img/connect-allow.webp", "/sets/10179-1.json",
+  "/oc-button.mjs", "/version.json",
+  "/", "/gallery", "/app", "/api/people", "/m/oEnn3DevTk.webp", "/m/oEnn3DevTk", "/library/omr-10294-1.webp",
+  "/library", "/village.png", "/challenge.png", "/challenge/3.png", "/sitemap.xml", "/talk/p/abcdefghijkl.jpg",
+  "/mail/p/0123456789abcdef0123456789abcdef.png", "/u/ada", "/theme.js?v=1", "/img/hero/studio.av1.mp4", "/ov/s.js",
+].map((path) => [path, ownKey(P + path)?.durable ?? null]).concat([
+  "https://brickworks-git-main-xaxis-projects.vercel.app/theme.js", "https://brickworks.diy/theme.js",
+  "http://brickworks-cxg6sagop-xaxis-projects.vercel.app/theme.js", "https://other.vercel.app/theme.js",
+].map((address) => [address, ownKey(address)?.durable ?? null])))));
+"""
+
+
+@pytest.mark.skipif(not PLAYWRIGHT.exists(), reason="no Playwright in tools/web/node_modules")
+def test_only_a_deployments_static_files_are_its_own(tmp_path: Path) -> None:
+    said = node(OWN_KEYS, mirror=tmp_path / "mirror")
+    own = {path for path, durable in said.items() if durable is not None}
+    assert own == {"/theme.js", "/icons.svg", "/favicon-32.png", "/site.webmanifest", "/sw.js", "/offline", "/de/offline",
+                   "/site.css", "/img/hero/mark-turn.webp", "/minifig/128/legs-2.webp", "/docs/img/connect-allow.webp",
+                   "/sets/10179-1.json", "/oc-button.mjs", "/version.json",
+                   "https://brickworks-git-main-xaxis-projects.vercel.app/theme.js"}, own
+    # A preview's own address is one deployment for good; an alias names the newest.
+    assert said["/theme.js"] is True and said["https://brickworks-git-main-xaxis-projects.vercel.app/theme.js"] is False
+    # The live site's only for a run that says --live, and then asked once a run.
+    live = node(OWN_KEYS.replace('import { ownKey }', 'process.argv.push("--live");\nconst { ownKey } = await import("./storage_mirror.mjs");\n//'),
+                mirror=tmp_path / "mirror")
+    assert live["https://brickworks.diy/theme.js"] is False, live
+
+
+OWN_BROWSERS = r"""
+import http from "node:http";
+import { launch, oneResolverRule, SOFTWARE } from "./browser.mjs";
+import { ownObject } from "./storage_mirror.mjs";
+
+// Kept from a stand-in for a deployment for good, then asked for at its
+// address, which no request reaches: the copy answers it.
+const AT = "https://brickworks-ab12cd34e-xaxis-projects.vercel.app";
+const deployment = http.createServer((request, response) => {
+  response.writeHead(200, { "content-type": "text/javascript", etag: '"k"' });
+  response.end("kept script");
+});
+await new Promise((ready) => deployment.listen(0, "127.0.0.1", ready));
+await ownObject(`${AT}/follow.js`, {}, `http://127.0.0.1:${deployment.address().port}/follow.js`);
+deployment.close();
+const NOWHERE = oneResolverRule([...SOFTWARE, "--host-resolver-rules=MAP brickworks-ab12cd34e-xaxis-projects.vercel.app ~NOTFOUND"]);
+const asked = (file) => fetch(file).then(async (r) => [await r.text(), r.headers.get("x-brickworks-mirror") || ""], () => ["failed", ""]);
+const said = {};
+for (const [way, options] of [["launch", {}], ["realSite", { realSite: true }]]) {
+  const browser = await launch({ signedOut: true, args: NOWHERE, ...options });
+  const context = await browser.newContext();
+  await context.route(`${AT}/`, (route) => route.fulfill({ contentType: "text/html", body: "<p>page</p>" }));
+  const page = await context.newPage();
+  await page.goto(`${AT}/`);
+  said[way] = await page.evaluate(asked, "/follow.js");
+  await browser.close();
+}
+console.log(JSON.stringify(said));
+"""
+
+
+@pytest.mark.skipif(not PLAYWRIGHT.exists(), reason="no Playwright in tools/web/node_modules")
+def test_a_browser_reads_a_deployments_own_files_from_the_copy_unless_told_not_to(tmp_path: Path) -> None:
+    said = node(OWN_BROWSERS, mirror=tmp_path / "mirror", timeout=240)
+    assert said["launch"] == ["kept script", "cache"], said
+    # Told to read the site itself (homescreen_flow), it asks: here an address that leads nowhere.
+    assert said["realSite"] == ["failed", ""], said
+    off = subprocess.run(["node", "--input-type=module", "-e", OWN_BROWSERS], cwd=ROOT / "tools/web", capture_output=True,
+                         text=True, timeout=240, env={**os.environ, "BW_STORAGE_MIRROR": str(tmp_path / "mirror"),
+                                                      "BW_SITE_FILES": "off"})
+    assert off.returncode == 0, off.stderr[-2000:]
+    said_off = json.loads(next(line for line in reversed(off.stdout.splitlines()) if line.startswith("{")))
+    assert said_off["launch"] == ["failed", ""], off.stdout
