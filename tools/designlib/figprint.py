@@ -260,13 +260,72 @@ def register(name: str, base: str, title: str, body: list) -> str:
     return pid
 
 
+# -- stickers -----------------------------------------------------------------------------------------------------
+# The share's Tested mark refuses a print of ours ("made here, not a real element") but takes a film drawn for the
+# model's own sheet, as every set's stickers are drawn for that set (src/assembly/tested.gd, src/prints/stickers.gd):
+# one named bw-st-..., marked STICKER_BY as the app marks its own, a film THICK LDU thick in LDraw's sticker axes (its
+# printed face its top at y -THICK, its back at y 0, on the face it is stuck to). A torso's front and back are flat,
+# so a torso print of ours goes on a plain torso as a sticker: the picture as `torso_lines` draws it, over the face's
+# octagon in 16 (the film placed in the torso's colour, so where the picture leaves it clear it reads as the cloth).
+STICKER_BY = '0 // Sticker by Brickworks:'
+THICK = 0.25
+# Where a torso sticker goes on the torso (LDraw, the torso's own frame): its middle STAND_OFF off the front face
+# (z -10) or the back (z 10), the picture upright and read from outside; each a turn, not a mirror (determinant 1).
+# Laid flush, the Best render dropped a film at some places in a picture (the shieldmaiden's apron at x 280 of a
+# lineup; there at x 300, and at x 280 stood 0.5 off: scratch st/e1, f2, f1). Half an LDU (0.2 mm) off is still on
+# the torso for the app: Stickers.behind looks 0.5 behind the film's back, inside the torso's box grown 0.3.
+STAND_OFF = 0.5
+ON_FRONT = ((0.0, 16.0, -10.0 - STAND_OFF), ((1, 0, 0), (0, 0, -1), (0, 1, 0)))
+ON_BACK = ((0.0, 16.0, 10.0 + STAND_OFF), ((-1, 0, 0), (0, 0, -1), (0, -1, 0)))
+STICKERS: dict = {}                   # id -> (title, body lines)
+
+
+def sticker(name: str, title: str, layers: list) -> str:
+    """A torso sticker of ours, its picture `layers` (u, v on the torso's face): its id bw-st-NAME, its file's lines
+    and a catalogue entry (the film's box, any colour), so lib2 lays it where `ON_FRONT` or `ON_BACK` puts it."""
+    pid = f'bw-st-{name}'
+
+    def to3(u, v, y=-THICK):
+        return (u, y, 16.0 - v)
+    top = _lines(tiles([(16, TORSO_FACE)] + layers), to3, lambda u: (0, -1, 0))
+    rim = TORSO_FACE
+    back = _lines(tiles([(16, rim)]), lambda u, v: to3(u, v, 0.0), lambda u: (0, 1, 0))
+    sides = []
+    for k in range(len(rim)):
+        (u0, v0), (u1, v1) = rim[k], rim[(k + 1) % len(rim)]
+        q = [to3(u0, v0), to3(u1, v1), to3(u1, v1, 0.0), to3(u0, v0, 0.0)]
+        mid = ((u0 + u1) / 2, (16.0 - v0 + 16.0 - v1) / 2)
+        q = _ccw(q, (mid[0], 0.0, mid[1]))           # the octagon is round its middle (0, 0): out is away from it
+        sides.append('4 16 ' + ' '.join(_num(c) for p in q for c in p))
+    us = [u for u, _ in rim]
+    body = [f'{STICKER_BY} w={_num(max(us) - min(us))} h=32', f'0 // A film {_num(THICK)} LDU thick; its printed '
+            'face is its top.', ''] + top + back + sides
+    STICKERS[pid] = (title, body)
+    cat = lib2.catalogue()
+    cat[pid] = {'id': pid, 'name': title, 'category': 'Sticker', 'bounds_min': [min(us), -THICK, -16.0],
+                'bounds_max': [max(us), 0.0, 16.0], 'size_ldu': [max(us) - min(us), THICK, 32.0], 'colors': [],
+                'stud_count': 0, 'socket_count': 0, 'connector_counts': {}, 'box_count': 1}
+    return pid
+
+
+def sticker_text(pid: str) -> str:
+    title, body = STICKERS[pid]
+    head = [f'0 Sticker {title}', f'0 Name: {pid}.dat', f'0 Author: {AUTHOR}', '0 !LDRAW_ORG Unofficial_Part',
+            '0 !LICENSE Licensed under CC BY 4.0 : see CAreadme.txt', '', '0 BFC CERTIFY CCW', '',
+            '0 !CATEGORY Sticker', '0 !KEYWORDS Brickworks, custom sticker', '']
+    return '\n'.join(head + body) + '\n'
+
+
 def carried(parts: list) -> list:
-    """The `0 FILE` sections a model needs for the prints among parts (part ids), in the order first used."""
+    """The `0 FILE` sections a model needs for the prints and stickers among parts (part ids), in the order first
+    used."""
     out, seen = [], set()
     for pid in parts:
-        if pid in PRINTS and pid not in seen:
-            seen.add(pid)
-            out += ['', f'0 FILE {pid}.dat'] + part_text(pid).rstrip('\n').split('\n') + ['0 NOFILE']
+        if pid in seen or (pid not in PRINTS and pid not in STICKERS):
+            continue
+        seen.add(pid)
+        text = part_text(pid) if pid in PRINTS else sticker_text(pid)
+        out += ['', f'0 FILE {pid}.dat'] + text.rstrip('\n').split('\n') + ['0 NOFILE']
     return out
 
 

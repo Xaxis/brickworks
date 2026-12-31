@@ -618,10 +618,25 @@ def test_the_sail_bellies_across_its_whole_width_in_smooth_columns_each_hung_by_
 def test_seventeen_vikings_each_their_own_in_real_prints() -> None:
     # vikingfigs (the owner: "the minifigs dont look like vikings at all"): fourteen rowers, the lookout, the
     # steersman and the watchman, each a Viking of their own. The share's Tested mark refuses a print drawn here
-    # ("made here, not a real element"), so each wears a real printed torso and face: the library's, no carried part
+    # ("made here, not a real element") and takes a sticker drawn for the model's own sheet: so each wears the
+    # library's printed face, and a torso that is the library's Viking print or a plain one with our design on it as
+    # two stickers, front and back (the lead's lineup2 rules)
     m, info = ls.module_crew()
-    assert not crewfigs.DRAWN and not [p for p in m.parts if p["part"].startswith("bw-")]
+    assert not crewfigs.DRAWN
+    ours = {p["part"] for p in m.parts if p["part"].startswith("bw-")}
+    assert ours and all(pid.startswith("bw-st-") and figprint.STICKER_BY in figprint.sticker_text(pid)
+                        for pid in ours), "only stickers of ours, each marked as the app marks its own"
     assert len({f["face"] for f in ls.CREW}) == 17, "a face of their own each"
+    faces = {f["face"]: lib2.catalogue()[f["face"]]["name"] for f in ls.CREW}
+    shown = [n.split(" / ")[-1] if f["face_turned"] else n for f in ls.CREW for n in [faces[f["face"]]]]
+    assert all(" / " in faces[f["face"]] for f in ls.CREW if f["face_turned"]), "a head turned round has two faces"
+    # stern, straining, scarred or war-painted, one laughing: no lipstick, no lashes, no freckled grins
+    assert not [s for s in shown if any(w in s for w in ("Lips", "Lipstick", "Eyelash", "Freckle", "Grin"))], shown
+    assert sum("Smile" in s for s in shown) == 1, shown
+    # at most three dark orange beards and hair; legs dark; arms the tunic's colour
+    assert sum(c == crewfigs.DARK_ORANGE for f in ls.CREW for c in (f["head"][1], (f["beard"] or (0, 0))[1])) <= 3
+    assert all(f["legs"][1] in (crewfigs.DARK_BROWN, crewfigs.BLACK) for f in ls.CREW)
+    assert all(f["arms"] == f["torso"][1] for f in ls.CREW)
     figures = {}
     for p in m.parts:
         if p["note"].startswith("crew: "):
@@ -636,12 +651,20 @@ def test_seventeen_vikings_each_their_own_in_real_prints() -> None:
     for f in ls.CREW:
         parts = figures[f["job"]]
         torso = [p for p in parts if p["part"].startswith("973")]
-        head = [p for p in parts if p["part"].startswith("3626b")]
-        # a printed torso and a printed face (a plain one reads as a townsman), both the library's
-        assert len(torso) == 1 and torso[0]["part"].startswith("973p"), f["job"]
-        assert len(head) == 1 and head[0]["part"].startswith("3626bp"), f["job"]
-        # in wool, leather and iron: never lime, bright red, bright blue or a white shirt
-        assert not {p["colour"] for p in parts} & {27, 4, 1, 15}, f["job"]
+        head = [p for p in parts if p["part"].startswith("3626")]
+        films = [p for p in parts if p["part"].startswith("bw-st-")]
+        # a printed torso, or a plain one under its two stickers lying on its front and back faces (z -10, 10 in
+        # its frame: here the figure faces along z), and a printed face (a plain one reads as a townsman)
+        assert len(torso) == 1 and (torso[0]["part"].startswith("973p") or len(films) == 2), f["job"]
+        for film in films:
+            off = [film["origin"][i] - torso[0]["origin"][i] for i in range(3)]
+            assert abs(abs(off[0]) + abs(off[2]) - 10 - crewfigs.F.STAND_OFF) < 0.01 and abs(off[1] + 16) < 0.01, \
+                (f["job"], off)
+            assert 0 < crewfigs.F.STAND_OFF <= 0.5  # Stickers.behind still finds the torso under it
+            assert film["colour"] == torso[0]["colour"]
+        assert len(head) == 1 and head[0]["part"][:6] in ("3626bp", "3626cp"), f["job"]
+        # in wool, leather and iron: never lime, bright red, bright blue or a white shirt (white is an old man's beard)
+        assert not {p["colour"] for p in parts} & {27, 4, 1} and torso[0]["colour"] != 15, f["job"]
         looks.add(tuple(sorted((p["part"], p["colour"]) for p in parts)))
         # a cape lifts the head 2 LDU off the torso (OMR's figures)
         assert abs(head[0]["origin"][1] - torso[0]["origin"][1] - (24 + (ls.CAPE_LIFT if f["cape"] else 0))) < 0.01

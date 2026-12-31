@@ -22,6 +22,7 @@ SKIN = 14
 REDDISH_BROWN, DARK_BROWN, DARK_TAN, TAN, DARK_RED = 70, 308, 28, 19, 320
 SAND_GREEN, OLIVE, DARK_ORANGE, DBG, NOUGAT = 378, 330, 484, 72, 84
 IRON, GOLD, BLACK, WHITE, LBG, SAND_RED, TITANIUM = 315, 297, 0, 15, 71, 335, 316
+DARK_BLUE, SAND_BLUE, SILVER = 272, 379, 80
 
 
 # -- the torsos -----------------------------------------------------------------------------------------------------
@@ -132,7 +133,11 @@ def _hem(colour: int, deco: int) -> list:
     return [(colour, F.rect(-21, 29.6, 21, 33))] + _trim_dots([(-19, 31.3), (19, 31.3)], deco, 11, 0.6)
 
 
+_LAYERS: dict = {}                   # a torso design's number -> (title, front layers, back layers)
+
+
 def torso(name: str, title: str, front: list, back: list) -> str:
+    _LAYERS[name] = (title, front, back)
     return F.register(f'bw-viking-torso-{name}', '973', f'Minifig Torso, Custom Print Viking {title}',
                       F.torso_lines(front, back))
 
@@ -222,6 +227,17 @@ def torso_of(key: str) -> str:
     if ('torso', key) not in _MADE:                 # by kind: the chief's torso and face share a key
         _MADE[('torso', key)] = TORSOS[key]()
     return _MADE[('torso', key)]
+
+
+def stickers_of(key: str) -> tuple:
+    """A torso design as two stickers of ours for a plain torso, (front, back): the share's Tested mark takes a film
+    drawn for the model's own sheet where it refuses a print of ours (figprint.sticker)."""
+    if ('sticker', key) not in _MADE:
+        num = torso_of(key).split(' - ')[0].rsplit('-', 1)[1]
+        title, front, back = _LAYERS[num]
+        _MADE[('sticker', key)] = (F.sticker(f'viking-torso-{num}-front', f'Viking {title}, Front', front),
+                                   F.sticker(f'viking-torso-{num}-back', f'Viking {title}, Back', back))
+    return _MADE[('sticker', key)]
 
 
 # -- the faces ------------------------------------------------------------------------------------------------------
@@ -408,39 +424,52 @@ def fig(job, head, beard, torso, colour, face_key, legs=(PLAIN_LEGS, DARK_BROWN)
 # each figure its own torso print in its own colour and its own face (LIBRARY); the drawn prints above stay for the
 # day a print of ours can be shipped (a sticker on a plain torso passes the mark, a face cannot be one).
 DRAWN = False
-# job -> (torso print, face, the face where a moulded beard is left off at the loom)
+# job -> (torso: a library print, or STICKERED: a plain torso with a design of ours as its stickers; face, the face
+# where a moulded beard is left off at the loom). Torsos only Viking and early-medieval prints (the lead, lineup2):
+# Viking armour and leather, chain and scale mail, studded leather, fur, the fur stole and the fur cloak. Faces
+# stern, straining, scarred or war-painted, one laughing; no lipstick, no freckled grins. A face ending '@180' is a
+# two-sided head turned round, its other face to the front (as builders show a head's second face).
+STICKERED = 'stickers'
 LIBRARY = {
-    'rower: the old hand': ('973p2p', '3626bp0f', '3626bp4g'),           # Viking armour, chestplate; crow's feet
-    'rower: red beard': ('973p4i', '3626bp4c', '3626bp42'),              # studded leather; frown; orange beard
+    'rower: the old hand': ('973p2p', '3626bp0f', '3626bp4g'),           # Viking armour; angry brows, tense mouth
+    'rower: red beard': ('973p4i', '3626bp4c', '3626bp42'),              # studded leather; frown
     'rower: the scarred one': ('973pf2', '3626bpq2', '3626bpq2'),        # chain mail and straps; the scar
-    'rower: shieldmaiden': ('973p4i', '3626bp09', '3626bp09'),         # (in dark tan); studded leather
-    'rower: war paint': ('973p4y', '3626bpac', '3626bpac'),              # collar, rope belt, pouch; tribal paint
-    'rower: the laughing one': ('973pdg1', '3626bp80', '3626bp80'),      # fur; orange beard, white smile
-    'rower: grey beard': ('973p41', '3626bp0a', '3626bp0a'),             # mail; grey beard, angry
-    'rower: straining': ('973p3y', '3626bp3r', '3626bp3r'),              # open collar; frowning, stubble
-    'rower: grey-streaked beard': ('973pf2', '3626bp39', '3626bp39'),    # (in reddish brown); dark grey beard
-    'rower: the young one': ('973p4y', '3626bp07', '3626bp07'),          # (in tan); freckles
+    'rower: shieldmaiden': (STICKERED, '3626cpna@180', '3626cpna@180'),  # apron dress; her scowl
+    'rower: war paint': (STICKERED, '3626bpac', '3626bpac'),             # quilted jerkin; tribal paint, frown
+    'rower: the laughing one': ('973pdg1', '3626bp80', '3626bp80'),      # fur; beard, laughing
+    'rower: grey beard': ('973p41', '3626bp0a', '3626bp0a'),             # scale mail; grey beard, angry
+    'rower: straining': (STICKERED, '3626bp3r', '3626bp3r'),             # shield strap; frowning, stubble
+    'rower: grey-streaked beard': ('973pf2', '3626bpsr', '3626bpsr'),    # chain mail; stern grey brows, cheek lines
+    'rower: the young one': (STICKERED, '3626cp08', '3626cp08'),         # belted tunic, seax; stern brows
     'rower: braided moustache': ('973phd', '3626bp45', '3626bp43'),      # fur stole, gold buckles
     'rower: blond beard': ('973p2r', '3626bp8l', '3626bp8l'),            # fur cloak; beard, open mouth
-    'rower: the quiet one': ('973p2p', '3626bp3q', '3626bp88'),          # (in reddish brown); droopy moustache
-    'rower: dark braids': ('973pdg1', '3626bp3n', '3626bp3n'),           # (in dark orange); black moustache
-    'lookout at the prow': ('973p2q', '3626bp20', '3626bp20'),           # Viking leather and cloak; calling out
-    'steersman': ('973phd', '3626bp4l', '3626bp4l'),                     # (in dark red); goatee, bushy brows
-    'watchman': ('973p41', '3626bp8e', '3626bp8e'),                      # (in dark tan); scowl
+    'rower: the quiet one': ('973p2p', '3626bp3q', '3626bp3q'),          # Viking armour; droopy moustache
+    'rower: dark braids': (STICKERED, '3626bp3n', '3626bp3n'),           # tunic over mail; black moustache
+    'lookout at the prow': (STICKERED, '3626cpx8@180', '3626cpx8@180'),  # leather vest; shouting, teeth set
+    'steersman': (STICKERED, '3626bp4l', '3626bp4l'),                    # the chief's cloak; goatee, bushy brows
+    'watchman': ('973p2q', '3626bp8e', '3626bp8e'),                      # Viking leather and cloak; scowl
 }
 
 
 def realised(f: dict) -> dict:
-    """The figure with its prints: torso and face as part ids (the library's unless DRAWN)."""
+    """The figure with its prints: torso and face as part ids (the library's unless DRAWN), a stickered torso's
+    stickers (front, back) and whether its face is turned round."""
     out = dict(f)
     t, c = f['torso']
+    out['stickers'] = ()
+    out['face_turned'] = False
     if DRAWN:
         out['torso'] = (torso_of(t) if t in TORSOS else t, c)
         out['face'] = face_of(f['face']) if f['face'] in FACES else f['face']
     else:
         torso, face, bare = LIBRARY[f['job']]
-        out['torso'] = (torso, c)
-        out['face'] = bare if f.get('_bare') else face
+        if torso == STICKERED:
+            out['torso'] = ('973', c)
+            out['stickers'] = stickers_of(t)
+        else:
+            out['torso'] = (torso, c)
+        face = bare if f.get('_bare') else face
+        out['face'], out['face_turned'] = face.split('@')[0], face.endswith('@180')
     if f.get('alt'):
         alt = {**f, 'alt': None, **f['alt']}
         alt['_bare'] = 'beard' in f['alt'] and f['alt']['beard'] is None and f['beard'] is not None
@@ -451,38 +480,47 @@ def realised(f: dict) -> dict:
 HELM = ('53450', IRON)
 # The rowers, in the order they take the oars (starboard from the bow, then port). About half helmeted; the rest
 # bare-headed with long hair or braids. alt: the same person where a moulded beard or a helmet meets the loom.
+# The lead's lineup2 rules: legs dark (dark brown, black; the Celtic hem's knee wrappings only on those: under the
+# render's light reddish brown legs read orange, dark tan tan, dark bluish grey white); hair and beards dark brown,
+# black, dark tan, tan, light bluish grey and white for the old, at most three dark orange; arms the tunic's colour;
+# tunics dyed wool (dark blue, sand blue, dark bluish grey, reddish brown, dark brown), at most two undyed tan.
 ROWERS = [
-    fig('rower: the old hand', HELM, ('60749', DARK_BROWN), 'brooch', DARK_RED, 'weathered',
+    fig('rower: the old hand', HELM, ('60749', DARK_BROWN), 'brooch', REDDISH_BROWN, 'weathered',
         legs=(CELTIC, DARK_BROWN), alt={'beard': None, 'face': 'weathered_beard'}),
-    fig('rower: red beard', ('21269', DARK_ORANGE), ('93223', DARK_ORANGE), 'tunic', DARK_BROWN, 'brow_red',
-        legs=(PLAIN_LEGS, DARK_TAN), alt={'beard': None, 'face': 'stern_red'}),
-    fig('rower: the scarred one', HELM, ('15501', REDDISH_BROWN), 'strap', DBG, 'scar',
-        legs=(PLAIN_LEGS, REDDISH_BROWN), alt={'beard': None, 'face': 'scar_beard'}),
-    fig('rower: shieldmaiden', ('3201', DARK_ORANGE), None, 'apron', DARK_TAN, 'maiden_grit',
+    fig('rower: red beard', ('21269', DARK_BROWN), ('93223', DARK_ORANGE), 'tunic', DARK_BROWN, 'brow_red',
+        legs=(PLAIN_LEGS, BLACK), alt={'beard': None, 'face': 'stern_red'}),
+    fig('rower: the scarred one', HELM, ('15501', DBG), 'strap', DBG, 'scar',
+        legs=(PLAIN_LEGS, DARK_BROWN), alt={'beard': None, 'face': 'scar_beard'}),
+    fig('rower: shieldmaiden', ('2640', DARK_TAN), None, 'apron', DARK_RED, 'maiden_grit',
         legs=(PLAIN_LEGS, DARK_BROWN)),
-    fig('rower: war paint', HELM, None, 'jerkin', DARK_TAN, 'paint', legs=(PLAIN_LEGS, DARK_BROWN),
+    fig('rower: war paint', HELM, None, 'jerkin', REDDISH_BROWN, 'paint', legs=(PLAIN_LEGS, BLACK),
         alt={'head': ('36762', BLACK)}),
-    fig('rower: the laughing one', ('36806', DARK_ORANGE), None, 'fur', REDDISH_BROWN, 'laugh',
-        legs=(CELTIC, DARK_TAN)),
-    fig('rower: grey beard', ('53450', TITANIUM), ('10052', LBG), 'tunic', DBG, 'weathered_grey',
-        legs=(PLAIN_LEGS, REDDISH_BROWN), alt={'beard': None, 'face': 'old_beard'}),
-    fig('rower: straining', ('20595', DARK_BROWN), None, 'jerkin', NOUGAT, 'grit', legs=(FUR_HEM, DARK_BROWN)),
+    fig('rower: the laughing one', ('36806', BLACK), None, 'fur', DARK_TAN, 'laugh',
+        legs=(PLAIN_LEGS, BLACK)),
+    fig('rower: grey beard', ('53450', SILVER), ('10052', LBG), 'tunic', DBG, 'weathered_grey',
+        legs=(PLAIN_LEGS, BLACK), alt={'beard': None, 'face': 'old_beard'}),
+    fig('rower: straining', ('20595', DARK_BROWN), None, 'strap', DARK_BLUE, 'grit', legs=(PLAIN_LEGS, DARK_BROWN)),
     fig('rower: grey-streaked beard', HELM, ('15501', DBG), 'mail', REDDISH_BROWN, 'brow_black',
-        legs=(PLAIN_LEGS, DARK_TAN), alt={'beard': None, 'face': 'stern_black'}),
-    fig('rower: the young one', ('21269', DARK_TAN), None, 'brooch', TAN, 'young', legs=(PLAIN_LEGS, DARK_BROWN)),
-    fig('rower: braided moustache', ('53450', TITANIUM), ('2676', DARK_ORANGE), 'fur', DBG, 'brow_red_scar',
-        legs=(CELTIC, REDDISH_BROWN), alt={'beard': None, 'face': 'stern_red', 'head': ('36806', DARK_ORANGE)}),
-    fig('rower: blond beard', ('36762', TAN), None, 'strap', NOUGAT, 'grit_beard', legs=(PLAIN_LEGS, DARK_BROWN)),
-    fig('rower: the quiet one', HELM, ('93223', REDDISH_BROWN), 'jerkin', REDDISH_BROWN, 'brow',
-        legs=(FUR_HEM, DARK_BROWN), alt={'beard': None, 'face': 'scar_beard'}),
-    fig('rower: dark braids', ('36806', BLACK), None, 'tunic', DARK_ORANGE, 'stern_dark', legs=(PLAIN_LEGS, DARK_BROWN)),
+        legs=(PLAIN_LEGS, DARK_BROWN), alt={'beard': None, 'face': 'stern_black'}),
+    fig('rower: the young one', ('21269', DARK_TAN), None, 'tunic', DARK_BLUE, 'young', legs=(PLAIN_LEGS, BLACK)),
+    fig('rower: braided moustache', ('53450', SILVER), ('2676', WHITE), 'fur', DBG, 'brow_red_scar',
+        legs=(PLAIN_LEGS, DARK_BROWN), alt={'beard': None, 'face': 'stern_red', 'head': ('36806', BLACK)}),
+    fig('rower: blond beard', ('36762', TAN), None, 'strap', DARK_BLUE, 'grit_beard', legs=(PLAIN_LEGS, DARK_BROWN)),
+    fig('rower: the quiet one', HELM, ('93223', DARK_TAN), 'jerkin', REDDISH_BROWN, 'brow',
+        legs=(PLAIN_LEGS, BLACK), alt={'beard': None, 'face': 'scar_beard'}),
+    fig('rower: dark braids', ('36806', BLACK), None, 'mail', DARK_BROWN, 'stern_dark', legs=(PLAIN_LEGS, BLACK)),
 ]
-# The lookout at the prow (the second shieldmaiden), pointing ahead and calling; the steersman, the chieftain, at the
-# tiller: his fur cloak, brooches, the finest helmet; the watchman on the headland, cloaked, a spear, by the beacon.
-LOOKOUT = fig('lookout at the prow', ('13750', DARK_ORANGE), None, 'vest', DARK_TAN, 'maiden_shout',
-              legs=(CELTIC, DARK_BROWN), raise_=(30, 100))
-STEERSMAN = fig('steersman', ('53450', 80), ('60749', DARK_BROWN), 'chief', DARK_RED, 'chief',
-                legs=(CELTIC, DBG), arms=DARK_BROWN, raise_=(35, 60))
-WATCHMAN = fig('watchman', HELM, ('93223', REDDISH_BROWN), 'watch', DARK_TAN, 'watch',
-               legs=(FUR_HEM, DARK_BROWN), arms=DARK_BROWN, raise_=(20, 15), cape=DARK_RED)
+# The lookout at the prow (the second shieldmaiden), her arm out ahead (raised to 100 it read as a hand sign) and
+# calling; her hair braided (the black braids 41614, 1988 and 53126 left a 6 or 7 plate seam beside her at the prow,
+# signalbox.seams; 3201 none). The steersman, the chieftain, at the tiller: his fur cloak, brooches, the finest
+# helmet; the watchman on the headland, cloaked, a spear, by the beacon.
+LOOKOUT = fig('lookout at the prow', ('3201', DARK_BROWN), None, 'vest', DARK_BLUE, 'maiden_shout',
+              legs=(CELTIC, DARK_BROWN), raise_=(30, 75))
+# the chieftain: the one dark helmet aboard, the cape over his shoulders (the five-braided beard 60749 passes into it
+# by 1.7 LDU: a rounded black one), the richest tunic (dyed blue under his cloak's red edges, mail, a fur collar, gold
+# brooches and their chain)
+STEERSMAN = fig('steersman', ('53450', TITANIUM), ('10052', BLACK), 'chief', DARK_BLUE, 'chief',
+                legs=(CELTIC, BLACK), raise_=(35, 60), cape=DARK_RED)
+WATCHMAN = fig('watchman', HELM, ('93223', LBG), 'watch', DARK_BROWN, 'watch',
+               legs=(PLAIN_LEGS, DARK_BROWN), raise_=(20, 15), cape=DARK_RED)
 ALL = ROWERS + [LOOKOUT, STEERSMAN, WATCHMAN]

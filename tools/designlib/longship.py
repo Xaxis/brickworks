@@ -1787,9 +1787,13 @@ def body(f: dict, lift: float = 0.0, seated: bool = False) -> list:
     matrix)]. Seated, the legs turn up level about the hips."""
     legs = _flat(_rx(-90.0)) if seated else _I
     (hips, right, left), lc = f['legs']
+    face_M = (-1, 0, 0, 0, 1, 0, 0, 0, -1) if f.get('face_turned') else _I
     group = [(right, lc, (0, -28, 1.25), legs), (left, lc, (0, -28, 1.25), legs), (hips, lc, (0, -40, 0), _I),
              (f['torso'][0], f['torso'][1], (0, -72, 0), _I),
-             (f['face'], SKIN, (0, -96 - lift, 0), _I), (f['head'][0], f['head'][1], (0, -96 - lift, 0), _I)]
+             (f['face'], SKIN, (0, -96 - lift, 0), face_M), (f['head'][0], f['head'][1], (0, -96 - lift, 0), _I)]
+    # a stickered torso's films, front and back, on its faces in the torso's colour (crewfigs.stickers_of)
+    for pid, (at, M) in zip(f.get('stickers') or (), (crewfigs.F.ON_FRONT, crewfigs.F.ON_BACK)):
+        group.append((pid, f['torso'][1], (at[0], -72 + at[1], at[2]), _flat(M)))
     if f['beard']:
         group.append((f['beard'][0], f['beard'][1], (0, -72 - lift, 0), _I))
     if f['cape'] is not None:
