@@ -1499,15 +1499,25 @@ func _stage_model(world: BrickWorld, seating: float = 0.0, play: float = 0.0) ->
 	var done: int = 0
 	# A sticker seated with what it lies on, as the tracer seats its own copy
 	# (PathTracer.riders): seated its own way, its part came through it.
+	# Only a model with a sticker in it asks; a slice a frame, as below.
 	var leads: Dictionary = {}
-	if seating > 0.0:
+	if seating > 0.0 and library != null:
 		var parts: Array = []
+		var films: bool = false
 		for brick: BrickWorld.Brick in all:
-			var mesh: Lbm.PartMesh = library.mesh_for(brick.part_id) if library != null else null
+			if pace.due():
+				await pace.next()
+				if _cancelled:
+					_stage.release_drawing()
+					return false
+			var mesh: Lbm.PartMesh = library.mesh_for(brick.part_id)
 			if mesh != null and not brick.hidden and not scenery.has(brick.id):
+				var film: bool = library.sticks(brick.part_id)
+				films = films or film
 				parts.append([PathTracer._part_key(brick.transform), brick.transform, mesh.bounds,
-					library.sticks(brick.part_id)])
-		leads = PathTracer.riders(parts)
+					film])
+		if films:
+			leads = PathTracer.riders(parts)
 	for brick: BrickWorld.Brick in all:
 		done += 1
 		if pace.due():
