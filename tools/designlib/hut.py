@@ -1423,7 +1423,7 @@ def scene(seed: int = 5, measure: bool = True) -> tuple[Model, dict]:
     # the tall fir on one round brick: on two its lowest tier stood clear of all else for six plates, its edge a
     # line nothing crossed (check_design's seam)
     # three firs grouped by the right gable, the tallest behind (the lead's look at v19)
-    firs = [((27, 6), (6, 6, 4, 4, 4), '3942c'), ((24, 12), (6, 4, 4), '3942c'), ((24, 1), (4, 4), '3942c')]
+    firs = [((27, 6), (6, 6, 4, 4, 4), '3942c'), ((23, 14), (6, 4, 4), '3942c'), ((24, 1), (4, 4), '3942c')]
     fir_feet = [{(c[0] + i, c[1] + k) for i in (0, 1) for k in (0, 1)} for (c, _t, _top) in firs]
     # under a fir's lowest tier the ground one level (its foot plate's underside clears the snow there)
     spread = [{(c[0] - (t[0] - 2) // 2 + i, c[1] - (t[0] - 2) // 2 + k) for i in range(t[0]) for k in range(t[0])} & set(level)
