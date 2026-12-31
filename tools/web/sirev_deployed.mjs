@@ -65,7 +65,8 @@ async function fresh(width = 1280, { touch = false } = {}) {
     if (args.merged && url.pathname === "/authorize.js") {
       return route.fulfill({ status: 200, contentType: "text/javascript", body: readFileSync(args.merged, "utf8") });
     }
-    return route.continue({ headers: { ...route.request().headers(), ...headers } });
+    // The rest to the copy of the deployment's files first (storage_mirror.mjs), as a continue would not.
+    return route.fallback({ headers: { ...route.request().headers(), ...headers } });
   });
   await context.route("**/auth/v1/verify", async (route) => {
     const body = route.request().postDataJSON() || {};

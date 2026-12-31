@@ -7871,6 +7871,22 @@ plan with Claude as the client.
   phonewarn's Fast 4G), `keepCache` and `realStore` contexts read the site
   themselves. The run's last line adds `(storage mirror, the site's files: N
   cache, N site, N passed; the deployment asked N time(s), N unchanged)`.
+  And a deployment's own files (owncut, 2026-12-31: 1.64M of this machine's
+  2.19M requests to Vercel in a week): the site's top-level scripts, icons,
+  stylesheets and manifest, `img/`, `minifig/`, `docs/img/`, `example/`,
+  `hero/`, `sets/` and `/offline` (`ownKey`), never a query, a Range or what a
+  function draws (`/m/`, `/library/`, `/village.png`, `/challenge.png`, the
+  API), kept under `_own/<host>/` from a whole 200. A preview's own address
+  (`brickworks-<9>-xaxis-projects.vercel.app`) is one deployment for good: each
+  file asked once for every run on the box (copies let go after 3 days
+  unread); an alias (`brickworks-git-…`, brickworks.diy with `--live`) once a
+  run with its ETag. `launch({ realSite: true })` (homescreen_flow, which
+  proves the service worker's own asks), `realStore`, `keepCache`, a held line
+  and `BW_SITE_FILES=off` read them from the deployment.
+  `BW_MIRROR_STAND_IN=ORIGIN` takes a stand-in on this machine for a
+  deployment, to count against (bench/results/owncut-2026-12-31). The run's
+  last line adds `(storage mirror, the deployment's own files: N cache, N site,
+  N passed; …)`. site_check asks each file its pages name once a run.
   `tests/test_storage_mirror.py` holds it.
 - `freeze check`: `tools/web/freeze_check.mjs` makes the design that froze the
   owner's computer — their 4,242-part Falcon Heavy, `src/dev/fixtures/

@@ -1069,6 +1069,7 @@
         "tests/test_sets.py",
         "tests/test_site_lang.py",
         "tests/test_social.py",
+        "tests/test_storage_mirror.py",
         "tests/test_suggest.py",
         "tests/test_trademarks.py",
         "tests/test_unlisted_account.py",
@@ -11327,6 +11328,7 @@
         "tests/test_gallery_crons.py",
         "tests/test_seo.py",
         "tests/test_sets.py",
+        "tests/test_storage_mirror.py",
         "tests/test_suggest.py"
       ]
     },
@@ -14360,7 +14362,8 @@
         "src/dev/gate_line_probe.gd",
         "src/dev/localbricks_probe.gd",
         "src/dev/uxfixe_err_probe.gd",
-        "src/dev/versions_probe.gd"
+        "src/dev/versions_probe.gd",
+        "tests/test_storage_mirror.py"
       ]
     },
     {
@@ -14829,6 +14832,7 @@
         "tests/test_photoreal_bench.py",
         "tests/test_post_kit.py",
         "tests/test_sets.py",
+        "tests/test_storage_mirror.py",
         "tests/test_suggest.py"
       ]
     },
@@ -17977,6 +17981,7 @@
         "tests/test_photoreal_bench.py",
         "tests/test_post_kit.py",
         "tests/test_sets.py",
+        "tests/test_storage_mirror.py",
         "tests/test_suggest.py"
       ]
     },

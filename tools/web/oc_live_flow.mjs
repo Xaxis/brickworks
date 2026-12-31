@@ -110,7 +110,8 @@ async function walletSignIn(popup, name) {
 
 const browser = await launch({ quiet: true, signedOut: true });
 const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
-if (bypass) await context.route(`${site}/**`, (route) => route.continue({ headers: { ...route.request().headers(), ...headers } }));
+// To the copy of the deployment's files first (storage_mirror.mjs), as a continue would not.
+if (bypass) await context.route(`${site}/**`, (route) => route.fallback({ headers: { ...route.request().headers(), ...headers } }));
 // The token, seen on its way to the server, only so a second try with it can
 // be made: the page itself never keeps it.
 let token = "";
@@ -141,7 +142,8 @@ async function connectedOf(account) {
 /// line, boxes, signedIn}, asks what the page itself asked of ?op=connect.
 async function connectSignIn(name, email) {
   const made = await browser.newContext({ viewport: { width: 1280, height: 900 } });
-  if (bypass) await made.route(`${site}/**`, (route) => route.continue({ headers: { ...route.request().headers(), ...headers } }));
+  // As above: the copy first, then the deployment.
+  if (bypass) await made.route(`${site}/**`, (route) => route.fallback({ headers: { ...route.request().headers(), ...headers } }));
   const asks = [];
   await made.route(`${site}/api/orangecheck?op=connect`, (route) => {
     asks.push(route.request().method());

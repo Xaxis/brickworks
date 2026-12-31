@@ -156,7 +156,8 @@ async function context(width, theme, { touch = false } = {}) {
   const made = await browser.newContext({ viewport: { width, height: width < 600 ? 932 : width < 1000 ? 1024 : 800 },
     colorScheme: theme, ...(touch ? { isMobile: true, hasTouch: true } : {}), ...(deployed && bypass ? { extraHTTPHeaders: headers } : {}) });
   if (deployed) {
-    await made.route(`${site}/**`, (route) => route.continue({ headers: { ...route.request().headers(), ...headers } }));
+    // To the copy of the deployment's files first (storage_mirror.mjs), as a continue would not.
+    await made.route(`${site}/**`, (route) => route.fallback({ headers: { ...route.request().headers(), ...headers } }));
     // Supabase refuses a wrong code in a fraction of a second, before a
     // look 300 ms after the paste sees the boxes wait on it (6 fails on a
     // unit's preview, 2026-11-15): held as long as the stand-in holds its
