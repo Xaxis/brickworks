@@ -495,8 +495,10 @@ ROWERS = [
         legs=(PLAIN_LEGS, DARK_BROWN)),
     fig('rower: war paint', HELM, None, 'jerkin', REDDISH_BROWN, 'paint', legs=(PLAIN_LEGS, BLACK),
         alt={'head': ('36762', BLACK)}),
-    fig('rower: the laughing one', ('36806', BLACK), None, 'fur', DARK_TAN, 'laugh',
-        legs=(PLAIN_LEGS, BLACK)),
+    # the library's dark brown fur on black: on dark tan it read cream (the lead, lineup3), on dark brown it does not
+    # show, on reddish brown it read orange (lineup2's caveman), and the white fur print is a white chest
+    fig('rower: the laughing one', ('36806', BLACK), None, 'fur', BLACK, 'laugh',
+        legs=(PLAIN_LEGS, DARK_BROWN)),
     fig('rower: grey beard', ('53450', SILVER), ('10052', LBG), 'tunic', DBG, 'weathered_grey',
         legs=(PLAIN_LEGS, BLACK), alt={'beard': None, 'face': 'old_beard'}),
     fig('rower: straining', ('20595', DARK_BROWN), None, 'strap', DARK_BLUE, 'grit', legs=(PLAIN_LEGS, DARK_BROWN)),
