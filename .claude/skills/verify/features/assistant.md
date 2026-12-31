@@ -4083,6 +4083,27 @@ Proves it when: the tests pass, the build prints `0 problems`, `seams []` and `t
 check_design names no "Sky shows through" or "Nothing bridges" line, and the Share panel body's Tested reads 4 of 4
 (bench/results/showcase17-2026-12-30/).
 
+The longship's crew (vikingfigs, 12-31): `tools/designlib/crewfigs.py` dresses the seventeen of
+`tools/designlib/viking_ship.py` (14 rowers, the lookout, the steersman, fjord.py's watchman with his spear), each
+their own: a helmet or long hair, a beard where one fits, and a library Viking torso and face print
+(`crewfigs.LIBRARY`), or for seven of them (`crewfigs.STICKERED`) a plain torso under two stickers drawn for the
+model's own sheet (`figprint.sticker`: bw-st-viking-torso-NN-front/back, marked as the app marks its own, which
+Tested's parts test takes as "stickers drawn for its own sheet"; they stand `figprint.STAND_OFF` off the torso,
+as laid flush the Best render dropped one at some places). `figprint.py` also draws prints as LDraw parts carried
+in the file ("bw-viking-torso-03 - 973"), kept behind `crewfigs.DRAWN = False`: Tested refuses a print made here
+("not a real element"). `longship.module_crew()` stands the seventeen in a row.
+
+```sh
+python3 tools/minitest.py tests/test_designlib_longship.py tests/test_designlib_viking_ship.py
+python3 -c "import sys; sys.path.insert(0, 'tools/designlib'); import longship as ls; m, i = ls.module_crew(); \
+ls.write_ldr(m, '$OUT/crew.ldr'); print(i)"      # {'figures': 17, 'problems': []}
+```
+
+Proves it when: the tests pass (test_seventeen_vikings_each_their_own_in_real_prints: 17, each unique, no horns, no
+carried part but our stickers; test_a_print_lies_on_its_part_and_covers_it_once), the crew row's audit prints
+`AUDIT PASS`, the ship's Share panel body's Tested reads "parts ok: ... 14 stickers drawn for its own sheet", and a
+Best render of the row shows every sticker (bench/results/vikingfigs-2026-12-31/lineup3/).
+
 ## Gotchas
 
 - **Four tests here once asserted against the thing under test** and passed with
