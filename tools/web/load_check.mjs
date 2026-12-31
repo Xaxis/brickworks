@@ -538,10 +538,6 @@ async function load(context, profile, label, at = url) {
     marks.shown = await page.waitForFunction(() => window.__load.shown, null, { polling: 100, timeout: 15000 })
       .then((shown) => shown.jsonValue()).catch(() => NaN);
   }
-  // How the page says the start went, as the counter names it (shell.html
-  // startHow, studio_ui_<files>_<engine>_<drawn>): set once the studio is up.
-  const how = marks ? await page.waitForFunction(() => window.brickworksEngine && window.brickworksEngine.start, null,
-    { polling: 100, timeout: 15000 }).then((h) => h.jsonValue()).catch(() => null) : null;
   // --watch: the seconds after it, and the page's stalls in them.
   let watched = null;
   if (watchMs && Number.isFinite(marks?.interactive)) {
@@ -604,6 +600,11 @@ async function load(context, profile, label, at = url) {
     picked.fetched = files.filter((f) => f.path.endsWith(".lbm") && f.start >= picked.at).length;
   }
   const start = startAccount(files, marks, until);
+  // How the page says the start went, as the counter names it (shell.html
+  // startHow, studio_ui_<files>_<engine>_<drawn>): set once the studio is up,
+  // so here, after the pick and the watch; a build before it has none.
+  const how = Number.isFinite(goal(marks)) ? await page.waitForFunction(() => window.brickworksEngine
+    && window.brickworksEngine.start, null, { polling: 100, timeout: 5000 }).then((h) => h.jsonValue()).catch(() => null) : null;
   const run = { label, profile, phone, ratio, marks, net, cpu, cpuAll, busy, bytes, start, files, errors: errors.slice(0, 5), navStart, picked, loaded, watched, firstTen, came, how };
   await page.close().catch(() => {});
   return run;
