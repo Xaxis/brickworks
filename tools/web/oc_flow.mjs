@@ -114,7 +114,8 @@ const connectAsks = [];
 
 async function context(width, theme, { blockWindows = false } = {}) {
   const made = await browser.newContext({ viewport: { width, height: width < 600 ? 844 : 900 }, colorScheme: theme });
-  await made.route(`${site}/**`, (route) => route.continue({ headers: { ...route.request().headers(), ...headers } }));
+  // To the copy of the deployment's files first (storage_mirror.mjs), as a continue would not.
+  await made.route(`${site}/**`, (route) => route.fallback({ headers: { ...route.request().headers(), ...headers } }));
   // A deployment without the Connect key says nothing of it: said here.
   await made.route(`${site}/api/account`, async (route) => {
     if (route.request().method() !== "GET" || route.request().headers().authorization) {

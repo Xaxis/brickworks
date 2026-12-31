@@ -3240,7 +3240,11 @@ export async function serveSite(context, { web, api, remote = "", headers = {}, 
       if (!said) return route.fulfill({ status: 404, contentType: "application/json", body: "{}" });
       return route.fulfill({ status: said.status, contentType: "application/json", body: asProject(JSON.stringify(said.json)) });
     }
-    if (remote) return route.continue({ headers: { ...request.headers(), ...headers } });
+    // A deployment's own, with its bypass, to the routes made before this
+    // one: the machine's copy of its files (storage_mirror.mjs), then the
+    // network. A continue went past the copy, so each of the 36 flows that
+    // serve a deployment so asked it for every file on every page (owncut).
+    if (remote) return route.fallback({ headers: { ...request.headers(), ...headers } });
     if (/^\/(m|u|c|library|(?:de|fr|es)\/(?:library|m|u|c)|sitemaps)\//.test(url.pathname)
       || /^\/oembed\/?$|^\/sitemap[.]xml$/.test(url.pathname)
       || /^\/((?:de|fr|es)\/)?talk(?:\/(?:new|b\/[a-z]+))?\/?$/.test(url.pathname)
