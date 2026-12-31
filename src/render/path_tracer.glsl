@@ -53,7 +53,7 @@ struct Hit {
 	// Where, in the part's own space.
 	vec3 local;
 	float unused;
-	// Where in its print's picture, in the atlas's texels (PathTracer._atlas);
+	// Where in its print's picture, in the atlas's texels (PathTracer._atlas_for);
 	// negative off a picture and on plain plastic.
 	vec2 print_at;
 #ifdef MARKS
@@ -258,7 +258,7 @@ layout(set = 0, binding = 10, rgba32f) uniform image2D guide;
 // it, sRGB, its height in alpha.
 layout(set = 0, binding = 11) uniform sampler2D surface_map;
 
-// Every print's picture in the set, side by side (PathTracer._atlas): sRGB,
+// Every print's picture in the set, side by side (PathTracer._atlas_for): sRGB,
 // its ink's cover in alpha, as the window's print_texture.
 layout(set = 0, binding = 13) uniform sampler2D print_map;
 
@@ -2876,7 +2876,7 @@ struct Hit {
 	// Where, in the part's own space.
 	vec3 local;
 	float unused;
-	// Where in its print's picture, in the atlas's texels (PathTracer._atlas);
+	// Where in its print's picture, in the atlas's texels (PathTracer._atlas_for);
 	// negative off a picture and on plain plastic.
 	vec2 print_at;
 #ifdef MARKS
@@ -2910,7 +2910,7 @@ struct Hit {
 	// Where, in the part's own space.
 	vec3 local;
 	float unused;
-	// Where in its print's picture, in the atlas's texels (PathTracer._atlas);
+	// Where in its print's picture, in the atlas's texels (PathTracer._atlas_for);
 	// negative off a picture and on plain plastic.
 	vec2 print_at;
 #ifdef MARKS

@@ -16,7 +16,8 @@
 ## white 2 x 2 tile printed on top, each picture a blue bar over a yellow
 ## block on white. Drawn by the window (Quick) and by Best, traced, in the
 ## product look, from the front and from above: every pixel well inside the
-## window's blue and its yellow must be blue and yellow in Best too.
+## window's blue and its yellow must be blue and yellow in Best too; and the
+## share card (CardPhoto) shows the blue on half a percent of it or more.
 ## Pictures: best_<view>.png, quick_<view>.png and both side by side, in
 ## --pictures=DIR (default shots/print_best/).
 ##
@@ -108,6 +109,30 @@ func _run() -> void:
 		both.save_png(_out + "quick_best_%s.png" % view)
 		for ink: Color in [BLUE, YELLOW]:
 			_compare(quick, best, ink, view)
+	# The share card, as the Share panel takes it (CardPhoto: Best traced, in
+	# its own look): the prints' blue on it too.
+	var card := CardPhoto.new()
+	card.world = _world
+	card.library = _library
+	card.scenery = (_main.get("_store") as ModelStore).scenery
+	card.eye = _main.get("_camera")
+	card.look = _render.look
+	card.rig_lights = _render.rig_lights
+	root.add_child(card)
+	var photo: Image = await card.take(Vector2i(1200, 630))
+	if photo == null:
+		_say("the share card drew a picture", false)
+	else:
+		photo.save_png(_out + "card.png")
+		var blue: int = 0
+		for y: int in photo.get_height():
+			for x: int in photo.get_width():
+				if _is(photo.get_pixel(x, y), BLUE):
+					blue += 1
+		var least: int = photo.get_width() * photo.get_height() / 200
+		_say("the share card shows the prints' blue (%d pixels, at least %d)" % [blue, least],
+			blue >= least)
+	card.queue_free()
 	_forget(PROBE_DIR)
 	if _failures == 0:
 		print("\nBest draws every print's picture as the window does")
