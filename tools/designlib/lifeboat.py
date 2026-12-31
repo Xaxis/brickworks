@@ -73,10 +73,13 @@ def _tip_point(p: tuple, a: float, pin: tuple) -> tuple:
 
 
 def boards(m: Model, sv: dict, y: int, colour, rng: random.Random, apex: float, lower: str = 'tiles',
-           backing=None) -> dict:
+           backing=None, upper=None, bracket_step: int = 1) -> dict:
     """Bargeboards down both verges of both halves (module docstring), tipped with each half. lower: the board's
     lower lane, 'tiles' (a plain board) or 'scallop' (lobes of quarter-round tiles, the backing showing between
-    them: in a darker colour they read as a fretted board's cut-outs). Returns {'brackets', 'plates', 'tiles',
+    them: in a darker colour they read as a fretted board's cut-outs). upper: the upper lane's colour where it is
+    not the board's (hut.py's snow lying on the verge, white over a dark board). bracket_step: a bracket under every
+    row the backing covers (1), or each piece's first and last rows and every bracket_step-th between (hut.py's 2:
+    brackets no picture shows, in a scene held to 1100 parts). Returns {'brackets', 'plates', 'tiles',
     'bosses': [(world centre, side)], 'rows': {'front -x': rows, ...}}."""
     out = {'brackets': 0, 'plates': 0, 'tiles': 0, 'bosses': [], 'rows': {}}
     backing = colour if backing is None else backing
@@ -96,9 +99,9 @@ def boards(m: Model, sv: dict, y: int, colour, rng: random.Random, apex: float, 
             def z_of(rs):
                 return min(rs) * STUD
 
-            def tipped(part, lowx, ylo, rs, spin, note):
+            def tipped(part, lowx, ylo, rs, spin, note, c=None):
                 local = Model('board')
-                c = backing if 'backing' in note else colour
+                c = c if c is not None else backing if 'backing' in note else colour
                 local.add_face(part, c, face, (lowx, ylo, z_of(rs)), spin, note=note, check=False)
                 return gable._tip(local, tip_a, pin)[0]
 
@@ -134,12 +137,17 @@ def boards(m: Model, sv: dict, y: int, colour, rng: random.Random, apex: float, 
                     if ok:
                         break
                     k_end -= 1
+            held = []
             for ln in pieces:
                 rs = eave_first[k:k + ln]
                 laid.append(tipped(PLATE2_ALONG[ln], bx, u - 20, rs, 0 if ln == 1 else 1, 'bargeboard backing'))
+                held += sorted(set(rs[::bracket_step]) | {rs[-1]}, key=rs.index)
                 k += ln
             # brackets under the verge column, every row the backing covers but the eave's (under the tail's curve)
-            for r in eave_first[1:k_end]:
+            # (spaced, the top three rows keep theirs: a top bracket may not clear the other half's board, and
+            # the one under it then bridges the board's line to the panel's, check_design's seam)
+            held += eave_first[max(1, k_end - 3):k_end]
+            for r in (eave_first[1:k_end] if bracket_step == 1 else [r for r in eave_first[1:k_end] if r in held]):
                 local = Model('bracket')
                 local.add('36841', colour, vx, yp + 3 - 2.5, r, 3 if side < 0 else 1, note='bargeboard bracket',
                           check=False)
@@ -179,7 +187,8 @@ def boards(m: Model, sv: dict, y: int, colour, rng: random.Random, apex: float, 
                 kk = 2
                 for ln in _split(lane_end[lane] - 2, tuple(TILE1_ALONG), first=first):
                     rs = eave_first[kk:kk + ln]
-                    t = tipped(TILE1_ALONG[ln], tx, ylo, rs, 0 if ln == 1 else 1, 'bargeboard')
+                    t = tipped(TILE1_ALONG[ln], tx, ylo, rs, 0 if ln == 1 else 1, 'bargeboard',
+                               upper if lane == 'upper' else None)
                     m.add_at(*t[:4], note=t[4], check=False)
                     out['tiles'] += 1
                     kk += ln

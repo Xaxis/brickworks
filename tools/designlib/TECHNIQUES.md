@@ -1465,6 +1465,61 @@ python3 tools/designlib/drakkar.py $OUT        # dragon.ldr, end.ldr, tail.ldr: 
 python3 tools/minitest.py tests/test_designlib_drakkar.py tests/test_designlib_viking_ship.py
 ```
 
+## An alpine ski hut in deep snow (`hut.py`; showcase18, 2026-12-30)
+
+A one-storey log refuge sunk into a snowy slope: log walls between posts, a steep roof heavy with snow over a
+bare ridge, a stone chimney with a plume, warm lit windows with shutters that close (the motion), skis in a rack,
+a log store, a sled, three firs, and a figure sweeping the stoop.
+
+- **Curved slopes are held under their LOW end.** The audit seats a curved slope (15068, 11477) by the anti-studs
+  under its low end, whichever way it falls (`DIR_ROT`: rot 0 falls +z, 1 +x, 2 -z, 3 -x). A roll over the verge
+  laid on the bare bargeboards floated. It now sits on a 2 x 2 plate that reaches a stud past the panel's end over
+  the board (`_verge_cornice`, through lib2's new `verge_dress` hook), the curve's low end over that plate.
+- **Snow pillowed over a bare ridge** (`snow_dress`, `_cap`): the ridge cap is dark timber tiles (the wind took
+  the snow off), and the course under it on both sides is curved slopes rising to it, so the ridge reads round.
+  The field below steps down in long horizontal courses (`FIELD_TOP`, `THICK`); a thick run ends in a curved lump
+  (a square end read as a loose board), and a thin run in the front's thick course gets a plate under it (a white
+  dip there read as a lost part, brown shingles in it as a hatch). No lip hangs over the door and window (`EAVE_CLEAR`): the critics twice
+  said the eave hid the best part.
+- **Spaced bargeboard brackets** (`lifeboat.boards(bracket_step=3)`): a bracket every third row, but every
+  backing piece keeps its last row and the top three rows keep theirs. Spacing them alone opened a 6-7 plate seam
+  under the ridge (signalbox.seams: a side-stud bracket's box bridges the board line to the panel).
+- **A fir is a tall cone of corner-slope tiers** (`fir`, `_turned`, `CORNER`, `FIR_SNOW`): each tier is four
+  corner slopes whose studs meet in a 2 x 2 over the trunk's line, 33 degree 3 x 3 ones (3675) for a tier six wide
+  and 45 degree 2 x 2 ones (3045) for four. Every second tier is built in its own Model, turned 45 degrees about
+  the trunk and added unchecked: it stands on a 2 x 2 plate held at its middle tube by a jumper's one stud
+  (87580) on the tier below. The snow is two of each tier's corners in white, the pair alternating tier by tier,
+  never a plate: square slope rings with flat white plates between them read as a green pagoda (the lead, v19).
+  Tiers 6-6-4-4-4 under a 2 x 2 cone and a white round tile stand 2.2 times as tall as wide; three firs grouped
+  by the gable, the tallest a row behind the young one, so its crown rises past the roof's end.
+- **Skis that read as skis** (`ski_rack`, `SKI`): the 6L minifig ski (90509), its curled tip up, hung by its one
+  stud in a side-stud brick under the rack's rail; dark ski poles (90540) beside it in round plates with an open
+  stud. The flat 4L ski (99774) upright read as a paddle (the lead, v19); red poles beside the red snow poles
+  read as more markers.
+- **A slope the hut is sunk into** (`scene`, `BACK_RISE`): the ground a course higher behind the hut and past the
+  gables' back halves, two more against the back wall, and a bank of 2 x 2 curved slopes along the back wall
+  rising to the logs (a flat top on the raised back read as a box). The cut faces are two greys brick by brick
+  (`ROCK`; a tan bed read as a plinth's stripe).
+- **A shovelled path** (`hill(trod_colour=, rounded=)`): light grey tiles from the step to the front edge, a
+  curved slope bank either side, the front's last two rows rolled over the edge in curved slopes (a one-stud
+  ledge along the front read as a stand's stepped plates), and a pinwheel mound of four 2 x 2 curved slopes, each
+  falling a quarter turn on from the last (a 4 x 4 dome read as a snowball).
+- **A sled** (`sled`): 1 x 6 runners, their front two studs curled up in a 1 x 2 curved slope each, two slats a
+  brick up on black round bricks with the snow showing between (a deck under the slats read as a pallet; slats a
+  plate over runners flush with the snow's tiles read as railway track).
+- **Door lamps, not icicles** (`beam_end`, `LAMP_COLOUR`): a cone hung point down under each beam's end by the
+  door. Clear, then light blue, all four critics took them for lamps, and cold ones; trans orange makes them
+  lamps. A studded 4 x 4 cap round the chimney pot read as a tray: tiles round the pot.
+- **A chimney pot and a leaning plume** (`PUFFS`): a dark 2 x 2 round brick as the pot on the snowy cap, then
+  round plates and bricks a stud further downwind each course. Not dishes: a 3 x 3 and a 4 x 4 inverted dish
+  seated stud on stud read as a mushroom (v16), and a dish's socket is a plate up inside its dome, so one set on
+  a round plate's stud hovered a plate over it (audit).
+
+```sh
+python3 tools/designlib/hut.py $OUT scene      # hut.ldr: the whole scene; 'hut' and 'hutroof' build parts alone
+python3 tools/minitest.py tests/test_designlib_hut.py
+```
+
 ## A houseboat whose roof lifts (`houseboat.py`; showcase17, 2026-12-30)
 
 - **A barge's rounded ends as one line**: at each corner the 4 x 4 corner-round bricks (48092), the deck's 30565
