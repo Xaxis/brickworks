@@ -982,7 +982,8 @@ async function openDevice(kind) {
   const options = { viewport: { width: 1280, height: 900 }, extraHTTPHeaders: headers, colorScheme: "dark" };
   const device = kind === "firefox"
     ? await firefox.launchPersistentContext(dir, { ...options, headless: true, firefoxUserPrefs: FIREFOX_PUSH })
-    : await chromium.launchPersistentContext(dir, { ...options, headless: !headed, args: SOFTWARE,
+    // Its worker's own asks of the deployment, as at the top (realSite).
+    : await chromium.launchPersistentContext(dir, { ...options, realSite: true, headless: !headed, args: SOFTWARE,
       ...(display ? { env: { ...process.env, DISPLAY: display } } : {}) });
   const close = async () => {
     await device.close().catch(() => null);
