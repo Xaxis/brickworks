@@ -589,9 +589,9 @@ def test_no_stud_shows_inside_the_hull():
 
 def test_every_rower_sits_on_a_sea_chest_like_every_other():
     # "sea chests as the benches: one under each rower, all the same height and size": a 2 x 2 box from the floor's
-    # plates to its lid at CHEST_TOP, reddish brown with an iron band and a dark brown lid; only the cushions under
-    # him differ (the seat viking5 found for his hands)
-    # him differ (the seat viking5 found for his hands). Where the hull's frame stands in the outboard row, the
+    # plates to its lid at CHEST_TOP, reddish brown with an iron band and a dark brown lid. A rower sitting higher
+    # (the seat viking5 found for his hands) sits on a folded fleece the lid's size, never a plate stepped on the lid
+    # (the lead, look2: "stacked brown bricks with studs"). Where the hull's frame stands in the outboard row, the
     # body stands on the inboard row under the same lid.
     m, info = _ship()
     chests = [p for p in m.parts if p["note"] == "rower chest"]
@@ -608,25 +608,44 @@ def test_every_rower_sits_on_a_sea_chest_like_every_other():
         band = [p for p in chests if p["colour"] == ls.CHEST_BAND and within(p, lid)]
         assert len(body) == 1 and body[0]["colour"] == ls.CHEST_BODY and body[0]["part"] in ("3003", "3004")
         assert len(band) == 1 and abs(band[0]["hi"][1] - (ls.CHEST_TOP - 1) * lib2.PLATE) < 0.01
+        fleece = [p for p in chests if p["lo"][1] >= lid["hi"][1] - 0.01 and within(p, lid)]
+        assert all(p["colour"] == ls.CHEST_CUSHION and p["part"] in ("3022", "33909", "15573") for p in fleece)
     for side in (1, -1):
         assert len({round(p["lo"][2]) for p in lids if p["lo"][2] * side > 0}) <= 2
 
 
+def test_no_bare_stud_at_the_mast_foot_and_no_round_peg_between_the_shields():
+    # the lead (look2): "the big dark brown block with studs at the mast's foot", "a long row of brown studs" along
+    # the gunwale: the shroud posts' and their cleats' studs tiled, an oar port with no oar a square tile
+    m, info = _ship()
+    posts = [i for i, p in enumerate(m.parts) if p["note"] in ("shroud post", "shroud post cleat")]
+    assert len(posts) == 8 and info["rail_caps"]["capped"] >= 4
+    for i in posts:
+        p = m.parts[i]
+        studs = [(x, 0.0, -z) for x, y, z in vs._stud_points(p["part"] + ".dat") if abs(y) < 0.5]
+        assert not any(ls._stud_free(m, i, s) for s in studs), (p["part"], p["origin"])
+    ports = [p for p in m.parts if p["note"] == "oar port"]
+    assert ports and all(p["part"] == "3070b" for p in ports), {p["part"] for p in ports}
+
+
 def test_the_ends_are_decked_and_the_lookout_stands_on_the_fore_deck():
     # "the bow and stern decks are stepped staircases of brick backs": each end's well between the strakes' stepped
-    # backs is decked over with tiles at the height the inner strakes end, stepping up with the sheer next to the stem
-    # and the sternpost; the lookout on the fore one
+    # backs is decked over with tiles at the height the inner strakes end, the lookout on the fore one. The lead
+    # (look2): one smooth surface, no cross, nothing sticking out over the gunwale, edged by a dark rail: each column
+    # no wider than the one before it toward the end, within HALF_DECK_Z, the edge to midships a dark brown rail
     m, info = _ship()
     top = ls.HALF_DECK_TOP * lib2.PLATE
-    for name, ((x0, x1), rtop) in ls.HALF_DECK_RAISE.items():
-        deck = info["half_decks"][name]
-        assert len(deck["cells"]) >= 16 and len(deck["raised"]) == 8, name
-        boards = [p for p in m.parts if p["note"] == "half-deck board" and p["lo"][0] * x0 > 0]
-        edge = min(abs(e) for x in (x0, x1) for e in (x * 20, x * 20 + 20))       # the step's edge to midships
-        raised = [p for p in boards if min(abs(p["lo"][0]), abs(p["hi"][0])) >= edge - 0.01]
-        assert raised and all(abs(p["hi"][1] - rtop * lib2.PLATE) < 0.01 for p in raised), name
-        assert all(abs(p["hi"][1] - top) < 0.01 for p in boards if p not in raised), name
-        assert {p["part"] for p in boards} <= {t for _, _, t in lib2.TILES_ALL}
+    for name, (x0, x1) in ls.HALF_DECKS.items():
+        cells = info["half_decks"][name]["cells"]
+        assert len(cells) >= 10, name
+        assert all(ls.HALF_DECK_Z[0] <= z < ls.HALF_DECK_Z[1] for _, z in cells), name
+        widths = [sum(1 for c in cells if c[0] == x) for x in sorted({c[0] for c in cells}, key=lambda x: abs(x - x0))]
+        assert widths == sorted(widths, reverse=True) and widths[0] >= 4, (name, widths)
+        tiles = [p for p in m.parts if p["note"] in ("half-deck board", "half-deck rail") and p["lo"][0] * x0 > 0]
+        assert tiles and all(abs(p["hi"][1] - top) < 0.01 for p in tiles), name
+        assert {p["part"] for p in tiles} <= {t for _, _, t in lib2.TILES_ALL}
+        rail = [p for p in tiles if p["note"] == "half-deck rail"]
+        assert rail and all(p["colour"] == ls.HALF_DECK_RAIL and round(p["lo"][0] / 20) == x0 for p in rail), name
     legs = [p for p in m.parts if p["note"] == "crew: lookout at the prow" and p["part"] == "3815b"]
     beams = [p for p in m.parts if p["note"] == "half-deck beam"]
     feet = [p for p in m.parts if p["note"] == "crew: lookout at the prow" and p["part"] == "3816c"][0]

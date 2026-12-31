@@ -1256,6 +1256,7 @@ def ship(seed: int = 7, stripes: str = 'dark red') -> tuple:
              free_cells(m, {(xq + a, z + b) for a in (0, 1) for b in (0, 1)}, 0.5, 200.0))
     info['steer'] = steering_oar(m, xq, zq)
     info['half_decks'] = ls.end_decks(m)
+    info['rail_caps'] = ls.rail_caps(m)
     # the oars' bursts are kept too, not read as hull: the white streaks and the light blue the sea lays along a hull
     # ringed each one ("square-cornered rings round the oar splashes", "road markings": viking5's two critics)
     splash = {(math.floor(p['lo'][0] / STUD + 0.01), math.floor(p['lo'][2] / STUD + 0.01)) for p in m.parts

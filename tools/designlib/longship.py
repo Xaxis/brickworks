@@ -841,10 +841,14 @@ FRAME_EVERY = 9                     # studs from one frame to the next (one on x
 PLANK_WOODS = ((lib2.TAN, 5), (lib2.DARK_TAN, 4), (lib2.MEDIUM_NOUGAT, 1))
 PLANK_SIZES = (8, 6, 4, 3, 2, 1)
 FLOOR_FILL = lib2.DARK_BROWN        # the hidden plates (reddish brown where a size is not made in dark brown)
-CHEST_BODY, CHEST_BAND, CHEST_LID, CHEST_CUSHION = HULL, lib2.DBG, lib2.DARK_BROWN, lib2.DARK_BROWN
+# (the lead, look2: "stacked brown bricks with studs": a cushion plate stepped on the lid. Every box is now the same
+# to its lid; a rower sitting higher has a folded fleece the box's size on it, its studs under him only)
+CHEST_BODY, CHEST_BAND, CHEST_LID, CHEST_CUSHION = HULL, lib2.BLACK, lib2.DARK_BROWN, lib2.DARK_TAN
 CHEST_TOP = 12                      # plates: every chest's lid (the floor's beams' studs at 6, its boards' top at 7)
-CARGO = [('2489', lib2.DARK_BROWN, 'water cask'), ('2489', HULL, 'water cask'), ('3941', lib2.TAN, 'coil of rope'),
-         ('61678', lib2.DARK_RED, 'spare sail, rolled'), ('3899', lib2.BLACK, 'bailer')]   # (white: a slab from above)
+# (white, the rolled sail was a slab from above; a 2 x 2 round brick's studs read as a block, not a coil; the bailer
+# went with the lead's look2: the casks, the rope and the sail only)
+CARGO = [('2489', lib2.DARK_BROWN, 'water cask'), ('2489', HULL, 'water cask'),
+         ('30151a', lib2.DARK_TAN, 'coil of rope'), ('61678', lib2.DARK_RED, 'spare sail, rolled')]
 FLOOR_SEED, CARGO_SEED = 31, 37     # their own draws: the sea's (viking_ship.sea) no longer hang on the floor's
 # The half-decks: (where it starts, the far end), studs along the ship: the fore one under the lookout (he stands on
 # it at x 21), the after one aft of the steersman (x -20, -19, on the floor at the tiller: his raised hand reaches over
@@ -852,8 +856,12 @@ FLOOR_SEED, CARGO_SEED = 31, 37     # their own draws: the sea's (viking_ship.se
 HALF_DECKS = {'fore': (20, 24), 'aft': (-22, -26)}
 
 
+HALF_DECK_Z = (-2, 2)                 # the half-decks' rows: z from -2 to 1, inside the gunwales (look2: wider stuck out)
+
+
 def half_deck_posts() -> set:
-    return {(x, z) for x0, x1 in HALF_DECKS.values() for x in (x0, x0 + (1 if x1 > x0 else -1)) for z in (-1, 0)}
+    """The floor cells the half-decks' bulkheads stand on (no board over them): each deck's midships column."""
+    return {(x0, z) for x0, _ in HALF_DECKS.values() for z in range(*HALF_DECK_Z)}
 
 
 def _floor_plates(m: Model, spans: dict, y: int, rng: random.Random) -> int:
@@ -949,13 +957,57 @@ def frame_heads(m: Model) -> dict:
     return out
 
 
+def _stud_free(m: Model, i: int, at: tuple) -> bool:
+    """Nothing on part i's stud at `at` (its own frame, on its top), whichever way the part faces: no part's body
+    3 LDU out from the stud along the part's up (a thole's plate stands on its side, its stud outboard)."""
+    p = m.parts[i]
+    w = lib2.apply(p['M'], (at[0], lib2.body(p['part'])[4] + 3.0, at[2]))
+    q = tuple(p['origin'][k] + w[k] for k in range(3))
+    near = set(m._near(tuple(v - 1 for v in q), tuple(v + 1 for v in q)))
+    near |= {j for j, o in enumerate(m.parts)
+             if o['grouped'] and max(abs(o['origin'][k] - q[k]) for k in range(3)) < 80}
+    for j in near - {i}:
+        o = m.parts[j]
+        c, A, h = lib2._obb_of(o['part'], o['M'], o['origin'])
+        d = [q[k] - c[k] for k in range(3)]
+        if all(abs(sum(d[k] * A[a][k] for k in range(3))) <= h[a] + 0.6 for a in range(3)):
+            return False
+    return True
+
+
+# The gunwale's inside and the mast's foot, seen in every view (the lead, look2: "the shelf behind the shields and
+# oar ports shows a long row of brown studs"; "the big dark brown block with studs at the mast's foot"): the parts
+# whose bare studs a picture sees there, each stud a tile; an oar port with no oar a square tile, not a round one
+# (it read as one more stud between the shields)
+RAIL_CAPS = ('oar thole', 'shroud post', 'shroud post cleat')
+
+
+def rail_caps(m: Model) -> dict:
+    """Every bare stud of the parts noted RAIL_CAPS a 1 x 1 tile (none where it would run into a part beside), and
+    the oar ports with no oar square tiles. Returns {'capped', 'ports'}."""
+    import viking_ship as vs
+    out = {'capped': 0, 'ports': 0}
+    for i in range(m.count()):
+        p = m.parts[i]
+        if p['note'] == 'oar port' and p['part'] == '98138':
+            p['part'] = '3070b'
+            out['ports'] += 1
+        elif p['note'] in RAIL_CAPS:
+            for x, y, z in vs._stud_points(p['part'] + '.dat'):
+                if abs(y) < 0.5 and _stud_free(m, i, (x, 0.0, -z)):
+                    out['capped'] += _cap(m, i, '3070b', (x, 0.0, -z), note=p['note'] + ' cap')
+    return out
+
+
 def ship_floor(m: Model, end: int, keep: set) -> dict:
     """The floor over viking_ship's deck cells (`viking_ship.deck_cells`): the sleeper, the plates across, the boards
     and frames, studs bare only on keep (where something stands) and the half-decks' posts; then the frames' heads
     (`frame_heads`). Returns {'cells', 'plates', 'planks', 'frames', 'heads', 'loose': []}."""
     import viking_ship as vs
     rng = random.Random(FLOOR_SEED)
-    keep = set(keep) | half_deck_posts()
+    # (the lookout stands up on the fore half-deck: the floor under him is boarded)
+    x, z, rot = vs.POSTS['lookout at the prow']
+    keep = (set(keep) - ({(x, z), (x, z + 1)} if rot % 2 else {(x, z), (x + 1, z)})) | half_deck_posts()
     reach = end - 3
     cells = vs.deck_cells(m, end)
     x = -reach
@@ -1007,10 +1059,11 @@ def ship_floor(m: Model, end: int, keep: set) -> dict:
 
 def _chest_pieces(cells_x: tuple, cells_z: tuple, sx: int, seat: int, half: int, inner=None) -> list:
     """One sea chest's pieces [(part, colour, x, y, z, rot)] on the 2 x 2 cells (x0, x0 + 1) x (z0, z0 + 1), from
-    the floor's plates' studs (y 6) to its lid's top at CHEST_TOP, with the rower's seat on it at `seat` (plates):
-    the plate in the lid under his thighs (column sx) and cushions under it; for a rower half a stud aft
-    (half), the lid all plates and two jumpers along the ship on the top layer. With `inner` (a z), the body and
-    its band stand on that row only (the outboard row is the hull's frame up to the lid), the lid the same 2 x 2."""
+    the floor's plates' studs (y 6) to its lid's top at CHEST_TOP, with the rower's seat on it at `seat` (plates).
+    A rower at CHEST_TOP sits on the lid's two studs (a 2 x 2 with them on one edge, 33909, in his column); a
+    higher one on a folded fleece of 2 x 2 plates over a plain lid, its top the same edge-studded plate, or for a
+    rower half a stud aft (half) two jumpers along the ship. With `inner` (a z), the body and its band stand on
+    that row only (the outboard row is the hull's frame up to the lid), the lid the same 2 x 2."""
     x0, z0 = min(cells_x), min(cells_z)
     y = 6
     if inner is None:
@@ -1019,16 +1072,13 @@ def _chest_pieces(cells_x: tuple, cells_z: tuple, sx: int, seat: int, half: int,
     else:
         out = [('3004', CHEST_BODY, x0, y, inner, 0), ('3023', CHEST_BODY, x0, y + 3, inner, 0),
                ('3023', CHEST_BAND, x0, y + 4, inner, 0)]
-    lid = CHEST_TOP - 1
+    lid, top = CHEST_TOP - 1, seat - 1          # the lid's layer; the layer he sits on
+    out += [('3022', CHEST_LID if k == lid else CHEST_CUSHION, x0, k, z0, 0) for k in range(lid, top)]
+    colour = CHEST_LID if top == lid else CHEST_CUSHION
     if half:
-        for k in range(lid, seat - 1):
-            out.append(('3022', CHEST_LID if k == lid else CHEST_CUSHION, x0, k, z0, 0))
-        out += [('15573', CHEST_CUSHION if seat - 1 > lid else CHEST_LID, x0, seat - 1, z, 0) for z in cells_z]
-        return out
-    # the lid: a 2 x 2 plate with its two studs on one edge (33909), turned so they stand in his column
-    out += [('33909', CHEST_LID, x0, lid, z0, 1 if sx == x0 else 3)]
-    out += [('3023', CHEST_CUSHION, sx, k, z0, 1) for k in range(lid + 1, seat)]
-    return out
+        return out + [('15573', colour, x0, top, z, 0) for z in cells_z]
+    # a 2 x 2 plate with its two studs on one edge (33909), turned so they stand in his column
+    return out + [('33909', colour, x0, top, z0, 1 if sx == x0 else 3)]
 
 
 def sea_chests(g: Model, row: dict, deck: set) -> dict:
@@ -1113,69 +1163,101 @@ def cargo_spots(m: Model, deck: set, taken: set) -> list:
 
 
 HALF_DECK_TOP = 15                  # plates: where the inner strakes' backs end beyond the lookout and steersman
-HALF_DECK_POST = 6                  # plates: the post's foot, on the floor's plates
-# the step up with the sheer: the last two columns before the stem and the sternpost, where the strakes' backs stand
-# in a well 4 studs wide to 144 LDU (Tested: free cells by layer, scratch endlayers.py), decked to that height
-HALF_DECK_RAISE = {'fore': ((23, 24), 18), 'aft': ((-24, -25), 18)}
+HALF_DECK_POST = 6                  # plates: the bulkhead's foot, on the floor's plates
+HALF_DECK_RAIL = lib2.DARK_BROWN    # the deck's edge to midships, across the ship
+# (Tried: the last two columns two plates up with the sheer, the well 4 studs wide there; at the 06 angle the
+# rise read as a tan block on the deck again; one plate up, the outer rows' tiles rested on nothing: the audit)
+PLATE_1XN = {6: '3666', 4: '3710', 3: '3623', 2: '3023', 1: '3024'}
+PLATE_2XN = {6: '3795', 4: '3020', 3: '3021', 2: '3022'}
+TILE_1XN = {4: '2431', 3: '63864', 2: '3069b', 1: '3070b'}
 
 
 def end_decks(m: Model, ends: dict | None = None) -> dict:
-    """The half-deck at each end: ends {name: (x0, x1)} (default HALF_DECKS: studs, x0 the floor's end): over every
-    cell from x0 to x1 clear of everything in m at its height, flood-filled from the centre line, a layer of plates
-    then one of tiles (the top at HALF_DECK_TOP; no tile where something stands: the lookout's feet), on a post of
-    2 x 2 bricks and plates on the centre line where the floor runs under it. Returns {name: {'cells', 'parts'}}."""
+    """The half-deck at each end: ends {name: (x0, x1)} (default HALF_DECKS: studs, x0 the floor's end). Over the
+    cells from x0 to x1 clear of everything in m at its height, flood-filled from the centre line within HALF_DECK_Z
+    and each column no wider than the one before it (the deck narrows with the hull, never a cross): a layer of
+    plates, then tiles with their top at HALF_DECK_TOP, the boards fore and aft and the edge to midships a dark rail
+    across (no tile where something stands: the lookout's feet). Under that edge a bulkhead of bricks and a plate
+    stands on the floor (a post on the centre line where the floor is narrower). Returns {name: {'cells', 'parts'}}.
+    (look2: a step up to 144 by the stem read as a tan block, and the rows to z +-3 stuck out over the gunwale.)"""
     import viking_ship as vs
     out = {}
     for name, (x0, x1) in (ends or HALF_DECKS).items():
         n0 = m.count()
         step = 1 if x1 >= x0 else -1
         xs = list(range(x0, x1 + step, step))
-        near = {(x, z) for x in xs for z in range(-6, 6)}
+        near = {(x, z) for x in xs for z in range(*HALF_DECK_Z)}
         top, plate = HALF_DECK_TOP * PLATE, (HALF_DECK_TOP - 2) * PLATE
         # (the lookout's feet reach 4 LDU into the plates' layer, round its studs: his cells are the plates' too)
         free = vs.free_cells(m, near, plate + 0.5, plate + PLATE) | (vs.crew_cells() & near)
         boards = vs.free_cells(m, near, plate + PLATE + 0.5, top)
-        cells = set()
+        cells, prev = set(), None
         for x in xs:
+            col = set()
             for z in (-1, 0):
-                if (x, z) in free:
-                    todo = [(x, z)]
-                    while todo:
-                        c = todo.pop()
-                        if c in cells or c not in free or c[0] != x:
-                            continue
-                        cells.add(c)
-                        todo += [(c[0], c[1] + 1), (c[0], c[1] - 1)]
-        post_x = [x for x in xs[:2] if {(x, -1), (x, 0)} <= cells and vs.free_cells(
-            m, {(x, -1), (x, 0)}, HALF_DECK_POST * PLATE + 0.5, plate) == {(x, -1), (x, 0)}]
-        if len(post_x) < 2 or not cells:
+                todo = [z] if (x, z) in free else []
+                while todo:
+                    c = todo.pop()
+                    if c in col or (x, c) not in free:
+                        continue
+                    col.add(c)
+                    todo += [c + 1, c - 1]
+            col = col if prev is None else col & prev
+            if not col:
+                break
+            cells |= {(x, z) for z in col}
+            prev = col
+        edge = sorted(z for (x, z) in cells if x == x0)
+        if len(edge) < 2:
             out[name] = {'cells': set(), 'parts': 0}
             continue
-        px = min(post_x)
-        y = HALF_DECK_POST
-        while y + 3 <= HALF_DECK_TOP - 2:
-            m.add('3003', HULL, px, y, -1, 0, note='half-deck post')
-            y += 3
-        while y < HALF_DECK_TOP - 2:
-            m.add('3022', HULL, px, y, -1, 0, note='half-deck post')
-            y += 1
-        # the raised step: its block's cells free from the deck's top to its own, over deck cells in its columns
-        (rx, rtop) = HALF_DECK_RAISE.get(name, ((), 0))
-        block = {(x, z) for x in rx for z in range(-2, 2)}
-        under = {c for c in cells if c[0] in rx}
-        if not (block and under and vs.free_cells(m, block, top + 0.5, rtop * PLATE) == block):
-            block, under = set(), set()
+        foot = {(x0, z) for z in edge}
+        if vs.free_cells(m, foot, HALF_DECK_POST * PLATE + 0.5, plate) != foot:
+            foot = {(x0, -1), (x0, 0)}
+            if vs.free_cells(m, foot, HALF_DECK_POST * PLATE + 0.5, plate) != foot:
+                out[name] = {'cells': set(), 'parts': 0}
+                continue
+        # a 1 x 2 x 2 brick and a plate across under each pair of its cells (7 plates: the floor's studs to the beams)
+        zs = sorted(z for _, z in foot)
+        for z in zs[::2] if len(zs) % 2 == 0 and zs == list(range(zs[0], zs[0] + len(zs))) else ():
+            m.add('3245c', HULL, x0, HALF_DECK_POST, z, 1, note='half-deck bulkhead')
+            m.add('3023', HULL, x0, HALF_DECK_POST + 6, z, 1, note='half-deck bulkhead')
+        if len(zs) % 2 or zs != list(range(zs[0], zs[0] + len(zs))):
+            for y in range(HALF_DECK_POST, HALF_DECK_TOP - 3, 3):
+                lib2.fill(m, foot, y, HULL, rng=random.Random(5), kind='brick', note='half-deck bulkhead', along='z')
+            for y in range(HALF_DECK_POST + 3 * ((HALF_DECK_TOP - 2 - HALF_DECK_POST) // 3), HALF_DECK_TOP - 2):
+                lib2.fill(m, foot, y, HULL, rng=random.Random(5), kind='plate', note='half-deck bulkhead', along='z')
         wood = (lambda r: r.choice((lib2.DARK_TAN, lib2.DARK_TAN, lib2.TAN)))
-        lib2.fill(m, cells, HALF_DECK_TOP - 2, HULL, rng=random.Random(5), kind='plate', note='half-deck beam',
-                  along='z')
-        lib2.fill(m, (cells & boards) - under, HALF_DECK_TOP - 1, wood, rng=random.Random(7), kind='tile',
-                  note='half-deck board', along='x')
-        if block:
-            lib2.fill(m, under, HALF_DECK_TOP - 1, HULL, rng=random.Random(5), kind='plate', note='half-deck beam')
-            for y in range(HALF_DECK_TOP, rtop - 1):
-                lib2.fill(m, block, y, HULL, rng=random.Random(5), kind='plate', note='half-deck beam')
-            lib2.fill(m, block, rtop - 1, wood, rng=random.Random(7), kind='tile', note='half-deck board', along='z')
-        out[name] = {'cells': cells | block, 'parts': m.count() - n0, 'raised': block}
+        # each row's beam runs along the ship from over the bulkhead, longest first (across, or from a random fill,
+        # the end columns rested on nothing: the audit, 4 and 8 parts "held by nothing")
+        # (the middle two rows one 2-wide beam where their cells are the same: every column holds both)
+        rows = {z: sorted((x for x, zz in cells if zz == z), key=lambda x: abs(x - x0)) for z in range(*HALF_DECK_Z)}
+        pair = rows[-1] == rows[0]
+        for z, run in rows.items():
+            if pair and z == 0:
+                continue
+            while run:
+                n = next(k for k in (6, 4, 3, 2, 1) if k <= len(run))
+                if not (pair and z == -1):
+                    m.add(PLATE_1XN[n], HULL, min(run[:n]), HALF_DECK_TOP - 2, z, 0, note='half-deck beam')
+                elif n == 1:                   # a 1 x 2 across
+                    m.add('3023', HULL, run[0], HALF_DECK_TOP - 2, z, 1, note='half-deck beam')
+                else:
+                    m.add(PLATE_2XN[n], HULL, min(run[:n]), HALF_DECK_TOP - 2, z, 0, note='half-deck beam')
+                run = run[n:]
+        rail = {c for c in cells & boards if c[0] == x0}
+        lib2.fill(m, rail, HALF_DECK_TOP - 1, HALF_DECK_RAIL, rng=random.Random(7), kind='tile',
+                  note='half-deck rail', along='z')
+        # the planks: each row's along the ship from the end inward, so the end's beam and the next are under one
+        # (a random fill laid a 1 x 2 across the end column alone: it and its beam held by nothing, the audit)
+        rng = random.Random(7)
+        for z in range(*HALF_DECK_Z):
+            run = sorted((x for x, zz in (cells & boards) - rail if zz == z), key=lambda x: -abs(x - x0))
+            while run:
+                n = next(k for k in (4, 3, 2, 1) if k <= len(run))
+                m.add(TILE_1XN[n], wood(rng), min(run[:n]), HALF_DECK_TOP - 1, z, 0, note='half-deck board')
+                run = run[n:]
+        out[name] = {'cells': cells, 'parts': m.count() - n0}
     return out
 
 
