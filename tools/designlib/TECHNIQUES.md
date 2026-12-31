@@ -1519,3 +1519,101 @@ a log store, a sled, three firs, and a figure sweeping the stoop.
 python3 tools/designlib/hut.py $OUT scene      # hut.ldr: the whole scene; 'hut' and 'hutroof' build parts alone
 python3 tools/minitest.py tests/test_designlib_hut.py
 ```
+
+## A houseboat whose roof lifts (`houseboat.py`; showcase17, 2026-12-30)
+
+- **A barge's rounded ends as one line**: at each corner the 4 x 4 corner-round bricks (48092), the deck's 30565
+  (its white edge is the sheer line), and the gunwale's and deck's nested quarter tiles (27507, 79393, 27925, 25269)
+  all share their arc's centre, so the sides, the sheer and the gunwale run round the bow with no step. The deck
+  plate covers every hull cell. The small dark slots on the curve are the parts' own pry notches.
+- **Water meets a hull**: the hull's shell stands on footing plates flush with the water's tiles, so no base shows at
+  the waterline. Where a round only partly covers a footing cell, a white quarter tile on its stud follows the curve.
+  Ripples are broken lines of plain white 1 x 2 to 1 x 4 tiles along each side and across each end, with every third
+  run stepped one row out. Rows of even dashes read as a road's markings, clear tiles over a studded base show its
+  studs, and round 1 x 2 tiles read as pills.
+- **Weatherboard square on**: 1-wide plates in the wall colour, one plate per board, twelve courses up the wall, each
+  board's joints off the joints of the one below. They give the finest line square on, with no studs on the face,
+  and the white trim (1 x 1 corner posts, window frames, 1 x 4 sills, one tile course for the wall plate) sits flush
+  in the boards. Board tiles on side-stud bricks, a brick apart, read as three log rows and stood proud of the posts.
+  At an inside corner, nothing crosses the line between a post and its boards, so the wall's first board turns in a
+  stud in two layers per wall direction (`STUB_X`, `STUB_Z`). The turn-in is unseen and keeps check_design's seam rule.
+- **A lid roof on hinges**: 6 x 2 curved slopes back to back over a plate layer, with the crown tiled and inverted
+  tiles underneath, so the lifted lid shows a ceiling. It sits on three tilting hinges on corbels in the back wall's
+  top boards. The motion "Lift the roof" turns it 95 degrees, played clear both ways. Everything over the walls is in
+  the lid, and the flue meets the chimney's cell.
+- **A furnished inside at minifig scale**, from bow to stern:
+  - a bed with headboard, sheet, pillow and quilt, a jumper-topped bedside cabinet with a lamp, and a chest of drawers
+    (92410 with 4536 drawers);
+  - a galley: drawers, a worktop, a hob with a kettle, a sink with a tap, and a pan;
+  - a sitting room: a stove with its flue, a log store, an armchair, a table with a teapot, a rug and a cat.
+  The sitting room is placed in the far half at the hero's end, so the open hero sees the stove, chair and table over
+  the near wall.
+- **Reeds**: clusters of 3L and 4L bars in olive and dark green, on black open-stud round plates (a shadow in the
+  water), with dark brown lightsaber hilts (15556a) slid down a few as cattail heads. Each of these read as something
+  else: sea grass fans as cacti, clear feet as glass tubes, telescopes as pipes, grass stems (15279) as fiddleheads.
+- **What Tested (the Share panel) refuses**, each one found by the strict audit:
+  - a part that only stands on its own shape: a bicycle on its wheels, a lantern on a plate, a pan on a hob;
+  - a part wider than its one stud, among tiles: a cat, a bucket, a duckling or a lily pad in the water's layer.
+    Fix it with a round plate under it, so it clears the tiles round it.
+  - tabbed 1 x 1 flowers side by side, at 24 LDU each; five-petal plates (24866) fit a stud;
+  - a tuft whose leaves reach into a cell something stands in.
+  roof_audit's --json lists every pair (`tested.whole_all`); the gate line names only the first.
+- **Misreads at this scale**:
+  - a lamp post (723) read as a lattice pylon;
+  - a gold cone on a tiller post read as a trophy;
+  - a frog face-on read as a vase;
+  - white 1 x 4 dashes at even gaps on opaque dark blue read as a road's lane line, and medium azure 1 x 3s there as
+    cyan markings;
+  - 1 x 1 red round bricks under a dome read as a fire hydrant (a pillar box is 2 x 2 round under a dish);
+  - the oval tree part (3470) has its own green stem and disc: "a ball on a stick, a toy topiary".
+- **Water with depth** (`water`, `long_tiles`): trans light blue tiles straight on a dark blue base show its studs
+  as a grid, "a studded tray". The shallows are opaque medium blue tiles in a clean band two studs round the hull
+  (a ragged edge of single cells made the water a pixel mosaic), dark blue beyond; the ripples are medium azure on
+  the shallows, a step lighter, one to three studs, singles as round and quarter-round tiles, and the quarter tiles
+  on the rounds' footing azure too (white there read as loose blocks). Water rows start with a 4, 6 or 8 so their
+  joints stagger in fewer parts.
+- **A barge's bow** (`deck(bulwark=True)`): both ends the same round with a level sheer read as a bathtub. The bow's
+  round is carried a brick over the deck (4 x 4 macaroni brick, capped), a brick across between the rounds with
+  two black bitts on it.
+- **Fenders and a life ring on SNOT** (`fenders`, `side_tile`, LIFE_RING): a 2 x 2 round tile with a hole (15535)
+  on the side stud of a 1 x 1 brick (87087) is an old tyre fender in black on the hull's top course, and a life
+  ring in white between the windows. 87087's side stud stands 10 LDU under the brick's top, not at its middle. The
+  tile must be turned with its top looking out (lib2.FACE['+z'], its origin a plate out from the brick's face).
+  Turned FACE['-z'], its top lay on the brick and Tested read it as falling; 14769 at the middle missed the stud
+  by 2. A white disc without a hole reads as no ring.
+- **The part cap pays for detail**: at 1100 the base's tie layer of 2-wide strips (50-odd plates) became 6-wide
+  bands whose lines are kept off the lower layer's (`slab`): 75 plates to 43.
+
+```sh
+python3 tools/designlib/houseboat.py $OUT     # houseboat.ldr and _open, _half, _off (the roof lifted, half, off)
+python3 tools/minitest.py tests/test_designlib_houseboat.py
+```
+- **A tree in tiers** (`bank`, CROWN): leaf plates threaded on a round-brick trunk, a brick between each and the
+  next, broad leaves low and small high, each turned off the one under. All on top of a bare trunk read as a palm;
+  two leaf plates stacked straight on each other ran 1.1 LDU into each other (Tested).
+- **A sheer that rises to the bow** (`deck(bulwark=True)`): a 4 x 1 curved slope (61678) on a 1 x 4 plate, its
+  high end against the bow's raised bulwark, its low end at the gunwale: the bulwark no longer starts with a square
+  step. Turned 1, its high end is to -x.
+- **Window boxes** (`deck_life`, TROUGHS): a 1 x 4 log brick on the gunwale under each window, leaf plates at its
+  ends turned off the box's ends (a stud aside they run into the flowers), flowers between. Round bricks as
+  stems under the flowers read as bottles.
+- **A stone bank in tones** (`staithe`, STONES): masonry bricks recoloured after the run, dark tan twice as often
+  as each grey. One colour read as a cut section; but long 1 x 4 masonry still reads as stripes.
+- **Water without confetti**: single round glints only in the rows by the hull, the outer rows in 2 and 3 long
+  runs. Dots scattered across the water read as confetti, and quarter tiles leave a dark hole in their cell.
+- **No stud under the water** (`test_no_stud_shows_in_the_water_and_nothing_on_it_is_trans_or_white`): every part
+  on the water is opaque and none is white, and every stud at or under the water's top outside the hull has a part
+  over it. Trans tiles over a studded layer show its studs. White dashes at even gaps read as a road's markings.
+  The test reads each part's box against the catalogue's stud count, so a removed tile fails it.
+- **For the next build: what the gate and the critics still found** (PASS FEATURED, 0.583 vs a bar of 0.222, but
+  every one of 6 trials gave the same faults):
+  - "A tub-like hull": both ends the same round on a level deck read as a bathtub for four critic rounds. A curved
+    slope rising to the bow is not enough. A barge's bow wants its own shape from the first module: a raked stem
+    (wedge plates or bows meeting at a point), a sheer that rises over its last third, and a stern unlike the bow.
+    Plan the hull's plan and side line before the cabin, and judge it alone in a side view.
+  - "A plain tree and bank": leaf plates on a round-brick trunk read as a pole with discs. A bank of one stone run
+    and a grass top reads thin. A tree wants a branched trunk (bars and clips, or bricks turned out) with leaves
+    in clumps at their ends. A bank wants layers: stone, then soil, then turf over its edge, with plants in it.
+  - Shapes 110 by vocab.py against a bar of 152: 42 short at 1075 parts, near the 1100 cap. The cap is spent on
+    plain area (base, water, walls). Plan the shape count with the part count. Use bigger plain parts (6 x 16
+    plates, 1 x 8 tiles) to buy room for detail, and count shapes per module from the first look, not at the end.

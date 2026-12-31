@@ -4065,6 +4065,24 @@ lorry.ldr and lorry_dropped.ldr, the app's play_motion says "clear all the way" 
 check_design says "buildable", and the Share panel body's Tested reads 4 of 4 with moves none
 (bench/results/showcase16-2026-12-28/).
 
+The houseboat (showcase17, 12-30): `tools/designlib/houseboat.py` lays a converted barge at a timber staithe with
+one motion in its file, "Lift the roof": the barrel roof on hinges 0 to 95 degrees, with everything over the walls in
+it. The hull's ends round on one centre course by course (`hull`), the bow's bulwark raised with a curved sheer into
+it (`deck(bulwark=True)`), and fenders and a life ring are round tiles on side studs (`side_tile`, lib2.FACE['+z'],
+the stud 10 LDU under the brick's top). The water is opaque and smooth (`water`): azure ripples on a medium blue
+band, dark blue beyond, no trans part over a stud and no white. The bank (`staithe`, `bank`) has stones in tones and
+a tree threaded in tiers. Shipped as BrickManBill's 7sBccWZBBH.
+
+```sh
+python3 tools/minitest.py tests/test_designlib_houseboat.py
+python3 tools/designlib/houseboat.py $OUT        # houseboat.ldr, _half, _open, _off: 0 problems, seams [], turn_sweep []
+```
+
+Proves it when: the tests pass, the build prints `0 problems`, `seams []` and `turn_sweep []`, the audit prints
+`AUDIT PASS` for all four files, the app's play_motion says "clear all the way" for "Lift the roof" (and backwards),
+check_design names no "Sky shows through" or "Nothing bridges" line, and the Share panel body's Tested reads 4 of 4
+(bench/results/showcase17-2026-12-30/).
+
 ## Gotchas
 
 - **Four tests here once asserted against the thing under test** and passed with
