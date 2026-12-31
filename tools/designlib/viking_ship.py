@@ -66,13 +66,38 @@ def place(dst: Model, src: Model, deg: float = 0.0, dx: float = 0.0, dy: float =
 def _end(rng: random.Random, stern: bool, rack: set | None) -> tuple:
     """One end's strakes and what holds them as longship builds them (the bow toward +x)."""
     m = Model('stern end' if stern else 'bow end')
-    saved = ls.MID
-    ls.MID = MID_HALF
+    saved = ls.MID, ls.RIB_PLATES, ls.LINK_YS
+    # (no rib plates on the turned panels nor links at the floor's two courses: the sole runs out to the strakes'
+    # backs, vikingfloor)
+    ls.MID, ls.RIB_PLATES = MID_HALF, 'straight'
+    ls.LINK_YS = tuple(y for y in ls.LINK_YS if y not in (ls.FOOT_Y + 3, ls.FOOT_Y + 4))
     try:
         info = ls.hull_end(m, 0.0, rng, rack=rack, cut=CUT_STERN if stern else CUT_BOW, rail=drakkar.RAIL)
     finally:
-        ls.MID = saved
+        ls.MID, ls.RIB_PLATES, ls.LINK_YS = saved
     return m, info
+
+
+def wall_frames(joints: bool = False) -> list:
+    """The strakes' backs as `hull` sets them: every panel's [(Frame, length studs, degrees)], both sides of both
+    ends, the stern's turned about the upright; with joints, each joint's ribs' feet [((x, z), (x, z))] (`link`'s
+    ends, `hull_end`) instead."""
+    segs = [(0, MID_HALF)] + ls.TURNS + [(ls.BOW_DEG, ls.BOW_LEN)]
+    out = []
+    for stern in (False, True):
+        def t(v):
+            return (-v[0], v[1], -v[2]) if stern else v
+        for side in (1, -1):
+            frames = ls.side_frames(side, 0.0, ls.Z_INNER, segs)
+            if joints:
+                for (fa, la, _), (fb, _, _) in zip(frames, frames[1:]):
+                    a, b = ls.foot_at(fa, la - 1), ls.foot_at(fb, 1)
+                    out.append(((t((a[0], 0, a[1]))[0], t((a[0], 0, a[1]))[2]),
+                                (t((b[0], 0, b[1]))[0], t((b[0], 0, b[1]))[2])))
+                continue
+            for fr, length, deg in frames:
+                out.append((ls.Frame(t(fr.o), t(fr.e_u), t(fr.e_n)), length, deg))
+    return out
 
 
 def keel(m: Model, end: int, rng: random.Random, colour=HULL) -> dict:
@@ -604,8 +629,11 @@ def crew_cells() -> set:
 # there: the thick C-clips (61252, 63868) 4 LDU, the clips of 4081b and 6019 and the handles of 2540, 48336, 60478 and
 # 26047 1 to 2 (Tested); the sacks (10169) stand on no stud and fell.
 def gear(m: Model, spots: list) -> int:
-    for part, colour, job, ox, oz, rot, _ in spots:
-        i = lay(m, part, colour, ox, DECK_Y + 1, oz, rot, note=job)
+    # each piece on a plate its cells' size flush with the boards, not a plate down among them (a cask's round foot
+    # showed the plates' studs at its corners, vikingfloor)
+    for part, colour, job, ox, oz, rot, cells in spots:
+        lib2.fill(m, cells, DECK_Y + 1, ls.SOLE_WOODS[0], random.Random(3), note=job + ' stand')
+        i = lay(m, part, colour, ox, DECK_Y + 2, oz, rot, note=job)
         if part == '3937':                                       # the lid on its hinge, shut
             m.add_at('3938', colour, m.parts[i]['origin'], m.parts[i]['M'], job, check=False)
     return len(spots)
@@ -1243,6 +1271,7 @@ def ship(seed: int = 7, stripes: str = 'dark red') -> tuple:
     m, info = hull(seed, rack=OAR_PORTS)
     rubbing_strake(m)
     rng = random.Random(seed)
+    posts = {(SHROUD_POST[0], s * round(SHROUD_POST[1] / STUD - 0.5)) for s in (1, -1)} | {(SHROUD_POST[0], -5)}
     # the rowers, placed on a copy with every oar out and the rig up; an oar no rower can reach stays in (its port
     # bare); they are laid once the deck is down with their chests' cells bare
     cells = deck_cells(m, info['keel_end'])
@@ -1270,16 +1299,45 @@ def ship(seed: int = 7, stripes: str = 'dark red') -> tuple:
                 avoid.setdefault(twin, set()).add(NO_SEAT)
         row = rowers(g, looms, stand, cells - fish, avoid)
     info['rower_seams'] = bad
+    # the skirting round the strakes' backs over the floor (vikingfloor), clear of the rig, the oars, the crew, the
+    # shroud posts and each rower: his figure, his chest's lid and the inboard row its body stands on either way
+    # (`sea_chests` stands it there alone where the skirting takes the outboard row)
+    clear = []
+    for chest, parts, loom, key in row['plan']:
+        clear += [lib2.box_of(q[0], q[3], q[2]) for q in parts]
+        zc, seat, sx, half = key
+        zs = ((zc - STUD) // STUD, zc // STUD) if loom['side'] > 0 else (-zc // STUD - 1, -zc // STUD)
+        zin = min(zs, key=lambda z: abs(z + 0.5))
+        x0, x1 = (sx - 1) * STUD, (sx + 2) * STUD
+        clear += [((x0, (ls.CHEST_TOP - 1) * PLATE, min(zs) * STUD), (x1, 200.0, (max(zs) + 1) * STUD)),
+                  ((x0, 0.0, zin * STUD), (x1, 200.0, (zin + 1) * STUD))]
+    n0 = g.count()
+    decks = {(x0, z) for x0, _ in ls.HALF_DECKS.values() for z in (-1, 0)}       # the half-decks' posts
+    for job, (x, z, rot) in POSTS.items():                 # the crew from their feet up
+        y0 = (ls.HALF_DECK_TOP - 1) * PLATE if job == 'lookout at the prow' else (DECK_Y + 1) * PLATE
+        clear.append(((x * STUD, y0, z * STUD), ((x + 1 + (rot % 2 == 0)) * STUD, 400.0, (z + 1 + rot % 2) * STUD)))
+    info['skirting'] = ls.skirting(g, wall_frames(), avoid=posts | decks, boxes=clear,
+                                   joints=wall_frames(joints=True))
+    # a rib under the board turned two-sided in g turns so in m, found by where it stands (oars() takes parts out
+    # of g: its indices are not m's)
+    two = {tuple(round(v, 2) for v in p['origin']) for p in g.parts[:n0]
+           if p['note'] == 'rib' and p['part'] == '47905'}
+    for p in m.parts:
+        if p['note'] == 'rib' and p['part'] == '87087' and tuple(round(v, 2) for v in p['origin']) in two:
+            p['part'] = '47905'
+            p['lo'], p['hi'] = lib2.box_of('47905', p['M'], p['origin'])
+    for p in g.parts[n0:]:
+        m.add_at(p['part'], p['colour'], p['origin'], p['M'], p['note'], check=False)
     row = ls.sea_chests(g, row, cells - fish)
     info['oars'] = oars(m, skip={lm['port'] for lm in looms} - {lm['port'] for _, _, lm, _ in row['plan']})
     keep = crew_cells() | info['oars']['cells'] | fish | row['cells']
-    posts = {(SHROUD_POST[0], s * round(SHROUD_POST[1] / STUD - 0.5)) for s in (1, -1)} | {(SHROUD_POST[0], -5)}
     tall = crew_cells() | posts | info['oars']['cells'] | row['cells']     # what rises: gear a stud clear (no seam)
     taken = keep | {(x + a, z + b) for x, z in tall for a in (-1, 0, 1) for b in (-1, 0, 1)}
     taken |= set().union(set(), *row['figures'])
     spots = ls.cargo_spots(m, cells, taken)
     keep |= {c for s in spots for c in s[6]}
-    info['deck'] = ls.ship_floor(m, info['keel_end'], keep)
+    bare = {(SHROUD_POST[0], math.floor(s * SHROUD_POST[1] / STUD - 0.5)) for s in (1, -1)}   # the posts' own
+    info['deck'] = ls.ship_floor(m, info['keel_end'], keep, bare=bare)
     info['rig'] = ship_rig(m, ls.SAIL_STRIPES[stripes])
     info['rowers'] = lay_rowers(m, row['plan'])
     info['rowers_missed'] = row['missed']
@@ -1296,7 +1354,8 @@ def ship(seed: int = 7, stripes: str = 'dark red') -> tuple:
     # ringed each one ("square-cornered rings round the oar splashes", "road markings": viking5's two critics)
     splash = {(math.floor(p['lo'][0] / STUD + 0.01), math.floor(p['lo'][2] / STUD + 0.01)) for p in m.parts
               if p['note'] == 'oar splash'}
-    info['sea'] = sea(m, rng, keep={(xq + a, zq + b) for a in (0, 1) for b in (0, 1)} | splash)
+    info['sea'] = sea(m, rng, keep={(xq + a, zq + b) for a in (0, 1) for b in (0, 1)} | splash,
+                      bottom=end_wells(info['deck']['cells']))
     info['problems'] += m.problems
     return m, info
 
@@ -1575,9 +1634,31 @@ def biggest_first(m: Model, cells: set, y: int, want: dict, colour: int, note: s
     return n
 
 
-def sea(m: Model, rng: random.Random, keep: frozenset | set = frozenset()) -> dict:
+def end_wells(sole: set) -> set:
+    """The cells beyond the sole's ends inside the strakes' backs (`wall_frames`), where the stem stands half a
+    stud off the lattice and the backs close on it: no plate fits between, so the base's tiles under them are the
+    hull's bottom boards (`sea`'s bottom), dark brown, not the sea's; and under the sole's last two columns, which a
+    steep look down the well sees under."""
+    ends = (max(x for x, _ in sole) - 2, min(x for x, _ in sole) + 2)   # (and under the sole's last two columns:
+    #                                                                       seen steeply from the well, the audit)
+    out = set()
+    for fr, length, deg in wall_frames():
+        if not deg:
+            continue
+        for k in range(4 * length):                   # the back face every 5 LDU along it
+            u = k * STUD / 4
+            x, z = fr.o[0] + u * fr.e_u[0], fr.o[2] + u * fr.e_u[2]
+            cx = math.floor(x / STUD)
+            if not (cx > ends[0] or cx < ends[1]):
+                continue
+            out |= {(cx, c) for c in range(math.floor(-abs(z) / STUD), math.ceil(abs(z) / STUD))}
+    return out
+
+
+def sea(m: Model, rng: random.Random, keep: frozenset | set = frozenset(), bottom: set = frozenset()) -> dict:
     """The base and the water round what stands on it (cells clear of m from the ground to the water's top, less
-    keep), and the headland at its end (fjord). Returns counts and the cell sets."""
+    keep), and the headland at its end (fjord); under the hull, bottom's tiles the hull's bottom boards. Returns
+    counts and the cell sets."""
     pl = fjord.plan()
     cells = pl['cells']
     land = set(pl['H']) | pl['posts']
@@ -1625,11 +1706,17 @@ def sea(m: Model, rng: random.Random, keep: frozenset | set = frozenset()) -> di
     # beside the white bow wave (b22's hero, the lead: "a seam against the hull"), so it is white there
     xs_h = [c[0] for c in hullc]
     pit = {c for c in hullc if c[0] >= max(xs_h) - 1} if xs_h else set()
-    biggest_first(m, cells - band - bare - under6, -1, dict.fromkeys(pit, lib2.WHITE), lib2.DARK_BLUE, 'sea base',
-                  along='x')
+    # (bottom's cells the hull stands on in part are its bottom too: beside the aft half-deck's bulkhead a crack
+    # about 3 x 1 LDU between the boards' ends and the skirting looked down on to the sea, vikingfloor)
+    held = ((cells - band - bare - under6) & set(bottom)) - pit
+    biggest_first(m, cells - band - bare - under6 - held, -1, dict.fromkeys(pit, lib2.WHITE), lib2.DARK_BLUE,
+                  'sea base', along='x')
+    biggest_first(m, held, -1, {}, lib2.DARK_BROWN, 'hull bottom', along='x')
     # (under the hull too: lib2.fill's tiles, 2 x 4 at most, laid cell by cell, took 62)
-    biggest_first(m, bare - ring0, -1, dict.fromkeys(pit, lib2.WHITE), lib2.DARK_BLUE, 'sea base under the hull',
-                  along='x', table=UNDER_TILES)
+    boards = (bare - ring0) & set(bottom)
+    biggest_first(m, boards, -1, {}, lib2.DARK_BROWN, 'hull bottom', along='x', table=UNDER_TILES)
+    biggest_first(m, bare - ring0 - boards, -1, dict.fromkeys(pit, lib2.WHITE), lib2.DARK_BLUE,
+                  'sea base under the hull', along='x', table=UNDER_TILES)
     out['bare'] = bare
     frame = (ring0 & water) - wet4
     inner = water - ring0 - wet4
