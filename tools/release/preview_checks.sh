@@ -1352,7 +1352,7 @@ run() {
   # whose log is kept said some (5 more had logs a later run wrote over).
   # said=0 with exit 0 is no pass (preview_lib.sh's line_passed).
   local said last
-  said=$(grep -cvE '^[[:space:]]*$|^heavy: |^gpu: |^live_db: |^\(node:[0-9]+\) |^[[:space:]]*\(storage mirror:' "$S/${TAG}_$name.log")
+  said=$(grep -cvE '^[[:space:]]*$|^heavy: |^gpu: |^live_db: |^\(node:[0-9]+\) |^[[:space:]]*\(storage mirror[:,]' "$S/${TAG}_$name.log")
   last=$(grep -vE '^\s*$' "$S/${TAG}_$name.log" | tail -1 | cut -c1-200)
   [ "$code" = 0 ] && [ "$said" = 0 ] && last="proved nothing: it exited 0 having printed nothing of its own${last:+ (its last line: $last)}"
   # A check that did not pass is one FAIL at the least: one that exited

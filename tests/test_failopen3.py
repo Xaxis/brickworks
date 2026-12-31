@@ -181,6 +181,11 @@ def test_a_flow_that_printed_only_heavys_line_proved_nothing():
     assert judged == "HELD", line
     line, judged = _battery("  (storage mirror: 3 cache (0.1 MB); the bucket asked 0 time(s))\\n")
     assert " said=0 " in line and judged == "HELD", line
+    # The site's and a deployment's own files are the mirror's words too (owncut).
+    line, judged = _battery("  (storage mirror, the site's files: 14 cache (35.3 MB); the deployment asked 6 time(s), 6 unchanged)\\n"
+                            "  (storage mirror, the deployment's own files: 312 cache (4.6 MB), 77 site (0.9 MB); "
+                            "the deployment asked 77 time(s), 0 unchanged)\\n")
+    assert " said=0 " in line and judged == "HELD", line
 
 
 def test_a_flow_that_said_its_checks_passes_and_its_words_are_kept():
