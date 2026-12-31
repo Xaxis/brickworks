@@ -23,6 +23,7 @@ sys.path.insert(0, str(ROOT / "tools" / "designlib"))
 
 import drakkar  # noqa: E402
 import drakkar_head  # noqa: E402
+import fjord  # noqa: E402
 import lib2  # noqa: E402
 import longship as ls  # noqa: E402
 import signalbox  # noqa: E402
@@ -218,6 +219,88 @@ def test_the_bow_wave_rises_against_the_hull():
         high = lib2.apply(p["M"], (0, 0, -1))                  # a curved slope's high end is its own -z
         middle = (p["lo"][2] + p["hi"][2]) / 2
         assert high[2] * middle < 0, (p["part"], p["lo"], p["hi"])
+
+
+def test_the_bow_wave_hugs_the_stem():
+    # vikingrest (the lead, b22's hero: "the white wedge at the bow shows a seam against the hull"): the stem
+    # narrows to its cutwater inside the hull's edge cells, and where the water's top stops short of it the base
+    # showed, dark, between the white crests and the hull. In each edge cell the bow wave runs beside, at its open
+    # side, what shows from above (the highest part under the water's top) is white
+    m, info = _ship()
+    hull = info["sea"]["hull"]
+    bow = max(c[0] for c in hull)
+    water, seen = 3 * lib2.PLATE, 0
+    for x in range(bow - 5, bow + 1):
+        zs = [c[1] for c in hull if c[0] == x]
+        for z, at in ((max(zs), 15.0), (min(zs), 5.0)):           # the cell's quarter away from the keel
+            px, pz = x * lib2.STUD + 10.0, z * lib2.STUD + at
+            under = [p for p in m.parts if p["lo"][0] < px < p["hi"][0] and p["lo"][2] < pz < p["hi"][2]
+                     and p["lo"][1] < water - 0.5]
+            top = max(under, key=lambda p: p["hi"][1])
+            if top["hi"][1] > water + 0.5:                          # the hull stands there: nothing seen
+                continue
+            seen += 1
+            assert top["colour"] == lib2.WHITE, (x, z, top["part"], top["note"], top["colour"])
+    assert seen >= 8, seen
+
+
+def test_the_sail_s_back_is_tiles_like_its_face():
+    # vikingrest (the lead, b22's 04-stern: the sail's back showed the backing plates' tubes and the hangers'
+    # holes): the cloth is two layers of tiles, the back's turned over and plugged into the face's, so both faces
+    # are smooth; and down each column the back's joints miss the face's, so no line runs through the cloth
+    cat = lib2.catalogue()
+    for stripes in ls.SAIL_STRIPES.values():
+        g, _ = vs.yard_group(stripes)
+        assert not [p for p in g.parts if p["note"] in ("sail backing", "sail tube")]
+        cols = {}
+        for p in g.parts:
+            if p["note"] in ("sail", "sail back"):
+                assert cat[p["part"]]["name"].startswith("Tile"), p["part"]
+                key = round((p["lo"][2] + p["hi"][2]) / 2 / lib2.STUD)
+                cols.setdefault(key, {}).setdefault(p["note"], []).append(p)
+        assert len(cols) >= 10
+        for key, col in cols.items():
+            joints = {n: {round(p["lo"][1]) for p in ps} - {round(min(q["lo"][1] for q in ps))}
+                      for n, ps in col.items()}
+            assert set(col) == {"sail", "sail back"}, key
+            assert not joints["sail"] & joints["sail back"], (key, sorted(joints["sail"] & joints["sail back"]))
+
+
+def test_the_rune_stone_is_a_rough_standing_stone_with_carved_grooves():
+    # vikingrest (the lead, b22's headland: "a grey control panel with tan buttons"; b7 to b15: a dark red band
+    # round the whole face, "a picture frame"; b19: a band up one edge, "a pipe or a hook"): its face plates stand
+    # on edge, one shoulder higher than the other, tiled all over in greys, no stud showing and no band; a few short
+    # grooves; a curved head over each half; it stands in turf
+    m, _ = _ship()
+    panel = [p for p in m.parts if p["note"] == "rune stone" and p["part"] in lib2.PLATE2.values()]
+    front = min(p["lo"][2] for p in panel)
+    panel = [p for p in panel if p["lo"][2] < front + 0.5]
+    assert len(panel) >= 2
+    lo = [min(p["lo"][i] for p in panel) for i in range(3)]
+    tiles = [p for p in m.parts if p["note"] in ("rune stone runes", "rune stone face")]
+    assert all(lib2.catalogue()[p["part"]]["name"].startswith("Tile") for p in tiles)
+    assert all(p["hi"][2] <= lo[2] + 0.5 for p in tiles)                 # on the face, toward the sea
+    nx, ny = fjord.PANEL
+    heights = []
+    for i in range(nx):
+        cx = lo[0] + 10.0 + lib2.STUD * i
+        rows = [j for j in range(ny) if any(p["lo"][0] < cx < p["hi"][0] and p["lo"][1] < lo[1] + 10.0 + lib2.STUD * j
+                                            < p["hi"][1] for p in panel)]
+        assert rows == list(range(len(rows)))                             # each column from the foot up
+        heights.append(len(rows))
+        for j in rows:                                                    # tiled once all over, in greys
+            cy = lo[1] + 10.0 + lib2.STUD * j
+            on = [p for p in tiles if p["lo"][0] < cx < p["hi"][0] and p["lo"][1] < cy < p["hi"][1]]
+            assert len(on) == 1, (i, j, len(on))
+            assert on[0]["colour"] in (fjord.STONE, lib2.LBG), (i, j, on[0]["colour"])
+    assert len(set(heights)) > 1 and max(heights) == ny                   # one shoulder higher: no rectangle
+    grooves = [p for p in tiles if p["part"] == fjord.GROOVE]
+    assert 1 <= len(grooves) <= 3 and len({p["lo"][1] for p in grooves}) == len(grooves)   # short, at its own height
+    assert {p["note"] for p in grooves} == {"rune stone runes"}
+    head = [p for p in m.parts if p["note"] == "rune stone top"]
+    assert len({p["hi"][1] for p in head}) == 2 and all(p["part"] in signalbox.curved() for p in head)
+    turf = [p for p in m.parts if p["note"] == "rune stone turf"]
+    assert turf and {p["colour"] for p in turf} <= set(fjord.TURF)
 
 
 def test_the_gear_keeps_its_reach_off_the_planks():
