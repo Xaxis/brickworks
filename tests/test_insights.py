@@ -700,8 +700,11 @@ def test_a_studio_start_is_counted_again_by_how_it_went() -> None:
         ({"entries": {"wasm": [310, 8000000], "pck": [9000300, 9000000]}, "renderer": warp}, "studio_ui_part_threads_soft"),
         # No entries (a full Resource Timing buffer) and no WebGL2 context: cold, and nothing says software.
         ({"entries": {}, "renderer": None}, "studio_ui_cold_threads_gpu"),
-        # No debug extension (Firefox): the context's own RENDERER, which says nothing of software.
+        # No debug extension, and RENDERER masked: nothing says software.
         ({"entries": {"wasm": [0, 1], "pck": [0, 1]}, "renderer": swiftshader, "debugInfo": False}, "studio_ui_warm_threads_gpu"),
+        # Firefox: RENDERER names it, and the extension it calls deprecated is never asked for.
+        ({"entries": {"wasm": [0, 1], "pck": [0, 1]}, "renderer": nvidia, "plain": "llvmpipe, or similar"},
+         "studio_ui_warm_threads_soft"),
     ]
     for case, name in cases:
         got = run(case)
@@ -709,6 +712,7 @@ def test_a_studio_start_is_counted_again_by_how_it_went() -> None:
         assert got["kept"] == got["rows"], got
         assert all(row[4] == 4493.4 for row in got["rows"]), got
         assert got["refused"] == [], got
+        assert ("WEBGL_debug_renderer_info" in got["asked"]) == ("plain" not in case and case["renderer"] is not None), got
     # A page's own words, as anybody can send them: no row the code does not make.
     for start in ({"files": "hot", "engine": "threads", "drawn": "gpu"}, {"files": "warm", "engine": "threads"}, "warm"):
         got = run({"entries": {}, "renderer": None, "start": start})

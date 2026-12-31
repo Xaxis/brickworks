@@ -4500,9 +4500,13 @@ brickworksEngine.ready.then(function (chosen) {
 		const cached = files.filter(fromTheCache).length;
 		let drawn = "";
 		try {
+			// Firefox names the renderer plainly (and says in the console
+			// that the extension is going); Chromium and WebKit say "WebKit
+			// WebGL" there and name it through the extension.
 			const gl = GODOT_CONFIG.canvas.getContext("webgl2");
-			const info = gl && gl.getExtension("WEBGL_debug_renderer_info");
-			if (gl) drawn = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER) || "");
+			drawn = gl ? String(gl.getParameter(gl.RENDERER) || "") : "";
+			const info = /^webkit webgl$/i.test(drawn) && gl.getExtension("WEBGL_debug_renderer_info");
+			if (info) drawn = String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL) || "");
 		} catch (e) {}
 		return {
 			files: cached === files.length ? "warm" : cached ? "part" : "cold",

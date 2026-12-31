@@ -8,7 +8,7 @@
 //     "pck": [...]}, "renderer": "ANGLE (...)" | null, "debugInfo": true, "threads": true, "start": {...}}'
 //
 // "start", when given, is put there instead of startHow's answer (a page's own words, as anybody can send).
-// Prints one JSON object: {start, rows: [[surface, kind, name, n, ms, ok]...], kept, refused}.
+// Prints one JSON object: {start, rows: [[surface, kind, name, n, ms, ok]...], kept, refused, asked}.
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -32,10 +32,16 @@ for (const [file, at] of [["wasm", WASM], ["pck", PACK]]) {
   const sizes = given.entries?.[file];
   if (sizes) entries[`${PAGE}${at}`] = [{ transferSize: sizes[0], encodedBodySize: sizes[1] }];
 }
+// Chromium and WebKit say "WebKit WebGL" for RENDERER and name it through the extension; Firefox names it
+// there ("plain") and calls the extension deprecated. "asked" keeps which extensions were asked for.
+const asked = [];
 const gl = given.renderer === null ? null : {
   RENDERER: 0x1f01,
-  getExtension: (name) => (name === "WEBGL_debug_renderer_info" && given.debugInfo !== false ? { UNMASKED_RENDERER_WEBGL: 0x9246 } : null),
-  getParameter: (which) => (which === 0x9246 ? given.renderer : "WebKit WebGL"),
+  getExtension: (name) => {
+    asked.push(name);
+    return name === "WEBGL_debug_renderer_info" && given.debugInfo !== false ? { UNMASKED_RENDERER_WEBGL: 0x9246 } : null;
+  },
+  getParameter: (which) => (which === 0x9246 ? given.renderer : given.plain || "WebKit WebGL"),
 };
 const stubs = {
   chosen: { wasm: `${PAGE}${WASM}`, threads: given.threads !== false },
@@ -93,5 +99,5 @@ const rows = events.filter((row) => row[1] === "load" && /^studio_ui/.test(row[2
 const refused = analytics.eventsOf([["studio", "load", "studio_ui_hot_threads_gpu", 1, 10, null],
   ["studio", "load", "studio_ui_warm_threads_gpu_mb", 1, 10, null], ["studio", "load", "studio_ui_warm_gpu", 1, 10, null],
   ["site", "load", "studio_ui_warm_threads_gpu", 1, 10, null]], sets);
-process.stdout.write(`${JSON.stringify({ start: startHow, rows, kept: analytics.eventsOf(rows, sets), refused })}\n`);
+process.stdout.write(`${JSON.stringify({ start: startHow, rows, kept: analytics.eventsOf(rows, sets), refused, asked })}\n`);
 process.exit(0);
