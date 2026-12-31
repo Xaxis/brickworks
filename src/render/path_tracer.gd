@@ -656,6 +656,136 @@ static func seat(place: Transform3D, key: int, seating: float, play: float) -> T
 	return Transform3D(Basis.from_euler(turn) * place.basis, place.origin + shift)
 
 
+## [param place] seated with the part at [param lead] ([method riders]):
+## moved exactly as that part is moved by its seating, as glued to it.
+static func seat_with(place: Transform3D, lead: Transform3D, seating: float,
+		play: float) -> Transform3D:
+	if seating <= 0.0:
+		return place
+	return seat(lead, _part_key(lead), seating, play) * lead.affine_inverse() * place
+
+
+## The cells, RIDE_CELL LDU a side, a box in the model covers; a part
+## covering more than RIDE_MOST is taken as near every film.
+const RIDE_CELL := 80.0
+const RIDE_MOST := 512
+
+
+## Whether [param box] covers a cell of [param cells] (Vector3i -> true).
+static func _covers(box: AABB, cells: Dictionary) -> bool:
+	var lo := Vector3i((box.position / RIDE_CELL).floor())
+	var hi := Vector3i((box.end / RIDE_CELL).floor())
+	if (hi.x - lo.x + 1) * (hi.y - lo.y + 1) * (hi.z - lo.z + 1) > RIDE_MOST:
+		return true
+	for x: int in range(lo.x, hi.x + 1):
+		for y: int in range(lo.y, hi.y + 1):
+			for z: int in range(lo.z, hi.z + 1):
+				if cells.has(Vector3i(x, y, z)):
+					return true
+	return false
+
+
+## Which parts are seated with another, not their own way (stickerbest): a
+## sticker is a film 0.25 LDU thick laid flush on its part's face, and seated
+## its own way (each part up to half an LDU off, more played with) its part's
+## face came through it, and the sticker vanished from Best at some places
+## in a picture. A film is glued to what it lies on (Stickers.lies_on, as
+## the build check and the booklet say), so it moves with it; and parts one
+## film lies across are held in line by it, as a sticker across two tiles
+## holds them, so they move as one. [param parts]: [its key, its place, its
+## box in its own axes, whether it is a film] for each part, in the order
+## the model gives them (a part drawn in several batches may come more than
+## once). Returns key -> the place of the part whose seating it takes, for
+## each part that takes another's: the first of its group that is no film.
+## Every other part, and every part of a model with no stickers, keeps its
+## own seating, as before.
+static func riders(parts: Array) -> Dictionary:
+	# The films, and the cells round each: a part asks a dictionary whether
+	# it is near one, where every film asking every part was 70,000 boxes
+	# for the Viking ship's 14.
+	var films: Dictionary = {}
+	var cells: Dictionary = {}
+	for part: Array in parts:
+		if not bool(part[3]) or films.has(part[0]):
+			continue
+		var near: AABB = ((part[1] as Transform3D) * (part[2] as AABB)).grow(2.0)
+		if not (near.position.is_finite() and near.end.is_finite()):
+			continue
+		films[part[0]] = [part[1], part[2], near]
+		var lo := Vector3i((near.position / RIDE_CELL).floor())
+		var hi := Vector3i((near.end / RIDE_CELL).floor())
+		for x: int in range(lo.x, hi.x + 1):
+			for y: int in range(lo.y, hi.y + 1):
+				for z: int in range(lo.z, hi.z + 1):
+					cells[Vector3i(x, y, z)] = true
+	if films.is_empty():
+		return {}
+	# The parts near a film, by key, each its box in the model (a part drawn
+	# in several batches, or two parts at one place, as one); and the order
+	# a group's lead is chosen by: every part before every film, so a part
+	# keeps its own seating and only what rides on it moves. A part placed
+	# at no size carries nothing: its place has no inverse to seat by.
+	var box_of: Dictionary = {}
+	var place_of: Dictionary = {}
+	var order: Dictionary = {}
+	for n: int in parts.size():
+		var part: Array = parts[n]
+		if bool(part[3]):
+			continue
+		var place: Transform3D = part[1]
+		if absf(place.basis.determinant()) < 1e-6:
+			continue
+		var box: AABB = place * (part[2] as AABB)
+		if not (box.position.is_finite() and box.end.is_finite()) or not _covers(box, cells):
+			continue
+		var key: Variant = part[0]
+		if box_of.has(key):
+			box_of[key] = (box_of[key] as AABB).merge(box)
+		else:
+			box_of[key] = box
+			place_of[key] = place
+			order[key] = n
+	for key: Variant in films:
+		place_of[key] = films[key][0]
+		order[key] = parts.size() + order.size()
+	var parent: Dictionary = {}
+	for key: Variant in films:
+		var film: Array = films[key]
+		var nearby: Array = []
+		for other: Variant in box_of:
+			if (box_of[other] as AABB).intersects(film[2]):
+				nearby.append([other, Transform3D.IDENTITY, box_of[other]])
+		for found: Array in Stickers.lies_on(film[0], film[1], nearby, key):
+			_join(parent, order, key, found[0])
+	var out: Dictionary = {}
+	for key: Variant in parent:
+		var lead: Variant = _lead(parent, key)
+		if lead != key:
+			out[key] = place_of[lead]
+	return out
+
+
+static func _lead(parent: Dictionary, key: Variant) -> Variant:
+	var at: Variant = key
+	while parent.has(at) and parent[at] != at:
+		at = parent[at]
+	return at
+
+
+static func _join(parent: Dictionary, order: Dictionary, a: Variant, b: Variant) -> void:
+	for key: Variant in [a, b]:
+		if not parent.has(key):
+			parent[key] = key
+	var lead_a: Variant = _lead(parent, a)
+	var lead_b: Variant = _lead(parent, b)
+	if lead_a == lead_b:
+		return
+	if int(order[lead_b]) < int(order[lead_a]):
+		parent[lead_a] = lead_b
+	else:
+		parent[lead_b] = lead_a
+
+
 ## The "photo" version on the card (photoreal19), made the first time it is
 ## asked for, as the marks version is.
 func _make_photo() -> bool:
@@ -709,6 +839,17 @@ func stage(batches: Array, sweep: MeshInstance3D) -> bool:
 		stud_code |= clampi(roundi(peel * 100.0), 0, 255) << 16
 		stud_code |= clampi(roundi(sink * 100.0), 0, 127) << 24
 	_has_glass = false
+	# A seated picture with a sticker in it (a batch BrickWorld marks "film"):
+	# every part's place, its box and whether it is a film, in placed's
+	# order, so a sticker is seated with what it lies on ([method riders]).
+	var films: bool = false
+	if product and seating > 0.0:
+		for node: Variant in batches:
+			if node is Node and (node as Node).get_meta("film", false):
+				films = true
+				break
+	var riding: Array = []
+	var riding_narrower: Array[Transform3D] = []
 	for node: Variant in batches:
 		var batch := node as MultiMeshInstance3D
 		if batch == null or not batch.is_visible_in_tree() or batch.multimesh == null \
@@ -741,6 +882,7 @@ func stage(batches: Array, sweep: MeshInstance3D) -> bool:
 		# A tyre is rubber (photoreal49, BrickWorld._rubber), drawn in an ABS
 		# colour: traced with rubber's own skin, not ABS's polished one.
 		var rubber: bool = batch.get_meta("rubber", false)
+		var film: bool = batch.get_meta("film", false)
 		var narrower: Transform3D = _narrower(box_min, box_max)
 		var whole: Transform3D = batch.global_transform
 		var buffer: PackedFloat32Array = multimesh.buffer
@@ -785,8 +927,20 @@ func stage(batches: Array, sweep: MeshInstance3D) -> bool:
 			instance.hit_sbt_range = _range
 			instance.flags = RenderingDevice.ACCELERATION_STRUCTURE_INSTANCE_TRIANGLE_FACING_CULL_DISABLE_BIT
 			placed.append(instance)
+			if films:
+				riding.append([key, whole * at, AABB(box_min, box_max - box_min), film])
+				riding_narrower.append(narrower)
 	if placed.is_empty():
 		return false
+	# A sticker seated with what it lies on, as glued to it: seated its own
+	# way, its part's face came through the film (stickerbest).
+	if films:
+		var leads: Dictionary = riders(riding)
+		for n: int in riding.size():
+			var lead: Variant = leads.get(riding[n][0])
+			if lead != null:
+				placed[n].transform = seat_with(riding[n][1], lead, seating, play) \
+					* riding_narrower[n]
 	if sweep != null and sweep.is_visible_in_tree() and sweep.mesh != null:
 		var shape: Array = shape_of(sweep.mesh)
 		if not shape.is_empty():

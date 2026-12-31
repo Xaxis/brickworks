@@ -1256,6 +1256,20 @@ apart from its part, and each surface wore its own way. The number is now
 the part's place (`PathTracer._part_key`), the same for all its surfaces,
 checked on a printed head, a torso and a window drawn in a window.
 
+**A sticker rides on its part** (stickerbest, 2026-12-31). A sticker is a
+part of its own, a film 0.25 LDU thick laid flush on a face, so it had a
+place of its own and was seated its own way: up to about half an LDU from
+its part at seating 1, more played with, and its part's face came through
+it. Whole stickers vanished from Best at some places in a picture (a
+lineup's apron dress at x 280, not at x 300; 14% of the films' pixels at
+seating 1 and 40% at 2.5 in `sticker_best_probe`). `PathTracer.riders` seats
+a film with what it lies on (`Stickers.lies_on`, as the build check and the
+booklet say), and parts one film lies across as one, as a sticker across
+two tiles holds them in line; the raster's played-with stage the same. A
+model with no sticker is staged exactly as before. Best still draws no
+print's picture (no UVs reach the tracer): a person's sticker shows as a
+blank film there, a gap of its own.
+
 **The judges** (the same day; the solo three rounds of two trials, with the
 photographs; f3 the final renders):
 

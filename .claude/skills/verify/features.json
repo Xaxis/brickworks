@@ -6207,6 +6207,22 @@
       "tests": []
     },
     {
+      "id": "cli:sticker best probe",
+      "kind": "cli",
+      "entry": "src/dev/sticker_best_probe.gd",
+      "reach": "tools/probe.sh sticker_best -- --pictures=DIR   (windowed, on the GPU: green stickers stuck flush on 10 torsos, 10 2x4 bricks and across 4 tile pairs, Best in the product look seated 1 and 2.5 against 0 from the front and three-quarter, every pixel inside a film still the film's; from behind no more film; frames averaged played with the same; a printed sticker on a torso and a brick in person.png)",
+      "area": "view",
+      "tests": []
+    },
+    {
+      "id": "cli:sticker seat probe",
+      "kind": "cli",
+      "entry": "src/dev/sticker_seat_probe.gd",
+      "reach": "godot --headless --path . --script src/dev/sticker_seat_probe.gd   (PathTracer.riders in numbers: no sticker nothing rides; a film on a torso at 60 places rides on it and stays 0.25 LDU in front of the face seated 1 and 2.5; a film across two tiles carries the second; a part at no size carries nothing; 5,000 parts and 14 films under 100 ms)",
+      "area": "view",
+      "tests": []
+    },
+    {
       "id": "cli:strengthen probe",
       "kind": "cli",
       "entry": "src/dev/strengthen_probe.gd",
@@ -10952,6 +10968,7 @@
         "src/dev/stepsheet_probe.gd",
         "src/dev/stepsnest_probe.gd",
         "src/dev/stepstart_probe.gd",
+        "src/dev/sticker_best_probe.gd",
         "src/dev/stream_probe.gd",
         "src/dev/strengthen_probe.gd",
         "src/dev/stress_list_probe.gd",
@@ -12356,6 +12373,7 @@
         "src/dev/steps_kept_probe.gd",
         "src/dev/steps_to_probe.gd",
         "src/dev/stepsearch_probe.gd",
+        "src/dev/sticker_best_probe.gd",
         "src/dev/strengthen_probe.gd",
         "src/dev/stress_list_probe.gd",
         "src/dev/stress_view_probe.gd",
