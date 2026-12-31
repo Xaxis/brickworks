@@ -4911,6 +4911,14 @@
       "tests": []
     },
     {
+      "id": "cli:print best probe",
+      "kind": "cli",
+      "entry": "src/dev/print_best_probe.gd",
+      "reach": "tools/probe.sh print_best -- --pictures=DIR [--pt-capture=DIR]   (windowed, on the GPU: a person's stickers and app prints, blue and yellow ink on white, drawn by the window and by Best traced in the product look from the front and above; Best keeps 90% of the window's blue and yellow pixels; quick_best_<view>.png side by side)",
+      "area": "view",
+      "tests": []
+    },
+    {
       "id": "cli:print3mf probe",
       "kind": "cli",
       "entry": "src/dev/print3mf_probe.gd",
@@ -10800,6 +10808,7 @@
         "src/dev/ppreview2_probe.gd",
         "src/dev/ppreview_probe.gd",
         "src/dev/print3mf_probe.gd",
+        "src/dev/print_best_probe.gd",
         "src/dev/print_ui_probe.gd",
         "src/dev/product_render_probe.gd",
         "src/dev/progress_probe.gd",
@@ -12300,6 +12309,7 @@
         "src/dev/ppreview2_probe.gd",
         "src/dev/ppreview_probe.gd",
         "src/dev/print3mf_probe.gd",
+        "src/dev/print_best_probe.gd",
         "src/dev/print_ui_probe.gd",
         "src/dev/product_render_probe.gd",
         "src/dev/progress_probe.gd",

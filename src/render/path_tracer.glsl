@@ -53,6 +53,9 @@ struct Hit {
 	// Where, in the part's own space.
 	vec3 local;
 	float unused;
+	// Where in its print's picture, in the atlas's texels (PathTracer._atlas);
+	// negative off a picture and on plain plastic.
+	vec2 print_at;
 #ifdef MARKS
 	// The face hit, in the part's own space (photoreal15): which way it
 	// faces on the part, whichever way the part is turned in the model.
@@ -254,6 +257,10 @@ layout(set = 0, binding = 10, rgba32f) uniform image2D guide;
 // The surface a staged model stands on (photoreal7): a photographed tile of
 // it, sRGB, its height in alpha.
 layout(set = 0, binding = 11) uniform sampler2D surface_map;
+
+// Every print's picture in the set, side by side (PathTracer._atlas): sRGB,
+// its ink's cover in alpha, as the window's print_texture.
+layout(set = 0, binding = 13) uniform sampler2D print_map;
 
 layout(push_constant, std430) uniform Pass {
 	uint first;
@@ -1226,10 +1233,20 @@ void sparse_scuffs(vec3 local, uint which, float amount, inout vec3 body, inout 
 // textured: the hit is on a straight slope's face (closest_hit's grain);
 // which: the part's own number (info.z: its body, print and window alike),
 // so no two parts are worn alike and one part is worn as one; ng: the
-// face's own normal in the world, for the dust that settles on tops.
-Surface surface_of(Instance thing, vec3 at, vec3 local, float textured, uint which, vec3 ng) {
+// face's own normal in the world, for the dust that settles on tops;
+// print_at: where in its print's picture (Hit.print_at).
+Surface surface_of(Instance thing, vec3 at, vec3 local, float textured, uint which, vec3 ng,
+		vec2 print_at) {
 	Surface s;
 	vec3 body = thing.colour.rgb;
+	// A print (PartPrints, a person's sticker): its picture over the plastic
+	// by its ink's cover, in linear light, as the window lays it
+	// (plastic_body's ink), and worn with it below. Not on clear plastic,
+	// which the window prints nothing on either.
+	if (print_at.x >= 0.0 && thing.info.y == KIND_PLASTIC) {
+		vec4 ink = texture(print_map, print_at / vec2(textureSize(print_map, 0)));
+		body = mix(body, srgb_to_linear(ink.rgb), ink.a);
+	}
 	int finish = int(floor(thing.custom.w + 0.001));
 	bool product = scene.look.x > 0.5;
 	s.emission = vec3(0.0);
@@ -2327,7 +2344,7 @@ vec3 floor_kept(vec3 at, vec3 n, float amount) {
 			vec3 p = at + l * hit.t;
 			vec3 pg = dot(hit.geometric, -l) < 0.0 ? -hit.geometric : hit.geometric;
 			vec3 pn = dot(hit.normal, pg) < 0.0 ? -hit.normal : hit.normal;
-			Surface ps = surface_of(thing, p, hit.local, hit.unused, thing.info.z, hit.geometric);
+			Surface ps = surface_of(thing, p, hit.local, hit.unused, thing.info.z, hit.geometric, hit.print_at);
 			bounced += direct(ps, p + pg * 0.02, pn, -l) * PI;
 		}
 	}
@@ -2532,13 +2549,13 @@ void main() {
 			if (!met) {
 				met = true;
 				first = vec4(table_n, thing.info.y == KIND_GLASS ? 2.0 : (thing.info.y == KIND_SWEEP ? 3.0
-					: luminance(surface_of(thing, at, hit.local, hit.unused, thing.info.z, hit.geometric).albedo)));
+					: luminance(surface_of(thing, at, hit.local, hit.unused, thing.info.z, hit.geometric, hit.print_at).albedo)));
 			}
 #else
 			if (!met) {
 				met = true;
 				first = vec4(n, thing.info.y == KIND_GLASS ? 2.0 : (thing.info.y == KIND_SWEEP ? 3.0
-					: luminance(surface_of(thing, at, hit.local, hit.unused, thing.info.z, hit.geometric).albedo)));
+					: luminance(surface_of(thing, at, hit.local, hit.unused, thing.info.z, hit.geometric, hit.print_at).albedo)));
 			}
 #endif
 			if (thing.info.y == KIND_GLASS) {
@@ -2749,7 +2766,7 @@ void main() {
 #endif
 				break;
 			}
-			Surface s = surface_of(thing, at, hit.local, hit.unused, thing.info.z, hit.geometric);
+			Surface s = surface_of(thing, at, hit.local, hit.unused, thing.info.z, hit.geometric, hit.print_at);
 			if (scene.look.w < -1.5) {
 				// The grey card a photographer balances on, held where the model
 				// stands (photoreal45, StudioRender._meter_card): every part
@@ -2859,6 +2876,9 @@ struct Hit {
 	// Where, in the part's own space.
 	vec3 local;
 	float unused;
+	// Where in its print's picture, in the atlas's texels (PathTracer._atlas);
+	// negative off a picture and on plain plastic.
+	vec2 print_at;
 #ifdef MARKS
 	// The face hit, in the part's own space (photoreal15): which way it
 	// faces on the part, whichever way the part is turned in the model.
@@ -2890,6 +2910,9 @@ struct Hit {
 	// Where, in the part's own space.
 	vec3 local;
 	float unused;
+	// Where in its print's picture, in the atlas's texels (PathTracer._atlas);
+	// negative off a picture and on plain plastic.
+	vec2 print_at;
 #ifdef MARKS
 	// The face hit, in the part's own space (photoreal15): which way it
 	// faces on the part, whichever way the part is turned in the model.
@@ -2912,6 +2935,12 @@ layout(set = 0, binding = 6, std430) readonly buffer Normals {
 };
 layout(set = 0, binding = 7, std430) readonly buffer Indices {
 	uint indices[];
+};
+// The prints' places (PathTracer.stage): for each printed shape, from one
+// before its meshes[].z (0: plain plastic), its picture's corner and size in
+// the atlas, in texels, then each of its points' place in the picture.
+layout(set = 0, binding = 12, std430) readonly buffer Uvs {
+	vec2 uvs[];
 };
 
 struct Instance {
@@ -3382,6 +3411,20 @@ void main() {
 	vec3 g = cross(pb - pa, pc - pa);
 	mat3 to_world = mat3(gl_WorldToObjectEXT);
 	vec3 local = gl_ObjectRayOriginEXT + gl_ObjectRayDirectionEXT * gl_HitTEXT;
+	// Where in its print's picture, kept to the picture's own texels so its
+	// neighbours in the atlas never bleed in (the window's repeat_disable);
+	// off the picture the plastic shows, as the window's on_picture.
+	hit.print_at = vec2(-1.0);
+	if (mesh.z > 0u) {
+		uint block = mesh.z - 1u;
+		vec2 corner = uvs[block];
+		vec2 size = uvs[block + 1u];
+		vec2 uv = uvs[block + 2u + indices[first]] * w.x + uvs[block + 2u + indices[first + 1u]] * w.y
+			+ uvs[block + 2u + indices[first + 2u]] * w.z;
+		if (all(greaterThanEqual(uv, vec2(0.0))) && all(lessThanEqual(uv, vec2(1.0)))) {
+			hit.print_at = corner + clamp(uv * size, vec2(0.5), size - vec2(0.5));
+		}
+	}
 	// The product look's plastic is moulded (box_max.w, PathTracer.product):
 	// its edges rounded, its studs' logos raised, its faces never quite flat.
 	hit.unused = 0.0;

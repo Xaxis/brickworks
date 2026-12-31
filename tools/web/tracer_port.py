@@ -53,7 +53,10 @@ DATA = """
 // -- the set, as textures (page_tracer.js packs them; photoreal28) -------------
 uniform highp sampler2D u_records;
 uniform highp usampler2D u_info;
-uniform highp usampler2D u_meshes;
+// The shapes' numbers after the instances' in u_info, and the prints' places after the
+// normals in u_normals (page_tracer.js pack): a fragment shader reads 16 textures at most.
+uniform int u_mesh_from;
+uniform int u_uv_from;
 uniform highp sampler2D u_points;
 uniform highp sampler2D u_normals;
 uniform highp usampler2D u_indices;
@@ -78,7 +81,12 @@ Instance instance_at(uint i) {
 }
 
 uvec4 mesh_at(uint i) {
-	return texelFetch(u_meshes, rt_texel(int(i)), 0);
+	return texelFetch(u_info, rt_texel(u_mesh_from + int(i)), 0);
+}
+
+vec2 uv_at(uint i) {
+	vec4 two = texelFetch(u_normals, rt_texel(u_uv_from + int(i >> 1u)), 0);
+	return (i & 1u) == 0u ? two.xy : two.zw;
 }
 
 uint index_at(uint i) {
@@ -384,6 +392,8 @@ def tracer_glsl(version: str) -> str:
                "uniform highp sampler2D u_guide;", "the guide")
     ray = swap(ray, "layout(set = 0, binding = 11) uniform sampler2D surface_map;",
                "uniform highp sampler2D surface_map;", "the surface")
+    ray = swap(ray, "layout(set = 0, binding = 13) uniform sampler2D print_map;",
+               "uniform highp sampler2D print_map;", "the prints' pictures")
     ray = swap(ray, "layout(push_constant, std430) uniform Pass {", "layout(std140) uniform Pass {", "the pass")
     ray = swap(ray, OLD_TRACE, INVERSE + TRACE, "trace()")
     ray = swap(ray, "imageLoad(accum, pixel)", "texelFetch(u_accum, pixel, 0)", "the sum read")
@@ -405,8 +415,8 @@ def tracer_glsl(version: str) -> str:
     ray = swap(ray, "\t\t\t\tmet = true;\n\t\t\t\tfirst = vec4(",
                "\t\t\t\tmet = true;\n\t\t\t\trt_more = vec4(1.0, 1.0, 1.0, rt_depth(at));\n\t\t\t\tfirst = vec4(",
                "the first hit's depth", 2)
-    ray = swap(ray, "luminance(surface_of(thing, at, hit.local, hit.unused, thing.info.z, hit.geometric).albedo)",
-               "rt_albedo(surface_of(thing, at, hit.local, hit.unused, thing.info.z, hit.geometric).albedo)",
+    ray = swap(ray, "luminance(surface_of(thing, at, hit.local, hit.unused, thing.info.z, hit.geometric, hit.print_at).albedo)",
+               "rt_albedo(surface_of(thing, at, hit.local, hit.unused, thing.info.z, hit.geometric, hit.print_at).albedo)",
                "the first hit's albedo", 2)
     ray = swap(ray, "\t\tguided += first;\n",
                "\t\tguided += first;\n\t\trt_more_sum += rt_more;\n\t\tif ((sample_index & 1u) == 0u) {\n"
@@ -481,6 +491,7 @@ def tracer_glsl(version: str) -> str:
     hit = swap(hit, "normal_at(", "ch_normal_at(", "the normals", 0)
     hit = calls(hit, "instances", "instance_at", "uint")
     hit = calls(hit, "meshes", "mesh_at", "uint")
+    hit = calls(hit, "uvs", "uv_at", "uint")
     hit = calls(hit, "indices", "index_at", "uint")
     left_over = re.search(r"\bgl_(?!FragCoord)\w+", ray + hit)
     if left_over:

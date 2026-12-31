@@ -21,10 +21,8 @@
 ## And the same of Best frames averaged (where nothing traces rays), whose
 ## stage seats each part as the tracer does, played with.
 ##
-## Then the person's case to look at: a picture printed on a sticker, on a
-## torso and on a 2 x 4 brick (person.png, and person_quick.png as the
-## window draws it). Pictures go to --pictures=DIR (default
-## shots/sticker_best/).
+## The films are plain: print_best_probe asks whether their pictures are
+## drawn. Pictures go to --pictures=DIR (default shots/sticker_best/).
 ##
 ## Needs a card that traces rays (PathTracer.available()).
 ## Made stickers go to user://sticker_best_probe_parts/, never the person's.
@@ -116,7 +114,6 @@ func _run() -> void:
 	else:
 		_say("frames averaged: drew a picture", false)
 
-	await _person()
 	_forget(PROBE_DIR)
 	if _failures == 0:
 		print("\nevery sticker is drawn where it is stuck, seated or not")
@@ -242,48 +239,6 @@ func _compare(plain: Image, seated: Image, name: String) -> void:
 	marked.save_png(_out + "%s_missed.png" % name)
 	_say("%s: the film is drawn at every pixel inside it (%d of %d missed)" % [name, missed, inside],
 		inside > 2000 and missed <= inside / 100)
-
-
-## A person's sticker with a picture on it, on a torso and a 2 x 4 brick,
-## drawn seated as new, for a person to look at.
-func _person() -> void:
-	_world.clear()
-	var torso: int = _world.add_brick("973", RED, Transform3D(Basis.IDENTITY, Vector3(-30, 40, 0)))
-	var brick: int = _world.add_brick("3001", RED, Transform3D(Basis.IDENTITY, Vector3(40, 16, 0)))
-	var art := Image.create(200, 160, false, Image.FORMAT_RGBA8)
-	art.fill(Color(1, 1, 1, 1))
-	art.fill_rect(Rect2i(10, 10, 180, 60), Color(0.05, 0.25, 0.75, 1))
-	art.fill_rect(Rect2i(60, 90, 80, 60), Color(0.95, 0.8, 0.1, 1))
-	var made: Dictionary = {}
-	for id: int in [torso, brick]:
-		var at: BrickWorld.Brick = _world.get_brick(id)
-		var middle: Vector3 = at.transform * (_library.mesh_for(at.part_id).bounds.get_center())
-		var face: Stickers.Face = Stickers.face_at(_world, _library, middle + Vector3.BACK * 200.0,
-			Vector3.FORWARD, false)
-		if face == null:
-			_say("the person's sticker found its face", false)
-			continue
-		var key: String = "%s" % face.sticker_size()
-		if not made.has(key):
-			made[key] = str(Stickers.make(_library, art, face.sticker_size(), "probe art %s" % key,
-				false).get("id", ""))
-		Stickers.stick(_builder, str(made[key]), face)
-	for _n: int in 4:
-		await process_frame
-	var settings := RenderSettings.new()
-	settings.quality = RenderSettings.Quality.BEST
-	settings.look = "product"
-	settings.view = "front"
-	settings.size = Vector2i(1280, 720)
-	settings.samples = 64
-	settings.backdrop = Color.WHITE
-	var picture: Image = await _render.render(_world, settings)
-	if picture != null:
-		picture.save_png(_out + "person.png")
-	settings.quality = RenderSettings.Quality.QUICK
-	var quick: Image = await _render.render(_world, settings)
-	if quick != null:
-		quick.save_png(_out + "person_quick.png")
 
 
 func _say(what: String, ok: bool) -> void:

@@ -4591,6 +4591,13 @@
     },
     {
       "kind": "cli",
+      "label": "print best probe",
+      "entry": "src/dev/print_best_probe.gd",
+      "reach": "tools/probe.sh print_best -- --pictures=DIR [--pt-capture=DIR]   (windowed, on the GPU: a person's stickers and app prints, blue and yellow ink on white, drawn by the window and by Best traced in the product look from the front and above; Best keeps 90% of the window's blue and yellow pixels; quick_best_<view>.png side by side)",
+      "area": "view"
+    },
+    {
+      "kind": "cli",
       "label": "sticker seat probe",
       "entry": "src/dev/sticker_seat_probe.gd",
       "reach": "godot --headless --path . --script src/dev/sticker_seat_probe.gd   (PathTracer.riders in numbers: no sticker nothing rides; a film on a torso at 60 places rides on it and stays 0.25 LDU in front of the face seated 1 and 2.5; a film across two tiles carries the second; a part at no size carries nothing; 5,000 parts and 14 films under 100 ms)",
