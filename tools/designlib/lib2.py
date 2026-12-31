@@ -691,7 +691,7 @@ def _solve_pitch(D: float, nb: int, T0: float, TOP: float):
 def hinged_roof(m: Model, x: int, y: int, z: int, length: int, depth: int, style: str = 'thatch', seed: int = 1,
                 pitch: float | None = None, overhang: int = 1, gable_colour=WHITE, closed: bool = False,
                 boards=None, gable: str = 'stepped', timber=DARK_BROWN, ridge_colour=None,
-                mitre: bool = False, verge_plates: int = 1) -> dict:
+                mitre: bool = False, verge_plates: int = 1, hinge_step: int = 3, panel=None) -> dict:
     """A pitched roof as 21325 and 21343 build theirs: two halves tipped on tilting hinges (3937 on the eave
     walls, 3938 under each half), ridge along x. Each half is a panel of two plates woven across each other
     (one piece whatever is on it) dressed in the style's courses as on a flat (thatch bands of grilles and
@@ -719,7 +719,8 @@ def hinged_roof(m: Model, x: int, y: int, z: int, length: int, depth: int, style
     x, y, z: the outer corner of the walls' tops (y plates up); length studs along the ridge (gable wall to gable
     wall), depth eave wall to eave wall. Returns {'top': the ridge's top in plates, 'pitch': degrees, 'step': the
     LDU the front's end stands off the back's top line (closed), 'under': a function z (LDU) -> the lowest
-    underside of the halves there (LDU)}."""
+    underside of the halves there (LDU)}. hinge_step: studs between hinges along the eave; panel: a function
+    (model, cells, y, colour, rng, note, hinge cells) laying a half's panel in place of the woven one."""
     st = ROOF_STYLES[style]
     rng = random.Random(seed)
     if pitch is None:
@@ -811,7 +812,7 @@ def hinged_roof(m: Model, x: int, y: int, z: int, length: int, depth: int, style
     x0, L = x - 1, length + 2
     topmix = mix(*st['colours'])
     rc = ridge_colour if ridge_colour is not None else st['ridge_colour']
-    hinge_xs = list(range(x + 1, x + length - 2, 3))
+    hinge_xs = list(range(x + 1, x + length - 2, hinge_step))
     placed = {True: [], False: []}                      # each half's parts in the world: (part, colour, o, M, note)
 
     def tip(front: bool, local: Model) -> list:
@@ -841,7 +842,12 @@ def hinged_roof(m: Model, x: int, y: int, z: int, length: int, depth: int, style
             for q in range(yp - y):
                 local.add('3023b', DBG, hx, y + 3 + q, row, 0, note=f'{style} hinge spacer')
         cells = {(x0 + i, r) for i in range(L) for r in rows}
-        woven(local, cells, yp + 3, st['under'], rng, note=f'{style} panel')
+        if panel is None:
+            woven(local, cells, yp + 3, st['under'], rng, note=f'{style} panel')
+        else:
+            # a module's own panel (hut.py's: two layers of the biggest plates, held through the hinges' cells)
+            panel(local, cells, yp + 3, st['under'], rng, f'{style} panel', {(hx + i, row) for hx in hinge_xs
+                                                                              for i in (0, 1)})
         # the dressing, course by course from the eave up; the back half's top course flat tiles (the front's
         # underside rests on its edge), the front's courses past the ridge the cap
         order = sorted(rows, reverse=front)             # eave first
@@ -893,8 +899,12 @@ def hinged_roof(m: Model, x: int, y: int, z: int, length: int, depth: int, style
                     _verge(local, boards, vx, yp + 5, r, verge_plates, style)
                 continue
             _dress(local, st, style, x0, L, yp + 5, r, 1 if front else 0, rng, topmix, k)
-        # a style's verge trim as one run of plates under one of tiles down each verge (ginger.py's thin icing)
+        # a style's verge trim as one run of plates under one of tiles down each verge (ginger.py's thin icing); a
+        # style's verge_dress may lay a verge its own way, returning True (hut.py's snow rolling over one board)
         for vx in (x0, x0 + L - 1):
+            hook = st.get('verge_dress')
+            if callable(hook) and hook(local, vx, 1 if vx > x0 else -1, yp + 5, sorted(verge_rows), front, rng):
+                continue
             for seg in _segments(sorted(verge_rows)):
                 seams = set()
                 for q in range(verge_plates):

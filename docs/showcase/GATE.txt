@@ -340,3 +340,10 @@ PASS FEATURED 4001ae1d6e94f0781877e9ed89c2237d3e02a5db1645b6370831941105821fc1 h
 AUDIT PASS 4001ae1d6e94f0781877e9ed89c2237d3e02a5db1645b6370831941105821fc1 houseboat_final13: 0 faults, 1075 parts, stands, one piece
 PASS FEATURED 4001ae1d6e94f0781877e9ed89c2237d3e02a5db1645b6370831941105821fc1 7sBccWZBBH "Moorhen: A Houseboat at the Staithe" (brickmanbill): published 20:10Z 12-30 from the Share body of houseboat_final13; share 0.583 vs bar 0.222, front page 6/6, places 2,4,2,3,3,2 of 5, above both official sets (31093, 41702) in 5/6; Tested 4/4; the lead's go after its look (FEATURED, as the gate earned it). A showcase for February's "Tiny homes", not an entry
 AUDIT PASS 4001ae1d6e94f0781877e9ed89c2237d3e02a5db1645b6370831941105821fc1 7sBccWZBBH: 0 faults, 1075 parts, stands, one piece
+# showcase18: Snowfinch Refuge, a ski hut in deep snow (tools/designlib/hut.py, v22), BrickManBill's. The hash is the
+# Share panel's own body (bench/results/showcase18-2026-12-30/publish/body3/1.json: the judged parts, plus its title
+# and its 154 steps); the audit was run on that text itself. Judged on v22's hero beside 31025 Mountain Hut, its
+# Small Lodge and two fan MOC cabins (refs/hut). The lead's conditional go after its look at v19 (fix the firs and
+# skis, re-gate, publish if PASS FEATURED); v19 (hut_r1) and v21 (hut_r2) passed the same gate with the same places.
+PASS FEATURED f50945788d35d3f755f8530305897bfe92090a3a12335c353937461de705cad7 hut_r3 "Snowfinch Refuge: A Ski Hut in Deep Snow" (brickmanbill): share 0.500 vs bar 0.317 (refs 0.517 - A/A 0.200), front page 6/6, score 7 vs 6.12; places 3,4,3,4,4,3 of 6, above both official sets (31025, 31025 Small Lodge) in 6/6; tier FEATURED; judge: "A clean, cohesive ski hut with a thick curved-snow roof, log-end corners, textured stone chimney and crisp red and blue accents, held back by a plain boxy base and slightly stepped roof snow."
+AUDIT PASS f50945788d35d3f755f8530305897bfe92090a3a12335c353937461de705cad7 hut_r3: 0 faults, 1082 parts, stands, one piece
