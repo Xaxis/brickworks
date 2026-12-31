@@ -646,6 +646,8 @@ def test_the_ends_are_decked_and_the_lookout_stands_on_the_fore_deck():
         assert {p["part"] for p in tiles} <= {t for _, _, t in lib2.TILES_ALL}
         rail = [p for p in tiles if p["note"] == "half-deck rail"]
         assert rail and all(p["colour"] == ls.HALF_DECK_RAIL and round(p["lo"][0] / 20) == x0 for p in rail), name
+        # dark: in tan the after deck was "the brightest patch on the ship" (the lead, look7)
+        assert all(p["colour"] in ls.HALF_DECK_WOODS and p["colour"] != lib2.TAN for p in tiles if p not in rail)
     legs = [p for p in m.parts if p["note"] == "crew: lookout at the prow" and p["part"] == "3815b"]
     beams = [p for p in m.parts if p["note"] == "half-deck beam"]
     feet = [p for p in m.parts if p["note"] == "crew: lookout at the prow" and p["part"] == "3816c"][0]

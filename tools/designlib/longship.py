@@ -1165,6 +1165,7 @@ def cargo_spots(m: Model, deck: set, taken: set) -> list:
 HALF_DECK_TOP = 15                  # plates: where the inner strakes' backs end beyond the lookout and steersman
 HALF_DECK_POST = 6                  # plates: the bulkhead's foot, on the floor's plates
 HALF_DECK_RAIL = lib2.DARK_BROWN    # the deck's edge to midships, across the ship
+HALF_DECK_WOODS = (lib2.DARK_TAN, HULL)
 # (Tried: the last two columns two plates up with the sheer, the well 4 studs wide there; at the 06 angle the
 # rise read as a tan block on the deck again; one plate up, the outer rows' tiles rested on nothing: the audit)
 PLATE_1XN = {6: '3666', 4: '3710', 3: '3623', 2: '3023', 1: '3024'}
@@ -1227,7 +1228,8 @@ def end_decks(m: Model, ends: dict | None = None) -> dict:
                 lib2.fill(m, foot, y, HULL, rng=random.Random(5), kind='brick', note='half-deck bulkhead', along='z')
             for y in range(HALF_DECK_POST + 3 * ((HALF_DECK_TOP - 2 - HALF_DECK_POST) // 3), HALF_DECK_TOP - 2):
                 lib2.fill(m, foot, y, HULL, rng=random.Random(5), kind='plate', note='half-deck bulkhead', along='z')
-        wood = (lambda r: r.choice((lib2.DARK_TAN, lib2.DARK_TAN, lib2.TAN)))
+        # (dark tan and reddish brown: with tan the after deck was "the brightest patch on the ship", the lead, look7)
+        wood = (lambda r: r.choice(HALF_DECK_WOODS))
         # each row's beam runs along the ship from over the bulkhead, longest first (across, or from a random fill,
         # the end columns rested on nothing: the audit, 4 and 8 parts "held by nothing")
         # (the middle two rows one 2-wide beam where their cells are the same: every column holds both)
