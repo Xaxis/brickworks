@@ -188,32 +188,30 @@ STONE = lib2.DBG            # (light grey with dark red square tiles read as a r
 # "a grey control panel with tan buttons" (the lead, vikingrest). Now a standing stone in its turf by the beacon,
 # over the landing stage. Its face plates stood on edge on the side studs of a core of 1 x 4 bricks behind them,
 # the left half two rows lower than the right (one shoulder high, an outline no rectangle), tiled all over in mixed
-# greys and sizes (no stud shows), two grille tiles its grooves; the band a ribbon of reddish brown up the high
-# edge from a gap at the foot, over the head to a curl. (A dark red band round the whole face read as a picture
-# frame, b7 to b15.) On each half a curved slope falling away from the middle; under it a plinth a stud wider each
-# side; out of its sides, behind the face, ribs of the core ending in slopes (its rough sides).
+# greys and sizes (no stud shows), its runes three short grooves (grille tiles) stepping across it. No band: a dark
+# red band round the whole face read as a picture frame (b7 to b15), a reddish brown one up its high edge and over
+# the head as a pipe or a hook (b19, the lead). On each half a curved slope falling away from the middle; under it a
+# plinth a stud wider each side; out of its sides, behind the face, ribs of the core ending in slopes (its rough
+# sides).
 # check_design reads a line no part crosses for six plates as a seam: the face's plates and its core stand in two
-# rows, so the ribs' corner plates cross between them every five plates and the second plate puts the tiles' front
-# 4 LDU over the row in front (a face in one row with its tiles held a line the shroud's box holds on the other side).
+# rows, so the ribs' corner plates cross between them every five plates.
 # The spot: (u, z) low corner, size, layers; the stone on its middle four studs of the second and third rows, turf
 # in front, the rock behind. In front of the beacon and low: a stud right of it or two layers up, the small fir's
 # lowest leaves reached into the stone's head (lib2's overlap); a stud left, the rib's plate into the beacon's flame.
 STONE_SPOT = ((4, 10), (6, 3), 2)
-# the band: low against the stone (dark red round the whole face read as a picture frame, b7 to b15, the lead)
-RUNES = lib2.REDDISH_BROWN
 PANEL = (4, 8)                    # the face's studs across and up, at its highest
 SHOULDER = 6                      # the face's left half stops two rows lower: its outline no clean rectangle
-# the face's tiles, (i, j, part, spin, colour): the stone's greys in mixed sizes, joints broken, a light chip, two
-# grille tiles its carved grooves (more read as a radiator, b14, b15), and the band, rising from a gap at the foot
-# up the high edge and over the head to a curl (black 1 x 1s on the face read as holes, b18). Spin 0 lays a tile
-# across, 1 up the face.
+GROOVE = '2412b'                  # a grille tile: a carved line of runes (more than three read as a radiator, b15)
+# the face's tiles, (i, j, part, spin, colour): the stone's greys in mixed sizes, joints broken, two light chips, the
+# grooves stepping up across it (black 1 x 1s on the face read as holes, b18). Spin 0 lays a tile across, 1 up.
 FACE_TILES = ((0, 0, '3069b', 0, STONE), (2, 0, '3069b', 0, STONE), (0, 1, '3070b', 0, lib2.LBG),
               (1, 1, '3069b', 0, STONE), (3, 1, '3070b', 0, STONE), (0, 2, '3069b', 1, STONE),
-              (1, 2, '2412b', 0, STONE), (1, 3, '3070b', 0, STONE), (2, 3, '3070b', 0, STONE),
-              (0, 4, '2412b', 0, STONE), (2, 4, '3070b', 0, STONE), (0, 5, '3069b', 0, STONE),
-              (2, 5, '3069b', 1, STONE),
-              (3, 2, '3069b', 1, RUNES), (3, 4, '3070b', 0, RUNES), (3, 5, '3069b', 1, RUNES))
-BAND_HEAD = ((3, 7, (1, 1)), (2, 7, (-1, 1)))    # quarter rounds over the head, (i, j, the round corner's way)
+              (1, 2, GROOVE, 0, STONE), (3, 2, '3069b', 1, STONE), (1, 3, '3070b', 0, STONE),
+              (2, 3, '3070b', 0, STONE), (0, 4, GROOVE, 0, STONE), (2, 4, '3070b', 0, STONE),
+              (3, 4, '3070b', 0, lib2.LBG), (0, 5, '3069b', 0, STONE), (2, 5, '3070b', 0, STONE),
+              (3, 5, '3070b', 0, STONE), (2, 6, GROOVE, 0, STONE))
+HEAD_ROUND = ((3, 7, (1, 1)), (2, 7, (-1, 1)))   # quarter rounds over the head, (i, j, the round corner's way)
+PROUD = (2, 6)                                   # the groove that stands a plate proud (rune_stone: the seams)
 TURF = (lib2.OLIVE_GREEN, lib2.SAND_GREEN)
 EMBERS = lib2.TRANS_YELLOW
 FLAME = 57                  # trans orange
@@ -283,8 +281,8 @@ def rune_stone(m: Model, x: int, y: int, z: int) -> None:
     courses of a 1 x 4 brick with side studs on the face, two plates between them, so the side studs stand two face
     rows apart (40 LDU). Each pair of plates a rib: a 1 x 6 under the core's 1 x 4, on its ends 1 x 2s reaching
     round into the face's row, slopes on them falling away. Over the third course the right half rises on, 1 x 2
-    wide. The face, plates on edge on the side studs over the second row (a 2 x 6 left, a 2 x 8 right, two deep),
-    from the tile's top to the core's; on them the greys and the band; on each half's top a 2 x 2 curved slope,
+    wide. The face, plates on edge on the side studs over the second row (a 2 x 6 left, a 2 x 8 right),
+    from the tile's top to the core's; on them the greys and the grooves; on each half's top a 2 x 2 curved slope,
     the head, reaching over the face's top edge."""
     a, b = z + 1, z + 2                                  # the face's row, the core's
     rng = random.Random(x * 31 + z)
@@ -319,21 +317,26 @@ def rune_stone(m: Model, x: int, y: int, z: int) -> None:
     y0 = (y + 4) * PLATE                                 # the face's foot: on the tile's top
     zp = b * STUD                                        # the face's back: the core's front
     H = PANEL[1]
-    for n in (1, 2):                                   # the face: two plates on edge, a 2 x 6 and a 2 x 8
-        m.add_face(lib2.PLATE2[SHOULDER], STONE, '-z', ((x + 1) * STUD, y0, zp - n * PLATE), spin=1,
-                   note='rune stone')
-        m.add_face(lib2.PLATE2[H], STONE, '-z', ((x + 3) * STUD, y0, zp - n * PLATE), spin=1, note='rune stone')
+    # the face: plates on edge, a 2 x 6 and a 2 x 8, one deep, its tiles in the face's row. Two deep, the tiles stood
+    # 4 LDU into the turf's row all the way up, and the app's check_design found nothing crossing the line in front
+    # of it for 9 plates (b15); one deep, signalbox found the line between, the shroud's box holding the turf's row
+    # (b20). So the top groove alone stands a plate proud, on a 1 x 2 plate: three plates across the line between.
+    m.add_face(lib2.PLATE2[SHOULDER], STONE, '-z', ((x + 1) * STUD, y0, zp - PLATE), spin=1, note='rune stone')
+    m.add_face(lib2.PLATE2[H], STONE, '-z', ((x + 3) * STUD, y0, zp - PLATE), spin=1, note='rune stone')
     assert abs(y0 + H * STUD - top * PLATE) < 0.01 and abs(y0 + SHOULDER * STUD - low * PLATE) < 0.01, \
         'the face reaches the core\'s top'
-    zt = zp - 3 * PLATE
+    zt = zp - 2 * PLATE
 
-    def tile(part, i, j, colour, spin, note):
-        m.add_face(part, colour, '-z', ((x + 1 + i) * STUD, y0 + j * STUD, zt), spin=spin, note=note)
+    def tile(part, i, j, colour, spin, note, out=0.0):
+        m.add_face(part, colour, '-z', ((x + 1 + i) * STUD, y0 + j * STUD, zt - out), spin=spin, note=note)
 
     for i, j, part, spin, colour in FACE_TILES:
-        tile(part, i, j, colour, spin, 'rune stone runes' if colour == RUNES else 'rune stone face')
-    for i, j, out in BAND_HEAD:
-        tile('25269', i, j, RUNES, _round_spin('-z', out), 'rune stone runes')
+        out = PLATE if (i, j) == PROUD else 0.0
+        if out:
+            tile('3023b', i, j, STONE, spin, 'rune stone', 0.0)
+        tile(part, i, j, colour, spin, 'rune stone runes' if part == GROOVE else 'rune stone face', out)
+    for i, j, out in HEAD_ROUND:
+        tile('25269', i, j, STONE, _round_spin('-z', out), 'rune stone face')
     # the head: a curved slope over each half, the left a shoulder lower, both falling away from the middle
     m.add('15068', STONE, x + 1, low, a, 3, note='rune stone top')
     m.add('15068', STONE, x + 3, top, a, 1, note='rune stone top')

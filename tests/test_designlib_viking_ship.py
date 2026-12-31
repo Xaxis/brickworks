@@ -257,11 +257,11 @@ def test_the_sail_s_back_is_tiles_like_its_face():
             assert not joints["sail"] & joints["sail back"], (key, sorted(joints["sail"] & joints["sail back"]))
 
 
-def test_the_rune_stone_is_a_rough_standing_stone_with_an_open_band():
+def test_the_rune_stone_is_a_rough_standing_stone_with_carved_grooves():
     # vikingrest (the lead, b22's headland: "a grey control panel with tan buttons"; b7 to b15: a dark red band
-    # round the whole face, "a picture frame"): its face plates stand on edge, one shoulder higher than the other,
-    # tiled all over in greys, no stud showing; a low band up one edge and over the head, open at the foot; at most
-    # two grooves; a curved head over each half; it stands in turf
+    # round the whole face, "a picture frame"; b19: a band up one edge, "a pipe or a hook"): its face plates stand
+    # on edge, one shoulder higher than the other, tiled all over in greys, no stud showing and no band; a few short
+    # grooves; a curved head over each half; it stands in turf
     m, _ = _ship()
     panel = [p for p in m.parts if p["note"] == "rune stone" and p["part"] in lib2.PLATE2.values()]
     front = min(p["lo"][2] for p in panel)
@@ -273,27 +273,21 @@ def test_the_rune_stone_is_a_rough_standing_stone_with_an_open_band():
     assert all(p["hi"][2] <= lo[2] + 0.5 for p in tiles)                 # on the face, toward the sea
     nx, ny = fjord.PANEL
     heights = []
-    band = set()
     for i in range(nx):
         cx = lo[0] + 10.0 + lib2.STUD * i
         rows = [j for j in range(ny) if any(p["lo"][0] < cx < p["hi"][0] and p["lo"][1] < lo[1] + 10.0 + lib2.STUD * j
                                             < p["hi"][1] for p in panel)]
         assert rows == list(range(len(rows)))                             # each column from the foot up
         heights.append(len(rows))
-        for j in rows:                                                    # tiled once all over
+        for j in rows:                                                    # tiled once all over, in greys
             cy = lo[1] + 10.0 + lib2.STUD * j
             on = [p for p in tiles if p["lo"][0] < cx < p["hi"][0] and p["lo"][1] < cy < p["hi"][1]]
             assert len(on) == 1, (i, j, len(on))
-            if on[0]["colour"] == fjord.RUNES:
-                band.add((i, j))
-            else:
-                assert on[0]["colour"] in (fjord.STONE, lib2.LBG, lib2.BLACK), (i, j)
+            assert on[0]["colour"] in (fjord.STONE, lib2.LBG), (i, j, on[0]["colour"])
     assert len(set(heights)) > 1 and max(heights) == ny                   # one shoulder higher: no rectangle
-    assert fjord.RUNES in (lib2.DARK_TAN, lib2.REDDISH_BROWN)             # low against the stone
-    assert band and min(j for _, j in band) >= 1                          # open at the foot
-    assert len({i for i, _ in band}) <= 2 and len(band) <= sum(heights) // 3  # up one edge and over: no frame
-    assert any(j == heights[i] - 1 for i, j in band)                      # it reaches the head
-    assert 1 <= sum(p["part"] == "2412b" for p in tiles) <= 2            # its grooves
+    grooves = [p for p in tiles if p["part"] == fjord.GROOVE]
+    assert 1 <= len(grooves) <= 3 and len({p["lo"][1] for p in grooves}) == len(grooves)   # short, at its own height
+    assert {p["note"] for p in grooves} == {"rune stone runes"}
     head = [p for p in m.parts if p["note"] == "rune stone top"]
     assert len({p["hi"][1] for p in head}) == 2 and all(p["part"] in signalbox.curved() for p in head)
     turf = [p for p in m.parts if p["note"] == "rune stone turf"]
