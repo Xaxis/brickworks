@@ -423,6 +423,24 @@ YARD_TILES = ((-290, 8), (-130, 4), (-50, 3), (10, 6), (130, 4), (210, 3))
 SLING_CLIPS = (-1.5, -0.5)                                     # the sling's two clips (z, studs)
 TILE_ALONG = {3: '63864', 4: '2431', 6: '6636', 8: '4162'}
 ALONG_Z = ((1, 0, 0), (0, 0, 1), (0, -1, 0))                   # a bar's own -y (its length) laid along +z
+# The sail's back (the stern three-quarter view sees it): the backing plates' undersides showed their tubes in rows
+# of rings (b22's 04-stern, the lead: "studs and Technic holes"). Now the cloth is two layers of tiles, smooth both
+# faces and as thick as before: the face tiles, and under them inverted tiles (their hollow studs in the face tiles'
+# undersides) in place of the backing plates. Each column's head (rows 0 and 1, both studs of width) is two
+# 1 x 1 x 1 2/3 bricks with two side studs each in the face tiles, the column's hangers (one hung by its top stud
+# from the arm, as the 1 x 1 was; a brick's side is smooth too); under them the inverted tiles to the foot, 2 x 4
+# where made in the stripe's colour, else 2 x 2.
+BACK_HANGER = '32952'
+BACK_TILES = ((4, '3395'), (2, '11203'))                       # (rows, part): inverted tiles, longest first
+# the face's tiles, head to foot, studs each: the first whose joints miss the back's (column i tries i % 2 first),
+# so the two layers hold each other; 2 x 2 inverted tiles joint at every even row, so that face joints at odd rows
+# only (3, 9, 15, 21), the other at 4, 8, 12, 16, 20: neighbours' joints never level (as the plates' were not)
+CLOTH_FACE = ((3, 6, 6, 6, 3), (4, 4, 4, 4, 4, 4))
+FACE_TILE = {2: '3068b', 3: '26603', 4: '87079', 6: '69729'}
+BACK_HEAD = 2                                                  # rows the hangers cover
+CLOTH_ROWS = 24                                                # a column's rows (studs), head to foot
+HEAD_SQUARE = 0.3            # LDU: a hanger's top stud this near a lattice stud goes into the head plate over it
+HEAD_REACH = 1.5             # LDU a 1 x 1 head plate may reach into the round tile beside it (the audit allows 2)
 
 
 def yard_group(stripes: tuple, colour=HULL) -> tuple:
@@ -469,7 +487,6 @@ def yard_group(stripes: tuple, colour=HULL) -> tuple:
             g.add('3024', colour, YARD_X / STUD - 1.5, 1, zf, 0, note='yard clip line')
             g.add('3070b', colour, YARD_X / STUD - 0.5, 1, zf, 0, note='yard clip line', check=False)
             g.add('3023b', colour, YARD_X / STUD - 1.5, 0, zf, 0, note='sail head')
-        g.add('3023b', colour, YARD_X / STUD - 1.5, -1, zf, 0, note='sail head')
         Y = lib2.yaw(ls.YAWS[i])
         top = -PLATE
 
@@ -477,13 +494,38 @@ def yard_group(stripes: tuple, colour=HULL) -> tuple:
             o = lib2.apply(Y, (x, y, z))
             g.add_at(part, c, (hx + o[0], o[1], hz + o[2]), lib2.mul(Y, M), note, check=False)
 
-        put('87087', 0.0, top, 0.0, lib2.rot_y(1), 'sail hanger')
-        plates, tiles = ls.CLOTH[i % 2]
-        for kind, run, x in (('plate', plates, 18.0), ('tile', tiles, 26.0)):
-            y = top
-            for n in run:
-                put(ls.CLOTH_PART[kind][n], x, y - 10 * n, mid, P, 'sail' if kind == 'tile' else 'sail backing')
-                y -= STUD * n
+        # under the head plates, the other stud of width's hanger: its top stud in the 1 x 2 when the column hangs
+        # square (no yaw); turned with a yawed column it would run into it, so there a round tile caps the stud and
+        # 1 x 1 plates close what the tile leaves (each within the audit's 2 LDU of it)
+        o = lib2.apply(Y, (0.0, 0.0, 2 * mid))
+        sx, sz = hx + o[0], hz + o[2]
+        if max(abs(v / STUD - 0.5 - round(v / STUD - 0.5)) for v in (sx, sz)) * STUD < HEAD_SQUARE:
+            g.add('3023b', colour, YARD_X / STUD - 1.5, -1, zf, 0, note='sail head')
+        else:
+            put('98138', 0.0, top + PLATE, 2 * mid, lib2.rot_y(0), 'sail head', c=colour)
+            for x0 in (YARD_X / STUD - 1.5, YARD_X / STUD - 0.5):
+                dx = max(x0 * STUD - sx, 0.0, sx - (x0 + 1) * STUD)
+                dz = max(zf * STUD - sz, 0.0, sz - (zf + 1) * STUD)
+                if math.hypot(dx, dz) >= STUD / 2 - HEAD_REACH:
+                    g.add('3024', colour, x0, -1, zf, 0, note='sail head')
+
+        for hz2 in (0.0, 2 * mid):                       # both studs of width: the hanger's and the other
+            put(BACK_HANGER, 0.0, top, hz2, lib2.rot_y(1), 'sail hanger')
+        # the back: inverted tiles from under the hangers to the foot, their hollow studs in the face tiles'
+        # undersides (x 10), their own faces aft (x 2); the face: tiles whose joints fall between the back's, so
+        # every joint of either is crossed by the other
+        row, back = BACK_HEAD, {BACK_HEAD}
+        while row < CLOTH_ROWS:
+            n, part = next((n, p) for n, p in BACK_TILES if row + n <= CLOTH_ROWS and lib2.made_in(p, stripes[i % 2]))
+            put(part, 10.0, top - STUD * row - 10 * n, mid, P, 'sail back')
+            row += n
+            back.add(row)
+        face = next(f for f in CLOTH_FACE[i % 2:] + CLOTH_FACE[:i % 2]
+                    if not back & {sum(f[:k]) for k in range(1, len(f))})
+        y = top
+        for n in face:
+            put(FACE_TILE[n], 18.0, y - 10 * n, mid, P, 'sail')
+            y -= STUD * n
     return g, cols
 
 
@@ -1448,6 +1490,12 @@ RIM = lib2.BLACK                                                # the base and i
 # how often a surface tile is drawn shorter than fits: at the rim's 0.35 the whole came to 5,101 pieces, over LEGO
 # Ideas' 5,000 (web/post-rules.js), and the critics asked for long bands along the hull, not chips
 SEA_SPLIT = 0.08
+SURF, SURF_SEED = 0.65, 41   # how much of the rock's foot is white (in 2 x 2 runs), and its draw's own seed
+# the top's pieces whose cut lays the plate under them bare (`_surface`: a lone cell's round tile, a corner's quarter)
+SEA_CUTS = ('98138', '25269')
+# the tiles under the hull's foot, biggest first: (z, x studs at rot 0, part), as lib2.PLATES_ALL
+UNDER_TILES = [(4, 4, '1751'), (2, 6, '69729'), (2, 4, '87079'), (1, 8, '4162'), (2, 3, '26603'), (1, 6, '6636'),
+               (2, 2, '3068b'), (1, 4, '2431'), (1, 3, '63864'), (1, 2, '3069b'), (1, 1, '3070b')]
 # a corner-round piece's round corner at rot 0, (x, z) signs in lib2's frame (dev/corner.py on its geometry)
 ROUND = {'25269': (1, 1), '30565': (1, 1), '6003': (1, 1)}
 
@@ -1466,8 +1514,38 @@ SPRAY = (('33291', 47), ('15470', 15), ('24866', 15), ('6141', 47))
 
 
 def bow_wave(m: Model, hullc: set, free: set, bow: int, rng: random.Random) -> set:
-    """The bow wave on the water's top layer (y 2) over free cells; returns the cells it took."""
+    """The bow wave on the water's top layer (y 2) over free cells; returns the cells it took. Under its crests'
+    inner edge, in the hull's edge cells the stem's skin leaves open at the water (it narrows to the cutwater, 14 LDU
+    in from the cell's side), a white floor a plate under the water's top: there b22 showed the dark base, a seam
+    between the white wedge and the hull (the lead)."""
     took, spray = set(), []
+    trough = {s: [] for s in (1, -1)}
+    for d in range(6):
+        x = bow - d
+        zs = [c[1] for c in hullc if c[0] == x]
+        for s in (1, -1):
+            if zs and free_cells(m, {(x, max(zs) if s > 0 else min(zs))}, 0.0, 2 * PLATE):
+                trough[s].append((x, max(zs) if s > 0 else min(zs)))
+    for s, cs in trough.items():
+        for z in sorted({c[1] for c in cs}):
+            for seg in lib2._segments(sorted(c[0] for c in cs if c[1] == z)):
+                at, left = seg[0], len(seg)
+                while left:
+                    k = max(n for n in lib2.TILE1 if n <= left and n in lib2.PLATE1)
+                    m.add(lib2.PLATE1[k], lib2.WHITE, at, 0, z, 0, note='bow wave trough')
+                    m.add(lib2.TILE1[k], lib2.WHITE, at, 1, z, 0, note='bow wave trough')
+                    at, left = at + k, left - k
+    # the cutwater, a 6 x 1 curved slope stood on end, is 12.6 LDU thick at the water (its curve flares forward
+    # higher up) though its box is 24: in the bow's own cells, past it, the water's three layers run on, white, up
+    # to it, and close the pit the box left there (a dark hole between the crests, b22's hero). check=False: the
+    # box's overlap is not one; the audit tests the shapes.
+    zs = sorted(c[1] for c in hullc if c[0] == bow)
+    lo, hi = (bow * STUD, 0.0, zs[0] * STUD), ((bow + 1) * STUD, 3 * PLATE, (zs[-1] + 1) * STUD)
+    others = [p for p in m.parts if p['note'] != 'stem cutwater'
+              and all(min(hi[i], p['hi'][i]) - max(lo[i], p['lo'][i]) > 0.5 for i in range(3))]
+    if len(zs) == 2 and zs[1] == zs[0] + 1 and not others:
+        for y, part in ((0, '3023b'), (1, '3023b'), (2, '3069b')):
+            m.add(part, lib2.WHITE, bow, y, zs[0], 1, note='bow wave foot', check=False)
     for d in range(6):
         x = bow - d
         zs = [c[1] for c in hullc if c[0] == x]
@@ -1606,6 +1684,40 @@ def _swells(rng: random.Random, top: set, dist, x0: int, x1: int) -> dict:
     return out
 
 
+def splash_cells(m: Model) -> set:
+    """The cells of the oars' bursts (their columns stand plates at the water's layers)."""
+    return {(math.floor(p['lo'][0] / STUD + 0.01), math.floor(p['lo'][2] / STUD + 0.01)) for p in m.parts
+            if p['note'] == 'oar splash'}
+
+
+def biggest_first(m: Model, cells: set, y: int, want: dict, colour: int, note: str, along: str = 'x',
+                  table: list | None = None) -> int:
+    """Cover cells at y plates with plates biggest first over the whole set (lib2.fill lays the biggest that fits
+    at each cell in turn, so a field with holes in it came out in small plates): each size, both ways round (long
+    side along `along` first), at every place it fits, scanning x then z. want: the colour a cell must show (a cell
+    not in it takes any); a plate holds cells wanting one colour at most, and is made in it (else colour). table:
+    (z, x studs at rot 0, part) biggest first, lib2.PLATES_ALL when None. Returns how many."""
+    left = set(cells)
+    n = 0
+    for (a, b, part) in table or lib2.PLATES_ALL:
+        turns = ((b, a, 0), (a, b, 1)) if along == 'x' else ((a, b, 1), (b, a, 0))
+        for (w, d, rot) in turns if a != b else ((a, b, 0),):
+            for (x, z) in sorted(left):
+                if (x, z) not in left:
+                    continue
+                cc = [(x + i, z + k) for i in range(w) for k in range(d)]
+                if not all(q in left for q in cc):
+                    continue
+                cols = {want[q] for q in cc if q in want}
+                c = cols.pop() if len(cols) == 1 else colour if not cols else None
+                if c is None or not lib2.made_in(part, c):
+                    continue
+                m.add(part, c, x, y, z, rot, note=note)
+                left -= set(cc)
+                n += 1
+    return n
+
+
 def sea(m: Model, rng: random.Random, keep: frozenset | set = frozenset()) -> dict:
     """The base and the water round what stands on it (cells clear of m from the ground to the water's top, less
     keep), and the headland at its end (fjord). Returns counts and the cell sets."""
@@ -1651,16 +1763,25 @@ def sea(m: Model, rng: random.Random, keep: frozenset | set = frozenset()) -> di
     band = (ring0 | ring1) - bare - under6
     lib2.fill(m, cells - under4, -2, RIM, rng, kind='plate', note='sea base', along='z', table=BASE)
     lib2.fill(m, band, -1, RIM, rng, kind='plate', note='sea rim', along='x', table=BAND)
-    lib2.fill(m, cells - band - bare - under6, -1, lib2.DARK_BLUE, rng, kind='plate', note='sea base', along='x',
-              table=BASE)
-    lib2.fill(m, bare - ring0, -1, lib2.DARK_BLUE, rng, kind='tile', note='sea base under the hull', along='x')
+    # (the two dark blue layers under the water are hidden: laid biggest first, they take half the plates). At the
+    # stem's foot the water's top stops short of the cutwater (a part there stood in it): the base shows, a dark pit
+    # beside the white bow wave (b22's hero, the lead: "a seam against the hull"), so it is white there
+    xs_h = [c[0] for c in hullc]
+    pit = {c for c in hullc if c[0] >= max(xs_h) - 1} if xs_h else set()
+    biggest_first(m, cells - band - bare - under6, -1, dict.fromkeys(pit, lib2.WHITE), lib2.DARK_BLUE, 'sea base',
+                  along='x')
+    # (under the hull too: lib2.fill's tiles, 2 x 4 at most, laid cell by cell, took 62)
+    biggest_first(m, bare - ring0, -1, dict.fromkeys(pit, lib2.WHITE), lib2.DARK_BLUE, 'sea base under the hull',
+                  along='x', table=UNDER_TILES)
     out['bare'] = bare
     frame = (ring0 & water) - wet4
     inner = water - ring0 - wet4
     lib2.fill(m, frame, 0, RIM, rng, kind='plate', note='sea rim', along='x')
-    lib2.fill(m, inner, 0, lib2.DARK_BLUE, rng, kind='plate', note='sea bed', along='z')
+    # the pit's walls, the sides of the water's two plates round it, face the Hero's camera across it: white there
+    # too (its floor lies in the stem's shadow; the walls read as the dark patch, a tinted render showed)
+    walls = {c for c in inner if any((c[0] + a, c[1] + b) in pit for a in (-1, 0, 1) for b in (-1, 0, 1))}
+    biggest_first(m, inner, 0, dict.fromkeys(walls, lib2.WHITE), lib2.DARK_BLUE, 'sea bed', along='z')
     # white water: the bow wave's crests and spray first, against the hull at the cutwater
-    xs_h = [c[0] for c in hullc]
     bow, stern = (max(xs_h), min(xs_h)) if xs_h else (None, None)
     crest = bow_wave(m, hullc, inner, bow, rng) if xs_h else set()
     top = inner - crest
@@ -1704,19 +1825,40 @@ def sea(m: Model, rng: random.Random, keep: frozenset | set = frozenset()) -> di
                 if abs(c[1] + 0.5) < w:
                     colour[c] = LEE if abs(c[1] + 0.5) < w - 1.0 else CAP if drawn(('wake', c[0] // 3, c[1] > 0),
                                                                                     0.7) else FACE
-    # surf round the stage's posts; shallows (the light blue) along the rock's foot: white there, in patches or a
-    # ring, read as scattered squares or as snow with the grey rock
+    # surf round the stage's posts. Along the rock's foot (viking5 laid only the shallows' light blue: a white ring
+    # read as snow on the pale rock; vikingrest, the lead: "wash the rocks' foot with white foam where the sea meets
+    # them", the rock now darker): white in broken runs, the light blue between them and a stud further out, drawn
+    # from a rng of its own, so the rest of the sea's draws, and its tiles, stay as they were
     rock = set(pl['H'])
+    wash = random.Random(SURF_SEED)
+    runs: dict = {}
     for c in sorted(top):
+        near = min((max(abs(a), abs(b)) for a in range(-2, 3) for b in range(-2, 3)
+                    if (c[0] + a, c[1] + b) in rock), default=None)
         if any((c[0] + a, c[1] + b) in pl['posts'] for a, b in lib2.NB4):
             colour[c] = CAP
-        elif any((c[0] + a, c[1] + b) in rock for a, b in lib2.NB4):
+        elif near == 1 and any((c[0] + a, c[1] + b) in rock for a, b in lib2.NB4):
+            key = (c[0] // 2, c[1] // 2)
+            if key not in runs:
+                runs[key] = wash.random() < SURF
+            colour[c] = CAP if runs[key] else LEE
+        elif near is not None and near <= 2 and colour[c] != CAP:
             colour[c] = LEE
     out['white'] = sum(1 for v in colour.values() if v == CAP)
+    n0 = len(m.parts)
     under = _surface(m, colour, 2, rng)
-    for col in sorted(set(under.values()) | {TROUGH}):
-        lib2.fill(m, {c for c in inner if under.get(c, TROUGH) == col}, 1, col, rng, kind='plate',
-                  note='sea swell', along='x')
+    # the plates under the top: a cell's colour shows only where a round tile's cut lays it bare, or at an edge of the
+    # water (beside the hull, the rock, a burst, a corner's rings): there each keeps the colour `_surface` asks; every
+    # other cell lies under a whole tile, so any colour does: the layer is laid in the biggest plates that fit, each
+    # in the colour of the shown cells it covers, dark blue where it covers none (in the top's colours, patch by
+    # patch, it took 651 plates; this lays 515)
+    shown = {(round(p['lo'][0] / STUD), round(p['lo'][2] / STUD)) for p in m.parts[n0:] if p['part'] in SEA_CUTS}
+    # (the frame, the corners' rings and the bursts' columns have plates of their own at this layer, side to side)
+    open_side = hullc | land | set(keep) - splash_cells(m)
+    shown |= {c for c in inner if any((c[0] + a, c[1] + b) in open_side for a in (-1, 0, 1) for b in (-1, 0, 1))}
+    out['swell_shown'] = len(shown)
+    want = {c: under.get(c, TROUGH) for c in shown & inner} | dict.fromkeys(walls, lib2.WHITE)
+    out['swell'] = biggest_first(m, inner, 1, want, TROUGH, 'sea swell')
     lib2.fill(m, frame, 1, RIM, rng, kind='plate', note='sea rim', along='z')
     out['tiles'] = _tile_rows(m, frame, 2, lambda r: RIM, rng, 'sea rim')
     # the headland on its lobe
