@@ -181,9 +181,10 @@ def test_no_crewman_stands_in_what_is_on_deck():
     deck_top = (vs.DECK_Y + 1) * 8
     body = [p for p in m.parts if p["note"].startswith("crew") and p["part"] in ("3815b", "3816c", "3817c", "973")]
     assert len(body) == 8
-    # (the steersman's step is what he stands on: its studs in his feet, as the deck's planks in the lookout's)
+    # (the steersman's step is what he stands on: its studs in his feet, as the fore half-deck's plates in the
+    # lookout's)
     rest = [q for q in m.parts if not q["note"].startswith("crew") and q["lo"][1] >= deck_top
-            and q["note"] not in ("deck plank", "deck beam", "shroud", "steersman step")]
+            and q["note"] not in ("floor board", "floor fill", "half-deck beam", "shroud", "steersman step")]
     for p in body:
         for q in rest:
             ov = [min(p["hi"][k], q["hi"][k]) - max(p["lo"][k], q["lo"][k]) for k in range(3)]
@@ -213,12 +214,12 @@ def test_the_bow_wave_rises_against_the_hull():
 
 def test_the_gear_keeps_its_reach_off_the_planks():
     m, info = _ship()
-    planks = {(x, z) for p in m.parts if p["note"] == "deck plank"
+    planks = {(x, z) for p in m.parts if p["note"] in ("floor board", "floor frame")
               for x in range(round(p["lo"][0] / 20), round(p["hi"][0] / 20))
               for z in range(round(p["lo"][2] / 20), round(p["hi"][2] / 20))}
-    jobs = {job for _, _, job in vs.GEAR}
+    jobs = {job for _, _, job in ls.CARGO}
     gear = [p for p in m.parts if p["note"] in jobs and p["part"] != "3938"]
-    assert len(gear) == len(vs.GEAR)                           # every piece found room
+    assert len(gear) == len(ls.CARGO)                          # every piece found room
     beam_top = vs.DECK_Y * 8 + 8
     for p in gear:
         # what reaches past its own cells stays over the next cell's beam stud (Tested: a handle or a clip 1 to 4 LDU
@@ -544,12 +545,93 @@ def test_the_strakes_lie_in_bands_and_the_stem_shows_no_patches():
 
 def test_the_deck_is_boards_of_tan_and_dark_tan():
     # viking4's critics, both: the deck was "brown on brown", the cargo and crew lost in it: "lay the deck in tan
-    # and dark tan". Two boards in five are tan (from the same draw as before, so the layout is unchanged)
+    # and dark tan"; the owner's brief (12-31) adds a few medium nougat boards
     m, _ = _ship()
-    planks = [p for p in m.parts if p["note"] == "deck plank" and p["part"] != "2432"]
-    tan = sum(p["colour"] == lib2.TAN for p in planks)
-    dark = sum(p["colour"] == vs.DECK for p in planks)
-    assert tan + dark == len(planks) and min(tan, dark) >= len(planks) // 4
+    boards = [p for p in m.parts if p["note"] == "floor board"]
+    tan = sum(p["colour"] == lib2.TAN for p in boards)
+    dark = sum(p["colour"] == lib2.DARK_TAN for p in boards)
+    nougat = sum(p["colour"] == lib2.MEDIUM_NOUGAT for p in boards)
+    assert tan + dark + nougat == len(boards) and min(tan, dark) >= len(boards) // 4 and 0 < nougat < tan
+
+
+def _top_studs(p: dict) -> list:
+    """The world points of part p's top studs (viking_ship's stud reader, in lib2's frame)."""
+    pts = vs._stud_points(p["part"] + ".dat")
+    return [tuple(p["origin"][i] + lib2.apply(p["M"], (x, -y, -z))[i] for i in range(3)) for x, y, z in pts]
+
+
+def test_no_stud_shows_inside_the_hull():
+    # the owner (12-31): "the floor of the viking boat looks like full on fucking garbage": bare studs everywhere on
+    # the deck's beams, the chests' tops and the frames' heads. Every top stud of the floor, the chests, the
+    # half-decks and the frames standing over the floor has something on it.
+    # (at most four joint links' middle studs between two ribs stay: a tile there runs 1.2 LDU into them, the audit;
+    # b22 showed 30 bare studs on its links and ribs)
+    m, _ = _ship()
+    floor_top = (vs.DECK_Y + 2) * lib2.PLATE
+    inside = ("floor", "deck", "rower chest", "half-deck", "frame head", "rib", "joint link")
+    mine = [p for p in m.parts if p["note"].startswith(inside) and p["hi"][1] >= floor_top - 8.5]
+    assert len(mine) > 60
+    index: dict = {}
+    for q in m.parts:
+        for x in range(math.floor(q["lo"][0] / 20), math.floor(q["hi"][0] / 20) + 1):
+            index.setdefault(x, []).append(q)
+    bare = []
+    for p in mine:
+        for s in _top_studs(p):
+            if s[1] < floor_top - 8.5:
+                continue                         # under the boards' layer: inside the floor
+            up = (s[0], s[1] + 2.0, s[2])
+            if not any(q is not p and all(q["lo"][i] - 0.01 < up[i] < q["hi"][i] + 0.01 for i in range(3))
+                       for q in index.get(math.floor(up[0] / 20), ())):
+                bare.append((p["note"], p["part"], tuple(round(v) for v in s)))
+    assert len(bare) <= 4 and all(n == "joint link" for n, _, _ in bare), (len(bare), bare[:8])
+
+
+def test_every_rower_sits_on_a_sea_chest_like_every_other():
+    # "sea chests as the benches: one under each rower, all the same height and size": a 2 x 2 box from the floor's
+    # plates to its lid at CHEST_TOP, reddish brown with an iron band and a dark brown lid; only the cushions under
+    # him differ (the seat viking5 found for his hands)
+    # him differ (the seat viking5 found for his hands). Where the hull's frame stands in the outboard row, the
+    # body stands on the inboard row under the same lid.
+    m, info = _ship()
+    chests = [p for p in m.parts if p["note"] == "rower chest"]
+    bodies = [p for p in chests if abs(p["lo"][1] - 6 * lib2.PLATE) < 0.01]
+    lids = [p for p in chests if abs(p["hi"][1] - ls.CHEST_TOP * lib2.PLATE) < 0.01]
+    assert len(bodies) == len(lids) == info["rowers"] == 14
+
+    def within(p, q):                    # p's footprint inside q's
+        return all(q["lo"][k] - 0.01 <= p["lo"][k] and p["hi"][k] <= q["hi"][k] + 0.01 for k in (0, 2))
+    for lid in lids:
+        assert lid["colour"] == ls.CHEST_LID and lid["part"] in ("33909", "3022")
+        assert round(lid["hi"][0] - lid["lo"][0]) == round(lid["hi"][2] - lid["lo"][2]) == 40
+        body = [b for b in bodies if within(b, lid)]
+        band = [p for p in chests if p["colour"] == ls.CHEST_BAND and within(p, lid)]
+        assert len(body) == 1 and body[0]["colour"] == ls.CHEST_BODY and body[0]["part"] in ("3003", "3004")
+        assert len(band) == 1 and abs(band[0]["hi"][1] - (ls.CHEST_TOP - 1) * lib2.PLATE) < 0.01
+    for side in (1, -1):
+        assert len({round(p["lo"][2]) for p in lids if p["lo"][2] * side > 0}) <= 2
+
+
+def test_the_ends_are_decked_and_the_lookout_stands_on_the_fore_deck():
+    # "the bow and stern decks are stepped staircases of brick backs": each end's well between the strakes' stepped
+    # backs is decked over with tiles at the height the inner strakes end, stepping up with the sheer next to the stem
+    # and the sternpost; the lookout on the fore one
+    m, info = _ship()
+    top = ls.HALF_DECK_TOP * lib2.PLATE
+    for name, ((x0, x1), rtop) in ls.HALF_DECK_RAISE.items():
+        deck = info["half_decks"][name]
+        assert len(deck["cells"]) >= 16 and len(deck["raised"]) == 8, name
+        boards = [p for p in m.parts if p["note"] == "half-deck board" and p["lo"][0] * x0 > 0]
+        edge = min(abs(e) for x in (x0, x1) for e in (x * 20, x * 20 + 20))       # the step's edge to midships
+        raised = [p for p in boards if min(abs(p["lo"][0]), abs(p["hi"][0])) >= edge - 0.01]
+        assert raised and all(abs(p["hi"][1] - rtop * lib2.PLATE) < 0.01 for p in raised), name
+        assert all(abs(p["hi"][1] - top) < 0.01 for p in boards if p not in raised), name
+        assert {p["part"] for p in boards} <= {t for _, _, t in lib2.TILES_ALL}
+    legs = [p for p in m.parts if p["note"] == "crew: lookout at the prow" and p["part"] == "3815b"]
+    beams = [p for p in m.parts if p["note"] == "half-deck beam"]
+    feet = [p for p in m.parts if p["note"] == "crew: lookout at the prow" and p["part"] == "3816c"][0]
+    assert legs and any(abs(b["hi"][1] - feet["lo"][1] - 4.0) < 0.6 and b["lo"][0] < feet["origin"][0] < b["hi"][0]
+                        for b in beams), feet["lo"]
 
 
 def _way(p: dict) -> float:
