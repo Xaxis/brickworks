@@ -403,14 +403,48 @@ def fig(job, head, beard, torso, colour, face_key, legs=(PLAIN_LEGS, DARK_BROWN)
             'legs': legs, 'face': face_key, 'raise': raise_, 'cape': cape, 'collar': collar, 'alt': alt}
 
 
+# The share's Tested mark refuses a print drawn here: "made here, not a real element" (src/assembly/tested.gd's
+# parts test), and owner_publish publishes only a Tested model. So the seventeen wear the library's Viking prints,
+# each figure its own torso print in its own colour and its own face (LIBRARY); the drawn prints above stay for the
+# day a print of ours can be shipped (a sticker on a plain torso passes the mark, a face cannot be one).
+DRAWN = False
+# job -> (torso print, face, the face where a moulded beard is left off at the loom)
+LIBRARY = {
+    'rower: the old hand': ('973p2p', '3626bp0f', '3626bp4g'),           # Viking armour, chestplate; crow's feet
+    'rower: red beard': ('973p4i', '3626bp4c', '3626bp42'),              # studded leather; frown; orange beard
+    'rower: the scarred one': ('973pf2', '3626bpq2', '3626bpq2'),        # chain mail and straps; the scar
+    'rower: shieldmaiden': ('973p4i', '3626bp09', '3626bp09'),         # (in dark tan); studded leather
+    'rower: war paint': ('973p4y', '3626bpac', '3626bpac'),              # collar, rope belt, pouch; tribal paint
+    'rower: the laughing one': ('973pdg1', '3626bp80', '3626bp80'),      # fur; orange beard, white smile
+    'rower: grey beard': ('973p41', '3626bp0a', '3626bp0a'),             # mail; grey beard, angry
+    'rower: straining': ('973p3y', '3626bp3r', '3626bp3r'),              # open collar; frowning, stubble
+    'rower: grey-streaked beard': ('973pf2', '3626bp39', '3626bp39'),    # (in reddish brown); dark grey beard
+    'rower: the young one': ('973p4y', '3626bp07', '3626bp07'),          # (in tan); freckles
+    'rower: braided moustache': ('973phd', '3626bp45', '3626bp43'),      # fur stole, gold buckles
+    'rower: blond beard': ('973p2r', '3626bp8l', '3626bp8l'),            # fur cloak; beard, open mouth
+    'rower: the quiet one': ('973p2p', '3626bp3q', '3626bp88'),          # (in reddish brown); droopy moustache
+    'rower: dark braids': ('973pdg1', '3626bp3n', '3626bp3n'),           # (in dark orange); black moustache
+    'lookout at the prow': ('973p2q', '3626bp20', '3626bp20'),           # Viking leather and cloak; calling out
+    'steersman': ('973phd', '3626bp4l', '3626bp4l'),                     # (in dark red); goatee, bushy brows
+    'watchman': ('973p41', '3626bp8e', '3626bp8e'),                      # (in dark tan); scowl
+}
+
+
 def realised(f: dict) -> dict:
-    """The figure with its prints made: torso and face as part ids."""
+    """The figure with its prints: torso and face as part ids (the library's unless DRAWN)."""
     out = dict(f)
     t, c = f['torso']
-    out['torso'] = (torso_of(t) if t in TORSOS else t, c)
-    out['face'] = face_of(f['face']) if f['face'] in FACES else f['face']
+    if DRAWN:
+        out['torso'] = (torso_of(t) if t in TORSOS else t, c)
+        out['face'] = face_of(f['face']) if f['face'] in FACES else f['face']
+    else:
+        torso, face, bare = LIBRARY[f['job']]
+        out['torso'] = (torso, c)
+        out['face'] = bare if f.get('_bare') else face
     if f.get('alt'):
-        out['alt'] = realised({**f, 'alt': None, **f['alt']})
+        alt = {**f, 'alt': None, **f['alt']}
+        alt['_bare'] = 'beard' in f['alt'] and f['alt']['beard'] is None and f['beard'] is not None
+        out['alt'] = realised(alt)
     return out
 
 

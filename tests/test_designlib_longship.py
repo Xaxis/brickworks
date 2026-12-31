@@ -615,10 +615,13 @@ def test_the_sail_bellies_across_its_whole_width_in_smooth_columns_each_hung_by_
     assert all(lib2.made_in(p["part"], p["colour"]) for p in m.parts)
 
 
-def test_seventeen_vikings_each_their_own_in_drawn_prints() -> None:
-    # vikingfigs (the owner: "the minifigs dont look like vikings at all"; "you can make custom minifigs"): fourteen
-    # rowers, the lookout, the steersman and the watchman, each a Viking of their own in a torso and face we draw
+def test_seventeen_vikings_each_their_own_in_real_prints() -> None:
+    # vikingfigs (the owner: "the minifigs dont look like vikings at all"): fourteen rowers, the lookout, the
+    # steersman and the watchman, each a Viking of their own. The share's Tested mark refuses a print drawn here
+    # ("made here, not a real element"), so each wears a real printed torso and face: the library's, no carried part
     m, info = ls.module_crew()
+    assert not crewfigs.DRAWN and not [p for p in m.parts if p["part"].startswith("bw-")]
+    assert len({f["face"] for f in ls.CREW}) == 17, "a face of their own each"
     figures = {}
     for p in m.parts:
         if p["note"].startswith("crew: "):
@@ -632,13 +635,11 @@ def test_seventeen_vikings_each_their_own_in_drawn_prints() -> None:
     looks = set()
     for f in ls.CREW:
         parts = figures[f["job"]]
-        torso = [p for p in parts if p["part"].endswith(" - 973")]
-        head = [p for p in parts if p["part"].endswith(" - 3626b")]
-        # a torso and a face of our own, each named as a copy of its part (so the app and the site read it as
-        # that part) and carried in the file
-        assert len(torso) == 1 and torso[0]["part"].startswith("bw-viking-torso-"), f["job"]
-        assert len(head) == 1 and head[0]["part"].startswith("bw-viking-face-"), f["job"]
-        assert torso[0]["part"] in figprint.PRINTS and head[0]["part"] in figprint.PRINTS
+        torso = [p for p in parts if p["part"].startswith("973")]
+        head = [p for p in parts if p["part"].startswith("3626b")]
+        # a printed torso and a printed face (a plain one reads as a townsman), both the library's
+        assert len(torso) == 1 and torso[0]["part"].startswith("973p"), f["job"]
+        assert len(head) == 1 and head[0]["part"].startswith("3626bp"), f["job"]
         # in wool, leather and iron: never lime, bright red, bright blue or a white shirt
         assert not {p["colour"] for p in parts} & {27, 4, 1, 15}, f["job"]
         looks.add(tuple(sorted((p["part"], p["colour"]) for p in parts)))
