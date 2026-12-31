@@ -2,7 +2,7 @@
 
 A one-storey refuge of logs laid flat on a rubble base, sunk into a snowy slope to its base at the back, under a
 steep roof heavy with snow; a stone chimney smoking at the gable, skis in a rack by the door, a figure sweeping the
-stoop, split logs stacked by the chimney, a sled, two firs grouped on the slope. The judges' and the lead's
+stoop, split logs stacked by the chimney, a sled, three firs grouped on the slope. The judges' and the lead's
 complaints are its problems, each answered as the official sets and the better MOCs build (TECHNIQUES.md, "An
 alpine ski hut"):
 
@@ -15,8 +15,9 @@ alpine ski hut"):
   bargeboards' tops.
 - **A chimney of stone** (`stone_chimney`): a bonded breast against the gable tapering once to a 2 x 3 stack just
   over the ridge, a slab cap, a soft plume of round parts leaning downwind.
-- **Firs that taper** (`fir`): rings of 45 degree slopes narrowing up a round-brick trunk, the snow a white plate
-  two studs narrower on each ring, a cone and a white tip.
+- **Firs that are tall cones** (`fir`): tiers of four corner slopes narrowing up a short dark trunk, every second
+  one turned 45 degrees on a jumper, the snow white slopes among the green on each tier's upper faces, a cone and
+  a white tip; three grouped, the tallest behind.
 - **A slope, not a stand** (`hill`, `scene`): terraces a brick apart, hollow, their faces in long bricks, drifts at
   the foot of each rise, a trodden path down from a stone stoop with a step, footprints and red snow poles.
 
@@ -1061,14 +1062,16 @@ def hill(m: Model, level: dict, yb: int, rng: random.Random, path: set = frozens
     return out
 
 
-# a fir in tiers, bottom up (the lead, 20:00Z: v4's fir was a bottle brush, one width from foot to top, one part
-# repeated): each tier a ring of 45 degree slopes (convex corners, straight sides) falling outward, over it a white
-# plate two studs narrower, the snow lying on the boughs with their green showing whole under it; the next tier the
-# same size or smaller; on the last a cone and a white tip. Every second tier turned 45 degrees about the trunk on
-# a jumper's one stud (the lead's look at module 3: square tiers read square from every side), so the tree reads
-# round. Tiers 8, 6, 4: a tall fir; 6, 4 a young one; 4 a sapling.
-EDGE = {8: '3037', 6: '3039'}          # a tier's straight side: one slope its length less the corners
-SQUARE = {2: '3022', 4: '3031', 6: '3958', 8: '41539'}
+# a fir: a tall cone of tiers (the lead's look at v19: square slope rings with flat white plates between read as a
+# green pagoda). Each tier is four corner slopes round the trunk's line, their studs meeting in a 2 x 2 at the
+# middle: 33 degree 3 x 3 ones for a tier six wide, 45 degree 2 x 2 ones for four. Every second tier is turned 45
+# degrees on a 2 x 2 jumper's one stud and a 2 x 2 plate (the turn, the lead's look at module 3, so the tree reads
+# round). The snow is white slopes among the green ones on the tiers' upper faces (FIR_SNOW), never a plate between
+# tiers. A short dark trunk under the lowest tier, a jagged green cone on the last and a white round tile on it.
+CORNER = {6: '3675', 4: '3045'}        # a tier's width: its corner slope
+FIR_TRUNK = lib2.DARK_BROWN
+FIR_SNOW = ((0, 3), (1, 2))            # by tier in turn: which of a tier's corners (the order laid) are snow
+FIR_TOP = {'28598': 9, '3942c': 6, '98100': 3}      # a fir's last part: its height in plates
 TURN = math.radians(45)
 
 
@@ -1084,61 +1087,36 @@ def _turned(m: Model, local: Model, axis: tuple, a: float):
     m.problems.extend(local.problems)
 
 
-def fir(m: Model, cx: int, y: int, cz: int, tiers=(8, 6, 4), trunk: int = 1, note: str = 'fir',
-        turns=None) -> dict:
-    """A tiered fir on the studs at y, its trunk a 2 x 2 round brick (trunk of them) with (cx, cz) its low cell;
-    each tier N centred on the trunk: a ring of dark green slopes (corners and straight sides) falling outward, a
-    white plate two studs narrower on the ring's top studs (the snow lying on the boughs, the green slope showing
-    whole under it: a white plate the tier's own width overhung the slopes, a flat tray, the lead 20:45Z). A tier
-    turned from the one under it (turns: by tier; every second by default) stands on its own green plate, held at
-    its middle tube by a 2 x 2 jumper's one stud on the snow below. On the last a cone and a white tip. Returns
-    {'top': plates, 'parts': n, 'width': studs, 'turned': tiers turned}."""
+def fir(m: Model, cx: int, y: int, cz: int, tiers=(6, 6, 4, 4), note: str = 'fir', top: str = '28598') -> dict:
+    """A fir on the studs at y, its trunk a dark 2 x 2 round brick with (cx, cz) its low cell; tiers bottom up, each
+    6 or 4 wide, centred on the trunk, every second one turned 45 degrees; on the last a jagged cone and a white tip.
+    Returns {'top': plates, 'parts': n, 'width': studs, 'turned': tiers turned, 'snow': snow slopes}."""
     n0 = m.count()
     GREEN = lib2.DARK_GREEN
-    if turns is None:
-        turns = tuple(t % 2 == 1 for t in range(len(tiers)))
     axis = ((cx + 1) * STUD, (cz + 1) * STUD)
-    h = y
-    for _ in range(trunk):
-        m.add('92947' if len(tiers) > 3 else '3941', LOG, cx, h, cz, note=note + ' trunk')     # the old fir's bark
-        h += 3
-    frames = []                                           # each tier's parts, laid square, then turned if asked
+    m.add('3941', FIR_TRUNK, cx, y, cz, note=note + ' trunk')
+    h = y + 3
+    frames, snow = [], 0
     for t, N in enumerate(tiers):
         local = Model('tier')
-        a, b = cx - (N - 2) // 2, cz - (N - 2) // 2          # the tier's low cell
-        e = N - 2
-        if t == 0 or turns[t] != turns[t - 1]:
-            if t:
-                frames[-1].add('87580', GREEN, cx, h, cz, note=f'{note} jumper')     # on the snow below
-                h += 1
-            local.add(SQUARE[N], GREEN, a, h, b, note=f'{note} foot')
-            h += 1
-        for (dx, dz, rot) in ((0, 0, 2), (e, 0, 1), (0, e, 3), (e, e, 0)):
-            local.add('3045', GREEN, a + dx, h, b + dz, rot, note=f'{note} bough {N}')
-        if N in EDGE:
-            for (dx, dz, rot) in ((2, e, 0), (2, 0, 2), (e, 2, 1), (0, 2, 3)):
-                local.add(EDGE[N], GREEN, a + dx, h, b + dz, rot, note=f'{note} bough {N}')
-            local.add('3003', GREEN, cx, h, cz, note=f'{note} stem')
+        if t:                                   # a turn from the tier below: a jumper on its four middle studs
+            frames[-1].add('87580', GREEN, cx, h, cz, note=f'{note} jumper')
+            local.add('3022', GREEN, cx, h + 1, cz, note=f'{note} foot')
+            h += 2
+        a, b, e = cx + 1 - N // 2, cz + 1 - N // 2, N // 2
+        for k, (dx, dz, rot) in enumerate(((0, 0, 2), (e, 0, 1), (0, e, 3), (e, e, 0))):
+            white = k in FIR_SNOW[t % len(FIR_SNOW)]
+            snow += white
+            local.add(CORNER[N], SNOW if white else GREEN, a + dx, h, b + dz, rot,
+                      note=f'{note} snow' if white else f'{note} bough {N}')
         h += 3
-        local.add(SQUARE[N - 2], SNOW, a + 1, h, b + 1, note=f'snow on {note} tier {N}')
-        if t + 1 < len(tiers) and turns[t + 1] != turns[t]:
-            # the next tier turned from this one leaves this snow's four corner studs bare (critic 1: studs
-            # showing between the tiers): a quarter-round tile each, its round corner outward
-            f = N - 3
-            for (dx, dz, rot) in ((0, 0, 2), (f, 0, 1), (0, f, 3), (f, f, 0)):
-                local.add('25269', SNOW, a + 1 + dx, h + 1, b + 1 + dz, rot, note=f'snow on {note} tier {N}')
-        h += 1
         frames.append(local)
-    if len(tiers) <= 2:                                   # a young tree: a short cone
-        frames[-1].add('98100', GREEN, cx, h, cz, note=note + ' top')
-        h += 3
-    else:
-        frames[-1].add('3942c', GREEN, cx, h, cz, note=note + ' top')
-        h += 6
-    for local, turned in zip(frames, turns):
-        _turned(m, local, axis, TURN if turned else 0.0)
-    m.on_stud('98138', SNOW, cx + 0.5, h, cz + 0.5, note=note + ' tip')       # a cone's spike read as a nozzle
-    return {'top': h + 3, 'parts': m.count() - n0, 'width': tiers[0], 'turned': sum(turns)}
+    frames[-1].add(top, GREEN, cx, h, cz, note=note + ' top')
+    h += FIR_TOP[top]
+    for t, local in enumerate(frames):
+        _turned(m, local, axis, TURN if t % 2 else 0.0)
+    m.on_stud('98138', SNOW, cx + 0.5, h, cz + 0.5, note=note + ' tip')
+    return {'top': h + 1, 'parts': m.count() - n0, 'width': tiers[0], 'turned': len(tiers) // 2, 'snow': snow}
 
 
 HUT_W, HUT_D = 16, 10          # a long low refuge: the logs' runs want even stretches between posts
@@ -1291,27 +1269,39 @@ def log_store(m: Model, x: int, z: int, n: int, y: int, rng: random.Random, cour
 LOGS_HIDDEN = {4: '3010', 3: '3622', 2: '3004', 1: '3005'}
 
 
-def ski_rack(m: Model, x: int, z: int, y: int, skis=(lib2.YELLOW, lib2.YELLOW), at=(1, 3), width: int = 6) -> dict:
+SKI = '90509'           # a minifig ski 6L, its tip curled (99774's flat 4L read as a paddle, v19)
+SKI_COLOUR = lib2.BLUE
+POLE_COLOUR = lib2.DBG  # the ski poles: dark, never the red of the snow poles by the path
+POLE_CLIP = lib2.DBG
+
+
+def ski_rack(m: Model, x: int, z: int, y: int, skis=(SKI_COLOUR, SKI_COLOUR), at=(1, 3), width: int = 6) -> dict:
     """A rack by the door, a row out from the wall: two posts (round bricks and plates, 64 LDU) and a 1 x width
     plate over them along x at row z; under the plate, at the cells at (from x), a side-stud brick per ski hangs by
     its side stud, its open bottom toward +z, and a ski stands upright in it, the ski's own stud in that bottom,
-    its tail just off the snow and its tip over the rack (99774 has only the one stud: no other way to stand it).
-    A stud apart, the two read as a pair of skis (side by side they read as one yellow board, v9)."""
+    its tail just off the snow and its curled tip high over the rack (a minifig ski has only the one stud: no
+    other way to stand it). A stud apart, the two read as a pair of skis (side by side they read as one board, v9)."""
     n0 = m.count()
-    for px in (x, x + width - 1):
-        for k in range(2):
-            m.add('3062b', TIMBER, px, y + 3 * k, z, note='ski rack post')
-        for k in range(2):
-            m.add('4073', TIMBER, px, y + 6 + k, z, note='ski rack post')
-    rail = m.add(lib2.PLATE1[width], TIMBER, x, y + 8, z, 0, note='ski rack')
+    # the posts 9 plates (a 6L ski's tail ran 4 LDU into the snow under a rail at 8); the far post's top plates
+    # are two vertical clips, one out to the front and one to the side, each holding a ski pole by its grip
+    for k in range(3):
+        m.add('3062b', TIMBER, x, y + 3 * k, z, note='ski rack post')
+    px = x + width - 1
+    for k in range(2):
+        m.add('3062b', TIMBER, px, y + 3 * k, z, note='ski rack post')
+    m.add('4073', TIMBER, px, y + 6, z, note='ski rack post')
+    clips = [m.add('60897', POLE_CLIP, px, y + 7 + k, z, k, note='ski rack pole clip') for k in range(2)]
+    for c in clips:          # the grip (the pole's top 14 LDU, a bar) in the clip, 7 under the pole's top
+        detail.put(m, c, '90540', POLE_COLOUR, (0, -3, -20), (1, 0, 0, 0, 1, 0, 0, 0, 1), note='ski pole')
+    rail = m.add(lib2.PLATE1[width], TIMBER, x, y + 9, z, 0, note='ski rack')
     HANG = (1, 0, 0, 0, 0, 1, 0, -1, 0)
     for i, colour in zip(at, skis):
         # in the rail's frame (origin its top's middle, LDraw: y down, -z out): the cell's anti-stud under it at
         # (cx, 8, 0); the brick's side stud there, its body hanging 20 under the rail and its bottom 14 out
         cx = i * STUD - (width * STUD) / 2 + STUD / 2
         b = detail.put(m, rail, '87087', detail.col('87087', TIMBER), (cx, 18, 10), HANG, note='ski rack holder')
-        detail.put(m, b, '99774', colour, (0, 24, 0), (1, 0, 0, 0, 1, 0, 0, 0, 1), note='ski')
-    return {'parts': m.count() - n0}
+        detail.put(m, b, SKI, colour, (0, 24, 0), (1, 0, 0, 0, 1, 0, 0, 0, 1), note='ski')
+    return {'parts': m.count() - n0, 'top': y + 10}
 
 
 SLATS = (0, 2)          # the sled's slat rows from its back
@@ -1376,7 +1366,7 @@ def scene(seed: int = 5, measure: bool = True) -> tuple[Model, dict]:
     """Module three: the refuge sunk into a snowy slope, its back at the stone base's top and its front a course
     lower, the slope falling away in terraces toward the front; a stoop of stone at the door and a trodden path
     down from it with a step; a figure sweeping the stoop; skis in a rack by the door; split logs stacked against
-    the left gable by the chimney; a sled in the snow; two firs grouped on the right (tall, young)."""
+    the left gable by the chimney; a sled in the snow; three firs grouped on the right, the tallest behind."""
     rng = random.Random(seed)
     m = Model('alpine hut in deep snow')
     BW, BD = SCENE_W, SCENE_D
@@ -1415,7 +1405,7 @@ def scene(seed: int = 5, measure: bool = True) -> tuple[Model, dict]:
     for c in level:
         if c[1] < 2 and x0 - 1 <= c[0] <= x0 + W:       # against the back wall itself, higher still
             level[c] += BACK_RISE
-        if c[1] < 2 or (c[1] < 4 and c[0] > x0 + W + 1):          # (the log ends stand a stud past the wall)
+        if c[1] < 2 or (c[1] < 7 and c[0] > x0 + W + 1):          # (the log ends stand a stud past the wall)
             level[c] += 1
     # things standing on the snow bed's studs: kept cells, each group one level
     # the log store between the chimney's breast and the front wall's corner stub (a stub's end sticks out a
@@ -1432,11 +1422,12 @@ def scene(seed: int = 5, measure: bool = True) -> tuple[Model, dict]:
     mound_cells = [{(mx + i, mz + k) for i in range(4) for k in range(4)} for (mx, mz) in mounds]
     # the tall fir on one round brick: on two its lowest tier stood clear of all else for six plates, its edge a
     # line nothing crossed (check_design's seam)
-    firs = [((26, 3), (8, 6, 4), 1), ((27, 11), (6, 4), 1)]
-    fir_feet = [{(c[0] + i, c[1] + k) for i in (0, 1) for k in (0, 1)} for (c, _t, _n) in firs]
+    # three firs grouped by the right gable, the tallest behind (the lead's look at v19)
+    firs = [((27, 6), (6, 6, 4, 4, 4), '3942c'), ((24, 12), (6, 4, 4), '3942c'), ((24, 1), (4, 4), '3942c')]
+    fir_feet = [{(c[0] + i, c[1] + k) for i in (0, 1) for k in (0, 1)} for (c, _t, _top) in firs]
     # under a fir's lowest tier the ground one level (its foot plate's underside clears the snow there)
     spread = [{(c[0] - (t[0] - 2) // 2 + i, c[1] - (t[0] - 2) // 2 + k) for i in range(t[0]) for k in range(t[0])} & set(level)
-              for (c, t, _n) in firs]
+              for (c, t, _top) in firs]
     # (a fir's ground raised to its highest cell: at the lowest, the tall fir stood in a pit behind the hut)
     for n_, group in enumerate([stores, rack, sled_cells, breast] + mound_cells + spread):
         lv = (max if n_ >= 4 + len(mound_cells) else min)(level[c] for c in group)
@@ -1495,7 +1486,7 @@ def scene(seed: int = 5, measure: bool = True) -> tuple[Model, dict]:
     m.add('3069b', lib2.LBG, door + 1, y_door - 4, zf + 4, note='step')
     info['sweeper'] = sweeper(m, door + 1, y_door, zf + 1, 3)
     P = lambda c: terrace_top(yb, level[c])  # noqa: E731
-    info['rack'] = ski_rack(m, door + 4, zf + 2, P((door + 4, zf + 2)), skis=(lib2.YELLOW, lib2.YELLOW))
+    info['rack'] = ski_rack(m, door + 4, zf + 2, P((door + 4, zf + 2)))
     info['store'] = log_store(m, x0 - 2, z0 + 6, 3, P((x0 - 2, z0 + 6)), rng, courses=2)
     info['sled'] = sled(m, sled_at[0], sled_at[1], P(sled_at))
     # the banks: a 2 x 1 curved slope a row, falling to the path (thrown off it by the figure's shovel)
@@ -1513,10 +1504,10 @@ def scene(seed: int = 5, measure: bool = True) -> tuple[Model, dict]:
     for c in poles:
         m.add('3957a', lib2.RED, c[0], P(c), c[1], note='snow pole')
     for i in (0, 2, 4):                                   # snow lying on the rack's rail
-        m.add('35480', SNOW, door + 4 + i, P((door + 4, zf + 2)) + 9, zf + 2, note='snow on the rack')
+        m.add('35480', SNOW, door + 4 + i, info['rack']['top'], zf + 2, note='snow on the rack')
 
-    info['firs'] = [fir(m, c[0], P(c), c[1], tiers=t, trunk=n, note=['fir', 'young fir'][i])
-                    for i, (c, t, n) in enumerate(firs)]
+    info['firs'] = [fir(m, c[0], P(c), c[1], tiers=t, top=top, note=['fir', 'young fir', 'sapling'][i])
+                    for i, (c, t, top) in enumerate(firs)]
     info['window'] = info['hut']['window']
     return m, info
 

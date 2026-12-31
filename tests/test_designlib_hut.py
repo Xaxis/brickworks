@@ -3,7 +3,7 @@
 The lead's looks, each held to its answer in the built scene: logs that run level between posts with no line
 through six plates, snow on the roof as a load (a lip that varies run by run, two depths in the field, the dark
 roof scoured bare near the ridge, never a 4 x 1 double curve), a chimney of stone tapering once to a stack that
-keeps a column of air from the verge, firs whose snow is inset on every ring, skis that stand in a rack, a broom
+keeps a column of air from the verge, firs that are tall cones of tiers, skis that stand in a rack, a broom
 whose head lies on the stoop, and the whole under 1100 parts with the shape bar met. The physical proof is
 src/dev/roof_audit.gd --gate (bench/results/showcase18-2026-12-30/FINDINGS.txt).
 """
@@ -123,46 +123,65 @@ def _base(n=12):
     return m
 
 
-def test_a_fir_tapers_with_its_snow_inset_on_every_ring() -> None:
+def test_a_fir_is_a_tall_cone_of_corner_slope_tiers_with_snow_on_their_faces() -> None:
+    # the lead's look at v19: square hats with flat white plates between them read as a green pagoda; a fir is a
+    # cone about twice as tall as wide, its tiers narrowing, the snow white slopes on the tiers' upper faces
     m = _base()
-    out = hut.fir(m, 5, 1, 5, tiers=(8, 6, 4), note="fir", turns=(False, False, False))
+    out = hut.fir(m, 5, 1, 5, tiers=(6, 6, 4, 4, 4), note="fir", top="3942c")
     assert m.problems == [], m.problems
-    assert out["width"] == 8 and out["turned"] == 0
-    snow = [p for p in m.parts if p["note"].startswith("snow on fir")]
-    rings = {N: [p for p in m.parts if p["note"] == f"fir bough {N}"] for N in (8, 6, 4)}
+    assert out["width"] == 6 and out["parts"] == len(m.parts) - 144
+    fir = m.parts[144:]
+    lo = [min(_box(p)[0][i] for p in fir) for i in range(3)]
+    hi = [max(_box(p)[1][i] for p in fir) for i in range(3)]
+    assert hi[1] - lo[1] >= 2 * out["width"] * lib2.STUD, "a fir under twice as tall as wide reads as a pagoda"
+    tiers = [p for p in fir if p["part"] in hut.CORNER.values()]
+    assert len(tiers) == 4 * 5
     widths = []
-    for (N, ring), cap in zip(rings.items(), snow):
-        lo = min(_box(p)[0][0] for p in ring)
-        hi = max(_box(p)[1][0] for p in ring)
-        widths.append(hi - lo)
-        clo, chi = _box(cap)
-        assert round(clo[0]) == round(lo) + lib2.STUD and round(chi[0]) == round(hi) - lib2.STUD, ("overhangs", N)
-        assert cap["colour"] == hut.SNOW
-    assert widths == sorted(widths, reverse=True) and widths[0] > widths[-1]
+    for t in range(5):
+        ring = tiers[4 * t:4 * t + 4]
+        assert len({p["part"] for p in ring}) == 1, ("a tier is four of one corner slope", t)
+        widths.append({part: N for N, part in hut.CORNER.items()}[ring[0]["part"]])
+        whites = [p for p in ring if p["colour"] == hut.SNOW]
+        assert 1 <= len(whites) <= 2, ("every tier carries snow on some faces, never all", t)
+    assert widths == sorted(widths, reverse=True) and widths[0] > widths[-1], widths
+    assert not [p for p in fir if p["colour"] == hut.SNOW and p["part"] in ("3022", "3031", "3958", "41539")], \
+        "a white plate between tiers reads as a hat's brim"
+    trunk = [p for p in fir if p["note"] == "fir trunk"]
+    assert len(trunk) == 1 and trunk[0]["colour"] == hut.FIR_TRUNK and _box(trunk[0])[1][1] - _box(trunk[0])[0][1] <= 28
 
 
 def test_every_second_fir_tier_turns_on_a_jumper() -> None:
     # the lead's look at module 3: square tiers read square from every side; a turned tier stands on its own plate,
-    # held at its middle tube by a 2 x 2 jumper's one stud on the snow below
+    # held at its middle tube by a 2 x 2 jumper's one stud on the tier below
     m = _base()
-    out = hut.fir(m, 5, 1, 5, tiers=(8, 6, 6, 4), note="fir")
+    out = hut.fir(m, 5, 1, 5, tiers=(6, 6, 4, 4), note="fir")
     assert m.problems == [], m.problems
     assert out["turned"] == 2
     jumpers = [p for p in m.parts if p["part"] == "87580"]
-    assert len(jumpers) == 3, "a jumper under every tier turned from the one below"
+    assert len(jumpers) == 3, "a jumper under every tier but the first"
     axis = (6 * lib2.STUD, 6 * lib2.STUD)
     for p in jumpers:
         assert (round(p["origin"][0]), round(p["origin"][2])) == axis, "the jumper's stud is off the trunk's line"
-    for N, turned in ((8, False), (6, None), (4, True)):
-        ring = [p for p in m.parts if p["note"] == f"fir bough {N}"]
-        skew = {abs(round(p["M"][0][0], 3)) for p in ring}
-        if turned is True:
-            assert skew == {0.707}, (N, skew)
-        elif turned is False:
-            assert skew <= {0.0, 1.0}, (N, skew)
-    corners = [p for p in m.parts if p["part"] == "25269"]
-    assert len(corners) == 12, "a tier turned over another leaves its snow's four corner studs bare"
+    tiers = [p for p in m.parts if p["part"] in hut.CORNER.values()]
+    for t in range(4):
+        skew = {abs(round(p["M"][0][0], 3)) for p in tiers[4 * t:4 * t + 4]}
+        assert skew == {0.707} if t % 2 else skew <= {0.0, 1.0}, (t, skew)
     assert not [p for p in m.parts if p["part"] == "4589"], "a cone's spike for a tip reads as a nozzle"
+
+
+def test_the_firs_stand_grouped_the_tallest_behind() -> None:
+    m, info = _scene()
+    tops = [f["top"] for f in info["firs"]]
+    assert len(tops) == 3 and tops[0] > max(tops[1:]), tops
+    feet, tall = {}, []
+    for n in ("fir", "young fir", "sapling"):
+        trunk = [p for p in m.parts if p["note"] == n + " trunk"]
+        assert len(trunk) == 1, n
+        feet[n] = _box(trunk[0])[0]
+        tall.append(max(_box(p)[1][1] for p in m.parts if p["note"].startswith(n + " ") or p["note"] == n + " snow")
+                    - feet[n][1])
+    assert tall[0] > tall[1] > tall[2], ("three heights", tall)
+    assert feet["fir"][2] < feet["young fir"][2], "the tallest stands behind the young one"
 
 
 def test_the_sled_stands_on_curled_runners_with_its_deck_raised() -> None:
@@ -183,13 +202,22 @@ def test_the_sled_stands_on_curled_runners_with_its_deck_raised() -> None:
 
 
 def test_the_skis_stand_upright_in_the_rack_clear_of_the_rail() -> None:
+    # the lead's look at v19: the flat 4L skis read as paddles; long skis with curled tips up, and ski poles
+    # beside them, dark, never the red of the snow poles
     m, _ = _scene()
     rail = [p for p in m.parts if p["note"] == "ski rack"][0]
-    skis = [p for p in m.parts if p["part"] == "99774"]
-    assert len(skis) == 2
+    skis = [p for p in m.parts if p["part"] == hut.SKI]
+    assert hut.SKI != "99774" and len(skis) == 2
+    poles = _noted(m, "ski pole")
+    assert len([p for p in poles if p["part"] == "90540"]) == 2
+    assert {p["colour"] for p in poles if p["part"] == "90540"} == {hut.POLE_COLOUR} != {lib2.RED}
+    snow = min(_box(p)[0][1] for p in _noted(m, "ski rack post"))
     for p in skis:
         lo, hi = _box(p)
-        assert round(hi[1] - lo[1]) == 80, "a ski stands on its tail"
+        assert round(hi[1] - lo[1]) >= 110, "a ski stands on its tail, taller than the keeper"
+        assert lo[1] >= snow, "the ski's tail sinks into the snow"
+        # the tip up: the ski's curl (its -z end, -y) turned to -y in the world
+        assert p["M"][1][2] > 0.99, "the ski's tip points down"
         # its middle past the rail's face (its box, snapped to the lattice, reaches 4 LDU back; the shape 1)
         assert (lo[2] + hi[2]) / 2 >= _box(rail)[1][2], "the ski stands in front of the rail"
 

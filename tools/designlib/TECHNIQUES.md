@@ -1469,7 +1469,7 @@ python3 tools/minitest.py tests/test_designlib_drakkar.py tests/test_designlib_v
 
 A one-storey log refuge sunk into a snowy slope: log walls between posts, a steep roof heavy with snow over a
 bare ridge, a stone chimney with a plume, warm lit windows with shutters that close (the motion), skis in a rack,
-a log store, a sled, two firs, and a figure sweeping the stoop.
+a log store, a sled, three firs, and a figure sweeping the stoop.
 
 - **Curved slopes are held under their LOW end.** The audit seats a curved slope (15068, 11477) by the anti-studs
   under its low end, whichever way it falls (`DIR_ROT`: rot 0 falls +z, 1 +x, 2 -z, 3 -x). A roll over the verge
@@ -1484,11 +1484,18 @@ a log store, a sled, two firs, and a figure sweeping the stoop.
 - **Spaced bargeboard brackets** (`lifeboat.boards(bracket_step=3)`): a bracket every third row, but every
   backing piece keeps its last row and the top three rows keep theirs. Spacing them alone opened a 6-7 plate seam
   under the ridge (signalbox.seams: a side-stud bracket's box bridges the board line to the panel).
-- **Every second fir tier turned 45 degrees** (`fir`, `_turned`): a turned tier is built in its own Model, then
-  turned about the trunk's line and added unchecked. It stands on its own plate, held at the middle tube by a 2 x 2
-  jumper's one stud (87580) on the snow below; the audit passes it. Quarter-round tiles (25269) cover the four
-  corner studs the turned tier leaves bare. Tiers 8-6-4 with a cone and a white round-brick cap (a 1 x 1 cone's
-  spike read as a nozzle).
+- **A fir is a tall cone of corner-slope tiers** (`fir`, `_turned`, `CORNER`, `FIR_SNOW`): each tier is four
+  corner slopes whose studs meet in a 2 x 2 over the trunk's line, 33 degree 3 x 3 ones (3675) for a tier six wide
+  and 45 degree 2 x 2 ones (3045) for four. Every second tier is built in its own Model, turned 45 degrees about
+  the trunk and added unchecked: it stands on a 2 x 2 plate held at its middle tube by a jumper's one stud
+  (87580) on the tier below. The snow is two of each tier's corners in white, the pair alternating tier by tier,
+  never a plate: square slope rings with flat white plates between them read as a green pagoda (the lead, v19).
+  Tiers 6-6-4-4-4 under a 2 x 2 cone and a white round tile stand 2.2 times as tall as wide; three firs grouped
+  by the gable, the tallest a row behind the young one, so its crown rises past the roof's end.
+- **Skis that read as skis** (`ski_rack`, `SKI`): the 6L minifig ski (90509), its curled tip up, hung by its one
+  stud in a side-stud brick under the rack's rail; dark ski poles (90540) beside it in round plates with an open
+  stud. The flat 4L ski (99774) upright read as a paddle (the lead, v19); red poles beside the red snow poles
+  read as more markers.
 - **A slope the hut is sunk into** (`scene`, `BACK_RISE`): the ground a course higher behind the hut and past the
   gables' back halves, two more against the back wall, and a bank of 2 x 2 curved slopes along the back wall
   rising to the logs (a flat top on the raised back read as a box). The cut faces are two greys brick by brick
