@@ -497,7 +497,7 @@ def test_the_board_and_its_notes_against_the_sql() -> None:
     assert [row["by"] for row in got["rows"]] == ["owner@example.com"] * 4 and [row["test"] for row in got["rows"]] == [False] * 3 + [True]
     assert [(row["target"], row["status"]) for row in got["audit"]][-4:] == [("general", 200), ("test_data", 200), ("mac_signing", 200),
                                                                               ("general", 200)]
-    assert got["facts"] == ["desktop.nightly@2026-12-23T19:29:23Z"] and got["weekly"]["state"] == "done"
+    assert got["facts"] == [f"desktop.nightly@{got['ran']}"] and got["weekly"]["state"] == "done"
     assert got["privileges"] == [
         {"role": "anon", "notes": False, "facts": False, "read": False, "add": False},
         {"role": "authenticated", "notes": False, "facts": False, "read": False, "add": False},

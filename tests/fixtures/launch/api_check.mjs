@@ -103,9 +103,13 @@ try {
   out.rows = await db.q("select item, note, choice, by, test from public.launch_notes order by id");
   out.audit = await db.q("select op, target, status, test from public.admin_audit where op = 'launch_note' order by id");
 
-  // Facts: one row a key, the newest kept.
-  await rpc("launch_fact_put", { p_key: "desktop.nightly", p_value: { line: "2026-12-20T03:30:00Z desktop nightly 0.0.1220: NOT READY x", ran_at: "2026-12-20T03:30:00Z" } });
-  await rpc("launch_fact_put", { p_key: "desktop.nightly", p_value: { line: "2026-12-23T19:29:23Z desktop nightly 0.0.1223 of x x: READY desk-0.0.1223 in 85 min", ran_at: "2026-12-23T19:29:23Z" } });
+  // Facts: one row a key, the newest kept. Dated from now: the board counts a nightly older than 8 days as
+  // not done, so fixed dates (12-23 19:29Z) held every release from 12-31 19:29Z.
+  const stamp = (hoursAgo) => new Date(Date.now() - hoursAgo * 36e5).toISOString().replace(/\.\d+Z$/, "Z");
+  const older = stamp(72);
+  out.ran = stamp(1);
+  await rpc("launch_fact_put", { p_key: "desktop.nightly", p_value: { line: `${older} desktop nightly 0.0.1220: NOT READY x`, ran_at: older } });
+  await rpc("launch_fact_put", { p_key: "desktop.nightly", p_value: { line: `${out.ran} desktop nightly 0.0.1223 of x x: READY desk-0.0.1223 in 85 min`, ran_at: out.ran } });
   out.facts = (await db.q("select key, value ->> 'ran_at' as ran from public.launch_facts")).map((one) => `${one.key}@${one.ran}`);
   out.weekly = (await read()).json.items.find((one) => one.id === "desktop_weekly");
 
