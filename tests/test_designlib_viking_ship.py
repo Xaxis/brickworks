@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import math
 import random
+import re
 import sys
 from pathlib import Path
 
@@ -39,9 +40,10 @@ def _ship():
 
 def _base(part: str) -> str:
     """The part a print is of: our own carried prints ("bw-viking-torso-03 - 973") and the library's patterned
-    legs ("3816cp0b") by their plain part."""
+    torsos, faces and legs ("973p2p", "3626bp0f", "3816cp0b") by their plain part."""
     part = part.split(" - ")[-1]
-    return part.split("p")[0] if part[:4].isdigit() and "p" in part else part
+    printed = re.match(r"(\d+[a-z]?)p[0-9a-z]+$", part)
+    return printed.group(1) if printed else part
 
 
 def _points(name: str, depth: int = 0) -> list:

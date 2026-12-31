@@ -4083,6 +4083,24 @@ Proves it when: the tests pass, the build prints `0 problems`, `seams []` and `t
 check_design names no "Sky shows through" or "Nothing bridges" line, and the Share panel body's Tested reads 4 of 4
 (bench/results/showcase17-2026-12-30/).
 
+The longship's crew (vikingfigs, 12-31): `tools/designlib/crewfigs.py` dresses the seventeen of
+`tools/designlib/viking_ship.py` (14 rowers, the lookout, the steersman, fjord.py's watchman with his spear), each
+their own: a helmet or long hair, a beard where one fits, and a library Viking torso and face print
+(`crewfigs.LIBRARY`). `tools/designlib/figprint.py` draws prints of our own as LDraw parts carried in the file
+("bw-viking-torso-03 - 973", the copy name the app reads as its part), kept behind `crewfigs.DRAWN = False`: the
+renderer, the audit and the site take them, but Tested's parts test refuses a print made here ("not a real
+element"), so a ship carrying them cannot be published. `longship.module_crew()` stands the seventeen in a row.
+
+```sh
+python3 tools/minitest.py tests/test_designlib_longship.py tests/test_designlib_viking_ship.py
+python3 -c "import sys; sys.path.insert(0, 'tools/designlib'); import longship as ls; m, i = ls.module_crew(); \
+ls.write_ldr(m, '$OUT/crew.ldr'); print(i)"      # {'figures': 17, 'problems': []}
+```
+
+Proves it when: the tests pass (test_seventeen_vikings_each_their_own_in_real_prints: 17, each unique, no horns, no
+carried part; test_a_print_lies_on_its_part_and_covers_it_once), the crew row's audit prints `AUDIT PASS`, and the
+ship's Share panel body's Tested reads "parts ok" (bench/results/vikingfigs-2026-12-31/).
+
 ## Gotchas
 
 - **Four tests here once asserted against the thing under test** and passed with
