@@ -674,6 +674,47 @@ def test_a_studio_session_lost_without_a_word_is_kept_as_its_own_stage() -> None
     assert "back: Boolean(before) && had.id === before" in shell
 
 
+def test_a_studio_start_is_counted_again_by_how_it_went() -> None:
+    # edgestart (2026-12-31): Edge's start read 3x Chrome's, and nothing in the field data could say that one
+    # slow browser's starts were set against Macs started again from the cache. The shell's startHow (run
+    # here as written, over a page's Resource Timing entries and the engine's GL context) says whether the
+    # engine's wasm and pack came from the cache, which engine, and whether a GPU or the processor draws;
+    # web/tally.js sends studio_ui again under that name, with studio_ui's time, and the server keeps it.
+    def run(case: dict) -> dict:
+        done = subprocess.run(["node", "tests/fixtures/insights/start_how_check.mjs", json.dumps(case)], cwd=ROOT,
+                              capture_output=True, text=True, timeout=60, stdin=subprocess.DEVNULL)
+        assert done.returncode == 0, done.stderr[-3000:]
+        return json.loads(done.stdout.strip().splitlines()[-1])
+
+    swiftshader = "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+    warp = "ANGLE (Microsoft, Microsoft Basic Render Driver (0x0000008C) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+    nvidia = "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 (0x00002503) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+    cases = [
+        # Both over the wire, a GPU: a first visit.
+        ({"entries": {"wasm": [8000300, 8000000], "pck": [9000300, 9000000]}, "renderer": nvidia},
+         "studio_ui_cold_threads_gpu"),
+        # Both from the cache (nothing over the wire), SwiftShader, no threads.
+        ({"entries": {"wasm": [0, 8000000], "pck": [0, 9000000]}, "renderer": swiftshader, "threads": False},
+         "studio_ui_warm_nothreads_soft"),
+        # The wasm revalidated (only headers came), the pack over the wire, Windows' software renderer.
+        ({"entries": {"wasm": [310, 8000000], "pck": [9000300, 9000000]}, "renderer": warp}, "studio_ui_part_threads_soft"),
+        # No entries (a full Resource Timing buffer) and no WebGL2 context: cold, and nothing says software.
+        ({"entries": {}, "renderer": None}, "studio_ui_cold_threads_gpu"),
+        # No debug extension (Firefox): the context's own RENDERER, which says nothing of software.
+        ({"entries": {"wasm": [0, 1], "pck": [0, 1]}, "renderer": swiftshader, "debugInfo": False}, "studio_ui_warm_threads_gpu"),
+    ]
+    for case, name in cases:
+        got = run(case)
+        assert [row[2] for row in got["rows"]] == ["studio_ui", name], (case, got)
+        assert got["kept"] == got["rows"], got
+        assert all(row[4] == 4493.4 for row in got["rows"]), got
+        assert got["refused"] == [], got
+    # A page's own words, as anybody can send them: no row the code does not make.
+    for start in ({"files": "hot", "engine": "threads", "drawn": "gpu"}, {"files": "warm", "engine": "threads"}, "warm"):
+        got = run({"entries": {}, "renderer": None, "start": start})
+        assert [row[2] for row in got["rows"]] == ["studio_ui"], (start, got)
+
+
 def test_the_first_builds_guide_is_counted_step_by_step() -> None:
     # guidecount (docs/APP_UX16.md unit 2): 25 visits began the guide in 14 days and 8 finished; where the other 17
     # stopped, how long it took and whether the Welcome was even shown were counted nowhere. The guide tells begun

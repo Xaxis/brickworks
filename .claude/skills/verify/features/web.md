@@ -13197,6 +13197,38 @@ up a crashed page, so a new one carries the tab's sessionStorage): in use,
 never held, with `_back`. On the page before lostuse, 8 and 9 FAIL as
 `studio_lost_inuse_*`.
 
+**A start counted by how it went (edgestart, 12-31).** Edge's studio start
+read 3x Chrome's (14.7 against 4.7 s) because Chrome's sample was Macs
+started again from the cache and 8 of Edge's 12 were one slow browser's
+(bench/results/edgestart-2026-12-31/FINDINGS.txt); nothing in the field data
+could split them. As the studio comes up the shell's `startHow` sets
+`window.brickworksEngine.start` = `{files: cold|part|warm, engine:
+threads|nothreads, drawn: gpu|soft}`: the engine's wasm and pack read from
+the browser's cache by Resource Timing (`fromTheCache`: nothing, or only a
+revalidation's headers, over the wire), which engine, and whether the
+engine's own WebGL2 context names a software renderer (SwiftShader, Windows'
+Basic Render Driver, llvmpipe; no second context made). `web/tally.js` sends
+`studio_ui` again as `studio_ui_<files>_<engine>_<drawn>`, with its time;
+tools/insights_names.py keeps the 12 names. The shell's own function and
+tally run in node (tests/fixtures/insights/start_how_check.mjs):
+
+```sh
+python3 tools/minitest.py tests/test_insights.py   # test_a_studio_start_is_counted_again_by_how_it_went
+```
+
+In a browser, `load_check` says it for each load ("counted as
+studio_ui_cold_threads_soft" cold, `warm` on the return, `soft` under
+SwiftShader), and `--ua=` makes the browser say it is Edge; `start_abba
+--ua=ARM=STRING` gives one arm Edge's word, the same build as both arms:
+
+```sh
+python3 tools/web/serve.py build/web 18180 --accounts --compressed --cached &
+node tools/web/load_check.mjs --url=http://127.0.0.1:18180/index.html --runs=1 --warm
+node tools/web/start_abba.mjs --arm=chrome=build/web --arm=edge=build/web \
+  --ua="edge=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36 Edg/143.0.0.0" \
+  --pairs=3 --port=18181 --out=DIR
+```
+
 A return visit's Continue tile (startcut, APP_UX13 returnvisit), one
 throwaway account, a house of parts the web build does not carry kept with
 the account before each visit as one made on another device:

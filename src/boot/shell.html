@@ -4487,6 +4487,29 @@ brickworksEngine.ready.then(function (chosen) {
 			return false;
 		}
 	}
+	// How this start went, as the counter names it (web/tally.js,
+	// studio_ui_<files>_<engine>_<drawn>): the engine's wasm and pack both
+	// read from the browser's cache (warm), neither (cold) or one (part);
+	// which engine; and whether a GPU draws or the processor does
+	// (SwiftShader, Windows' Basic Render Driver, llvmpipe), read from the
+	// engine's own context, no second one made. Edge's start read 3x
+	// Chrome's from samples nothing could split this way: one slow
+	// browser's starts against Macs started again (edgestart, 2026-12-31).
+	function startHow() {
+		const files = [chosen.wasm, GODOT_CONFIG.mainPack || GODOT_CONFIG.executable + ".pck"];
+		const cached = files.filter(fromTheCache).length;
+		let drawn = "";
+		try {
+			const gl = GODOT_CONFIG.canvas.getContext("webgl2");
+			const info = gl && gl.getExtension("WEBGL_debug_renderer_info");
+			if (gl) drawn = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER) || "");
+		} catch (e) {}
+		return {
+			files: cached === files.length ? "warm" : cached ? "part" : "cold",
+			engine: chosen.threads ? "threads" : "nothreads",
+			drawn: /swiftshader|llvmpipe|softpipe|lavapipe|software|basic render/i.test(drawn) ? "soft" : "gpu",
+		};
+	}
 	// Resolves once the data pack is here, failed or HAND_OFF_MS passed, when
 	// the engine's [pack] came from the cache and the data pack is on its way.
 	// Not when a try of it has failed already: the next is seconds away.
@@ -5428,7 +5451,8 @@ brickworksEngine.ready.then(function (chosen) {
 			// driven browser that did not ask; web/theme.js says it the same).
 			// The studio up, said to a counter already loaded for a lost
 			// session (liveWatch): it watches the studio from now, as it
-			// would had it loaded now.
+			// would had it loaded now. How the start went is there for it.
+			chosen.start = startHow();
 			if (window.brickworksLive) window.brickworksLive.up();
 			setTimeout(function () {
 				window.brickworksStudioUp = true;

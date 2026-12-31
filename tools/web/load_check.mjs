@@ -28,6 +28,9 @@
 //     --phone                     a phone's window, 390 x 844 at 3x, by touch: a
 //                                 phone keeps the bin behind a button, so the load
 //                                 is timed to its first frame, not to the bin
+//     --ua=STRING                 the browser says it is STRING (navigator.userAgent
+//                                 and the requests' header): Edge's, to time what
+//                                 Edge's word alone changes (edgestart)
 //     --after=URL                 each cold load a return after a release: its
 //                                 profile visits URL (relative to --url: another
 //                                 build of the same deployment) to its goal first,
@@ -203,8 +206,11 @@ const phone = Boolean(args.phone);
 // --ratio=N: the desktop's window at N device pixels a CSS pixel (a 2x
 // screen), the app's theme then smoothed at that density (startcost).
 const ratio = args.ratio && args.ratio !== true ? Number(args.ratio) : 1;
-const WINDOW = phone ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true }
-  : { viewport: { width: 1280, height: 800 }, deviceScaleFactor: ratio };
+const WINDOW = {
+  ...(phone ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true }
+    : { viewport: { width: 1280, height: 800 }, deviceScaleFactor: ratio }),
+  ...(args.ua && args.ua !== true ? { userAgent: String(args.ua) } : {}),
+};
 // The seconds after the first frame whose long tasks (the page's frames of
 // 50 ms or more) are said: how the first seconds feel once something shows.
 const FIRST_SECONDS = 10;
@@ -532,6 +538,10 @@ async function load(context, profile, label, at = url) {
     marks.shown = await page.waitForFunction(() => window.__load.shown, null, { polling: 100, timeout: 15000 })
       .then((shown) => shown.jsonValue()).catch(() => NaN);
   }
+  // How the page says the start went, as the counter names it (shell.html
+  // startHow, studio_ui_<files>_<engine>_<drawn>): set once the studio is up.
+  const how = marks ? await page.waitForFunction(() => window.brickworksEngine && window.brickworksEngine.start, null,
+    { polling: 100, timeout: 15000 }).then((h) => h.jsonValue()).catch(() => null) : null;
   // --watch: the seconds after it, and the page's stalls in them.
   let watched = null;
   if (watchMs && Number.isFinite(marks?.interactive)) {
@@ -594,7 +604,7 @@ async function load(context, profile, label, at = url) {
     picked.fetched = files.filter((f) => f.path.endsWith(".lbm") && f.start >= picked.at).length;
   }
   const start = startAccount(files, marks, until);
-  const run = { label, profile, phone, ratio, marks, net, cpu, cpuAll, busy, bytes, start, files, errors: errors.slice(0, 5), navStart, picked, loaded, watched, firstTen, came };
+  const run = { label, profile, phone, ratio, marks, net, cpu, cpuAll, busy, bytes, start, files, errors: errors.slice(0, 5), navStart, picked, loaded, watched, firstTen, came, how };
   await page.close().catch(() => {});
   return run;
 }
@@ -670,6 +680,7 @@ function sayRun(run) {
   console.log(`  ${run.label}: interactive ${sec(m.interactive)} s (bin drawn ${sec(m.binDrawn)} s), first frame ${sec(m.firstFrame)} s, `
     + `shown ${sec(m.shown)} s, started ${sec(m.started)} s, net ${sec(run.net)} s, main thread ${sec(run.cpu)} s on a CPU (${sec(run.busy)} s in long tasks; `
     + `${sec(run.cpuAll)} s all threads), ${mb(run.bytes)} MB before ${goalSaid}`
+    + (run.how ? `, counted as studio_ui_${run.how.files}_${run.how.engine}_${run.how.drawn}` : "")
     + (run.errors.length ? ` (page errors: ${run.errors.join(" | ")})` : ""));
   if (run.came) {
     console.log(`    came from ${run.came.from}: read ${sec(run.came.waited_ms)} s, its ${run.came.href} held ${run.came.hover_ms} ms, then clicked;`
