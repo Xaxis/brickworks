@@ -20,6 +20,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools" / "designlib"))
 
+import crewfigs  # noqa: E402
+import figprint  # noqa: E402
 import lib2  # noqa: E402
 import longship as ls  # noqa: E402
 import signalbox  # noqa: E402
@@ -613,78 +615,79 @@ def test_the_sail_bellies_across_its_whole_width_in_smooth_columns_each_hung_by_
     assert all(lib2.made_in(p["part"], p["colour"]) for p in m.parts)
 
 
-def test_ten_crew_no_horns_each_posed_for_a_job() -> None:
+def test_seventeen_vikings_each_their_own_in_drawn_prints() -> None:
+    # vikingfigs (the owner: "the minifigs dont look like vikings at all"; "you can make custom minifigs"): fourteen
+    # rowers, the lookout, the steersman and the watchman, each a Viking of their own in a torso and face we draw
     m, info = ls.module_crew()
     figures = {}
     for p in m.parts:
-        if p["note"].startswith("crew: ") and p["part"] != "12884c01":
-            figures.setdefault(p["note"], []).append(p)
-    assert len(figures) == info["figures"] == len(ls.CREW) == 10
+        if p["note"].startswith("crew: "):
+            figures.setdefault(p["note"][len("crew: "):], []).append(p)
+    assert len(figures) == info["figures"] == len(ls.CREW) == 17
+    jobs = [f["job"] for f in ls.CREW]
+    assert sum(j.startswith("rower") for j in jobs) == 14
+    assert {"lookout at the prow", "steersman", "watchman"} <= set(jobs)
     names = {p["part"]: lib2.catalogue()[p["part"]]["name"] for p in m.parts}
-    assert not [n for n in names.values() if "horn" in n.lower()], "no horned helmets"
-    for job, head, beard, torso, legs, arms, cape, face in ls.CREW:
-        parts = figures[f"crew: {job}"]
-        # a printed face (a plain head reads as faceless), never a second beard under a moulded one
-        heads = [p for p in parts if p["part"].startswith("3626b")]
-        assert len(heads) == 1 and heads[0]["part"].startswith("3626bp"), job
-        assert not (beard and "beard" in names[heads[0]["part"]].lower()), job
-        assert any(p["part"] == head[0] for p in parts)
-        # an arm raised past level carries its hand over its shoulder pin
-        for arm, raise_ in (("3819", arms[0]), ("3818", arms[1])):
-            a = [p for p in parts if p["part"] == arm][0]
-            hands = sorted((p for p in parts if p["part"] == "3820"),
-                           key=lambda h: math.dist(h["origin"], a["origin"]))
-            if raise_ > 100:
-                assert hands[0]["origin"][1] > a["origin"][1], (job, arm)
-    # working, nobody waving (the lead's look at crew v3): no arm raised past level, both arms forward on each
-    # figure with a prop, and the prop in a hand as the audit joins it: a bar's line through the grip and along
-    # its axis within 2.6 degrees (joints.COAXIAL 0.999), the bucket's handle (along its own x, across its origin)
-    # the same
-    for job, head, beard, torso, legs, arms, cape, face in ls.CREW:
-        assert max(arms) <= 90, job
-        parts = figures[f"crew: {job}"] + [p for p in m.parts if p["note"] == f"crew: {job}"
-                                            and p["part"] == "12884c01"]
-        prop = ls.PROPS.get(job)
-        held = [p for p in parts if prop and p["part"] == prop[1][0]]
-        assert len(held) == (1 if prop else 0), job
-        if not prop:
-            continue
-        assert min(arms) >= 30, job
-        hands = [p for p in parts if p["part"] == "3820"]
-        # GRIP_AT and GRIP_AXIS are in the hand's LDraw frame: into lib2's, y and z turned
-        ga = (ls.GRIP_AT[0], -ls.GRIP_AT[1], -ls.GRIP_AT[2])
-        gx = (ls.GRIP_AXIS[0], -ls.GRIP_AXIS[1], -ls.GRIP_AXIS[2])
-        grips = [(tuple(h["origin"][i] + v for i, v in enumerate(lib2.apply(h["M"], ga))), lib2.apply(h["M"], gx))
-                 for h in hands]
-        b = held[0]
-        run = lib2.apply(b["M"], (0, -1, 0) if prop[0] == "bar" else (1, 0, 0))
-        joined = []
-        for g, ax in grips:
-            gap = tuple(g[i] - b["origin"][i] for i in range(3))
-            along = sum(gap[i] * run[i] for i in range(3))
-            off = math.sqrt(max(0.0, sum(v * v for v in gap) - along * along))
-            n = math.sqrt(sum(v * v for v in ax))
-            if off < 1.0 and abs(sum(ax[i] * run[i] for i in range(3))) / n >= 0.999 and \
-                    (0 < along < 64 if prop[0] == "bar" else abs(along) < 1.0):
-                joined.append(g)
-        assert len(joined) == 1, job
-        if prop[0] == "bar":
-            assert abs(run[1]) < 0.05, job                              # a rope or tiller lies level
-        else:
-            # hanging upright, clear ahead of his legs (a grip in lib2's frame stood 20 LDU off, into them)
-            assert lib2.apply(b["M"], (0, 1, 0))[1] > 0.99, job
-            legs = [p for p in parts if p["part"].startswith("3817") or p["part"].startswith("3816")]
-            assert min(_box(b)[0][2] - _box(p)[1][2] for p in legs) > 0, job
-    # what the audit taught (crew v2): a hood or cowl takes no moulded beard and no arm raised past 90 degrees (both
-    # pass into its drape), and a cape lifts the head and beard 2 LDU off the torso (OMR's figures)
-    for job, head, beard, torso, legs, arms, cape, face in ls.CREW:
-        if head[0] in ls.HOODS:
-            assert beard is None and max(arms) <= 90, job
-        parts = figures[f"crew: {job}"]
-        t = [p for p in parts if p["part"] == "973"][0]
-        h = [p for p in parts if p["part"].startswith("3626b")][0]
-        assert abs(h["origin"][1] - t["origin"][1] - (24 + (ls.CAPE_LIFT if cape is not None else 0))) < 0.01, job
+    assert not [n for n in names.values() if "horn" in n.lower()], "no horns"
+    looks = set()
+    for f in ls.CREW:
+        parts = figures[f["job"]]
+        torso = [p for p in parts if p["part"].endswith(" - 973")]
+        head = [p for p in parts if p["part"].endswith(" - 3626b")]
+        # a torso and a face of our own, each named as a copy of its part (so the app and the site read it as
+        # that part) and carried in the file
+        assert len(torso) == 1 and torso[0]["part"].startswith("bw-viking-torso-"), f["job"]
+        assert len(head) == 1 and head[0]["part"].startswith("bw-viking-face-"), f["job"]
+        assert torso[0]["part"] in figprint.PRINTS and head[0]["part"] in figprint.PRINTS
+        # in wool, leather and iron: never lime, bright red, bright blue or a white shirt
+        assert not {p["colour"] for p in parts} & {27, 4, 1, 15}, f["job"]
+        looks.add(tuple(sorted((p["part"], p["colour"]) for p in parts)))
+        # a cape lifts the head 2 LDU off the torso (OMR's figures)
+        assert abs(head[0]["origin"][1] - torso[0]["origin"][1] - (24 + (ls.CAPE_LIFT if f["cape"] else 0))) < 0.01
+    assert len(looks) == 17, "each one unique"
+    # about half the rowers helmeted, the rest bare-headed with long hair or braids
+    helmed = sum(f["head"][0] in ("53450", "67037") for f in ls.CREW if f["job"].startswith("rower"))
+    assert 5 <= helmed <= 9, helmed
+    # two shieldmaidens, one of them the lookout, pointing ahead: her arm raised past level, its hand over its pin
+    assert sum("maiden" in f["face"] for f in crewfigs.ALL) == 2
+    look = figures["lookout at the prow"]
+    arm = [p for p in look if p["part"] == "3818"][0]
+    hand = min((p for p in look if p["part"] == "3820"), key=lambda h: math.dist(h["origin"], arm["origin"]))
+    assert hand["origin"][1] > arm["origin"][1]
     # figures four studs apart: no two figures' parts within a stud of each other across
     feet = sorted({round(min(_box(p)[0][0] for p in parts)) for parts in figures.values()})
     assert all(b - a >= 3 * lib2.STUD for a, b in zip(feet, feet[1:])), feet
     assert all(lib2.made_in(p["part"], p["colour"]) for p in m.parts)
+
+
+def test_a_print_lies_on_its_part_and_covers_it_once() -> None:
+    # What lets the app read a print as its part (its joints, its exact shape): every corner within 1 LDU of the
+    # part's surface. A torso's on its front and back faces (z = -10, +10), a face's on the head's 16-sided
+    # cylinder (radius 13, y 4..17) between the chords' and the circle's radius. And the pieces tile the face once:
+    # their areas add up to the outline's.
+    _ = [crewfigs.torso_of(k) for k in crewfigs.TORSOS] + [crewfigs.face_of(k) for k in crewfigs.FACES]
+    torsos = [k for k in figprint.PRINTS if k.endswith(" - 973")]
+    faces = [k for k in figprint.PRINTS if k.endswith(" - 3626b")]
+    assert len(torsos) == len(crewfigs.TORSOS) and len(faces) == len(crewfigs.FACES)   # torso and face apart
+    inner = 13 * math.cos(math.pi / 16) - 0.01
+    for pid in torsos + faces:
+        corners = []
+        for line in figprint.part_text(pid).splitlines():
+            w = line.split()
+            if w and w[0] in ("3", "4"):
+                corners += [tuple(map(float, w[i:i + 3])) for i in range(2, len(w), 3)]
+        assert corners, pid
+        for x, y, z in corners:
+            if pid.endswith(" - 973"):
+                assert abs(abs(z) - 10) < 1e-6 and 0 <= y <= 32 and abs(x) <= 19, (pid, x, y, z)
+            else:
+                assert inner <= math.hypot(x, z) <= 13.01 and 4 <= y <= 17 and z <= 1e-6, (pid, x, y, z)
+
+    def area(p):
+        return abs(sum(p[i][0] * p[(i + 1) % len(p)][1] - p[(i + 1) % len(p)][0] * p[i][1]
+                       for i in range(len(p)))) / 2
+    for outline, layers, cuts in ((figprint.TORSO_FACE, crewfigs._fur(308, 0) + crewfigs._belt(70), ()),
+                                  (figprint.HEAD_FACE, crewfigs._eyes() + crewfigs._scar(), figprint.HEAD_CUTS)):
+        pieces = figprint.tiles([(16, outline)] + layers, cuts=cuts)
+        assert abs(sum(area(p) for _, p in pieces) - area(outline)) < 0.01
+        assert {c for c, _ in pieces} > {16}

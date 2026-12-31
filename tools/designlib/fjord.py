@@ -198,8 +198,8 @@ FLAME = 57                  # trans orange
 FLAME2 = 38                 # trans neon orange
 POST, BEAM, PLANK = lib2.DARK_BROWN, lib2.REDDISH_BROWN, lib2.DARK_TAN
 STAGE_DECK_Y = 6            # plates: the posts two bricks from the base's top (y 0), the water's top at 3
-WATCHMAN = ('watchman', ('53450', 71), ('93223', 70), 308, 28, (135, 25), None, '3626bp05')
-HORN = ('87747', lib2.TAN)
+WATCHMAN = next(c for c in ls.CREW if c['job'] == 'watchman')     # (crewfigs: cloaked, scarred, his spear)
+SPEAR = ('4497', 315)       # iron: a horn in his raised hand read as the horned-helmet Viking (vikingfigs' brief)
 # the rock's shades, darker than lib2.ROCK's (its light grey, a third of the rock, lit near white in the Hero: with
 # the surf at its foot it read as snow)
 ROCK = ((lib2.DBG, 8), (lib2.LBG, 1), (lib2.DARK_TAN, 1))     # (viking5: 7/2/1 still read pale in the Hero)
@@ -281,34 +281,31 @@ def beacon(m: Model, x: int, y: int, z: int) -> None:
 
 
 def watchman(m: Model, x: int, y: int, z: int, rot: int) -> list:
-    """The watchman on cells (x, z), (x + 1, z) (rot even) at y, facing rot as longship.crewman, his left arm raised
-    with a horn in his hand (87747's bar on the grip's axis, the horn's curve up)."""
+    """The watchman on cells (x, z), (x + 1, z) (rot even) at y, facing rot as longship.crewman, his spear upright in
+    his left hand (4497's shaft on the grip's axis, the blade up, its foot clear of the rock)."""
     idx = ls.crewman(m, x, y, z, rot, WATCHMAN, note='watchman')
     # the left arm's hand, as crewman lays it (no wrist turn): its grip and the grip's axis, in LDraw's frame
-    al = WATCHMAN[5][0]
-    pin = (15.5, -63.99, -0.1)
-    hand = (23.66, -46.13, -10.0)
-    Mh = ((0.99, 0.12, -0.12), (-0.17, 0.7, -0.7), (0, 0.71, 0.71))
-    R = ls._rx(-al)
-    off = lib2.apply(R, tuple(hand[i] - pin[i] for i in range(3)))
-    at = tuple(pin[i] + off[i] for i in range(3))
-    Mw = lib2.mul(R, Mh)
+    _, _, at, Mw = ls.arm(1, WATCHMAN['raise'][0])
     import lorry
     grip = tuple(at[i] + v for i, v in enumerate(lib2.apply(Mw, lorry.GRIP_AT)))
     ax = ls._unit(lib2.apply(Mw, lorry.GRIP_AXIS))
-    run = ax if ax[1] > 0 else tuple(-v for v in ax)     # the bar runs down (LDraw +y): the horn's curve up
+    run = ax if ax[1] > 0 else tuple(-v for v in ax)     # the shaft's +y runs down (LDraw): the blade (its -y) up
     c0 = ls._unit(ls._cross(run, (0.0, 0.0, 1.0)))
     cols = (c0, run, ls._cross(c0, run))
-    o = tuple(grip[i] - 5.0 * run[i] for i in range(3))
+    # 4497 runs y -48 (the blade's tip) to 98 (its foot): his grip (about 48 over his feet) SPEAR_HOLD down it, so
+    # its foot stands clear of the rock and its blade over his helmet
+    o = tuple(grip[i] - SPEAR_HOLD * run[i] for i in range(3))
     mat = tuple(cols[j][i] for i in range(3) for j in range(3))
     O, M = lib2.from_ldraw(o, mat)
     Ry = lib2.rot_y(rot)
-    feet = ((x + 1) * STUD, y * PLATE, z * STUD + STUD / 2) if rot % 2 == 0 else \
-        (x * STUD + STUD / 2, y * PLATE, (z + 1) * STUD)
     w = lib2.apply(Ry, O)
-    idx.append(m.add_at(HORN[0], HORN[1], tuple(feet[i] + w[i] for i in range(3)), lib2.mul(Ry, M),
-                        note='watchman: horn', check=False))
+    feet = ls.stand_at(x, y, z, rot)
+    idx.append(m.add_at(SPEAR[0], SPEAR[1], tuple(feet[i] + w[i] for i in range(3)), lib2.mul(Ry, M),
+                        note='watchman: spear', check=False))
     return idx
+
+
+SPEAR_HOLD = 62.0           # LDU from the spear's origin down its shaft to his grip
 
 
 def stage(m: Model, pl: dict) -> None:

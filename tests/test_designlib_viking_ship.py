@@ -37,6 +37,13 @@ def _ship():
     return _SHIP["m"], _SHIP["info"]
 
 
+def _base(part: str) -> str:
+    """The part a print is of: our own carried prints ("bw-viking-torso-03 - 973") and the library's patterned
+    legs ("3816cp0b") by their plain part."""
+    part = part.split(" - ")[-1]
+    return part.split("p")[0] if part[:4].isdigit() and "p" in part else part
+
+
 def _points(name: str, depth: int = 0) -> list:
     """Every vertex of an LDraw file with its subfiles resolved, in its own frame."""
     name = name.replace("\\", "/").lower()
@@ -179,7 +186,7 @@ def test_no_crewman_stands_in_what_is_on_deck():
     # (7.9 LDU) and a stud aft in a sea chest. Their bodies' boxes against all that stands over the deck.
     m, _ = _ship()
     deck_top = (vs.DECK_Y + 1) * 8
-    body = [p for p in m.parts if p["note"].startswith("crew") and p["part"] in ("3815b", "3816c", "3817c", "973")]
+    body = [p for p in m.parts if p["note"].startswith("crew") and _base(p["part"]) in ("3815b", "3816c", "3817c", "973")]
     assert len(body) == 8
     # (the steersman's step is what he stands on: its studs in his feet, as the deck's planks in the lookout's)
     rest = [q for q in m.parts if not q["note"].startswith("crew") and q["lo"][1] >= deck_top
@@ -329,9 +336,9 @@ def test_each_oar_out_is_pulled_by_a_seated_rower():
     held = set()
     for k in range(n):
         fig = [p for p in m.parts if p["note"] == f"rower {k}"]
-        legs = [p for p in fig if p["part"] in ("3816c", "3817c")]
+        legs = [p for p in fig if _base(p["part"]) in ("3816c", "3817c")]
         assert len(legs) == 2 and all(abs(lib2.apply(p["M"], (0, 1, 0))[1]) < 0.01 for p in legs)    # seated
-        torso = [p for p in fig if p["part"] == "973"][0]
+        torso = [p for p in fig if _base(p["part"]) == "973"][0]
         assert lib2.apply(torso["M"], (0, 0, 1))[0] < -0.99                    # facing aft (the bow is +x)
         seat = [c for c in m.parts if c["note"] == "rower chest" and abs(c["hi"][1] - legs[0]["lo"][1]) < 12
                 and c["lo"][0] < torso["origin"][0] < c["hi"][0] + 20]
@@ -457,10 +464,10 @@ def test_the_headland_frames_the_ship_and_welcomes_her_home():
     rock = [p for p in m.parts if p["note"].startswith("rock")]
     assert 15 * lib2.PLATE < max(p["hi"][1] for p in rock) < mast
     assert max(p["hi"][1] for k, ps in notes.items() if k.startswith("fir") for p in ps) < mast
-    horn = [p for p in m.parts if p["note"] == "watchman: horn"]
-    assert len(horn) == 1 and horn[0]["part"] == "87747"
-    head = [p for p in notes["watchman"] if p["part"].startswith("3626")][0]
-    assert horn[0]["hi"][1] > head["hi"][1] + lib2.PLATE         # his horn raised over his head
+    spear = [p for p in m.parts if p["note"] == "watchman: spear"]                 # (vikingfigs: no horns at all)
+    assert len(spear) == 1 and spear[0]["part"] == "4497"
+    head = [p for p in notes["watchman"] if _base(p["part"]) == "3626b"][0]
+    assert spear[0]["hi"][1] > head["hi"][1] + lib2.PLATE        # his spear upright, its blade over his head
     for f in notes["beacon flame"]:                               # each flame's bar in an ember's hollow stud
         assert any(e["part"] == "3062b" and abs(e["hi"][1] - f["origin"][1]) < 0.5
                    and abs((e["lo"][0] + e["hi"][0]) / 2 - f["origin"][0]) < 0.5 for e in notes["beacon embers"])

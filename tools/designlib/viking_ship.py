@@ -611,8 +611,7 @@ SIDE_STUD = ls.SIDE_STUD
 # raised to the tiller's inboard end (no bar in it: longship's helmsman held a 3L bar for one).
 POSTS = {'lookout at the prow': (19, -1, 1), 'steersman': (-20, 0, 0)}
 STEP = 1                     # (on two his hand met the tiller's end, and the Steer motion swept it at 2 degrees)
-CREW = [c[:5] + ((30, 125),) + c[6:] for c in ls.CREW if c[0] == 'lookout at the prow'] + \
-    [('steersman',) + c[1:5] + ((35, 60),) + c[6:] for c in ls.CREW if c[0] == 'helmsman']
+CREW = [c for c in ls.CREW if c['job'] in POSTS]
 
 
 def crew_cells() -> set:
@@ -674,9 +673,9 @@ def gear(m: Model, spots: list) -> int:
 def crew(m: Model) -> int:
     n = 0
     for spec in CREW:
-        x, z, rot = POSTS[spec[0]]
+        x, z, rot = POSTS[spec['job']]
         y = DECK_Y + 1
-        if spec[0] == 'steersman':
+        if spec['job'] == 'steersman':
             for k in range(STEP):
                 m.add('3023', lib2.DARK_BROWN, x, y + k, z, 0, note='steersman step')
             y += STEP
@@ -1019,44 +1018,21 @@ ROWER_REACH = (9.0, 11.0)    # LDU from the outboard hand's grip to the loom's a
 ROWER_UNDER = 13.0           # LDU the grip is aimed under the loom
 SEAT_FWD = 16.75             # LDU a seated figure's thigh studs lie ahead of his middle (3816c's back hole, turned)
 SEAT_DROP = 19.25            # LDU from the seat's top down to where a standing figure's feet would be
-ROWERS = [
-    # (headgear, beard, torso, legs, face): wool colours, helmets and hair (a hood takes no arm raised past 90
-    # degrees, longship.CREW)
-    (('53450', 71), ('93223', 70), 70, 308, '3626bp05'), (('3901', 70), None, 19, 72, '3626bp35'),
-    (('53450', 0), ('15501', 70), 308, 28, '3626bp0f'), (('3901', 308), None, 330, 0, '3626bp3e'),
-    (('53450', 71), ('93223', 484), 72, 308, '3626bp01'), (('3901', 0), None, 320, 19, '3626bp42'),
-    (('53450', 19), ('15501', 72), 379, 70, '3626bp39'), (('3901', 28), None, 28, 308, '3626bp3r'),
-]
+ROWERS = [c for c in ls.CREW if c['job'].startswith('rower')]     # (crewfigs: fourteen, each their own)
 ROWER_CHESTS = (lib2.DARK_BROWN, HULL, 84)     # the sea chests' woods, in turn
 
 
-def _seated(spec: tuple, raises: tuple, rot: int, feet: tuple) -> list:
+def _seated(spec: dict, raises: tuple, rot: int, feet: tuple) -> list:
     """One seated figure, as longship.crewman lays a standing one (its feet at feet, LDU, facing rot), its legs turned
     up level, its arms (its own left, +x, then right) raised raises degrees: [(part, colour, origin, M)] and, last,
     each hand's grip (LDU), left then right."""
-    head, beard, torso, legs, face = spec
-    flat = lambda M: tuple(v for row in M for v in row)          # noqa: E731
-    up = flat(ls._rx(-90.0))
-    group = [('3816c', legs, (0, -28, 1.25), up), ('3817c', legs, (0, -28, 1.25), up),
-             ('3815b', legs, (0, -40, 0), (1, 0, 0, 0, 1, 0, 0, 0, 1)),
-             ('973', torso, (0, -72, 0), (1, 0, 0, 0, 1, 0, 0, 0, 1)),
-             (face, ls.SKIN, (0, -96, 0), (1, 0, 0, 0, 1, 0, 0, 0, 1)),
-             (head[0], head[1], (0, -96, 0), (1, 0, 0, 0, 1, 0, 0, 0, 1))]
-    if beard:
-        group.append((beard[0], beard[1], (0, -72, 0), (1, 0, 0, 0, 1, 0, 0, 0, 1)))
+    group = ls.body(spec, seated=True)
     import lorry
     grips = []
     for (part, sx), raise_ in zip((('3819', 1), ('3818', -1)), raises):
-        pin = (15.5 * sx, -63.99, -0.1)
-        Ma = ((0.99, 0.17 * sx, 0), (-0.17 * sx, 0.99, 0), (0, 0, 1))
-        hand = (23.66 * sx, -46.13, -10.0)
-        Mh = ((0.99, 0.12 * sx, -0.12 * sx), (-0.17 * sx, 0.7, -0.7), (0, 0.71, 0.71))
-        R = ls._rx(-raise_)
-        off = lib2.apply(R, tuple(hand[i] - pin[i] for i in range(3)))
-        at = tuple(pin[i] + off[i] for i in range(3))
-        Mw = lib2.mul(R, Mh)
-        group.append((part, torso, pin, flat(lib2.mul(R, Ma))))
-        group.append(('3820', ls.SKIN, at, flat(Mw)))
+        pin, Ma, at, Mw = ls.arm(sx, raise_)
+        group.append((part, spec['arms'], pin, ls._flat(Ma)))
+        group.append(('3820', ls.SKIN, at, ls._flat(Mw)))
         grips.append(tuple(at[i] + v for i, v in enumerate(lib2.apply(Mw, lorry.GRIP_AT))))
     Ry = lib2.rot_y(rot)
     out = []
@@ -1173,7 +1149,7 @@ def rowers(m: Model, looms: list, blocked: list, deck: set, avoid: dict | None =
     rot = 3                                                  # facing aft (the bow toward +x): his left is +z
     for k, loom in enumerate(sorted(looms, key=lambda lm: (-lm['side'], -lm['pivot'][0]))):
         P, d, E, side = loom['pivot'], loom['d'], loom['end'], loom['side']
-        spec = ROWERS[k % len(ROWERS)]
+        spec = ROWERS[len(info['plan']) % len(ROWERS)]           # each oar's rower the next of the fourteen
         out_arm = 0 if side > 0 else 1                      # the arm on the ship's side
         best = None
         for zc in ROWER_Z if NO_SEAT not in avoid.get(loom['port'], ()) else ():
@@ -1199,8 +1175,9 @@ def rowers(m: Model, looms: list, blocked: list, deck: set, avoid: dict | None =
                     chest = _chest(studs, deck, seat, ROWER_CHESTS[k % len(ROWER_CHESTS)], half)
                     if not chest:
                         continue
-                    # his own clothes, or bare-chinned under a cap of hair where a beard or helmet meets the loom
-                    for who in [spec] + [s for s in ROWERS if s[1] is None and s[0][0] != '53450' and s != spec]:
+                    # himself, or where his moulded beard or helmet meets the loom, the same man with a printed beard
+                    # or his hair (crewfigs' alt)
+                    for who in [spec] + ([spec['alt']] if spec.get('alt') else []):
                         parts = _seated(who, raises, rot, feet)[:-2]
                         cand = (miss + far * 0.02 + (seat - ROW_SEATS[0]) * 0.5 + (who != spec), chest, parts,
                                 studs, (zc, seat, sx, half))
@@ -1769,7 +1746,7 @@ def write(m: Model, info: dict, path, title: str = 'Running home on the wind') -
     hero = ls.turned(m, 180)
     head = [f'0 {title}', f'0 Name: {path.name}', '0 Author: BrickManBill', '0 !LDRAW_ORG Unofficial_Model']
     head += motion_lines(hero, info)
-    path.write_text('\n'.join(head + [''] + hero.ldr_lines()) + '\n', encoding='utf-8')
+    path.write_text(ls.crew_text(path.name, head + [''] + hero.ldr_lines(), hero), encoding='utf-8')
     return path
 
 
@@ -1778,7 +1755,7 @@ if __name__ == '__main__':
     out = Path(sys.argv[1] if len(sys.argv) > 1 else '.')
     out.mkdir(parents=True, exist_ok=True)
     m, info = ship()
-    m.write_ldr(out / 'ship.ldr')
+    ls.write_ldr(m, out / 'ship.ldr')
     write(m, info, out / 'ship_hero.ldr')
     print('sweeps', {k: v[:2] for k, v in sweeps(m, info).items()})
     print('ship.ldr', m.count(), 'parts;', len(info['problems']), 'problems;', signalbox.seams(m)[:3], 'seams',

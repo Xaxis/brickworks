@@ -1748,42 +1748,17 @@ def module_sail(stripes: str = 'red') -> tuple:
 
 
 # -- the crew -----------------------------------------------------------------------------------------------------
-# Ten catalogue figures, each told by its pose, its place and its gear: iron helmets with a nose guard (53450, never
-# horns), hoods and a cowl in wool colours, beards. A figure's arms turn about their shoulder pins (the hand riding
-# on the arm): hauling arms reach forward and up, the lookout's one arm high, the skipper's raised to point ahead.
-SKIN = 14
-CREW = [
-    # job, headgear (part, colour), beard, torso, legs, arms raised (left, right) degrees, cape, face. A plain head
-    # read as faceless in the lineup's render; a bearded figure's face is brows or a grin (a printed beard under a
-    # moulded one doubles it), the hauling ones' a tense mouth
-    # A hood or cowl drapes over the neck and shoulders: a moulded beard passes into it (2.4-2.6 LDU) and so does an
-    # arm raised past 90 degrees (1.8-2.1; the audit, crew v2), so a hooded figure has a printed beard and low arms
-    ('skipper', ('53450', 71), ('93223', 70), 320, 308, (20, 75), 320, '3626bp05'),
-    ('lookout at the prow', ('53450', 0), None, 19, 28, (30, 30), None, '3626bp3e'),
-    ('helmsman', ('53450', 19), ('15501', 70), 28, 70, (70, 60), None, '3626bp0f'),
-    ('at the port brace', ('3901', 308), ('93223', 484), 330, 308, (70, 60), None, '3626bp0f'),
-    ('at the starboard brace', ('53450', 71), ('15501', 72), 379, 28, (70, 60), None, '3626bp05'),
-    ('at the sheet', ('30381', 320), None, 19, 72, (70, 60), None, '3626bp35'),
-    ('bailing', ('30381', 72), None, 308, 19, (50, 40), None, '3626bp39'),
-    ('coiling a line', ('4505a', 308), None, 70, 0, (70, 60), None, '3626bp42'),
-    ('resting by the mast', ('53450', 71), ('93223', 71), 72, 0, (10, 35), None, '3626bp01'),
-    ('at the halyard', ('3901', 28), None, 15, 70, (75, 75), None, '3626bp3r'),
-]
-# What each holds (the lead's look at the crew: "two hands on a rope or a tiller, both arms forward, nobody
-# waving"): a rope (tan) or the tiller (wood) is a 3L bar in his left hand, on its grip's axis, both arms forward;
-# the bailer's bucket hangs from his left hand by its handle (12884c01's handle bar runs across its origin), the
-# handle on the grip's axis. The skipper points ahead; the lookout and the man resting hold nothing.
-# (The coiled rope, 13783, has no LDraw file: the coiler's line is a bar.) Both hands on one bar is not possible
-# within the audit's join: the arms hang canted 10 degrees out, so the two levelled grips' axes stand 15 degrees
-# apart, and a search over both arms' raise and wrist (scratch viking1/crew/twohand.py) found no pose with them on
-# one line within 2.6 degrees and 1.5 LDU.
-BAR_INBOARD = 30              # LDU of a held bar inboard of its grip: 34 out, clear of the next man's hand
-ROPE, TILLER, BUCKET = ('87994', 19), ('87994', HULL), ('12884c01', 71)
-PROPS = {'helmsman': ('bar', TILLER), 'at the port brace': ('bar', ROPE), 'at the starboard brace': ('bar', ROPE),
-         'at the sheet': ('bar', ROPE), 'coiling a line': ('bar', ROPE), 'at the halyard': ('bar', ROPE),
-         'bailing': ('hang', BUCKET)}
-HOODS = ('30381', '4505a')
+# The seventeen (crewfigs; vikingfigs, the owner: "the minifigs dont look like vikings at all"), each a figure of
+# its own: torso and face prints of ours (figprint, drawn as LDraw's own prints are), the library's Viking helmets
+# (53450, 67037: never horns), beards, long hair and braids, the Celtic-hemmed legs. A figure's arms turn about their
+# shoulder pins (the hand riding on the arm). Before them (viking1-5) ten town figures: smiling faces, bright shirts,
+# plain caps and hoods.
+import crewfigs  # noqa: E402
+
+SKIN = crewfigs.SKIN
+CREW = [crewfigs.realised(f) for f in crewfigs.ALL]
 CAPE_LIFT = 2.0              # LDU a cape at the neck lifts the head (OMR 6040, 6041: cape 2 over the torso's origin)
+_I = (1, 0, 0, 0, 1, 0, 0, 0, 1)
 
 
 def _unit(v: tuple) -> tuple:
@@ -1803,93 +1778,98 @@ def _rx(deg: float) -> tuple:
     return ((1, 0, 0), (0, c, -s), (0, s, c))
 
 
-def crewman(m: Model, x: int, y: int, z: int, rot: int, spec: tuple, note: str = 'crew') -> list:
-    """One of CREW standing on studs (x, x + 1 along x at row z) at y plates, facing +z turned rot quarter turns
-    (as lib2.minifig, whose placings it shares), its arms raised about their pins."""
-    job, head, beard, torso, legs, (al, ar), cape, face = spec
-    flat = lambda M: tuple(v for row in M for v in row)
-    lift = CAPE_LIFT if cape is not None else 0.0
-    group = [('3816c', legs, (0, -28, 1.25), (1, 0, 0, 0, 1, 0, 0, 0, 1)),
-             ('3817c', legs, (0, -28, 1.25), (1, 0, 0, 0, 1, 0, 0, 0, 1)),
-             ('3815b', legs, (0, -40, 0), (1, 0, 0, 0, 1, 0, 0, 0, 1)),
-             ('973', torso, (0, -72, 0), (1, 0, 0, 0, 1, 0, 0, 0, 1)),
-             (face, SKIN, (0, -96 - lift, 0), (1, 0, 0, 0, 1, 0, 0, 0, 1)),
-             (head[0], head[1], (0, -96 - lift, 0), (1, 0, 0, 0, 1, 0, 0, 0, 1))]
-    if beard:
-        group.append((beard[0], beard[1], (0, -72 - lift, 0), (1, 0, 0, 0, 1, 0, 0, 0, 1)))
-    if cape is not None:
-        group.append(('4524', cape, (0, -72 - lift, 0), (1, 0, 0, 0, 1, 0, 0, 0, 1)))
-    # (arm, its pin, its matrix, the hand's place and matrix): lib2.minifig's, the arm turned out 10 degrees
-    prop = PROPS.get(job)
-    held = None                                           # the holding hand's grip and its axis
-    for part, sx, raise_ in (('3819', 1, al), ('3818', -1, ar)):
-        pin = (15.5 * sx, -63.99, -0.1)
-        Ma = ((0.99, 0.17 * sx, 0), (-0.17 * sx, 0.99, 0), (0, 0, 1))
-        hand = (23.66 * sx, -46.13, -10.0)
-        Mh = ((0.99, 0.12 * sx, -0.12 * sx), (-0.17 * sx, 0.7, -0.7), (0, 0.71, 0.71))
-        R = _rx(-raise_)                                  # forward and up: the hand toward the face's side (-z)
-        off = lib2.apply(R, tuple(hand[i] - pin[i] for i in range(3)))
-        at = tuple(pin[i] + off[i] for i in range(3))
-        Mw = lib2.mul(R, Mh)
-        if prop and sx == 1:
-            # the wrist turned till the grip's axis lies level across him (lorry.lifting_driver's search). The
-            # group is in LDraw's frame, as GRIP_AT and GRIP_AXIS are (3820's own; turned as lib2's, the grip
-            # stood 20 LDU off and crew v5's audit held no bar)
-            ga, gx = GRIP_AT, GRIP_AXIS
-            wrist = min((w * 0.5 for w in range(-360, 361)),
-                        key=lambda w: (lambda g: abs(g[1]) + abs(g[2]))(lib2.apply(lib2.mul(Mw, _rz(w)), gx)))
-            Mw = lib2.mul(Mw, _rz(wrist))
-            way = lib2.apply(Mw, gx)
-            n = math.sqrt(sum(v * v for v in way))
-            way = tuple(v / n * (1 if way[0] >= 0 else -1) for v in way)       # outward, his left
-            held = (tuple(at[i] + v for i, v in enumerate(lib2.apply(Mw, ga))), way)
-        group.append((part, torso, pin, flat(lib2.mul(R, Ma))))
-        group.append(('3820', SKIN, at, flat(Mw)))
-    if held and prop:
-        grip, way = held
-        if prop[0] == 'bar':
-            # the rope or tiller in one hand, on the grip's own axis (the audit joins a bar to a grip within 2.6
-            # degrees; the arms' outward cant leaves the two grips 15 degrees apart, so one bar cannot lie in both),
-            # leading out to his side, clear of his other hand and of the next man's
-            run = way
-            c0 = _unit(_cross(run, (0.0, 0.0, 1.0)))
-            cols = (c0, run, _cross(c0, run))
-            o = tuple(grip[i] - BAR_INBOARD * run[i] for i in range(3))
-        else:
-            # the bucket's handle bar (across its origin, along its x) on the grip's axis, the bucket hanging
-            # upright from it, 29 LDU ahead of his middle: clear of his legs
-            c1 = _unit(tuple((0.0, 1.0, 0.0)[i] - way[1] * way[i] for i in range(3)))
-            cols = (way, c1, _cross(way, c1))
-            o = grip
-        group.append((prop[1][0], prop[1][1], o, tuple(cols[j][i] for i in range(3) for j in range(3))))
-    Ry = lib2.rot_y(rot)
-    feet = ((x + 1) * STUD, y * PLATE, z * STUD + STUD / 2) if rot % 2 == 0 else \
+def _flat(M) -> tuple:
+    return tuple(v for row in M for v in row)
+
+
+def body(f: dict, lift: float = 0.0, seated: bool = False) -> list:
+    """A figure's parts but its arms and hands, in LDraw's frame from where its feet stand: [(part, colour, place,
+    matrix)]. Seated, the legs turn up level about the hips."""
+    legs = _flat(_rx(-90.0)) if seated else _I
+    (hips, right, left), lc = f['legs']
+    group = [(right, lc, (0, -28, 1.25), legs), (left, lc, (0, -28, 1.25), legs), (hips, lc, (0, -40, 0), _I),
+             (f['torso'][0], f['torso'][1], (0, -72, 0), _I),
+             (f['face'], SKIN, (0, -96 - lift, 0), _I), (f['head'][0], f['head'][1], (0, -96 - lift, 0), _I)]
+    if f['beard']:
+        group.append((f['beard'][0], f['beard'][1], (0, -72 - lift, 0), _I))
+    if f['cape'] is not None:
+        group.append(('4524', f['cape'], (0, -72 - lift, 0), _I))
+    return group
+
+
+def arm(sx: int, raise_: float) -> tuple:
+    """An arm (sx 1 its left, -1 its right) raised raise_ degrees forward and up about its pin, in LDraw's frame:
+    (pin, the arm's matrix, the hand's place, its matrix): lib2.minifig's, the arm turned out 10 degrees."""
+    pin = (15.5 * sx, -63.99, -0.1)
+    Ma = ((0.99, 0.17 * sx, 0), (-0.17 * sx, 0.99, 0), (0, 0, 1))
+    hand = (23.66 * sx, -46.13, -10.0)
+    Mh = ((0.99, 0.12 * sx, -0.12 * sx), (-0.17 * sx, 0.7, -0.7), (0, 0.71, 0.71))
+    R = _rx(-raise_)                                  # forward and up: the hand toward the face's side (-z)
+    off = lib2.apply(R, tuple(hand[i] - pin[i] for i in range(3)))
+    return pin, lib2.mul(R, Ma), tuple(pin[i] + off[i] for i in range(3)), lib2.mul(R, Mh)
+
+
+def stand_at(x: int, y: int, z: int, rot: int) -> tuple:
+    """Where a figure's feet go standing on studs (x, x + 1 along x at row z, rot even; else (x, z), (x, z + 1))."""
+    return ((x + 1) * STUD, y * PLATE, z * STUD + STUD / 2) if rot % 2 == 0 else \
         (x * STUD + STUD / 2, y * PLATE, (z + 1) * STUD)
+
+
+def lay_group(m: Model, group: list, feet: tuple, rot: int, note: str) -> list:
+    Ry = lib2.rot_y(rot)
     out = []
     for (part, colour, pos, mat) in group:
         o, M = lib2.from_ldraw(pos, mat)
         w = lib2.apply(Ry, o)
         out.append(m.add_at(part, colour, tuple(feet[i] + w[i] for i in range(3)), lib2.mul(Ry, M),
-                            note=f'{note}: {job}', check=False))
+                            note=note, check=False))
     return out
 
 
-def module_crew() -> tuple:
-    """The ten on a deck strip, five studs apart, facing the Hero: at three, neighbours' raised hands passed into
-    each other; at four, two hands held the columns either side of an empty line (a seam to check_design). The deck
-    is two layers whose joints differ, so it is one piece. No bucket: 12884c01 has no socket under it in LDraw
-    (nothing holds it on a stud); in the ship it hangs from the bailer's hand by its handle, as the lorry's driver
-    lifts a churn (lorry.lifting_driver)."""
-    m = Model('longship crew')
-    for x in range(0, 50, 10):
+def crewman(m: Model, x: int, y: int, z: int, rot: int, f: dict, note: str = 'crew') -> list:
+    """One of CREW standing on studs (x, x + 1 along x at row z) at y plates, facing +z turned rot quarter turns
+    (as lib2.minifig, whose placings it shares), its arms raised about their pins (f['raise'], its left then right)."""
+    group = body(f, CAPE_LIFT if f['cape'] is not None else 0.0)
+    for part, sx, raise_ in (('3819', 1, f['raise'][0]), ('3818', -1, f['raise'][1])):
+        pin, Ma, at, Mw = arm(sx, raise_)
+        group.append((part, f['arms'], pin, _flat(Ma)))
+        group.append(('3820', SKIN, at, _flat(Mw)))
+    return lay_group(m, group, stand_at(x, y, z, rot), rot, f'{note}: {f["job"]}')
+
+
+def crew_text(name: str, lines: list, m: Model) -> str:
+    """A model's file: its lines, and the crew's prints it carries (figprint: a multi-part document, the model its
+    first file, each print a part file after it)."""
+    return crewfigs.F.mpd(name, lines, [p['part'] for p in m.parts])
+
+
+def write_ldr(m: Model, path, title: str | None = None) -> Path:
+    """lib2's Model.write_ldr, with the crew's prints carried."""
+    path = Path(path)
+    head = [f'0 {title or m.name}', f'0 Name: {path.name}', '0 Author: Brickworks technique library (lib2)',
+            '0 !LDRAW_ORG Unofficial_Model', '']
+    path.write_text(crew_text(path.name, head + m.ldr_lines(), m), encoding='utf-8')
+    return path
+
+
+LINEUP_RAISE = (25, 25)       # the rowers in the lineup: arms a little forward, as they reach for the looms
+
+
+def module_crew(back: bool = False) -> tuple:
+    """The seventeen standing in a row on a deck strip, four studs apart (at three, neighbours' hands met), facing the
+    Hero (back: turned away), the rowers' arms a little forward. The deck is two layers whose joints differ, so it is
+    one piece."""
+    m = Model('longship crew' + (', from behind' if back else ''))
+    n = len(CREW)
+    for x in range(0, 4 * n + 1, 10):
         m.add('3832', HULL, x, 0, -1, 0, note='deck')
-    m.add('3034', HULL, 0, 1, -1, 0, note='deck')
-    for x in range(8, 48, 10):
+    for x in range(-5, 4 * n + 1, 10):              # from -5: the first figure stands on this layer too
         m.add('3832', HULL, x, 1, -1, 0, note='deck')
-    m.add('3022', HULL, 48, 1, -1, 0, note='deck')
-    for i, spec in enumerate(CREW):
-        crewman(m, 5 * i + 1, 2, 0, 0, spec)
-    return m, {'figures': len(CREW), 'problems': list(m.problems)}
+    for i, f in enumerate(CREW):
+        if f['job'].startswith('rower'):
+            f = {**f, 'raise': LINEUP_RAISE}
+        crewman(m, 4 * i + 1, 2, 0, 2 if back else 0, f)
+    return m, {'figures': n, 'problems': list(m.problems)}
 
 
 def turned(m: Model, deg: float, name: str | None = None) -> Model:
@@ -1947,10 +1927,10 @@ if __name__ == '__main__':
     builds += [('dragon_board', lambda: module(dragon_on=True))]
     builds += [('stern', module_sternpost), ('gunwale', lambda: module(gunwale=True))]
     builds += [(f'sail_{k.replace(" ", "")}', lambda k=k: module_sail(k)) for k in SAIL_STRIPES]
-    builds.append(('crew', module_crew))
+    builds += [('crew', module_crew), ('crew_back', lambda: module_crew(back=True))]
     for name, make in builds:
         m, info = make()
-        m.write_ldr(out / f'{name}.ldr')
+        write_ldr(m, out / f'{name}.ldr')
         print(f'{name}.ldr', m.count(), 'parts;', len(info['problems']), 'problems;', len(signalbox.seams(m)),
               'seams')
         for p in info['problems'][:5]:
