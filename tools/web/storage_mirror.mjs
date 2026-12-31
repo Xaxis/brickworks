@@ -282,7 +282,13 @@ const LIVE_RUN = process.argv.includes("--live");
 // deploy.sh's immutable routes: the engine and the build, the stylesheets by
 // hash, the words by version (?v=, below) and the 3D viewer by version.
 const IMMUTABLE = /^\/(?:[be]\/[^/]+\/.+|(?:site|directory)\.[0-9a-f]{10}\.css|[a-z]{2}\/words\.js|model-viewer-[0-9.]+\/.+)$/;
-const SITE_PATTERNS = ["https://brickworks.diy", "https://www.brickworks.diy", "https://brickworks-*.vercel.app"]
+// BW_MIRROR_STAND_IN=ORIGIN takes ORIGIN for one more deployment of ours: a
+// stand-in on this machine that the mirror is measured against (owncut's
+// counts, below).
+const STAND_IN = (process.env.BW_MIRROR_STAND_IN || "").replace(/\/+$/, "");
+const SITE_ORIGINS = ["https://brickworks.diy", "https://www.brickworks.diy", "https://brickworks-*.vercel.app",
+  ...(STAND_IN ? [STAND_IN] : [])];
+const SITE_PATTERNS = SITE_ORIGINS
   .flatMap((origin) => ["/b/*", "/e/*", "/*.css", "/*/words.js?v=*", "/model-viewer-*"].map((path) => origin + path));
 // Of the deployment's answer, what is said again with the copy: not its
 // length or encoding (served decoded), nor what is the answer's own.
@@ -309,7 +315,9 @@ export function siteKey(address) {
   } catch {
     return null;
   }
-  if (url.protocol !== "https:" || !SITE_HOST.test(url.hostname) || (LIVE_HOST.test(url.hostname) && !LIVE_RUN)) return null;
+  const standIn = Boolean(STAND_IN) && url.origin === STAND_IN;
+  if (!standIn && (url.protocol !== "https:" || !SITE_HOST.test(url.hostname)
+    || (LIVE_HOST.test(url.hostname) && !LIVE_RUN))) return null;
   if (!IMMUTABLE.test(url.pathname)) return null;
   const words = url.pathname.endsWith("/words.js");
   if (words ? !/^\?v=[0-9a-f]{10}$/.test(url.search) : url.search) return null;
@@ -353,7 +361,6 @@ function askSite(url, given, etag) {
     || (PREVIEW_HOST.test(url.hostname) ? process.env.BW_BYPASS : "");
   if (key) headers["x-vercel-protection-bypass"] = key;
   if (etag) headers["if-none-match"] = etag;
-  siteAsks += 1;
   return new Promise((resolve) => {
     const asked = (url.protocol === "https:" ? https : http).get(url, { headers, timeout: 5 * MINUTE }, (answer) => {
       const chunks = [];
@@ -392,6 +399,7 @@ async function siteFetched(name, whose, url, given) {
     utimesSync(have.file, new Date(), new Date());
     return siteAnswer("cache", have.head, have.body, await decoded(have.head.encoding, have.body));
   }
+  siteAsks += 1;
   const got = await askSite(url, given, have?.head.headers.etag);
   if (got?.status === 304 && have) {
     siteUnchanged += 1;
@@ -438,6 +446,136 @@ export function siteObject(address, given = {}, from = address) {
   return siteAsking.get(whose);
 }
 
+// -- A deployment's own files ----------------------------------------------------
+//
+// The rest of a deployment's static files, named for what they are and not
+// for their bytes: the site's scripts (theme.js, push.js, follow.js, card.js
+// and twenty more on every page), its icons, the pictures in its folders, the
+// service worker and the offline page it keeps. Every check's fresh context,
+// its HTTP cache off (page_routes.mjs), asked each of them again on every page
+// it opened, and the service worker each fresh context installs asked six of
+// them again. Of the 2.19M requests this machine made of Vercel in the week to
+// 2026-12-31 (68% of all brickworks', and since that day's 11:00Z each is
+// billed), 1.64M were static files; a train's preview took 69% (rel-m565) to
+// 86% (rel-m537) of its requests so (owncut). A preview's own address
+// (brickworks-<9>-xaxis-projects.vercel.app) is one deployment, whose files
+// never change, so each is asked of it once for every run on this machine,
+// whichever check asks first, and kept as it answered, headers and all:
+// - only a GET with no query and no Range, of a file of the site's static
+//   output (OWN_FILE), never what a function answers (the API, a model's /m/
+//   pictures, the library's, the village's, a challenge's): a function answers
+//   from the database, which a check changes as it runs;
+// - only a whole 200; anything else is left to the browser, which asks as it
+//   would have;
+// - at an address that names whichever deployment is newest (brickworks.diy
+//   with --live, a branch's preview alias), asked once a run with its ETag, as
+//   the immutable files are above;
+// - never for a context whose line is held or that keeps its HTTP cache, nor
+//   in a browser launched { realSite: true } (homescreen_flow, which proves
+//   the service worker's own asks) or { realStore: true }, nor with
+//   BW_SITE_FILES=off.
+// The serving is still the deployment's to prove: site_check fetches every
+// file each page names from it, and this copy's first ask of each is real.
+// A stand-in (BW_MIRROR_STAND_IN) is taken for a deployment for good.
+const OWN = "_own";
+const DEPLOYMENT = /^brickworks-(?!git-)[a-z0-9]{9}-xaxis-projects\.vercel\.app$/;
+const OWN_ON = process.env.BW_SITE_FILES !== "off";
+// deploy.sh's static output: the top-level files tools/site.py puts there and
+// web/'s folders, and the offline page in each language (web/sw.js keeps it).
+const OWN_FILE = new RegExp("^/(?:(?:img|minifig|docs/img|example|hero|sets)/(?:[A-Za-z0-9_-][A-Za-z0-9_.-]*/)*)?"
+  + "[A-Za-z0-9_-][A-Za-z0-9_.-]*[.](?:js|mjs|css|svg|png|webp|jpg|ico|json|txt|webmanifest|bin)$"
+  + "|^/(?:(?:de|fr|es)/)?offline$");
+// Files at the top that a function draws (deploy.sh's routes).
+const FUNCTION_FILE = /^\/(?:village|challenge)[.]png$/;
+const OWN_PATTERNS = SITE_ORIGINS
+  .flatMap((origin) => [...["js", "mjs", "css", "svg", "png", "webp", "jpg", "ico", "json", "txt", "webmanifest", "bin"]
+    .map((type) => `${origin}/*.${type}`), `${origin}/offline`, `${origin}/*/offline`]);
+// Days a deployment's copies are kept since last read: a train's checks end
+// within one, a nightly's within two.
+const OWN_DAYS = 3;
+
+const ownTally = { cache: [0, 0], site: [0, 0], passed: [0, 0] };
+let ownAsks = 0;
+let ownUnchanged = 0;
+const ownAsking = new Map();
+const ownVouched = new Set();
+let ownPruned = false;
+
+/// Where the copy keeps [address], and whether its deployment is one for good
+/// (durable: asked once for every run), or null for a file not ours to keep.
+export function ownKey(address) {
+  let url;
+  try {
+    url = new URL(address);
+  } catch {
+    return null;
+  }
+  const standIn = Boolean(STAND_IN) && url.origin === STAND_IN;
+  if (!standIn && (url.protocol !== "https:" || !SITE_HOST.test(url.hostname)
+    || (LIVE_HOST.test(url.hostname) && !LIVE_RUN))) return null;
+  if (url.search || !OWN_FILE.test(url.pathname) || FUNCTION_FILE.test(url.pathname)) return null;
+  const name = nameOf(`${OWN}/${url.host.replace(/[^a-z0-9.-]/g, "_")}${url.pathname}`);
+  return name && { name, durable: standIn || DEPLOYMENT.test(url.hostname) };
+}
+
+function ownAnswer(from, head, sent, body) {
+  ownTally[from][0] += 1;
+  ownTally[from][1] += sent.length;
+  return { status: 200, body,
+    headers: { ...head.headers, "content-length": String(body.length), "x-brickworks-mirror": from } };
+}
+
+async function ownFetched({ name, durable }, url, given) {
+  const have = keptSite(name);
+  if (have && (durable || ownVouched.has(name))) {
+    utimesSync(have.file, new Date(), new Date());
+    return ownAnswer("cache", have.head, have.body, await decoded(have.head.encoding, have.body));
+  }
+  ownAsks += 1;
+  const got = await askSite(url, given, have?.head.headers.etag);
+  if (got?.status === 304 && have) {
+    ownUnchanged += 1;
+    ownVouched.add(name);
+    utimesSync(have.file, new Date(), new Date());
+    return ownAnswer("cache", have.head, have.body, await decoded(have.head.encoding, have.body));
+  }
+  if (got?.status !== 200) {
+    if (got) ownTally.passed[0] += 1;
+    return null;
+  }
+  const encoding = got.headers["content-encoding"] || "";
+  const body = await decoded(encoding, got.body);
+  const head = { encoding, headers: Object.fromEntries(Object.entries(got.headers)
+    .filter(([header]) => !SITE_DROPPED.has(header) && !header.startsWith("x-vercel-"))) };
+  try {
+    if (!ownPruned) {
+      ownPruned = true;
+      letGo(join(MIRROR, OWN), Date.now() - OWN_DAYS * 24 * 60 * MINUTE);
+    }
+  } catch { /* nothing kept yet */ }
+  try {
+    keep(name, head, got.body);
+  } catch (trouble) {
+    if (!complained) console.log(`  (storage mirror: could not keep ${name}: ${trouble.message})`);
+    complained = true;
+  }
+  ownVouched.add(name);
+  return ownAnswer("site", head, got.body, body);
+}
+
+/// A deployment's own file at [address] as the copy serves it ({ status,
+/// headers, body }, decoded), or null for the browser to ask itself. [from]:
+/// where to fetch it, when not from [address] itself (a stand-in deployment).
+export function ownObject(address, given = {}, from = address) {
+  const key = ownKey(address);
+  if (!key || Object.keys(given).some((header) => header.toLowerCase() === "range")) return Promise.resolve(null);
+  if (!ownAsking.has(key.name)) {
+    ownAsking.set(key.name, ownFetched(key, new URL(from), given).catch(() => null)
+      .finally(() => ownAsking.delete(key.name)));
+  }
+  return ownAsking.get(key.name);
+}
+
 // A context's line held by its own CDP session or setOffline: from then on
 // its pages ask the site themselves.
 function minded(context) {
@@ -465,12 +603,17 @@ function minded(context) {
 /// the mirror. Only their requests are stopped (page_routes.mjs): a
 /// Playwright route held every request of the page to the end of the task
 /// that asked for it.
-export async function mirrored(context, { keepCache = false } = {}) {
+export async function mirrored(context, { keepCache = false, realSite = false } = {}) {
   await pageRoute(context, [`https://*.supabase.co${PUBLIC}*`], routed, { keepCache });
   if (keepCache) return context;
   minded(context);
-  return pageRoute(context, SITE_PATTERNS, ({ method, url, headers }) => (method !== "GET" || context[OWN_LINE] ? null
+  await pageRoute(context, SITE_PATTERNS, ({ method, url, headers }) => (method !== "GET" || context[OWN_LINE] ? null
     : siteObject(url, headers)));
+  if (realSite || !OWN_ON) return context;
+  // A deployment's own files, after its immutable ones (an unhashed .css is
+  // left by those to these).
+  return pageRoute(context, OWN_PATTERNS, ({ method, url, headers }) => (method !== "GET" || context[OWN_LINE] ? null
+    : ownObject(url, headers)));
 }
 
 // Every browser this process starts, whichever script starts it.
@@ -480,19 +623,19 @@ if (MIRROR && !chromium[DONE]) {
   // WebKit's too (phonetruth), through Playwright's routes (page_routes.mjs).
   for (const type of [chromium, webkit]) {
     const launch = type.launch.bind(type);
-    type.launch = async ({ realStore = false, ...options } = {}) => {
+    type.launch = async ({ realStore = false, realSite = false, ...options } = {}) => {
       const browser = await launch(options);
       if (!realStore) {
         const made = browser.newContext.bind(browser);
-        browser.newContext = async (contextOptions) => mirrored(await made(contextOptions));
+        browser.newContext = async (contextOptions) => mirrored(await made(contextOptions), { realSite });
       }
       return browser;
     };
   }
   const persistent = chromium.launchPersistentContext.bind(chromium);
-  chromium.launchPersistentContext = async (dir, { realStore = false, keepCache = false, ...options } = {}) => {
+  chromium.launchPersistentContext = async (dir, { realStore = false, realSite = false, keepCache = false, ...options } = {}) => {
     const context = await persistent(dir, options);
-    return realStore ? context : mirrored(context, { keepCache });
+    return realStore ? context : mirrored(context, { keepCache, realSite });
   };
   process.on("exit", () => {
     const said = Object.entries(tally).filter(([, [n]]) => n)
@@ -507,6 +650,12 @@ if (MIRROR && !chromium[DONE]) {
     if (site.length) {
       console.log(`  (storage mirror, the site's files: ${site.join(", ")}; the deployment asked ${siteAsks} time(s),`
         + ` ${siteUnchanged} unchanged)`);
+    }
+    const own = Object.entries(ownTally).filter(([, [n]]) => n)
+      .map(([from, [n, bytes]]) => `${n} ${from}${from === "passed" ? "" : ` (${(bytes / 1e6).toFixed(1)} MB)`}`);
+    if (own.length) {
+      console.log(`  (storage mirror, the deployment's own files: ${own.join(", ")}; the deployment asked ${ownAsks}`
+        + ` time(s), ${ownUnchanged} unchanged)`);
     }
   });
 }

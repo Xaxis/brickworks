@@ -164,7 +164,10 @@ const kept = (page) => page.evaluate(async () => {
 const offlineShown = (page) => page.evaluate(() => ({ offline: document.documentElement.hasAttribute("data-offline"),
   lang: document.documentElement.lang, h1: document.querySelector("h1")?.textContent.trim() || "", at: location.pathname }));
 
-const browser = await launch({ quiet: true, signedOut: true });
+// Its pages read the deployment's own files from the deployment itself, not
+// the machine's copy (storage_mirror.mjs realSite): what the worker asks of
+// the network, and its 304s, are what it proves.
+const browser = await launch({ quiet: true, signedOut: true, realSite: true });
 async function context({ as = null, width = 1280, height = 900, phone = false, theme = "dark", workers = "allow", extra = {} } = {}) {
   const made = await browser.newContext({ viewport: { width, height }, extraHTTPHeaders: headers, colorScheme: theme,
     serviceWorkers: workers, ...(phone ? { deviceScaleFactor: 2, isMobile: true, hasTouch: true } : {}), ...extra });
@@ -593,7 +596,7 @@ async function offer({ width = 1280, height = 900, phone = false, theme = "dark"
 }
 
 async function offerApple() {
-  const webkit = await launch({ quiet: true, signedOut: true, engine: "webkit" }).catch((trouble) => {
+  const webkit = await launch({ quiet: true, signedOut: true, engine: "webkit", realSite: true }).catch((trouble) => {
     note(`no WebKit here: ${String(trouble).split("\n")[0]}`);
     return null;
   });
