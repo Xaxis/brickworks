@@ -441,6 +441,7 @@ BACK_HEAD = 2                                                  # rows the hanger
 CLOTH_ROWS = 24                                                # a column's rows (studs), head to foot
 HEAD_SQUARE = 0.3            # LDU: a hanger's top stud this near a lattice stud goes into the head plate over it
 HEAD_REACH = 1.5             # LDU a 1 x 1 head plate may reach into the round tile beside it (the audit allows 2)
+YARD_CAPPED = ('yard sling', 'sail arm', 'sail hanger')          # their open studs tiled
 
 
 def yard_group(stripes: tuple, colour=HULL) -> tuple:
@@ -526,6 +527,21 @@ def yard_group(stripes: tuple, colour=HULL) -> tuple:
         for n in face:
             put(FACE_TILE[n], 18.0, y - 10 * n, mid, P, 'sail')
             y -= STUD * n
+    # the yard's top seen from astern: the sling's, the arms' and the jumpers' studs that nothing stands on, each a
+    # 1 x 1 tile (the lead, vikingrest: "a row of brown studs")
+    for p in [p for p in g.parts if p['note'] in YARD_CAPPED and lib2.catalogue()[p['part']]['name'].startswith('Plate')
+              and all(abs(v) in (0, 1) for row in p['M'] for v in row) and p['M'][1][1] == 1]:
+        if p['part'] == '3794b':
+            studs = [((p['lo'][0] + p['hi'][0]) / 2, (p['lo'][2] + p['hi'][2]) / 2)]
+        else:
+            studs = [(p['lo'][0] + 10 + STUD * i, p['lo'][2] + 10 + STUD * k)
+                     for i in range(round((p['hi'][0] - p['lo'][0]) / STUD))
+                     for k in range(round((p['hi'][2] - p['lo'][2]) / STUD))]
+        y = p['hi'][1]
+        for sx, sz in studs:
+            if not any(q['lo'][0] < sx < q['hi'][0] and q['lo'][2] < sz < q['hi'][2] and y - 0.5 <= q['lo'][1] < y + 4.5
+                       for q in g.parts):
+                g.add('3070b', colour, (sx - 10) / STUD, y / PLATE, (sz - 10) / STUD, 0, note='yard cap')
     return g, cols
 
 
@@ -1487,15 +1503,13 @@ CREST = {4: '61678', 3: '50950', 2: '11477'}
 BASE = sorted(lib2.PLATES_ALL + [(6, 14, '3456'), (8, 8, '41539')], key=lambda r: -r[0] * r[1])
 BAND = [r for r in lib2.PLATES_ALL if r[0] <= 2]                # the rim's band: 2-wide plates along it
 RIM = lib2.BLACK                                                # the base and its frame
-# how often a surface tile is drawn shorter than fits: at the rim's 0.35 the whole came to 5,101 pieces, over LEGO
-# Ideas' 5,000 (web/post-rules.js), and the critics asked for long bands along the hull, not chips
-SEA_SPLIT = 0.08
 SURF, SURF_SEED = 0.65, 41   # how much of the rock's foot is white (in 2 x 2 runs), and its draw's own seed
 # the top's pieces whose cut lays the plate under them bare (`_surface`: a lone cell's round tile, a corner's quarter)
 SEA_CUTS = ('98138', '25269')
 # the tiles under the hull's foot, biggest first: (z, x studs at rot 0, part), as lib2.PLATES_ALL
 UNDER_TILES = [(4, 4, '1751'), (2, 6, '69729'), (2, 4, '87079'), (1, 8, '4162'), (2, 3, '26603'), (1, 6, '6636'),
                (2, 2, '3068b'), (1, 4, '2431'), (1, 3, '63864'), (1, 2, '3069b'), (1, 1, '3070b')]
+RIM_TILES = [r for r in UNDER_TILES if r[0] == 1]                # the frame's top, a stud wide
 # a corner-round piece's round corner at rot 0, (x, z) signs in lib2's frame (dev/corner.py on its geometry)
 ROUND = {'25269': (1, 1), '30565': (1, 1), '6003': (1, 1)}
 
@@ -1585,29 +1599,6 @@ def bow_wave(m: Model, hullc: set, free: set, bow: int, rng: random.Random) -> s
     return took
 
 
-def _tile_rows(m: Model, cells: set, y: int, colour_of, rng: random.Random, note: str, split: float = 0.35) -> int:
-    """Tiles along x over cells, row by row, each piece its own colour (colour_of(rng)), in the lengths made in it,
-    joints off the row beside's; split: how often a tile is drawn a size shorter than fits."""
-    n, prev, cells = 0, set(), set(cells)
-    for z in sorted({c[1] for c in cells}):
-        joints = set()
-        for seg in lib2._segments(sorted(c[0] for c in cells if c[1] == z)):
-            at, left = seg[0], len(seg)
-            while left:
-                c = colour_of(rng)
-                sizes = [k for k in (8, 6, 4, 3, 2, 1) if k <= left and lib2.made_in(lib2.TILE1[k], c)]
-                k = next((k for k in sizes if at + k not in prev or k == left), sizes[-1])
-                if k > 1 and rng.random() < split:
-                    k = next((s for s in sizes if s < k), k)
-                m.add(lib2.TILE1[k], c, at, y, z, 0, note=note)
-                at += k
-                left -= k
-                joints.add(at)
-                n += 1
-        prev = joints
-    return n
-
-
 def _bare_cells(m: Model, cells) -> set:
     """The cells whose stud on the base's top (y 0) would stand in a part with no hole for it: anything there not
     upright and square to the lattice (an upright plate, brick or tile takes the stud)."""
@@ -1650,7 +1641,10 @@ def _surface(m: Model, colour: dict, y: int, rng: random.Random) -> dict:
                 rest.discard(c)
                 break
     for col in sorted({colour[c] for c in rest}):
-        _tile_rows(m, {c for c in rest if colour[c] == col}, y, lambda r, col=col: col, rng, 'sea', SEA_SPLIT)
+        # each patch in the biggest tiles that fit, wide ones where it is two studs or more across, long sides along
+        # the ship (in rows of 1-wide tiles, their joints kept off the row beside's, it took 74 more: the lead,
+        # vikingrest, the figures and the deck need the room)
+        biggest_first(m, {c for c in rest if colour[c] == col}, y, {}, col, 'sea', along='x', table=UNDER_TILES)
     return under
 
 
@@ -1860,7 +1854,8 @@ def sea(m: Model, rng: random.Random, keep: frozenset | set = frozenset()) -> di
     want = {c: under.get(c, TROUGH) for c in shown & inner} | dict.fromkeys(walls, lib2.WHITE)
     out['swell'] = biggest_first(m, inner, 1, want, TROUGH, 'sea swell')
     lib2.fill(m, frame, 1, RIM, rng, kind='plate', note='sea rim', along='z')
-    out['tiles'] = _tile_rows(m, frame, 2, lambda r: RIM, rng, 'sea rim')
+    # (the frame's top in the longest tiles, each way round: rows along x left its ends a 1 x 1 a row)
+    out['tiles'] = biggest_first(m, frame, 2, {}, RIM, 'sea rim', along='x', table=RIM_TILES)
     # the headland on its lobe
     out['headland'] = fjord.build(m, pl)
     return out

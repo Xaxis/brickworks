@@ -186,11 +186,12 @@ def plan(end: str | None = None, seed: int = 23) -> dict:
 STONE = lib2.DBG            # (light grey with dark red square tiles read as a red and white striped post)
 # viking5's stone, six courses of 2 x 4 bricks and side studs with round tan marks on them, read in b22's headland as
 # "a grey control panel with tan buttons" (the lead, vikingrest). Now a standing stone in its turf by the beacon,
-# over the landing stage. Its face one smooth carved panel: two 4 x 8 plates stood on edge on the side studs of a
-# core of 1 x 4 bricks behind them, tiled all over (no stud shows), the serpent band a ribbon of dark red tiles
-# running up one edge, round the head and down the other, its bends quarter-round, its two ends curling in at the
-# foot; inside it the face's dark grey, lines of runes. On top two curved slopes rising to the middle round its head; under it a plinth a stud
-# wider each side; out of its sides, behind the face, ribs of the core ending in slopes (its rough sides).
+# over the landing stage. Its face plates stood on edge on the side studs of a core of 1 x 4 bricks behind them,
+# the left half two rows lower than the right (one shoulder high, an outline no rectangle), tiled all over in mixed
+# greys and sizes (no stud shows), two grille tiles its grooves; the band a ribbon of reddish brown up the high
+# edge from a gap at the foot, over the head to a curl. (A dark red band round the whole face read as a picture
+# frame, b7 to b15.) On each half a curved slope falling away from the middle; under it a plinth a stud wider each
+# side; out of its sides, behind the face, ribs of the core ending in slopes (its rough sides).
 # check_design reads a line no part crosses for six plates as a seam: the face's plates and its core stand in two
 # rows, so the ribs' corner plates cross between them every five plates and the second plate puts the tiles' front
 # 4 LDU over the row in front (a face in one row with its tiles held a line the shroud's box holds on the other side).
@@ -198,17 +199,21 @@ STONE = lib2.DBG            # (light grey with dark red square tiles read as a r
 # in front, the rock behind. In front of the beacon and low: a stud right of it or two layers up, the small fir's
 # lowest leaves reached into the stone's head (lib2's overlap); a stud left, the rib's plate into the beacon's flame.
 STONE_SPOT = ((4, 10), (6, 3), 2)
-RUNES = lib2.DARK_RED
-PANEL = (4, 8)                    # the face's studs across and up
-# the band's two edges, foot to head between its bends: tiles a stud or two long, their joints the marks cut along
-# it (dark tan tiles among them read as bars across a shield's rim, b9)
-BAND_LEFT = (1, 2, 1, 2)
-BAND_RIGHT = (2, 1, 2, 1)
-# inside the band, its inscription: grille tiles across it, their grooves lines of runes, and between the band's
-# two ends the stone: (i, j, part, spin). One 2 x 6 tile, or plain tiles, lit near white in the Hero (a mirror in
-# a red frame, b7, b11); grille tiles stood up read as vents (b9); a band closed at the foot read as a red O (b11)
-FIELD = ((1, 2, '2412b', 0), (1, 3, '2412b', 0), (1, 4, '2412b', 0), (1, 5, '2412b', 0), (1, 6, '2412b', 0),
-         (1, 0, '3069b', 0))
+# the band: low against the stone (dark red round the whole face read as a picture frame, b7 to b15, the lead)
+RUNES = lib2.REDDISH_BROWN
+PANEL = (4, 8)                    # the face's studs across and up, at its highest
+SHOULDER = 6                      # the face's left half stops two rows lower: its outline no clean rectangle
+# the face's tiles, (i, j, part, spin, colour): the stone's greys in mixed sizes, joints broken, a light chip, two
+# grille tiles its carved grooves (more read as a radiator, b14, b15), and the band, rising from a gap at the foot
+# up the high edge and over the head to a curl (black 1 x 1s on the face read as holes, b18). Spin 0 lays a tile
+# across, 1 up the face.
+FACE_TILES = ((0, 0, '3069b', 0, STONE), (2, 0, '3069b', 0, STONE), (0, 1, '3070b', 0, lib2.LBG),
+              (1, 1, '3069b', 0, STONE), (3, 1, '3070b', 0, STONE), (0, 2, '3069b', 1, STONE),
+              (1, 2, '2412b', 0, STONE), (1, 3, '3070b', 0, STONE), (2, 3, '3070b', 0, STONE),
+              (0, 4, '2412b', 0, STONE), (2, 4, '3070b', 0, STONE), (0, 5, '3069b', 0, STONE),
+              (2, 5, '3069b', 1, STONE),
+              (3, 2, '3069b', 1, RUNES), (3, 4, '3070b', 0, RUNES), (3, 5, '3069b', 1, RUNES))
+BAND_HEAD = ((3, 7, (1, 1)), (2, 7, (-1, 1)))    # quarter rounds over the head, (i, j, the round corner's way)
 TURF = (lib2.OLIVE_GREEN, lib2.SAND_GREEN)
 EMBERS = lib2.TRANS_YELLOW
 FLAME = 57                  # trans orange
@@ -277,9 +282,10 @@ def rune_stone(m: Model, x: int, y: int, z: int) -> None:
     tile across each of the plinth's ends, and the core on the third row (x + 1 .. x + 4): a 1 x 4 brick, then four
     courses of a 1 x 4 brick with side studs on the face, two plates between them, so the side studs stand two face
     rows apart (40 LDU). Each pair of plates a rib: a 1 x 6 under the core's 1 x 4, on its ends 1 x 2s reaching
-    round into the face's row, slopes on them falling away. The face, two 4 x 8 plates on edge on the side studs
-    over the second row, from the tile's top to the core's; on them the band and the dark grey inside it; on the
-    core's top two 2 x 2 curved slopes, the head, reaching over the face's top edge."""
+    round into the face's row, slopes on them falling away. Over the third course the right half rises on, 1 x 2
+    wide. The face, plates on edge on the side studs over the second row (a 2 x 6 left, a 2 x 8 right, two deep),
+    from the tile's top to the core's; on them the greys and the band; on each half's top a 2 x 2 curved slope,
+    the head, reaching over the face's top edge."""
     a, b = z + 1, z + 2                                  # the face's row, the core's
     rng = random.Random(x * 31 + z)
     m.add('6636', rng.choice(TURF), x, y, z, 0, note='rune stone turf')
@@ -290,48 +296,46 @@ def rune_stone(m: Model, x: int, y: int, z: int) -> None:
         m.add('3069b', STONE, i, y + 6, a, 1, note='rune stone side')
     m.add('3010', STONE, x + 1, y + 3, b, 0, note='rune stone')
     yy = y + 6
-    for k in range(PANEL[1] // 2):
+    for k in range(PANEL[1] // 2 - 1):
         if k:                                  # a rib: a 1 x 6 under the core's 1 x 4, 1 x 2s across its ends
             m.add('3666', STONE, x, yy, b, 0, note='rune stone rib')
             m.add('3710', STONE, x + 1, yy + 1, b, 0, note='rune stone')
             for i, rot in ((x, 3), (x + 5, 1)):
                 m.add('3023b', STONE, i, yy + 1, a, 1, note='rune stone rib')
-                if k == PANEL[1] // 2 - 1 and i > x:
-                    # (the top rib's right slopes stood in the small fir's lowest leaves: a tile over its end)
-                    m.add('3069b', STONE, i, yy + 2, a, 1, note='rune stone side')
-                    continue
                 for k2 in (a, b):                                              # sloping down and out
                     m.add('54200', STONE, i, yy + 2, k2, rot, note='rune stone side')
             yy += 2
         m.add('30414', STONE, x + 1, yy, b, 2, note='rune stone')            # its studs -z (at rot 0, +z)
         yy += 3
-    top = yy                                             # the core's top (plates): the face's top too
+    low = yy                                             # the left shoulder's top (plates)
+    # the right half rises on: its rib (a 1 x 3 out to the side, its end a 1 x 2 across, tiled: slopes there stood
+    # in the small fir's lowest leaves), a 1 x 2 plate, a 1 x 2 brick
+    m.add('3623', STONE, x + 3, yy, b, 0, note='rune stone rib')
+    m.add('3023b', STONE, x + 3, yy + 1, b, 0, note='rune stone')
+    m.add('3023b', STONE, x + 5, yy + 1, a, 1, note='rune stone rib')
+    m.add('3069b', STONE, x + 5, yy + 2, a, 1, note='rune stone side')
+    m.add('3004', STONE, x + 3, yy + 2, b, 0, note='rune stone')
+    top = yy + 5                                         # the core's top (plates): the face's top too
     y0 = (y + 4) * PLATE                                 # the face's foot: on the tile's top
     zp = b * STUD                                        # the face's back: the core's front
-    for n in (1, 2):
-        m.add_face('3035', STONE, '-z', ((x + 1) * STUD, y0, zp - n * PLATE), spin=1, note='rune stone')
-    assert abs(y0 + PANEL[1] * STUD - top * PLATE) < 0.01, 'the face reaches the core\'s top'
+    H = PANEL[1]
+    for n in (1, 2):                                   # the face: two plates on edge, a 2 x 6 and a 2 x 8
+        m.add_face(lib2.PLATE2[SHOULDER], STONE, '-z', ((x + 1) * STUD, y0, zp - n * PLATE), spin=1,
+                   note='rune stone')
+        m.add_face(lib2.PLATE2[H], STONE, '-z', ((x + 3) * STUD, y0, zp - n * PLATE), spin=1, note='rune stone')
+    assert abs(y0 + H * STUD - top * PLATE) < 0.01 and abs(y0 + SHOULDER * STUD - low * PLATE) < 0.01, \
+        'the face reaches the core\'s top'
     zt = zp - 3 * PLATE
-    W, H = PANEL
 
     def tile(part, i, j, colour, spin, note):
         m.add_face(part, colour, '-z', ((x + 1 + i) * STUD, y0 + j * STUD, zt), spin=spin, note=note)
 
-    for i, j in ((0, 0), (W - 1, 0), (0, H - 1), (W - 1, H - 1)):           # the band's four bends
-        out = (1 if i else -1, 1 if j else -1)
+    for i, j, part, spin, colour in FACE_TILES:
+        tile(part, i, j, colour, spin, 'rune stone runes' if colour == RUNES else 'rune stone face')
+    for i, j, out in BAND_HEAD:
         tile('25269', i, j, RUNES, _round_spin('-z', out), 'rune stone runes')
-    for i, runs in ((0, BAND_LEFT), (W - 1, BAND_RIGHT)):                     # up the edges in short tiles
-        j = 1
-        for n in runs:
-            tile(lib2.TILE1[n], i, j, RUNES, 1, 'rune stone runes')
-            j += n
-        assert j == H - 1, 'the band\'s edge reaches its head'
-    tile('3069b', 1, H - 1, RUNES, 0, 'rune stone runes')                     # over the head
-    for i, out in ((1, (1, 1)), (W - 2, (-1, 1))):                            # its two ends curling in at the foot
-        tile('25269', i, 1, RUNES, _round_spin('-z', out), 'rune stone runes')
-    for i, j, part, spin in FIELD:                                            # the stone inside it
-        tile(part, i, j, STONE, spin, 'rune stone face')
-    m.add('15068', STONE, x + 1, top, a, 3, note='rune stone top')            # low toward -x, high in the middle
+    # the head: a curved slope over each half, the left a shoulder lower, both falling away from the middle
+    m.add('15068', STONE, x + 1, low, a, 3, note='rune stone top')
     m.add('15068', STONE, x + 3, top, a, 1, note='rune stone top')
 
 
