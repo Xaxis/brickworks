@@ -421,8 +421,14 @@ def scarfs(i: int, last: int, n: int = STRAKES) -> dict:
 # strake; a gold round tile on the dish's stud is its boss. The jumpers lie from each panel's aft end, their joints
 # on even studs: the plates behind them and the strake under them keep their joints off those (no seam two deep).
 # Under each shield the jumper's stud is the oar port's place; where no shield hangs, a black round tile on it is
-# the port. In a rack panel the sheer strake butts at the joints (no scarf: a jumper reaching a stud over a joint
-# would be held by one stud); the strake under it still scarfs over each joint.
+# the port. With rack_scarf (`hull_end`) the sheer strake scarfs at each joint from the panel whose end is a port
+# (`_rack_reach`): its whole wall at the sheer row, every layer, runs a stud on over the next panel, a 1 x 1 tile
+# its face there, and the next panel leaves that stud of the row out of every layer, its jumper there a 1 x 1
+# plate; the shield goes half a stud off the joint, on a riser on that plate or on the scarf's stud
+# (`_shield_off_joint`). (vikingnotch: butted, the flat panels' square ends opened a V 3 to 4 LDU wide at the face,
+# a black slash down the rack at every turn in the side views; with only the backs and the face scarfed, the
+# backs' V stayed open on the gunwale's top.) Without it the rack butts at the joints (a jumper reaching a stud
+# over a joint would be held by one stud); the strake under it still scarfs over each joint.
 SHIELDS = (320, 19, 0)       # dark red, tan, black, in turn
 BOSS, PORT = 72, 0           # iron bosses (gold ones, half the shield's width, read as eggs)
 
@@ -445,29 +451,92 @@ def _rack_joints(rack: tuple, length: int) -> set:
     return {x for _p, x, _n in _rack_layout(0, length)[1:]}
 
 
-def _rack_row(local: Model, cells: set, y: int, colour, rack: tuple, occ: list, info: dict, note: str) -> set:
-    """Lay the sheer strake's face over its cells as the rack (`_rack_layout`), each jumper with a shield and its
-    boss, or with an oar port where its global stud (g0 + x) is in rack's bare set. Returns its joints."""
+def _rack_reach(lengths: list, rack: set, onto_scarf: frozenset = frozenset()) -> dict:
+    """Which panel's sheer strake scarfs over each joint of a rack (joint j: between panels j and j+1; the last
+    panel, the bow, has no rack): 'fore', panel j over j+1's first stud, where j's last jumper is a port or j+1 is
+    the bow; 'aft', j+1 over j's last, where j+1's first jumper is a port; none (a butt) where both are shields. A
+    port's jumper stays whole (its thole and oar). The shield's jumper under the scarf goes: the shield moves half a
+    stud, onto a 1 x 1 plate on its own panel's next stud ('own'), or at the joints in onto_scarf on the scarf's
+    stud over the joint ('reach'). {j: (direction, the shield's global stud or None, 'own' or 'reach')}"""
+    out, g0 = {}, 0
+    for j in range(len(lengths) - 1):
+        a, b = _rack_layout(0, lengths[j]), _rack_layout(0, lengths[j + 1])
+        g1 = g0 + lengths[j]
+        if j + 1 == len(lengths) - 1 or (a[-1][0] == '3794b' and g0 + a[-1][1] in rack):
+            g = g1 + b[0][1] if j + 1 < len(lengths) - 1 and b[0][0] == '3794b' else None
+            out[j] = ('fore', g, 'reach' if j in onto_scarf else 'own')
+        elif b[0][0] == '3794b' and g1 + b[0][1] in rack:
+            g = g0 + a[-1][1] if a[-1][0] == '3794b' else None
+            out[j] = ('aft', g, 'reach' if j in onto_scarf else 'own')
+        g0 = g1
+    return out
+
+
+def _shield_off_joint(local: Model, c: int, y: int, z: int, g: int) -> None:
+    """A shield put half a stud off a joint by the sheer's scarf (`_rack_row`): on a 1 x 1 plate on the face's 1 x 1
+    plate at cell c, a plate further out than its neighbours, so its rim clears the thole's clip plate of the port
+    beside it (30 LDU off now, not 40) and the scarf's end standing out of the turned panel (the audit: 1.1 to 2.6
+    LDU into them, on the face's plate)."""
+    local.add('3024', HULL, c, y + 1, z, 0, note='shield riser')
+    local.add('4740', SHIELDS[(g // 2) % len(SHIELDS)], c - 0.5, y + 2, z - 0.5, 0, note='shield')
+    local.add('98138', BOSS, c, y + 3, z, 0, note='shield boss')
+
+
+def _rack_row(local: Model, cells: set, y: int, colour, rack: tuple, occ: list, info: dict, note: str,
+              length: int, shields: dict | None = None, gone: set = frozenset()) -> set:
+    """Lay the sheer strake's face over its cells as the rack (`_rack_layout` over the panel's length), each jumper
+    with a shield and its boss, or with an oar port where its global stud (g0 + x) is in rack's bare set. A jumper
+    whose stud a neighbour's scarf takes is a 1 x 1 plate on the stud left, its shield on that, or a 1 x 1 tile
+    where its shield went onto the scarf (its end in gone, 'cut0' or 'cutL'); a cell past the panel's ends (its own
+    scarf) is a 1 x 1 tile, or a 1 x 1 plate with the shield of the global stud shields gives it ({x: g}). Returns
+    its joints."""
+    shields = shields or {}
     g0, bare = rack
     joints = set()
     for z in sorted({c[1] for c in cells}):
-        for x0, x1 in _runs([c[0] for c in cells if c[1] == z]):
-            for part, x, k in _rack_layout(x0, x1):
-                local.add(part, colour, x, y, z, 0, note=f'{note} rack')
-                cs = {(xx, z) for xx in range(x, x + k)}
-                occ.append((len(local.parts) - 1, y, cs, cs))
-                if x > x0:
-                    joints.add(x)
+        xs = {c[0] for c in cells if c[1] == z}
+        first = min(xs)
+        for part, x, k in _rack_layout(0, length):
+            have = [xx for xx in range(x, x + k) if xx in xs]
+            if not have:
+                continue
+            if have[0] > first:
+                joints.add(have[0])
+            g = g0 + x
+            if len(have) < k:
                 if part != '3794b':
-                    continue
-                g = g0 + x
+                    continue                                    # an end's 1 x 1 tile under a neighbour's scarf
                 if g in bare:
-                    local.add('98138', PORT, x + 0.5, y + 1, z, 0, note='oar port')
-                    info['ports'] += 1
-                else:
-                    local.add('4740', SHIELDS[(g // 2) % len(SHIELDS)], x, y + 1, z - 0.5, 0, note='shield')
-                    local.add('98138', BOSS, x + 0.5, y + 2, z, 0, note='shield boss')
+                    info['problems'].append(f'rack: the port at {g} under a scarf')
+                    continue
+                c = have[0]
+                moved = ('cut0' if x < c else 'cutL') in gone
+                local.add('3070b' if moved else '3024', colour, c, y, z, 0, note=f'{note} rack')
+                occ.append((len(local.parts) - 1, y, {(c, z)}, {(c, z)}))
+                if not moved:
+                    _shield_off_joint(local, c, y, z, g)
                     info['shields'] += 1
+                continue
+            local.add(part, colour, x, y, z, 0, note=f'{note} rack')
+            cs = {(xx, z) for xx in range(x, x + k)}
+            occ.append((len(local.parts) - 1, y, cs, cs))
+            if part != '3794b':
+                continue
+            if g in bare:
+                local.add('98138', PORT, x + 0.5, y + 1, z, 0, note='oar port')
+                info['ports'] += 1
+            else:
+                local.add('4740', SHIELDS[(g // 2) % len(SHIELDS)], x, y + 1, z - 0.5, 0, note='shield')
+                local.add('98138', BOSS, x + 0.5, y + 2, z, 0, note='shield boss')
+                info['shields'] += 1
+        for x in sorted(xs - set(range(length))):
+            g = shields.get(x)
+            local.add('3070b' if g is None else '3024', colour, x, y, z, 0, note=f'{note} rack')
+            occ.append((len(local.parts) - 1, y, {(x, z)}, {(x, z)}))
+            joints.add(max(x, 0))
+            if g is not None:
+                _shield_off_joint(local, x, y, z, g)
+                info['shields'] += 1
     return joints
 
 
@@ -657,6 +726,10 @@ def _panel_try(fr: Frame, length: int, laps: list, sheer: list, ends: list, rng:
         upper = laps[k] if k < n - 1 else sheer
         pocket = {(u, h) for u in ([0] if s in over.get('cut0', ()) else []) +
                   ([length - 1] if s in over.get('cutL', ()) else []) for h in _strake_rows(bot, upper, u)}
+        if over.get('stack'):
+            # the sheer strake's scarf is its whole wall (`hull_end`, rack): its rows in every layer
+            pocket |= {(u, h) for u in ([0] if n in over.get('cut0', ()) else []) +
+                       ([length - 1] if n in over.get('cutL', ()) else []) for h in _strake_rows(laps[-1], sheer, u)}
         # the slanted runs of its lap (body above) and, for the top layer, of the sheer (body below)
         runs = [(a, b, +1) for a, b in zip(bot, bot[1:]) if a[1] != b[1] and b[0] <= end]
         if top_line:
@@ -724,6 +797,15 @@ def _panel_try(fr: Frame, length: int, laps: list, sheer: list, ends: list, rng:
                 backing = (length, fr.cell_z(max(rows)))
             if 1 in over.get('aft', ()):
                 cells |= {(-1, fr.cell_z(h)) for h in _strake_rows(bot, laps[0], 0)}
+                avoid |= {0, 1}
+        if over.get('stack'):
+            # and every layer of the sheer row runs on under it, into the next panel's pocket there, whole for two
+            # studs of its own (a square end there opened the backs' V on the gunwale's top)
+            if n in over.get('fore', ()):
+                cells |= {(length, fr.cell_z(h)) for h in _strake_rows(laps[-1], sheer, length - 1)}
+                avoid |= {length - 1, length}
+            if n in over.get('aft', ()):
+                cells |= {(-1, fr.cell_z(h)) for h in _strake_rows(laps[-1], sheer, 0)}
                 avoid |= {0, 1}
         avoid |= joints_below.get(k - 1, set())
         if rack is not None and k == n - 1:
@@ -793,7 +875,8 @@ def _panel_try(fr: Frame, length: int, laps: list, sheer: list, ends: list, rng:
         if rack is not None and s == n - 1:
             avoid |= _rack_joints(rack, length)
         if rack is not None and s == n:
-            face_joints[s] = _rack_row(local, cells, s, colour, rack, occ, info, f'{note} {s} face')
+            face_joints[s] = _rack_row(local, cells, s, colour, rack, occ, info, f'{note} {s} face', length,
+                                       over.get('reach_shields'), over.get('shields_gone', set()))
         else:
             face_joints[s] = _rows(local, cells, s, colour, rng, avoid, f'{note} {s} face', pair=tile_pair,
                                    table=TILE_ALONG, occ=occ, table2=TILE2_ALONG, longest=True)
@@ -802,6 +885,8 @@ def _panel_try(fr: Frame, length: int, laps: list, sheer: list, ends: list, rng:
         info['tiles'] += local.count() - before
         for _, y, conn, _a in occ[-(local.count() - before) or len(occ):]:
             over_cells = {c for c in conn if c[0] in (-1, length)}
+            if over.get('stack') and s == n:
+                continue                    # the sheer's scarf tile: on its own wall's stud, that plate held by two
             if over_cells and len({c[0] for c in conn if 0 <= c[0] < length}) < 2:
                 info['problems'].append(f'scarf of strake {s} held by one stud at {sorted(conn)[:3]}')
     info['dropped'] = _drop_unheld(local, occ, {(u, fr.cell_z(h)) for u, h in held}, info)
@@ -1700,18 +1785,22 @@ def link(m: Model, a: tuple, b: tuple, colour=HULL, ys: tuple | None = None) -> 
 
 
 def hull_end(m: Model, x0: float, rng: random.Random, sides=(1, -1), rack: set | None = None,
-             cut: tuple | None = None, sheer_face: bool = False, rail: tuple | None = None) -> dict:
+             cut: tuple | None = None, sheer_face: bool = False, rail: tuple | None = None,
+             rack_scarf: frozenset | None = None) -> dict:
     """The bow end of the hull from MID studs of midbody to the stem, both sides, with what holds it (module
     docstring). x0 (LDU, on the stud lattice) is the midbody's aft end. rack: with the shield rack along the
     midbody and the turns (`_rack_row`), its value the studs (from x0) whose ports are left bare. cut: where the
     midbody's aft end meets another end turned about (a whole ship, viking_ship): (the strakes whose faces reach a
     stud back over it, the strakes whose first stud is left for the other's), a scarf as at the joints.
     sheer_face: the bow panel's sheer wedges doubled at its face (`_panel_try`). rail: (u0, u1) the bow panel's
-    sheer rail runs over (`rail_runs`), in place of the doubled wedges. Returns per-panel infos, the joint
+    sheer rail runs over (`rail_runs`), in place of the doubled wedges. rack_scarf: with a rack, the sheer strake
+    scarfs over its joints too (`_rack_reach`), the shields it puts off a joint going onto the scarf at the joints
+    in it, else onto their own panel's next stud; None: the rack butts at the joints. Returns per-panel infos, the joint
     links' spans and the stem's foot: {'panels', 'links', 'stem_x': LDU where the backs meet the stem's sides,
     'problems'}."""
     info = {'panels': [], 'links': [], 'problems': []}
     segs = [(0, MID)] + TURNS + [(BOW_DEG, BOW_LEN)]
+    reach = _rack_reach([n for _d, n in segs], rack, rack_scarf) if rack_scarf is not None else {}
     stem_x = None
     for side in sides:
         frames = side_frames(side, x0, Z_INNER, segs)
@@ -1752,11 +1841,32 @@ def hull_end(m: Model, x0: float, rng: random.Random, sides=(1, -1), rack: set |
             if last:
                 over = dict(over, hood=True)
             if rack is not None:
-                # the sheer strake butts at the joints (`_rack_row`); the strakes under it scarf. The rack ends at
-                # the bow, where the sheer rises off its row (on the bow, shields stood in each other); the bow's
-                # sheer strake butts too, or its scarf runs back into the rack's last jumper (gunwale v5's audit)
+                # the sheer strake scarfs at each joint from the panel whose end is a port (`_rack_reach`), its
+                # whole wall (`_panel_try`'s stack); the strakes under it scarf as ever. The rack ends at the bow,
+                # where the sheer rises off its row (on the bow, shields stood in each other)
                 over = dict(over, aft=over['aft'] - {STRAKES}, cutL=over['cutL'] - {STRAKES},
-                            cut0=over['cut0'] - {STRAKES})
+                            cut0=over['cut0'] - {STRAKES}, stack=rack_scarf is not None)
+                over['reach_shields'], over['shields_gone'] = {}, set()
+                if i in reach:
+                    d, g, where = reach[i]
+                    if d == 'fore':
+                        over['fore'] = over['fore'] | {STRAKES}
+                        if g is not None and where == 'reach':
+                            over['reach_shields'][length] = g
+                    else:
+                        over['cutL'] = over['cutL'] | {STRAKES}
+                        if g is not None and where == 'reach':
+                            over['shields_gone'].add('cutL')
+                if i - 1 in reach:
+                    d, g, where = reach[i - 1]
+                    if d == 'fore':
+                        over['cut0'] = over['cut0'] | {STRAKES}
+                        if g is not None and where == 'reach':
+                            over['shields_gone'].add('cut0')
+                    else:
+                        over['aft'] = over['aft'] | {STRAKES}
+                        if g is not None and where == 'reach':
+                            over['reach_shields'][-1] = g
                 if not last:
                     over['rack'] = (g0, set(rack))
             pi = panel(m, fr, length, lines['laps'], lines['sheer'], ends, rng, note='strake', held=held,

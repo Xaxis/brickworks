@@ -371,3 +371,13 @@ AUDIT PASS 54048631c96d95e104da9030912d9f5b648abd61c37a3696f827513d0df62619 viki
 # lead's "go v5" after its look at the pack at full size.
 PASS FEATURED 0adc38f4a30c9dd91082cc43c991be886b4cb19adb32bb7636dcae123015db0c vikingfloor_v5 "Running Home on the Wind: A Viking Longship" (brickmanbill): share 1.000 vs bar 0.282 (refs 0.425 - A/A 0.143), front page 6/6, score 9 vs 7.06; places 1,1,1,1,1,1 of 8, above both official sets (31132, 7018) in 6/6; tier FEATURED; judge: "A sweeping planked hull, arched dragon neck, bold striped sail and full rowing crew sit on a tiled sea with foam and a rocky shore, making a complete and dramatic display piece."
 AUDIT PASS 0adc38f4a30c9dd91082cc43c991be886b4cb19adb32bb7636dcae123015db0c vikingfloor_v5: 0 faults, 4895 parts, stands, one piece
+# The Viking longship, version 6: the shield rack and the gunwale scarfed over each turn of the hull, as the strakes
+# under them are, so no V opens in the outer face at the turned joints (x +-120, +-239.5, +-357.3); the shields the
+# scarfs cut under moved a stud on raised plates, c7f's 12 shields kept (vikingnotch, 2ba2b55da). The hash is the
+# Share panel's own body (bench/results/vikingnotch-2027-01-01/v6g/publish/body_v6/body/1.json, its model: 4,929
+# parts = 4,915 pieces + 14 stickers, 607 steps, Tested 4/4; the panel's steps with 7 lines moved earlier by the
+# app's restep probe, src/dev/restep_probe.gd); the audit was run on that text itself. Judged on v6's Hero
+# (v6g/pack/01-hero.png) against viking5's gate_refs (four fan longships, official sets 31132 and 7018), 6 trials,
+# seed 1130, opus.
+PASS FEATURED 6674f07f84f59feb0b20d83a8b596eef49bdcee822942b2d1747a544f227ac3b vikingnotch_v6 "Running Home on the Wind: A Viking Longship" (brickmanbill): share 1.000 vs bar 0.278 (refs 0.421 - A/A 0.143), front page 6/6, score 9 vs 7.08; places 1,1,1,1,1,1 of 8, above both official sets (31132, 7018) in 6/6; tier FEATURED; judge: "A sweeping planked hull with a snarling dragon neck, bold striped sail and full rowing crew sits on a tiled sea with foam wakes and a rocky shore, making a complete and polished display."
+AUDIT PASS 6674f07f84f59feb0b20d83a8b596eef49bdcee822942b2d1747a544f227ac3b vikingnotch_v6: 0 faults, 4929 parts, stands, one piece
