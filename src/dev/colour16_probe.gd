@@ -377,7 +377,7 @@ func _kept_file(fixture: String, unique: String, paint: String) -> void:
 		store.keeps = false
 		ModelStore.write_over_files = true
 		return
-	var since: int = int(Time.get_unix_time_from_system())
+	var since: int = await _next_second()
 	var want: Array = []
 	if not unique.is_empty():
 		var copies: Array = _copies_of(unique)
@@ -420,7 +420,7 @@ func _kept_file(fixture: String, unique: String, paint: String) -> void:
 	_check("...and exported to %s" % again.get_file(), store.export_to(again, store.title))
 	_kept_write("Export of the autosave reopened", text, FileAccess.get_file_as_string(again), want)
 	# Save, where Save writes it: every model file it gave the data folder.
-	var saving: int = int(Time.get_unix_time_from_system())
+	var saving: int = await _next_second()
 	var saved: bool = await _bar.call("_on_save")
 	await _frames(10)
 	var wrote: Array = _written_since(saving, text).filter(func(each: String) -> bool:
@@ -452,6 +452,17 @@ func _kept_write(what: String, was: String, now: String, want: Array) -> void:
 		var brick: String = _line_in(now, "boom_2.ldr", "3001.dat")
 		_check("...the new boom 2's 3001 in 16 and 3024 in 24: %s / %s" % [brick, plate],
 			_colour_of(brick) == "16" and _colour_of(plate) == "24")
+
+
+## The first Unix second after every write so far, once the clock is in it.
+## A file's time is a whole second: meta's copy, written here and opened in
+## under one, read as a file the app wrote after the edit, unchanged, and
+## failed two nightlies (nightreds). Save's own second caught the reopen's.
+func _next_second() -> int:
+	var now: int = int(Time.get_unix_time_from_system())
+	while int(Time.get_unix_time_from_system()) == now:
+		await process_frame
+	return now + 1
 
 
 ## Each model file under the run's data folder written at or after [param

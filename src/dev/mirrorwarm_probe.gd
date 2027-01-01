@@ -15,14 +15,15 @@ extends SceneTree
 ## (Mirror's weighings let go, the index made again by the edit) then again:
 ## - a paint on a part of the nested copy, then that copy lifted whole and
 ##   but one part, a part locked in its twin in the other copy round it: the
-##   ask under 50 ms cold, no shape weighed for it, the words the same as
-##   asked of pre261's (src/dev/lift_same_old.gd, its best_match verbatim);
+##   ask under 50 ms cold of its own (ProbeTime), no shape weighed for it,
+##   the words the same as asked of pre261's (src/dev/lift_same_old.gd, its
+##   best_match verbatim);
 ## - the same after a paint on a part of the copy round it, not in the
 ##   nested one;
 ## - the same after a move, printed: a moved copy may lie on its twin
 ##   mirrored, so the mirror is still tried and weighs its shapes;
 ## - the paint and the lift as a person makes them, a frame at a time, the
-##   builder's lift asking the copies: no frame over 33 ms;
+##   builder's lift asking the copies: no frame over 33 ms of its own;
 ## - best_match and exact_match of every pair of copies, painted and not,
 ##   and of parts laid by hand (handed parts whose colours a mirror swaps,
 ##   parts the same either way whose colours trade places, a copy one part
@@ -37,8 +38,14 @@ extends SceneTree
 
 const Old := preload("res://src/dev/lift_same_old.gd")
 const ORTHANC := "res://models/orthanc.ldr"
-const ASK_BAR_US := 50000
-const FRAME_BAR_US := 33000
+## Each bar is the app's own time, as ProbeTime judges it (the clock less the
+## main thread's wait for a CPU, the bar 3x past the box's cores). On the
+## clock alone, nightly-20261231 and -20270101 failed at 61.6 ms and 34.7 ms
+## (load 17-104), and a tree of 12-20 run at the same moments failed 2 runs
+## of 3 as the new one did (nightreds): the box's, not the app's. The stall
+## this guards was 190-271 ms calm, and a shape weighed fails at any load.
+const ASK_BAR_MS := 50.0
+const FRAME_BAR_MS := 33.0
 
 var _failures: int = 0
 var _main: Node
@@ -118,7 +125,8 @@ func _end() -> void:
 ## under [param keep_out], a part locked in [param twin]'s copy of
 ## [param lifted_path] (or in [param twin]), then [param lifted_path] lifted
 ## whole and but one part, each asked cold and again. With [param bar], each
-## cold ask under ASK_BAR_US and weighing no shape; else its times printed.
+## cold ask under ASK_BAR_MS of its own and weighing no shape; else its
+## times printed.
 func _edit_then_ask(edit: String, what: String, edited: String, keep_out: String,
 		lifted_path: String, twin: String, bar: bool) -> void:
 	_builder.unlock_all()
@@ -151,20 +159,21 @@ func _edit_then_ask(edit: String, what: String, edited: String, keep_out: String
 				_assemblies.set("_indexed", false)
 				_assemblies.set("_copies_key", [])
 			var shapes: int = Mirror._found.size()
-			var began: int = Time.get_ticks_usec()
+			var span := ProbeTime.Span.new()
 			said = _assemblies.locked_in_copies(asked[1])
-			took.append(Time.get_ticks_usec() - began)
+			took.append(span.end())
 			weighed.append(Mirror._found.size() - shapes)
 		var read: Dictionary = _assemblies.ask_read.duplicate()
 		var was: String = _old_ask(asked[1])
-		var words: String = "after a %s on %s (%s), %s lifted %s (%d parts), a lock in %s: cold %.1f ms, %d shapes weighed%s; again %.1f ms; copies laid %.1f ms of it" \
+		var cold: ProbeTime.Span = took[0]
+		var words: String = "after a %s on %s (%s), %s lifted %s (%d parts), a lock in %s: cold %s, %d shapes weighed%s; again %.1f ms; copies laid %.1f ms of it" \
 			% [edit, what, brick.part_id, lifted_path, asked[0], (asked[1] as Array).size(),
 			Assemblies.path_of(_world.get_brick(held)),
-			int(took[0]) / 1000.0, int(weighed[0]),
-			" (bar %d ms, none)" % (ASK_BAR_US / 1000) if bar else "", int(took[1]) / 1000.0,
-			int(read["copies_us"]) / 1000.0]
+			cold.said(), int(weighed[0]),
+			" (bar %.0f ms, none)" % (ASK_BAR_MS * cold.slack()) if bar else "",
+			(took[1] as ProbeTime.Span).ms, int(read["copies_us"]) / 1000.0]
 		if bar:
-			_check(words, int(took[0]) < ASK_BAR_US and int(weighed[0]) == 0)
+			_check(words, cold.own < ASK_BAR_MS * cold.slack() and int(weighed[0]) == 0)
 		else:
 			print("  MIRRORWARM measure: " + words)
 		_check("  the words as pre261's: \"%s\"%s" % [said, "" if said == was
@@ -209,7 +218,10 @@ func _walk(nested: String, guard: String, twin: String) -> void:
 	var brick: BrickWorld.Brick = _world.get_brick(int(ids[0]))
 	var held: int = _a_part_not_in(twin, nested)
 	var frames: Array = []
+	var waits: Array = []
+	var busy: float = ProbeTime.box_load()
 	var last: int = Time.get_ticks_usec()
+	var last_waited: float = ProbeTime.waited_ms()
 	var asks: Array = []
 	var lifted: int = 0
 	for step: int in 24:
@@ -232,24 +244,33 @@ func _walk(nested: String, guard: String, twin: String) -> void:
 			_builder.clear_selection()
 		await process_frame
 		var now: int = Time.get_ticks_usec()
-		frames.append(now - last)
+		var waited: float = ProbeTime.waited_ms()
+		frames.append((now - last) / 1000.0)
+		waits.append(waited - last_waited)
 		last = now
-	var most: int = 0
+		last_waited = waited
+	# Each frame's own time: the clock's less the main thread's wait for a
+	# CPU in it (ProbeTime).
+	var most: float = 0.0
 	var at: int = 0
 	for n: int in range(2, frames.size()):
-		if int(frames[n]) > most:
-			most = int(frames[n])
+		var own: float = maxf(float(frames[n]) - float(waits[n]), 0.0)
+		if own > most:
+			most = own
 			at = n
 	var said := PackedStringArray()
-	for us: int in frames:
-		said.append("%.1f" % (us / 1000.0))
+	for ms: float in frames:
+		said.append("%.1f" % ms)
 	print("  frames ms (paint at 2, lock at 8, pick at 12, lift at 14, put back at 18): %s"
 		% " ".join(said))
-	_check("paint then lift of %s (%d parts, %d lifted, a lock in %s): longest frame %.1f ms (frame %d), bar %d; the lift's ask %.1f ms, %d shapes weighed"
-		% [nested, ids.size(), lifted, twin, most / 1000.0, at, FRAME_BAR_US / 1000,
+	busy = maxf(busy, ProbeTime.box_load())
+	var slack: float = ProbeTime.slack(busy)
+	_check("paint then lift of %s (%d parts, %d lifted, a lock in %s): longest frame %.1f ms of its own (frame %d: %.1f on the clock, %.1f waiting for a CPU; %s), bar %.0f; the lift's ask %.1f ms, %d shapes weighed"
+		% [nested, ids.size(), lifted, twin, most, at, float(frames[at]), float(waits[at]),
+		ProbeTime.load_said(busy), FRAME_BAR_MS * slack,
 		int((asks[0] as Dictionary).get("us", 0)) / 1000.0 if not asks.is_empty() else -1.0,
 		int(asks[1]) if asks.size() > 1 else -1],
-		most < FRAME_BAR_US and lifted > 0)
+		most < FRAME_BAR_MS * slack and lifted > 0)
 	_builder.unlock_all()
 	_builder.undo()
 	await _frames(4)
