@@ -136,6 +136,36 @@ static func arguments_of(link: String) -> PackedStringArray:
 	return out
 
 
+## The saved model the given link asks the studio for ([method saved_model_of]),
+## or "": on the desktop alone, where the web's page passes its own ?model=.
+static func saved_model() -> String:
+	return "" if OS.has_feature("web") else saved_model_of(given())
+
+
+## The saved model of this computer's own a studio link asks for,
+## /app?model=user://models/NAME.ldr (/profile's In your studio card,
+## web/profile.js yoursAt, sent here by web/desktop-links.js), or "". Not one
+## of [constant KEYS]: the web's ?model= is its --model, which names any file
+## and opens in place of the work left; a link names only a model saved here
+## (ModelStore.SAVE_DIR, one file, no folder), which opens first, beside that
+## work (Main._asked_first). It opened the studio with nothing asked.
+static func saved_model_of(link: String) -> String:
+	var path: String = _site_path(link)
+	if not _studio(path) or not path.contains("?"):
+		return ""
+	for pair: String in path.get_slice("?", 1).split("&", false):
+		if pair.get_slice("=", 0).uri_decode() != "model" or not pair.contains("="):
+			continue
+		var value: String = pair.substr(pair.find("=") + 1).uri_decode()
+		var name: String = value.trim_prefix(ModelStore.SAVE_DIR).trim_suffix(".ldr")
+		var plain: bool = value.begins_with(ModelStore.SAVE_DIR) and value.ends_with(".ldr") \
+			and value.length() <= VALUE_MOST and not name.strip_edges().is_empty() \
+			and name.validate_filename() == name and not name.begins_with(".") \
+			and not name.contains("\n") and not name.contains("\r")
+		return value if plain else ""
+	return ""
+
+
 ## The query's names in [constant KEYS], each to its value, decoded.
 static func _pairs(query: String) -> Dictionary:
 	var pairs: Dictionary = {}

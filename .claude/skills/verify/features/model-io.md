@@ -1184,6 +1184,69 @@ Whether what you built is still there tomorrow, and still means the same thing.
   refused, told and counted; speed: switch times and two Orthancs' memory;
   no wrong-document write but the planted). Flag on for any
   probe: `tools/probe.sh NAME --doc-tabs`.
+- `a model asked for at the start is the first shown` (openfirst, 01-01, the
+  owner: "when I open the studio it loads one of the last things I had open
+  (at first) before it loads the correct thing I actually clicked to open").
+  A start asked for a model beside the work left here (`Main._asks_a_model`:
+  a file given or handed, `?handed=`; a tool's file; the desktop's Open in
+  Brickworks, `--copy` by a brickworks: link; a saved model the account is
+  still bringing, `?model=` not in this browser, `_saved_coming`; a set,
+  `?library=`; a saved model here that a link asks for, /profile's In your
+  studio card sent to the desktop app as
+  `brickworks://brickworks.diy/app?model=user://models/NAME.ldr`
+  (`AppLink.saved_model_of`: one file of `ModelStore.SAVE_DIR`, nothing else;
+  not one of `AppLink.KEYS`, never `--model`), or `/app?village`'s house
+  (`MadeHere.house_to_put`), both `_saved_asked`, opened into its tab before
+  the first frame (`_open_saved_asked`; `village_back` then finds it open); and
+  the web's `?copy=` over work of the person's, which
+  `_open_asked` leaves in place) brings the work back into the first tab, the
+  window's other tabs behind it with the one it was left on not shown
+  (`restore_tabs(false)`), then makes the asked model's own tab and shows it,
+  empty on its floor (`Main._asked_first`, `_document_for_open(true)`),
+  before the start is marked shown; a tab already holding the file or the
+  saved model is shown instead (`_view_bound_to`, `_view_holding`). The tab
+  says the asked model's name from its first frame while it comes
+  (`DocView.coming`, `Main._say_coming`, read by `_named` only while the tab
+  is nobody's work, cleared by `_forget_coming` when the open fails): the
+  file's, the saved model's, a copy's from the page's early answer on the web
+  (`SharedModels.early_name`) or its fetch's answer on the desktop. Each of
+  those opens goes into that tab
+  (it is nobody's work), and one that ends with nothing gives it back
+  (`_give_back_tab`, `_give_back_asked_tab`). With nothing left here, or a
+  model the address names that is here (`--model`, `?model=` in the browser),
+  it opens in the first tab in place, as before. On the web the page's screen
+  waits for "shown" on `?handed=`, `?model=user://models/…` and `?village` too
+  (shell.html `forOwn`, beside `forSet` and `forShared`). A window already up
+  handed the card's link (DeskHandoff, `Main._take_handed`) opens the saved
+  model as Welcome back's Continue does (`_open_saved`: its tab, or a tab of
+  its own). Before it, the card opened the desktop app with nothing asked, the
+  village's house came after the work left, and Open in Brickworks
+  drew the tab the window was left on for every frame of its fetch, and the
+  web's Open in the studio and In your studio cards drew the last model until
+  the account answered. What each frame of a start shows is recorded for a
+  check that asks (`Main._shown_frame_drawn`: `BRICKWORKS_SHOWN_FRAMES=FILE` on
+  the desktop, `window.brickworksAskFrames` before the engine starts on the
+  web, pushed to `window.brickworksShownFrames`). `tools/probe.sh
+  open_first_probe` (windowed; starts the app itself as a person's start, no
+  --script, on a session left with Tower and Boat, Boat shown): `file` (a
+  file given), `copy` (brickworks://brickworks.diy/app?copy=, the shared
+  model answered on the probe's own port), `link` (the card's
+  brickworks://…/app?model= of a saved "Kart link") and `village` (`--village`
+  with ShellPrefs `first_house` a saved "Cottage") each show the asked model
+  from the first frame with a model, no frame of Tower or Boat, both in tabs
+  beside it, and (but copy) the asked tab saying the name in every frame of it
+  (the recorder's `said`, `Main._named`); `handed` starts plain, then a second
+  start with the card's link hands it to the window, which ends on Kart link
+  beside Tower and Boat; `plain` brings Boat back shown, as before. On the code
+  before it copy failed 3 (Boat for frames 1-4). `node tools/web/open_first_flow.mjs
+  --url=http://127.0.0.1:PORT` (a local export with its site, the stand-in's
+  API): `copy` (`/app?copy=DesignAbc1`), `saved` (`/app?model=` of a model the
+  account keeps that the browser has not got) and `here` (one it has), each
+  after a plain start left Red kart as the tab's work: no frame seen after the
+  page's screen lifts shows Red kart, the first with parts is the asked model,
+  and (copy, saved) its tab says its name in every frame. The stand-in answers
+  `/api/share?id=` (and `&v=`) with the real handler's body (api/share.js, the
+  store's file: `design_stand_in.mjs serveSite`), so a `?copy=` lands there.
 - `document tabs: the strip, the close question and restore` (docedit7,
   documents step 5; always on). The strip (`src/ui/studio/doc_tabs.gd`, one
   `src/ui/studio/doc_tab.gd` a tab, drawn in the theme's DocTab role): each
@@ -1225,8 +1288,9 @@ Whether what you built is still there tomorrow, and still means the same thing.
   2 s once the start has restored, `_tabs_ready`): order, tab shown, each
   camera and dot, each other document's journal and binding
   (`ModelStore.journal_said`), the closed ones; the start restores it after
-  its own model (`Main.restore_tabs`, not for --model/--stress/a given file/
-  ?copy= or --script), each other tab read from its journal the first time it
+  its own model (`Main.restore_tabs`, not for --model/--stress/?copy= or
+  --script; a start asked for a model brings them back behind it, below),
+  each other tab read from its journal the first time it
   is shown (`DocView.pending`, `ModelDocument.restoring`, `_load_journal` ->
   `ModelStore.restore_journal`: bound as the journal said, known when its
   file still holds those bytes). Journals of tabs neither open nor closed in a

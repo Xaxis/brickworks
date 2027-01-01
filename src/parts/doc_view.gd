@@ -33,6 +33,11 @@ var disk: FileBinding = null
 var untitled: int = 0
 ## The name (Names.key) [member untitled] counts it among.
 var numbered_as: String = ""
+## The name of the model a start asked for, said on the tab while the tab is
+## still nobody's work and the model comes into it (Main._asked_first): a
+## link's fetch, the account's look. "" for none. It read "Untitled", no
+## parts, until the model landed (openfirst, 01-01).
+var coming: String = ""
 
 
 func _init(onto: ModelDocument) -> void:

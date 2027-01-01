@@ -113,6 +113,15 @@ func _asked_early(id: String, version: int = 0) -> Dictionary:
 static var _early_read: Dictionary = {}
 
 
+## [param id]'s model's name as the page's early answer said it ([method
+## early_model]), read and not taken yet; "" otherwise. The tab it comes
+## into says it from the first frame (Main._asked_name).
+static func early_name(id: String) -> String:
+	if _early_read.is_empty() or str(_early_read.get("id", "")) != id or not (_early_read.get("body") is Dictionary):
+		return ""
+	return str((_early_read["body"] as Dictionary).get("name", ""))
+
+
 ## [param id]'s model text (at [param version], 0 the newest) as the page
 ## fetched it while the engine started (src/boot/shell.html,
 ## window.brickworksSharePrefetch), if that answer has come and is the model:

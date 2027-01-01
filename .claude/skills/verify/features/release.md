@@ -928,7 +928,10 @@ that offers each system its own build. The cycle and its cadence are
   argument; `AppLink` turns it into the web page's arguments (/m/ID
   `--view=ID`, /m/ID/steps `--build`, /m/ID/v/N `--v=N`, /library/ID
   `--library=ID`, /app?copy=ID... by `AppLink.KEYS` alone) and
-  `Main._argument` reads them with its own. A page the app has nothing for
+  `Main._argument` reads them with its own; /app?model=user://models/NAME.ldr,
+  a saved model of this computer's (the profile's In your studio card), is
+  read apart (`AppLink.saved_model_of`) and opened first beside the work left
+  (`Main._asked_first`; `open_first_probe` link, handed). A page the app has nothing for
   opens in the browser (`AppLink.page`). A file's file:// address is its
   path (`TabSession.file_of`). The site's side: a page the desktop app
   opens in the browser carries `?app=desktop` (`Outside.marked`, a person's
