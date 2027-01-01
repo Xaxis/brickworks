@@ -708,10 +708,30 @@ def _panel_try(fr: Frame, length: int, laps: list, sheer: list, ends: list, rng:
         before = local.count()
         # no joint from where the layer behind ends on: what reaches past it is held by the same piece's studs behind
         avoid = set(range(ends[k - 1], end + 1)) if k else set()
+        if k == 0:
+            # strake 1's scarf backed: its plate runs on under its own face's reach, into the pocket the next panel
+            # leaves (else, at a turn, the hull's inside shows through the pocket past the face's end: nothing
+            # stands behind strake 1). Its studs are its own face's; the next panel turns in, away from it
+            # (vikingfloor: rays from above reached the base through the pocket at every joint)
+            backing = None
+            if 1 in over.get('fore', ()):
+                rows = list(_strake_rows(bot, laps[0], length - 1))
+                cells |= {(length, fr.cell_z(h)) for h in rows}
+                avoid |= {length - 1, length}
+                # and a plate behind it, on its upper stud: the next panel turns in, and between its back and the
+                # joint's links and skirting (on their chord) a slit 0.3-0.7 LDU wide ran from the floor to the base
+                # (the links lie under the lower stud; the next panel's rib a stud on)
+                backing = (length, fr.cell_z(max(rows)))
+            if 1 in over.get('aft', ()):
+                cells |= {(-1, fr.cell_z(h)) for h in _strake_rows(bot, laps[0], 0)}
+                avoid |= {0, 1}
         avoid |= joints_below.get(k - 1, set())
         if rack is not None and k == n - 1:
             avoid |= _rack_joints(rack, length)          # the jumpers' joints over it: the plates' fall between
         joints_below[k] = _rows(local, cells, k, colour, rng, avoid, f'{note} {k + 1}', pair=pairs[k], occ=occ)
+        if k == 0 and backing is not None:
+            local.add(PLATE_ALONG[1], colour, backing[0], -1, backing[1], 0, note=f'{note} 1 backing')
+            occ.append((len(local.parts) - 1, -1, {backing}, {backing}))
         info['plates'] += local.count() - before
         whole_by_layer.append(whole | {(c[0], c[1] if fr.zs > 0 else -c[1] - 1) for c in used})
     # the faces: strake s's whole cells on layer s-1, where layer s does not cover them
@@ -1483,6 +1503,118 @@ def end_decks(m: Model, ends: dict | None = None) -> dict:
         out[name] = {'cells': cells, 'parts': m.count() - n0}
     return out
 
+
+
+# The stem deck (vikingfloor, the owner 12-31: "the floor boards and the interior of the ship need to be flawless"):
+# past the floor's end the strakes' backs close on the stem at 16 degrees, half a stud off the lattice, a well each
+# side going down to the ground; no plate fits in it, from the floor or the stem. So it is closed from above, a plate
+# over the half-deck, its edge out over the inner strakes' tops: from over the floor's end 2 x 2 tiles to z +-2
+# studs on a 2 x 2 plate (the half-deck's own beams under), then on the stem post (built up through its notch) two
+# 1 x 3 tiles across to z +-1.5 and a 1 x 2 jumper across to z +-1, the post's next plates on its stud. The inner
+# strakes there end at the half-deck's top: strake 1's piece over it goes, strake 2's two rows are one. Strake 2's
+# upper row held the bow's upper strakes (the audit: 16 parts each side held by nothing without it), so strake 3,
+# whose back the deck stays inside, takes them: its 2 x 2 under the sheer and the 1 x 2 fore of it, over the deck,
+# are a 1 x 2 under and a 1 x 4 over both. LDU, the bow's (the stern's turned about the upright).
+STEM_DECK_X = (460, 500, 540, 560, 640)   # the floor's end; the post's notch; the jumper; its end; the post plate's
+STEM_DECK_INNER = ('strake 1', 'strake 2')
+STEM_DECK_ROW = {'3021': '3623', '3022': '3023b', '3020': '3710', '3795': '3666', '3023b': '3024'}
+
+
+def stem_decks(m: Model) -> dict:
+    """The stem deck at each end over the half-deck's forward end (STEM_DECK_X, module note above), after
+    end_decks. Returns {'fore'|'aft': parts added less parts taken}."""
+    import viking_ship as vs
+    x_floor, x_notch, x_jump, x_end, x_plate = STEM_DECK_X
+    top = HALF_DECK_TOP * PLATE
+    out = {}
+    for name, sgn in (('fore', 1), ('aft', -1)):
+        n0, gone = m.count(), set()
+
+        def span(p):                                   # the part's x along the ship from midships, LDU
+            return (p['lo'][0], p['hi'][0]) if sgn > 0 else (-p['hi'][0], -p['lo'][0])
+
+        def put(part, colour, x0, y, z0, rot, note):   # low corner at x0 (LDU from midships), y plates, z0 studs
+            lo, hi = lib2.box_of(part, lib2.rot_y(rot), (0, 0, 0))
+            xs = x0 if sgn > 0 else -(x0 + hi[0] - lo[0])
+            return m.add(part, colour, xs / STUD, y, z0, rot, note=note, check=False)
+
+        rows, post = {}, HULL
+        for k, p in enumerate(m.parts):
+            a, b = span(p)
+            if p['note'] in STEM_DECK_INNER and b > x_notch and a < x_jump + 10 and p['lo'][1] > top - 20.5 \
+                    and p['hi'][1] > top + 0.5:
+                # an inner strake's piece over the deck: gone if wholly over it, else its lower row alone
+                gone.add(k)
+                if p['lo'][1] < top - 0.5:
+                    q = STEM_DECK_ROW[p['part']]
+                    lo, _ = lib2.box_of(q, p['M'], p['origin'])
+                    o = (p['origin'][0], p['origin'][1] + p['lo'][1] - lo[1], p['origin'][2])
+                    nlo, nhi = lib2.box_of(q, p['M'], o)
+                    assert all(abs(nlo[i] - p['lo'][i]) < 0.1 and abs(nhi[i] - p['hi'][i]) < 0.1 for i in (0, 2)) \
+                        and abs(nhi[1] - top) < 0.1, (p['part'], p['note'], p['lo'], p['hi'])
+                    m.add_at(q, p['colour'], o, p['M'], p['note'], check=False)
+            elif p['note'] == 'half-deck board' and b > x_floor + 0.5:
+                # a board past the floor's end: 1 x 1 tiles from its aft end to there
+                gone.add(k)
+                rows[round(p['lo'][2] / STUD)] = p['colour']
+                for x in range(round(a), x_floor, int(STUD)):
+                    put('3070b', p['colour'], x, HALF_DECK_TOP - 1, round(p['lo'][2] / STUD), 0, 'half-deck board')
+            elif p['note'] == 'stem aft' and abs(p['lo'][1] - (top - 3 * PLATE)) < 0.5 and abs(b - x_jump + 20) < 0.5:
+                gone.add(k)                            # the notch's tile: a tile to the deck's end, a plate on
+                post = p['colour']
+                put('3070b', post, x_notch - STUD, HALF_DECK_TOP - 3, -0.5, 0, 'stem aft')
+                put('3024', post, x_notch, HALF_DECK_TOP - 3, -0.5, 0, 'stem')
+            elif p['note'] == 'stem' and p['part'] == '3666' and abs(p['lo'][1] - top) < 0.5 and abs(a - 520) < 0.5:
+                gone.add(k)                            # the post's plate at the deck: the cover and a shorter plate
+        # strake 3 over the deck: its 2 x 2 (rows 100-140) and the 1 x 2 fore of it (120-140) a 1 x 4 over both
+        three = [(k, p) for k, p in enumerate(m.parts) if p['note'] == 'strake 3' and p['hi'][1] > top + 0.5
+                 and p['lo'][1] < top + 0.5 and x_notch < span(p)[1] and span(p)[0] < x_end]
+        two = [(k, p) for k, p in three if p['part'] == '3022' and p['lo'][1] < top - 0.5]
+        one = [(k, p) for k, p in three if p['part'] == '3023b' and p['lo'][1] > top - 0.5]
+        assert len(two) == 2 and len(one) == 2, (name, [(p['part'], p['lo'], p['hi']) for _, p in three])
+        for (ka, a), (kb, b) in ((sorted(two, key=lambda kp: kp[1]['lo'][2])[i],
+                                  sorted(one, key=lambda kp: kp[1]['lo'][2])[i]) for i in (0, 1)):
+            assert a['M'] == b['M'], (a['M'], b['M'])
+            gone |= {ka, kb}
+            lo, _ = lib2.box_of('3023b', a['M'], a['origin'])
+            m.add_at('3023b', a['colour'], (a['origin'][0], a['origin'][1] + a['lo'][1] - lo[1], a['origin'][2]),
+                     a['M'], 'strake 3', check=False)
+            o = ((a['origin'][0] + b['origin'][0]) / 2, b['origin'][1], (a['origin'][2] + b['origin'][2]) / 2)
+            nlo, nhi = lib2.box_of('3710', b['M'], o)
+            assert abs(nlo[1] - top) < 0.1 and abs(nhi[1] - top - STUD) < 0.1 and \
+                abs(min(nlo[0], a['lo'][0], b['lo'][0]) - nlo[0]) < 0.1, (nlo, nhi, a['lo'], b['hi'])
+            m.add_at('3710', b['colour'], o, b['M'], 'strake 3', check=False)
+        assert len(gone) >= 6, (name, len(gone))
+        for y in (HALF_DECK_TOP - 2, HALF_DECK_TOP - 1):
+            put('3024', post, x_notch, y, -0.5, 0, 'stem')
+        put('3022', HULL, x_floor, HALF_DECK_TOP - 1, -1, 0, 'stem deck')
+        for z0, row in ((-2, -1), (0, 0)):
+            put('3068b', rows.get(row, HALF_DECK_WOODS[row]), x_floor, HALF_DECK_TOP, z0, 0, 'stem deck')
+        for x in range(x_notch, x_jump, int(STUD)):
+            put('63864', post, x, HALF_DECK_TOP, -1.5, 1, 'stem deck')
+        put('15573', post, x_jump, HALF_DECK_TOP, -1, 1, 'stem deck')
+        put(PLATE_1XN[int((x_plate - x_end) // STUD)], post, x_end, HALF_DECK_TOP, -0.5, 0, 'stem')
+        out[name] = m.count() - n0 - len(gone)
+        _put_in_place(m, gone, n0)
+    return out
+
+
+def _put_in_place(m: Model, gone: set, n0: int) -> None:
+    """Take the parts at indices gone (all under n0) out of m, the parts added from n0 on put in their places in
+    order and the rest left at the end: every other part keeps its index. The ship's info holds indices made
+    before: the steering oar's turntable and blade, the rig's pivot and yard (a drop here moved them, and the
+    Steer motion turned another part)."""
+    slots, new = sorted(gone), list(range(n0, m.count()))
+    assert len(new) >= len(slots) and all(g < n0 for g in slots), (len(new), len(slots))
+    to = {i: i for i in range(n0) if i not in gone}
+    to |= {j: g for g, j in zip(slots, new)}
+    to |= {j: n0 + k for k, j in enumerate(new[len(slots):])}
+    parts = [None] * len(to)
+    for i, k in to.items():
+        parts[k] = m.parts[i]
+    for key in list(m._grid):
+        m._grid[key] = [to[i] for i in m._grid[key] if i in to]
+    m.parts = parts
 
 # -- the bow end --------------------------------------------------------------------------------------------------
 MID = 7                       # studs of midbody shown: its odd strakes one 1 x 8 with their scarf

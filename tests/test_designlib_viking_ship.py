@@ -133,10 +133,11 @@ def test_the_whole_is_a_lego_ideas_entry_s_size():
 
 def test_the_bow_s_midbody_is_held_at_the_cut():
     # the cut leaves strake 1's first stud for the stern's face: the bow end's footing brick there holds nothing, so
-    # a second rib brick holds the panel by the strake over it (the audit: 159 parts only resting on the base)
+    # a second rib brick holds the panel by the strake over it (the audit: 159 parts only resting on the base); the
+    # upper one is two-sided where the skirting's boards stand on its inner studs
     m, _ = _ship()
     for side in (1, -1):
-        ribs = sorted(p["lo"][1] for p in m.parts if p["note"] == "rib" and p["part"] == "87087"
+        ribs = sorted(p["lo"][1] for p in m.parts if p["note"] == "rib" and p["part"] in ("87087", "47905")
                       and p["lo"][0] == 0 and p["lo"][2] * side > 0)
         assert ribs == [16.0, 56.0], (side, ribs)
 
@@ -197,8 +198,26 @@ def test_no_crewman_stands_in_what_is_on_deck():
             and q["note"] not in ("floor board", "floor fill", "half-deck beam", "shroud", "steersman step")]
     for p in body:
         for q in rest:
-            ov = [min(p["hi"][k], q["hi"][k]) - max(p["lo"][k], q["lo"][k]) for k in range(3)]
+            ov = _overlap(p, q)
             assert not all(v > 2 for v in ov), (p["note"], p["part"], q["note"], q["part"], ov)
+
+
+def _overlap(p: dict, q: dict) -> list:
+    """How far p's box (square to the ship) and q pass into each other along x, y and z and, where q is turned about
+    y, along its own two sides too: a box's corners stand well off a turned tile (the skirting's caps at the
+    quarters, 16 degrees). Any of them 2 LDU or less and they are clear."""
+    ov = [min(p["hi"][k], q["hi"][k]) - max(p["lo"][k], q["lo"][k]) for k in range(3)]
+    ax, _, az = lib2.apply(q["M"], (1, 0, 0))
+    if min(abs(ax), abs(az)) < 1e-6 or abs(q["M"][1][1]) < 0.999:
+        return ov
+    x0, _, z0, x1, _, z1 = lib2.body(q["part"])
+    turned = [lib2.apply(q["M"], (a, 0, b)) for a in (x0, x1) for b in (z0, z1)]
+    qc = [(q["origin"][0] + v[0], q["origin"][2] + v[2]) for v in turned]
+    pc = [(x, z) for x in (p["lo"][0], p["hi"][0]) for z in (p["lo"][2], p["hi"][2])]
+    for d in ((ax, az), (-az, ax)):
+        a, b = [c[0] * d[0] + c[1] * d[1] for c in pc], [c[0] * d[0] + c[1] * d[1] for c in qc]
+        ov.append(min(max(a), max(b)) - max(min(a), min(b)))
+    return ov
 
 
 def test_a_turned_part_s_corner_keeps_its_cell():
@@ -638,8 +657,9 @@ def test_the_strakes_lie_in_bands_and_the_stem_shows_no_patches():
 def test_the_sole_is_long_boards_in_a_running_bond_of_two_woods():
     # viking4's critics: the deck was "brown on brown"; the owner (12-31): planks "fore and aft, long, with staggered
     # joints, tiled smooth, in a deliberate two-colour wood pattern ... with no random colour patches". Each row of
-    # boards is one wood, dark tan and reddish brown in turn out from the centre line, the same on both sides; the
-    # boards are mostly 1 x 8s and no joint lines up with the joint beside it in the next row.
+    # boards is one wood, dark tan and reddish brown in turn out from the centre line, the same on both sides; each
+    # run of a row between what stands on the sole (chests, the mast step, posts) is as few boards as its length
+    # allows, one more at most where the stagger asks it; no joint lines up with the joint beside it in the next row.
     m, _ = _ship()
     boards = [p for p in m.parts if p["note"] == "floor board"]
     assert len(boards) > 60
@@ -650,8 +670,20 @@ def test_the_sole_is_long_boards_in_a_running_bond_of_two_woods():
     for z, row in by_row.items():
         k = z if z >= 0 else -1 - z
         assert {p["colour"] for p in row} == {ls.SOLE_WOODS[k % 2]}, (z, {p["colour"] for p in row})
-    eights = sum(p["part"] == lib2.TILE1[8] for p in boards)
-    assert eights * 8 >= sum(round((p["hi"][0] - p["lo"][0]) / 20) for p in boards) // 2
+    fewest = {0: 0}
+    for n in range(1, 60):
+        fewest[n] = min(1 + fewest[n - k] for k in lib2.TILE1 if k <= n)
+    runs = []
+    for row in by_row.values():
+        spans = sorted((round(p["lo"][0] / 20), round(p["hi"][0] / 20)) for p in row)
+        runs.append([spans[0]])
+        for a in spans[1:]:
+            if a[0] == runs[-1][-1][1]:
+                runs[-1].append(a)
+            else:
+                runs.append([a])
+    over = [r for r in runs if len(r) > fewest[r[-1][1] - r[0][0]]]
+    assert all(len(r) == fewest[r[-1][1] - r[0][0]] + 1 for r in over) and len(over) <= len(by_row) // 4, over
     joints = {(round(p["lo"][0] / 20), round(p["lo"][2] / 20)) for p in boards}
     ends = {(round(p["hi"][0] / 20), round(p["lo"][2] / 20)) for p in boards}
     inner = joints & ends                  # where two boards of a row meet
@@ -789,24 +821,84 @@ def _inboard(x: float, z: float) -> float:
     return -1.0 if best is None else best
 
 
-def test_no_water_shows_through_the_floor():
-    # the owner (12-31): "what kind of fucking boat can you see the water through the floor boards?" The boards
-    # stopped a stud short of every turned panel's back, the half-decks were crosses in the well, and the sea showed
-    # between. Looking straight down and steeply into the hull from the bow, the stern and each side, every ray that
-    # lands inside the strakes' backs meets the ship first: the floor, the skirting, a chest, the crew, never the base
-    # or the water. (A ray within 1 LDU of a back is in the joint between two parts' faces, not a hole. The base's
-    # plates under the stems' wells, where no plate of the floor fits, are laid as the hull's bottom: 'hull bottom'.)
-    m, _ = _ship()
-    assert abs(_inboard(0.0, 90.0) - 10.0) < 1e-6 and _inboard(0.0, -101.0) < 0 and _inboard(300.0, 0.5) > 0
-    sea = ("sea", "oar splash", "bow wave")
-    box = ((-560.0, 0.0, -110.0), (560.0, 130.0, 110.0))
+FLOOR_TOP = 56.0      # LDU: the floor boards' top (longship: the beams' studs at 6 plates, the boards' top at 7)
+NOT_SHIP = ("sea", "oar splash", "bow wave", "hull bottom", "rock", "fir", "landing stage", "beacon", "rune stone")
+
+
+def _walls(note: str) -> bool:
+    """The hull's walls: the strakes, their faces and laps, not the rail standing out over them."""
+    return note.startswith("strake") and not note.startswith("strake rail") and "rack" not in note
+
+
+def _hull_outline(m, dx: float = 3.0, dy: float = 4.0) -> dict:
+    """The walls' outer faces by height: {(x bin, y bin): (z of the port face, z of the starboard face)} from the
+    wall parts' own triangles (a clinker hull widens as it rises: each strake laps outside the one under it)."""
+    out: dict = {}
+    for p in m.parts:
+        if not _walls(p["note"]):
+            continue
+        M, o = p["M"], p["origin"]
+        for tri in _tris(p["part"]):
+            w = [tuple(o[r] + sum(M[r][c] * v[c] for c in range(3)) for r in range(3)) for v in tri]
+            n = max(1, math.ceil(max(math.dist(w[i], w[i - 1]) for i in range(3)) / 2.0))
+            for i in range(n + 1):
+                for j in range(n + 1 - i):
+                    q = tuple(w[0][a] + (w[1][a] - w[0][a]) * i / n + (w[2][a] - w[0][a]) * j / n for a in range(3))
+                    key = (math.floor(q[0] / dx), math.floor(q[1] / dy))
+                    lo, hi = out.get(key, (q[2], q[2]))
+                    out[key] = (min(lo, q[2]), max(hi, q[2]))
+    return out
+
+
+def _through_the_hull(m, step: float = 3.0) -> dict:
+    """Rays from straight above and steeply from the bow, the stern and each side that land on something not the
+    ship (the sea, its base, the headland) inside the hull: between its walls' outer faces at that height, so in
+    their thickness too (a steep ray having been inside the strakes' backs on its way down: one from outside, into
+    a notch in the hull's outer face, sees the hull's outside); or anywhere, having passed inside the backs under
+    the floor's top. Such a ray went through the floor, a well or a wall. (A ray out through an oar port to the sea
+    beside the hull, or past the clinker's steps outside it, is the sea where it is.)
+    {view: (count, first few (x, z, note))}"""
+    box = ((-700.0, -8.0, -150.0), (700.0, 170.0, 150.0))
+    outline = _hull_outline(m)
+
+    def inside(x, y, z):
+        lo, hi = outline.get((math.floor(x / 3.0), math.floor(y / 4.0)), (0.0, 0.0))
+        return lo + 1.0 < z < hi - 1.0
+
     seen = {}
     for name, toward in (("down", (0.0, 1.0, 0.0)), ("from the bow", (0.6, 1.0, -0.25)),
                          ("from the stern", (-0.6, 1.0, 0.25)), ("from starboard", (0.25, 1.0, 0.7)),
                          ("from port", (-0.25, 1.0, -0.7))):
-        wet = [(round(x), round(z), p["note"]) for p, (x, y, z) in _first_hits(m, toward, box, 3.0)
-               if p["note"].startswith(sea) and _inboard(x, z) > 1.0]
+        n = math.sqrt(sum(c * c for c in toward))
+        d = tuple(c / n for c in toward)
+        wet = []
+        for p, at in _first_hits(m, toward, box, step):
+            if not p["note"].startswith(NOT_SHIP):
+                continue
+            # back along the ray to the eye, a sample every 2 LDU, until it is above every wall
+            seen_in = under = False
+            for k in range(int(max(0.0, 175.0 - at[1]) / (2.0 * d[1])) + 1):
+                q = tuple(at[a] + 2.0 * k * d[a] for a in range(3))
+                if _inboard(q[0], q[2]) > 1.0:
+                    seen_in = True
+                    under = under or q[1] < FLOOR_TOP
+            if under or inside(at[0], max(at[1], 0.0), at[2]) and (name == "down" or seen_in):
+                wet.append((round(at[0]), round(at[2]), p["note"]))
         seen[name] = (len(wet), wet[:6])
+    return seen
+
+
+def test_no_water_shows_through_the_floor():
+    # the owner (12-31): "what kind of fucking boat can you see the water through the floor boards?" The boards
+    # stopped a stud short of every turned panel's back, the half-decks were crosses in the well, and the sea showed
+    # between; then the wells either side of each stem and the scarfs at the panels' joints still showed the base.
+    # Looking straight down and steeply into the hull from the bow, the stern and each side, no ray lands on the sea,
+    # its base or the headland inside the hull's outline (the walls' thickness included: straight down, a scarf;
+    # steeply, from inside the hull) or after passing inside the strakes' backs under the floor: it meets the ship
+    # first. (Base plates coloured as the hull are not the ship.)
+    m, _ = _ship()
+    assert abs(_inboard(0.0, 90.0) - 10.0) < 1e-6 and _inboard(0.0, -101.0) < 0 and _inboard(300.0, 0.5) > 0
+    seen = _through_the_hull(m)
     assert all(n == 0 for n, _ in seen.values()), seen
 
 

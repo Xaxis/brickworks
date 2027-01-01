@@ -1349,13 +1349,13 @@ def ship(seed: int = 7, stripes: str = 'dark red') -> tuple:
              free_cells(m, {(xq + a, z + b) for a in (0, 1) for b in (0, 1)}, 0.5, 200.0))
     info['steer'] = steering_oar(m, xq, zq)
     info['half_decks'] = ls.end_decks(m)
+    info['stem_decks'] = ls.stem_decks(m)
     info['rail_caps'] = ls.rail_caps(m)
     # the oars' bursts are kept too, not read as hull: the white streaks and the light blue the sea lays along a hull
     # ringed each one ("square-cornered rings round the oar splashes", "road markings": viking5's two critics)
     splash = {(math.floor(p['lo'][0] / STUD + 0.01), math.floor(p['lo'][2] / STUD + 0.01)) for p in m.parts
               if p['note'] == 'oar splash'}
-    info['sea'] = sea(m, rng, keep={(xq + a, zq + b) for a in (0, 1) for b in (0, 1)} | splash,
-                      bottom=end_wells(info['deck']['cells']))
+    info['sea'] = sea(m, rng, keep={(xq + a, zq + b) for a in (0, 1) for b in (0, 1)} | splash)
     info['problems'] += m.problems
     return m, info
 
@@ -1634,31 +1634,9 @@ def biggest_first(m: Model, cells: set, y: int, want: dict, colour: int, note: s
     return n
 
 
-def end_wells(sole: set) -> set:
-    """The cells beyond the sole's ends inside the strakes' backs (`wall_frames`), where the stem stands half a
-    stud off the lattice and the backs close on it: no plate fits between, so the base's tiles under them are the
-    hull's bottom boards (`sea`'s bottom), dark brown, not the sea's; and under the sole's last two columns, which a
-    steep look down the well sees under."""
-    ends = (max(x for x, _ in sole) - 2, min(x for x, _ in sole) + 2)   # (and under the sole's last two columns:
-    #                                                                       seen steeply from the well, the audit)
-    out = set()
-    for fr, length, deg in wall_frames():
-        if not deg:
-            continue
-        for k in range(4 * length):                   # the back face every 5 LDU along it
-            u = k * STUD / 4
-            x, z = fr.o[0] + u * fr.e_u[0], fr.o[2] + u * fr.e_u[2]
-            cx = math.floor(x / STUD)
-            if not (cx > ends[0] or cx < ends[1]):
-                continue
-            out |= {(cx, c) for c in range(math.floor(-abs(z) / STUD), math.ceil(abs(z) / STUD))}
-    return out
-
-
-def sea(m: Model, rng: random.Random, keep: frozenset | set = frozenset(), bottom: set = frozenset()) -> dict:
+def sea(m: Model, rng: random.Random, keep: frozenset | set = frozenset()) -> dict:
     """The base and the water round what stands on it (cells clear of m from the ground to the water's top, less
-    keep), and the headland at its end (fjord); under the hull, bottom's tiles the hull's bottom boards. Returns
-    counts and the cell sets."""
+    keep), and the headland at its end (fjord). Returns counts and the cell sets."""
     pl = fjord.plan()
     cells = pl['cells']
     land = set(pl['H']) | pl['posts']
@@ -1706,17 +1684,11 @@ def sea(m: Model, rng: random.Random, keep: frozenset | set = frozenset(), botto
     # beside the white bow wave (b22's hero, the lead: "a seam against the hull"), so it is white there
     xs_h = [c[0] for c in hullc]
     pit = {c for c in hullc if c[0] >= max(xs_h) - 1} if xs_h else set()
-    # (bottom's cells the hull stands on in part are its bottom too: beside the aft half-deck's bulkhead a crack
-    # about 3 x 1 LDU between the boards' ends and the skirting looked down on to the sea, vikingfloor)
-    held = ((cells - band - bare - under6) & set(bottom)) - pit
-    biggest_first(m, cells - band - bare - under6 - held, -1, dict.fromkeys(pit, lib2.WHITE), lib2.DARK_BLUE,
-                  'sea base', along='x')
-    biggest_first(m, held, -1, {}, lib2.DARK_BROWN, 'hull bottom', along='x')
+    biggest_first(m, cells - band - bare - under6, -1, dict.fromkeys(pit, lib2.WHITE), lib2.DARK_BLUE, 'sea base',
+                  along='x')
     # (under the hull too: lib2.fill's tiles, 2 x 4 at most, laid cell by cell, took 62)
-    boards = (bare - ring0) & set(bottom)
-    biggest_first(m, boards, -1, {}, lib2.DARK_BROWN, 'hull bottom', along='x', table=UNDER_TILES)
-    biggest_first(m, bare - ring0 - boards, -1, dict.fromkeys(pit, lib2.WHITE), lib2.DARK_BLUE,
-                  'sea base under the hull', along='x', table=UNDER_TILES)
+    biggest_first(m, bare - ring0, -1, dict.fromkeys(pit, lib2.WHITE), lib2.DARK_BLUE, 'sea base under the hull',
+                  along='x', table=UNDER_TILES)
     out['bare'] = bare
     frame = (ring0 & water) - wet4
     inner = water - ring0 - wet4
