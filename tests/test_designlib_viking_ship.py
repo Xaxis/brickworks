@@ -956,6 +956,69 @@ def test_no_water_shows_through_the_floor():
     assert all(n == 0 for n, _ in seen.values()), seen
 
 
+NOTCH_VIEWS = ((0.25, 1.0, 0.7), (0.0, 0.3, 1.0))    # toward starboard's eye, steep and near level (port's: mirrored)
+NOTCH_OFF = ("oar", "crew", "sea", "shield", "wave", "splash", "rower", "steer")
+
+
+def _turned_joints() -> list:
+    """[(x, side)]: where a panel's end meets the next panel's start at an angle (`viking_ship.wall_frames`)."""
+    out = []
+    frames = vs.wall_frames()
+    for (fa, la, _), (fb, _, _) in zip(frames, frames[1:]):
+        end = tuple(fa.o[a] + la * 20 * fa.e_u[a] for a in range(3))
+        if math.dist((end[0], end[2]), (fb.o[0], fb.o[2])) < 1.0 and abs(fa.e_u[0] * fb.e_u[2] - fa.e_u[2] *
+                                                                          fb.e_u[0]) > 0.02:
+            out.append((round(end[0], 1), 1 if end[2] > 0 else -1))
+    return sorted(out)
+
+
+def _notches(m, step: float = 0.5) -> dict:
+    """At each turned joint, from its side steeply and near level: the rays within 8 LDU of the joint that reach more
+    than 2 LDU deeper than both rays 3 LDU either side of them, into the wall (no more than 1 LDU inside the
+    strakes' backs: what lies inside the hull, seen over the gunwale, is not a notch). What hangs on the wall is not
+    looked at (shields, oars, the crew: a shield hides a notch from straight on only). {(x, side): [(x, y, z)]}"""
+    hull = type(m)("hull")
+    hull.parts = [p for p in m.parts if not any(s in p["note"] for s in NOTCH_OFF)]
+    out = {}
+    for xj, side in _turned_joints():
+        box = ((xj - 16.0, 0.0, 0.0 if side > 0 else -200.0), (xj + 16.0, 110.0, 200.0 if side > 0 else 0.0))
+        found = []
+        for t in NOTCH_VIEWS:
+            toward = (t[0] * side, t[1], t[2] * side)
+            n = math.sqrt(sum(c * c for c in toward))
+            d = tuple(c / n for c in toward)
+            u = (d[2], 0.0, -d[0])
+            un = math.hypot(u[0], u[2])
+            u = (u[0] / un, 0.0, u[2] / un)
+            v = (d[1] * u[2] - d[2] * u[1], d[2] * u[0] - d[0] * u[2], d[0] * u[1] - d[1] * u[0])
+            grid = {}
+            for _p, pt in _first_hits(hull, toward, box, step):
+                grid[(round(sum(pt[a] * u[a] for a in range(3)) / step),
+                      round(sum(pt[a] * v[a] for a in range(3)) / step))] = (sum(pt[a] * d[a] for a in range(3)), pt)
+            k = round(3.0 / step)
+            for (i, j), (depth, pt) in grid.items():
+                a, b = grid.get((i - k, j)), grid.get((i + k, j))
+                if a and b and min(a[0], b[0]) - depth > 2.0 and abs(pt[0] - xj) < 8.0 and \
+                        _inboard(pt[0], pt[2]) <= 1.0:
+                    found.append(tuple(round(c, 1) for c in pt))
+        out[(xj, side)] = found
+    return out
+
+
+def test_no_notch_opens_in_the_hull_at_its_turns():
+    # the owner's v5 (the lead's look, 01-01): at every turn of the hull the flat panels' square ends met at 5.4
+    # degrees, their backs touching and their faces 3 to 4 LDU apart, a V down the shield rack from the gunwale's
+    # top, thin black slashes in the side views. The sheer strake scarfs over each joint now, its whole wall
+    # (`longship._rack_reach`), as the strakes under it do: from its side, steeply and near level, no ray within 8
+    # LDU of any joint finds a slot in the wall, both sides. (A scarf carries the seam a stud along, to its end, as
+    # it does for the strakes under it; there a shield hangs over it at three of a side's six joints.)
+    m, _ = _ship()
+    joints = _turned_joints()
+    assert len(joints) == 12 and {x for x, _ in joints} == {-357.3, -239.5, -120.0, 120.0, 239.5, 357.3}, joints
+    found = _notches(m)
+    assert all(not v for v in found.values()), {k: (len(v), v[:4]) for k, v in found.items() if v}
+
+
 def test_every_rower_sits_on_a_sea_chest_like_every_other():
     # "sea chests as the benches: one under each rower, all the same height and size": a 2 x 2 box from the floor's
     # plates to its lid at CHEST_TOP, reddish brown with an iron band and a dark brown lid. A rower sitting higher
