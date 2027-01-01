@@ -1157,29 +1157,145 @@ def test_the_dragon_is_one_body_with_gold_only_on_its_crest_and_red_only_in_its_
     assert len(tips) >= 3 and all(abs(p["lo"][2] + p["hi"][2]) < 1 for p in tips)
 
 
+# Each click hinge part's turning ends, in its own frame: a finger or a fork, the point on its line (LDraw's clh
+# primitives). The hinge brick has one of each, a finger at one end and a fork at the other.
+HINGE_ENDS = {"44301a": (("finger", (30.0, -2.0, 0.0)),), "44302a": (("fork", (30.0, -2.0, 0.0)),),
+              "30386": (("finger", (30.0, -10.0, 0.0)), ("fork", (-30.0, -10.0, 0.0)))}
+
+
+def _hinge_joints(parts: list) -> dict:
+    """The click hinge joints among parts: each finger end with the one fork end on its line, grouped by the line
+    (the joint's axis runs across the ship): {(x, y): [(finger part, fork part, finger way, fork way, z)]}."""
+    ends = []
+    for p in parts:
+        for kind, at in HINGE_ENDS.get(p["part"], ()):
+            q = lib2.apply(p["M"], at)
+            way = (_way(p) + (0.0 if at[0] > 0 else 180.0)) % 360.0
+            ends.append((kind, [p["origin"][i] + q[i] for i in range(3)], p, way))
+    joints = {}
+    for kind, at, p, way in ends:
+        if kind != "finger":
+            continue
+        mates = [e for e in ends if e[0] == "fork" and math.dist(at, e[1]) < 0.5]
+        assert len(mates) == 1, f"{p['part']} [{p['note']}] finger at {at} has {len(mates)} forks on its line"
+        joints.setdefault((round(at[0]), round(at[1])), []).append((p, mates[0][2], way, mates[0][3], at[2]))
+    return joints
+
+
 def test_the_dragon_s_neck_bends_on_click_hinges_and_its_jaw_hangs_open():
     # every judge of four rounds named "the blocky dragon head" first, and viking4's neck was a slab of courses.
-    # The neck is segments on click hinge pairs: each finger (44301a) has one fork (44302a) on its hinge line, the
-    # two plates a whole number of clicks apart (22.5 degrees) within the hinge's travel (90), and the segments point
-    # many ways (a curve, not a column). The lower jaw hangs open 25 to 35 degrees on its ball joint
+    # The neck is segments on click hinges: each finger has one fork on its hinge line, the two a whole number of
+    # clicks apart (22.5 degrees) within the hinge's travel (90), and the segments point many ways (a curve, not a
+    # column). The lower jaw hangs open 25 to 35 degrees on its ball joint
     m, _ = _ship()
-    line = (30.0, -2.0, 0.0)                     # each hinge plate's line, its own frame
-    at = lambda p: lib2.apply(p["M"], line)      # noqa: E731
-    fingers = [p for p in m.parts if p["part"] == "44301a" and p["note"] in ("neck finger", "head finger")]
-    forks = [p for p in m.parts if p["part"] == "44302a" and p["note"] in ("neck fork", "collar fork")]
-    assert len(fingers) >= 5 and len(forks) == len(fingers)
+    notes = {p["note"] for p in drakkar_head.dragon()[0].parts}
+    joints = _hinge_joints([p for p in m.parts if p["part"] in HINGE_ENDS and p["note"] in notes])
+    assert len(joints) >= 5
     ways = set()
-    for f in fingers:
-        fl = [f["origin"][i] + at(f)[i] for i in range(3)]
-        mates = [k for k in forks if math.dist(fl, [k["origin"][i] + at(k)[i] for i in range(3)]) < 0.5]
-        assert len(mates) == 1, f"finger at {f['origin']} has {len(mates)} forks on its line"
-        # the finger plate faces back along its segment: its segment points the other way
-        bend = (_way(f) - 180.0 - _way(mates[0]) + 180.0) % 360.0 - 180.0
-        assert abs(bend / 22.5 - round(bend / 22.5)) < 1e-3 and abs(bend) <= 90.0 + 1e-6, bend
-        ways.add(round(_way(f), 1))
+    for pairs in joints.values():
+        for _f, _k, fway, kway, _z in pairs:
+            # the finger faces back along its segment: its segment points the other way
+            bend = (fway - 180.0 - kway + 180.0) % 360.0 - 180.0
+            assert abs(bend / 22.5 - round(bend / 22.5)) < 1e-3 and abs(bend) <= 90.0 + 1e-6, bend
+            ways.add(round(fway, 1))
     assert len(ways) >= 4
     ball = [p for p in m.parts if p["part"] == "22890" and p["note"] == "jaw ball"]
     socket = [p for p in m.parts if p["part"] == "14418" and p["note"] == "jaw socket"]
     assert len(ball) == 1 and len(socket) == 1
     opened = (_way(socket[0]) - (_way(ball[0]) + 180.0) + 180.0) % 360.0 - 180.0
     assert 25.0 <= opened <= 35.0, opened
+
+
+# parts with no studs on top (tiles, curved and cheese slopes, the cutwater): nothing clutches onto them
+_NO_TOP_STUDS = {"3069b", "3070b", "2431", "63864", "3068b", "6636", "4162", "11477", "50950", "61678", "42022",
+                 "54200", "24201"}
+
+
+def _cells(p: dict, top: bool) -> set:
+    """An upright part's cells (x, z: LDU middles), its top studs (top) or its underside; a hinge part's studs
+    are its 1 x 2 body's, not its knuckle's."""
+    if top and p["part"] in _NO_TOP_STUDS:
+        return set()
+    if p["part"] in HINGE_ENDS:
+        return {(round(p["origin"][0] + q[0]), round(p["origin"][2] + q[2]))
+                for q in (lib2.apply(p["M"], (x, 0.0, 0.0)) for x in (-10.0, 10.0))}
+    lo, hi = p["lo"], p["hi"]
+    return {(x + 10, z + 10) for x in range(round(lo[0]), round(hi[0]) - 1, 20)
+            for z in range(round(lo[2]), round(hi[2]) - 1, 20)}
+
+
+def _least_cut(caps: dict, src: set, snk: set) -> int:
+    """The least cut between two sets of nodes (max flow), over undirected capacities {(a, b): n}."""
+    cap, nbr = {}, {}
+
+    def link(u, v, n):
+        cap[(u, v)] = cap.get((u, v), 0) + n
+        cap.setdefault((v, u), 0)
+        nbr.setdefault(u, set()).add(v)
+        nbr.setdefault(v, set()).add(u)
+    for (a, b), n in caps.items():
+        link(a, b, n)
+        link(b, a, n)
+    for k in src:
+        link("S", k, 10 ** 6)
+    for k in snk:
+        link(k, "T", 10 ** 6)
+    flow = 0
+    while True:
+        prev: dict = {"S": None}
+        queue = ["S"]
+        while queue and "T" not in prev:
+            u = queue.pop(0)
+            for v in nbr.get(u, ()):
+                if v not in prev and cap[(u, v)] > 0:
+                    prev[v] = u
+                    queue.append(v)
+        if "T" not in prev:
+            return flow
+        path, v = [], "T"
+        while prev[v] is not None:
+            path.append((prev[v], v))
+            v = prev[v]
+        f = min(cap[e] for e in path)
+        for u, v in path:
+            cap[(u, v)] -= f
+            cap[(v, u)] += f
+        flow += f
+
+
+def test_the_dragon_is_seated_on_four_studs_or_more_and_each_neck_joint_turns_on_two_hinges():
+    # the owner (01-01): "make sure the dragon head attachment point on the boat is both perfectly elegant and strong
+    # (meaning just not a fragile weak point)". v6's collar stood on the stem top's two studs, one 1 x 2 footprint,
+    # and by the app's clutch rule came off sideways past a 27 degree tilt; each neck joint turned on one click
+    # hinge. Every cut between the collar's forks and the stem under its top courses holds by four studs or more
+    # (top studs alone, so never one 1 x 2; the cutwater's side studs splint it besides), the collar's foot bridges
+    # a joint of the stem's top (it interlocks: no seam to pivot on), and every hinge joint of the neck and head has
+    # two hinges on its line a stud or more apart
+    m, _ = _ship()
+    dx, dy = vs.DRAGON_AT
+    notes = {p["note"] for p in drakkar_head.dragon()[0].parts}
+    near = [p for p in m.parts if abs(p["origin"][0] - dx) < 12 * 20 and p["hi"][1] > dy - 15 * 8
+            and abs(p["origin"][2]) < 40 and (p["note"] in notes or p["note"].startswith("stem"))]
+    up = [p for p in near if any(p["M"] == lib2.rot_y(r) for r in range(4))]
+    studs = {}
+    for i, a in enumerate(up):
+        for j, b in enumerate(up):
+            if i != j and abs(a["hi"][1] - b["lo"][1]) < 0.5:
+                n = len(_cells(a, True) & _cells(b, False))
+                if n:
+                    studs[(i, j)] = n
+    forks = {i for i, p in enumerate(up) if p["note"] == "collar fork"}
+    hull = {i for i, p in enumerate(up) if p["note"].startswith("stem") and p["hi"][1] <= dy - 10 * 8 + 0.5}
+    assert forks and hull
+    held = _least_cut(studs, forks, hull)
+    assert held >= 4, f"the dragon holds to the hull by {held} studs at its weakest cut"
+    # the collar's foot: on the stem's top, over two of its parts
+    foot = {j for (i, j) in studs if up[j]["note"].startswith("collar") and up[i]["note"].startswith("stem")}
+    assert foot and any(len({i for (i, k) in studs if k == j and up[i]["note"].startswith("stem")}) >= 2
+                        for j in foot), "the collar stands on one part of the stem: a seam to pivot on"
+    joints = _hinge_joints([p for p in m.parts if p["part"] in HINGE_ENDS and p["note"] in notes])
+    assert len(joints) >= 5
+    for line, pairs in joints.items():
+        zs = sorted(z for *_, z in pairs)
+        assert len(pairs) >= 2 and zs[-1] - zs[0] >= 20.0 - 0.5, \
+            f"the neck joint at {line} turns on {len(pairs)} hinge(s): {[(f['part'], k['part']) for f, k, *_ in pairs]}"

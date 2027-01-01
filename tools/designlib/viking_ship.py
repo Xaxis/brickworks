@@ -43,6 +43,7 @@ import lib2  # noqa: E402
 from lib2 import Model, STUD, PLATE  # noqa: E402
 import longship as ls  # noqa: E402
 import drakkar  # noqa: E402
+import drakkar_head  # noqa: E402
 import fjord  # noqa: E402
 
 HULL = ls.HULL
@@ -148,6 +149,8 @@ def hull(seed: int = 7, rack: set | None = None, heads: bool = True) -> tuple:
         pi['stem'] = ls.stem(part, end, rng, avoid=avoid, side_studs=drakkar.SKIN_STUDS, caps=False)
         pi['skin'] = drakkar.stem_skin(part)
         if heads:
+            if not stern:
+                pi['stem_head'] = drakkar_head.stem_head(part, DRAGON_AT)
             d, pi['board'] = (drakkar.tail if stern else drakkar.dragon)(seed)
             place(part, d, 0.0, *DRAGON_AT)
             pi['problems'] += pi['board']['problems']

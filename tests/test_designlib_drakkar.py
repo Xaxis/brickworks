@@ -39,9 +39,8 @@ SIDEWAYS = {"neck skin", "neck skin tile", "neck curve", "neck scale", "skull sk
 
 
 # viking5h's dragon: its neck segments turn on click hinges and its jaw on a ball, all about the dragon's side axis
-# (z), and their plates turn with them; past those, only the skins on side studs face sideways
+# (z), and their plates turn with them (v6's skins on side studs went with dragonmount's hinge bricks)
 TURNED = {"neck plate", "throat", "jaw", "tongue"}
-SIDE_SKINS = {"neck side scale", "neck side plate"}
 
 
 def test_no_plate_or_tile_stands_on_edge_but_the_sideways_skins():
@@ -50,9 +49,8 @@ def test_no_plate_or_tile_stands_on_edge_but_the_sideways_skins():
         assert info["problems"] == [], (build.__name__, info["problems"][:3])
         on_edge = [p for p in m.parts if p["part"] in FLAT and not _up(p) and p["note"] not in SIDEWAYS]
         if build is drakkar.dragon:
-            # turned about z only (its up still square to z), or a skin facing straight out to a side
-            on_edge = [p for p in on_edge if not (p["note"] in TURNED and abs(p["M"][2][1]) < 1e-6)
-                       and not (p["note"] in SIDE_SKINS and abs(abs(p["M"][2][1]) - 1.0) < 1e-6)]
+            # turned about z only (its up still square to z)
+            on_edge = [p for p in on_edge if not (p["note"] in TURNED and abs(p["M"][2][1]) < 1e-6)]
         assert on_edge == [], (build.__name__, [(p["part"], p["note"]) for p in on_edge])
 
 
