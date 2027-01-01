@@ -174,6 +174,10 @@ var _shell: Shell
 var _socket: CommandSocket
 var _rpc_id: int = 0
 var _saves: int = 0
+## While [method _do] picks what to edit, the model's plan, worked out once
+## ([method _plan]), and whether it is kept.
+var _one_plan: bool = false
+var _plan_kept: Array = []
 ## What each file lost, for the summary: name -> [lines lost in its section,
 ## lines lost from the whole file, whole?].
 var _summary: Array = []
@@ -734,8 +738,17 @@ static func _run_above(lines: PackedStringArray, n: int) -> Array:
 ## [param edit] given the model as a person gives it: {"said": what the app
 ## said, "lines": the lines of [param text] it changes ("section: line"),
 ## "moving": those it puts in another section}, or {"skip": why} when the
-## model has nothing it applies to.
+## model has nothing it applies to. Its pickers share one plan
+## ([member _plan_kept]): every edit is chosen before it is made.
 func _do(edit: String, text: String) -> Dictionary:
+	_one_plan = true
+	var done: Dictionary = await _do_edit(edit, text)
+	_one_plan = false
+	_plan_kept = []
+	return done
+
+
+func _do_edit(edit: String, text: String) -> Dictionary:
 	var assemblies: Assemblies = _shell.assemblies
 	var verbs: EditVerbs = _main.get("_verbs")
 	var twice: Array = _placed_twice()
@@ -1260,9 +1273,17 @@ func _biggest_once() -> String:
 ## with none. Asked once a sub-model path, the pickers took 24 s an edit
 ## on the castle with no steps (0.6 s with its steps), the edits 8 of the
 ## probe's 18 minutes, which the nightly's 1,200 s cut off (nightred1230).
-## Asked once a pick now.
+## Asked once a pick then, and each pick still worked it out again: 2 to 4
+## times an edit, about 5 s each on the castle with no steps at load 40,
+## 91 s of its edits' 155 (nightreds). Worked out once an edit now, inside
+## [method _do], where the model is as it was until the edit is made.
 func _plan() -> Array:
-	return Instructions.plan(_world, _library, _store.scenery, {}, true)
+	if _one_plan and not _plan_kept.is_empty():
+		return _plan_kept
+	var plan: Array = Instructions.plan(_world, _library, _store.scenery, {}, true)
+	if _one_plan:
+		_plan_kept = plan
+	return plan
 
 
 ## Up to [param most] parts of the copy at [param level] (the model's own
