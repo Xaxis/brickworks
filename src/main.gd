@@ -17873,8 +17873,10 @@ func _asked_first(given: String, placed: int) -> int:
 		restore_tabs(false)
 	var there: DocView = _view_bound_to(given) if _saved_asked.is_empty() else _view_holding(_saved_asked)
 	if there != null:
-		_saved_asked = ""
-		_theirs_opened = true
+		# The saved model is open here already: that tab, not the look's.
+		if not _saved_asked.is_empty():
+			_saved_asked = ""
+			_theirs_opened = true
 		if there == _docs.active():
 			return placed
 		show_tab(there)
