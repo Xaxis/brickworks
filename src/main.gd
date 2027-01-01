@@ -2932,6 +2932,8 @@ func _shown_now() -> Dictionary:
 				else each.doc.store.title if each.doc.store != null else "")
 	return {"tab": _docs.views.find(view) if view != null else -1,
 		"tabs": _docs.views.size() if _docs != null else 0, "titles": titles,
+		# What the shown tab's own words say (the strip's, unnumbered).
+		"said": _named(view) if view != null else "",
 		"doc": view.doc.get_instance_id() if view != null else 0,
 		"title": _store.title if _store != null else "",
 		"bricks": bricks, "ui": _ui_at > 0, "shown": _shown_marked, "done": _first_open_done}
@@ -3288,13 +3290,26 @@ func _ready() -> void:
 	# account's look has brought it, then opened (_open_saved_coming), never
 	# "There is no model at this link" first (toolsB, 2026-12-18).
 	if stress.is_empty() and _saved_comes(wanted):
-		_saved_coming = wanted
+		_await_saved_coming(wanted)
 		wanted = ""
 		link_missed = true
-		get_tree().create_timer(SAVED_COMING_S).timeout.connect(_saved_coming_unbrought.bind(true))
-		# Nobody signed in already, as the start knows it: said once the
-		# studio is up, as a link that leads nowhere is.
-		call_deferred("_saved_coming_unbrought", false)
+	# A saved model the start is asked for of its own, opened first, in a tab
+	# beside the work left here (_asked_first): the one /profile's In your
+	# studio card asks for in a browser that hands /app links to this app
+	# (AppLink.saved_model), not on this computer yet brought by the account's
+	# look as the web's is; and /app?village's house (the home's "put it in
+	# the village", village_back), which the work left stood in front of.
+	var linked: String = AppLink.saved_model() if stress.is_empty() and wanted.is_empty() else ""
+	if FileAccess.file_exists(linked):
+		_saved_asked = linked
+	elif not linked.is_empty() and _saved_comes(linked, true):
+		_await_saved_coming(linked)
+		link_missed = true
+	elif not linked.is_empty():
+		_link_led_nowhere(linked, "there is no such file")
+		link_missed = true
+	if stress.is_empty() and wanted.is_empty() and linked.is_empty() and _has_argument("--village"):
+		_saved_asked = MadeHere.house_to_put()
 	if stress.is_empty() and not wanted.is_empty():
 		placed = _open(wanted)
 		if _store.not_opened.is_empty():
@@ -7630,10 +7645,12 @@ func _open_asked(placed: int) -> int:
 	var shared: Dictionary = answer["body"]
 	LotPictures.offer(shared, _thumbnails)
 	var name: String = str(shared.get("name", "Shared model"))
+	_say_coming(name)
 	_copy_of = name
 	_copy_listed = bool(shared.get("listed", false))
 	var result: Dictionary = await _store.open_text_fetched(by, str(shared.get("model", "")), name)
 	if not str(result["error"]).is_empty():
+		_forget_coming()
 		return 0
 	# Called by the name its page gave it, as the viewer calls a shared model
 	# (_view_shared): the file's own first line can say another ("House"
@@ -10020,6 +10037,9 @@ func _title_of(view: DocView) -> String:
 func _named(view: DocView) -> String:
 	if not view.pending.is_empty():
 		return str(view.pending.get("title", ModelStore.UNTITLED))
+	# The model asked for, on its way into a tab that is nobody's work yet.
+	if not view.coming.is_empty() and DocumentManager.untouched(view.doc):
+		return view.coming
 	return view.doc.store.title if view.doc.store != null else ModelStore.UNTITLED
 
 
@@ -17786,6 +17806,7 @@ const LINK_NOWHERE := "There is no model at this link."
 ## tab is made or named for it: the window keeps what it had open, or a
 ## first visit's plain new model, and the notice says it (polish5).
 func _link_led_nowhere(wanted: String, why: String = "") -> void:
+	_forget_coming()
 	var detail: String = tr("The link may be mistyped, or cut short.")
 	if not why.is_empty() and why not in ["that is not an LDraw file", "there is no such file"]:
 		detail = "%s %s" % [detail, ModelBar.not_opened_words(wanted, why)]
@@ -17809,11 +17830,12 @@ const BELL_AFTER_TROUBLE := 1.0
 ## page of the site handed it): a tool's file a page handed, a shared
 ## model's copy (the desktop's Open in Brickworks, --copy), a saved model the
 ## account is still bringing (?model=, _saved_coming) or a set of the library
-## (?library=). A model the address names that is here (--model) opens in
+## (?library=); a saved model here a link or the village asks for
+## (_saved_asked). A model the address names that is here (--model) opens in
 ## the first tab in place of the work, as it always has.
 func _asks_a_model(given: String) -> bool:
 	return not given.is_empty() or not TabSession.handed_tool().is_empty() or not _copy_beside.is_empty() \
-		or not _saved_coming.is_empty() or not _from_library.is_empty()
+		or not _saved_coming.is_empty() or not _saved_asked.is_empty() or not _from_library.is_empty()
 
 
 ## A start asked for a model of its own ([method _asks_a_model]; or the web's
@@ -17836,27 +17858,38 @@ func _asks_a_model(given: String) -> bool:
 ## over a tab shown that is nobody's work ([method _document_for_open]), and an
 ## open that fails gives the tab back (_give_back_tab). A first tab that is
 ## nobody's work takes the model in place, as before; a tab bound to the file
-## given is that file, shown. The parts on the plate shown.
+## given is that file, shown, as is the tab holding a saved model asked for
+## (_view_holding). A saved model here (_saved_asked) is opened into its tab
+## now, before the first frame. The tab says the model's name from that
+## frame, while what it holds comes (_say_coming). The parts on the plate shown.
 func _asked_first(given: String, placed: int) -> int:
 	var copy_here: bool = not _copying.is_empty() and not _asked_open and placed > 0
-	if not (_asks_a_model(given) or copy_here) or not DocumentManager.tabs_on():
+	if not (_asks_a_model(given) or copy_here):
 		return placed
+	if not DocumentManager.tabs_on():
+		return _open_saved_asked(placed)
 	if not OS.get_cmdline_args().has("--script"):
 		WindowLog.step("the tabs left here, behind the asked model")
 		restore_tabs(false)
-	var there: DocView = _view_bound_to(given)
+	var there: DocView = _view_bound_to(given) if _saved_asked.is_empty() else _view_holding(_saved_asked)
 	if there != null:
+		_saved_asked = ""
+		_theirs_opened = true
 		if there == _docs.active():
 			return placed
 		show_tab(there)
 		_asked_tab_made = true
 		return 0
 	if DocumentManager.untouched(_docs.active().doc):
-		return placed
+		_say_coming(_asked_name(given))
+		return _open_saved_asked(placed)
 	WindowLog.step("the asked model's tab")
 	_document_for_open(true)
 	_lay_baseplate()
 	_asked_tab_made = true
+	_say_coming(_asked_name(given))
+	if not _saved_asked.is_empty():
+		return _open_saved_asked(0)
 	if not copy_here:
 		return 0
 	var copied: int = await _open_asked(0)
@@ -17870,6 +17903,69 @@ func _asked_first(given: String, placed: int) -> int:
 var _asked_tab_made: bool = false
 
 
+## The saved model the start was asked for ([member _saved_asked]), opened in
+## the tab shown as the web's ?model= opens one, called by its file's name;
+## [param placed] when there is none. One that will not open is said as a
+## link that leads nowhere, its tab given back.
+func _open_saved_asked(placed: int) -> int:
+	if _saved_asked.is_empty():
+		return placed
+	var path: String = _saved_asked
+	_saved_asked = ""
+	# Opened in place of the model saved last, which the look would open.
+	_theirs_opened = true
+	WindowLog.step("the asked saved model")
+	var opened: int = _open(path)
+	if not _store.not_opened.is_empty():
+		var why: String = _store.not_opened
+		_give_back_asked_tab(why)
+		_link_led_nowhere(path, why)
+		return 0
+	_name_as_saved(path, opened)
+	_lay_baseplate()
+	return opened
+
+
+## The name the model a start asked for ([method _asks_a_model]) goes under,
+## as far as it is known before it comes: the file's, a saved model's, the
+## shared model's as the page's early answer said it; "" when not known yet
+## (a link's fetch says it: _open_asked, _open_shared_in_tab).
+func _asked_name(given: String) -> String:
+	if not given.is_empty():
+		return ModelBar.file_title(given)
+	for path: String in [_saved_asked, _saved_coming]:
+		if not path.is_empty():
+			return path.get_file().get_basename()
+	for id: String in [_copying, _copy_beside]:
+		if not id.is_empty():
+			return SharedModels.early_name(id)
+	return ""
+
+
+## [param name] said on the tab shown while the model asked for comes into it
+## ([member DocView.coming]), as long as that tab is nobody's work yet: never
+## "Untitled" with no parts for the model the person clicked (openfirst).
+func _say_coming(name: String) -> void:
+	if name.is_empty() or _docs == null or not DocumentManager.tabs_on() or _docs.active() == null \
+			or not DocumentManager.untouched(_docs.active().doc):
+		return
+	_docs.active().coming = name
+	_show_tabs()
+
+
+## No model is coming any more into a tab that said one was ([method
+## _say_coming]): its open failed, or led nowhere.
+func _forget_coming() -> void:
+	if _docs == null:
+		return
+	var said: bool = false
+	for view: DocView in _docs.views:
+		said = said or not view.coming.is_empty()
+		view.coming = ""
+	if said:
+		_show_tabs()
+
+
 ## The asked model's tab [method _asked_first] made, still empty, given back
 ## (its open ended with nothing to put in it: [param why]), the tab it was
 ## made beside shown again: the window keeps what it had open (polish5).
@@ -17879,6 +17975,7 @@ func _give_back_asked_tab(why: String) -> void:
 	var doc: ModelDocument = _fresh_tab["doc"]
 	if doc.store != null and doc.store.not_opened.is_empty():
 		doc.store.not_opened = why
+	_forget_coming()
 	_give_back_tab()
 
 
@@ -17926,6 +18023,7 @@ func _open_given(path: String) -> int:
 		result = await into.open_text_fetched(by, str(made["text"]),
 			path.get_file().get_basename(), null, null, ModelBar.file_title(path))
 	if not str(result["error"]).is_empty():
+		_forget_coming()
 		_bar.trouble("open_file", ModelBar.not_opened_words(path, str(result["error"])),
 			tr("Open another"), _bar._on_open, "", true)
 		printerr("could not open %s: %s" % [path, result["error"]])
@@ -19032,6 +19130,16 @@ func _take_handed(said: Dictionary) -> void:
 	if not page.is_empty():
 		Outside.open_link(page)
 		return
+	# A saved model of this computer's (/profile's In your studio card): its
+	# tab shown, or the model opened in a tab of its own, as Welcome back's
+	# Continue opens one; brought by the account's look when it is not here.
+	var saved: String = AppLink.saved_model_of(link)
+	if not saved.is_empty():
+		if FileAccess.file_exists(saved) or _saved_comes(saved, true):
+			await _open_saved(saved)
+		else:
+			_link_led_nowhere(saved, "there is no such file")
+		return
 	var named: Dictionary = {}
 	for argument: String in AppLink.arguments_of(link):
 		var pair: PackedStringArray = argument.trim_prefix("--").split("=", true, 1)
@@ -19090,17 +19198,21 @@ func _open_shared_in_tab(id: String, version: int) -> void:
 		if code == 404 or code == 410:
 			_link_led_nowhere(id)
 		else:
+			_forget_coming()
 			_bar.trouble("copy_link", "%s %s" % [tr("The shared model could not be copied."),
 				SharedModels.trouble(answer, tr("Brickworks did not answer as it should."))],
 				tr("Retry"), _open_shared_in_tab.bind(id, version), "", true)
 		return
 	var shared: Dictionary = answer["body"]
 	var name: String = str(shared.get("name", "Shared model"))
+	_say_coming(name)
 	if not await _bar.ask_to_replace("“%s”" % name, by):
+		_forget_coming()
 		return
 	var result: Dictionary = ModelBar.refused_open(await Builder.on_wait(by,
 		_bar.open_text_with_progress.bind(str(shared.get("model", "")), name)))
 	if not str(result["error"]).is_empty():
+		_forget_coming()
 		_bar.say("Could not open %s: %s" % [name, result["error"]])
 		return
 	_store.share_id = ""
@@ -20150,10 +20262,28 @@ const SAVED_COMING_S := 120.0
 
 
 ## Whether [param path] is a saved model's file this browser has not got,
-## which the account may bring: on the web, where the account keeps models.
-func _saved_comes(path: String) -> bool:
-	return OS.has_feature("web") and path.begins_with(ModelStore.SAVE_DIR) and path.ends_with(".ldr") \
+## which the account may bring: on the web, where the account keeps models;
+## [param anywhere], on the desktop too (a link's, AppLink.saved_model).
+func _saved_comes(path: String, anywhere: bool = false) -> bool:
+	return (anywhere or OS.has_feature("web")) and path.begins_with(ModelStore.SAVE_DIR) and path.ends_with(".ldr") \
 		and not FileAccess.file_exists(path) and _account != null and _cloud != null and _cloud.keeps
+
+
+## The start waits for the saved model at [param path] to be brought by the
+## account's look ([member _saved_coming]), on a plain plate, said as a link
+## that leads nowhere if it does not come in SAVED_COMING_S.
+func _await_saved_coming(path: String) -> void:
+	_saved_coming = path
+	get_tree().create_timer(SAVED_COMING_S).timeout.connect(_saved_coming_unbrought.bind(true))
+	# Nobody signed in already, as the start knows it: said once the
+	# studio is up, as a link that leads nowhere is.
+	call_deferred("_saved_coming_unbrought", false)
+
+
+## The saved model the start was asked to open first, here already
+## ([method _ready]: a link's, the village's house), "" once opened or for
+## none: opened in the tab [method _asked_first] shows.
+var _saved_asked: String = ""
 
 
 ## A saved model opened by the address: called as it is saved, its file's
@@ -20517,7 +20647,9 @@ func village_back(path: String) -> void:
 	_start_decided = true
 	if _studio_start != null and is_instance_valid(_studio_start):
 		_studio_start.call("close", "chosen")
-	await _open_saved(path)
+	# Opened first by the start already (/app?village, _asked_first): its tab.
+	if not _store.is_own_file(path):
+		await _open_saved(path)
 	if not _store.is_own_file(path):
 		print("village back: the house did not open (%s)" % path)
 		return

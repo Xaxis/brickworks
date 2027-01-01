@@ -2451,7 +2451,8 @@ function share(method, params, who, state = {}, body = undefined) {
       steps: row.steps, parts: row.parts, n: row.n, cleared: false, cleared_why: null,
       tests: Object.fromEntries(Object.entries(row.tests).map(([name, one], at) => [name, { ...one, said: TESTS_SAID[at] }])) } : null });
   }
-  // The viewer's own request (?id=X), its pictures and the rest are the app's.
+  // The viewer's own request (?id=X) is the real handler's (serveSite);
+  // its pictures and the rest are the app's.
   return null;
 }
 
@@ -3222,7 +3223,11 @@ export async function serveSite(context, { web, api, remote = "", headers = {}, 
     // stand-in's own origin, they fell to apiAnswer, which has no such op,
     // and /sets and /minifigures said "The gallery did not load just now" in
     // every a11y and design run against a preview since a7045ccc1 (12-10).
-    if (!db && url.pathname === "/api/share" && ["library", "set_find", "figs"].includes(url.searchParams.get("op"))) {
+    // A link's model (?id=X, v=N), as the viewer and a copy open it: the
+    // real handler's answer, with the file the store holds for it. Answered
+    // 404 here, the studio's ?copy= never opened the model it asked for.
+    if (!db && url.pathname === "/api/share" && (["library", "set_find", "figs"].includes(url.searchParams.get("op"))
+      || (request.method() === "GET" && !url.searchParams.has("op") && url.searchParams.get("id")))) {
       const made = await serverAsk(api, { name: "share", query: Object.fromEntries(url.searchParams) });
       return route.fulfill({ status: made.status, contentType: "application/json", body: made.html });
     }

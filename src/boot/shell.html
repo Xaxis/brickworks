@@ -3004,8 +3004,10 @@ brickworksEngine.ready.then(function (chosen) {
 	// your studio). Its screen stays until the studio shows it too (whenUp):
 	// lifted once the studio was made, the work this tab left came back and
 	// was drawn under the lifted screen before the model asked for
-	// (openfirst, 01-01, the owner's).
-	const forOwn = /^[A-Za-z0-9]{8,40}$/.test(query.get("handed") || "") || /^user:\/\/models\//.test(query.get("model") || "");
+	// (openfirst, 01-01, the owner's). So too the house the home's "put it in
+	// the village" opens (?village, Main.village_back).
+	const forOwn = /^[A-Za-z0-9]{8,40}$/.test(query.get("handed") || "") || /^user:\/\/models\//.test(query.get("model") || "")
+		|| query.has("village");
 
 	// -- A library model the address asks for, fetched as the page opens --
 	//

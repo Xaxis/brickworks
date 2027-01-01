@@ -28,7 +28,11 @@
 // page's time; the page's own screen is watched for its lift (#boot's
 // "done"). Every such line is printed. A frame a person sees is one drawn
 // after the lift: none of those may show Red kart (for copy and saved), and
-// the first with parts on it shows the model asked for.
+// the first with parts on it shows the model asked for. The asked model's
+// tab says its name in every frame drawn of it, under the screen or not,
+// never "Untitled" while it comes: the copy's from the page's early answer
+// (SharedModels.early_name), the saved model's from its file's
+// (Main._say_coming).
 import { launch } from "./browser.mjs";
 import * as stand from "./design_stand_in.mjs";
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -143,7 +147,8 @@ try {
     console.log(`    the page's screen lifted at ${lift.toFixed(0)} ms; ui ${Number(said.boot.ui || 0).toFixed(0)}, shown ${Number(said.boot.shown || 0).toFixed(0)}`);
     for (const one of frames) {
       console.log(`    frame ${String(one.frame).padStart(4)} at ${Number(one.t).toFixed(0).padStart(6)} ms ${one.t >= lift && lift > 0 ? "seen " : "under"}`
-        + `  "${one.title}" ${one.bricks} parts, tab ${one.tab + 1} of ${one.tabs}${one.ui ? "  ui" : ""}${one.shown ? "  shown" : ""}`);
+        + `  "${one.title}" ${one.bricks} parts, tab ${one.tab + 1} of ${one.tabs}, it says "${one.said ?? ""}"`
+        + `${one.ui ? "  ui" : ""}${one.shown ? "  shown" : ""}`);
     }
     check(Array.isArray(said.frames) && frames.length > 0, `the app said what its frames showed (${frames.length} lines)`);
     check(lift > 0, "the page's screen lifted");
@@ -156,6 +161,11 @@ try {
     check(firstModel && called(firstModel.title, asked.title),
       `the first frame seen with a model on it shows "${asked.title}" ("${firstModel?.title}", frame ${firstModel?.frame})`);
     if (name !== "here") {
+      // The asked model's tab (the one shown at the end), in every frame of it.
+      const last = frames[frames.length - 1];
+      const unnamed = frames.filter((one) => last && one.doc === last.doc && !called(one.said, asked.title));
+      check(last && !unnamed.length, `its tab says "${asked.title}" from its first frame`
+        + (unnamed.length ? `: "${unnamed[0].said}" at frames ${unnamed.map((one) => one.frame).join(", ")}` : ""));
       const left = seen.filter((one) => one.title === LEFT);
       check(!left.length, `no frame seen shows ${LEFT}, the work this tab left${left.length ? `: frames ${left.map((one) => one.frame).join(", ")}` : ""}`);
       check(there.titles.includes(LEFT), `${LEFT} is kept in a tab beside it (${JSON.stringify(there.titles)})`);

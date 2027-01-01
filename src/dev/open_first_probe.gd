@@ -18,17 +18,31 @@
 ##   copy   Open in Brickworks (brickworks://brickworks.diy/app?copy=ID), the
 ##          shared model "Kart to copy" answered by this probe on a port of its
 ##          own (BRICKWORKS_API): the same, for the kart.
+##   link   /profile's In your studio card in a browser that sends /app links
+##          to the app (brickworks://brickworks.diy/app?model=user://models/
+##          Kart link.ldr, AppLink.saved_model): the saved model, the same.
+##   village  /app?village, the home's "put it in the village" (--village):
+##          the house this device's guide saved (ShellPrefs first_house,
+##          Cottage), the same.
+##   handed the link's card pressed with the window up, on the plain case's
+##          work: a second start hands it over (DeskHandoff) and ends, and the
+##          window shows Kart link in a tab beside Tower and Boat.
 ##   plain  no request: the work comes back as it always has, Boat ends shown
 ##          and Tower is in its tab (nothing of the fix changes it).
 ##
-## On the code before openfirst, file and copy fail: Tower, then Boat, drawn
-## for frames before the asked model.
+## The asked model's tab says its name from its first frame, where the start
+## knows it (file, link, village): never "Untitled" while it comes. A copy's
+## name comes with its link's answer.
 ##
-##   tools/probe.sh open_first_probe [-- --case=file,copy,plain]
-##   godot --path . --resolution 1400x900 --script src/dev/open_first_probe.gd -- [--case=file,copy,plain] [--port=N]
+## On the code before openfirst, file and copy fail: Tower, then Boat, drawn
+## for frames before the asked model; link, village and handed fail too (the
+## link opened nothing, the house came after Boat, a window up took no card).
+##
+##   tools/probe.sh open_first_probe [-- --case=file,copy,link,village,handed,plain]
+##   godot --path . --resolution 1400x900 --script src/dev/open_first_probe.gd -- [--case=...] [--port=N]
 extends SceneTree
 
-const CASES := ["file", "copy", "plain"]
+const CASES := ["file", "copy", "link", "village", "handed", "plain"]
 ## A start from source takes 10-40 s on this box under load; its request
 ## seconds more.
 const START_MOST_S := 300.0
@@ -37,7 +51,12 @@ const AFTER_S := 4.0
 ## The stand-in API's port (--port= for another run beside this one).
 var _port: int = 18631
 const SHARED_ID := "OpenFirst1"
-const SESSIONS := {"file": "fstpk", "copy": "fstpm", "plain": "fstpn"}
+const SESSIONS := {"file": "fstpk", "copy": "fstpm", "link": "fstpq", "village": "fstpr", "handed": "fstps",
+	"plain": "fstpn"}
+## The saved models the link and the village ask for, as the account keeps
+## them (ModelStore.SAVE_DIR): each headed with its own name.
+const LINKED := "user://models/Kart link.ldr"
+const HOUSE := "user://models/Cottage.ldr"
 
 var _failures: int = 0
 var _checks: int = 0
@@ -95,6 +114,36 @@ func _leave_work(id: String) -> void:
 		{"title": "Boat", "camera": {}, "dirty": false, "journal": journal, "said": {}}]}))
 
 
+## [param path]'s model, headed [param name] (its first line), saved here.
+func _save_model(path: String, from: String, name: String) -> void:
+	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+	var lines: PackedStringArray = FileAccess.get_file_as_string(from).split("\n")
+	lines[0] = "0 " + name
+	_write(path, "\n".join(lines))
+
+
+## The guide's house saved and not in the village yet (MadeHere.house_to_put),
+## or, with [param house] "", no house: as ShellPrefs keeps them.
+func _house_left(house: String) -> void:
+	var file := ConfigFile.new()
+	file.load(ShellPrefs.WHERE)
+	file.set_value("meta", "version", ShellPrefs.VERSION)
+	if house.is_empty():
+		for key: String in ["first_house", "first_build"]:
+			if file.has_section_key("shell", key):
+				file.erase_section_key("shell", key)
+	else:
+		file.set_value("shell", "first_house", house)
+		file.set_value("shell", "first_build", "done")
+	file.save(ShellPrefs.WHERE)
+
+
+## What studio [param link] a press sends to the app, as web/desktop-links.js
+## writes it.
+func _app_link(model: String) -> String:
+	return "brickworks://brickworks.diy/app?model=" + model.uri_encode()
+
+
 func _write(path: String, text: String) -> void:
 	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
 	file.store_string(text)
@@ -119,9 +168,19 @@ func _case(name: String) -> void:
 		"copy":
 			args.append("--uri=brickworks://brickworks.diy/app?copy=" + SHARED_ID)
 			asked = "Kart to copy"
-		"plain":
+		"link":
+			_save_model(LINKED, "res://models/kart.ldr", "Kart link")
+			args.append("--uri=" + _app_link(LINKED))
+			asked = "Kart link"
+		"village":
+			_save_model(HOUSE, "res://models/house.ldr", "Cottage")
+			_house_left(HOUSE)
+			asked = "Cottage"
+		"plain", "handed":
 			asked = "Boat"
 	args.append_array(["--", "--session=" + id])
+	if name == "village":
+		args.append("--village")
 	OS.set_environment("BRICKWORKS_SHOWN_FRAMES", frames)
 	OS.set_environment("BRICKWORKS_API", "http://127.0.0.1:%d" % _port)
 	var pid: int = OS.create_process(OS.get_executable_path(), args)
@@ -143,12 +202,41 @@ func _case(name: String) -> void:
 			break
 		if not OS.is_process_running(pid):
 			break
+	var handed: int = -1
+	if name == "handed" and up_at >= 0:
+		# The card pressed with the window up: a second start given the link.
+		_save_model(LINKED, "res://models/kart.ldr", "Kart link")
+		var second := PackedStringArray(["--path", ProjectSettings.globalize_path("res://"), "--resolution",
+			"1400x900", "--uri=" + _app_link(LINKED)])
+		handed = OS.create_process(OS.get_executable_path(), second)
+		_check("handed: the second start began (pid %d)" % handed, handed > 0)
+		asked = "Kart link"
+		var handed_at: int = Time.get_ticks_msec()
+		up_at = -1
+		while Time.get_ticks_msec() - handed_at < START_MOST_S * 1000.0:
+			_answer()
+			await process_frame
+			lines = _read(frames)
+			if up_at < 0 and not lines.is_empty():
+				var now: Dictionary = lines[-1]
+				if str(now.get("title", "")) == asked and int(now.get("bricks", 0)) > 0:
+					up_at = Time.get_ticks_msec()
+			if up_at >= 0 and Time.get_ticks_msec() - up_at > AFTER_S * 1000.0:
+				break
+			if not OS.is_process_running(pid):
+				break
+		_check("handed: the second start ended, its link handed to the window up",
+			handed > 0 and not OS.is_process_running(handed))
+		if handed > 0 and OS.is_process_running(handed):
+			OS.kill(handed)
+	if name == "village":
+		_house_left("")
 	OS.kill(pid)
 	lines = _read(frames)
 	for line: Dictionary in lines:
-		print("    frame %4d  %-14s %3d parts  tab %d of %d %s%s%s" % [int(line.get("frame", 0)),
+		print("    frame %4d  %-14s %3d parts  tab %d of %d, it says %-16s %s%s%s" % [int(line.get("frame", 0)),
 			"\"%s\"" % str(line.get("title", "")), int(line.get("bricks", 0)), int(line.get("tab", -1)) + 1,
-			int(line.get("tabs", 0)), str(line.get("titles", [])),
+			int(line.get("tabs", 0)), "\"%s\"" % str(line.get("said", "")), str(line.get("titles", [])),
 			"  ui" if bool(line.get("ui", false)) else "", "  shown" if bool(line.get("shown", false)) else ""])
 	_check("%s: \"%s\" was up within %d s" % [name, asked, int(START_MOST_S)], up_at >= 0)
 	if lines.is_empty():
@@ -170,6 +258,10 @@ func _case(name: String) -> void:
 			% str(end.get("title", "")), str(end.get("title", "")) == "Boat")
 		_check("plain: Tower in its tab beside it %s" % str(titles), titles.has("Tower") and titles.has("Boat"))
 		return
+	if name == "handed":
+		_check("handed: \"%s\" ends shown, Tower and Boat in tabs beside it %s" % [asked, str(titles)],
+			str(end.get("title", "")) == asked and titles.has("Tower") and titles.has("Boat"))
+		return
 	_check("%s: the first frame with a model on it shows \"%s\" (\"%s\", frame %d)" % [name, asked,
 		str(first.get("title", "")), int(first.get("frame", 0))], str(first.get("title", "")) == asked)
 	_check("%s: no frame shows another model %s" % [name, str(others)], others.is_empty())
@@ -180,6 +272,15 @@ func _case(name: String) -> void:
 	_check("%s: no frame shows the work left's tab, even empty %s" % [name, str(named_old)], named_old.is_empty())
 	_check("%s: \"%s\" ends shown, Tower and Boat in tabs beside it %s" % [name, asked, str(titles)],
 		str(end.get("title", "")) == asked and titles.has("Tower") and titles.has("Boat"))
+	# Its tab's own words from its first frame: the name, never "Untitled"
+	# while the model comes (a copy's name is its link's answer: not asked).
+	if name == "copy":
+		return
+	var unnamed: Array = []
+	for line: Dictionary in lines:
+		if int(line.get("doc", 0)) == int(end.get("doc", -1)) and str(line.get("said", "")) != asked:
+			unnamed.append("\"%s\" at frame %d" % [str(line.get("said", "")), int(line.get("frame", 0))])
+	_check("%s: its tab says \"%s\" from its first frame %s" % [name, asked, str(unnamed)], unnamed.is_empty())
 
 
 func _read(path: String) -> Array:
