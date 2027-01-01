@@ -34,12 +34,12 @@ def _up(p: dict) -> bool:
     return abs(p["M"][1][1] - 1.0) < 1e-6
 
 
-SIDEWAYS = {"neck skin", "neck skin tile", "neck curve", "neck scale", "skull skin", "skull curve", "scroll skin",
-            "scroll rim", "scroll eye", "scroll boss", "scroll skin tile", drakkar.BACKSTAY_NOTE}
+SIDEWAYS = {"neck skin", "neck skin tile", "neck side plate", "neck curve", "neck scale", "skull skin", "skull curve",
+            "scroll skin", "scroll rim", "scroll eye", "scroll boss", "scroll skin tile", drakkar.BACKSTAY_NOTE}
 
 
 # viking5h's dragon: its neck segments turn on click hinges and its jaw on a ball, all about the dragon's side axis
-# (z), and their plates turn with them (v6's skins on side studs went with dragonmount's hinge bricks)
+# (z), and their plates turn with them (the skins on the side brackets' studs stand on edge: SIDEWAYS)
 TURNED = {"neck plate", "throat", "jaw", "tongue"}
 
 

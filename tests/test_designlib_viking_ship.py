@@ -1207,8 +1207,8 @@ def test_the_dragon_s_neck_bends_on_click_hinges_and_its_jaw_hangs_open():
 
 
 # parts with no studs on top (tiles, curved and cheese slopes, the cutwater): nothing clutches onto them
-_NO_TOP_STUDS = {"3069b", "3070b", "2431", "63864", "3068b", "6636", "4162", "11477", "50950", "61678", "42022",
-                 "54200", "24201"}
+_NO_TOP_STUDS = {"3069b", "3070b", "2431", "63864", "3068b", "26603", "87079", "6636", "4162", "11477", "50950",
+                 "61678", "42022", "54200", "24201"}
 
 
 def _cells(p: dict, top: bool) -> set:
@@ -1299,3 +1299,141 @@ def test_the_dragon_is_seated_on_four_studs_or_more_and_each_neck_joint_turns_on
         zs = sorted(z for *_, z in pairs)
         assert len(pairs) >= 2 and zs[-1] - zs[0] >= 20.0 - 0.5, \
             f"the neck joint at {line} turns on {len(pairs)} hinge(s): {[(f['part'], k['part']) for f, k, *_ in pairs]}"
+
+
+# -- daylight through the neck (dragonmount, round 2) -----------------------------------------------------------------
+_RAY = 2.0          # LDU between rays
+_GAP = 8.0          # a ray with parts on both sides of it this near is in a gap (narrower than 16 LDU, under a stud)
+_NEAR = 40.0        # rays this near a neck joint's hinge line (its picture) are the joint's
+_SEAM = 2           # a ray or two shut in where two parts' faces meet is drawn on their shared edge, not a hole
+_CORNER = 12        # a hollow corner of 75 degrees or wider leaves up to twelve rays the disc cannot reach (a square
+                    # one eight, 60 degrees up to 19, a click's 22.5 degrees 50 or more): a corner, not a gap
+
+
+def _coverage(parts: list, toward: tuple) -> tuple:
+    """Parallel rays along toward over the parts' picture, one every _RAY LDU: which meet a part's face (a flat
+    bytearray, row by row), the grid's width and height, and the map from the model onto the picture."""
+    n = math.sqrt(sum(c * c for c in toward))
+    d = [c / n for c in toward]
+    up = (0.0, 1.0, 0.0) if abs(d[1]) < 0.9 else (1.0, 0.0, 0.0)
+    u = [up[1] * d[2] - up[2] * d[1], up[2] * d[0] - up[0] * d[2], up[0] * d[1] - up[1] * d[0]]
+    un = math.sqrt(sum(c * c for c in u))
+    u = [c / un for c in u]
+    v = [d[1] * u[2] - d[2] * u[1], d[2] * u[0] - d[0] * u[2], d[0] * u[1] - d[1] * u[0]]
+
+    def onto(w):
+        return (w[0] * u[0] + w[1] * u[1] + w[2] * u[2], w[0] * v[0] + w[1] * v[1] + w[2] * v[2])
+    flat = []
+    for p in parts:
+        M, o = p["M"], p["origin"]
+        for tri in _tris(p["part"]):
+            flat.append([onto([o[i] + M[i][0] * q[0] + M[i][1] * q[1] + M[i][2] * q[2] for i in range(3)])
+                         for q in tri])
+    x0 = min(q[0] for t in flat for q in t) - 4 * _RAY
+    y0 = min(q[1] for t in flat for q in t) - 4 * _RAY
+    W = int((max(q[0] for t in flat for q in t) - x0) / _RAY) + 5
+    H = int((max(q[1] for t in flat for q in t) - y0) / _RAY) + 5
+    cov = bytearray(W * H)
+    for (ax, ay), (bx, by), (cx, cy) in flat:
+        area = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax)
+        if abs(area) < 1e-9:
+            continue
+        s = 1.0 if area > 0 else -1.0
+        for j in range(max(0, int((min(ay, by, cy) - y0) / _RAY)),
+                       min(H - 1, int((max(ay, by, cy) - y0) / _RAY) + 1) + 1):
+            py = y0 + (j + 0.5) * _RAY
+            for i in range(max(0, int((min(ax, bx, cx) - x0) / _RAY)),
+                           min(W - 1, int((max(ax, bx, cx) - x0) / _RAY) + 1) + 1):
+                px = x0 + (i + 0.5) * _RAY
+                if (s * ((bx - ax) * (py - ay) - (by - ay) * (px - ax)) >= 0
+                        and s * ((cx - bx) * (py - by) - (cy - by) * (px - bx)) >= 0
+                        and s * ((ax - cx) * (py - cy) - (ay - cy) * (px - cx)) >= 0):
+                    cov[j * W + i] = 1
+    return cov, W, H, lambda w: ((onto(w)[0] - x0) / _RAY - 0.5, (onto(w)[1] - y0) / _RAY - 0.5)
+
+
+def _daylight(parts: list, lines: list, toward: tuple) -> list:
+    """The rays along toward that pass between the neck's parts near a joint, inside its outline: rays that meet
+    nothing, within _NEAR of a hinge line's picture, either shut in (no way out to the picture's edge between parts)
+    or in a gap the outline is drawn over (a disc of radius _GAP rolled round the parts does not reach them). A run
+    of _CORNER rays or fewer is a hollow corner's, which any outline has, not a gap, and one of _SEAM or fewer shut
+    in is a seam's. [(i, j)]"""
+    cov, W, H, to_grid = _coverage(parts, toward)
+    outside = bytearray(W * H)
+    stack = [k for k in range(W * H) if (k % W in (0, W - 1) or k // W in (0, H - 1)) and not cov[k]]
+    for k in stack:
+        outside[k] = 1
+    while stack:
+        k = stack.pop()
+        i, j = k % W, k // W
+        for kk in (k + 1 if i < W - 1 else -1, k - 1 if i > 0 else -1, k + W if j < H - 1 else -1,
+                   k - W if j > 0 else -1):
+            if kk >= 0 and not cov[kk] and not outside[kk]:
+                outside[kk] = 1
+                stack.append(kk)
+    r = int(_GAP / _RAY)
+    disc = [(a, b) for a in range(-r, r + 1) for b in range(-r, r + 1) if a * a + b * b <= r * r]
+    grown = bytearray(W * H)
+    for k in range(W * H):
+        if cov[k]:
+            i, j = k % W, k // W
+            for a, b in disc:
+                if 0 <= i + a < W and 0 <= j + b < H:
+                    grown[(j + b) * W + i + a] = 1
+    segs = [(to_grid((x, y, -30.0)), to_grid((x, y, 30.0))) for x, y in lines]
+    near = _NEAR / _RAY
+    rays = set()
+    for j in range(H):
+        for i in range(W):
+            k = j * W + i
+            if cov[k] or (outside[k] and not grown[k]):
+                continue
+            for (ax, ay), (bx, by) in segs:
+                dx, dy = bx - ax, by - ay
+                L2 = dx * dx + dy * dy
+                t = 0.0 if L2 < 1e-9 else max(0.0, min(1.0, ((i - ax) * dx + (j - ay) * dy) / L2))
+                if math.hypot(i - ax - t * dx, j - ay - t * dy) <= near:
+                    break
+            else:
+                continue
+            if not outside[k] or all(0 <= i + a < W and 0 <= j + b < H and grown[(j + b) * W + i + a]
+                                     for a, b in disc):
+                rays.add((i, j))
+    found = []
+    while rays:
+        run, todo = [], [rays.pop()]
+        while todo:
+            c = todo.pop()
+            run.append(c)
+            for n in ((c[0] + 1, c[1]), (c[0] - 1, c[1]), (c[0], c[1] + 1), (c[0], c[1] - 1)):
+                if n in rays:
+                    rays.remove(n)
+                    todo.append(n)
+        if len(run) > _CORNER or (len(run) > _SEAM and any(not outside[j * W + i] for i, j in run)):
+            found.extend(sorted(run))
+    return found
+
+
+def _neck_lines(parts: list) -> list:
+    """The hinge lines (x, y) between the neck's segments and its head: where each finger meets its fork, but the
+    collar's (the stem's own top; the jaw's ball is no hinge)."""
+    joints = _hinge_joints([p for p in parts if p["part"] in HINGE_ENDS])
+    return sorted(at for at, pairs in joints.items() if all(k["note"] != "collar fork" for _f, k, *_ in pairs))
+
+
+def test_no_daylight_passes_between_the_neck_s_segments_from_the_side_or_the_05_camera():
+    # the lead (dragonmount's second round): "Daylight shows through the neck between segments ... The scales or
+    # skin should shingle over every joint at the display angles, so no white shows through the neck in the 05
+    # framing, the side view or the hero ... any ray that passes between the segments inside the neck's outline
+    # fails." The views are the stem side picture's (the eye a little above square to the ship's side) and the Hero's
+    # (the 05 picture's), in the dragon's own frame (x toward the bow). Between segments the skins stand apart in
+    # layers and the scales lap the joints, so a ray may pass only where the outline itself is open, a stud wide
+    # The collar's joint is left out: its click leans the neck back, so it opens toward the throat, and its fork's
+    # line, 2 LDU under the fork's top, leaves a wedge 5 to 11 LDU high under the first segment that no plate fits
+    # (the one gap still open, dragonmount's second round)
+    d, _ = drakkar_head.dragon()
+    lines = _neck_lines(d.parts)
+    assert len(lines) >= 4
+    for name, toward in (("side", (0.0, 0.08, -1.0)), ("05", (0.52, 0.44, -0.74))):
+        rays = _daylight(d.parts, lines, toward)
+        assert rays == [], f"{len(rays)} rays pass between the neck's parts from the {name} view, first at {rays[:4]}"

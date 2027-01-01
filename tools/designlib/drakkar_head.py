@@ -5,21 +5,21 @@ sideways with a square-cut head on top. Here the neck is a chain of short segmen
 bricks side by side (30386, one finger at one end and two at the other, in the segment's outer columns), so the S
 curve is a chain of turns about the dragon's own side line, whole clicks (22.5 degrees) each, as a strong fan build's
 serpent neck is. Each segment is dressed in curved slopes reaching back over the joint below like scales,
-thick end toward the stem, dark brown on the back, a gold crest tip behind them on the middle two, the sides and
-throat the body's reddish brown; the last one carries its scale on the middle column alone, narrowing to one stud
-under the skull. The head rides the last segment's forks on two finger plates of its own: a long snout of curved
-slopes, gold eyes, horns over them and cheek spikes swept back, a crown of curved slopes falling away behind,
-nostrils, white fangs above and below, and a lower jaw that hangs 30 degrees open on a ball joint (22890 in 14418,
-hidden between the cheeks) with a red tongue in it, the only red. A collar in the stem's colour seats the neck on
-the stem.
+thick end toward the stem, dark brown on the back, a gold crest tip behind them on the middle two, the throat the
+body's reddish brown; the last one carries its scale on the middle column alone, narrowing to one stud under the
+skull. Its sides are skins on brackets, every other segment's a plate out and reaching over both its joints, so no
+joint shows daylight from the side. The head rides the last segment's forks on two finger plates of its own: a long
+snout of curved slopes, gold eyes, horns over them and cheek spikes swept back, a crown of curved slopes falling away
+behind, nostrils, white fangs above and below, and a lower jaw that hangs 30 degrees open on a ball joint (22890 in
+14418, hidden between the cheeks) with a red tongue in it, the only red. A collar in the stem's colour seats the neck
+on the stem.
 
 The mount (dragonmount, the owner 01-01: "both perfectly elegant and strong ... not a fragile weak point"): v6's
 collar stood on the stem top's two studs, a 1 x 2 footprint, and came off sideways past a 27 degree tilt, and each
-neck joint was one click hinge. Now the stem's top two courses run four studs long (`stem_head`) and the collar
-rises from them a stud wide and four long, as the stem does: a 1 x 4 plate over the courses' joint, another, a course
-of bricks whose fore end has a side stud in the cutwater's head (the cutwater splints it), and only its top two
-courses spread to the neck's three columns, their seams a stud apart. No cut between the dragon and the hull holds
-by fewer than four studs; every joint turns on two hinges a stud apart.
+neck joint was one click hinge. Now the stem's top two courses run four studs long (`stem_head`), the collar's foot
+is a course of plates as long on their four studs, and from its fore half the collar rises two studs long and three
+wide, as slender from the side as v6's. No cut between the dragon and the hull holds by fewer than four studs; every
+joint turns on two hinges a stud apart.
 
 Frame: the dragon's (drakkar's): x studs along the ship, bow +x; y plates up from the stem's top; z across. The root
 stands on the stem head's four studs (x -2 to 1); the cutwater's head stands ahead of them, x 2 to 3.6 studs, to y 5.
@@ -125,6 +125,43 @@ def hinge_bricks(m: Model, colour=HULL) -> None:
         m.add_at(HINGE_BRICK, colour, (0.0, PLATE, (z + 0.5) * STUD), lib2.rot_y(2), note='neck hinge', check=False)
 
 
+SKIN_Z = 1.5 * STUD + 4.0              # a bracket's upright: the face its studs stand on, 4 LDU out from the column
+
+
+def skin(m: Model, part: str, plus: bool, x: float, y: float, nx: int, ny: int, out: int, note: str) -> int:
+    """A tile or plate nx studs along the segment and ny across it on the studs of the side brackets' uprights (+z if
+    plus), its low corner at x studs, y LDU, out plates beyond the uprights."""
+    face = '+z' if plus else '-z'
+    for spin in range(4):
+        M = lib2.mul(lib2._spin(face, spin), lib2.FACE[face])
+        lo, hi = lib2.box_of(part, M, (0, 0, 0))
+        if round(hi[0] - lo[0]) == nx * STUD and round(hi[1] - lo[1]) == ny * STUD:
+            z = SKIN_Z + out * PLATE if plus else -SKIN_Z - (out + 1) * PLATE
+            return m.add_face(part, HULL, face, (x * STUD, y, z), spin, note, check=False)
+    raise ValueError(f'{part} does not lie {nx} x {ny} on {face}')
+
+
+def side_skins(m: Model, i: int) -> None:
+    """The segment's sides. On each hinge brick a 1 x 2 - 1 x 2 bracket (99781) whose upright hangs down its outer
+    face, two studs out; on them a tile three studs deep, from the throat's top to the scales, so the side is one
+    smooth skin, not a brick's face and a knuckle. The odd segments lift theirs a plate out on a 2 x 2 plate: a 2 x 4
+    tile and a 1 x 4 over it, reaching a stud over both joints and over the even segments' skins (the last segment's
+    six long, over its two bends of two clicks). The hinges turn about z, so the two layers never meet, and no joint
+    shows daylight from the side, nape to throat. The brackets' feet are the plate across's outer columns, under the
+    reaching plate that ties the three together."""
+    low = -3 * PLATE
+    for plus in (True, False):
+        m.add_at('99781', HULL, (0.0, 2 * PLATE, STUD if plus else -STUD), lib2.rot_y(0 if plus else 2),
+                 note='neck side bracket', check=False)
+        if i % 2:
+            skin(m, '3022', plus, -1, low + STUD, 2, 2, 0, 'neck side plate')
+            n = 6 if i == 3 else 4
+            skin(m, {4: '87079', 6: '69729'}[n], plus, -n // 2, low, n, 2, 1, 'neck skin tile')
+            skin(m, {4: '2431', 6: '6636'}[n], plus, -n // 2, low + 2 * STUD, n, 1, 1, 'neck skin tile')
+        else:
+            skin(m, '26603', plus, -1, low, 2, 3, 0, 'neck skin tile')
+
+
 # -- the neck -------------------------------------------------------------------------------------------------------
 # The segments, stem to head: the way each one points (degrees from +x toward +y, whole clicks from the collar's
 # fork, which faces +x) and its dress (WIDE: three studs of scales; MID: a scale between two flanks; NARROW: one
@@ -145,39 +182,35 @@ COLLAR_Y = 6                   # plates: the collar's fork lies on its plates he
 
 
 def segment(dress: str, i: int) -> Model:
-    """One neck segment in its own frame: the two hinge bricks in the outer columns and a brick between them, a plate
-    across on all three (y 1); on it a plate reaching a stud back over the joint below (clear of the knuckles under it
-    by 2 LDU); on that curved slopes three studs long, thick toward the stem, the scales; on the middle one's thick
-    end a gold fin; under the bricks inverted curves (their studs in the bricks' undersides) rounding the throat. WIDE
-    is three studs of scales, MID a scale between two lower flanks, NARROW one scale on the middle column, tiles
-    beside it. The hinge bricks' own faces are the segment's sides: smooth, the joint a knuckle (v6's side-stud bricks
-    under tiles stood where they stand)."""
+    """One neck segment in its own frame: the two hinge bricks in the outer columns and a brick between them; across
+    their tops (y 1) the side brackets (`side_skins`) and a plate between them; on those a plate reaching a stud back
+    over the joint below (clear of the knuckles under it by 2 LDU), tying the three columns; on that curved slopes
+    three studs long, thick toward the stem, the scales; on the middle one's thick end a gold fin; under the bricks
+    inverted curves (their studs in the bricks' undersides) rounding the throat. WIDE is three studs of scales, MID a
+    scale between two long flanks, NARROW one scale on the middle column, tiles beside it."""
     m = Model(f'segment {i}')
     hinge_bricks(m)
     lay(m, '3004', HULL, -1, -2, -0.5, 2, 1, 'neck core')
-    lay(m, '3021', HULL, -1, 1, -1.5, 2, 3, 'neck plate')
+    side_skins(m, i)
+    lay(m, '3023b', HULL, -1, 1, -0.5, 2, 1, 'neck plate')
     scale = SCALE                       # (every other one the body's colour stepped the neck segment by segment)
     # the first segment reaches back over nothing: the collar is under its joint
     x0, n = (-2, 3) if i else (-1, 2)
     long_scale = '50950' if i else '11477'
+    lay(m, '11212' if i else '3021', HULL, x0, 2, -1.5, n, 3, 'neck plate')
     if dress == 'NARROW':
-        lay(m, '3623' if i else '3023b', HULL, x0, 2, -0.5, n, 1, 'neck plate')
         m.add(long_scale, scale, x0, 3, -0.5, 1, note='neck scale')        # reaching back over the joint below
         for z in (-1.5, 0.5):
-            lay(m, '3069b', HULL, -1, 2, z, 2, 1, 'neck plate')           # the outer columns' studs tiled
-        m.add('24201', BELLY, -1, -4, -0.5, 1, note='throat', check=False)
-        return m
-    lay(m, '11212' if i else '3021', HULL, x0, 2, -1.5, n, 3, 'neck plate')
-    m.add('11477', scale, -1, 3, -0.5, 1, note='neck scale')
-    if i:
-        crest(m, x0, 3, -0.5)
-    for z in (-1.5, 0.5):
-        if dress == 'WIDE':
-            m.add(long_scale, scale, x0, 3, z, 1, note='neck scale')
-        else:
-            m.add('11477', HULL, x0, 3, z, 1, note='neck flank')
-            if i:
-                m.add('54200', HULL, 0, 3, z, 1, note='neck flank')
+            lay(m, '63864', HULL, x0, 3, z, n, 1, 'neck plate')           # the outer columns' studs tiled
+    else:
+        m.add('11477', scale, -1, 3, -0.5, 1, note='neck scale')
+        if i:
+            crest(m, x0, 3, -0.5)
+        for z in (-1.5, 0.5):
+            if dress == 'WIDE':
+                m.add(long_scale, scale, x0, 3, z, 1, note='neck scale')
+            else:
+                m.add(long_scale, HULL, x0, 3, z, 1, note='neck flank')
     # the throat: inverted curves under the bricks
     for z in COLS if dress == 'WIDE' else (-0.5,):
         m.add('24201', BELLY, -1, -4, z, 1, note='throat', check=False)
@@ -196,30 +229,25 @@ def neck(d: Model, line: tuple, segs: list) -> tuple:
 
 
 def collar(d: Model) -> tuple:
-    """The collar on the stem head's four studs (x -2 to 1, `stem_head`), all the stem's colour. It rises a stud wide,
-    as the stem does: a 1 x 4 plate across the stem head's joint, another, then a course of bricks four long, its
-    fore end a brick with a side stud in the cutwater's head (its anti-stud at y 3.75), so the cutwater splints it.
-    Only its top spreads to the neck's three columns: a 3 x 3 plate on the course's aft three studs and 1 x 1 plates
-    across its fore one; a 2 x 3 plate over their seam, tiles aft of it under the neck's lean; on the 2 x 3 the two
-    root forks (44302a) facing back over the ship in the outer columns, a curved slope between them rising aft. Every
-    course holds the one under it by four studs or more. Returns the forks' hinge line (LDU)."""
-    lay(d, '3710', HULL, -2, 0, -0.5, 4, 1, 'collar')
-    lay(d, '3710', HULL, -2, 1, -0.5, 4, 1, 'collar')
-    lay(d, '3622', HULL, -2, 2, -0.5, 3, 1, 'collar')
-    d.add('87087', HULL, 1, 2, -0.5, 1, note='collar cutwater stud')
-    lay(d, '11212', HULL, -2, 5, -1.5, 3, 3, 'collar')
-    for z in (-1.5, -0.5, 0.5):
-        d.add('3024', HULL, 1, 5, z, note='collar')
+    """The collar on the stem head's four studs (x -2 to 1, `stem_head`), all the stem's colour. Its foot is one
+    course of plates as long as the stem head and as wide as the neck: a 2 x 4 on the stem head's four studs and a 1 x
+    4 beside it, its aft half tiled. On their fore half it rises two studs long, three wide, as slender from the side as
+    the stem it continues: two 2 x 3 bricks, the 2 x 4 held by four studs, each brick by six. On them the two root
+    forks (44302a) facing back over the ship in the outer columns, tiled, and a curved slope between them rising aft
+    into the neck. Returns the forks' hinge line (LDU)."""
+    lay(d, '3020', HULL, -2, 0, -0.5, 4, 2, 'collar')
+    lay(d, '3710', HULL, -2, 0, -1.5, 4, 1, 'collar')
+    lay(d, '26603', HULL, -2, 1, -1.5, 2, 3, 'collar')
     # in the stem's own colour (viking5's two critics, both first: "the stem stops at a flat gold plate with bare
     # studs ... remove the gold plate as a break"): the stem runs on into the neck
-    lay(d, '3021', HULL, 0, COLLAR_Y, -1.5, 2, 3, 'collar gilt')
-    for z in (-1.5, -0.5, 0.5):
-        lay(d, '3069b', HULL, -2, COLLAR_Y, z, 2, 1, 'collar gilt')
+    for y in (1, COLLAR_Y - 2):
+        lay(d, '3002', HULL, 0, y, -1.5, 2, 3, 'collar')
     forks = [d.add_at(FORK, HULL, (STUD, (COLLAR_Y + 2) * PLATE, (z + 0.5) * STUD), lib2.rot_y(2), note='collar fork',
                       check=False) for z in SIDE_Z]
     # between the forks a curved slope rising aft into the neck, which leans back off it (round tiles there left "a
     # thin joint" between stem and neck, the critics)
-    d.add('11477', HULL, 0, COLLAR_Y + 1, -0.5, 1, note='collar gilt')
+    lay(d, '3023b', HULL, 0, COLLAR_Y + 1, -0.5, 2, 1, 'collar')
+    lay(d, '26603', HULL, 0, COLLAR_Y + 2, -1.5, 2, 3, 'collar gilt')       # over the forks' studs
     o = d.parts[forks[-1]]['origin']
     return (o[0] - 30.0, o[1] - 2.0, 0.0)
 
