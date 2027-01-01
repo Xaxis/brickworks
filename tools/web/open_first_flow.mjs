@@ -66,6 +66,10 @@ const pass = (what) => console.log(`  ok    ${what}`);
 const fail = (what) => { failures += 1; console.log(`  FAIL  ${what}`); };
 const check = (ok, what) => (ok ? pass(what) : fail(what));
 
+/// Whether [shown] is the model asked for, [title]: a copy is kept as
+/// "<its name>, my version" once it is saved (Main._maybe_copy).
+const called = (shown, title) => shown === title || String(shown || "").startsWith(`${title}, `);
+
 /// What the app shows, by its state (the tab shown, its parts), once [title]
 /// is shown with parts and none to come, or [ms] go by.
 async function studioOn(page, title, ms = 240000) {
@@ -74,7 +78,7 @@ async function studioOn(page, title, ms = 240000) {
   while (Date.now() < until) {
     s = await page.evaluate(() => window.brickworksState || null).catch(() => null);
     const titles = s?.tabs?.titles || [];
-    if (titles[s?.tabs?.shown] === title && Number(s?.bricks) > 0 && !Number(s?.awaited)) break;
+    if (called(titles[s?.tabs?.shown], title) && Number(s?.bricks) > 0 && !Number(s?.awaited)) break;
     await page.waitForTimeout(1000);
   }
   const titles = s?.tabs?.titles || [];
@@ -143,13 +147,13 @@ try {
     }
     check(Array.isArray(said.frames) && frames.length > 0, `the app said what its frames showed (${frames.length} lines)`);
     check(lift > 0, "the page's screen lifted");
-    check(there.shown === asked.title && there.bricks > 0, `"${asked.title}" ends shown: tab "${there.shown}" of ${JSON.stringify(there.titles)}, ${there.bricks} parts`);
+    check(called(there.shown, asked.title) && there.bricks > 0, `"${asked.title}" ends shown: tab "${there.shown}" of ${JSON.stringify(there.titles)}, ${there.bricks} parts`);
     const seen = frames.filter((one) => lift > 0 && one.t >= lift);
     // The frame on the screen as the lift began: the last one drawn before it.
     const under = frames.filter((one) => lift > 0 && one.t < lift);
     if (under.length) seen.unshift(under[under.length - 1]);
     const firstModel = seen.find((one) => Number(one.bricks) > 0);
-    check(firstModel && firstModel.title === asked.title,
+    check(firstModel && called(firstModel.title, asked.title),
       `the first frame seen with a model on it shows "${asked.title}" ("${firstModel?.title}", frame ${firstModel?.frame})`);
     if (name !== "here") {
       const left = seen.filter((one) => one.title === LEFT);
