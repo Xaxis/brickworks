@@ -212,22 +212,29 @@ def neck(d: Model, line: tuple, segs: list) -> tuple:
 
 
 def collar(d: Model) -> tuple:
-    """The collar on the stem head's four studs (`stem_head`), all the stem's colour: a 2 x 4 plate over them, the foot;
-    on its fore half a column of two 2 x 2 bricks; on that the root fork (44302a) facing back over the ship with a
-    plate beside it, and over the fork's studs and the plate's a curved slope, thick end fore, falling aft into the
-    neck, which leans back off the fork; a second curve on the foot's aft half rising into the column. The stem is a
-    stud wide and the neck centred on it, so a column two studs wide stands half a stud to one side: to +z, the side
-    the Hero and the side views do not see, its -z face flush with the fork's and the stem's. Every cut from the fork
-    to the stem holds by four studs: the foot on the stem head's four, the bricks on each other's four, the fork on
-    two and clamped by the curve to the plate beside it on two more. Returns the fork's hinge line (LDU)."""
+    """The collar on the stem head's four studs (`stem_head`), all the stem's colour: a 2 x 4 plate over them, the foot,
+    a curved slope on its aft half rising into a column of 2 x 2s on its fore half, and on the column v6's cap: a plate
+    three studs across, on it the root fork (44302a) facing back over the ship, and beside the fork a curved slope
+    rising aft into the neck, which leans back off the fork. The stem is a stud wide and the neck centred on it, so a
+    column two studs wide stands half a stud to one side: to +z, the side the Hero and the side views do not see, its
+    -z face flush with the stem's; the cap reaches the stud over it to -z, as v6's did either side. Every cut from the
+    fork to the stem holds by four studs: the foot on the stem head's four, the column's parts and the cap on each
+    other's four, the fork on two and tied by a tile to the plate beside it, on the +z side, on two more. Returns the
+    fork's hinge line (LDU)."""
     lay(d, '3020', HULL, -2, 0, -0.5, 4, 2, 'collar')
     d.add('15068', HULL, -2, 1, -0.5, 3, note='collar gilt')
-    for y in (1, 4):
-        d.add('3003', HULL, 0, y, -0.5, 0, note='collar')
+    # the column up to v6's cap (v7's two bricks stood a plate higher, the fork and its curve on them: "a tall square
+    # post with a small flat cap", and two of six judges found the neck's join to the prow awkward)
+    d.add('3003', HULL, 0, 1, -0.5, 0, note='collar')
+    for y in (4, 5):
+        d.add('3022', HULL, 0, y, -0.5, 0, note='collar')
+    lay(d, '3021', HULL, 0, COLLAR_Y, -1.5, 2, 3, 'collar gilt')
     i = d.add_at(FORK, HULL, (STUD, (COLLAR_Y + 2) * PLATE, 0.0), lib2.rot_y(2), note='collar fork', check=False)
+    d.add('11477', HULL, 0, COLLAR_Y + 1, -1.5, 1, note='collar gilt')
     lay(d, '3023b', HULL, 0, COLLAR_Y + 1, 0.5, 2, 1, 'collar')
-    d.add('15068', HULL, 0, COLLAR_Y + 2, -0.5, 3, note='collar gilt')
+    d.add('3068b', HULL, 0, COLLAR_Y + 2, -0.5, 0, note='collar')
     return _add(d.parts[i]['origin'], (-30.0, -2.0, 0.0))
+
 
 def stem_head(m: Model, at: tuple) -> int:
     """The bow stem's top two courses four studs long under the collar, in the end's own frame (at: the dragon's
