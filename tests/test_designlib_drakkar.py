@@ -144,7 +144,7 @@ def test_the_skin_covers_every_side_stud_on_the_stem():
     m, info = drakkar.module_end()
     studs = [p for p in m.parts if p["part"] == "47905" and p["note"] == "stem side studs"]
     assert len(studs) == sum(len(v) for v in drakkar.SKIN_STUDS.values())
-    skin = [p for p in m.parts if p["note"] == "stem skin"]
+    skin = [p for p in m.parts if p["note"] in ("stem skin", "stem skin hood")]
     for p in studs:
         y = p["lo"][1] + ls.SIDE_STUD
         cx = (p["lo"][0] + p["hi"][0]) / 2

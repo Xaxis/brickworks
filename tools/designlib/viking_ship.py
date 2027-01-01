@@ -1250,13 +1250,18 @@ def steering_oar(m: Model, x: int, z: int) -> dict:
     m.add('18674', HULL, x, 1, z, 0, note='steering oar')      # round: a square jumper's corners swept the sea
     y = 2
     for k in range(STEER_COURSES):
-        if k in STEER_BLADE:        # the blade: a 1 x 3 brick reaching aft off the shaft, its fore stud the shaft's
+        if k == STEER_BLADE[-1]:    # the blade's head: the shaft goes on, a curved slope over the blade's aft studs
+            m.add('3062b', HULL, x + 0.5, y, z + 0.5, 0, note='steering oar')
+            m.add(STEER_HEAD, HULL, x + 0.5 - 2, y, z + 0.5, 1, note='steering oar blade')
+        elif k in STEER_BLADE:      # the blade: a 1 x 3 brick reaching aft off the shaft, its fore stud the shaft's
             m.add('3622', HULL, x + 0.5 - 2, y, z + 0.5, 0, note='steering oar blade')
         else:
             m.add('3062b', HULL, x + 0.5, y, z + 0.5, 0, note='steering oar')
         y += 3
-    # (a 1 x 6, viking5: inboard to the steersman's hand, "the steersman at the steering oar", the lead's look)
-    m.add('3666', HULL, x + 0.5, y, z + 0.5 - 5, 1, note='steering oar tiller')
+    # (a 1 x 6, viking5: inboard to the steersman's hand, "the steersman at the steering oar", the lead's look; a
+    # tile: as a plate its six studs read from the side as a column of studs going into the water, the lead's look
+    # at vikingfloor's c6)
+    m.add('6636', HULL, x + 0.5, y, z + 0.5 - 5, 1, note='steering oar tiller')
     return {'turntable': t, 'shaft': ((x + 1) * STUD, (z + 1) * STUD), 'top': (y + 1) * PLATE,
             'moving': list(range(t, m.count()))}
 
@@ -1264,6 +1269,9 @@ def steering_oar(m: Model, x: int, z: int) -> dict:
 STEER_COURSES = 5
 # courses of the shaft that are the blade (critic round 2, both: "a round post standing in the water, no blade")
 STEER_BLADE = (1, 2, 3)        # (round 3, both: "a small square paddle": three courses, taller than long)
+# The blade's head: a 2 x 1 curved slope on the top course's two aft studs, its high end at the shaft, so the blade
+# tapers into the loom with no stud on it (the lead's look at c6: "a bare reddish-brown column of studs").
+STEER_HEAD = '11477'
 
 
 def ship(seed: int = 7, stripes: str = 'dark red') -> tuple:
@@ -1449,15 +1457,12 @@ def round_rot(part: str, outs: list) -> int:
 SPRAY = (('33291', 47), ('15470', 15), ('24866', 15), ('6141', 47))
 
 
-def bow_wave(m: Model, hullc: set, free: set, bow: int, rng: random.Random) -> set:
-    """The bow wave on the water's top layer (y 2) over free cells; returns the cells it took. Under its crests'
-    inner edge, in the hull's edge cells the stem's skin leaves open at the water (it narrows to the cutwater, 14 LDU
-    in from the cell's side), a white floor a plate under the water's top: there b22 showed the dark base, a seam
-    between the white wedge and the hull (the lead)."""
-    took, spray = set(), []
+def _trough(m: Model, hullc: set, x0: int, step: int, note: str) -> None:
+    """A white floor a plate under the water's top in the hull's edge cells at an end, where the stem's skin leaves
+    them open at the water (`bow_wave`'s trough): from x0 six columns inward (step -1 at the bow, +1 at the stern)."""
     trough = {s: [] for s in (1, -1)}
     for d in range(6):
-        x = bow - d
+        x = x0 + step * d
         zs = [c[1] for c in hullc if c[0] == x]
         for s in (1, -1):
             if zs and free_cells(m, {(x, max(zs) if s > 0 else min(zs))}, 0.0, 2 * PLATE):
@@ -1468,9 +1473,24 @@ def bow_wave(m: Model, hullc: set, free: set, bow: int, rng: random.Random) -> s
                 at, left = seg[0], len(seg)
                 while left:
                     k = max(n for n in lib2.TILE1 if n <= left and n in lib2.PLATE1)
-                    m.add(lib2.PLATE1[k], lib2.WHITE, at, 0, z, 0, note='bow wave trough')
-                    m.add(lib2.TILE1[k], lib2.WHITE, at, 1, z, 0, note='bow wave trough')
+                    m.add(lib2.PLATE1[k], lib2.WHITE, at, 0, z, 0, note=note)
+                    m.add(lib2.TILE1[k], lib2.WHITE, at, 1, z, 0, note=note)
                     at, left = at + k, left - k
+
+
+def stern_trough(m: Model, hullc: set, stern: int) -> None:
+    """The bow's trough at the stern too: there the base showed beside the stern post's foot under its skin, dark,
+    from every view from aft (vikingfloor v5's rays: 700 a side); the wake starts white at the post."""
+    _trough(m, hullc, stern, 1, 'sea trough')
+
+
+def bow_wave(m: Model, hullc: set, free: set, bow: int, rng: random.Random) -> set:
+    """The bow wave on the water's top layer (y 2) over free cells; returns the cells it took. Under its crests'
+    inner edge, in the hull's edge cells the stem's skin leaves open at the water (it narrows to the cutwater, 14 LDU
+    in from the cell's side), a white floor a plate under the water's top: there b22 showed the dark base, a seam
+    between the white wedge and the hull (the lead)."""
+    took, spray = set(), []
+    _trough(m, hullc, bow, -1, 'bow wave trough')
     # the cutwater, a 6 x 1 curved slope stood on end, is 12.6 LDU thick at the water (its curve flares forward
     # higher up) though its box is 24: in the bow's own cells, past it, the water's three layers run on, white, up
     # to it, and close the pit the box left there (a dark hole between the crests, b22's hero). check=False: the
@@ -1684,6 +1704,10 @@ def sea(m: Model, rng: random.Random, keep: frozenset | set = frozenset()) -> di
     # beside the white bow wave (b22's hero, the lead: "a seam against the hull"), so it is white there
     xs_h = [c[0] for c in hullc]
     pit = {c for c in hullc if c[0] >= max(xs_h) - 1} if xs_h else set()
+    # and under the hood ends (drakkar's SKIN_HOOD): strake 1's plank, turned 16 degrees, stops 6 LDU short of the
+    # stem's skin at the water, a notch from the ground up no part fits; its floor is the base, dark (vikingfloor v5)
+    hood_x = {math.floor((p['lo'][0] + p['hi'][0]) / 2 / STUD) for p in m.parts if p['note'] == 'stem skin hood'}
+    pit |= {c for c in hullc if c[0] in hood_x}
     biggest_first(m, cells - band - bare - under6, -1, dict.fromkeys(pit, lib2.WHITE), lib2.DARK_BLUE, 'sea base',
                   along='x')
     # (under the hull too: lib2.fill's tiles, 2 x 4 at most, laid cell by cell, took 62)
@@ -1700,6 +1724,8 @@ def sea(m: Model, rng: random.Random, keep: frozenset | set = frozenset()) -> di
     # white water: the bow wave's crests and spray first, against the hull at the cutwater
     bow, stern = (max(xs_h), min(xs_h)) if xs_h else (None, None)
     crest = bow_wave(m, hullc, inner, bow, rng) if xs_h else set()
+    if xs_h:
+        stern_trough(m, hullc, stern)
     top = inner - crest
 
     def dist(c):                    # studs to the nearest hull cell (Chebyshev), from 0 inside to 8 and over
@@ -1814,11 +1840,13 @@ def sweeps(m: Model, info: dict) -> dict:
     st, rig = info['steer'], info['rig']
     # a round part centred on the turn's axis sweeps only its own disc: its box's corners would meet the sea beside it
     c = m.parts[st['turntable']]['origin']
+    # (and it turns with the oar: nothing of the oar's own is met by the rest of it, the blade's head beside the shaft)
     oar = {i for i in st['moving'] if i == st['turntable'] or not (
         m.parts[i]['part'] in ('18674', '3062b') and abs(m.parts[i]['origin'][0] - c[0]) < 0.5
         and abs(m.parts[i]['origin'][2] - c[2]) < 0.5)}
-    return {'Steer +': turn_sweep(m, st['turntable'], oar, -STEER_DEG),
-            'Steer -': turn_sweep(m, st['turntable'], oar, STEER_DEG),
+    axis = set(st['moving']) - oar
+    return {'Steer +': turn_sweep(m, st['turntable'], oar, -STEER_DEG, ignore=axis),
+            'Steer -': turn_sweep(m, st['turntable'], oar, STEER_DEG, ignore=axis),
             'Brace': turn_sweep(m, rig['pivot'], set(rig['yard_parts']) | {rig['pivot']}, -BRACE_DEG)}
 
 

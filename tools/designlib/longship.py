@@ -732,6 +732,27 @@ def _panel_try(fr: Frame, length: int, laps: list, sheer: list, ends: list, rng:
         if k == 0 and backing is not None:
             local.add(PLATE_ALONG[1], colour, backing[0], -1, backing[1], 0, note=f'{note} 1 backing')
             occ.append((len(local.parts) - 1, -1, {backing}, {backing}))
+        if k == 0 and over.get('hood'):
+            # the hood end: strake 1's last stud at the stem is drakkar's skin's (SKIN_HOOD, a tile on the stem's side
+            # in the stem's own frame, under this strake's face): a square plank end here met the skin's square end
+            # at 16 degrees, a slot 6 to 11 LDU wide with the base at its foot (the lead's look at vikingfloor's c6).
+            # The piece there is taken out once the panel is laid (laid, so the rows' draws are the same as before)
+            # (its two lowest rows, under the skin's row 1: the tile's height; strake 1 rises higher at the stem, its
+            # rows over those run on, held by the same piece as before)
+            hood = {(end - 1, fr.cell_z(h)) for h in (WATERLINE_ROW, WATERLINE_ROW + 1)}
+            there = [e for e in occ if e[1] == 0 and e[3] & hood]
+            assert there and all(u == end - 1 for e in there for u, _ in e[3]), \
+                [(e[3], local.parts[e[0]]['part']) for e in there]
+            hood_parts = [local.parts[e[0]] for e in there]
+            for c in sorted({c for e in there for c in e[3]} - hood):
+                local.add(PLATE_ALONG[1], colour, c[0], 0, c[1], 0, note=f'{note} 1')
+                occ.append((len(local.parts) - 1, 0, {c}, {c}))
+            # that piece, under its face's tiles, was all that joined strake 1's two lowest rows to the rows over them
+            # near the stem (the exact check: the panel's upper strakes came away with it): a plate behind, across
+            # them, two studs back from the stem's side, joins them again
+            bridge = {(end - 3, fr.cell_z(h)) for h in (WATERLINE_ROW + 1, WATERLINE_ROW + 2)}
+            local.add(PLATE_ALONG[2], colour, end - 3, -1, min(c[1] for c in bridge), 1, note=f'{note} 1 hood backing')
+            occ.append((len(local.parts) - 1, -1, bridge, bridge))
         info['plates'] += local.count() - before
         whole_by_layer.append(whole | {(c[0], c[1] if fr.zs > 0 else -c[1] - 1) for c in used})
     # the faces: strake s's whole cells on layer s-1, where layer s does not cover them
@@ -784,6 +805,8 @@ def _panel_try(fr: Frame, length: int, laps: list, sheer: list, ends: list, rng:
             if over_cells and len({c[0] for c in conn if 0 <= c[0] < length}) < 2:
                 info['problems'].append(f'scarf of strake {s} held by one stud at {sorted(conn)[:3]}')
     info['dropped'] = _drop_unheld(local, occ, {(u, fr.cell_z(h)) for u, h in held}, info)
+    if over.get('hood'):
+        local.parts = [p for p in local.parts if not any(p is q for q in hood_parts)]
     info['problems'] += local.problems
     return local, info
 
@@ -1726,6 +1749,8 @@ def hull_end(m: Model, x0: float, rng: random.Random, sides=(1, -1), rack: set |
                 over = dict(over, sheer_face=True)
             if last and rail:
                 over = dict(over, rail=rail)
+            if last:
+                over = dict(over, hood=True)
             if rack is not None:
                 # the sheer strake butts at the joints (`_rack_row`); the strakes under it scarf. The rack ends at
                 # the bow, where the sheer rises off its row (on the bow, shields stood in each other); the bow's

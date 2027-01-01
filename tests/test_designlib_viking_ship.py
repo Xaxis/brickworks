@@ -367,8 +367,25 @@ def test_the_steering_oar_has_a_blade_aft_of_its_shaft_that_turns_with_it():
     assert len(blade) == len(vs.STEER_BLADE) and set(blade) <= set(info["steer"]["moving"])
     for i in blade:
         lo, hi = m.parts[i]["lo"], m.parts[i]["hi"]
-        # a stud across, reaching two studs aft of the shaft (the stern is -x), its fore end the shaft's stud
-        assert hi[2] - lo[2] == lib2.STUD and lo[0] <= sx - 2 * lib2.STUD and abs(hi[0] - (sx + lib2.STUD / 2)) < 0.5
+        # a stud across, reaching two studs aft of the shaft (the stern is -x), its fore end the shaft's stud, or at
+        # the head the shaft's aft face
+        fore = sx + lib2.STUD / 2 if m.parts[i]["part"] != vs.STEER_HEAD else sx - lib2.STUD / 2
+        assert hi[2] - lo[2] == lib2.STUD and lo[0] <= sx - 2 * lib2.STUD and abs(hi[0] - fore) < 0.5
+
+
+def test_no_stud_shows_on_the_steering_oar():
+    # the lead's look at vikingfloor's c6: from the side the oar "reads as a bare reddish-brown column of studs going
+    # into the water, not a steerboard": a smooth blade and tiller, every top stud of the oar under a part of it
+    m, info = _ship()
+    oar = [m.parts[i] for i in info["steer"]["moving"]]
+    assert any(p["note"] == "steering oar tiller" for p in oar)
+    bare = []
+    for p in oar:
+        for s in _top_studs(p):
+            up = (s[0], s[1] + 2.0, s[2])
+            if not any(q is not p and vs._obb_hit(q, [up], margin=-0.01) for q in oar):
+                bare.append((p["note"], p["part"], tuple(round(v) for v in s)))
+    assert not bare, bare
 
 
 def test_the_base_is_black_and_the_white_water_lies_in_streaks():

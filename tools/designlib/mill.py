@@ -230,11 +230,12 @@ def sweep(m: Model, shaft: dict, step: float = 5.0, clothed=(0, 2)) -> list:
     return hits
 
 
-def turn_sweep(m: Model, top: int, moving: set, degrees: float, step: float = 2.0) -> list:
+def turn_sweep(m: Model, top: int, moving: set, degrees: float, step: float = 2.0, ignore: set = frozenset()) -> list:
     """Where the buck meets the model as it turns on its post: every part that turns with it (`moving`, the turntable
     top among them) laid at every `step` degrees up to `degrees` (signed, about the post's upright axis through the
     turntable top), its exact box against every part that stays. Returns [(degrees, moving part's note, part, note)]
-    at the first angle anything meets, or []."""
+    at the first angle anything meets, or []. ignore: parts that neither turn nor stay (what turns with it but
+    sweeps only its own disc on the axis)."""
     c = m.parts[top]['origin']
     turning = [m.parts[i] for i in moving if i != top]
     # only what stays within the turning parts' reach: above their lowest point and inside their widest circle
@@ -248,7 +249,7 @@ def turn_sweep(m: Model, top: int, moving: set, degrees: float, step: float = 2.
         return p['hi'][1] > low and math.hypot(dx, dz) < reach
 
     stay = [(i, lib2._obb_of(p['part'], p['M'], p['origin'])) for i, p in enumerate(m.parts)
-            if i not in moving and near(p)]
+            if i not in moving and i not in ignore and near(p)]
     n = int(abs(degrees) // step)
     for k in range(1, n + 1):
         R = lib2.yaw(math.copysign(k * step, degrees))
