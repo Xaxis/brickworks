@@ -30,6 +30,7 @@ with a bow wave and a wake. Every part sits on studs; the audit (src/dev/roof_au
 from __future__ import annotations
 
 import copy
+from collections import defaultdict
 import math
 import random
 import sys
@@ -42,6 +43,7 @@ import lib2  # noqa: E402
 from lib2 import Model, STUD, PLATE  # noqa: E402
 import longship as ls  # noqa: E402
 import drakkar  # noqa: E402
+import drakkar_head  # noqa: E402
 import fjord  # noqa: E402
 
 HULL = ls.HULL
@@ -72,11 +74,12 @@ def _end(rng: random.Random, stern: bool, rack: set | None) -> tuple:
     ls.MID, ls.RIB_PLATES = MID_HALF, 'straight'
     ls.LINK_YS = tuple(y for y in ls.LINK_YS if y not in (ls.FOOT_Y + 3, ls.FOOT_Y + 4))
     try:
-        # the sheer strake scarfs over the joints too (vikingnotch); at the stern's first turn the shield it puts off
-        # the joint goes onto the scarf: on its own panel's next stud the thole's bar of the port aft of it (which
-        # reaches fore, `clear_shields`) lifted it, and the stern end is built bow-first, then turned about
-        info = ls.hull_end(m, 0.0, rng, rack=rack, cut=CUT_STERN if stern else CUT_BOW, rail=drakkar.RAIL,
-                           rack_scarf=frozenset({0}) if stern else frozenset())
+        # the sheer strake scarfs over the joints too, lapped (vikingnotch); the stern end is built bow-first, then
+        # turned about, so its tholes reach aft as it is built (`clear_shields`: the bars reach fore). The rail starts
+        # half a stud on, clear of the last turn's lap (from drakkar's first stud its first tile turned down 1.8 LDU
+        # into it)
+        info = ls.hull_end(m, 0.0, rng, rack=rack, cut=CUT_STERN if stern else CUT_BOW,
+                           rail=(drakkar.RAIL[0] + 0.5, drakkar.RAIL[1]), rack_scarf=True, fore_tholes=not stern)
     finally:
         ls.MID, ls.RIB_PLATES, ls.LINK_YS = saved
     return m, info
@@ -146,6 +149,8 @@ def hull(seed: int = 7, rack: set | None = None, heads: bool = True) -> tuple:
         pi['stem'] = ls.stem(part, end, rng, avoid=avoid, side_studs=drakkar.SKIN_STUDS, caps=False)
         pi['skin'] = drakkar.stem_skin(part)
         if heads:
+            if not stern:
+                pi['stem_head'] = drakkar_head.stem_head(part, DRAGON_AT)
             d, pi['board'] = (drakkar.tail if stern else drakkar.dragon)(seed)
             place(part, d, 0.0, *DRAGON_AT)
             pi['problems'] += pi['board']['problems']
@@ -764,8 +769,8 @@ def clear_shields(m: Model) -> int:
                 boss = min((j for j, b in enumerate(m.parts) if b['note'] == 'shield boss'),
                            key=lambda j: math.dist(m.parts[j]['origin'], o))
                 gone.add(boss)
-                # and the riser a shield put off a joint stands on (`longship._shield_off_joint`: the bar ran 4.8
-                # LDU into it), its plate's stud left bare
+                # and the riser a shield on a round-ended scarf lap stands on (`longship._rack_lap`), the lap's stud
+                # left open as the jumpers' are
                 gone |= {j for j, r in enumerate(m.parts) if r['note'] == 'shield riser' and
                          math.dist(r['origin'], o) < 2 * lib2.PLATE}
                 break
@@ -1373,8 +1378,142 @@ def ship(seed: int = 7, stripes: str = 'dark red') -> tuple:
     splash = {(math.floor(p['lo'][0] / STUD + 0.01), math.floor(p['lo'][2] / STUD + 0.01)) for p in m.parts
               if p['note'] == 'oar splash'}
     info['sea'] = sea(m, rng, keep={(xq + a, zq + b) for a in (0, 1) for b in (0, 1)} | splash)
+    info['merged'], moved = merge_hidden(m)
+    for d, keys in ((info['steer'], ('turntable', 'moving')), (info['rig'], ('pivot', 'yard_parts'))):
+        for k in keys:                                 # the motions' parts, by their places in the new order
+            d[k] = [moved[i] for i in d[k]] if isinstance(d[k], list) else moved[d[k]]
     info['problems'] += m.problems
     return m, info
+
+
+# -- the pieces no camera sees ---------------------------------------------------------------------------------------
+# The Ideas pack holds 5,000 pieces at most. Some of the model's are shut in on every side: the rock's core bricks
+# under its next course and inside its slopes, laid cell by cell in the rock's mixed colours (lib2.fill: mostly 1 x 2
+# bricks), and the bursts' first plates under their second. Once the whole model stands, each such piece whose every
+# cell has a part's foot on it and whose every side, at each of its plates, has a part against it that fills the cell
+# to its top (a square part lying flat; of the rock's slopes only the cells under their studs: a slope's low end, a
+# cheese slope's side, showed a core brick's side in the pack's renders) is taken out, and the cells of those of one
+# course are laid again biggest first in one colour. The outside of what they fill is the same, so no camera sees
+# the change (vikingnotch: the renders of the pack's framings before and after). Laid after everything, so no draw
+# of the model's randomness moves. (what, its parts, the table, the colour)
+HIDDEN = (('rock core', lambda p: p['note'].startswith('rock ') and p['note'].endswith(' core'), lib2.BRICKS_ALL,
+           lib2.DBG),
+          ('burst foot', lambda p: p['note'] == 'oar splash' and p['part'] == UNDER[0][0] and
+           abs(p['lo'][1]) < 0.5, lib2.PLATES_ALL, UNDER[0][1]))
+_SQUARE: set = set()      # the square parts (`_flat_square`), filled on first use (UNDER_TILES comes later)
+
+
+def _plates_of(p: dict) -> range:
+    return range(math.floor((p['lo'][1] + 0.5) / PLATE), math.ceil((p['hi'][1] - 0.5) / PLATE))
+
+
+def _cells_of(p: dict) -> set:
+    return {(x, z) for x in range(math.floor((p['lo'][0] + 1) / STUD), math.floor((p['hi'][0] - 1) / STUD) + 1)
+            for z in range(math.floor((p['lo'][2] + 1) / STUD), math.floor((p['hi'][2] - 1) / STUD) + 1)}
+
+
+def _flat_square(p: dict) -> bool:
+    if not _SQUARE:
+        _SQUARE.update(r[2] for t in (lib2.PLATES_ALL, lib2.BRICKS_ALL, lib2.TILES_ALL, UNDER_TILES) for r in t)
+    return p['part'] in _SQUARE and abs(p['M'][1][1]) == 1
+
+
+def _rock(p: dict) -> bool:
+    return p['note'].startswith('rock ') and p['note'] != 'rock moss'
+
+
+def hidden_pieces(m: Model) -> dict:
+    """HIDDEN's pieces shut in (above): {what: {(note, plate, plates): [index in m.parts]}}."""
+    foot, full = defaultdict(set), defaultdict(set)    # plate -> cells a part's foot covers / a part fills to its top
+    for p in m.parts:
+        square, ys = _flat_square(p), list(_plates_of(p))
+        if not ys or not (square or _rock(p)):
+            continue
+        cells = _cells_of(p)
+        foot[ys[0]] |= cells
+        if not square:                                 # a slope fills only the cells under its studs to its top
+            cells &= {(math.floor((p['origin'][0] + w[0]) / STUD), math.floor((p['origin'][2] + w[2]) / STUD))
+                      for w in (lib2.apply(p['M'], q) for q in _stud_points(p['part'] + '.dat'))}
+        for y in ys:
+            full[y] |= cells
+    out = {}
+    for what, pick, _table, _colour in HIDDEN:
+        course = defaultdict(list)
+        for i, p in enumerate(m.parts):
+            if not pick(p) or not _flat_square(p):
+                continue
+            cells, ys = _cells_of(p), list(_plates_of(p))
+            ring = {(c[0] + a, c[1] + b) for c in cells for a, b in lib2.NB4} - cells
+            if cells <= foot[ys[-1] + 1] and all(ring <= full[y] for y in ys):
+                course[(p['note'], ys[0], len(ys))].append(i)
+        out[what] = dict(course)
+    return out
+
+
+class _Mirrored(Model):
+    """Lays what it is given mirrored across x = 0 into another model: a cell (x, z) at (-1 - x, z)."""
+
+    def __init__(self, into: Model):
+        super().__init__('mirrored')
+        self.into = into
+
+    def add(self, part: str, colour: int, x: float, y: float, z: float, rot: int = 0, note: str = '',
+            check: bool = True) -> int:
+        lo, hi = lib2.box_of(part, lib2.rot_y(rot), (0.0, 0.0, 0.0))
+        return self.into.add(part, colour, -x - round((hi[0] - lo[0]) / STUD), y, z, rot, note=note, check=check)
+
+
+MERGE_WAYS = (('x', False), ('z', False), ('x', True), ('z', True))    # (biggest_first's along, mirrored)
+
+
+def merge_hidden(m: Model) -> tuple:
+    """The pieces `hidden_pieces` finds taken out, and each course's cells laid again biggest first
+    (`biggest_first`) where the first of them stood in m's order, course by course from the ground up, each the
+    first of MERGE_WAYS that leaves no seam (`signalbox.seams`: the rock's courses laid alike, all big bricks, stood
+    12 plates of joints in one line), else in its own pieces. Returns ({what: (pieces before, after)}, {index in m
+    before: index after} of the parts kept)."""
+    import signalbox
+    found = hidden_pieces(m)
+    courses = sorted(((what, y, note, idx, table, colour) for what, _pick, table, colour in HIDDEN
+                      for (note, y, _h), idx in found[what].items()), key=lambda c: (c[1], c[2]))
+
+    def laid(chosen: list) -> list:
+        put, gone = {}, set()
+        for idx, t in chosen:
+            put[min(idx)] = t.parts
+            gone |= set(idx)
+        parts = []
+        for i, p in enumerate(m.parts):
+            parts += put.get(i, [])
+            if i not in gone:
+                parts.append(p)
+        return parts
+
+    chosen, out = [], {what: (0, 0) for what, *_ in HIDDEN}
+    for what, y, note, idx, table, colour in courses:
+        cells = set().union(*(_cells_of(m.parts[i]) for i in idx))
+        for along, mirrored in MERGE_WAYS:
+            t = Model('merged')
+            biggest_first(_Mirrored(t) if mirrored else t, {(-1 - x, z) for x, z in cells} if mirrored else cells,
+                          y, {}, colour, note, along=along, table=table)
+            if len(t.parts) >= len(idx) or t.problems:
+                continue
+            trial = Model('seams')
+            trial.parts = laid(chosen + [(idx, t)])
+            if not signalbox.seams(trial):
+                chosen.append((idx, t))
+                out[what] = (out[what][0] + len(idx), out[what][1] + len(t.parts))
+                break
+    parts = laid(chosen)
+    at = {id(p): j for j, p in enumerate(parts)}
+    moved = {i: at[id(p)] for i, p in enumerate(m.parts) if id(p) in at}
+    m.parts = parts
+    m._grid = defaultdict(list)                        # its index by place, of the new order
+    for i, p in enumerate(m.parts):
+        if not p['grouped']:
+            for key in m._keys(p['lo'], p['hi']):
+                m._grid[key].append(i)
+    return out, moved
 
 
 STEER_X = -21
@@ -1391,11 +1530,11 @@ BAND_STRAKE, CARVED = 3, lib2.DARK_TAN
 
 
 def rubbing_strake(m: Model, strake: int = RUBBING, colour: int = DARK_BROWN) -> int:
-    """The strake's pieces (its rows, its face, its laps) in colour where it is made in it, and with the defaults the
-    band's (BAND_STRAKE) in CARVED. Returns how many."""
+    """The strake's pieces (its rows, its face, its laps, its scarfs' laps) in colour where it is made in it, and
+    with the defaults the band's (BAND_STRAKE) in CARVED. Returns how many."""
     n = 0
     for s, c in [(strake, colour)] + ([(BAND_STRAKE, CARVED)] if (strake, colour) == (RUBBING, DARK_BROWN) else []):
-        notes = {f'strake {s}', f'strake {s} face', f'strake {s} lap'}
+        notes = {f'strake {s}', f'strake {s} face', f'strake {s} lap', f'strake {s} face scarf lap'}
         for p in m.parts:
             if p['note'] in notes and lib2.made_in(p['part'], c):
                 p['colour'] = c

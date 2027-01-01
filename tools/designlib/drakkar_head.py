@@ -12,8 +12,14 @@ curved slopes falling away behind, nostrils, white fangs above and below, and a 
 on a ball joint (22890 in 14418, hidden between the cheeks) with a red tongue in it, the only red. A collar in the
 stem's colour seats the neck on the stem.
 
+The mount (dragonmount, the owner 01-01: "both perfectly elegant and strong ... not a fragile weak point"): v6's
+collar stood on the stem top's two studs, a 1 x 2 footprint, and came off sideways past a 27 degree tilt. Now the
+stem's top two courses run four studs long (`stem_head`) and the collar stands on all four: a plate two wide, a
+column of two 2 x 2 bricks, the fork clamped by its cap, so no cut from the first hinge to the hull holds by fewer
+than four studs. The neck and head are v6's.
+
 Frame: the dragon's (drakkar's): x studs along the ship, bow +x; y plates up from the stem's top; z across. The root
-stands on the stem top's two studs (x 0 and 1); the cutwater's head stands ahead of them, x 2 to 3.6 studs, to y 5.
+stands on the stem head's four studs (x -2 to 1); the cutwater's head stands ahead of them, x 2 to 3.6 studs, to y 5.
 Inside, every turned part is placed in LDU: `rz` turns about z (+x toward +y). A segment's own frame is its finger
 plate's turned to face on: x from its finger to its fork, y its studs (the nape), z across.
 """
@@ -206,20 +212,57 @@ def neck(d: Model, line: tuple, segs: list) -> tuple:
 
 
 def collar(d: Model) -> tuple:
-    """The collar on the stem's top two studs: two bricks, plates three studs across, and on top the root fork
-    (44302a) facing back over the ship, a curved slope either side of it rising aft, all the stem's colour. Returns
-    the fork's hinge line (LDU)."""
-    d.add('3004', HULL, 0, 0, -0.5, 0, note='collar')
-    d.add('3004', HULL, 0, 3, -0.5, 0, note='collar')
-    # in the stem's own colour (viking5's two critics, both first: "the stem stops at a flat gold plate with bare
-    # studs ... remove the gold plate as a break"): the stem runs on into the neck
-    lay(d, '3021', HULL, 0, COLLAR_Y, -1.5, 2, 3, 'collar gilt')
+    """The collar on the stem head's four studs (`stem_head`), all the stem's colour: a 2 x 4 plate over them, the foot;
+    on its fore half a column of two 2 x 2 bricks; on that the root fork (44302a) facing back over the ship with a
+    plate beside it, and over the fork's studs and the plate's a curved slope, thick end fore, falling aft into the
+    neck, which leans back off the fork; a second curve on the foot's aft half rising into the column. The stem is a
+    stud wide and the neck centred on it, so a column two studs wide stands half a stud to one side: to +z, the side
+    the Hero and the side views do not see, its -z face flush with the fork's and the stem's. Every cut from the fork
+    to the stem holds by four studs: the foot on the stem head's four, the bricks on each other's four, the fork on
+    two and clamped by the curve to the plate beside it on two more. Returns the fork's hinge line (LDU)."""
+    lay(d, '3020', HULL, -2, 0, -0.5, 4, 2, 'collar')
+    d.add('15068', HULL, -2, 1, -0.5, 3, note='collar gilt')
+    for y in (1, 4):
+        d.add('3003', HULL, 0, y, -0.5, 0, note='collar')
     i = d.add_at(FORK, HULL, (STUD, (COLLAR_Y + 2) * PLATE, 0.0), lib2.rot_y(2), note='collar fork', check=False)
-    # either side of the fork a curved slope rising aft into the neck, which leans back off it (round tiles there
-    # left "a thin joint" between stem and neck, the critics)
-    for z in (-1.5, 0.5):
-        d.add('11477', HULL, 0, COLLAR_Y + 1, z, 1, note='collar gilt')
+    lay(d, '3023b', HULL, 0, COLLAR_Y + 1, 0.5, 2, 1, 'collar')
+    d.add('15068', HULL, 0, COLLAR_Y + 2, -0.5, 3, note='collar gilt')
     return _add(d.parts[i]['origin'], (-30.0, -2.0, 0.0))
+
+def stem_head(m: Model, at: tuple) -> int:
+    """The bow stem's top two courses four studs long under the collar, in the end's own frame (at: the dragon's
+    origin there, LDU): longship's stem steps them back a stud and two (x -1 and 0), so its top was the 1 x 2 the
+    collar stood on. Its bricks and plates there are taken out and laid again, the courses' side-stud bricks (the
+    cutwater's) kept: the lower course from x -3, the upper from x -2, the ledge on the course under them a tile
+    shorter. Every cut through them holds by four studs. Returns parts laid."""
+    dx, dy = at[0] / STUD, at[1] / PLATE
+    gone, ledge = set(), None
+    for k, p in enumerate(m.parts):
+        lo, hi = p['lo'], p['hi']
+        if p['note'] in ('stem', 'stem aft') and abs(lo[2] + hi[2]) < 1 and lo[1] >= at[1] - 8 * PLATE - 0.5 \
+                and hi[1] <= at[1] + 0.5 and at[0] - 8 * STUD < lo[0] and hi[0] < at[0] + 3 * STUD:
+            gone.add(k)
+            if p['note'] == 'stem aft' and abs(lo[1] - (at[1] - 8 * PLATE)) < 0.5:
+                ledge = round(lo[0] / STUD - dx)
+    new = {old: k for k, old in enumerate(i for i in range(len(m.parts)) if i not in gone)}
+    for key in list(m._grid):
+        m._grid[key] = [new[i] for i in m._grid[key] if i in new]
+    m.parts = [p for i, p in enumerate(m.parts) if i not in gone]
+    n0 = m.count()
+    if ledge is not None and ledge < -3:
+        lay(m, {1: '3070b', 2: '3069b', 3: '63864'}[-3 - ledge], HULL, dx + ledge, dy - 8, -0.5, -3 - ledge, 1,
+            'stem aft')
+    # the lower course from x -3: it stands on two studs of each of the plates under it (a stud of one left its
+    # course and everything over it on three studs); its plates break joint, the upper one's over the side-stud
+    # brick's; the upper course a stud shorter, the step tiled as longship tiles its steps
+    lay(m, '3010', HULL, dx - 3, dy - 8, -0.5, 4, 1, 'stem')
+    lay(m, '3710', HULL, dx - 3, dy - 5, -0.5, 4, 1, 'stem')
+    m.add('3024', HULL, dx + 1, dy - 5, -0.5, 0, note='stem')
+    m.add('3024', HULL, dx - 3, dy - 4, -0.5, 0, note='stem')
+    lay(m, '3710', HULL, dx - 2, dy - 4, -0.5, 4, 1, 'stem')
+    m.add('3070b', HULL, dx - 3, dy - 3, -0.5, 0, note='stem aft')
+    lay(m, '3622', HULL, dx - 2, dy - 3, -0.5, 3, 1, 'stem')
+    return m.count() - n0
 
 
 # -- the head -------------------------------------------------------------------------------------------------------
