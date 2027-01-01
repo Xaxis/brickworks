@@ -400,3 +400,11 @@ AUDIT PASS c73866e11ce8ed8a3d0e2e5a87f3caad1418d134e1f592e7ef72070e565f8b0e viki
 # trials, seed 1130, opus.
 PASS FEATURED 000e449a6cdcb4c6181a47b5814a6649129addee82345e8d919e11c43fa4f323 vikingnotch_v7b "Running Home on the Wind: A Viking Longship" (brickmanbill): share 1.000 vs bar 0.278 (refs 0.421 - A/A 0.143), front page 6/6, score 9 vs 7.03; places 1,1,1,1,1,1 of 8, above both official sets (31132, 7018) in 6/6; tier FEATURED; judge: "A long, sweeping planked hull with an arched dragon neck, bold striped sail and full rowing crew sits in a sculpted tiled sea with a rocky lookout, making a complete and dramatic display."
 AUDIT PASS 000e449a6cdcb4c6181a47b5814a6649129addee82345e8d919e11c43fa4f323 vikingnotch_v7b: 0 faults, 4814 parts, stands, one piece
+# The Viking longship, version 7 as published: v7b (strakes 2 and 3 lapped, 166 hidden pieces saved) with
+# dragonmount's dragon (v6's neck and head on a four-stud base, 1eb7ad9a7 ced3849b5 b8ccb7815 picked onto vikingnotch
+# as 25352104f ea27c5bb8 b6f66d19f). The hash is the Share panel's own body
+# (bench/results/vikingnotch-2027-01-01/v7fg/publish/body_v7f/body/1.json, its model: 4,817 parts = 4,803 pieces +
+# 14 stickers, 587 steps, Tested 4/4; the panel's steps with the app's restep probe's moves); the audit was run on
+# that text itself. Judged on its Hero (v7fg/pack/01-hero.png) against viking5's gate_refs, 6 trials, seed 1130, opus.
+PASS FEATURED c6b080e6777c34f2753d9c25666bbe40ee4af928c33c02d506be28b8d2bb33fe vikingnotch_v7f "Running Home on the Wind: A Viking Longship" (brickmanbill): share 0.929 vs bar 0.286 (refs 0.429 - A/A 0.143), front page 6/6, score 8.83 vs 7.03; places 1,4,1,1,1,1 of 8, above both official sets (31132, 7018) in 5/6; tier FEATURED; judge: "A sweeping planked hull, full rowing crew, striped brick sail and snarling dragon head cut through a tiled sea with foam wake and a rocky shore, making a complete and dramatic display, though the neck joins the prow a little awkwardly."
+AUDIT PASS c6b080e6777c34f2753d9c25666bbe40ee4af928c33c02d506be28b8d2bb33fe vikingnotch_v7f: 0 faults, 4817 parts, stands, one piece
