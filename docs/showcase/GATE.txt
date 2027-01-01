@@ -408,3 +408,12 @@ AUDIT PASS 000e449a6cdcb4c6181a47b5814a6649129addee82345e8d919e11c43fa4f323 viki
 # that text itself. Judged on its Hero (v7fg/pack/01-hero.png) against viking5's gate_refs, 6 trials, seed 1130, opus.
 PASS FEATURED c6b080e6777c34f2753d9c25666bbe40ee4af928c33c02d506be28b8d2bb33fe vikingnotch_v7f "Running Home on the Wind: A Viking Longship" (brickmanbill): share 0.929 vs bar 0.286 (refs 0.429 - A/A 0.143), front page 6/6, score 8.83 vs 7.03; places 1,4,1,1,1,1 of 8, above both official sets (31132, 7018) in 5/6; tier FEATURED; judge: "A sweeping planked hull, full rowing crew, striped brick sail and snarling dragon head cut through a tiled sea with foam wake and a rocky shore, making a complete and dramatic display, though the neck joins the prow a little awkwardly."
 AUDIT PASS c6b080e6777c34f2753d9c25666bbe40ee4af928c33c02d506be28b8d2bb33fe vikingnotch_v7f: 0 faults, 4817 parts, stands, one piece
+# The Viking longship, version 8: v7 with v6's collar cap back on the dragon's stem (the plate three studs across,
+# the fork on it, the curved slope beside it rising aft; the column a plate lower, the fork tied down on the hidden
+# side by a plate and a tile, so every cut from the fork to the stem holds by four studs), after two of v7's six
+# judges found the neck's join to the prow awkward (vikingnotch, 79383fd9b). The hash is the Share panel's own body
+# (bench/results/vikingnotch-2027-01-01/v8g/publish/body_v8/body/1.json, its model: 4,820 parts = 4,806 pieces + 14
+# stickers, 587 steps, Tested 4/4; the panel's steps with the app's restep probe's moves); the audit was run on that
+# text itself. Judged on its Hero (v8g/pack/01-hero.png) against viking5's gate_refs, 6 trials, seed 1130, opus.
+PASS FEATURED 053aec003ad4eb62761139d135b9d7e2a66189a87e7456ef2e6a0c5c3c07bc7f vikingnotch_v8 "Running Home on the Wind: A Viking Longship" (brickmanbill): share 1.000 vs bar 0.282 (refs 0.425 - A/A 0.143), front page 6/6, score 9 vs 7.03; places 1,1,1,1,1,1 of 8, above both official sets (31132, 7018) in 6/6; tier FEATURED; judge: "A sweeping planked hull, arched dragon neck, bold striped sail and full rowing crew sit on a tiled sea with foam wakes and a rocky shore, making a complete and dramatic display."
+AUDIT PASS 053aec003ad4eb62761139d135b9d7e2a66189a87e7456ef2e6a0c5c3c07bc7f vikingnotch_v8: 0 faults, 4820 parts, stands, one piece
