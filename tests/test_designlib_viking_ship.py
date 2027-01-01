@@ -787,7 +787,13 @@ def _first_hits(m, toward: tuple, box: tuple, step: float) -> list:
     ni, nj, off = int((u1 - u0) / step), int((v1 - v0) / step), 0.5137     # (off: no ray along a tile's edge)
     trans = {33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 52, 54, 57, 113, 114, 117, 129, 143, 157,
              182, 230, 231, 234, 236, 284, 285, 293}
-    zbuf: dict = {}
+    # What a row or a triangle shares is worked out once, and a corner's three terms are added plainly, not by sum()
+    # (which compensates): on the ship each ray meets the same part, at most 3e-13 LDU from before (the floor
+    # rule's five views took 50 minutes and held the merge's 30-minute suite, 01-01).
+    sus = [u0 + (i + off) * step for i in range(ni)]
+    svs = [v0 + (j + off) * step for j in range(nj)]
+    depths: dict = {}    # i * nj + j: the nearest depth, and its part's index in kept
+    kept: dict = {}
     for k, p in enumerate(m.parts):
         if p["colour"] in trans or any(p["hi"][a] < box[0][a] or p["lo"][a] > box[1][a] for a in range(3)):
             continue
@@ -798,9 +804,15 @@ def _first_hits(m, toward: tuple, box: tuple, step: float) -> list:
         M, o = p["M"], p["origin"]
         P = [[sum(w[r] * M[r][c] for r in range(3)) for c in range(3)] for w in (u, v, d)]
         po = [onto(w, o) for w in (u, v, d)]
-        for tri in _tris(p["part"]):
-            q = [tuple(sum(P[a][c] * t[c] for c in range(3)) + po[a] for a in range(3)) for t in tri]
-            (au, av, ad), (bu, bv, bd), (cu, cv, cd) = q
+        (p00, p01, p02), (p10, p11, p12), (p20, p21, p22) = P
+        q0, q1, q2 = po
+        for (ax, ay, az), (bx, by, bz), (cx, cy, cz) in _tris(p["part"]):
+            au, bu, cu = (p00 * ax + p01 * ay + p02 * az + q0, p00 * bx + p01 * by + p02 * bz + q0,
+                          p00 * cx + p01 * cy + p02 * cz + q0)
+            av, bv, cv = (p10 * ax + p11 * ay + p12 * az + q1, p10 * bx + p11 * by + p12 * bz + q1,
+                          p10 * cx + p11 * cy + p12 * cz + q1)
+            ad, bd, cd = (p20 * ax + p21 * ay + p22 * az + q2, p20 * bx + p21 * by + p22 * bz + q2,
+                          p20 * cx + p21 * cy + p22 * cz + q2)
             i0 = max(0, math.ceil((min(au, bu, cu) - u0) / step - off))
             i1 = min(ni - 1, math.floor((max(au, bu, cu) - u0) / step - off))
             j0 = max(0, math.ceil((min(av, bv, cv) - v0) / step - off))
@@ -808,32 +820,49 @@ def _first_hits(m, toward: tuple, box: tuple, step: float) -> list:
             det = (bv - cv) * (au - cu) + (cu - bu) * (av - cv)
             if i1 < i0 or j1 < j0 or abs(det) < 1e-9:
                 continue
+            e1, e2, f1, f2 = bv - cv, cu - bu, cv - av, au - cu
+            dvs = [svs[j] - cv for j in range(j0, j1 + 1)]
             for i in range(i0, i1 + 1):
-                su = u0 + (i + off) * step
-                for j in range(j0, j1 + 1):
-                    sv = v0 + (j + off) * step
-                    l1 = ((bv - cv) * (su - cu) + (cu - bu) * (sv - cv)) / det
-                    l2 = ((cv - av) * (su - cu) + (au - cu) * (sv - cv)) / det
+                du = sus[i] - cu
+                g1, g2 = e1 * du, f1 * du
+                row = i * nj + j0
+                for n, dv in enumerate(dvs):
+                    l1 = (g1 + e2 * dv) / det
+                    l2 = (g2 + f2 * dv) / det
                     if l1 < 0.0 or l2 < 0.0 or l1 + l2 > 1.0:
                         continue
                     depth = l1 * ad + l2 * bd + (1.0 - l1 - l2) * cd
-                    if (i, j) not in zbuf or depth > zbuf[(i, j)][0]:
-                        zbuf[(i, j)] = (depth, k)
-    return [(m.parts[k], tuple((u0 + (i + off) * step) * u[a] + (v0 + (j + off) * step) * v[a] + depth * d[a]
-                               for a in range(3))) for (i, j), (depth, k) in zbuf.items()]
+                    key = row + n
+                    was = depths.get(key)
+                    if was is None or depth > was:
+                        depths[key] = depth
+                        kept[key] = k
+    out = []
+    for key, depth in depths.items():
+        i, j = divmod(key, nj)
+        out.append((m.parts[kept[key]], tuple(sus[i] * u[a] + svs[j] * v[a] + depth * d[a] for a in range(3))))
+    return out
+
+
+_WALLS: list = []
 
 
 def _inboard(x: float, z: float) -> float:
     """How far (x, z) lies inside the strakes' backs on its side (LDU, `viking_ship.wall_frames`: the panels' own
     frames); below 0 outside them, or beyond the panels' ends."""
+    if not _WALLS:
+        # (once: `wall_frames` builds every panel's frame again, and the floor rule asks this a million times: it was
+        # three quarters of the rule's 50 minutes)
+        _WALLS.extend((fr.o[0], fr.o[2], fr.e_u[0], fr.e_u[2], fr.e_n[0], fr.e_n[2], length * 20)
+                      for fr, length, _ in vs.wall_frames())
     best = None
-    for fr, length, _ in vs.wall_frames():
-        if fr.o[2] * z <= 0:
+    for ox, oz, ux, uz, nx, nz, span in _WALLS:
+        if oz * z <= 0:
             continue
-        d = (x - fr.o[0], z - fr.o[2])
-        u = d[0] * fr.e_u[0] + d[1] * fr.e_u[2]
-        if -0.01 <= u <= length * 20 + 0.01:
-            n = -(d[0] * fr.e_n[0] + d[1] * fr.e_n[2])
+        dx, dz = x - ox, z - oz
+        u = dx * ux + dz * uz
+        if -0.01 <= u <= span + 0.01:
+            n = -(dx * nx + dz * nz)
             best = n if best is None else min(best, n)
     return -1.0 if best is None else best
 
@@ -892,14 +921,22 @@ def _through_the_hull(m, step: float = 3.0) -> dict:
         for p, at in _first_hits(m, toward, box, step):
             if not p["note"].startswith(NOT_SHIP):
                 continue
-            # back along the ray to the eye, a sample every 2 LDU, until it is above every wall
+            hull = inside(at[0], max(at[1], 0.0), at[2])
+            # back along the ray to the eye, a sample every 2 LDU, until it is above every wall: the ray rises with k,
+            # so once it is over the floor's top only a ray landing inside the outline has more to find, and a sample
+            # inside the backs under the floor's top settles it
             seen_in = under = False
-            for k in range(int(max(0.0, 175.0 - at[1]) / (2.0 * d[1])) + 1):
-                q = tuple(at[a] + 2.0 * k * d[a] for a in range(3))
-                if _inboard(q[0], q[2]) > 1.0:
-                    seen_in = True
-                    under = under or q[1] < FLOOR_TOP
-            if under or inside(at[0], max(at[1], 0.0), at[2]) and (name == "down" or seen_in):
+            if not (hull and name == "down"):
+                for k in range(int(max(0.0, 175.0 - at[1]) / (2.0 * d[1])) + 1):
+                    q = tuple(at[a] + 2.0 * k * d[a] for a in range(3))
+                    if q[1] >= FLOOR_TOP and not hull:
+                        break
+                    if _inboard(q[0], q[2]) > 1.0:
+                        seen_in = True
+                        if q[1] < FLOOR_TOP:
+                            under = True
+                            break
+            if under or hull and (name == "down" or seen_in):
                 wet.append((round(at[0]), round(at[2]), p["note"]))
         seen[name] = (len(wet), wet[:6])
     return seen
