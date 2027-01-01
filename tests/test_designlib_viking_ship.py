@@ -1009,8 +1009,9 @@ def test_no_notch_opens_in_the_hull_at_its_turns():
     # the owner's v5 (the lead's look, 01-01): at every turn of the hull the flat panels' square ends met at 5.4
     # degrees, their backs touching and their faces 3 to 4 LDU apart, a V down the shield rack from the gunwale's
     # top, thin black slashes in the side views. The sheer strake scarfs over each joint now, its whole wall
-    # (`longship._rack_reach`), as the strakes under it do: from its side, steeply and near level, no ray finds a
-    # slot in the wall at any joint, both sides.
+    # (`longship._rack_reach`), as the strakes under it do: from its side, steeply and near level, no ray within 8
+    # LDU of any joint finds a slot in the wall, both sides. (A scarf carries the seam a stud along, to its end, as
+    # it does for the strakes under it; there a shield hangs over it at three of a side's six joints.)
     m, _ = _ship()
     joints = _turned_joints()
     assert len(joints) == 12 and {x for x, _ in joints} == {-357.3, -239.5, -120.0, 120.0, 239.5, 357.3}, joints
