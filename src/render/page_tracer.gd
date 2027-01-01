@@ -196,9 +196,11 @@ static func forget_all() -> void:
 
 ## The set: [param keys] the shapes in the stage's order, [param records] 80
 ## bytes an instance, [param places] 16 floats an instance, [param which]
-## each instance's shape in [param keys].
+## each instance's shape in [param keys]; [param uv_bases] each shape's
+## meshes[].z (one past its block in [param uvs], 0 for plain plastic) and
+## [param uvs] the prints' places, as PathTracer.stage lays them.
 static func stage(keys: PackedInt32Array, records: PackedByteArray, places: PackedFloat32Array,
-		which: PackedInt32Array) -> bool:
+		which: PackedInt32Array, uv_bases: PackedInt32Array, uvs: PackedFloat32Array) -> bool:
 	var tracer: JavaScriptObject = _tracer()
 	if tracer == null:
 		return false
@@ -208,8 +210,11 @@ static func stage(keys: PackedInt32Array, records: PackedByteArray, places: Pack
 	var shapes := PackedStringArray()
 	for n: int in which:
 		shapes.append(str(n))
+	var bases := PackedStringArray()
+	for n: int in uv_bases:
+		bases.append(str(n))
 	var done: bool = bool(tracer.stage(",".join(joined), _b64(records), _b64(places.to_byte_array()),
-		",".join(shapes)))
+		",".join(shapes), ",".join(bases), _b64(uvs.to_byte_array())))
 	if not done:
 		fail(str(tracer.problem()))
 	return done
@@ -227,6 +232,13 @@ static func surface(size: Vector2i, bytes: PackedByteArray) -> void:
 	var tracer: JavaScriptObject = _tracer()
 	if tracer != null:
 		tracer.surface(size.x, size.y, _b64(bytes))
+
+
+## Every print's picture side by side (PathTracer._atlas_for): RGBA8, sRGB.
+static func prints(size: Vector2i, bytes: PackedByteArray) -> void:
+	var tracer: JavaScriptObject = _tracer()
+	if tracer != null:
+		tracer.prints(size.x, size.y, _b64(bytes))
 
 
 static func begin(size: Vector2i, scene: PackedByteArray, version: String) -> bool:

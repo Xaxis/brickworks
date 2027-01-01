@@ -1256,6 +1256,34 @@ apart from its part, and each surface wore its own way. The number is now
 the part's place (`PathTracer._part_key`), the same for all its surfaces,
 checked on a printed head, a torso and a window drawn in a window.
 
+**A sticker rides on its part** (stickerbest, 2026-12-31). A sticker is a
+part of its own, a film 0.25 LDU thick laid flush on a face, so it had a
+place of its own and was seated its own way: up to about half an LDU from
+its part at seating 1, more played with, and its part's face came through
+it. Whole stickers vanished from Best at some places in a picture (a
+lineup's apron dress at x 280, not at x 300; 14% of the films' pixels at
+seating 1 and 40% at 2.5 in `sticker_best_probe`). `PathTracer.riders` seats
+a film with what it lies on (`Stickers.lies_on`, as the build check and the
+booklet say), and parts one film lies across as one, as a sticker across
+two tiles holds them in line; the raster's played-with stage the same. A
+model with no sticker is staged exactly as before.
+
+**Best draws a print's picture** (stickerbest, the same night). The tracer
+read a part's points, normals and corners, never where a print's picture
+lies on them, so every print made in the app and every person's sticker
+came out as blank plastic in Best and on the desktop share card. A printed
+surface's shape now keeps its texture coordinates (rounded with it), every
+picture in the set is laid side by side in one atlas, read from its file's
+bytes (a picture read back off the card waits for the frame, and on the web
+it is not there), and the closest hit says where in the atlas it hit, kept
+inside its own picture; the raygen lays the ink over the plastic by its
+cover, in linear light, as the window does, and wears it with the plastic.
+Clear plastic is printed on in neither. The browser's Best is the same
+shader: it reads the shapes' numbers after the instances' and the places
+after the normals, as `page_tracer.js` packs them, because a fragment shader
+gets 16 textures on many cards and the tracer's own were 16. A model with no
+print traces exactly as before (`print_best_probe`).
+
 **The judges** (the same day; the solo three rounds of two trials, with the
 photographs; f3 the final renders):
 

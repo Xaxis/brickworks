@@ -440,12 +440,16 @@ def build() -> dict:
             # end said, told at its next start (shell.html liveWatch, web/tally.js lostSessions): in use,
             # held (on screen, its thread held: lostuse) or put away, which engine, how long it ran, and
             # beside it _mb, its Wasm memory (lostpage), and how long before that start it went: _back
-            # where that start is in the lost page's own tab, _gap in another.
+            # where that start is in the lost page's own tab, _gap in another. And studio_ui again, named
+            # by how the start went (shell.html startHow, web/tally.js STARTED): the engine's files from
+            # the cache, neither or one, which engine, a GPU or the processor drawing (edgestart).
             "load": sorted([f"studio_{m}" for m in ["compiled", "made", "ready", "data", "catalogue", "ui", "ttfb"]]
                            + [f"studio_failed_{what}_{engine}" for what in ["engine", "files", "data", "gone"]
                               for engine in ["threads", "nothreads"]]
                            + [f"studio_lost_{how}_{engine}{also}" for how in ["inuse", "held", "away"]
-                              for engine in ["threads", "nothreads"] for also in ["", "_mb", "_gap", "_back"]]),
+                              for engine in ["threads", "nothreads"] for also in ["", "_mb", "_gap", "_back"]]
+                           + [f"studio_ui_{files}_{engine}_{drawn}" for files in ["cold", "part", "warm"]
+                              for engine in ["threads", "nothreads"] for drawn in ["gpu", "soft"]]),
             "frames": ["frame_ms", "frame_p95_ms"],
         },
     }

@@ -113,6 +113,17 @@ var _meshes: RID
 var _positions: RID
 var _normals: RID
 var _indices: RID
+## The prints' places (Uvs, binding 12) and their pictures side by side
+## (print_map, binding 13): [method _atlas_for].
+var _uvs: RID
+var _print_texture: RID
+## The pictures the atlas holds, in its order, and each one's rectangle in it
+## (Texture2D -> Rect2, texels); each picture as read from its file, kept
+## while the renderer is.
+var _atlas_of: Array = []
+var _atlas_rects: Dictionary = {}
+var _print_images: Dictionary = {}
+var _page_prints: bool = false
 var _place_texture: RID
 var _place_table: RID
 var _place_for: StudioPanorama = null
@@ -219,6 +230,9 @@ var _place_name: String = ""
 var _place_size := Vector2i.ZERO
 var _surface_bytes := PackedByteArray()
 var _surface_size := Vector2i.ZERO
+## The prints' atlas as last made, kept only while capturing (capture_to).
+var _prints_bytes := PackedByteArray()
+var _prints_size := Vector2i.ZERO
 ## In a browser (photoreal28): the number the page knows the last shape by,
 ## and whether the page holds this tracer's set, place and surface.
 static var _page_key: int = 0
@@ -397,15 +411,24 @@ func shape_of(mesh: Mesh, sag: float = 0.0) -> Array:
 	if normals.size() != points.size():
 		normals = PackedVector3Array()
 		normals.resize(points.size())
+	# A printed surface's place in its picture at each point (PartPrints
+	# _with_uv); none on plain plastic.
+	var uvs: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV] \
+		if arrays[Mesh.ARRAY_TEX_UV] != null else PackedVector2Array()
+	if uvs.size() != points.size():
+		uvs = PackedVector2Array()
 	var shape: Array = []
 	if points.is_empty() or indices.is_empty():
 		cache[key] = shape
 		return shape
 	if round_it:
-		var made: Array = rounded(points, normals, indices, sag)
+		var made: Array = rounded(points, normals, indices, sag, uvs)
 		points = made[0]
 		normals = made[1]
 		indices = made[2]
+		uvs = made[3]
+	# [7]: the picture's coordinates, two floats a point, empty for none.
+	var uv_data: PackedByteArray = uvs.to_byte_array()
 	if OS.has_feature("web"):
 		# The page builds the shape's tree of triangles itself (page_tracer.js),
 		# known by a number; its corners are the shape's own, indexed.
@@ -414,7 +437,7 @@ func shape_of(mesh: Mesh, sag: float = 0.0) -> Array:
 		var normal_data: PackedByteArray = normals.to_byte_array()
 		var index_data: PackedByteArray = indices.to_byte_array()
 		PageTracer.shape(_page_key, point_data, normal_data, index_data)
-		shape = [RID(), RID(), point_data, normal_data, index_data, points.size(), _page_key]
+		shape = [RID(), RID(), point_data, normal_data, index_data, points.size(), _page_key, uv_data]
 		cache[key] = shape
 		return shape
 	var bits: int = RenderingDevice.BUFFER_CREATION_DEVICE_ADDRESS_BIT \
@@ -447,7 +470,8 @@ func shape_of(mesh: Mesh, sag: float = 0.0) -> Array:
 		push_error("path tracer: a shape of %d triangles was refused" % (indices.size() / 3))
 		cache[key] = shape
 		return shape
-	shape = [blas, vertices, point_bytes, normals.to_byte_array(), index_bytes, points.size()]
+	shape = [blas, vertices, point_bytes, normals.to_byte_array(), index_bytes, points.size(), 0,
+		uv_data]
 	cache[key] = shape
 	return shape
 
@@ -476,9 +500,12 @@ const ROUND_LEVELS := 3
 ## 16-sided circle drawn with up to 128 sides). StudioRender gives the sag a
 ## part of the picture's own size may keep (PRODUCT_ROUNDING of a pixel), so
 ## a close-up is cut finely and a whole set hardly at all. Returns [points,
-## normals, indices], the arrays given when nothing is cut.
+## normals, indices, uvs], the arrays given when nothing is cut; a printed
+## surface's [param uvs] (one a point, or none) are cut with it, a new point
+## its edge's middle in the picture.
 static func rounded(points: PackedVector3Array, normals: PackedVector3Array,
-		indices: PackedInt32Array, sag: float) -> Array:
+		indices: PackedInt32Array, sag: float, uvs := PackedVector2Array()) -> Array:
+	var printed: bool = uvs.size() == points.size() and not uvs.is_empty()
 	for level: int in ROUND_LEVELS:
 		# The corners at one place are one point, whatever their normals.
 		var welded: Dictionary = {}
@@ -550,6 +577,8 @@ static func rounded(points: PackedVector3Array, normals: PackedVector3Array,
 				on[k] = points.size()
 				points.append(where)
 				normals.append(n.normalized() if n.length_squared() > 1e-12 else normals[a])
+				if printed:
+					uvs.append((uvs[a] + uvs[b]) * 0.5)
 				cut += 1
 			if filled + 12 > made.size():
 				made.resize(made.size() * 2)
@@ -596,7 +625,7 @@ static func rounded(points: PackedVector3Array, normals: PackedVector3Array,
 				filled += 3
 		made.resize(filled)
 		indices = made
-	return [points, normals, indices]
+	return [points, normals, indices, uvs]
 
 
 ## Put the set on the card: every brick of [param batches] (the copy of the
@@ -656,6 +685,136 @@ static func seat(place: Transform3D, key: int, seating: float, play: float) -> T
 	return Transform3D(Basis.from_euler(turn) * place.basis, place.origin + shift)
 
 
+## [param place] seated with the part at [param lead] ([method riders]):
+## moved exactly as that part is moved by its seating, as glued to it.
+static func seat_with(place: Transform3D, lead: Transform3D, seating: float,
+		play: float) -> Transform3D:
+	if seating <= 0.0:
+		return place
+	return seat(lead, _part_key(lead), seating, play) * lead.affine_inverse() * place
+
+
+## The cells, RIDE_CELL LDU a side, a box in the model covers; a part
+## covering more than RIDE_MOST is taken as near every film.
+const RIDE_CELL := 80.0
+const RIDE_MOST := 512
+
+
+## Whether [param box] covers a cell of [param cells] (Vector3i -> true).
+static func _covers(box: AABB, cells: Dictionary) -> bool:
+	var lo := Vector3i((box.position / RIDE_CELL).floor())
+	var hi := Vector3i((box.end / RIDE_CELL).floor())
+	if (hi.x - lo.x + 1) * (hi.y - lo.y + 1) * (hi.z - lo.z + 1) > RIDE_MOST:
+		return true
+	for x: int in range(lo.x, hi.x + 1):
+		for y: int in range(lo.y, hi.y + 1):
+			for z: int in range(lo.z, hi.z + 1):
+				if cells.has(Vector3i(x, y, z)):
+					return true
+	return false
+
+
+## Which parts are seated with another, not their own way (stickerbest): a
+## sticker is a film 0.25 LDU thick laid flush on its part's face, and seated
+## its own way (each part up to half an LDU off, more played with) its part's
+## face came through it, and the sticker vanished from Best at some places
+## in a picture. A film is glued to what it lies on (Stickers.lies_on, as
+## the build check and the booklet say), so it moves with it; and parts one
+## film lies across are held in line by it, as a sticker across two tiles
+## holds them, so they move as one. [param parts]: [its key, its place, its
+## box in its own axes, whether it is a film] for each part, in the order
+## the model gives them (a part drawn in several batches may come more than
+## once). Returns key -> the place of the part whose seating it takes, for
+## each part that takes another's: the first of its group that is no film.
+## Every other part, and every part of a model with no stickers, keeps its
+## own seating, as before.
+static func riders(parts: Array) -> Dictionary:
+	# The films, and the cells round each: a part asks a dictionary whether
+	# it is near one, where every film asking every part was 70,000 boxes
+	# for the Viking ship's 14.
+	var films: Dictionary = {}
+	var cells: Dictionary = {}
+	for part: Array in parts:
+		if not bool(part[3]) or films.has(part[0]):
+			continue
+		var near: AABB = ((part[1] as Transform3D) * (part[2] as AABB)).grow(2.0)
+		if not (near.position.is_finite() and near.end.is_finite()):
+			continue
+		films[part[0]] = [part[1], part[2], near]
+		var lo := Vector3i((near.position / RIDE_CELL).floor())
+		var hi := Vector3i((near.end / RIDE_CELL).floor())
+		for x: int in range(lo.x, hi.x + 1):
+			for y: int in range(lo.y, hi.y + 1):
+				for z: int in range(lo.z, hi.z + 1):
+					cells[Vector3i(x, y, z)] = true
+	if films.is_empty():
+		return {}
+	# The parts near a film, by key, each its box in the model (a part drawn
+	# in several batches, or two parts at one place, as one); and the order
+	# a group's lead is chosen by: every part before every film, so a part
+	# keeps its own seating and only what rides on it moves. A part placed
+	# at no size carries nothing: its place has no inverse to seat by.
+	var box_of: Dictionary = {}
+	var place_of: Dictionary = {}
+	var order: Dictionary = {}
+	for n: int in parts.size():
+		var part: Array = parts[n]
+		if bool(part[3]):
+			continue
+		var place: Transform3D = part[1]
+		if absf(place.basis.determinant()) < 1e-6:
+			continue
+		var box: AABB = place * (part[2] as AABB)
+		if not (box.position.is_finite() and box.end.is_finite()) or not _covers(box, cells):
+			continue
+		var key: Variant = part[0]
+		if box_of.has(key):
+			box_of[key] = (box_of[key] as AABB).merge(box)
+		else:
+			box_of[key] = box
+			place_of[key] = place
+			order[key] = n
+	for key: Variant in films:
+		place_of[key] = films[key][0]
+		order[key] = parts.size() + order.size()
+	var parent: Dictionary = {}
+	for key: Variant in films:
+		var film: Array = films[key]
+		var nearby: Array = []
+		for other: Variant in box_of:
+			if (box_of[other] as AABB).intersects(film[2]):
+				nearby.append([other, Transform3D.IDENTITY, box_of[other]])
+		for found: Array in Stickers.lies_on(film[0], film[1], nearby, key):
+			_join(parent, order, key, found[0])
+	var out: Dictionary = {}
+	for key: Variant in parent:
+		var lead: Variant = _lead(parent, key)
+		if lead != key:
+			out[key] = place_of[lead]
+	return out
+
+
+static func _lead(parent: Dictionary, key: Variant) -> Variant:
+	var at: Variant = key
+	while parent.has(at) and parent[at] != at:
+		at = parent[at]
+	return at
+
+
+static func _join(parent: Dictionary, order: Dictionary, a: Variant, b: Variant) -> void:
+	for key: Variant in [a, b]:
+		if not parent.has(key):
+			parent[key] = key
+	var lead_a: Variant = _lead(parent, a)
+	var lead_b: Variant = _lead(parent, b)
+	if lead_a == lead_b:
+		return
+	if int(order[lead_b]) < int(order[lead_a]):
+		parent[lead_a] = lead_b
+	else:
+		parent[lead_b] = lead_a
+
+
 ## The "photo" version on the card (photoreal19), made the first time it is
 ## asked for, as the marks version is.
 func _make_photo() -> bool:
@@ -709,6 +868,19 @@ func stage(batches: Array, sweep: MeshInstance3D) -> bool:
 		stud_code |= clampi(roundi(peel * 100.0), 0, 255) << 16
 		stud_code |= clampi(roundi(sink * 100.0), 0, 127) << 24
 	_has_glass = false
+	# A seated picture with a sticker in it (a batch BrickWorld marks "film"):
+	# every part's place, its box and whether it is a film, in placed's
+	# order, so a sticker is seated with what it lies on ([method riders]).
+	var films: bool = false
+	if product and seating > 0.0:
+		for node: Variant in batches:
+			if node is Node and (node as Node).get_meta("film", false):
+				films = true
+				break
+	var riding: Array = []
+	var riding_narrower: Array[Transform3D] = []
+	## A printed shape's number -> its picture (Texture2D).
+	var printed: Dictionary = {}
 	for node: Variant in batches:
 		var batch := node as MultiMeshInstance3D
 		if batch == null or not batch.is_visible_in_tree() or batch.multimesh == null \
@@ -732,6 +904,12 @@ func stage(batches: Array, sweep: MeshInstance3D) -> bool:
 		if material != null:
 			box_min = material.get_shader_parameter("part_box_min")
 			box_max = material.get_shader_parameter("part_box_max")
+			# A printed surface (PartPrints.material_for): its picture, for
+			# the atlas, when the shape has its places in it.
+			var picture: Variant = material.get_shader_parameter("print_texture")
+			if picture is Texture2D and not printed.has(mesh_number) \
+					and not (shape[7] as PackedByteArray).is_empty():
+				printed[mesh_number] = picture
 		# Where the part's studs begin (BrickWorld._body_top), and whether it
 		# is moulded: the w of its box's two corners.
 		var body_top: float = box_max.y
@@ -741,6 +919,7 @@ func stage(batches: Array, sweep: MeshInstance3D) -> bool:
 		# A tyre is rubber (photoreal49, BrickWorld._rubber), drawn in an ABS
 		# colour: traced with rubber's own skin, not ABS's polished one.
 		var rubber: bool = batch.get_meta("rubber", false)
+		var film: bool = batch.get_meta("film", false)
 		var narrower: Transform3D = _narrower(box_min, box_max)
 		var whole: Transform3D = batch.global_transform
 		var buffer: PackedFloat32Array = multimesh.buffer
@@ -785,8 +964,20 @@ func stage(batches: Array, sweep: MeshInstance3D) -> bool:
 			instance.hit_sbt_range = _range
 			instance.flags = RenderingDevice.ACCELERATION_STRUCTURE_INSTANCE_TRIANGLE_FACING_CULL_DISABLE_BIT
 			placed.append(instance)
+			if films:
+				riding.append([key, whole * at, AABB(box_min, box_max - box_min), film])
+				riding_narrower.append(narrower)
 	if placed.is_empty():
 		return false
+	# A sticker seated with what it lies on, as glued to it: seated its own
+	# way, its part's face came through the film (stickerbest).
+	if films:
+		var leads: Dictionary = riders(riding)
+		for n: int in riding.size():
+			var lead: Variant = leads.get(riding[n][0])
+			if lead != null:
+				placed[n].transform = seat_with(riding[n][1], lead, seating, play) \
+					* riding_narrower[n]
 	if sweep != null and sweep.is_visible_in_tree() and sweep.mesh != null:
 		var shape: Array = shape_of(sweep.mesh)
 		if not shape.is_empty():
@@ -804,6 +995,25 @@ func stage(batches: Array, sweep: MeshInstance3D) -> bool:
 			floor.hit_sbt_range = _range
 			floor.flags = RenderingDevice.ACCELERATION_STRUCTURE_INSTANCE_TRIANGLE_FACING_CULL_DISABLE_BIT
 			placed.append(floor)
+	# The prints (stickerbest): every picture in the atlas, and for each
+	# printed shape a block of the Uvs buffer, its picture's corner and size
+	# there, then its points' places in the picture; its meshes[].z one past
+	# where the block starts, 0 for plain plastic.
+	var pictures: Array = []
+	for n: int in printed:
+		if not pictures.has(printed[n]):
+			pictures.append(printed[n])
+	var rects: Dictionary = _atlas_for(pictures)
+	var uv_bases := PackedInt32Array()
+	uv_bases.resize(shape_list.size())
+	var uv_floats := PackedFloat32Array()
+	for n: int in printed:
+		var rect: Rect2 = rects.get(printed[n], Rect2())
+		if rect.size.x <= 0.0:
+			continue
+		uv_bases[n] = uv_floats.size() / 2 + 1
+		uv_floats.append_array([rect.position.x, rect.position.y, rect.size.x, rect.size.y])
+		uv_floats.append_array((shape_list[n][7] as PackedByteArray).to_float32_array())
 	# Every instance's record: 16 floats, then 4 numbers, as path_tracer.glsl
 	# reads Instance (five vec4s, the last unsigned).
 	var bytes := PackedByteArray()
@@ -822,7 +1032,7 @@ func stage(batches: Array, sweep: MeshInstance3D) -> bool:
 		var which := PackedInt32Array()
 		for n: int in placed.size():
 			which.append(kinds[n * 4])
-		_page_staged = PageTracer.stage(keys, bytes, _places_of(placed), which)
+		_page_staged = PageTracer.stage(keys, bytes, _places_of(placed), which, uv_bases, uv_floats)
 		instance_count = placed.size() if _page_staged else 0
 		shape_count = shape_list.size() if _page_staged else 0
 		return _page_staged
@@ -838,16 +1048,20 @@ func stage(batches: Array, sweep: MeshInstance3D) -> bool:
 		var shape: Array = shape_list[n]
 		meshes.encode_u32(n * 16, vertex_base)
 		meshes.encode_u32(n * 16 + 4, corners.size() / 4)
+		meshes.encode_u32(n * 16 + 8, uv_bases[n])
 		points.append_array(shape[2])
 		normals.append_array(shape[3])
 		corners.append_array(shape[4])
 		vertex_base += int(shape[5])
 	if not capture_to.is_empty():
 		_capture_set(bytes, meshes, points, normals, corners, placed)
+		_capture_file("uvs.bin", uv_floats.to_byte_array())
+		_capture_file("prints.bin", _prints_bytes)
 	_meshes = _storage(meshes)
 	_positions = _storage(points)
 	_normals = _storage(normals)
 	_indices = _storage(corners)
+	_uvs = _storage(uv_floats.to_byte_array())
 	_tlas = _rd.tlas_create(placed.size(), RenderingDevice.ACCELERATION_STRUCTURE_PREFER_FAST_TRACE_BIT)
 	if not _tlas.is_valid() or _rd.tlas_build(_tlas, placed) != OK:
 		push_error("path tracer: the card refused %d instances" % placed.size())
@@ -855,6 +1069,103 @@ func stage(batches: Array, sweep: MeshInstance3D) -> bool:
 	instance_count = placed.size()
 	shape_count = shape_list.size()
 	return true
+
+
+## The atlas's width in texels, and the most it may be tall: past that every
+## picture in it is drawn at half its size, and again.
+const ATLAS_WIDE := 4096
+const ATLAS_TALL := 4096
+
+
+## Every print's picture of the set side by side in one picture, on the card
+## (print_map) or the page's: [param pictures] the prints' Texture2Ds, each
+## read from its own file's bytes (the "png" meta PartPrints.build gives it;
+## read back off the card it would wait for a frame, and on the web it is
+## not there), a texel apart so the filter never mixes two. Returns where
+## each is, in texels (Texture2D -> Rect2); kept while the same pictures come.
+func _atlas_for(pictures: Array) -> Dictionary:
+	var made: bool = _page_prints if OS.has_feature("web") else _print_texture.is_valid()
+	if made and pictures == _atlas_of:
+		return _atlas_rects
+	var images: Array[Image] = []
+	var wanted: Array = []
+	for picture: Texture2D in pictures:
+		if not _print_images.has(picture):
+			var image := Image.new()
+			var png: PackedByteArray = picture.get_meta("png", PackedByteArray())
+			if png.is_empty() or image.load_png_from_buffer(png) != OK or image.is_empty():
+				image = null
+			elif image.get_format() != Image.FORMAT_RGBA8:
+				image.convert(Image.FORMAT_RGBA8)
+			_print_images[picture] = image
+		if _print_images[picture] != null:
+			images.append(_print_images[picture])
+			wanted.append(picture)
+	# Shelves, the tallest first; at a smaller size while they do not fit.
+	var order: Array = range(images.size())
+	order.sort_custom(func(a: int, b: int) -> bool:
+		return images[a].get_height() > images[b].get_height())
+	var widest: int = 1
+	for image: Image in images:
+		widest = maxi(widest, image.get_width())
+	var scale: float = minf(1.0, float(ATLAS_WIDE - 2) / float(widest))
+	var places: Array[Rect2i] = []
+	var wide: int = 1
+	var tall: int = 1
+	while true:
+		places.clear()
+		places.resize(images.size())
+		var x: int = 1
+		var y: int = 1
+		var row: int = 0
+		wide = 1
+		for n: int in order:
+			var size := Vector2i(maxi(1, roundi(images[n].get_width() * scale)),
+				maxi(1, roundi(images[n].get_height() * scale)))
+			if x + size.x + 1 > ATLAS_WIDE:
+				y += row + 1
+				x = 1
+				row = 0
+			places[n] = Rect2i(Vector2i(x, y), size)
+			x += size.x + 1
+			wide = maxi(wide, x)
+			row = maxi(row, size.y)
+		tall = y + row + 1
+		if tall <= ATLAS_TALL or scale < 1.0 / 64.0:
+			break
+		scale *= 0.5
+	var atlas := Image.create(maxi(wide, 2), maxi(tall, 2), false, Image.FORMAT_RGBA8)
+	var rects: Dictionary = {}
+	for n: int in images.size():
+		var image: Image = images[n]
+		if places[n].size != image.get_size():
+			image = image.duplicate() as Image
+			image.resize(places[n].size.x, places[n].size.y, Image.INTERPOLATE_LANCZOS)
+		atlas.blit_rect(image, Rect2i(Vector2i.ZERO, places[n].size), places[n].position)
+		rects[wanted[n]] = Rect2(places[n])
+	if OS.has_feature("web"):
+		PageTracer.prints(atlas.get_size(), atlas.get_data())
+		_page_prints = true
+	else:
+		_free(_print_texture)
+		var format := RDTextureFormat.new()
+		format.width = atlas.get_width()
+		format.height = atlas.get_height()
+		format.format = RenderingDevice.DATA_FORMAT_R8G8B8A8_UNORM
+		format.usage_bits = RenderingDevice.TEXTURE_USAGE_SAMPLING_BIT \
+			| RenderingDevice.TEXTURE_USAGE_CAN_UPDATE_BIT
+		_print_texture = _rd.texture_create(format, RDTextureView.new(), [atlas.get_data()])
+	_atlas_of = pictures.duplicate()
+	_atlas_rects = rects
+	# Only this set's pictures kept read: a session that prints and prints
+	# again does not hold every picture it ever drew.
+	for picture: Variant in _print_images.keys():
+		if not pictures.has(picture):
+			_print_images.erase(picture)
+	if not capture_to.is_empty():
+		_prints_bytes = atlas.get_data()
+		_prints_size = atlas.get_size()
+	return rects
 
 
 func _storage(bytes: PackedByteArray) -> RID:
@@ -1038,6 +1349,14 @@ func _bind() -> void:
 	uniforms.append(_uniform(10, RenderingDevice.UNIFORM_TYPE_IMAGE, [_guide]))
 	uniforms.append(_uniform(11, RenderingDevice.UNIFORM_TYPE_SAMPLER_WITH_TEXTURE,
 		[_tile_sampler, _surface_texture]))
+	if not _uvs.is_valid():
+		_uvs = _storage(PackedByteArray())
+	if not _print_texture.is_valid():
+		_atlas_for([])
+	uniforms.append(_uniform(12, RenderingDevice.UNIFORM_TYPE_STORAGE_BUFFER, [_uvs]))
+	# Linear, and kept inside each picture by the closest hit, so its repeat never shows.
+	uniforms.append(_uniform(13, RenderingDevice.UNIFORM_TYPE_SAMPLER_WITH_TEXTURE,
+		[_tile_sampler, _print_texture]))
 	_trace_set = _rd.uniform_set_create(uniforms, _version()[0], 0)
 	var resolving: Array[RDUniform] = [
 		_uniform(0, RenderingDevice.UNIFORM_TYPE_IMAGE, [_accum]),
@@ -1269,6 +1588,7 @@ func _capture_picture(push: PackedFloat32Array) -> void:
 		"version": "photo" if photo else ("marks" if marked else "plain"), "has_glass": _has_glass,
 		"resolve": Array(push), "place": _place_name, "place_size": [_place_size.x, _place_size.y],
 		"surface_size": [_surface_size.x, _surface_size.y], "bounces": BOUNCES,
+		"prints_size": [_prints_size.x, _prints_size.y],
 		"place_cells": [PLACE_CELLS.x, PLACE_CELLS.y], "notes": capture_notes}
 	_capture_file("picture.json", JSON.stringify(said, "\t").to_utf8_buffer())
 
@@ -1286,8 +1606,9 @@ func _free(rid: RID) -> void:
 
 
 func _free_picture_set() -> void:
-	for rid: RID in [_trace_set, _tlas, _instances, _meshes, _positions, _normals, _indices]:
+	for rid: RID in [_trace_set, _tlas, _instances, _meshes, _positions, _normals, _indices, _uvs]:
 		_free(rid)
+	_uvs = RID()
 	_trace_set = RID()
 	_tlas = RID()
 	_instances = RID()
@@ -1307,14 +1628,21 @@ func release() -> void:
 		_page_staged = false
 		_page_place = false
 		_page_surface = false
+		_page_prints = false
+		_atlas_of = []
+		_print_images.clear()
 		return
 	if _rd == null:
 		return
 	_free(_resolve_set)
 	_free(_scene_buffer)
 	_free_picture_set()
-	for rid: RID in [_accum, _guide, _picture, _place_texture, _place_table, _surface_texture]:
+	for rid: RID in [_accum, _guide, _picture, _place_texture, _place_table, _surface_texture,
+			_print_texture]:
 		_free(rid)
+	_print_texture = RID()
+	_atlas_of = []
+	_print_images.clear()
 	if _pipeline.is_valid():
 		_holders -= 1
 	if _holders <= 0:

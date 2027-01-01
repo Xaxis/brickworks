@@ -486,12 +486,22 @@ const PANELS = {
 };
 const RUN_MS = 6 * 3600 * 1000;
 
+// The start's studio_ui again, named by how it went (src/boot/shell.html
+// startHow): the engine's files from the cache or not, which engine, a GPU
+// or the processor drawing. Edge's start read 3x Chrome's, and nothing
+// could say that one slow browser's starts were set against Macs started
+// again (edgestart, 2026-12-31). tools/insights_names.py names them.
+const STARTED = /^studio_ui_(cold|part|warm)_(threads|nothreads)_(gpu|soft)$/;
+
 function watchStudio() {
   const boot = window.brickworksBoot || {};
   const since = Number(boot.ui || boot.ready || performance.now());
   for (const mark of ["compiled", "made", "ready", "data", "catalogue", "ui"]) {
     if (Number.isFinite(boot[mark])) one("load", `studio_${mark}`, boot[mark]);
   }
+  const how = window.brickworksEngine?.start;
+  const started = how ? `studio_ui_${how.files}_${how.engine}_${how.drawn}` : "";
+  if (STARTED.test(started) && Number.isFinite(boot.ui)) one("load", started, boot.ui);
   const navigation = performance.getEntriesByType("navigation")[0];
   if (navigation) one("load", "studio_ttfb", navigation.responseStart);
   // A start that failed as a file of it did not come (src/boot/shell.html

@@ -3565,6 +3565,14 @@
       "tests": []
     },
     {
+      "id": "cli:lang_lazy probe",
+      "kind": "cli",
+      "entry": "src/dev/lang_lazy_probe.gd",
+      "reach": "tools/probe.sh lang_lazy_probe   (headless; Language.Words made lazily (phonestart): no pattern made and no interface word learned until a line asks, the dearest Spanish start line in at most 100 steps, 52 lines found in de, fr and es as the base's Words found them, four threads agree, the interface's words the same learned once each); the start's lookups timed against the base's Words: bench/results/phonestart-2026-12-31/tools/lang_bench.gd",
+      "area": "building",
+      "tests": []
+    },
+    {
       "id": "cli:langpat probe",
       "kind": "cli",
       "entry": "src/dev/langpat_probe.gd",
@@ -4911,6 +4919,14 @@
       "tests": []
     },
     {
+      "id": "cli:print best probe",
+      "kind": "cli",
+      "entry": "src/dev/print_best_probe.gd",
+      "reach": "tools/probe.sh print_best -- --pictures=DIR [--pt-capture=DIR]   (windowed, on the GPU: a person's stickers and app prints, blue and yellow ink on white, drawn by the window and by Best traced in the product look from the front and above; Best keeps 90% of the window's blue and yellow pixels; quick_best_<view>.png side by side)",
+      "area": "view",
+      "tests": []
+    },
+    {
       "id": "cli:print3mf probe",
       "kind": "cli",
       "entry": "src/dev/print3mf_probe.gd",
@@ -6203,6 +6219,22 @@
       "kind": "cli",
       "entry": "src/dev/stepsearch_probe.gd",
       "reach": "tools/probe.sh stepsearch_probe; tools/probe.sh stepsearch_phone_probe   (the car's finds by number, name, colour and both against the bricks themselves, the row marking the same, every key's list on screen within 100 ms; a click, Enter, Shift+Enter, Escape; edit_steps find= the same steps in 1 call, refused with another op, and no find changing the model; 7140-1's engines found in their own steps, every copy counted; Orthanc's keys within 100 ms; the phone's (390 x 844): Find\u2026's sheet above the keyboard, a tap going there; pictures in shots/stepsearch/)",
+      "area": "view",
+      "tests": []
+    },
+    {
+      "id": "cli:sticker best probe",
+      "kind": "cli",
+      "entry": "src/dev/sticker_best_probe.gd",
+      "reach": "tools/probe.sh sticker_best -- --pictures=DIR   (windowed, on the GPU: green stickers stuck flush on 10 torsos, 10 2x4 bricks and across 4 tile pairs, Best in the product look seated 1 and 2.5 against 0 from the front and three-quarter, every pixel inside a film still the film's; from behind no more film; frames averaged played with the same; a printed sticker on a torso and a brick in person.png)",
+      "area": "view",
+      "tests": []
+    },
+    {
+      "id": "cli:sticker seat probe",
+      "kind": "cli",
+      "entry": "src/dev/sticker_seat_probe.gd",
+      "reach": "godot --headless --path . --script src/dev/sticker_seat_probe.gd   (PathTracer.riders in numbers: no sticker nothing rides; a film on a torso at 60 places rides on it and stays 0.25 LDU in front of the face seated 1 and 2.5; a film across two tiles carries the second; a part at no size carries nothing; 5,000 parts and 14 films under 100 ms)",
       "area": "view",
       "tests": []
     },
@@ -10784,6 +10816,7 @@
         "src/dev/ppreview2_probe.gd",
         "src/dev/ppreview_probe.gd",
         "src/dev/print3mf_probe.gd",
+        "src/dev/print_best_probe.gd",
         "src/dev/print_ui_probe.gd",
         "src/dev/product_render_probe.gd",
         "src/dev/progress_probe.gd",
@@ -10952,6 +10985,7 @@
         "src/dev/stepsheet_probe.gd",
         "src/dev/stepsnest_probe.gd",
         "src/dev/stepstart_probe.gd",
+        "src/dev/sticker_best_probe.gd",
         "src/dev/stream_probe.gd",
         "src/dev/strengthen_probe.gd",
         "src/dev/stress_list_probe.gd",
@@ -12283,6 +12317,7 @@
         "src/dev/ppreview2_probe.gd",
         "src/dev/ppreview_probe.gd",
         "src/dev/print3mf_probe.gd",
+        "src/dev/print_best_probe.gd",
         "src/dev/print_ui_probe.gd",
         "src/dev/product_render_probe.gd",
         "src/dev/progress_probe.gd",
@@ -12356,6 +12391,7 @@
         "src/dev/steps_kept_probe.gd",
         "src/dev/steps_to_probe.gd",
         "src/dev/stepsearch_probe.gd",
+        "src/dev/sticker_best_probe.gd",
         "src/dev/strengthen_probe.gd",
         "src/dev/stress_list_probe.gd",
         "src/dev/stress_view_probe.gd",

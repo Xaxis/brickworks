@@ -305,8 +305,10 @@ def test_two_designs_at_once_are_lent_two_ports_and_get_them_back():
     saved = os.environ.get("BENCH_PORTS")
     # A range of this run's own: the ports' locks are the whole box's, and with
     # one fixed range two units' ci_gates at once took all four between them,
-    # and the second found "no free port" (2026-11-03).
-    lo = 20000 + (os.getpid() % 4000) * 4
+    # and the second found "no free port" (2026-11-03). It stays under the
+    # kernel's ephemeral ports (32768 up): the box's own connections hold
+    # those, and at 34456-34459 they held rel-m568's merge (2027-01-01).
+    lo = 20000 + (os.getpid() % 3000) * 4
     os.environ["BENCH_PORTS"] = f"{lo}-{lo + 3}"
     got = []
     try:

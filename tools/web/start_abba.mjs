@@ -47,6 +47,10 @@
 //     --arm=live=https://brickworks.diy/app --arm=mine=../snap/build/web \
 //     --pairs=2 --phone --out=DIR
 //
+// --ua=ARM=STRING has that arm's browser say it is STRING (load_check --ua):
+// the same build as two arms, one as Edge, says what Edge's word alone
+// changes (edgestart, 2026-12-31: nothing on the start path reads it).
+//
 // For a build folder in a checkout, the first screen's source is said too
 // (tools/web/start_closure.py, this checkout's reading of the arm's tree):
 // the compile is about 0.37 s a MB of it (webstart2, 2026-11-05), so a
@@ -84,6 +88,9 @@ const SHOWN = Object.fromEntries(Object.entries(MEASURES).map(([view, list]) =>
 
 let arms = [];
 let opt = {};
+// --ua=ARM=STRING: that arm's browser says it is STRING (load_check --ua):
+// one build as Chrome and as Edge, timed at the same moments (edgestart).
+const uaOf = {};
 let passed = [];
 let out = "";
 let bar = 10;
@@ -96,8 +103,14 @@ function parse(argv) {
       const [name, ...target] = rest;
       if (!name || !target.length) usage(`--arm=NAME=FOLDER|URL, not ${a}`);
       arms.push({ name, target: target.join("=") });
+    } else if (k === "ua") {
+      const [name, ...said] = rest;
+      if (!name || !said.length) usage(`--ua=ARM=USER_AGENT, not ${a}`);
+      uaOf[name] = said.join("=");
     } else opt[k] = rest.length ? rest.join("=") : true;
   }
+  for (const name of Object.keys(uaOf)) if (!arms.some((arm) => arm.name === name)) usage(`--ua names no arm: ${name}`);
+  for (const arm of arms) if (uaOf[arm.name]) arm.ua = uaOf[arm.name];
   if (!opt.out || opt.out === true) usage("--out=DIR is required");
   out = resolve(String(opt.out));
   bar = opt.bar === undefined ? 10 : Number(opt.bar);
@@ -187,11 +200,11 @@ async function serve(arm, port) {
   throw new Error(`serve.py did not answer on ${port} for ${arm.folder}: ${said.trim().split("\n").pop() || "no word"}`);
 }
 
-function loadCheck(url, dir, log, preview, view = "desktop") {
+function loadCheck(url, dir, log, preview, view = "desktop", ua = "") {
   const env = { ...process.env };
   if (!preview) delete env.BW_BYPASS;
   const args = [join(ROOT, "tools/web/load_check.mjs"), `--url=${url}`, "--runs=1", "--warm", `--out=${dir}`,
-    ...(view === "phone" ? ["--phone"] : []), ...passed];
+    ...(view === "phone" ? ["--phone"] : []), ...(ua ? [`--ua=${ua}`] : []), ...passed];
   return new Promise((done) => {
     const child = spawn("node", args, { cwd: ROOT, env, stdio: ["ignore", "pipe", "pipe"] });
     const chunks = [];
@@ -239,7 +252,7 @@ async function run() {
     let exit;
     try {
       if (arm.folder) server = await serve(arm, arm.port);
-      exit = await loadCheck(arm.url, join(out, `${step.n}_${arm.name}`), join(out, `${step.n}_${arm.name}.log`), arm.preview);
+      exit = await loadCheck(arm.url, join(out, `${step.n}_${arm.name}`), join(out, `${step.n}_${arm.name}.log`), arm.preview, "desktop", arm.ua);
     } catch (trouble) {
       exit = String(trouble.message || trouble).slice(0, 300);
     } finally {
@@ -273,7 +286,7 @@ async function runPairs(count) {
       for (const arm of arms) if (arm.folder) servers.push(await serve(arm, arm.port));
       await Promise.all(step.together.map((name, i) => new Promise((r) => setTimeout(r, i * 250)).then(() => {
         const arm = arms.find((a) => a.name === name);
-        return loadCheck(arm.url, join(out, `${step.n}_${name}`), join(out, `${step.n}_${name}.log`), arm.preview, step.view)
+        return loadCheck(arm.url, join(out, `${step.n}_${name}`), join(out, `${step.n}_${name}.log`), arm.preview, step.view, arm.ua)
           .then((exit) => { exits[name] = exit; });
       })));
     } catch (trouble) {

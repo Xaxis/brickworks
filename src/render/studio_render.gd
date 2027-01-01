@@ -1497,6 +1497,27 @@ func _stage_model(world: BrickWorld, seating: float = 0.0, play: float = 0.0) ->
 	var pace := FramePace.new()
 	var all: Array = world.bricks()
 	var done: int = 0
+	# A sticker seated with what it lies on, as the tracer seats its own copy
+	# (PathTracer.riders): seated its own way, its part came through it.
+	# Only a model with a sticker in it asks; a slice a frame, as below.
+	var leads: Dictionary = {}
+	if seating > 0.0 and library != null:
+		var parts: Array = []
+		var films: bool = false
+		for brick: BrickWorld.Brick in all:
+			if pace.due():
+				await pace.next()
+				if _cancelled:
+					_stage.release_drawing()
+					return false
+			var mesh: Lbm.PartMesh = library.mesh_for(brick.part_id)
+			if mesh != null and not brick.hidden and not scenery.has(brick.id):
+				var film: bool = library.sticks(brick.part_id)
+				films = films or film
+				parts.append([PathTracer._part_key(brick.transform), brick.transform, mesh.bounds,
+					film])
+		if films:
+			leads = PathTracer.riders(parts)
 	for brick: BrickWorld.Brick in all:
 		done += 1
 		if pace.due():
@@ -1517,7 +1538,9 @@ func _stage_model(world: BrickWorld, seating: float = 0.0, play: float = 0.0) ->
 		# seated its own way, as the tracer seats its own copy.
 		var at: Transform3D = brick.transform
 		if seating > 0.0:
-			at = PathTracer.seat(at, PathTracer._part_key(at), seating, play)
+			var key: int = PathTracer._part_key(at)
+			at = PathTracer.seat_with(at, leads[key], seating, play) if leads.has(key) \
+				else PathTracer.seat(at, key, seating, play)
 		_staged_ids[brick.id] = _stage.add_brick(brick.part_id, brick.color_code, at)
 	_stage.release_drawing()
 	# The batches are written on the frame after.

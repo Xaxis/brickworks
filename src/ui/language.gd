@@ -315,8 +315,18 @@ class Words extends Translation:
 	## which places are counts, whether its own words name no sentence
 	## (_names_none), the msgid of its entry where it has a form for each
 	## count ("" where not), and which place holds that count]; those that
-	## start with what they take, under "".
+	## start with what they take, under "". Each first word's made when a
+	## line first asks for it (_bucket), from _raw: a start in Spanish asks
+	## for 15 of 495, and making all 2,596 patterns at once was most of the
+	## 0.3 s the language cost a start before its first screen on this box,
+	## several times that on a phone (phonestart).
 	var _patterns: Dictionary = {}
+	## A first word -> its entries' [English, translation, plural msgid,
+	## count's place], in the file's order, for _bucket to make patterns of.
+	var _raw: Dictionary = {}
+	## Held while _patterns or _interface is made or read: find runs on
+	## more than one thread (_lock).
+	var _made := Mutex.new()
 	## An entry with a form for each count: its msgid, the English for one,
 	## -> its msgid_plural, the English for every other count ("%d part" ->
 	## "%d parts"). Read from the file: Godot keeps an entry's msgid and its
@@ -326,6 +336,11 @@ class Words extends Translation:
 	## for every time a list row is drawn.
 	var _found: Dictionary = {}
 	var _lock := Mutex.new()
+	## A thread's find under way -> what _find said of each (depth, line) in
+	## it, and what that left in English: a line is asked again and again as
+	## its places are tried each way (243 of 316 asks in finding one Spanish
+	## tooltip), and the answer is the same each time.
+	var _memos: Dictionary = {}
 	var _places: RegEx = RegEx.create_from_string(r"%(?:(\d+)\$)?[sd]")
 	var _key_after: RegEx = RegEx.create_from_string(r"^(.*?\S)( {3,}\S.*)$")
 	var _joins: RegEx = RegEx.create_from_string(r" · | — |\. |; | › ")
@@ -341,8 +356,11 @@ class Words extends Translation:
 	## The interface's own English: every word its entries write in lower
 	## case ("kept", "was", "could"), but the small words a name is joined
 	## with. A place's words found nowhere with one of these in them are the
-	## interface's, with no entry, not a name (_holds).
+	## interface's, with no entry, not a name (_holds). Learned from every
+	## entry when _holds first asks (_interface_words), not as the file is
+	## read: most lines are found without it.
 	var _interface: Dictionary = {}
+	var _interface_learned: bool = false
 	## A word that is a code, not a word: a digit, or ".", "/", "@", "_", "+",
 	## "\\" or "#" inside it ("3023b", "car.ldr", "brickworks.diy/m/x").
 	var _code: RegEx = RegEx.create_from_string(r"\d|\S[./@_+\\#]\S")
@@ -353,15 +371,13 @@ class Words extends Translation:
 		_source = source
 		_plural_of = _plurals_in(source.resource_path)
 		for english: String in source.get_message_list():
-			_learn_words(english)
-			var plural: String = str(_plural_of.get(english, ""))
-			if not plural.is_empty():
-				_learn_words(plural)
-			if _places.search(english) == null:
+			# A place is a "%": an entry with none has no pattern.
+			if not "%" in english or _places.search(english) == null:
 				continue
 			var translated: String = String(source.get_message(english))
 			if translated.is_empty():
 				continue
+			var plural: String = str(_plural_of.get(english, ""))
 			# An entry with a form for each count is found by either English
 			# sentence. English says its one sentence only of one (Language.count),
 			# so that takes the form for one (-1); its other takes the form for
@@ -369,11 +385,79 @@ class Words extends Translation:
 			_add_pattern(english, translated, english if not plural.is_empty() else "", -1)
 			if not plural.is_empty() and _places.search(plural) != null:
 				_add_pattern(plural, translated, english, _count_place(english, plural))
-		# The most particular first: "press %s, %s, %s or %s to move it" before
-		# "press %s to move it", which would take the four keys as one.
-		for first: String in _patterns:
-			(_patterns[first] as Array).sort_custom(func(a: Array, b: Array) -> bool:
+
+	## The patterns under the first word [param first], made the first time
+	## a line asks (_raw): the most particular first, "press %s, %s, %s or
+	## %s to move it" before "press %s to move it", which would take the
+	## four keys as one.
+	## Each is what a line is sorted and passed over by (how many letters are
+	## its own, whether it has words, the words it begins and ends with),
+	## its expression and the rest made when a line first gets past those
+	## (_whole).
+	func _bucket(first: String) -> Array:
+		_made.lock()
+		var made: Variant = _patterns.get(first)
+		if made == null:
+			var patterns: Array = []
+			for raw: Array in _raw.get(first, []):
+				patterns.append(_pattern(raw[0], raw[1], raw[2], raw[3]))
+			patterns.sort_custom(func(a: Array, b: Array) -> bool:
 				return int(a[2]) > int(b[2]))
+			_patterns[first] = patterns
+			made = patterns
+		_made.unlock()
+		return made
+
+	## [param pattern] (_pattern) with its expression, its places' quotes
+	## and counts, its words between them and whether they name a sentence.
+	func _whole(pattern: Array) -> Array:
+		_made.lock()
+		if pattern[0] == null:
+			var english: String = pattern[10]
+			var expression: String = "^"
+			var at: int = 0
+			var quoted: Array[bool] = []
+			var pieces := PackedStringArray()
+			var counts: Array[bool] = []
+			for place: RegExMatch in _places.search_all(english):
+				pieces.append(english.substr(at, place.get_start() - at))
+				expression += _escaped(pieces[-1])
+				counts.append(place.get_string().ends_with("d"))
+				expression += "(-?\\d+)" if counts[-1] else "(.+?)"
+				at = place.get_end()
+				quoted.append(english.substr(place.get_start() - 1, 1) == "“"
+					and english.substr(at, 1) == "”")
+			pieces.append(english.substr(at))
+			expression += _escaped(pieces[-1]) + "$"
+			pattern[4] = quoted
+			pattern[5] = pieces
+			pattern[6] = counts
+			pattern[7] = _names_none(_places.sub(english, "", true))
+			pattern[0] = RegEx.create_from_string(expression)
+		_made.unlock()
+		return pattern
+
+	## The interface's own English (_interface), learned from every entry
+	## the first time it is asked for.
+	func _interface_words() -> Dictionary:
+		_made.lock()
+		if not _interface_learned:
+			# Each word once: the same few hundred are in most of its 8,000
+			# entries, and each was bared and checked again where it came.
+			var all := PackedStringArray()
+			for english: String in _source.get_message_list():
+				all.append(english)
+				var plural: String = str(_plural_of.get(english, ""))
+				if not plural.is_empty():
+					all.append(plural)
+			var seen: Dictionary = {}
+			for word: String in " ".join(all).replace("\n", " ").split(" ", false):
+				seen[word] = true
+			for word: String in seen:
+				_learn_word(word)
+			_interface_learned = true
+		_made.unlock()
+		return _interface
 
 	## Which place of [param many] holds the count its forms are for: the one
 	## where the English for one and for many first differ, where a number
@@ -395,30 +479,23 @@ class Words extends Translation:
 	## drawn as [param translated]; [param plural] is the msgid of an entry
 	## with a form for each count, whose count is in place [param count_at].
 	func _add_pattern(english: String, translated: String, plural: String, count_at: int) -> void:
-		var expression: String = "^"
-		var at: int = 0
-		var quoted: Array[bool] = []
-		var pieces := PackedStringArray()
-		var counts: Array[bool] = []
-		for place: RegExMatch in _places.search_all(english):
-			pieces.append(english.substr(at, place.get_start() - at))
-			expression += _escaped(pieces[-1])
-			counts.append(place.get_string().ends_with("d"))
-			expression += "(-?\\d+)" if counts[-1] else "(.+?)"
-			at = place.get_end()
-			quoted.append(english.substr(place.get_start() - 1, 1) == "“"
-				and english.substr(at, 1) == "”")
-		pieces.append(english.substr(at))
-		expression += _escaped(pieces[-1]) + "$"
 		# Its first word, where the words before its first place have one.
 		var before: String = english.substr(0, _places.search(english).get_start())
 		var first: String = before.get_slice(" ", 0) if " " in before else ""
-		if not _patterns.has(first):
-			_patterns[first] = []
+		if not _raw.has(first):
+			_raw[first] = []
+		(_raw[first] as Array).append([english, translated, plural, count_at])
+
+	## The pattern _add_pattern kept, as _bucket sorts it and _matched passes
+	## it over: its expression (0), quotes (4), words between its places (5),
+	## counts (6) and whether those words name a sentence (7) come with
+	## _whole; 10 is its English, 11 and 12 the words it begins and ends with.
+	func _pattern(english: String, translated: String, plural: String, count_at: int) -> Array:
+		var places: Array[RegExMatch] = _places.search_all(english)
 		var own: String = _places.sub(english, "", true)
-		(_patterns[first] as Array).append([RegEx.create_from_string(expression), translated,
-			own.length(), _letter.search(own) != null, quoted, pieces, counts, _names_none(own),
-			plural, count_at])
+		return [null, translated, own.length(), _letter.search(own) != null, null, null, null, null,
+			plural, count_at, english, english.substr(0, places[0].get_start()),
+			english.substr(places[-1].get_end())]
 
 	## Each entry of the .po at [param path] with a form for each count: its
 	## msgid -> its msgid_plural.
@@ -482,15 +559,14 @@ class Words extends Translation:
 			return 0 if amount < 1.0 else ceili(amount)
 		return 2
 
-	## [param english]'s words in lower case kept as the interface's own
-	## ([member _interface]).
-	func _learn_words(english: String) -> void:
-		for word: String in english.replace("\n", " ").split(" ", false):
-			word = _bare(word)
-			var first: int = word.unicode_at(0) if word.length() > 1 else 0
-			if first >= 97 and first <= 122 and not Language.NAME_JOINS.has(word) \
-					and _code.search(word) == null:
-				_interface[word] = true
+	## One of an entry's words, kept as the interface's own
+	## ([member _interface]) where it is in lower case.
+	func _learn_word(word: String) -> void:
+		word = _bare(word)
+		var first: int = word.unicode_at(0) if word.length() > 1 else 0
+		if first >= 97 and first <= 122 and not Language.NAME_JOINS.has(word) \
+				and _code.search(word) == null:
+			_interface[word] = true
 
 	## [param word] without the stops, quotes and brackets around it.
 	static func _bare(word: String) -> String:
@@ -521,8 +597,9 @@ class Words extends Translation:
 	func _holds(value: String) -> bool:
 		if Language._is_kept_name(value):
 			return true
+		var interface: Dictionary = _interface_words()
 		for word: String in value.replace("\n", " ").split(" ", false):
-			if _interface.has(_bare(word)):
+			if interface.has(_bare(word)):
 				return false
 		return true
 
@@ -553,8 +630,19 @@ class Words extends Translation:
 		_lock.unlock()
 		if known != null:
 			return known
+		# This thread's answers while the line is found (_find); a find inside
+		# this one (a part's name said as the line is) keeps its own.
+		var thread: int = OS.get_thread_caller_id()
+		_lock.lock()
+		var outer: Variant = _memos.get(thread)
+		_memos[thread] = {}
+		_lock.unlock()
 		var out: String = _find(text, 0, [])
 		_lock.lock()
+		if outer == null:
+			_memos.erase(thread)
+		else:
+			_memos[thread] = outer
 		if _found.size() > 40000:
 			_found.clear()
 		_found[text] = out
@@ -569,6 +657,26 @@ class Words extends Translation:
 	## [param text] in this language, or "": what it keeps in English, a
 	## place's words or a line, added to [param kept].
 	func _find(text: String, depth: int, kept: Array) -> String:
+		_lock.lock()
+		var memo: Variant = _memos.get(OS.get_thread_caller_id())
+		_lock.unlock()
+		if memo == null:
+			return _find_once(text, depth, kept)
+		var key: String = "%d|%s" % [depth, text]
+		var had: Variant = (memo as Dictionary).get(key)
+		if had != null:
+			kept.append_array(had[1])
+			return had[0]
+		var left: Array = []
+		var out: String = _find_once(text, depth, left)
+		memo[key] = [out, left]
+		kept.append_array(left)
+		return out
+
+	## [param text] in this language, as _find says it, worked out: what it
+	## says depends on the line and its depth alone, never on what [param
+	## kept] holds when asked.
+	func _find_once(text: String, depth: int, kept: Array) -> String:
 		if text.is_empty() or depth > 5:
 			return ""
 		var whole: String = String(_source.get_message(text))
@@ -786,10 +894,20 @@ class Words extends Translation:
 			var key: String = head[0]
 			var line: String = head[1]
 			var raise: bool = head[2]
-			for pattern: Array in _patterns.get(key, []):
+			# Its expression is anchored: the pattern's words before its first
+			# place begin the line and those after its last end it (before a
+			# line's last "\n", where "$" matches too). A line that does not is
+			# passed over before the expression runs: a line found nowhere was
+			# tried against every pattern that begins with a place, 1,029 in
+			# Spanish, 10 to 440 ms a line on this box, most of a non-English
+			# start's window on a phone (phonestart).
+			var plain: bool = not line.ends_with("\n")
+			for pattern: Array in _bucket(key):
 				if bool(pattern[3]) != worded:
 					continue
-				var found: RegExMatch = (pattern[0] as RegEx).search(line)
+				if not line.begins_with(str(pattern[11])) or plain and not line.ends_with(str(pattern[12])):
+					continue
+				var found: RegExMatch = (_whole(pattern)[0] as RegEx).search(line)
 				if found == null:
 					continue
 				var first_way: Array[String] = []

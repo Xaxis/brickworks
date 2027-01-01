@@ -692,7 +692,7 @@ func _draw_again(brick: Brick) -> void:
 		var key: String = _batch_key(info.mesh_hash, surface_index, part, brick.color_code)
 		var batch: Batch = _batches.get(key)
 		if batch == null:
-			batch = _create_batch(key, part, surface_index, brick.color_code, _rubber(info))
+			batch = _create_batch(key, part, surface_index, brick.color_code, info)
 			_batches[key] = batch
 		_touching(batch)
 		batch.brick_ids.append(brick.id)
@@ -982,7 +982,7 @@ func _place(part_id: String, color_code: int, at: Transform3D, as_id: int = 0) -
 		var key: String = _batch_key(info.mesh_hash, surface_index, part, color_code)
 		var batch: Batch = _batches.get(key)
 		if batch == null:
-			batch = _create_batch(key, part, surface_index, color_code, _rubber(info))
+			batch = _create_batch(key, part, surface_index, color_code, info)
 			_batches[key] = batch
 		_touching(batch)
 		batch.brick_ids.append(brick.id)
@@ -1083,7 +1083,7 @@ func add_bricks(specs: Array) -> PackedInt64Array:
 		for key: String in keys:
 			var batch: Batch = _batches.get(key)
 			if batch == null:
-				batch = _create_batch(key, part, surface_index, color_code, _rubber(seen[3]))
+				batch = _create_batch(key, part, surface_index, color_code, seen[3])
 				_batches[key] = batch
 			batch.brick_ids.append(brick.id)
 			# Marked as _place marks it, at its first touch here: a second
@@ -1294,7 +1294,7 @@ func recolor_brick(brick_id: int, color_code: int) -> bool:
 			info.mesh_hash, surface_index, part, color_code)
 		var batch: Batch = _batches.get(key)
 		if batch == null:
-			batch = _create_batch(key, part, surface_index, color_code, _rubber(info))
+			batch = _create_batch(key, part, surface_index, color_code, info)
 			_batches[key] = batch
 		_touching(batch)
 		batch.brick_ids.append(brick_id)
@@ -2173,8 +2173,11 @@ static func _rubber(info: PartLibrary.PartInfo) -> bool:
 		or info.name.begins_with("Tire"))
 
 
+## [param info]: the part's, for what Best traces it as (the batch's "rubber"
+## and "film" metas, which PathTracer reads).
 func _create_batch(
-	key: String, part: Lbm.PartMesh, surface_index: int, color_code: int, rubber: bool = false
+	key: String, part: Lbm.PartMesh, surface_index: int, color_code: int,
+	info: PartLibrary.PartInfo = null
 ) -> Batch:
 	var batch := Batch.new()
 	batch.multimesh = MultiMesh.new()
@@ -2224,8 +2227,12 @@ func _create_batch(
 			material.render_priority += 1
 			material.next_pass = glass
 	batch.instance.material_override = material
-	if rubber:
+	if _rubber(info):
 		batch.instance.set_meta("rubber", true)
+	# A film laid on a face, a sticker (PartLibrary.sticks): Best seats it
+	# with what it lies on, not its own way (PathTracer.riders).
+	if info != null and (info.decor() & PartLibrary.PartInfo.STICKER) != 0:
+		batch.instance.set_meta("film", true)
 	add_child(batch.instance)
 	batch.triangles = _triangles_of(part.surfaces[surface_index])
 	_drawn_as_viewed(batch, part, surface_index)
