@@ -3565,6 +3565,14 @@
       "tests": []
     },
     {
+      "id": "cli:lang_lazy probe",
+      "kind": "cli",
+      "entry": "src/dev/lang_lazy_probe.gd",
+      "reach": "tools/probe.sh lang_lazy_probe   (headless; Language.Words made lazily (phonestart): no pattern made and no interface word learned until a line asks, the dearest Spanish start line in at most 100 steps, 52 lines found in de, fr and es as the base's Words found them, four threads agree, the interface's words the same learned once each); the start's lookups timed against the base's Words: bench/results/phonestart-2026-12-31/tools/lang_bench.gd",
+      "area": "building",
+      "tests": []
+    },
+    {
       "id": "cli:langpat probe",
       "kind": "cli",
       "entry": "src/dev/langpat_probe.gd",
