@@ -9145,6 +9145,13 @@
       "entry": "tools/challenges/plan_stand_in.mjs",
       "reach": "node tools/challenges/plan_stand_in.mjs 17941 [--today=2026-12-28], then env -i PATH HOME SUPABASE_URL=http://127.0.0.1:17941 SUPABASE_SECRET_KEY=stand-in SUPABASE_PUBLISHABLE_KEY=stand-in CRON_SECRET=stand-in-cron node tools/web/relay_server.mjs 17942 --real-store   (no live database: plan_set.py into it, GET /api/share?op=prompts with the cron's key publishes week 1's template, /challenge?id= draws it, launch_status.py reads its lines; /__stand_in says what it holds)",
       "area": "web"
+    },
+    {
+      "kind": "cli",
+      "label": "lang_lazy probe",
+      "entry": "src/dev/lang_lazy_probe.gd",
+      "reach": "tools/probe.sh lang_lazy_probe   (headless; Language.Words made lazily (phonestart): no pattern made and no interface word learned until a line asks, the dearest Spanish start line in at most 100 steps, 52 lines found in de, fr and es as the base's Words found them, four threads agree, the interface's words the same learned once each); the start's lookups timed against the base's Words: bench/results/phonestart-2026-12-31/tools/lang_bench.gd",
+      "area": "building"
     }
   ]
 }
