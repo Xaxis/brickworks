@@ -72,11 +72,12 @@ def _end(rng: random.Random, stern: bool, rack: set | None) -> tuple:
     ls.MID, ls.RIB_PLATES = MID_HALF, 'straight'
     ls.LINK_YS = tuple(y for y in ls.LINK_YS if y not in (ls.FOOT_Y + 3, ls.FOOT_Y + 4))
     try:
-        # the sheer strake scarfs over the joints too (vikingnotch); at the stern's first turn the shield it puts off
-        # the joint goes onto the scarf: on its own panel's next stud the thole's bar of the port aft of it (which
-        # reaches fore, `clear_shields`) lifted it, and the stern end is built bow-first, then turned about
-        info = ls.hull_end(m, 0.0, rng, rack=rack, cut=CUT_STERN if stern else CUT_BOW, rail=drakkar.RAIL,
-                           rack_scarf=frozenset({0}) if stern else frozenset())
+        # the sheer strake scarfs over the joints too, lapped (vikingnotch); the stern end is built bow-first, then
+        # turned about, so its tholes reach aft as it is built (`clear_shields`: the bars reach fore). The rail starts
+        # half a stud on, clear of the last turn's lap (from drakkar's first stud its first tile turned down 1.8 LDU
+        # into it)
+        info = ls.hull_end(m, 0.0, rng, rack=rack, cut=CUT_STERN if stern else CUT_BOW,
+                           rail=(drakkar.RAIL[0] + 0.5, drakkar.RAIL[1]), rack_scarf=True, fore_tholes=not stern)
     finally:
         ls.MID, ls.RIB_PLATES, ls.LINK_YS = saved
     return m, info
@@ -764,8 +765,8 @@ def clear_shields(m: Model) -> int:
                 boss = min((j for j, b in enumerate(m.parts) if b['note'] == 'shield boss'),
                            key=lambda j: math.dist(m.parts[j]['origin'], o))
                 gone.add(boss)
-                # and the riser a shield put off a joint stands on (`longship._shield_off_joint`: the bar ran 4.8
-                # LDU into it), its plate's stud left bare
+                # and the riser a shield on a round-ended scarf lap stands on (`longship._rack_lap`), the lap's stud
+                # left open as the jumpers' are
                 gone |= {j for j, r in enumerate(m.parts) if r['note'] == 'shield riser' and
                          math.dist(r['origin'], o) < 2 * lib2.PLATE}
                 break
