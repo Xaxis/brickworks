@@ -86,6 +86,12 @@
 ##   KEEP_TEXT_ONLY=7140,6650   those files;  KEEP_TEXT_EDITS=rename,copy   those edits
 ##   KEEP_TEXT_ONLY=pairs       only the 26 files' pass
 ##   KEEP_TEXT_STEPS=0     no step edits, only the edits above
+##
+## The two castles with no steps of their own ([constant STEPLESS]) run in
+## keep_text_castle_probe, which is this probe with them alone: each edit of
+## theirs works out the castle's whole plan, and with them the probe took
+## 637 s calm, which the nightly's 1,200 s cut at its load (nightreds).
+## KEEP_TEXT_ONLY names any model, either probe.
 extends SceneTree
 
 const MODELS: Array = [
@@ -122,6 +128,11 @@ const MODELS: Array = [
 	["two sections of one name", "res://src/dev/fixtures/kt3r_dupfile.mpd"],
 	["a part after NOFILE", "res://src/dev/fixtures/kt3r_afternofile.mpd"],
 ]
+
+## The models of [constant MODELS] keep_text_castle_probe runs, and this
+## one does not ([member _stepless_only]).
+const STEPLESS: Array = ["the castle as another's file with no steps",
+	"the castle with a part no library has, no steps"]
 
 ## The edits to a model's sub-models, in the order a person meets them.
 const EDITS: Array = ["rename", "copy", "make unique", "add a part", "take off a copy",
@@ -174,6 +185,9 @@ var _shell: Shell
 var _socket: CommandSocket
 var _rpc_id: int = 0
 var _saves: int = 0
+## Whether this run takes the castles with no steps alone
+## (keep_text_castle_probe), or every model but them and the passes after.
+var _stepless_only: bool = false
 ## While [method _do] picks what to edit, the model's plan, worked out once
 ## ([method _plan]), and whether it is kept.
 var _one_plan: bool = false
@@ -258,7 +272,7 @@ func _run() -> void:
 	var edits: Array = EDITS if OS.get_environment("KEEP_TEXT_EDITS").is_empty() \
 		else Array(OS.get_environment("KEEP_TEXT_EDITS").split(","))
 	for model: Array in MODELS:
-		var wanted: bool = only.is_empty()
+		var wanted: bool = only.is_empty() and STEPLESS.has(model[0]) == _stepless_only
 		for word: String in only.split(",", false):
 			wanted = wanted or str(model[1]).contains(word) or str(model[0]).contains(word)
 		if wanted:
@@ -266,11 +280,12 @@ func _run() -> void:
 			if steps:
 				await _model(str(model[0]), str(model[1]), made)
 			await _edits(str(model[0]), str(model[1]), made, edits)
-	if only.is_empty() or only.contains("crlf") or only.contains("metas"):
+	var rest: bool = only.is_empty() and not _stepless_only
+	if rest or only.contains("crlf") or only.contains("metas"):
 		await _metas_crlf()
-	if only.is_empty() or only.contains("pairs"):
+	if rest or only.contains("pairs"):
 		await _omr_pairs()
-	if only.is_empty() or only.contains("stepops"):
+	if rest or only.contains("stepops"):
 		await _step_ops()
 	if not OS.get_environment("KEEP_TEXT_OPEN").is_empty():
 		await _saved_elsewhere(OS.get_environment("KEEP_TEXT_OPEN"))

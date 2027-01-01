@@ -181,6 +181,30 @@ def test_a_changed_probe_reaches_itself_and_a_page_reaches_none(lean, tmp_path, 
     assert lean.probes_reached(tree, "A", "B", {"own", "other"}) == {"own"}
 
 
+def test_a_probe_that_extends_another_is_reached_as_its_parent_is(lean, tmp_path, monkeypatch):
+    # keep_text_castle is keep_text_probe.gd with two models: read alone it
+    # named nothing, so a train never chose it for the save code keep_text
+    # drives, nor for a change to keep_text itself.
+    tree = _tree(tmp_path, {
+        "src/ui/dialog.gd": "func open_shop():\n\tshow_part(\"shop_list\")\n",
+        "src/dev/shop_probe.gd": "extends SceneTree\nfunc _run():\n\tdialog.open_shop()\n",
+        "src/dev/shop_half_probe.gd": "extends \"res://src/dev/shop_probe.gd\"\nfunc _initialize():\n\tsuper()\n",
+        "src/dev/shop_half_more_probe.gd": "extends \"res://src/dev/shop_half_probe.gd\"\n",
+        "src/dev/elsewhere_probe.gd": "extends \"res://src/dev/missing_probe.gd\"\n",
+    })
+    listed = {"shop", "shop_half", "shop_half_more", "elsewhere"}
+    monkeypatch.setattr(lean, "diff_files", lambda a, b: ["src/ui/dialog.gd"])
+    monkeypatch.setattr(lean, "_changed_lines", lambda a, b, f: ({2}, ['\tshow_part("shop_list")']))
+    assert lean.probes_reached(tree, "A", "B", listed) == {"shop", "shop_half", "shop_half_more"}
+    # The parent changed: each probe built on it, as the parent itself.
+    monkeypatch.setattr(lean, "diff_files", lambda a, b: ["src/dev/shop_probe.gd"])
+    monkeypatch.setattr(lean, "_changed_lines", lambda a, b, f: (set(), []))
+    assert lean.probes_reached(tree, "A", "B", listed) == {"shop", "shop_half", "shop_half_more"}
+    # The child changed: the child alone.
+    monkeypatch.setattr(lean, "diff_files", lambda a, b: ["src/dev/shop_half_probe.gd"])
+    assert lean.probes_reached(tree, "A", "B", listed) == {"shop_half", "shop_half_more"}
+
+
 def test_what_a_change_reaches_is_worked_out_once_per_tree(lean, tmp_path):
     # Staged (a tree) and run (that tree as a commit) ask the same question:
     # flows_for.py took 75 s of each for rel-m321.
