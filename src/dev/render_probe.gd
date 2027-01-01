@@ -785,6 +785,20 @@ func _showcase() -> void:
 		if not backdrop.is_empty():
 			settings.backdrop = Color.html(backdrop)
 			settings.backdrop_gradient = _argument("--gradient") == "1"
+	# --eye=x,y,z: looked at from that direction (from the model towards the
+	# eye, y up), the whole model framed: a view no preset has, as straight
+	# down into a hull (vikingfloor). Handed in as a kept window view.
+	var eye_said: String = _argument("--eye")
+	if not eye_said.is_empty():
+		var axes: PackedStringArray = eye_said.split(",")
+		var toward: Vector3 = Vector3(axes[0].to_float(), axes[1].to_float(),
+			axes[2].to_float()).normalized()
+		var up: Vector3 = Vector3.UP if absf(toward.y) < 0.98 else Vector3.FORWARD
+		settings.view = "current"
+		settings.eye_fov = settings.fov_degrees()
+		settings.eye_orthogonal = false
+		settings.eye_transform = Transform3D(Basis.looking_at(-toward, up), toward * 100000.0)
+		settings.eye_sight = Rect2(-1000.0, -1000.0, 2000.0, 2000.0)
 	var seed: String = _argument("--seed")
 	if not seed.is_empty():
 		settings.seed = seed.to_int()

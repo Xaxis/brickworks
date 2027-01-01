@@ -495,7 +495,12 @@ RAIL = (1.0, 14.0)
 # worked-out steps put it on before the stem's course 0, and two of that course's side-stud bricks went in behind
 # it, hidden from every view (Tested's steps test refused the publish, viking5 b20). Hung on the side studs alone,
 # it goes on after them. The stem's foot shows under it, 16 LDU in: the cutwater narrowing into the water.
-SKIN_STUDS = {0: {28, 29, 30}, 1: {29, 30}}         # course: x (the stem's courses' side studs at rows 0 and 2)
+# The hood: strake 1's plank met the skin square end to square end at 16 degrees, a slot from 11 LDU wide at its back
+# to 6 at the face, the base at its foot (the lead's look at vikingfloor's c6). The plank now stops a stud short
+# under its face (longship's panel, over['hood']) and a tile stands in the skin's inner layer a stud aft of it, on a
+# side stud of course 0, from the ground to strake 1's lap: the face runs on over it, the slot's back is the tile.
+SKIN_STUDS = {0: {27, 28, 29, 30}, 1: {29, 30}}     # course: x (the stem's courses' side studs at rows 0 and 2)
+SKIN_HOOD = [('3069b', 27, -1, 1, 2)]
 SKIN_PLATES = [('3020', 28, 0, 4, 2), ('3024', 29, 2, 1, 1), ('3022', 30, 2, 2, 2)]
 SKIN_TILES = [('87079', 28, 0, 4, 2), ('63864', 29, 2, 3, 1), ('3069b', 30, 3, 2, 1)]
 
@@ -518,6 +523,8 @@ def stem_skin(m: Model, colour=HULL) -> int:
     """The skin on both sides of an end's stem (comment above), in the end's own frame. Returns parts laid."""
     n0 = m.count()
     for face, zp, zt in (('+z', 10.0, 18.0), ('-z', -18.0, -26.0)):
+        for part, x, row, n, rows in SKIN_HOOD:
+            _face(m, part, colour, face, x, row, zp, n, rows, 'stem skin hood')
         for part, x, row, n, rows in SKIN_PLATES:
             _face(m, part, colour, face, x, row, zp, n, rows, 'stem skin')
         for part, x, row, n, rows in SKIN_TILES:
