@@ -502,6 +502,23 @@ def _rack_lap(local: Model, x: int, out: int, y: int, z: int, colour, note: str,
         local.add('98138', BOSS, a + 0.5, y + 3, z, 0, note='shield boss')
 
 
+def _face_lap(local: Model, fr, reach: list, y: int, colour, note: str, occ: list, length: int) -> None:
+    """A strake's face lapped past a turned joint, as the sheer strake's is (`_rack_lap`): for each row of its reach
+    [(u, row)] (the stud past the panel's end) a 1 x 2 plate on the face's layer over that stud and the panel's own
+    last one, held by the layer behind the latter (the next panel leaves the reached stud out of that layer and the
+    face's, `scarfs`), and on it a 1 x 3 tile one plate further out, reaching a stud on over the next panel's face
+    (which turns in, away from it) and the scarf's end, as a clinker plank's end laps the next. (With the layer
+    behind run on under the reach instead, it stood on the next panel's studs 5.4 degrees off: the audit.)"""
+    for u, h in reach:
+        z = fr.cell_z(h)
+        out = 1 if u >= length else -1
+        own = u - out
+        local.add('3023b', colour, min(u, own), y, z, 0, note=note)
+        occ.append((len(local.parts) - 1, y, {(own, z), (u, z)}, {(own, z), (u, z)}))
+        local.add('63864', colour, min(own, u + out), y + 1, z, 0, note=f'{note} scarf lap')
+        occ.append((len(local.parts) - 1, y + 1, {(own, z), (u, z)}, {(own, z), (u, z), (u + out, z)}))
+
+
 def _rack_row(local: Model, cells: set, y: int, colour, rack: tuple, occ: list, info: dict, note: str,
               length: int, shields: dict | None = None, round_lap: set = frozenset()) -> set:
     """Lay the sheer strake's face over its cells as the rack (`_rack_layout` over the panel's length), each jumper
@@ -875,6 +892,11 @@ def _panel_try(fr: Frame, length: int, laps: list, sheer: list, ends: list, rng:
             reach += [(-1, h) for h in _strake_rows(lo_line, hi_line, 0)]
             avoid |= {0, 1}
         cells |= {(u, fr.cell_z(h)) for u, h in reach}
+        # its scarfs lapped (`_face_lap`), strakes 2 to the one under the sheer (the sheer's: `_rack_row`; strake 1's
+        # lap, at the water, stood in the water's cells at each turn, and the sea drew back a stud from the hull)
+        lapped = [] if s in (1, n) or s in over.get('unlapped', ()) else [
+            (u, h) for u, h in reach if ('fore' if u >= length else 'aft') in over.get('lapped', ())]
+        cells -= {(c, fr.cell_z(h)) for u, h in lapped for c in (u, u - (1 if u >= length else -1))}
         rail = over.get('rail') if s == n else None
         runs = []
         if rail:
@@ -895,12 +917,13 @@ def _panel_try(fr: Frame, length: int, laps: list, sheer: list, ends: list, rng:
         else:
             face_joints[s] = _rows(local, cells, s, colour, rng, avoid, f'{note} {s} face', pair=tile_pair,
                                    table=TILE_ALONG, occ=occ, table2=TILE2_ALONG, longest=True)
+        _face_lap(local, fr, lapped, s, colour, f'{note} {s} face', occ, length)
         for r in runs:
             info['rail'] = info.get('rail', 0) + rail_place(local, fr, r, s, colour, note, occ)
         info['tiles'] += local.count() - before
         for _, y, conn, _a in occ[-(local.count() - before) or len(occ):]:
             over_cells = {c for c in conn if c[0] in (-1, length)}
-            if over.get('stack') and s == n:
+            if over.get('stack') and s == n or lapped:
                 continue                    # the sheer's scarf tile: on its own wall's stud, that plate held by two
             if over_cells and len({c[0] for c in conn if 0 <= c[0] < length}) < 2:
                 info['problems'].append(f'scarf of strake {s} held by one stud at {sorted(conn)[:3]}')
@@ -1847,6 +1870,15 @@ def hull_end(m: Model, x0: float, rng: random.Random, sides=(1, -1), rack: set |
             floored = linked | ({0} if i == 0 else set())
             held = {(u, 2 * r) for u in feet for r in range(ribs.get(u, 0) + 1)}
             over: dict = scarfs(i, len(frames) - 1)
+            if rack_scarf:
+                # the strakes' faces lap past each turned joint (`_face_lap`; the midship's meeting is straight)
+                over['lapped'] = ({'fore'} if i < len(frames) - 1 else set()) | ({'aft'} if i > 0 else set())
+                if rack is not None and i < len(frames) - 1 and g0 + length in rack:
+                    # where the next panel's first stud is a port, its thole's plate, turned on its stud, reaches
+                    # down over the strake under the rack's scarf: a lap there (a tile on the scarf's plate, or on a
+                    # jumper half a stud back) stood 1.8 to 2.4 LDU into it, the audit, and laid from the next panel
+                    # it stood on the reach, which runs 1.9 LDU proud of it there; that scarf's end is left square
+                    over['unlapped'] = {STRAKES - 1}
             if i == 0 and cut is not None:
                 over = dict(over, aft=set(cut[0]), cut0=set(cut[1]))
             if last and sheer_face:

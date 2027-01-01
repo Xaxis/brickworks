@@ -989,8 +989,8 @@ def _outward(x: float, z: float) -> float:
     run, a stud longer at each end, it lies by (by a turn, outside the faces, a point lies past the one panel's end
     and short of the next's start: `_inboard`'s -1)."""
     _inboard(0.0, 90.0)
-    return max(dx * nx + dz * nz for ox, oz, ux, uz, nx, nz, span in _WALLS if oz * z > 0
-               for dx, dz in ((x - ox, z - oz),) if -20.0 <= dx * ux + dz * uz <= span + 20.0)
+    return max((dx * nx + dz * nz for ox, oz, ux, uz, nx, nz, span in _WALLS if oz * z > 0
+                for dx, dz in ((x - ox, z - oz),) if -20.0 <= dx * ux + dz * uz <= span + 20.0), default=-1.0)
 
 
 def _slots(m, band: tuple, step: float = 1.0, inside: float = 2.0) -> dict:
@@ -1004,7 +1004,9 @@ def _slots(m, band: tuple, step: float = 1.0, inside: float = 2.0) -> dict:
     hull.parts = [p for p in m.parts if not any(s in p["note"] for s in NOTCH_OFF)]
     out = {}
     for side in (1, -1):
-        box = ((-WALL_RUN, band[0], 0.0 if side > 0 else -200.0), (WALL_RUN, band[1], 200.0 if side > 0 else 0.0))
+        # (drawn up to 40 LDU over the band: a part over it may stand in a ray's way before the ray reaches it)
+        box = ((-WALL_RUN, band[0], 0.0 if side > 0 else -200.0), (WALL_RUN, band[1] + 40.0,
+                                                                  200.0 if side > 0 else 0.0))
         for t in NOTCH_VIEWS:
             toward = (t[0] * side, t[1], t[2] * side)
             n = math.sqrt(sum(c * c for c in toward))
@@ -1015,10 +1017,13 @@ def _slots(m, band: tuple, step: float = 1.0, inside: float = 2.0) -> dict:
                     continue
                 if _outward(pt[0], pt[2]) > _face_out(pt[1]) - inside:
                     continue
-                for k in range(1, 400):
-                    q = tuple(pt[a] + 0.5 * k * d[a] for a in range(3))
-                    if q[1] >= GUNWALE:
-                        break
+                # back along the ray it runs outward, and the face it must clear stands out further with each strake
+                # up: so it is past the face where it is past it at the top of some strake under the gunwale (a
+                # step every half LDU took three quarters of the rule's time, over the hull's inside)
+                for top in (40.0, 60.0, 80.0, GUNWALE):
+                    if top <= pt[1]:
+                        continue
+                    q = tuple(pt[a] + (top - 0.01 - pt[1]) / d[1] * d[a] for a in range(3))
                     if _outward(q[0], q[2]) >= _face_out(q[1]) + PLATE_OUT:
                         found.append(tuple(round(c, 1) for c in pt))
                         break
@@ -1026,22 +1031,29 @@ def _slots(m, band: tuple, step: float = 1.0, inside: float = 2.0) -> dict:
     return out
 
 
-def test_no_slot_opens_in_the_sheer_strake_along_the_hull():
+def test_no_slot_opens_in_the_wall_along_the_hull():
     # the owner's v5 (the lead's look, 01-01): at every turn of the hull the flat panels' square ends met at 5.4
     # degrees, their backs touching and their faces 3 to 4 LDU apart, a V down the shield rack from the gunwale's
     # top, thin black slashes in the side views. v6 scarfed the sheer strake over each joint, and the V moved a stud
     # along to the scarf's end, open, or hidden only by a shield (the lead's look at v6: "a dark slot you can see
-    # into at each scarf end"). Now the scarf is lapped: a tile or jumper a plate further out reaches over its end
-    # (`longship._rack_lap`). From each side, steeply and near level, along the hull's whole run (not only near the
-    # joints), no ray that comes in through the sheer strake's side finds the wall deeper than its face. (Strakes 1
-    # to 3 scarf as v5 did, their faces' seams at the scarfs' ends 1.6 to 3.1 LDU wide: lapped as this one, they
-    # took 72 to 190 pieces more, and the ship stands at 4,940 of Ideas' 5,000. The gunwale's top over a lap, seen
-    # from above, still shows the V's top: nothing caps the gunwale.)
+    # into at each scarf end"). v7 lapped the sheer strake's scarfs: a tile or jumper a plate further out reaches
+    # over each end (`longship._rack_lap`); strakes 2 and 3 are lapped now too (`longship._face_lap`, the lead's
+    # look at v7: "lap strakes 1-3 at every turn"), a 1 x 3 tile on a plate over the scarf's reach and the panel's
+    # last stud. From each side, steeply and near level, along the hull's
+    # whole run, no ray that comes in through the wall's side from strake 2 up to the gunwale finds the wall deeper
+    # than its face. (Strake 1, at the water, is not lapped: a lap a plate out there stood in the water's cells at
+    # each turn, and the sea drew back a stud from the hull round it, 14 cells of the base showing; its seams at the
+    # scarfs' ends, 1.6 LDU wide, show over the water in 45 rays a side. The gunwale's top is not capped: seen from
+    # above, each turn's V still opens in it. And at each end's second turn, where the next panel's first stud is a
+    # port, the thole's plate reaches down over strake 3's scarf end, and no lap there clears it, `hull_end`: that
+    # end is left square, its V open between 60 and 80 LDU up, four in all.)
     m, _ = _ship()
+    assert len(m.parts) <= 5000                     # Ideas' ceiling: the laps' pieces are paid for (`merge_hidden`)
     joints = _turned_joints()
     assert len(joints) == 12 and {x for x, _ in joints} == {-357.3, -239.5, -120.0, 120.0, 239.5, 357.3}, joints
-    found = _slots(m, (80.0, GUNWALE))
-    assert all(not v for v in found.values()), {k: (len(v), v[:4]) for k, v in found.items() if v}
+    square = [(pt, k) for k, v in _slots(m, (40.0, GUNWALE)).items() for pt in v]
+    found = [(pt, k) for pt, k in square if not (250.0 < abs(pt[0]) < 275.0 and 60.0 <= pt[1] < 80.0)]
+    assert not found, (len(found), found[:6])
     # and no bare stud in the rack's row: each plate past a panel's end under its lap, each riser under its shield
     laps = [p for p in m.parts if p["note"].endswith("face scarf lap")]
     for p in m.parts:
