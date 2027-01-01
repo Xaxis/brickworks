@@ -3295,8 +3295,8 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   colours differ (a paint in one copy) is not, as a mirror never
   recolours (`Assemblies._same_colours`; `exact_match` the same), so the
   lift after a paint on Orthanc weighs no shape (209 ms of it before,
-  reds376); `mirrorwarm_probe` holds the ask under 50 ms cold and its
-  answers to pre261's (`src/dev/lift_same_old.gd`). In a
+  reds376); `mirrorwarm_probe` holds the ask under 50 ms cold of its own
+  (ProbeTime) and its answers to pre261's (`src/dev/lift_same_old.gd`). In a
   Build together room an edit still to be followed at the frame's end is
   followed, or taken back, before the session reads the model
   (`Together.settle_edit`, `Main._settle_edit`), so nothing refused is sent
@@ -5290,10 +5290,11 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
 - `mirrorwarm probe` (`src/dev/mirrorwarm_probe.gd`): headless. Orthanc
   with liftsame's copies; a paint in the nested copy and in the copy round
   it, a part of the twin locked, the copy lifted whole and but one part:
-  each ask cold (Mirror forgotten) under 50 ms and weighing no shape, its
-  words as pre261's; a move timed and printed (a moved copy may still be
-  tried mirrored); 24 frames of paint, lock, pick and lift, none over 33
-  ms; every pair of copies, painted and one short, and wings laid by hand
+  each ask cold (Mirror forgotten) under 50 ms of its own (ProbeTime: the
+  clock less the CPU wait, 3x past the box's cores) and weighing no shape,
+  its words as pre261's; a move timed and printed (a moved copy may still
+  be tried mirrored); 24 frames of paint, lock, pick and lift, none over 33
+  ms of its own; every pair of copies, painted and one short, and wings laid by hand
   on their mirror image, answered by `best_match` and `exact_match` as
   pre261's (`src/dev/lift_same_old.gd`); prints each guard shape's first
   look ("MIRRORWARM first looks").
