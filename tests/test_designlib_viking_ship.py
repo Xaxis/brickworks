@@ -133,10 +133,11 @@ def test_the_whole_is_a_lego_ideas_entry_s_size():
 
 def test_the_bow_s_midbody_is_held_at_the_cut():
     # the cut leaves strake 1's first stud for the stern's face: the bow end's footing brick there holds nothing, so
-    # a second rib brick holds the panel by the strake over it (the audit: 159 parts only resting on the base)
+    # a second rib brick holds the panel by the strake over it (the audit: 159 parts only resting on the base); the
+    # upper one is two-sided where the skirting's boards stand on its inner studs
     m, _ = _ship()
     for side in (1, -1):
-        ribs = sorted(p["lo"][1] for p in m.parts if p["note"] == "rib" and p["part"] == "87087"
+        ribs = sorted(p["lo"][1] for p in m.parts if p["note"] == "rib" and p["part"] in ("87087", "47905")
                       and p["lo"][0] == 0 and p["lo"][2] * side > 0)
         assert ribs == [16.0, 56.0], (side, ribs)
 
@@ -197,8 +198,26 @@ def test_no_crewman_stands_in_what_is_on_deck():
             and q["note"] not in ("floor board", "floor fill", "half-deck beam", "shroud", "steersman step")]
     for p in body:
         for q in rest:
-            ov = [min(p["hi"][k], q["hi"][k]) - max(p["lo"][k], q["lo"][k]) for k in range(3)]
+            ov = _overlap(p, q)
             assert not all(v > 2 for v in ov), (p["note"], p["part"], q["note"], q["part"], ov)
+
+
+def _overlap(p: dict, q: dict) -> list:
+    """How far p's box (square to the ship) and q pass into each other along x, y and z and, where q is turned about
+    y, along its own two sides too: a box's corners stand well off a turned tile (the skirting's caps at the
+    quarters, 16 degrees). Any of them 2 LDU or less and they are clear."""
+    ov = [min(p["hi"][k], q["hi"][k]) - max(p["lo"][k], q["lo"][k]) for k in range(3)]
+    ax, _, az = lib2.apply(q["M"], (1, 0, 0))
+    if min(abs(ax), abs(az)) < 1e-6 or abs(q["M"][1][1]) < 0.999:
+        return ov
+    x0, _, z0, x1, _, z1 = lib2.body(q["part"])
+    turned = [lib2.apply(q["M"], (a, 0, b)) for a in (x0, x1) for b in (z0, z1)]
+    qc = [(q["origin"][0] + v[0], q["origin"][2] + v[2]) for v in turned]
+    pc = [(x, z) for x in (p["lo"][0], p["hi"][0]) for z in (p["lo"][2], p["hi"][2])]
+    for d in ((ax, az), (-az, ax)):
+        a, b = [c[0] * d[0] + c[1] * d[1] for c in pc], [c[0] * d[0] + c[1] * d[1] for c in qc]
+        ov.append(min(max(a), max(b)) - max(min(a), min(b)))
+    return ov
 
 
 def test_a_turned_part_s_corner_keeps_its_cell():
@@ -348,8 +367,25 @@ def test_the_steering_oar_has_a_blade_aft_of_its_shaft_that_turns_with_it():
     assert len(blade) == len(vs.STEER_BLADE) and set(blade) <= set(info["steer"]["moving"])
     for i in blade:
         lo, hi = m.parts[i]["lo"], m.parts[i]["hi"]
-        # a stud across, reaching two studs aft of the shaft (the stern is -x), its fore end the shaft's stud
-        assert hi[2] - lo[2] == lib2.STUD and lo[0] <= sx - 2 * lib2.STUD and abs(hi[0] - (sx + lib2.STUD / 2)) < 0.5
+        # a stud across, reaching two studs aft of the shaft (the stern is -x), its fore end the shaft's stud, or at
+        # the head the shaft's aft face
+        fore = sx + lib2.STUD / 2 if m.parts[i]["part"] != vs.STEER_HEAD else sx - lib2.STUD / 2
+        assert hi[2] - lo[2] == lib2.STUD and lo[0] <= sx - 2 * lib2.STUD and abs(hi[0] - fore) < 0.5
+
+
+def test_no_stud_shows_on_the_steering_oar():
+    # the lead's look at vikingfloor's c6: from the side the oar "reads as a bare reddish-brown column of studs going
+    # into the water, not a steerboard": a smooth blade and tiller, every top stud of the oar under a part of it
+    m, info = _ship()
+    oar = [m.parts[i] for i in info["steer"]["moving"]]
+    assert any(p["note"] == "steering oar tiller" for p in oar)
+    bare = []
+    for p in oar:
+        for s in _top_studs(p):
+            up = (s[0], s[1] + 2.0, s[2])
+            if not any(q is not p and vs._obb_hit(q, [up], margin=-0.01) for q in oar):
+                bare.append((p["note"], p["part"], tuple(round(v) for v in s)))
+    assert not bare, bare
 
 
 def test_the_base_is_black_and_the_white_water_lies_in_streaks():
@@ -635,15 +671,41 @@ def test_the_strakes_lie_in_bands_and_the_stem_shows_no_patches():
     assert not [p for p in m.parts if p["note"] == "stem cutwater cap"]
 
 
-def test_the_deck_is_boards_of_tan_and_dark_tan():
-    # viking4's critics, both: the deck was "brown on brown", the cargo and crew lost in it: "lay the deck in tan
-    # and dark tan"; the owner's brief (12-31) adds a few medium nougat boards
+def test_the_sole_is_long_boards_in_a_running_bond_of_two_woods():
+    # viking4's critics: the deck was "brown on brown"; the owner (12-31): planks "fore and aft, long, with staggered
+    # joints, tiled smooth, in a deliberate two-colour wood pattern ... with no random colour patches". Each row of
+    # boards is one wood, dark tan and reddish brown in turn out from the centre line, the same on both sides; each
+    # run of a row between what stands on the sole (chests, the mast step, posts) is as few boards as its length
+    # allows, one more at most where the stagger asks it; no joint lines up with the joint beside it in the next row.
     m, _ = _ship()
     boards = [p for p in m.parts if p["note"] == "floor board"]
-    tan = sum(p["colour"] == lib2.TAN for p in boards)
-    dark = sum(p["colour"] == lib2.DARK_TAN for p in boards)
-    nougat = sum(p["colour"] == lib2.MEDIUM_NOUGAT for p in boards)
-    assert tan + dark + nougat == len(boards) and min(tan, dark) >= len(boards) // 4 and 0 < nougat < tan
+    assert len(boards) > 60
+    by_row: dict = {}
+    for p in boards:
+        assert round(p["hi"][2] - p["lo"][2]) == 20 and p["part"] in lib2.TILE1.values()
+        by_row.setdefault(round(p["lo"][2] / 20), []).append(p)
+    for z, row in by_row.items():
+        k = z if z >= 0 else -1 - z
+        assert {p["colour"] for p in row} == {ls.SOLE_WOODS[k % 2]}, (z, {p["colour"] for p in row})
+    fewest = {0: 0}
+    for n in range(1, 60):
+        fewest[n] = min(1 + fewest[n - k] for k in lib2.TILE1 if k <= n)
+    runs = []
+    for row in by_row.values():
+        spans = sorted((round(p["lo"][0] / 20), round(p["hi"][0] / 20)) for p in row)
+        runs.append([spans[0]])
+        for a in spans[1:]:
+            if a[0] == runs[-1][-1][1]:
+                runs[-1].append(a)
+            else:
+                runs.append([a])
+    over = [r for r in runs if len(r) > fewest[r[-1][1] - r[0][0]]]
+    assert all(len(r) == fewest[r[-1][1] - r[0][0]] + 1 for r in over) and len(over) <= len(by_row) // 4, over
+    joints = {(round(p["lo"][0] / 20), round(p["lo"][2] / 20)) for p in boards}
+    ends = {(round(p["hi"][0] / 20), round(p["lo"][2] / 20)) for p in boards}
+    inner = joints & ends                  # where two boards of a row meet
+    aligned = [(x, z) for x, z in inner if (x, z + 1) in inner or (x, z - 1) in inner]
+    assert len(aligned) <= len(inner) // 10, aligned
 
 
 def _top_studs(p: dict) -> list:
@@ -660,7 +722,7 @@ def test_no_stud_shows_inside_the_hull():
     # b22 showed 30 bare studs on its links and ribs)
     m, _ = _ship()
     floor_top = (vs.DECK_Y + 2) * lib2.PLATE
-    inside = ("floor", "deck", "rower chest", "half-deck", "frame head", "rib", "joint link")
+    inside = ("floor", "deck", "rower chest", "half-deck", "frame head", "rib", "joint link", "skirting")
     mine = [p for p in m.parts if p["note"].startswith(inside) and p["hi"][1] >= floor_top - 8.5]
     assert len(mine) > 60
     index: dict = {}
@@ -673,10 +735,225 @@ def test_no_stud_shows_inside_the_hull():
             if s[1] < floor_top - 8.5:
                 continue                         # under the boards' layer: inside the floor
             up = (s[0], s[1] + 2.0, s[2])
+            # (in the covering part's own frame: a turned link's box held the studs beside it, vikingfloor)
             if not any(q is not p and all(q["lo"][i] - 0.01 < up[i] < q["hi"][i] + 0.01 for i in range(3))
-                       for q in index.get(math.floor(up[0] / 20), ())):
+                       and vs._obb_hit(q, [up], margin=-0.01) for q in index.get(math.floor(up[0] / 20), ())):
                 bare.append((p["note"], p["part"], tuple(round(v) for v in s)))
     assert len(bare) <= 4 and all(n == "joint link" for n, _, _ in bare), (len(bare), bare[:8])
+
+
+
+# -- what an eye sees inside the hull (vikingfloor) -------------------------------------------------------------------
+_TRIS: dict = {}
+
+
+def _tris(part: str) -> list:
+    """The part's triangles (LDraw, low detail) in lib2's frame: y and z turned over."""
+    if part not in _TRIS:
+        sys.path.insert(0, str(ROOT / "tools"))
+        from ldraw.geometry import flatten
+        from ldraw.library import Detail, Library
+        if "lib" not in _TRIS:
+            _TRIS["lib"] = Library(LDRAW)
+        try:
+            mesh = flatten(_TRIS["lib"], part + ".dat", detail=Detail.LOW)
+            _TRIS[part] = [((t.a.x, -t.a.y, -t.a.z), (t.b.x, -t.b.y, -t.b.z), (t.c.x, -t.c.y, -t.c.z))
+                           for t in mesh.triangles]
+        except Exception:
+            _TRIS[part] = []
+    return _TRIS[part]
+
+
+def _first_hits(m, toward: tuple, box: tuple, step: float) -> list:
+    """Parallel rays from the eye's side (toward: from the model to the eye) over the picture of box (lo, hi): for
+    each ray the part it meets first and the point, [(part, (x, y, z))]. Only what reaches into box is drawn (the
+    sail, the crew's heads, the headland are not: without them more of the floor is seen, never less); trans
+    colours are looked through."""
+    n = math.sqrt(sum(c * c for c in toward))
+    d = tuple(c / n for c in toward)
+    up = (0.0, 0.0, -1.0) if abs(d[1]) > 0.98 else (0.0, 1.0, 0.0)
+    u = (up[1] * d[2] - up[2] * d[1], up[2] * d[0] - up[0] * d[2], up[0] * d[1] - up[1] * d[0])
+    un = math.sqrt(sum(c * c for c in u))
+    u = tuple(c / un for c in u)
+    v = (d[1] * u[2] - d[2] * u[1], d[2] * u[0] - d[0] * u[2], d[0] * u[1] - d[1] * u[0])
+
+    def onto(w, pt):
+        return sum(w[a] * pt[a] for a in range(3))
+    def corners_of(lo, hi):
+        return [(x, y, z) for x in (lo[0], hi[0]) for y in (lo[1], hi[1]) for z in (lo[2], hi[2])]
+    corners = corners_of(*box)
+    u0, u1 = min(onto(u, c) for c in corners), max(onto(u, c) for c in corners)
+    v0, v1 = min(onto(v, c) for c in corners), max(onto(v, c) for c in corners)
+    ni, nj, off = int((u1 - u0) / step), int((v1 - v0) / step), 0.5137     # (off: no ray along a tile's edge)
+    trans = {33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 52, 54, 57, 113, 114, 117, 129, 143, 157,
+             182, 230, 231, 234, 236, 284, 285, 293}
+    # What a row or a triangle shares is worked out once, and a corner's three terms are added plainly, not by sum()
+    # (which compensates): on the ship each ray meets the same part, at most 3e-13 LDU from before (the floor
+    # rule's five views took 50 minutes and held the merge's 30-minute suite, 01-01).
+    sus = [u0 + (i + off) * step for i in range(ni)]
+    svs = [v0 + (j + off) * step for j in range(nj)]
+    depths: dict = {}    # i * nj + j: the nearest depth, and its part's index in kept
+    kept: dict = {}
+    for k, p in enumerate(m.parts):
+        if p["colour"] in trans or any(p["hi"][a] < box[0][a] or p["lo"][a] > box[1][a] for a in range(3)):
+            continue
+        pc = corners_of(p["lo"], p["hi"])
+        if max(onto(u, c) for c in pc) < u0 or min(onto(u, c) for c in pc) > u1 or \
+                max(onto(v, c) for c in pc) < v0 or min(onto(v, c) for c in pc) > v1:
+            continue
+        M, o = p["M"], p["origin"]
+        P = [[sum(w[r] * M[r][c] for r in range(3)) for c in range(3)] for w in (u, v, d)]
+        po = [onto(w, o) for w in (u, v, d)]
+        (p00, p01, p02), (p10, p11, p12), (p20, p21, p22) = P
+        q0, q1, q2 = po
+        for (ax, ay, az), (bx, by, bz), (cx, cy, cz) in _tris(p["part"]):
+            au, bu, cu = (p00 * ax + p01 * ay + p02 * az + q0, p00 * bx + p01 * by + p02 * bz + q0,
+                          p00 * cx + p01 * cy + p02 * cz + q0)
+            av, bv, cv = (p10 * ax + p11 * ay + p12 * az + q1, p10 * bx + p11 * by + p12 * bz + q1,
+                          p10 * cx + p11 * cy + p12 * cz + q1)
+            ad, bd, cd = (p20 * ax + p21 * ay + p22 * az + q2, p20 * bx + p21 * by + p22 * bz + q2,
+                          p20 * cx + p21 * cy + p22 * cz + q2)
+            i0 = max(0, math.ceil((min(au, bu, cu) - u0) / step - off))
+            i1 = min(ni - 1, math.floor((max(au, bu, cu) - u0) / step - off))
+            j0 = max(0, math.ceil((min(av, bv, cv) - v0) / step - off))
+            j1 = min(nj - 1, math.floor((max(av, bv, cv) - v0) / step - off))
+            det = (bv - cv) * (au - cu) + (cu - bu) * (av - cv)
+            if i1 < i0 or j1 < j0 or abs(det) < 1e-9:
+                continue
+            e1, e2, f1, f2 = bv - cv, cu - bu, cv - av, au - cu
+            dvs = [svs[j] - cv for j in range(j0, j1 + 1)]
+            for i in range(i0, i1 + 1):
+                du = sus[i] - cu
+                g1, g2 = e1 * du, f1 * du
+                row = i * nj + j0
+                for n, dv in enumerate(dvs):
+                    l1 = (g1 + e2 * dv) / det
+                    l2 = (g2 + f2 * dv) / det
+                    if l1 < 0.0 or l2 < 0.0 or l1 + l2 > 1.0:
+                        continue
+                    depth = l1 * ad + l2 * bd + (1.0 - l1 - l2) * cd
+                    key = row + n
+                    was = depths.get(key)
+                    if was is None or depth > was:
+                        depths[key] = depth
+                        kept[key] = k
+    out = []
+    for key, depth in depths.items():
+        i, j = divmod(key, nj)
+        out.append((m.parts[kept[key]], tuple(sus[i] * u[a] + svs[j] * v[a] + depth * d[a] for a in range(3))))
+    return out
+
+
+_WALLS: list = []
+
+
+def _inboard(x: float, z: float) -> float:
+    """How far (x, z) lies inside the strakes' backs on its side (LDU, `viking_ship.wall_frames`: the panels' own
+    frames); below 0 outside them, or beyond the panels' ends."""
+    if not _WALLS:
+        # (once: `wall_frames` builds every panel's frame again, and the floor rule asks this a million times: it was
+        # three quarters of the rule's 50 minutes)
+        _WALLS.extend((fr.o[0], fr.o[2], fr.e_u[0], fr.e_u[2], fr.e_n[0], fr.e_n[2], length * 20)
+                      for fr, length, _ in vs.wall_frames())
+    best = None
+    for ox, oz, ux, uz, nx, nz, span in _WALLS:
+        if oz * z <= 0:
+            continue
+        dx, dz = x - ox, z - oz
+        u = dx * ux + dz * uz
+        if -0.01 <= u <= span + 0.01:
+            n = -(dx * nx + dz * nz)
+            best = n if best is None else min(best, n)
+    return -1.0 if best is None else best
+
+
+FLOOR_TOP = 56.0      # LDU: the floor boards' top (longship: the beams' studs at 6 plates, the boards' top at 7)
+NOT_SHIP = ("sea", "oar splash", "bow wave", "hull bottom", "rock", "fir", "landing stage", "beacon", "rune stone")
+
+
+def _walls(note: str) -> bool:
+    """The hull's walls: the strakes, their faces and laps, not the rail standing out over them."""
+    return note.startswith("strake") and not note.startswith("strake rail") and "rack" not in note
+
+
+def _hull_outline(m, dx: float = 3.0, dy: float = 4.0) -> dict:
+    """The walls' outer faces by height: {(x bin, y bin): (z of the port face, z of the starboard face)} from the
+    wall parts' own triangles (a clinker hull widens as it rises: each strake laps outside the one under it)."""
+    out: dict = {}
+    for p in m.parts:
+        if not _walls(p["note"]):
+            continue
+        M, o = p["M"], p["origin"]
+        for tri in _tris(p["part"]):
+            w = [tuple(o[r] + sum(M[r][c] * v[c] for c in range(3)) for r in range(3)) for v in tri]
+            n = max(1, math.ceil(max(math.dist(w[i], w[i - 1]) for i in range(3)) / 2.0))
+            for i in range(n + 1):
+                for j in range(n + 1 - i):
+                    q = tuple(w[0][a] + (w[1][a] - w[0][a]) * i / n + (w[2][a] - w[0][a]) * j / n for a in range(3))
+                    key = (math.floor(q[0] / dx), math.floor(q[1] / dy))
+                    lo, hi = out.get(key, (q[2], q[2]))
+                    out[key] = (min(lo, q[2]), max(hi, q[2]))
+    return out
+
+
+def _through_the_hull(m, step: float = 3.0) -> dict:
+    """Rays from straight above and steeply from the bow, the stern and each side that land on something not the
+    ship (the sea, its base, the headland) inside the hull: between its walls' outer faces at that height, so in
+    their thickness too (a steep ray having been inside the strakes' backs on its way down: one from outside, into
+    a notch in the hull's outer face, sees the hull's outside); or anywhere, having passed inside the backs under
+    the floor's top. Such a ray went through the floor, a well or a wall. (A ray out through an oar port to the sea
+    beside the hull, or past the clinker's steps outside it, is the sea where it is.)
+    {view: (count, first few (x, z, note))}"""
+    box = ((-700.0, -8.0, -150.0), (700.0, 170.0, 150.0))
+    outline = _hull_outline(m)
+
+    def inside(x, y, z):
+        lo, hi = outline.get((math.floor(x / 3.0), math.floor(y / 4.0)), (0.0, 0.0))
+        return lo + 1.0 < z < hi - 1.0
+
+    seen = {}
+    for name, toward in (("down", (0.0, 1.0, 0.0)), ("from the bow", (0.6, 1.0, -0.25)),
+                         ("from the stern", (-0.6, 1.0, 0.25)), ("from starboard", (0.25, 1.0, 0.7)),
+                         ("from port", (-0.25, 1.0, -0.7))):
+        n = math.sqrt(sum(c * c for c in toward))
+        d = tuple(c / n for c in toward)
+        wet = []
+        for p, at in _first_hits(m, toward, box, step):
+            if not p["note"].startswith(NOT_SHIP):
+                continue
+            hull = inside(at[0], max(at[1], 0.0), at[2])
+            # back along the ray to the eye, a sample every 2 LDU, until it is above every wall: the ray rises with k,
+            # so once it is over the floor's top only a ray landing inside the outline has more to find, and a sample
+            # inside the backs under the floor's top settles it
+            seen_in = under = False
+            if not (hull and name == "down"):
+                for k in range(int(max(0.0, 175.0 - at[1]) / (2.0 * d[1])) + 1):
+                    q = tuple(at[a] + 2.0 * k * d[a] for a in range(3))
+                    if q[1] >= FLOOR_TOP and not hull:
+                        break
+                    if _inboard(q[0], q[2]) > 1.0:
+                        seen_in = True
+                        if q[1] < FLOOR_TOP:
+                            under = True
+                            break
+            if under or hull and (name == "down" or seen_in):
+                wet.append((round(at[0]), round(at[2]), p["note"]))
+        seen[name] = (len(wet), wet[:6])
+    return seen
+
+
+def test_no_water_shows_through_the_floor():
+    # the owner (12-31): "what kind of fucking boat can you see the water through the floor boards?" The boards
+    # stopped a stud short of every turned panel's back, the half-decks were crosses in the well, and the sea showed
+    # between; then the wells either side of each stem and the scarfs at the panels' joints still showed the base.
+    # Looking straight down and steeply into the hull from the bow, the stern and each side, no ray lands on the sea,
+    # its base or the headland inside the hull's outline (the walls' thickness included: straight down, a scarf;
+    # steeply, from inside the hull) or after passing inside the strakes' backs under the floor: it meets the ship
+    # first. (Base plates coloured as the hull are not the ship.)
+    m, _ = _ship()
+    assert abs(_inboard(0.0, 90.0) - 10.0) < 1e-6 and _inboard(0.0, -101.0) < 0 and _inboard(300.0, 0.5) > 0
+    seen = _through_the_hull(m)
+    assert all(n == 0 for n, _ in seen.values()), seen
 
 
 def test_every_rower_sits_on_a_sea_chest_like_every_other():

@@ -9574,7 +9574,7 @@
       "id": "lib:studio renderer",
       "kind": "lib",
       "entry": "src/render/studio_render.gd",
-      "reach": "godot --path . --resolution 1280x800 --script src/dev/render_probe.gd  (and -- --model=M --quality=best for one model)",
+      "reach": "godot --path . --resolution 1280x800 --script src/dev/render_probe.gd  (and -- --model=M --quality=best for one model; with --hero=light --eye=X,Y,Z the Hero looked at from any direction, as straight down into a hull)",
       "area": "view",
       "tests": [
         "tests/test_bar_words.py"

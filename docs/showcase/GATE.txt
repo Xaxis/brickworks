@@ -351,3 +351,23 @@ PASS FEATURED f50945788d35d3f755f8530305897bfe92090a3a12335c353937461de705cad7 G
 AUDIT PASS f50945788d35d3f755f8530305897bfe92090a3a12335c353937461de705cad7 GRoU4eT5JH: 0 faults, 1082 parts, stands, one piece
 PASS FEATURED 0fe11d1f67ab3545bccafcf50908bb45e215dced4381d3bbcfdee27077714e2f vikingfigs_j1 "Running Home on the Wind: A Viking Longship" (brickmanbill): share 1.000 vs bar 0.278 (refs 0.421 - A/A 0.143), front page 6/6, score 9 vs 7.03; places 1,1,1,1,1,1 of 8, above both official sets (31132, 7018) in 6/6; tier FEATURED; judge: "A sweeping planked hull, arched dragon neck, bold striped sail and full rowing crew sit on a finished tiled sea base with wake and rocky shore". The joined ship (vikingfigs crew with stickers, vikingdeck's hull inside, vikingrest's sail back, stone and sea), judged on its Hero; this is its Share body with the panel's steps
 AUDIT PASS 0fe11d1f67ab3545bccafcf50908bb45e215dced4381d3bbcfdee27077714e2f vikingfigs_j1: 0 faults, 4755 parts, stands, one piece
+# vikingfloor: the Viking longship with its floor and interior closed (no sea or base through the floor from any view,
+# the stem wells decked, the joint scarfs backed), c6 (0a6c62c6f). The hash is the Share panel's own body
+# (bench/results/vikingfloor-2026-12-31/c6g/publish/body_c6/1.json, its model: 4,892 parts, 605 steps, the panel's
+# steps with three base 1 x 1s moved to the steps of the plates they stand on: stepped.py 2454:2296 2457:2296
+# 2452:2295); the audit was run on that text itself. Judged on c6's Hero (c6g/pack/01-hero.png) against viking5's
+# gate_refs (four fan longships, official sets 31132 and 7018), 6 trials, seed 1130, opus. The lead's "gate" after its
+# look at c6's twelve pictures.
+PASS FEATURED 54048631c96d95e104da9030912d9f5b648abd61c37a3696f827513d0df62619 vikingfloor_c6 "Running Home on the Wind: A Viking Longship" (brickmanbill): share 0.976 vs bar 0.290 (refs 0.433 - A/A 0.143), front page 6/6, score 8.83 vs 7.11; places 1,1,2,1,1,1 of 8, above both official sets (31132, 7018) in 6/6; tier FEATURED; judge: "Sweeping planked hull, arched dragon neck, bold striped brick-built sail and a full rowing crew sit on a tiled mosaic sea with a rocky shore, making a complete and dramatic display."
+AUDIT PASS 54048631c96d95e104da9030912d9f5b648abd61c37a3696f827513d0df62619 vikingfloor_c6: 0 faults, 4892 parts, stands, one piece
+# vikingfloor v5: the Viking longship's stem feet closed (no ray from the steep views reaches the dark base at any of
+# the four feet: strake 1's last piece under the hood comes out for a smooth tile on the stem skin, a plate behind
+# strake 1 rejoins its rows, white water under the hood ends and a trough at the stern), and the steering oar's top
+# course a round shaft with a curved head and a tile tiller, c7f (8419056aa). The hash is the Share panel's own body
+# (bench/results/vikingfloor-2026-12-31/c7fg/publish/body_c7f/body/1.json, its model: 4,895 parts = 4,881 pieces +
+# 14 stickers, 609 steps, Tested 4/4; the panel's steps with 14 lines moved earlier by the app's restep probe,
+# src/dev/restep_probe.gd); the audit was run on that text itself. Judged on c7f's Hero (c7fg/pack/01-hero.png)
+# against viking5's gate_refs (four fan longships, official sets 31132 and 7018), 6 trials, seed 1130, opus. The
+# lead's "go v5" after its look at the pack at full size.
+PASS FEATURED 0adc38f4a30c9dd91082cc43c991be886b4cb19adb32bb7636dcae123015db0c vikingfloor_v5 "Running Home on the Wind: A Viking Longship" (brickmanbill): share 1.000 vs bar 0.282 (refs 0.425 - A/A 0.143), front page 6/6, score 9 vs 7.06; places 1,1,1,1,1,1 of 8, above both official sets (31132, 7018) in 6/6; tier FEATURED; judge: "A sweeping planked hull, arched dragon neck, bold striped sail and full rowing crew sit on a tiled sea with foam and a rocky shore, making a complete and dramatic display piece."
+AUDIT PASS 0adc38f4a30c9dd91082cc43c991be886b4cb19adb32bb7636dcae123015db0c vikingfloor_v5: 0 faults, 4895 parts, stands, one piece
