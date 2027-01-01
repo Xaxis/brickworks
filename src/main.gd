@@ -2888,6 +2888,76 @@ func _step_drawn() -> void:
 		RenderingServer.frame_post_draw.disconnect(_step_drawn)
 
 
+## What the start's frames showed, for a check that asks (openfirst, 01-01:
+## the owner's "when I open the studio it loads one of the last things I had
+## open before the thing I clicked"): each time the frame drawn shows another
+## tab, model or count of parts than the frame before, a line of it. On the
+## desktop BRICKWORKS_SHOWN_FRAMES names the file the lines go to (JSON, one
+## a line); on the web a page that set window.brickworksAskFrames before the
+## engine started has them pushed to window.brickworksShownFrames, each with
+## the page's time (performance.now) to set beside its screen's lift.
+## Nobody else's start pays anything: nothing is connected.
+## For SHOWN_FRAMES_S after the first frame drawn.
+const SHOWN_FRAMES_S := 90.0
+var _shown_frames_to: FileAccess = null
+var _shown_frames_web: bool = false
+var _shown_frames_said: String = ""
+var _shown_frames_n: int = 0
+var _shown_frames_from: int = -1
+
+
+func _watch_shown_frames() -> void:
+	if OS.has_feature("web"):
+		_shown_frames_web = bool(JavaScriptBridge.eval("window.brickworksAskFrames === true", true))
+		if _shown_frames_web:
+			JavaScriptBridge.eval("window.brickworksShownFrames = []", true)
+	elif not OS.get_environment("BRICKWORKS_SHOWN_FRAMES").is_empty():
+		_shown_frames_to = FileAccess.open(OS.get_environment("BRICKWORKS_SHOWN_FRAMES"), FileAccess.WRITE)
+	if _shown_frames_web or _shown_frames_to != null:
+		RenderingServer.frame_post_draw.connect(_shown_frame_drawn)
+
+
+## The frame just drawn: the tab shown, its model's name and parts standing
+## (the plate's scenery not counted), how many tabs, and how far the start had
+## got ("ui": the studio made; "shown": the start on the screen).
+func _shown_now() -> Dictionary:
+	var view: DocView = _docs.active() if _docs != null else null
+	var bricks: int = 0
+	if _store != null and _world != null:
+		bricks = maxi(_world.brick_count() - _store.scenery.size(), 0)
+	return {"tab": _docs.views.find(view) if view != null else -1,
+		"tabs": _docs.views.size() if _docs != null else 0,
+		"doc": view.doc.get_instance_id() if view != null else 0,
+		"title": _store.title if _store != null else "",
+		"bricks": bricks, "ui": _ui_at > 0, "shown": _shown_marked, "done": _first_open_done}
+
+
+func _shown_frame_drawn() -> void:
+	_shown_frames_n += 1
+	var now: int = Time.get_ticks_msec()
+	if _shown_frames_from < 0:
+		_shown_frames_from = now
+	if now - _shown_frames_from > SHOWN_FRAMES_S * 1000.0:
+		RenderingServer.frame_post_draw.disconnect(_shown_frame_drawn)
+		if _shown_frames_to != null:
+			_shown_frames_to.close()
+			_shown_frames_to = null
+		return
+	var shown: Dictionary = _shown_now()
+	var said: String = JSON.stringify(shown)
+	if said == _shown_frames_said:
+		return
+	_shown_frames_said = said
+	shown["frame"] = _shown_frames_n
+	shown["ms"] = now
+	if _shown_frames_web:
+		JavaScriptBridge.eval("window.brickworksShownFrames.push(Object.assign(%s, {t: performance.now()}))"
+			% JSON.stringify(shown), true)
+	elif _shown_frames_to != null:
+		_shown_frames_to.store_line(JSON.stringify(shown))
+		_shown_frames_to.flush()
+
+
 ## The search's index let be made ahead of need (PartLibrary.let_search_ahead)
 ## once the start's model is laid and every part of it is here, or once
 ## [constant SEARCH_AHEAD_AFTER_MS] have gone by whatever the start is doing
@@ -2971,6 +3041,8 @@ func _ready() -> void:
 	# heap corruption, its log ending at the graphics line).
 	if WindowLog.stepping():
 		RenderingServer.frame_post_draw.connect(_step_drawn)
+	# And what each of them shows, for a check that asks (_shown_frame_drawn).
+	_watch_shown_frames()
 	# A debug run's layouts counted frame by frame, and one that never settles
 	# named (SettleGuard): three such loops reached releases in a day.
 	SettleGuard.watch(get_tree())
