@@ -66,13 +66,38 @@ def place(dst: Model, src: Model, deg: float = 0.0, dx: float = 0.0, dy: float =
 def _end(rng: random.Random, stern: bool, rack: set | None) -> tuple:
     """One end's strakes and what holds them as longship builds them (the bow toward +x)."""
     m = Model('stern end' if stern else 'bow end')
-    saved = ls.MID
-    ls.MID = MID_HALF
+    saved = ls.MID, ls.RIB_PLATES, ls.LINK_YS
+    # (no rib plates on the turned panels nor links at the floor's two courses: the sole runs out to the strakes'
+    # backs, vikingfloor)
+    ls.MID, ls.RIB_PLATES = MID_HALF, 'straight'
+    ls.LINK_YS = tuple(y for y in ls.LINK_YS if y not in (ls.FOOT_Y + 3, ls.FOOT_Y + 4))
     try:
         info = ls.hull_end(m, 0.0, rng, rack=rack, cut=CUT_STERN if stern else CUT_BOW, rail=drakkar.RAIL)
     finally:
-        ls.MID = saved
+        ls.MID, ls.RIB_PLATES, ls.LINK_YS = saved
     return m, info
+
+
+def wall_frames(joints: bool = False) -> list:
+    """The strakes' backs as `hull` sets them: every panel's [(Frame, length studs, degrees)], both sides of both
+    ends, the stern's turned about the upright; with joints, each joint's ribs' feet [((x, z), (x, z))] (`link`'s
+    ends, `hull_end`) instead."""
+    segs = [(0, MID_HALF)] + ls.TURNS + [(ls.BOW_DEG, ls.BOW_LEN)]
+    out = []
+    for stern in (False, True):
+        def t(v):
+            return (-v[0], v[1], -v[2]) if stern else v
+        for side in (1, -1):
+            frames = ls.side_frames(side, 0.0, ls.Z_INNER, segs)
+            if joints:
+                for (fa, la, _), (fb, _, _) in zip(frames, frames[1:]):
+                    a, b = ls.foot_at(fa, la - 1), ls.foot_at(fb, 1)
+                    out.append(((t((a[0], 0, a[1]))[0], t((a[0], 0, a[1]))[2]),
+                                (t((b[0], 0, b[1]))[0], t((b[0], 0, b[1]))[2])))
+                continue
+            for fr, length, deg in frames:
+                out.append((ls.Frame(t(fr.o), t(fr.e_u), t(fr.e_n)), length, deg))
+    return out
 
 
 def keel(m: Model, end: int, rng: random.Random, colour=HULL) -> dict:
@@ -604,8 +629,11 @@ def crew_cells() -> set:
 # there: the thick C-clips (61252, 63868) 4 LDU, the clips of 4081b and 6019 and the handles of 2540, 48336, 60478 and
 # 26047 1 to 2 (Tested); the sacks (10169) stand on no stud and fell.
 def gear(m: Model, spots: list) -> int:
-    for part, colour, job, ox, oz, rot, _ in spots:
-        i = lay(m, part, colour, ox, DECK_Y + 1, oz, rot, note=job)
+    # each piece on a plate its cells' size flush with the boards, not a plate down among them (a cask's round foot
+    # showed the plates' studs at its corners, vikingfloor)
+    for part, colour, job, ox, oz, rot, cells in spots:
+        lib2.fill(m, cells, DECK_Y + 1, ls.SOLE_WOODS[0], random.Random(3), note=job + ' stand')
+        i = lay(m, part, colour, ox, DECK_Y + 2, oz, rot, note=job)
         if part == '3937':                                       # the lid on its hinge, shut
             m.add_at('3938', colour, m.parts[i]['origin'], m.parts[i]['M'], job, check=False)
     return len(spots)
@@ -1222,13 +1250,18 @@ def steering_oar(m: Model, x: int, z: int) -> dict:
     m.add('18674', HULL, x, 1, z, 0, note='steering oar')      # round: a square jumper's corners swept the sea
     y = 2
     for k in range(STEER_COURSES):
-        if k in STEER_BLADE:        # the blade: a 1 x 3 brick reaching aft off the shaft, its fore stud the shaft's
+        if k == STEER_BLADE[-1]:    # the blade's head: the shaft goes on, a curved slope over the blade's aft studs
+            m.add('3062b', HULL, x + 0.5, y, z + 0.5, 0, note='steering oar')
+            m.add(STEER_HEAD, HULL, x + 0.5 - 2, y, z + 0.5, 1, note='steering oar blade')
+        elif k in STEER_BLADE:      # the blade: a 1 x 3 brick reaching aft off the shaft, its fore stud the shaft's
             m.add('3622', HULL, x + 0.5 - 2, y, z + 0.5, 0, note='steering oar blade')
         else:
             m.add('3062b', HULL, x + 0.5, y, z + 0.5, 0, note='steering oar')
         y += 3
-    # (a 1 x 6, viking5: inboard to the steersman's hand, "the steersman at the steering oar", the lead's look)
-    m.add('3666', HULL, x + 0.5, y, z + 0.5 - 5, 1, note='steering oar tiller')
+    # (a 1 x 6, viking5: inboard to the steersman's hand, "the steersman at the steering oar", the lead's look; a
+    # tile: as a plate its six studs read from the side as a column of studs going into the water, the lead's look
+    # at vikingfloor's c6)
+    m.add('6636', HULL, x + 0.5, y, z + 0.5 - 5, 1, note='steering oar tiller')
     return {'turntable': t, 'shaft': ((x + 1) * STUD, (z + 1) * STUD), 'top': (y + 1) * PLATE,
             'moving': list(range(t, m.count()))}
 
@@ -1236,6 +1269,9 @@ def steering_oar(m: Model, x: int, z: int) -> dict:
 STEER_COURSES = 5
 # courses of the shaft that are the blade (critic round 2, both: "a round post standing in the water, no blade")
 STEER_BLADE = (1, 2, 3)        # (round 3, both: "a small square paddle": three courses, taller than long)
+# The blade's head: a 2 x 1 curved slope on the top course's two aft studs, its high end at the shaft, so the blade
+# tapers into the loom with no stud on it (the lead's look at c6: "a bare reddish-brown column of studs").
+STEER_HEAD = '11477'
 
 
 def ship(seed: int = 7, stripes: str = 'dark red') -> tuple:
@@ -1243,6 +1279,7 @@ def ship(seed: int = 7, stripes: str = 'dark red') -> tuple:
     m, info = hull(seed, rack=OAR_PORTS)
     rubbing_strake(m)
     rng = random.Random(seed)
+    posts = {(SHROUD_POST[0], s * round(SHROUD_POST[1] / STUD - 0.5)) for s in (1, -1)} | {(SHROUD_POST[0], -5)}
     # the rowers, placed on a copy with every oar out and the rig up; an oar no rower can reach stays in (its port
     # bare); they are laid once the deck is down with their chests' cells bare
     cells = deck_cells(m, info['keel_end'])
@@ -1270,16 +1307,45 @@ def ship(seed: int = 7, stripes: str = 'dark red') -> tuple:
                 avoid.setdefault(twin, set()).add(NO_SEAT)
         row = rowers(g, looms, stand, cells - fish, avoid)
     info['rower_seams'] = bad
+    # the skirting round the strakes' backs over the floor (vikingfloor), clear of the rig, the oars, the crew, the
+    # shroud posts and each rower: his figure, his chest's lid and the inboard row its body stands on either way
+    # (`sea_chests` stands it there alone where the skirting takes the outboard row)
+    clear = []
+    for chest, parts, loom, key in row['plan']:
+        clear += [lib2.box_of(q[0], q[3], q[2]) for q in parts]
+        zc, seat, sx, half = key
+        zs = ((zc - STUD) // STUD, zc // STUD) if loom['side'] > 0 else (-zc // STUD - 1, -zc // STUD)
+        zin = min(zs, key=lambda z: abs(z + 0.5))
+        x0, x1 = (sx - 1) * STUD, (sx + 2) * STUD
+        clear += [((x0, (ls.CHEST_TOP - 1) * PLATE, min(zs) * STUD), (x1, 200.0, (max(zs) + 1) * STUD)),
+                  ((x0, 0.0, zin * STUD), (x1, 200.0, (zin + 1) * STUD))]
+    n0 = g.count()
+    decks = {(x0, z) for x0, _ in ls.HALF_DECKS.values() for z in (-1, 0)}       # the half-decks' posts
+    for job, (x, z, rot) in POSTS.items():                 # the crew from their feet up
+        y0 = (ls.HALF_DECK_TOP - 1) * PLATE if job == 'lookout at the prow' else (DECK_Y + 1) * PLATE
+        clear.append(((x * STUD, y0, z * STUD), ((x + 1 + (rot % 2 == 0)) * STUD, 400.0, (z + 1 + rot % 2) * STUD)))
+    info['skirting'] = ls.skirting(g, wall_frames(), avoid=posts | decks, boxes=clear,
+                                   joints=wall_frames(joints=True))
+    # a rib under the board turned two-sided in g turns so in m, found by where it stands (oars() takes parts out
+    # of g: its indices are not m's)
+    two = {tuple(round(v, 2) for v in p['origin']) for p in g.parts[:n0]
+           if p['note'] == 'rib' and p['part'] == '47905'}
+    for p in m.parts:
+        if p['note'] == 'rib' and p['part'] == '87087' and tuple(round(v, 2) for v in p['origin']) in two:
+            p['part'] = '47905'
+            p['lo'], p['hi'] = lib2.box_of('47905', p['M'], p['origin'])
+    for p in g.parts[n0:]:
+        m.add_at(p['part'], p['colour'], p['origin'], p['M'], p['note'], check=False)
     row = ls.sea_chests(g, row, cells - fish)
     info['oars'] = oars(m, skip={lm['port'] for lm in looms} - {lm['port'] for _, _, lm, _ in row['plan']})
     keep = crew_cells() | info['oars']['cells'] | fish | row['cells']
-    posts = {(SHROUD_POST[0], s * round(SHROUD_POST[1] / STUD - 0.5)) for s in (1, -1)} | {(SHROUD_POST[0], -5)}
     tall = crew_cells() | posts | info['oars']['cells'] | row['cells']     # what rises: gear a stud clear (no seam)
     taken = keep | {(x + a, z + b) for x, z in tall for a in (-1, 0, 1) for b in (-1, 0, 1)}
     taken |= set().union(set(), *row['figures'])
     spots = ls.cargo_spots(m, cells, taken)
     keep |= {c for s in spots for c in s[6]}
-    info['deck'] = ls.ship_floor(m, info['keel_end'], keep)
+    bare = {(SHROUD_POST[0], math.floor(s * SHROUD_POST[1] / STUD - 0.5)) for s in (1, -1)}   # the posts' own
+    info['deck'] = ls.ship_floor(m, info['keel_end'], keep, bare=bare)
     info['rig'] = ship_rig(m, ls.SAIL_STRIPES[stripes])
     info['rowers'] = lay_rowers(m, row['plan'])
     info['rowers_missed'] = row['missed']
@@ -1291,6 +1357,7 @@ def ship(seed: int = 7, stripes: str = 'dark red') -> tuple:
              free_cells(m, {(xq + a, z + b) for a in (0, 1) for b in (0, 1)}, 0.5, 200.0))
     info['steer'] = steering_oar(m, xq, zq)
     info['half_decks'] = ls.end_decks(m)
+    info['stem_decks'] = ls.stem_decks(m)
     info['rail_caps'] = ls.rail_caps(m)
     # the oars' bursts are kept too, not read as hull: the white streaks and the light blue the sea lays along a hull
     # ringed each one ("square-cornered rings round the oar splashes", "road markings": viking5's two critics)
@@ -1390,15 +1457,12 @@ def round_rot(part: str, outs: list) -> int:
 SPRAY = (('33291', 47), ('15470', 15), ('24866', 15), ('6141', 47))
 
 
-def bow_wave(m: Model, hullc: set, free: set, bow: int, rng: random.Random) -> set:
-    """The bow wave on the water's top layer (y 2) over free cells; returns the cells it took. Under its crests'
-    inner edge, in the hull's edge cells the stem's skin leaves open at the water (it narrows to the cutwater, 14 LDU
-    in from the cell's side), a white floor a plate under the water's top: there b22 showed the dark base, a seam
-    between the white wedge and the hull (the lead)."""
-    took, spray = set(), []
+def _trough(m: Model, hullc: set, x0: int, step: int, note: str) -> None:
+    """A white floor a plate under the water's top in the hull's edge cells at an end, where the stem's skin leaves
+    them open at the water (`bow_wave`'s trough): from x0 six columns inward (step -1 at the bow, +1 at the stern)."""
     trough = {s: [] for s in (1, -1)}
     for d in range(6):
-        x = bow - d
+        x = x0 + step * d
         zs = [c[1] for c in hullc if c[0] == x]
         for s in (1, -1):
             if zs and free_cells(m, {(x, max(zs) if s > 0 else min(zs))}, 0.0, 2 * PLATE):
@@ -1409,9 +1473,24 @@ def bow_wave(m: Model, hullc: set, free: set, bow: int, rng: random.Random) -> s
                 at, left = seg[0], len(seg)
                 while left:
                     k = max(n for n in lib2.TILE1 if n <= left and n in lib2.PLATE1)
-                    m.add(lib2.PLATE1[k], lib2.WHITE, at, 0, z, 0, note='bow wave trough')
-                    m.add(lib2.TILE1[k], lib2.WHITE, at, 1, z, 0, note='bow wave trough')
+                    m.add(lib2.PLATE1[k], lib2.WHITE, at, 0, z, 0, note=note)
+                    m.add(lib2.TILE1[k], lib2.WHITE, at, 1, z, 0, note=note)
                     at, left = at + k, left - k
+
+
+def stern_trough(m: Model, hullc: set, stern: int) -> None:
+    """The bow's trough at the stern too: there the base showed beside the stern post's foot under its skin, dark,
+    from every view from aft (vikingfloor v5's rays: 700 a side); the wake starts white at the post."""
+    _trough(m, hullc, stern, 1, 'sea trough')
+
+
+def bow_wave(m: Model, hullc: set, free: set, bow: int, rng: random.Random) -> set:
+    """The bow wave on the water's top layer (y 2) over free cells; returns the cells it took. Under its crests'
+    inner edge, in the hull's edge cells the stem's skin leaves open at the water (it narrows to the cutwater, 14 LDU
+    in from the cell's side), a white floor a plate under the water's top: there b22 showed the dark base, a seam
+    between the white wedge and the hull (the lead)."""
+    took, spray = set(), []
+    _trough(m, hullc, bow, -1, 'bow wave trough')
     # the cutwater, a 6 x 1 curved slope stood on end, is 12.6 LDU thick at the water (its curve flares forward
     # higher up) though its box is 24: in the bow's own cells, past it, the water's three layers run on, white, up
     # to it, and close the pit the box left there (a dark hole between the crests, b22's hero). check=False: the
@@ -1625,6 +1704,10 @@ def sea(m: Model, rng: random.Random, keep: frozenset | set = frozenset()) -> di
     # beside the white bow wave (b22's hero, the lead: "a seam against the hull"), so it is white there
     xs_h = [c[0] for c in hullc]
     pit = {c for c in hullc if c[0] >= max(xs_h) - 1} if xs_h else set()
+    # and under the hood ends (drakkar's SKIN_HOOD): strake 1's plank, turned 16 degrees, stops 6 LDU short of the
+    # stem's skin at the water, a notch from the ground up no part fits; its floor is the base, dark (vikingfloor v5)
+    hood_x = {math.floor((p['lo'][0] + p['hi'][0]) / 2 / STUD) for p in m.parts if p['note'] == 'stem skin hood'}
+    pit |= {c for c in hullc if c[0] in hood_x}
     biggest_first(m, cells - band - bare - under6, -1, dict.fromkeys(pit, lib2.WHITE), lib2.DARK_BLUE, 'sea base',
                   along='x')
     # (under the hull too: lib2.fill's tiles, 2 x 4 at most, laid cell by cell, took 62)
@@ -1641,6 +1724,8 @@ def sea(m: Model, rng: random.Random, keep: frozenset | set = frozenset()) -> di
     # white water: the bow wave's crests and spray first, against the hull at the cutwater
     bow, stern = (max(xs_h), min(xs_h)) if xs_h else (None, None)
     crest = bow_wave(m, hullc, inner, bow, rng) if xs_h else set()
+    if xs_h:
+        stern_trough(m, hullc, stern)
     top = inner - crest
 
     def dist(c):                    # studs to the nearest hull cell (Chebyshev), from 0 inside to 8 and over
@@ -1755,11 +1840,13 @@ def sweeps(m: Model, info: dict) -> dict:
     st, rig = info['steer'], info['rig']
     # a round part centred on the turn's axis sweeps only its own disc: its box's corners would meet the sea beside it
     c = m.parts[st['turntable']]['origin']
+    # (and it turns with the oar: nothing of the oar's own is met by the rest of it, the blade's head beside the shaft)
     oar = {i for i in st['moving'] if i == st['turntable'] or not (
         m.parts[i]['part'] in ('18674', '3062b') and abs(m.parts[i]['origin'][0] - c[0]) < 0.5
         and abs(m.parts[i]['origin'][2] - c[2]) < 0.5)}
-    return {'Steer +': turn_sweep(m, st['turntable'], oar, -STEER_DEG),
-            'Steer -': turn_sweep(m, st['turntable'], oar, STEER_DEG),
+    axis = set(st['moving']) - oar
+    return {'Steer +': turn_sweep(m, st['turntable'], oar, -STEER_DEG, ignore=axis),
+            'Steer -': turn_sweep(m, st['turntable'], oar, STEER_DEG, ignore=axis),
             'Brace': turn_sweep(m, rig['pivot'], set(rig['yard_parts']) | {rig['pivot']}, -BRACE_DEG)}
 
 
