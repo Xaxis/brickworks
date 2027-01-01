@@ -86,6 +86,12 @@
 ##   KEEP_TEXT_ONLY=7140,6650   those files;  KEEP_TEXT_EDITS=rename,copy   those edits
 ##   KEEP_TEXT_ONLY=pairs       only the 26 files' pass
 ##   KEEP_TEXT_STEPS=0     no step edits, only the edits above
+##
+## The two castles with no steps of their own ([constant STEPLESS]) run in
+## keep_text_castle_probe, which is this probe with them alone: each edit of
+## theirs works out the castle's whole plan, and with them the probe took
+## 637 s calm, which the nightly's 1,200 s cut at its load (nightreds).
+## KEEP_TEXT_ONLY names any model, either probe.
 extends SceneTree
 
 const MODELS: Array = [
@@ -122,6 +128,11 @@ const MODELS: Array = [
 	["two sections of one name", "res://src/dev/fixtures/kt3r_dupfile.mpd"],
 	["a part after NOFILE", "res://src/dev/fixtures/kt3r_afternofile.mpd"],
 ]
+
+## The models of [constant MODELS] keep_text_castle_probe runs, and this
+## one does not ([member _stepless_only]).
+const STEPLESS: Array = ["the castle as another's file with no steps",
+	"the castle with a part no library has, no steps"]
 
 ## The edits to a model's sub-models, in the order a person meets them.
 const EDITS: Array = ["rename", "copy", "make unique", "add a part", "take off a copy",
@@ -174,6 +185,13 @@ var _shell: Shell
 var _socket: CommandSocket
 var _rpc_id: int = 0
 var _saves: int = 0
+## Whether this run takes the castles with no steps alone
+## (keep_text_castle_probe), or every model but them and the passes after.
+var _stepless_only: bool = false
+## While [method _do] picks what to edit, the model's plan, worked out once
+## ([method _plan]), and whether it is kept.
+var _one_plan: bool = false
+var _plan_kept: Array = []
 ## What each file lost, for the summary: name -> [lines lost in its section,
 ## lines lost from the whole file, whole?].
 var _summary: Array = []
@@ -254,7 +272,7 @@ func _run() -> void:
 	var edits: Array = EDITS if OS.get_environment("KEEP_TEXT_EDITS").is_empty() \
 		else Array(OS.get_environment("KEEP_TEXT_EDITS").split(","))
 	for model: Array in MODELS:
-		var wanted: bool = only.is_empty()
+		var wanted: bool = only.is_empty() and STEPLESS.has(model[0]) == _stepless_only
 		for word: String in only.split(",", false):
 			wanted = wanted or str(model[1]).contains(word) or str(model[0]).contains(word)
 		if wanted:
@@ -262,11 +280,12 @@ func _run() -> void:
 			if steps:
 				await _model(str(model[0]), str(model[1]), made)
 			await _edits(str(model[0]), str(model[1]), made, edits)
-	if only.is_empty() or only.contains("crlf") or only.contains("metas"):
+	var rest: bool = only.is_empty() and not _stepless_only
+	if rest or only.contains("crlf") or only.contains("metas"):
 		await _metas_crlf()
-	if only.is_empty() or only.contains("pairs"):
+	if rest or only.contains("pairs"):
 		await _omr_pairs()
-	if only.is_empty() or only.contains("stepops"):
+	if rest or only.contains("stepops"):
 		await _step_ops()
 	if not OS.get_environment("KEEP_TEXT_OPEN").is_empty():
 		await _saved_elsewhere(OS.get_environment("KEEP_TEXT_OPEN"))
@@ -734,8 +753,17 @@ static func _run_above(lines: PackedStringArray, n: int) -> Array:
 ## [param edit] given the model as a person gives it: {"said": what the app
 ## said, "lines": the lines of [param text] it changes ("section: line"),
 ## "moving": those it puts in another section}, or {"skip": why} when the
-## model has nothing it applies to.
+## model has nothing it applies to. Its pickers share one plan
+## ([member _plan_kept]): every edit is chosen before it is made.
 func _do(edit: String, text: String) -> Dictionary:
+	_one_plan = true
+	var done: Dictionary = await _do_edit(edit, text)
+	_one_plan = false
+	_plan_kept = []
+	return done
+
+
+func _do_edit(edit: String, text: String) -> Dictionary:
 	var assemblies: Assemblies = _shell.assemblies
 	var verbs: EditVerbs = _main.get("_verbs")
 	var twice: Array = _placed_twice()
@@ -1260,9 +1288,17 @@ func _biggest_once() -> String:
 ## with none. Asked once a sub-model path, the pickers took 24 s an edit
 ## on the castle with no steps (0.6 s with its steps), the edits 8 of the
 ## probe's 18 minutes, which the nightly's 1,200 s cut off (nightred1230).
-## Asked once a pick now.
+## Asked once a pick then, and each pick still worked it out again: 2 to 4
+## times an edit, about 5 s each on the castle with no steps at load 40,
+## 91 s of its edits' 155 (nightreds). Worked out once an edit now, inside
+## [method _do], where the model is as it was until the edit is made.
 func _plan() -> Array:
-	return Instructions.plan(_world, _library, _store.scenery, {}, true)
+	if _one_plan and not _plan_kept.is_empty():
+		return _plan_kept
+	var plan: Array = Instructions.plan(_world, _library, _store.scenery, {}, true)
+	if _one_plan:
+		_plan_kept = plan
+	return plan
 
 
 ## Up to [param most] parts of the copy at [param level] (the model's own

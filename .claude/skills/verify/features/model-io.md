@@ -684,8 +684,9 @@ Whether what you built is still there tomorrow, and still means the same thing.
   and a renamed sub-model's count was one short (looseask review F1, F4).
   `shots/truewarn/*.mpd` beside their fixtures through
   bench/results/uxplan15-2026-12-25/tripdiff.py),
-  `keep_text` and `kt3r` (each save a patch keeping every line
-  the edit did not touch, or live's write), `mirrorsave` (a sub-model's
+  `keep_text`, `keep_text_castle` (keep_text's two castles with no steps,
+  run apart so each fits the nightly's 1,200 s) and `kt3r` (each save a
+  patch keeping every line the edit did not touch, or live's write), `mirrorsave` (a sub-model's
   own lines stay the file's whatever copy comes first: each copy's frame is
   read from where each part's line puts it (ModelStore._as_placed's
   read_as), not where its reflection stands, a section written from a
