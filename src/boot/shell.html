@@ -2999,6 +2999,13 @@ brickworksEngine.ready.then(function (chosen) {
 	// answer the page asked for already (window.brickworksSharePrefetch).
 	const forSet = /^omr-/.test(query.get("library") || "");
 	const forShared = /^[A-Za-z0-9]{10}$/.test(query.get("view") || query.get("copy") || "");
+	// Or a model of the person's: a file a page of the site handed over
+	// (?handed=, web/open-file.js) or a saved model (?model=, /profile's In
+	// your studio). Its screen stays until the studio shows it too (whenUp):
+	// lifted once the studio was made, the work this tab left came back and
+	// was drawn under the lifted screen before the model asked for
+	// (openfirst, 01-01, the owner's).
+	const forOwn = /^[A-Za-z0-9]{8,40}$/.test(query.get("handed") || "") || /^user:\/\/models\//.test(query.get("model") || "");
 
 	// -- A library model the address asks for, fetched as the page opens --
 	//
@@ -4536,7 +4543,8 @@ brickworksEngine.ready.then(function (chosen) {
 	// this screen stays, rather than the page's empty canvas.
 	// An address that opens a model (forSet, forShared: a set's Make your own
 	// version, a shared model's Open in the app, Build it or Open in
-	// Brickworks) keeps this screen up until the studio is drawn with the
+	// Brickworks; forOwn: a file a page handed over, a saved model of the
+	// person's) keeps this screen up until the studio is drawn with the
 	// model on it (the app's "shown" mark), saying how many of its parts have
 	// come, SET_SHOWN_MOST ms after the studio was made at the most: lifted as
 	// the studio was made, the person saw it still, its drawing held while
@@ -4563,7 +4571,7 @@ brickworksEngine.ready.then(function (chosen) {
 		if (!upThen) return;
 		const marks = window.brickworksBoot || {};
 		if (marks.shown || marks.stopped
-			|| (marks.ui && (!(forSet || forShared) || performance.now() - marks.ui > SET_SHOWN_MOST))) {
+			|| (marks.ui && (!(forSet || forShared || forOwn) || performance.now() - marks.ui > SET_SHOWN_MOST))) {
 			upThen = null;
 			then();
 		} else if (!(packs.data && packs.data.gave_up)) setTimeout(function () { whenUp(then); }, 50);

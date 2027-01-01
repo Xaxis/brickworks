@@ -2925,8 +2925,13 @@ func _shown_now() -> Dictionary:
 	var bricks: int = 0
 	if _store != null and _world != null:
 		bricks = maxi(_world.brick_count() - _store.scenery.size(), 0)
+	var titles: Array = []
+	if _docs != null:
+		for each: DocView in _docs.views:
+			titles.append(str(each.pending.get("title", "")) if not each.pending.is_empty()
+				else each.doc.store.title if each.doc.store != null else "")
 	return {"tab": _docs.views.find(view) if view != null else -1,
-		"tabs": _docs.views.size() if _docs != null else 0,
+		"tabs": _docs.views.size() if _docs != null else 0, "titles": titles,
 		"doc": view.doc.get_instance_id() if view != null else 0,
 		"title": _store.title if _store != null else "",
 		"bricks": bricks, "ui": _ui_at > 0, "shown": _shown_marked, "done": _first_open_done}
@@ -3350,9 +3355,11 @@ func _ready() -> void:
 		# written at once, so a reload brings it back empty; as does one
 		# the person left empty (ModelStore.left_empty), and a start given a
 		# file that found no work here, which the file then opens over
-		# (_open_given), never the sample's tab beside it.
+		# (_open_given), never the sample's tab beside it. So too every start
+		# asked for a model of its own (_asks_a_model): the model saved last
+		# or the car, opened here first, stood on the screen before it.
 		var empty: bool = placed == 0 and (_store.left_empty or TabSession.opened_new()
-			or not given.is_empty())
+			or _asks_a_model(given))
 		if empty and not _store.left_empty:
 			WindowLog.step("an empty tab, written")
 			_store.begin(ModelStore.UNTITLED)
@@ -3397,6 +3404,10 @@ func _ready() -> void:
 	_lay_baseplate()
 	# Whatever changes the model from here on is kept, by whatever path.
 	_store.listen()
+	# A start asked for a model of its own: its tab shown from the first frame,
+	# the work left here and the window's other tabs behind it (_asked_first).
+	if stress.is_empty() and wanted.is_empty():
+		placed = await _asked_first(given, placed)
 	# Open in Brickworks' copy (?copy=), opened above with every part here:
 	# laid whole before the store listened, nothing it heard changed it, so
 	# nothing wrote it to this tab's autosave, and the address let go of the
@@ -3456,7 +3467,7 @@ func _ready() -> void:
 	# run reading the first's list found it written over by its own first two
 	# seconds.
 	if not OS.get_cmdline_args().has("--script"):
-		if stress.is_empty() and wanted.is_empty() and _copying.is_empty():
+		if stress.is_empty() and wanted.is_empty() and _copying.is_empty() and not _asked_tab_made:
 			WindowLog.step("the tabs left here")
 			restore_tabs()
 		else:
@@ -7584,8 +7595,10 @@ func _credit_copy(shared: Dictionary) -> void:
 ## saves it into their models once who is here is known, a stranger's too
 ## (trystudio). The working model brought back is left alone: it is this tab's
 ## asked-for model from before a reload (AskedCopy.shown_here, and it says
-## it came from this link), or work of the person's own, which _maybe_copy
-## keeps first. Signed in already with a copy of it made a moment ago, that
+## it came from this link), or work of the person's own, beside which the
+## copy then opens in a tab of its own, shown first (_asked_first: it opened
+## over that work only once the account was known, _maybe_copy, the work on
+## the screen until then). Signed in already with a copy of it made a moment ago, that
 ## copy (a second tab). The parts on the baseplate or on their way, or 0
 ## when it could not be fetched, and the example car opens as ever.
 func _open_asked(placed: int) -> int:
@@ -10181,7 +10194,13 @@ static func _as_dict(said: Variant) -> Dictionary:
 ## list that leaves it out had it closed, and it stays off the strip, empty,
 ## for the next new tab. Main's start calls it once the model is back; a
 ## probe, as it likes.
-func restore_tabs() -> void:
+##
+## With [param show_left] false (a start asked for a model: _asked_first) the
+## tabs come back behind the first, which stays the tab shown, never the one
+## the window was left showing: that tab was shown first, then the model
+## clicked (openfirst). A first tab the list left out (closed, empty) stays
+## on the strip then, for the asked model to go into.
+func restore_tabs(show_left: bool = true) -> void:
 	_tabs_ready = true
 	if not DocumentManager.tabs_on() or _docs.views.size() != 1:
 		return
@@ -10265,8 +10284,12 @@ func restore_tabs() -> void:
 	_sweep_journals(order)
 	if order.is_empty():
 		return
+	if not show_left and not order.has(home):
+		order.insert(0, home)
 	_docs.views.assign(order)
 	var shown: int = clampi(int(kept.get("active", 0)), 0, order.size() - 1)
+	if not show_left:
+		shown = order.find(home)
 	if order[shown] == home:
 		if not home.camera.is_empty():
 			_camera.put_state(home.camera)
@@ -17781,6 +17804,84 @@ func _link_led_nowhere(wanted: String, why: String = "") -> void:
 const BELL_AFTER_TROUBLE := 1.0
 
 
+## Whether this start was asked for a model to open beside the work left
+## here ([param given]: TabSession.given_file, the file a double-click or a
+## page of the site handed it): a tool's file a page handed, a shared
+## model's copy (the desktop's Open in Brickworks, --copy), a saved model the
+## account is still bringing (?model=, _saved_coming) or a set of the library
+## (?library=). A model the address names that is here (--model) opens in
+## the first tab in place of the work, as it always has.
+func _asks_a_model(given: String) -> bool:
+	return not given.is_empty() or not TabSession.handed_tool().is_empty() or not _copy_beside.is_empty() \
+		or not _saved_coming.is_empty() or not _from_library.is_empty()
+
+
+## A start asked for a model of its own ([method _asks_a_model]; or the web's
+## Open in Brickworks, ?copy=, over work of the person's that [method
+## _open_asked] left in place) shows that model's tab from its first frame,
+## with the work left here and the window's other tabs behind it. The owner,
+## 01-01: "when I open the studio it loads one of the last things I had open
+## (at first) before it loads the correct thing I actually clicked to open"
+## (openfirst). Each of those opened only once the start was on the screen
+## (_open_given, _open_handed, _open_shared_in_tab, _open_saved_coming,
+## _maybe_open_library, _maybe_copy), beside whatever it showed by then: the
+## work brought back into the first tab, or the tab the window had been left
+## showing (restore_tabs), each drawn for frames, seconds while a link was
+## fetched or the account's look ran, before the model clicked.
+##
+## The work left came back into the first tab a moment ago and is not drawn
+## yet. The window's other tabs come back behind it now, the one left shown
+## not shown (restore_tabs); then the asked model's own tab is made and shown,
+## empty on its floor, for that model's open to go into: each of them opens
+## over a tab shown that is nobody's work ([method _document_for_open]), and an
+## open that fails gives the tab back (_give_back_tab). A first tab that is
+## nobody's work takes the model in place, as before; a tab bound to the file
+## given is that file, shown. The parts on the plate shown.
+func _asked_first(given: String, placed: int) -> int:
+	var copy_here: bool = not _copying.is_empty() and not _asked_open and placed > 0
+	if not (_asks_a_model(given) or copy_here) or not DocumentManager.tabs_on():
+		return placed
+	if not OS.get_cmdline_args().has("--script"):
+		WindowLog.step("the tabs left here, behind the asked model")
+		restore_tabs(false)
+	var there: DocView = _view_bound_to(given)
+	if there != null:
+		if there == _docs.active():
+			return placed
+		show_tab(there)
+		_asked_tab_made = true
+		return 0
+	if DocumentManager.untouched(_docs.active().doc):
+		return placed
+	WindowLog.step("the asked model's tab")
+	_document_for_open(true)
+	_lay_baseplate()
+	_asked_tab_made = true
+	if not copy_here:
+		return 0
+	var copied: int = await _open_asked(0)
+	if copied > 0:
+		_lay_baseplate()
+	return copied
+
+
+## Whether [method _asked_first] showed a tab of the asked model's, the
+## window's other tabs brought back behind it.
+var _asked_tab_made: bool = false
+
+
+## The asked model's tab [method _asked_first] made, still empty, given back
+## (its open ended with nothing to put in it: [param why]), the tab it was
+## made beside shown again: the window keeps what it had open (polish5).
+func _give_back_asked_tab(why: String) -> void:
+	if _fresh_tab.is_empty() or not (_fresh_tab["doc"] is ModelDocument):
+		return
+	var doc: ModelDocument = _fresh_tab["doc"]
+	if doc.store != null and doc.store.not_opened.is_empty():
+		doc.store.not_opened = why
+	_give_back_tab()
+
+
 ## A model the system handed the app to open (TabSession.given_file), read
 ## as File, Open from a file reads one: a Studio .io or an LDD .lxf
 ## double-clicked opens as it does from the menu. What it says goes to the
@@ -20072,6 +20173,7 @@ func _open_saved_coming() -> void:
 	var path: String = _saved_coming
 	_saved_coming = ""
 	if not FileAccess.file_exists(path):
+		_give_back_asked_tab("there is no such file")
 		_link_led_nowhere(path, "there is no such file")
 		return
 	# Opened in place of the model saved last, which the look would open.
@@ -20099,6 +20201,7 @@ func _saved_coming_unbrought(late: bool) -> void:
 		return
 	var path: String = _saved_coming
 	_saved_coming = ""
+	_give_back_asked_tab("there is no such file")
 	_link_led_nowhere(path, "there is no such file")
 ## The document [method _open_theirs] opened it in, its file and the steps to
 ## undo there as it landed; [] for none.
