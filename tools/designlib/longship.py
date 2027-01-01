@@ -421,12 +421,14 @@ def scarfs(i: int, last: int, n: int = STRAKES) -> dict:
 # strake; a gold round tile on the dish's stud is its boss. The jumpers lie from each panel's aft end, their joints
 # on even studs: the plates behind them and the strake under them keep their joints off those (no seam two deep).
 # Under each shield the jumper's stud is the oar port's place; where no shield hangs, a black round tile on it is
-# the port. At each joint the sheer strake scarfs from the panel whose end is a port (`_rack_reach`): its whole
-# wall at the sheer row, every layer, runs a stud on over the next panel, a 1 x 1 tile its face there, and the
-# next panel leaves that stud of the row out of every layer, its jumper there a 1 x 1 plate, the shield on that
-# plate's stud half a stud off the joint (vikingnotch: butted, the flat panels' square ends opened a V 3 to 4 LDU
-# wide at the face, a black slash down the rack at every turn in the side views; only the backs and the face
-# scarfed, the backs' V stayed open on the gunwale's top).
+# the port. With rack_scarf (`hull_end`) the sheer strake scarfs at each joint from the panel whose end is a port
+# (`_rack_reach`): its whole wall at the sheer row, every layer, runs a stud on over the next panel, a 1 x 1 tile
+# its face there, and the next panel leaves that stud of the row out of every layer, its jumper there a 1 x 1
+# plate; the shield goes half a stud off the joint, on a riser on that plate or on the scarf's stud
+# (`_shield_off_joint`). (vikingnotch: butted, the flat panels' square ends opened a V 3 to 4 LDU wide at the face,
+# a black slash down the rack at every turn in the side views; with only the backs and the face scarfed, the
+# backs' V stayed open on the gunwale's top.) Without it the rack butts at the joints (a jumper reaching a stud
+# over a joint would be held by one stud); the strake under it still scarfs over each joint.
 SHIELDS = (320, 19, 0)       # dark red, tan, black, in turn
 BOSS, PORT = 72, 0           # iron bosses (gold ones, half the shield's width, read as eggs)
 
