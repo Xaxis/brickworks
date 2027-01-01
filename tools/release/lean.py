@@ -135,6 +135,24 @@ def _changed_lines(a: str, b: str, f: str) -> tuple[set[int], list[str]]:
     return lines, said
 
 
+EXTENDS = re.compile(r'^extends\s+"res://(src/dev/[^"]+\.gd)"', re.M)
+
+
+def _lineage(tree: Path, text: str) -> tuple[str, list[str]]:
+    """A probe's source followed by the sources of the probes it extends
+    (extends "res://src/dev/X.gd"), and their paths: a child probe
+    (carryrest_phone, keep_text_castle) drives what its parent's words name,
+    and its parent's change is its own. Read alone, keep_text_castle named
+    nothing an app change could reach, and a train never chose it."""
+    parents: list[str] = []
+    out = [text]
+    while (m := EXTENDS.search(text)) and m.group(1) not in parents and (tree / m.group(1)).is_file():
+        parents.append(m.group(1))
+        text = (tree / m.group(1)).read_text(errors="ignore")
+        out.append(text)
+    return "\n".join(out), parents
+
+
 def probes_reached(tree: Path, a: str, b: str, listed: set[str]) -> set[str]:
     """The listed probes a change from a to b reaches: each whose own source
     names a changed file (its res:// path or its file name), a function the
@@ -189,7 +207,9 @@ def probes_reached(tree: Path, a: str, b: str, listed: set[str]) -> set[str]:
     for name in listed:
         for src in (tree / "src" / "dev" / f"{name}.gd", tree / "src" / "dev" / f"{name}_probe.gd"):
             if src.is_file():
-                sources[name] = src.read_text(errors="ignore")
+                sources[name], parents = _lineage(tree, src.read_text(errors="ignore"))
+                if any(p in files for p in parents):
+                    found.add(name)
                 break
     common = max(12, int(len(sources) * float(os.environ.get("LEAN_COMMON", "0.1"))))
     # A word is looked up in each probe's own words; a path or a file name
@@ -212,7 +232,7 @@ def probes_reached(tree: Path, a: str, b: str, listed: set[str]) -> set[str]:
 # took 75 s of each for rel-m321's 400 files (2026-11-23). Kept by C and the
 # release's tree, which holds the tools that decide; REACH_RULE changes with
 # the rule here.
-REACH_RULE = "2"
+REACH_RULE = "3"
 
 
 def memo(kind: str, c: str, head: str, work) -> set[str]:
