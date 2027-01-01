@@ -1527,11 +1527,11 @@ BAND_STRAKE, CARVED = 3, lib2.DARK_TAN
 
 
 def rubbing_strake(m: Model, strake: int = RUBBING, colour: int = DARK_BROWN) -> int:
-    """The strake's pieces (its rows, its face, its laps) in colour where it is made in it, and with the defaults the
-    band's (BAND_STRAKE) in CARVED. Returns how many."""
+    """The strake's pieces (its rows, its face, its laps, its scarfs' laps) in colour where it is made in it, and
+    with the defaults the band's (BAND_STRAKE) in CARVED. Returns how many."""
     n = 0
     for s, c in [(strake, colour)] + ([(BAND_STRAKE, CARVED)] if (strake, colour) == (RUBBING, DARK_BROWN) else []):
-        notes = {f'strake {s}', f'strake {s} face', f'strake {s} lap'}
+        notes = {f'strake {s}', f'strake {s} face', f'strake {s} lap', f'strake {s} face scarf lap'}
         for p in m.parts:
             if p['note'] in notes and lib2.made_in(p['part'], c):
                 p['colour'] = c

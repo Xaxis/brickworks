@@ -1054,6 +1054,12 @@ def test_no_slot_opens_in_the_wall_along_the_hull():
     square = [(pt, k) for k, v in _slots(m, (40.0, GUNWALE)).items() for pt in v]
     found = [(pt, k) for pt, k in square if not (250.0 < abs(pt[0]) < 275.0 and 60.0 <= pt[1] < 80.0)]
     assert not found, (len(found), found[:6])
+    # each in its strake's colour (the first laps stood reddish brown on the dark brown and dark tan bands)
+    band = {2: vs.DARK_BROWN, 3: vs.CARVED}
+    laps = [p for p in m.parts if p["note"] in ("strake 2 face scarf lap", "strake 3 face scarf lap")]
+    assert len(laps) == 12 + 8 and all(                # every turn, less strake 3's four under the tholes
+        p["colour"] == band[int(p["note"].split()[1])] for p in laps), \
+        sorted({(p["note"], p["colour"]) for p in laps})
     # and no bare stud in the rack's row: each plate past a panel's end under its lap, each riser under its shield
     laps = [p for p in m.parts if p["note"].endswith("face scarf lap")]
     for p in m.parts:
