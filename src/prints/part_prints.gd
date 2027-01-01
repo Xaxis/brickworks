@@ -936,6 +936,9 @@ static func build(text: String, id: String, pictures: Dictionary,
 				return built
 			textures[name] = texture_of(picture)
 			(textures[name] as Texture2D).resource_name = name
+			# The file's own bytes, for Best's tracer (PathTracer._atlas):
+			# read back off the card, the picture waits for the frame.
+			(textures[name] as Texture2D).set_meta("png", bytes)
 			mesh.print_files[name] = bytes
 		mesh.surfaces[n] = _with_uv(mesh.surfaces[n], _area_of(at))
 		mesh.surface_colors[n] = Lbm.COLOR_INHERIT

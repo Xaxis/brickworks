@@ -266,7 +266,9 @@ function inverse3(m, at) {
 // 16 floats each (the seated basis's columns, the origin, the mask), [which]
 // each instance's shape. Returns the data textures' contents and the top
 // tree's root.
-export function pack(shapes, records, places, which) {
+// [bases] each shape's meshes[].z (one past its block in [uvs], 0 for plain
+// plastic) and [uvs] the prints' places, as PathTracer.stage lays them (path_tracer.glsl's Uvs).
+export function pack(shapes, records, places, which, bases = [], uvs = new Float32Array(0)) {
 	const instances = which.length;
 	let nodeCount = 0, triCount = 0, vertexCount = 0, indexCount = 0;
 	const nodeBase = [], triBase = [], vertexBase = [], indexBase = [];
@@ -317,7 +319,11 @@ export function pack(shapes, records, places, which) {
 	const nodes = new Float32Array((nodeCount + top.count) * 8);
 	const tris = new Float32Array(Math.max(triCount, 1) * 12);
 	const points = new Float32Array(Math.max(vertexCount, 1) * 4);
-	const normals = new Float32Array(Math.max(vertexCount, 1) * 4);
+	// The prints' places after the normals, and the shapes' numbers after the instances' (u_info): a
+	// fragment shader reads 16 textures at most on many cards, and the tracer's own were 16.
+	const uvFrom = Math.max(vertexCount, 1);
+	const normals = new Float32Array(uvFrom * 4 + Math.ceil(uvs.length / 4) * 4);
+	normals.set(uvs, uvFrom * 4);
 	const indices = new Uint32Array(Math.max(indexCount, 1));
 	const meshes = new Uint32Array(Math.max(shapes.length, 1) * 4);
 	shapes.forEach((s, k) => {
@@ -336,6 +342,7 @@ export function pack(shapes, records, places, which) {
 		indices.set(s.indices, indexBase[k]);
 		meshes[4 * k] = vertexBase[k];
 		meshes[4 * k + 1] = indexBase[k];
+		meshes[4 * k + 2] = bases[k] || 0;
 	});
 	for (let i = 0; i < top.count; i++) {
 		const o = (topBase + i) * 8;
@@ -344,7 +351,8 @@ export function pack(shapes, records, places, which) {
 		nodes[o + 3] = nodes[o + 7] > 0 ? top.order[nodes[o + 3]] : nodes[o + 3] + topBase;
 	}
 	const recordFloats = new Float32Array(instances * 16);
-	const info = new Uint32Array(instances * 4);
+	const info = new Uint32Array(instances * 4 + meshes.length);
+	info.set(meshes, instances * 4);
 	const view = new DataView(records.buffer, records.byteOffset, records.byteLength);
 	for (let n = 0; n < instances; n++) {
 		for (let k = 0; k < 16; k++) recordFloats[n * 16 + k] = view.getFloat32(n * 80 + k * 4, true);
@@ -352,7 +360,7 @@ export function pack(shapes, records, places, which) {
 	}
 	return {
 		top: instances ? topBase : -1,
-		nodes, tris, points, normals, indices, meshes,
+		nodes, tris, points, normals, indices, meshes, meshFrom: instances, uvFrom,
 		records: recordFloats, info, places: placesOut,
 		counts: { nodes: nodeCount + top.count, triangles: triCount, vertices: vertexCount, instances },
 	};
@@ -519,7 +527,7 @@ export class Tracer {
 	// transform's basis by columns, its origin, its mask), [which] each
 	// instance's place in [keys]. False when a shape is missing or the set is
 	// more than the card's textures hold.
-	stage(keys, records, places, which) {
+	stage(keys, records, places, which, bases = [], uvs = new Float32Array(0)) {
 		const shapes = [];
 		for (const key of keys) {
 			const s = this.shapes.get(key);
@@ -529,7 +537,8 @@ export class Tracer {
 			}
 			shapes.push(s);
 		}
-		const packed = pack(shapes, bytesOf(records), floats(places), Array.from(which));
+		const packed = pack(shapes, bytesOf(records), floats(places), Array.from(which), Array.from(bases),
+			uvs.length ? floats(uvs) : new Float32Array(0));
 		const gl = this.gl;
 		const make = (name, data, channels, internal, format, type) => {
 			const texels = Math.max(1, Math.ceil(data.length / channels));
@@ -548,7 +557,6 @@ export class Tracer {
 		try {
 			make("u_records", packed.records, 4, gl.RGBA32F, gl.RGBA, gl.FLOAT);
 			make("u_info", packed.info, 4, gl.RGBA32UI, gl.RGBA_INTEGER, gl.UNSIGNED_INT);
-			make("u_meshes", packed.meshes, 4, gl.RGBA32UI, gl.RGBA_INTEGER, gl.UNSIGNED_INT);
 			make("u_points", packed.points, 4, gl.RGBA32F, gl.RGBA, gl.FLOAT);
 			make("u_normals", packed.normals, 4, gl.RGBA32F, gl.RGBA, gl.FLOAT);
 			make("u_indices", packed.indices, 1, gl.R32UI, gl.RED_INTEGER, gl.UNSIGNED_INT);
@@ -560,6 +568,8 @@ export class Tracer {
 			return false;
 		}
 		this.top = packed.top;
+		this.meshFrom = packed.meshFrom;
+		this.uvFrom = packed.uvFrom;
 		this.counts = packed.counts;
 		return true;
 	}
@@ -618,6 +628,28 @@ export class Tracer {
 		gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
 		gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, bytes);
 		this.textures.surface_map = t;
+	}
+
+	// Every print's picture side by side (PathTracer._atlas_for): RGBA8, sRGB, its ink's cover in alpha.
+	// The closest hit keeps each read inside its own picture's texels.
+	prints(width, height, data) {
+		const gl = this.gl;
+		let bytes = bytesOf(data);
+		if (!width || !height || bytes.length < width * height * 4) {
+			width = 1;
+			height = 1;
+			bytes = new Uint8Array(4);
+		}
+		if (this.textures.print_map) gl.deleteTexture(this.textures.print_map);
+		const t = gl.createTexture();
+		gl.bindTexture(gl.TEXTURE_2D, t);
+		gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+		gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+		gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+		gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+		gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+		gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, bytes);
+		this.textures.print_map = t;
 	}
 
 	target(width, height) {
@@ -751,14 +783,16 @@ export class Tracer {
 		gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, this.sceneBuffer);
 		gl.bindBufferBase(gl.UNIFORM_BUFFER, 1, this.passBuffer);
 		const bound = [["u_accum", from.accum], ["u_guide", from.guide], ["u_more", from.more], ["u_even", from.even],
-			["u_records"], ["u_info"], ["u_meshes"], ["u_points"], ["u_normals"], ["u_indices"], ["u_nodes"],
-			["u_tris"], ["u_places"], ["u_table"], ["place_map"], ["surface_map"]];
+			["u_records"], ["u_info"], ["u_points"], ["u_normals"], ["u_indices"], ["u_nodes"],
+			["u_tris"], ["u_places"], ["u_table"], ["place_map"], ["surface_map"], ["print_map"]];
 		bound.forEach(([name, texture], unit) => {
 			gl.activeTexture(gl.TEXTURE0 + unit);
 			gl.bindTexture(gl.TEXTURE_2D, texture || this.textures[name] || null);
 			if (p.at[name]) gl.uniform1i(p.at[name], unit);
 		});
 		if (p.at.u_top) gl.uniform1i(p.at.u_top, this.top);
+		if (p.at.u_mesh_from) gl.uniform1i(p.at.u_mesh_from, this.meshFrom || 0);
+		if (p.at.u_uv_from) gl.uniform1i(p.at.u_uv_from, this.uvFrom || 0);
 		const all = [gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1, gl.COLOR_ATTACHMENT2, gl.COLOR_ATTACHMENT3];
 		gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, to.fb);
 		gl.drawBuffers(all);
@@ -1160,8 +1194,10 @@ export function start() {
 		problem: () => tracer.problem,
 		shape: (key, points, normals, indices) => tracer.shape(key, points, normals, indices),
 		forget: (key) => tracer.forget(key),
-		stage: (keys, records, places, which) => tracer.stage(String(keys).split(",").filter((k) => k !== "").map(Number),
-			records, places, String(which).split(",").filter((k) => k !== "").map(Number)),
+		stage: (keys, records, places, which, bases, uvs) => tracer.stage(String(keys).split(",").filter((k) => k !== "").map(Number),
+			records, places, String(which).split(",").filter((k) => k !== "").map(Number),
+			String(bases || "").split(",").filter((k) => k !== "").map(Number), uvs || new Float32Array(0)),
+		prints: (width, height, data) => tracer.prints(width, height, data),
 		place: (width, height, data, table) => tracer.place(width, height, data, table, true),
 		surface: (width, height, data) => tracer.surface(width, height, data),
 		begin: (width, height, scene, version) => tracer.begin(width, height, scene, version),

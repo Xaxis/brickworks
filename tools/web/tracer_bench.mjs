@@ -72,6 +72,10 @@ export function readCapture(dir) {
 		records: new Uint8Array(records.buffer.slice(records.byteOffset, records.byteOffset + records.byteLength)),
 		scene: f32(join(dir, "scene.bin")),
 		surface: existsSync(join(dir, "surface.bin")) ? new Uint8Array(readFileSync(join(dir, "surface.bin"))) : new Uint8Array(0),
+		// The prints (stickerbest): each shape's meshes[].z, the Uvs buffer, the atlas.
+		bases: Array.from({ length: count }, (_, k) => meshes[4 * k + 2]),
+		uvs: existsSync(join(dir, "uvs.bin")) ? f32(join(dir, "uvs.bin")) : new Float32Array(0),
+		prints: existsSync(join(dir, "prints.bin")) ? new Uint8Array(readFileSync(join(dir, "prints.bin"))) : new Uint8Array(0),
 	};
 }
 
@@ -133,10 +137,11 @@ async function pageMode(capture, outPng) {
 		given.shapes.forEach((s, k) => t.shape(k, s.points, s.normals, s.indices));
 		marks.trees_ms = performance.now() - s0;
 		const keys = given.shapes.map((_, k) => k).join(",");
-		const staged = t.stage(keys, given.records, given.places, given.which.join(","));
+		const staged = t.stage(keys, given.records, given.places, given.which.join(","), given.bases.join(","), given.uvs);
 		if (!staged) return { can, state: "stage: " + t.problem(), marks };
 		t.tracer.place(given.placeSize[0], given.placeSize[1], given.place, given.table, false);
 		t.surface(given.surfaceSize[0], given.surfaceSize[1], given.surface);
+		t.prints(given.printsSize[0], given.printsSize[1], given.prints);
 		const [w, h] = given.size;
 		if (!t.begin(w, h, given.scene, given.version)) return { can, state: "begin: " + t.problem(), marks };
 		const gl = t.tracer.gl;
@@ -183,6 +188,7 @@ async function pageMode(capture, outPng) {
 		records: b64(c.records), places: b64(c.places), which: c.which,
 		place: b64(c.place), table: b64(c.table), placeSize: c.placeSize,
 		surface: b64(c.surface), surfaceSize: c.said.surface_size,
+		bases: c.bases, uvs: b64(c.uvs), prints: b64(c.prints), printsSize: c.said.prints_size || [0, 0],
 		scene: b64(width ? rescaled(c.scene, c.said.size, width) : c.scene),
 		size: width ? [width, Math.round(c.said.size[1] * width / c.said.size[0])] : c.said.size,
 		resolve: c.said.resolve,
